@@ -30,6 +30,11 @@ struct BuildRow: Codable, FetchableRecord, PersistableRecord {
     var lastUsedAt: Date
 }
 
+/// What a job makes; queued jobs run in this order, so a build never waits behind an archive.
+enum JobKind: String, Codable, CaseIterable, DatabaseValueConvertible {
+    case build, pipelines
+}
+
 enum JobState: String, Codable, DatabaseValueConvertible {
     case queued, running, built, failed, cancelled
 
@@ -39,6 +44,8 @@ enum JobState: String, Codable, DatabaseValueConvertible {
 struct JobRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "job"
     var id: String
+    var kind: JobKind = .build
+    var architecture: String?
     var manifestDigest: String
     var manifest: Data
     var buildKey: String?
@@ -96,6 +103,20 @@ struct ChunkRow: Codable, FetchableRecord, PersistableRecord {
     var stored: String
 }
 
+struct PipelineWaiterRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "pipelineWaiter"
+    var request: String
+    var person: String
+    var job: String?
+    var state: RequestState
+}
+
+struct PipelineRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "pipeline"
+    var key: String
+    var chunk: Data
+}
+
 struct HeldRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "held"
     var device: String
@@ -150,6 +171,8 @@ enum HostDatabase {
             }
             try db.create(table: "job") { t in
                 t.primaryKey("id", .text)
+                t.column("kind", .text).notNull()
+                t.column("architecture", .text)
                 t.column("manifestDigest", .text).notNull().indexed()
                 t.column("manifest", .blob).notNull()
                 t.column("buildKey", .text)
@@ -194,6 +217,16 @@ enum HostDatabase {
             try db.create(table: "chunk") { t in
                 t.primaryKey("fileID", .text)
                 t.column("stored", .text).notNull().indexed()
+            }
+            try db.create(table: "pipelineWaiter") { t in
+                t.primaryKey("request", .text)
+                t.column("person", .text).notNull()
+                t.column("job", .text).indexed()
+                t.column("state", .text).notNull()
+            }
+            try db.create(table: "pipeline") { t in
+                t.primaryKey("key", .text)
+                t.column("chunk", .blob).notNull()
             }
             try db.create(table: "held") { t in
                 t.column("device", .text).notNull()

@@ -11,7 +11,9 @@ public actor BuildService {
     let transport: any HostTransport
     let offer: HostOffer
     let database: DatabaseQueue
-    var running: (job: BuildJobID, task: Task<Void, Never>)?
+    var running: (job: BuildJobID, kind: JobKind, task: Task<Void, Never>)?
+    var interrupted: BuildJobID?
+    var stopping = false
     var readyChunks: [BuildJobID: [Chunk]] = [:]
     var progress: BuildProgress?
     var cursor = StepCursor()
@@ -71,12 +73,17 @@ public actor BuildService {
                 try RequestRow(id: request.id.rawValue, person: person.rawValue, job: nil, device: try Wire.encode(request.device), receivedAt: Date(), state: .answered).insert(db)
                 try Self.queue(BuildFinished(request: request.id, result: .built(artifact)), to: person, in: db)
             }
+            await planPipelines(for: request.id, person: person, device: request.device, artifact: artifact, manifest: request.manifest)
         } else {
             let job = BuildJobID.random()
             try database.writing { db in
                 try JobRow(id: job.rawValue, manifestDigest: manifestDigest.rawValue, manifest: try request.manifest.canonicalBytes(), buildKey: nil, state: .queued, createdAt: Date()).insert(db)
                 try RequestRow(id: request.id.rawValue, person: person.rawValue, job: job.rawValue, device: try Wire.encode(request.device), receivedAt: Date(), state: .waiting).insert(db)
                 try Self.queue(BuildAccepted(request: request.id, job: job, steps: plannedSteps(for: request.manifest)), to: person, in: db)
+            }
+            if let running, running.kind == .pipelines {
+                interrupted = running.job
+                running.task.cancel()
             }
             startWorker()
         }
@@ -110,6 +117,16 @@ public actor BuildService {
             await worker.value
         }
         await flush()
+    }
+
+    /// Stops the running job so that it runs again on the next start, and takes no new one.
+    public func stop() async {
+        stopping = true
+        if let running {
+            interrupted = running.job
+            running.task.cancel()
+        }
+        await waitUntilIdle()
     }
 
     /// Restarts jobs a stopped host left open: they run again from their manifests, and the
@@ -154,7 +171,7 @@ public actor BuildService {
 
     func openJob(for manifestDigest: Digest) throws(Reason) -> JobRow? {
         try database.reading { db in
-            try JobRow.filter(Column("manifestDigest") == manifestDigest.rawValue && [JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).fetchOne(db)
+            try JobRow.filter(Column("kind") == JobKind.build.rawValue && Column("manifestDigest") == manifestDigest.rawValue && [JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).fetchOne(db)
         }
     }
 
@@ -180,15 +197,20 @@ public actor BuildService {
         try OutboxRow(id: UUID().uuidString.lowercased(), person: person.rawValue, kind: Kind.descriptor.name, payload: try message.encoded(), createdAt: Date(), handedOver: false).insert(db)
     }
 
-    private func startWorker() {
+    func startWorker() {
         guard worker == nil else { return }
         worker = Task { await self.drain() }
     }
 
     private func drain() async {
-        while let job = try? database.reading({ db in try JobRow.filter(Column("state") == JobState.queued.rawValue).order(Column("createdAt")).fetchOne(db) }) {
-            let task = Task { await self.run(job) }
-            running = (BuildJobID(job.id), task)
+        while !stopping, let job = try? database.reading({ db -> JobRow? in
+            for kind in JobKind.allCases {
+                if let row = try JobRow.filter(Column("state") == JobState.queued.rawValue && Column("kind") == kind.rawValue).order(Column("createdAt")).fetchOne(db) { return row }
+            }
+            return nil
+        }) {
+            let task = Task { job.kind == .build ? await self.run(job) : await self.runPipelines(job) }
+            running = (BuildJobID(job.id), job.kind, task)
             await task.value
             running = nil
             await flush()

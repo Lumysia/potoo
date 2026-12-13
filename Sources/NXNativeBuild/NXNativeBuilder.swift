@@ -77,7 +77,7 @@ public struct NXNativeBuilder: EngineBuilder {
                 throw Reason.unsupported.with(["platform": job.manifest.target.platform.rawValue])
             }
             checkout = try await self.checkout(job.manifest.engineCommit)
-            arguments = try self.arguments(for: job)
+            arguments = try self.arguments(for: job, gpu: "none")
         } catch {
             throw EngineFailure(step: "prepare", logTail: [], reason: Reason(error))
         }
@@ -99,13 +99,36 @@ public struct NXNativeBuilder: EngineBuilder {
         }
     }
 
+    public func makesPipelines(_ artifact: ArtifactManifest) -> Bool {
+        guard let layout = try? NxnativeArtifact(engineData: artifact.engineData) else { return false }
+        return layout.entries.contains { $0.path.hasPrefix(FrameworkOutput.nvnShaderLibraries) }
+    }
+
+    public func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart {
+        let arguments: [String]
+        let checkout: URL
+        do {
+            checkout = try await self.checkout(job.manifest.engineCommit)
+            arguments = try self.arguments(for: job, gpu: architecture)
+        } catch {
+            throw EngineFailure(step: "prepare", logTail: [], reason: Reason(error))
+        }
+        let run = try await NSPScript.run(python: config.python, script: checkout.appending(path: "scripts/build_ipa_from_nsp.py"), arguments: arguments, in: checkout, path: config.path, events: events)
+        do {
+            let output = FrameworkOutput(folder: job.outputFolder, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives"))
+            return try output.pipelines(for: architecture)
+        } catch {
+            throw EngineFailure(step: "pipelines", logTail: run.tail, reason: Reason(error))
+        }
+    }
+
     public func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data {
         try NxnativeArtifact(entries: parts.map {
             NxnativeArtifact.Entry(path: $0.part.path, chunk: $0.chunk.digest, form: $0.part.isArchive ? .archive : .file, variant: $0.part.variant)
         }).engineData()
     }
 
-    func arguments(for job: EngineJob) throws(Reason) -> [String] {
+    func arguments(for job: EngineJob, gpu: String) throws(Reason) -> [String] {
         var arguments = [
             job.packageFolder.path,
             "--keys", config.keys,
@@ -113,7 +136,7 @@ public struct NXNativeBuilder: EngineBuilder {
             "--platform", "ios-framework",
             "--out", job.outputFolder.path,
             "--keep-extracted",
-            "--gpu", "none",
+            "--gpu", gpu,
             "--no-show-fps",
             "--progress", "json",
         ]

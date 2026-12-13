@@ -146,6 +146,13 @@ public protocol EngineBuilder: Sendable {
     /// Builds `job`; cancelling the calling task stops the engine.
     func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput
 
+    /// Whether a finished build gets a pipeline archive per GPU architecture.
+    func makesPipelines(_ artifact: ArtifactManifest) -> Bool
+
+    /// Makes the pipeline archive for `architecture` (`DeviceInfo.gpuArchitecture`) in a clone of
+    /// the finished build's folder; cancelling the calling task stops the engine.
+    func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart
+
     /// The engine's own description of a finished build for its runtime (`ArtifactManifest.engineData`).
     func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data
 }

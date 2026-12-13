@@ -60,7 +60,7 @@ struct BuildServiceTests {
         let finished = fixture.transport.messages(BuildFinished.self)
         #expect(Set(finished.map(\.request)) == [first.id, second.id])
         guard case .built(let artifact) = try #require(finished.first).result else { Issue.record("not built"); return }
-        #expect(artifact.chunks.map(\.role) == [.gameData, .code])
+        #expect(artifact.chunks.map(\.role) == [.gameData, .code, .shaderLibrary])
         #expect(artifact.gameBuild == "build-1")
         for chunk in artifact.chunks {
             let stored = Digest(String(chunk.digest.rawValue.dropFirst("file:".count)))
@@ -185,6 +185,25 @@ struct BuildServiceTests {
         #expect(jobs.map(\.state) == ["failed", "built"])
         #expect(jobs[1].clonedFrom == "job \(jobs[0].id.rawValue)")
         #expect(try await fixture.host.steps(of: jobs[1].id).first?.reused == true)
+    }
+
+    @Test func aStoppedHostRunsTheInterruptedJobAgainWhenItStarts() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.hold()
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        try await fixture.host.receive(request, from: "alice")
+        try await eventually { fixture.engine.isHeld }
+        await fixture.host.stop()
+        #expect(try await fixture.host.jobs().map(\.state) == ["queued"])
+        #expect(fixture.transport.messages(BuildFinished.self).isEmpty)
+
+        let restarted = try BuildService(layout: HostLayout(root: fixture.root), engine: fixture.engine, transport: fixture.transport, offer: HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: []))
+        try await restarted.resume()
+        await restarted.waitUntilIdle()
+        #expect(fixture.transport.messages(BuildFinished.self).map(\.request) == [request.id])
+        #expect(fixture.engine.builds.count == 2)
+        #expect(try await restarted.steps(of: try await restarted.jobs()[0].id).contains { $0.name == "unpack" && $0.reused == true })
     }
 
     @Test func aMissingSourceFailsBeforeTheEngineRuns() async throws {

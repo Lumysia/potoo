@@ -1,0 +1,61 @@
+import Foundation
+import PotooBuildHost
+import PotooInterface
+import Testing
+
+@Suite(.timeLimit(.minutes(1)))
+struct PipelineTests {
+    @Test func eachArchitectureGetsOneArchiveAfterTheBuild() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.makePipelines()
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        let phone = fixture.request(manifest, device: "phone", architecture: "applegpu_g17p")
+        let tablet = fixture.request(manifest, device: "tablet", architecture: "applegpu_g17p")
+        let mac = fixture.request(manifest, device: "mac", architecture: "applegpu_g16s")
+        try await fixture.host.receive(phone, from: "alice")
+        await fixture.host.waitUntilIdle()
+        try await fixture.host.receive(tablet, from: "alice")
+        try await fixture.host.receive(mac, from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        #expect(fixture.engine.builds.count == 1)
+        #expect(fixture.engine.pipelinesStarted == ["applegpu_g17p", "applegpu_g16s"])
+        let ready = fixture.transport.messages(PipelineReady.self)
+        #expect(Set(ready.map(\.request)) == [phone.id, tablet.id, mac.id])
+        #expect(ready.first { $0.request == mac.id }?.chunk.variant == "applegpu_g16s")
+        #expect(ready.first { $0.request == phone.id }?.chunk == ready.first { $0.request == tablet.id }?.chunk)
+        let kinds = fixture.transport.deliveries.filter { $0.person == "alice" }.map(\.kind)
+        #expect(kinds.firstIndex(of: PipelineReady.descriptor.name)! > kinds.firstIndex(of: BuildFinished.descriptor.name)!)
+    }
+
+    @Test func aBuildRunsBeforeAnArchiveAndTheArchiveResumes() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.makePipelines()
+        fixture.engine.holdPipelines()
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("first.nsp", "first"))), from: "alice")
+        try await eventually { fixture.engine.isPipelineHeld }
+        let second = fixture.request(fixture.manifest(base: try await fixture.source("second.nsp", "second")))
+        try await fixture.host.receive(second, from: "bob")
+        try await eventually { fixture.transport.messages(BuildFinished.self).contains { $0.request == second.id } }
+        #expect(fixture.engine.builds.count == 2)
+        await fixture.host.waitUntilIdle()
+        #expect(fixture.transport.messages(PipelineReady.self).count == 2)
+        #expect(fixture.engine.pipelinesStarted.count == 3)
+    }
+
+    @Test func aFailedArchiveTellsEveryoneWaiting() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.makePipelines()
+        fixture.engine.failPipelines()
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        try await fixture.host.receive(request, from: "alice")
+        await fixture.host.waitUntilIdle()
+        let failed = try #require(fixture.transport.messages(PipelineFailed.self).first)
+        #expect(failed.request == request.id)
+        #expect(failed.reason == .buildFailed)
+        #expect(fixture.transport.messages(BuildFinished.self).count == 1)
+    }
+}

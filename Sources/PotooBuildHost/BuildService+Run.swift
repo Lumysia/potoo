@@ -12,15 +12,23 @@ extension BuildService {
             let toolchain = try await engine.toolchain(for: manifest)
             let key = try BuildKeys.buildKey(manifest: Digest(row.manifestDigest), toolchain: toolchain)
             try update(job) { $0.state = .running; $0.startedAt = Date(); $0.buildKey = key.rawValue }
-            if let artifact = try usableArtifact(for: key) {
-                try conclude(job, state: .built, result: .built(artifact), started: started, usageBefore: usageBefore)
-                return
+            let artifact: ArtifactManifest
+            if let built = try usableArtifact(for: key) {
+                artifact = built
+            } else {
+                let engineJob = try prepare(job, manifest: manifest, buildKey: key)
+                let output = try await build(engineJob, job: job) { events async throws(EngineFailure) in
+                    try await self.engine.build(engineJob, events: events)
+                }
+                artifact = try await store(output, of: engineJob, job: job)
             }
-            let engineJob = try prepare(job, manifest: manifest, buildKey: key)
-            let output = try await build(engineJob, job: job)
-            let artifact = try await store(output, of: engineJob, job: job)
-            try conclude(job, state: .built, result: .built(artifact), started: started, usageBefore: usageBefore)
+            let answered = try conclude(job, state: .built, result: .built(artifact), started: started, usageBefore: usageBefore)
             try FileCloner.remove(layout.job(job))
+            for request in answered {
+                await planPipelines(for: request.id, person: request.person, device: request.device, artifact: artifact, manifest: manifest)
+            }
+        } catch let failure as EngineFailure where failure.reason == .cancelled && interrupted == job {
+            try? update(job) { $0.state = .queued }
         } catch let failure as EngineFailure {
             let state: JobState = failure.reason == .cancelled ? .cancelled : .failed
             try? conclude(job, state: state, result: .failed(step: failure.step, logTail: failure.logTail, reason: failure.reason), started: started, usageBefore: usageBefore)
@@ -28,12 +36,13 @@ extension BuildService {
             let reason = (error as? Reason) ?? Reason(error)
             try? conclude(job, state: .failed, result: .failed(step: "prepare", logTail: [], reason: reason), started: started, usageBefore: usageBefore)
         }
+        if interrupted == job { interrupted = nil }
         readyChunks[job] = nil
         progress = nil
         await publishStatus(force: true)
     }
 
-    private func prepare(_ job: BuildJobID, manifest: BuildManifest, buildKey: Digest) throws(Reason) -> EngineJob {
+    func stagedInputs(for manifest: BuildManifest) throws(Reason) -> (packages: URL, codeMods: [URL]) {
         let names = try database.reading { db in
             try SourceRow.filter(BuildKeys.sources(of: manifest).map(\.rawValue).contains(Column("digest"))).fetchAll(db)
         }
@@ -49,6 +58,11 @@ extension BuildService {
         for mod in manifest.codeMods {
             codeMods.append(try staging.codeMod(mod, extension: extensions[mod] ?? ""))
         }
+        return (packageFolder, codeMods)
+    }
+
+    private func prepare(_ job: BuildJobID, manifest: BuildManifest, buildKey: Digest) throws(Reason) -> EngineJob {
+        let (packageFolder, codeMods) = try stagedInputs(for: manifest)
         let folder = layout.job(job)
         let work = folder.appending(path: "work")
         let output = folder.appending(path: "out")
@@ -92,15 +106,16 @@ extension BuildService {
         return (layout.snapshot(named: best.snapshot), "build \(best.buildKey)", false)
     }
 
-    private func build(_ engineJob: EngineJob, job: BuildJobID) async throws(EngineFailure) -> EngineOutput {
+    func build<Output: Sendable>(_ engineJob: EngineJob, job: BuildJobID, _ body: (@escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> Output) async throws(EngineFailure) -> Output {
         let (events, continuation) = AsyncStream.makeStream(of: EngineBuildEvent.self)
         cursor = StepCursor()
+        cursor.index = (try? database.reading { db in try StepRow.filter(Column("job") == job.rawValue).fetchCount(db) }) ?? 0
         let consumer = Task {
             for await event in events { await self.handle(event, job: job) }
         }
-        let output: EngineOutput
+        let output: Output
         do {
-            output = try await engine.build(engineJob) { continuation.yield($0) }
+            output = try await body { continuation.yield($0) }
         } catch {
             continuation.finish()
             await consumer.value
@@ -155,16 +170,31 @@ extension BuildService {
         return artifact
     }
 
-    private func ingest(_ part: EnginePart) async throws(Reason) -> Chunk {
+    func ingest(_ part: EnginePart) async throws(Reason) -> Chunk {
         let stored = try layout.chunks.add(part.file)
         let fileID = try await transport.offer(try layout.chunks.url(of: stored), sha256: stored)
         try database.writing { db in try ChunkRow(fileID: fileID.rawValue, stored: stored.rawValue).save(db) }
         return Chunk(role: part.role, digest: fileID, size: try layout.chunks.size(of: stored), variant: part.variant)
     }
 
-    private func conclude(_ job: BuildJobID, state: JobState, result: BuildFinished.Result, started: ContinuousClock.Instant, usageBefore: ChildUsage) throws(Reason) {
-        let usage = ChildUsage.now()
+    @discardableResult
+    private func conclude(_ job: BuildJobID, state: JobState, result: BuildFinished.Result, started: ContinuousClock.Instant, usageBefore: ChildUsage) throws(Reason) -> [AnsweredRequest] {
         let failure: Data? = if case .failed = result { try Wire.encode(result) } else { nil }
+        try finish(job, state: state, failure: failure, started: started, usageBefore: usageBefore)
+        return try database.writing { db in
+            var answered: [AnsweredRequest] = []
+            for var request in try RequestRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) {
+                try Self.queue(BuildFinished(request: BuildRequestID(request.id), result: result), to: PersonID(request.person), in: db)
+                request.state = .answered
+                try request.update(db)
+                answered.append(AnsweredRequest(id: BuildRequestID(request.id), person: PersonID(request.person), device: try Wire.decode(DeviceInfo.self, from: request.device)))
+            }
+            return answered
+        }
+    }
+
+    func finish(_ job: BuildJobID, state: JobState, failure: Data?, started: ContinuousClock.Instant, usageBefore: ChildUsage) throws(Reason) {
+        let usage = ChildUsage.now()
         try database.writing { db in
             guard var row = try JobRow.fetchOne(db, key: job.rawValue) else { return }
             row.state = state
@@ -174,15 +204,10 @@ extension BuildService {
             row.peakMemory = usage.peakMemory
             row.failure = failure
             try row.update(db)
-            for var request in try RequestRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) {
-                try Self.queue(BuildFinished(request: BuildRequestID(request.id), result: result), to: PersonID(request.person), in: db)
-                request.state = .answered
-                try request.update(db)
-            }
         }
     }
 
-    private func update(_ job: BuildJobID, _ change: (inout JobRow) -> Void) throws(Reason) {
+    func update(_ job: BuildJobID, _ change: (inout JobRow) -> Void) throws(Reason) {
         try database.writing { db in
             guard var row = try JobRow.fetchOne(db, key: job.rawValue) else { return }
             change(&row)
@@ -202,6 +227,12 @@ extension BuildService {
         let status = HostStatus(engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, freeBytes: free, queued: queued, jobs: progress.map { [$0] } ?? [])
         try? await transport.publish(status)
     }
+}
+
+struct AnsweredRequest {
+    var id: BuildRequestID
+    var person: PersonID
+    var device: DeviceInfo
 }
 
 struct StepCursor {
