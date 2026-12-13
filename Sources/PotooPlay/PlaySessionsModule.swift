@@ -43,6 +43,7 @@ public actor PlaySessionsModule: PlaySessions {
     private var starting = false
     private var watchers: [SessionID: Task<Void, Never>] = [:]
     private var burrow: AppData?
+    private var identity: PersonID?
     private var inbound: Task<Void, Never>?
     private let presence = PlayingPresence()
     private let hub = EventHub<SessionChange>()
@@ -63,7 +64,7 @@ public actor PlaySessionsModule: PlaySessions {
         starting = true
         defer { starting = false }
         let elsewhere = await presence.playingElsewhere(request.title)
-        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), playingElsewhere: elsewhere)
+        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), onlineIdentity: identity, playingElsewhere: elsewhere)
         let plan = launch.plan
         let connection: any EngineSession
         do throws(Reason) {
@@ -80,6 +81,15 @@ public actor PlaySessionsModule: PlaySessions {
         }
         for await _ in started.stream { break }
         return plan.id
+    }
+
+    public func play(_ title: TitleID) async -> PlayAction {
+        let launch = await parts.installer.launchAvailability(of: title)
+        var capabilities: Set<Capability> = []
+        if let build = await parts.installer.state(of: title).current, let runtime = try? parts.engines.runtime(for: build) {
+            capabilities = await runtime.capabilities(of: build, on: device)
+        }
+        return PlayAction.decide(title, launch: launch, capabilities: capabilities, onlineIdentity: identity)
     }
 
     public func stop() async {
@@ -123,6 +133,7 @@ public actor PlaySessionsModule: PlaySessions {
     /// takes in the records of the person's other devices, and publishes "playing" as `me`.
     public func attach(_ data: AppData, as me: PeerDevice) async {
         burrow = data
+        identity = PersonID(me.person.description)
         await presence.attach(data, as: me)
         inbound?.cancel()
         let kind = GrowingSet<PlayRecord>(PlayRecord.self)

@@ -12,13 +12,13 @@ struct LaunchPreparation: Sendable {
     var firstLaunch: Bool
     var clean: Bool
 
-    static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], playingElsewhere: Bool = false) async throws(Reason) -> LaunchPreparation {
+    static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], onlineIdentity: PersonID?, playingElsewhere: Bool) async throws(Reason) -> LaunchPreparation {
         if case .unavailable(let reason) = await parts.installer.launchAvailability(of: request.title) { throw reason }
         let install = await parts.installer.state(of: request.title)
         guard let build = install.current else { throw .notInstalled }
         let runtime = try parts.engines.runtime(for: build)
         let mods = await parts.library.choice(for: request.title)?.mods ?? []
-        let compatibility = build.compatibility(gameplayMods: Self.gameplayDigest(of: mods))
+        let compatibility = build.compatibility(gameplayMods: try mods.gameplayDigest())
         if case .pass(let pass) = request.room {
             if let rooms = parts.rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
             if pass.compatibility != compatibility { throw Reason.buildMismatch.with(["needed": pass.compatibility.gameBuild.rawValue]) }
@@ -37,7 +37,7 @@ struct LaunchPreparation: Sendable {
             online = try await rooms.enter(entry, as: seat)
         }
         return LaunchPreparation(
-            plan: SessionPlan(build: build, userSlot: request.userSlot, settings: settings, saves: saves, overlays: overlays, online: online),
+            plan: SessionPlan(build: build, userSlot: request.userSlot, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, offline: request.offline && request.room == nil),
             runtime: runtime,
             room: online?.seats.room,
             gameName: await parts.library.item(request.title)?.entry.name ?? request.title.rawValue,
@@ -59,11 +59,5 @@ struct LaunchPreparation: Sendable {
             }
             return (answer, against)
         }
-    }
-
-    private static func gameplayDigest(of mods: [ModSelection]) -> Digest? {
-        guard !mods.isEmpty else { return nil }
-        let joined = mods.flatMap(\.files).map(\.rawValue).joined(separator: ",")
-        return Digest(joined)
     }
 }
