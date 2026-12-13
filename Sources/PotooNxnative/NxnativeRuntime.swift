@@ -183,14 +183,18 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func cacheBytes(of title: TitleID) async -> Int64 {
-        let folder = places.pipelineArchive(of: title)
-        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey])?.allObjects as? [URL] ?? []
-        return files.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+        let folder = places.cache(of: title)
+        let paths = (try? FileManager.default.subpathsOfDirectory(atPath: folder.path)) ?? []
+        return paths.reduce(0) { total, path in
+            guard let attributes = try? FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(path).path),
+                  attributes[.type] as? FileAttributeType == .typeRegular else { return total }
+            return total + ((attributes[.size] as? NSNumber)?.int64Value ?? 0)
+        }
     }
 
     public func clearCache(of title: TitleID) async throws(Reason) {
         guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
-        let folder = places.pipelineArchive(of: title)
+        let folder = places.cache(of: title)
         guard FileManager.default.fileExists(atPath: folder.path) else { return }
         do {
             try FileManager.default.removeItem(at: folder)
