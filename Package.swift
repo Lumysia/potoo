@@ -14,6 +14,7 @@ let package = Package(
         .library(name: "PotooInterface", targets: ["PotooInterface"]),
         .library(name: "PotooFakes", targets: ["PotooFakes"]),
         .library(name: "PotooBurrow", targets: ["PotooBurrow"]),
+        .library(name: "PotooLibrary", targets: ["PotooLibrary"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
@@ -28,7 +29,17 @@ let package = Package(
             dependencies: ["PotooInterface", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: concurrency
         ),
+        .target(
+            name: "PotooLibrary",
+            dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
+            swiftSettings: concurrency
+        ),
         .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooFakesTests", dependencies: ["PotooFakes"], swiftSettings: concurrency),
+        .testTarget(
+            name: "PotooLibraryTests",
+            dependencies: ["PotooLibrary", "PotooFakes", .product(name: "BurrowFake", package: "burrow")],
+            swiftSettings: concurrency
+        ),
     ]
 )
