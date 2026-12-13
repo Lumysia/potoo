@@ -45,3 +45,4 @@ Known leftovers, each with what would close it.
 - Setting groups are registrant strings (`SettingDefinition.group`), so section headers aren't localized.
 - The engine's launcher settings are registered per build (`NxnativeRuntime.settings(of:)`); registering them once for every game at startup needs an engine-wide list, without DM_NETWORK and DM_PSO_*.
 - Game controller navigation of the interface is unverified on iPadOS and missing on macOS; it needs a hardware check, then a small navigator over SwiftUI focus where the system lacks one.
+- The screen tour covers iPhone and iPad only. The Mac app is checked by building it, not by screenshots, because a hosted macOS test opens real windows on the machine it runs on; a Mac tour needs a machine nobody is using, or offscreen rendering through ImageRenderer.
