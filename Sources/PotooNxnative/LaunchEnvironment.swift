@@ -11,8 +11,12 @@ public struct NxnativePlaces: Sendable {
         self.caches = caches
     }
 
+    func cache(of title: TitleID) -> URL {
+        caches.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
+    }
+
     func pipelineArchive(of title: TitleID) -> URL {
-        caches.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true).appendingPathComponent("pso_archive", isDirectory: true)
+        cache(of: title).appendingPathComponent("pso_archive", isDirectory: true)
     }
 
     var sessions: URL { root.appendingPathComponent("sessions", isDirectory: true) }

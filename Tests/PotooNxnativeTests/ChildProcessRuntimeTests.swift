@@ -266,6 +266,25 @@ extension EngineEvent {
         #expect(await runtime.unsettledSessions().map(\.buildRequest) == ["request-1"])
     }
 
+    @Test func aGamesCacheIsMeasuredAndClearedButNotWhileItRuns() async throws {
+        let game = try FakeGame()
+        defer { game.remove() }
+        let cache = game.root.appendingPathComponent("caches/titles/\(game.build.title.rawValue)", isDirectory: true)
+        try FileManager.default.createDirectory(at: cache.appendingPathComponent("pso_archive"), withIntermediateDirectories: true)
+        try Data(count: 1000).write(to: cache.appendingPathComponent("pso_archive/00001-1.mtl4a"))
+        try Data(count: 24).write(to: cache.appendingPathComponent("other.bin"))
+        #expect(await game.runtime.cacheBytes(of: game.build.title) == 1024)
+        let session = try await game.runtime.start(game.plan("start wait-term"))
+        for await event in session.events() {
+            if case .started = event { break }
+        }
+        await #expect(throws: Reason.busy) { try await game.runtime.clearCache(of: game.build.title) }
+        try await session.send(.stop)
+        for await _ in session.events() {}
+        try await game.runtime.clearCache(of: game.build.title)
+        #expect(await game.runtime.cacheBytes(of: game.build.title) == 0)
+    }
+
     @Test func oneGameAtATime() async throws {
         let game = try FakeGame()
         defer { game.remove() }
