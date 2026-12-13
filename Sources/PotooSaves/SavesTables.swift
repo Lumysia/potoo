@@ -1,0 +1,87 @@
+import Foundation
+import GRDB
+import PotooInterface
+
+enum SnapshotKind: String, Sendable {
+    /// A save the game committed.
+    case commit
+    /// The save on this device before a session or a restore changed it.
+    case before
+    /// The cloud's save a session was about to replace.
+    case replaced
+}
+
+enum SavesTables {
+    static let snapshot = "saves_snapshot"
+    static let lineage = "saves_lineage"
+    static let current = "saves_current"
+    static let policy = "saves_policy"
+
+    static func migrator() -> DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("saves.v1") { db in
+            try db.create(table: snapshot) { table in
+                table.autoIncrementedPrimaryKey("id")
+                table.column("title", .text).notNull()
+                table.column("slot", .integer).notNull()
+                table.column("kind", .text).notNull()
+                table.column("commitNumber", .integer).notNull()
+                table.column("gameBuild", .text).notNull()
+                table.column("digest", .text).notNull()
+                table.column("taken", .datetime).notNull()
+                table.column("clean", .boolean).notNull()
+                table.column("folder", .text).notNull()
+                table.uniqueKey(["title", "slot", "kind", "commitNumber", "digest"])
+            }
+            try db.create(table: lineage) { table in
+                table.primaryKey("id", .text)
+                table.column("title", .text).notNull()
+                table.column("slot", .integer).notNull()
+                table.column("entry", .blob).notNull()
+                table.column("appended", .boolean).notNull()
+            }
+            try db.create(table: current) { table in
+                table.column("title", .text).notNull()
+                table.column("slot", .integer).notNull()
+                table.column("entry", .text).notNull()
+                table.primaryKey(["title", "slot"])
+            }
+            try db.create(table: policy) { table in
+                table.primaryKey("title", .text)
+                table.column("policy", .text).notNull()
+            }
+        }
+        return migrator
+    }
+
+    static func entries(of title: TitleID, slot: UserSlot, in db: Database) throws -> [SaveLineageEntry] {
+        try Data.fetchAll(db, sql: "SELECT entry FROM \(lineage) WHERE title = ? AND slot = ?", arguments: [title.rawValue, slot.rawValue])
+            .map { try Wire.decode(SaveLineageEntry.self, from: $0) }
+    }
+
+    static func unappended(in db: Database) throws -> [SaveLineageEntry] {
+        try Data.fetchAll(db, sql: "SELECT entry FROM \(lineage) WHERE appended = 0").map { try Wire.decode(SaveLineageEntry.self, from: $0) }
+    }
+
+    static func insert(_ entry: SaveLineageEntry, in db: Database) throws {
+        try db.execute(
+            sql: "INSERT OR IGNORE INTO \(lineage) (id, title, slot, entry, appended) VALUES (?, ?, ?, ?, 0)",
+            arguments: [entry.id, entry.title.rawValue, entry.slot.rawValue, try Wire.encode(entry)]
+        )
+        try db.execute(
+            sql: "INSERT OR REPLACE INTO \(current) (title, slot, entry) VALUES (?, ?, ?)",
+            arguments: [entry.title.rawValue, entry.slot.rawValue, entry.id]
+        )
+    }
+
+    static func setCurrent(_ entry: SaveLineageEntry, in db: Database) throws {
+        try db.execute(
+            sql: "INSERT OR REPLACE INTO \(current) (title, slot, entry) VALUES (?, ?, ?)",
+            arguments: [entry.title.rawValue, entry.slot.rawValue, entry.id]
+        )
+    }
+
+    static func currentEntry(of title: TitleID, slot: UserSlot, in db: Database) throws -> String? {
+        try String.fetchOne(db, sql: "SELECT entry FROM \(current) WHERE title = ? AND slot = ?", arguments: [title.rawValue, slot.rawValue])
+    }
+}
