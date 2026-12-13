@@ -5,23 +5,47 @@ public enum AppSection: String, Hashable, Sendable, CaseIterable {
     case library
 }
 
+public enum LibraryDestination: Hashable, Sendable {
+    case game(TitleID)
+    case installOptions(TitleID)
+}
+
 public enum AppRoute: Hashable, Sendable {
     case section(AppSection)
+    case game(TitleID)
+    case downloads
+    case addGame
 
     public static let scheme = RoomPass.linkScheme
 
     public init(url: URL) throws(Reason) {
         guard url.scheme == Self.scheme, let host = url.host() else { throw .malformed }
-        if let section = AppSection(rawValue: host), url.pathComponents.filter({ $0 != "/" }).isEmpty {
+        let path = url.pathComponents.filter { $0 != "/" }
+        switch (host, path.count) {
+        case ("game", 1): self = .game(TitleID(path[0]))
+        case ("downloads", 0): self = .downloads
+        case ("add-game", 0): self = .addGame
+        case (_, 0):
+            guard let section = AppSection(rawValue: host) else { throw .malformed }
             self = .section(section)
-            return
+        default: throw .malformed
         }
-        throw .malformed
     }
 
     public var url: URL {
         switch self {
-        case .section(let section): URL(string: "\(Self.scheme)://\(section.rawValue)")!
+        case .section(let section): Self.link(section.rawValue)
+        case .game(let title): Self.link("game", title.rawValue)
+        case .downloads: Self.link("downloads")
+        case .addGame: Self.link("add-game")
         }
+    }
+
+    private static func link(_ host: String, _ path: String...) -> URL {
+        var components = URLComponents()
+        components.scheme = scheme
+        components.host = host
+        components.path = path.map { "/" + $0 }.joined()
+        return components.url!
     }
 }

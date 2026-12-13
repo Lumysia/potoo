@@ -1,0 +1,62 @@
+import Foundation
+import Observation
+import PotooInterface
+
+@Observable
+public final class DownloadsModel {
+    public struct Task: Identifiable, Hashable, Sendable {
+        public var id: TitleID { title }
+        public var title: TitleID
+        public var name: String
+        public var hostName: String?
+        public var preparation: InstallState.Preparation
+    }
+
+    public private(set) var tasks: [Task] = []
+    public private(set) var isLoaded = false
+    public var failure: Reason?
+
+    private let services: AppServices
+
+    public init(services: AppServices) {
+        self.services = services
+    }
+
+    public var isActive: Bool {
+        tasks.contains { task in
+            if case .failed = task.preparation { false } else { true }
+        }
+    }
+
+    public func follow() async {
+        await reload()
+        await withTaskGroup { group in
+            group.addTask { for await _ in self.services.installer.changes() { await self.reload() } }
+            group.addTask { for await _ in self.services.library.changes() { await self.reload() } }
+            group.addTask { for await _ in self.services.buildClient.changes() { await self.reload() } }
+        }
+    }
+
+    public func reload() async {
+        async let items = services.library.items()
+        async let states = services.installer.states()
+        async let hosts = services.buildClient.hosts()
+        let byTitle = Dictionary(await items.map { ($0.entry.title, $0) }, uniquingKeysWith: { first, _ in first })
+        let hostNames = Dictionary(await hosts.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        tasks = await states.compactMap { state in
+            guard let preparation = state.preparation else { return nil }
+            let item = byTitle[state.title]
+            return Task(title: state.title, name: item?.entry.name ?? state.title.rawValue, hostName: item?.choice.flatMap { hostNames[$0.host] }, preparation: preparation)
+        }
+        .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        isLoaded = true
+    }
+
+    public func cancel(_ task: Task) async {
+        await services.installer.cancel(task.title)
+    }
+
+    public func retry(_ task: Task) async {
+        failure = await attempt { try await self.services.installer.prepare(task.title, on: nil) }
+    }
+}

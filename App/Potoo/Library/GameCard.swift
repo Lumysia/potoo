@@ -84,7 +84,7 @@ struct GameStatus: View {
         VStack(alignment: .leading, spacing: 4) {
             Group {
                 if let preparation = game.install.preparation {
-                    preparationText(preparation)
+                    PreparationSummary(preparation: preparation)
                 } else if !game.isInstalled {
                     Text("Not on This Device")
                 } else if game.install.blocked != nil {
@@ -98,24 +98,9 @@ struct GameStatus: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .lineLimit(2)
-            if case .downloading(let transfer) = game.install.preparation, let fraction = transfer.fraction {
+            if let fraction = game.install.preparation?.fraction {
                 ProgressView(value: fraction)
             }
-        }
-    }
-
-    private func preparationText(_ preparation: InstallState.Preparation) -> Text {
-        switch preparation {
-        case .building: Text("Preparing on Build Host")
-        case .downloadable: Text("Ready to Download")
-        case .downloading(let transfer):
-            if let fraction = transfer.fraction {
-                Text("Downloading \(fraction, format: .percent.precision(.fractionLength(0)))")
-            } else {
-                Text("Downloading")
-            }
-        case .placing: Text("Installing")
-        case .failed: Text("Couldn’t Prepare")
         }
     }
 }
