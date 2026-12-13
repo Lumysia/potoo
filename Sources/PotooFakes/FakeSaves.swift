@@ -14,7 +14,7 @@ public actor FakeSaves: Saves {
     private var localHistory: [String: [SaveLineageEntry]] = [:]
     private var latest: [String: String] = [:]
     private var recorded: Set<String> = []
-    private var policies: [TitleID: UserIDPolicy] = [:]
+    private var policies: [TitleID: SavePolicy] = [:]
     private let hub = EventHub<SaveChange>()
 
     public init(engine: FakeEngineRuntime, cloud: any SaveCloud, storage: any AppStorage, device: DeviceID) {
@@ -132,13 +132,14 @@ public actor FakeSaves: Saves {
         hub.send(.changed(snapshot.title))
     }
 
-    public func policy(of title: TitleID) async -> UserIDPolicy {
-        policies[title] ?? .perDevice
+    public func policy(of title: TitleID) async -> SavePolicy {
+        policies[title] ?? .standard(for: title)
     }
 
-    public func setPolicy(_ policy: UserIDPolicy, of title: TitleID) async throws(Reason) {
-        policies[title] = policy
-        hub.send(.changed(title))
+    public func setPolicy(_ policy: SavePolicy) async throws(Reason) {
+        guard policy.hasValidConsoleUser else { throw .malformed }
+        policies[policy.title] = policy
+        hub.send(.changed(policy.title))
     }
 
     public nonisolated func changes() -> AsyncStream<SaveChange> {

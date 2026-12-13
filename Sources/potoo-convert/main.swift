@@ -87,10 +87,11 @@ case "write":
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-write-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
         let target = ConversionTarget(person: person, oldDevice: oldDevice, newDevices: [oldDevice: app.device.id])
-        let report = try await ConversionWriter(snapshotAt: snapshot, plan: plan).write(target, runtime: app.engine, play: app.services.sessions, gameBuild: { builds[$0] }, scratch: scratch)
+        let report = try await ConversionWriter(snapshotAt: snapshot, plan: plan).write(target, runtime: app.engine, saves: app.services.saves, play: app.services.sessions, gameBuild: { builds[$0] }, scratch: scratch)
         print("device \(app.device.id.rawValue) (\(deviceClass.rawValue)) at \(root.path)")
         print("console id: \(report.identity ?? "unchanged")")
         for title in report.saves.keys.sorted() { print("save \(title.rawValue): \(report.saves[title]!.digest.rawValue)") }
+        for title in report.consoleUsers.keys.sorted() { print("console user of \(title.rawValue): \(report.consoleUsers[title]!)") }
         print("play records added: \(report.playRecords)")
         report.skipped.forEach { print("skipped: \($0)") }
     } catch {
