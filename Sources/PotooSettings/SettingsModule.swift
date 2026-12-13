@@ -1,14 +1,20 @@
+import struct BurrowCore.AppData
+import struct BurrowCore.LatestRecords
 import Foundation
 import GRDB
+import PotooBurrow
 import PotooInterface
 
 /// The settings registry and layered values of one device, kept in the module's own tables.
 /// Registrations persist, so a game's settings stay listed after a restart until its registrant
-/// replaces them.
+/// replaces them. The person and device-class layers sync to the person's devices once Burrow
+/// is attached; until then their writes wait in the outbox.
 public actor SettingsModule: SettingsStore {
     private let database: any DatabaseWriter
     private let deviceClass: DeviceClass
     private let hub = EventHub<SettingID>()
+    private var burrow: AppData?
+    private var inbound: Task<Void, Never>?
 
     public init(database: any DatabaseWriter, deviceClass: DeviceClass) throws(Reason) {
         self.database = database
@@ -69,6 +75,7 @@ public actor SettingsModule: SettingsStore {
         let layerClass = layer == .deviceClass ? deviceClass : nil
         let below = await layersBelow(layer, of: setting, for: title)
         let stored = value.flatMap { definition.resolve(below, on: deviceClass).value == $0 ? nil : $0 }
+        let synced = Self.synced(layer, deviceClass: deviceClass)
         do {
             try await database.write { db in
                 if let stored {
@@ -76,11 +83,63 @@ public actor SettingsModule: SettingsStore {
                 } else {
                     try StoredValue.delete(setting, title: title, layer: layer, deviceClass: layerClass, in: db)
                 }
+                if let synced {
+                    try SettingsTables.outbox.write(SettingChoice(setting: setting, title: title, layer: synced, value: stored), in: db)
+                }
             }
         } catch {
             throw Reason(error)
         }
         hub.send(setting)
+        if synced != nil { await pump() }
+    }
+
+    /// Starts syncing the person and device-class layers through Burrow: hands over what waited
+    /// and takes in the other devices' choices from then on.
+    public func attach(_ data: AppData) async {
+        burrow = data
+        inbound?.cancel()
+        let choices = LatestRecords<String, SettingChoice>(SettingChoice.self)
+        inbound = Task { [weak self] in
+            for await state in data.changes(in: choices) {
+                await self?.receive(Array(state.values))
+            }
+        }
+        await pump()
+        if let current = try? await data.values(in: choices) {
+            await receive(Array(current.values))
+        }
+    }
+
+    private func pump() async {
+        guard let burrow else { return }
+        try? await SettingsTables.outbox.pump(database, to: burrow)
+    }
+
+    private func receive(_ choices: [SettingChoice]) async {
+        let changed = (try? await database.write { db -> [SettingID] in
+            let pending = try SettingsTables.outbox.pendingKeys(of: SettingChoice.self, in: db)
+            var changed: [SettingID] = []
+            for choice in choices where !pending.contains(choice.recordKey) {
+                let layerClass: DeviceClass? = if case .deviceClass(let deviceClass) = choice.layer { deviceClass } else { nil }
+                if let value = choice.value {
+                    try StoredValue(setting: choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, value: value).write(db)
+                } else {
+                    try StoredValue.delete(choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, in: db)
+                }
+                if db.changesCount > 0 { changed.append(choice.setting) }
+            }
+            return changed
+        }) ?? []
+        Set(changed).forEach { hub.send($0) }
+    }
+
+    private static func synced(_ layer: SettingLayer, deviceClass: DeviceClass) -> SyncedSettingLayer? {
+        switch layer {
+        case .person: .person
+        case .deviceClass: .deviceClass(deviceClass)
+        default: nil
+        }
     }
 
     public func resolve(for title: TitleID, delivery: SettingDelivery, session: [SettingID: SettingValue]) async -> [SettingID: SettingValue] {

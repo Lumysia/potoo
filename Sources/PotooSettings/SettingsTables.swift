@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import PotooBurrow
 import PotooInterface
 
 enum SettingsTables {
@@ -7,9 +8,12 @@ enum SettingsTables {
     static let value = "settings_value"
     static let allGames = ""
 
+    static let outbox = RecordOutbox(module: "settings", kinds: [SettingChoice.self])
+
     static func migrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("settings.v1") { db in
+            try outbox.create(in: db)
             try db.create(table: registration) { table in
                 table.autoIncrementedPrimaryKey("position")
                 table.column("source", .text).notNull()
