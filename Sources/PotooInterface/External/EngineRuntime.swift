@@ -38,8 +38,13 @@ public protocol EngineRuntime: Sendable {
     /// the seat table so the game, the room server and matchmaking all see the same ones.
     func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount]
 
-    /// The folder holding a game's user slot save, for snapshots and restores while no session runs.
-    func saveFolder(of title: TitleID, slot: UserSlot) async throws(Reason) -> URL
+    /// Copies a slot's last committed save into `folder` consistently, also while a session runs
+    /// (a plain copy could catch a half-written commit).
+    func snapshotSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason)
+
+    /// Replaces a slot's save with a folder `snapshotSave` made, and returns the slot's save as it
+    /// is now. Throws `busy` while a session of the game runs.
+    func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion
 
     /// Starts a session. Returns once the session exists; its events tell the rest.
     func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession

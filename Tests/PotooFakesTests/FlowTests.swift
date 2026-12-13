@@ -4,6 +4,7 @@ import PotooInterface
 import Testing
 
 /// The main flows of the design, end to end on fakes.
+@Suite(.timeLimit(.minutes(1)))
 struct FlowTests {
     let game = FakeSamples.lanternValley
 
@@ -252,6 +253,32 @@ struct FlowTests {
         #expect(mine.digest == a1.digest && theirs.digest == b1.digest)
         await mac.engine.session(away)?.end(.exited)
         await mac.sessions.waitUntilSettled(away)
+
+        let chosen = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .local))
+        await phone.engine.session(chosen)?.end(.exited)
+        await phone.sessions.waitUntilSettled(chosen)
+        let lineage = try await scenario.cloud.lineage(of: game.title, slot: .primary)
+        #expect(lineage.heads.count == 1)
+        #expect(lineage.heads.first.map(lineage.isClean) == true)
+        guard case .ready = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
+            Issue.record("a settled choice must not be asked again")
+            return
+        }
+    }
+
+    @Test("10.4 restoring an older save continues the same line")
+    func restoreKeepsOneLine() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        try await play(phone) { await $0.commitSave(Data("x".utf8)) }
+        try await play(phone) { await $0.commitSave(Data("y".utf8)) }
+        let old = try #require(await phone.saves.snapshots(of: game.title, slot: .primary).first { $0.digest == FakeDigest.of(Data("x".utf8)) })
+        try await phone.saves.restore(old)
+        let lineage = try await scenario.cloud.lineage(of: game.title, slot: .primary)
+        #expect(lineage.heads.count == 1)
+        #expect(lineage.heads.first?.origin == .restored)
+        try await play(phone) { await $0.commitSave(Data("z".utf8)) }
+        #expect(try await scenario.cloud.lineage(of: game.title, slot: .primary).heads.map(\.digest) == [FakeDigest.of(Data("z".utf8))])
     }
 
     func play(_ device: FakeDevice, _ body: (FakeEngineSession) async -> Void) async throws {
@@ -304,6 +331,7 @@ struct FlowTests {
         let shares = await scenario.world.messages(AchievementShare.self, for: FakeScenario.friend)
         #expect(shares.map(\.content.achievement) == ["first-harvest"])
         await session.end(.exited)
+        await phone.sessions.waitUntilSettled(id)
     }
 
     @Test("10.6 mods from the workshop")

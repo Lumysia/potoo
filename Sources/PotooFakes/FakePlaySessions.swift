@@ -43,7 +43,7 @@ public actor FakePlaySessions: PlaySessions {
         guard let build = install.current else { throw .notInstalled }
         let runtime = try engines.runtime(for: build)
         let mods = await library.choice(for: request.title)?.mods ?? []
-        let compatibility = build.compatibility(gameplayMods: mods.isEmpty ? nil : FakeDigest.of(mods.flatMap(\.files).map(\.rawValue).joined(separator: ",")))
+        let compatibility = build.compatibility(gameplayMods: try mods.gameplayDigest())
         if case .pass(let pass) = request.room {
             if let rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
             if pass.compatibility != compatibility { throw Reason.buildMismatch.with(["needed": pass.compatibility.gameBuild.rawValue]) }
@@ -81,7 +81,7 @@ public actor FakePlaySessions: PlaySessions {
             room = online?.seats.room
         }
 
-        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: resolved, saves: savePlan, overlays: laid, online: online)
+        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline)
         let session: any EngineSession
         do throws(Reason) {
             session = try await runtime.start(plan)
@@ -99,6 +99,14 @@ public actor FakePlaySessions: PlaySessions {
         }
         for await _ in started.stream { break }
         return plan.id
+    }
+
+    public func play(_ title: TitleID) async -> PlayAction {
+        let launch = await installer.launchAvailability(of: title)
+        guard let build = await installer.state(of: title).current, let runtime = try? engines.runtime(for: build) else {
+            return PlayAction.decide(title, launch: launch, capabilities: [], onlineIdentity: person)
+        }
+        return PlayAction.decide(title, launch: launch, capabilities: await runtime.capabilities(of: build, on: device), onlineIdentity: person)
     }
 
     public func stop() async {

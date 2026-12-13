@@ -63,6 +63,15 @@ public actor FakeEngineRuntime: EngineRuntime {
         SaveReport(local: saves[Self.key(title, slot)]?.version, cloud: await cloud?.stored(title, slot: slot)?.version)
     }
 
+    public func snapshotSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try (saves[Self.key(title, slot)]?.data ?? Data()).write(to: folder.appendingPathComponent("save"))
+        } catch {
+            throw Reason(error)
+        }
+    }
+
     public func exportCloudSave(of title: TitleID, slot: UserSlot, cloudFolder: URL, to folder: URL) async throws(Reason) {
         guard let stored = await cloud?.stored(title, slot: slot) else { throw .notFound }
         do {
@@ -77,8 +86,14 @@ public actor FakeEngineRuntime: EngineRuntime {
         [OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-a"), OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-b")]
     }
 
-    public func saveFolder(of title: TitleID, slot: UserSlot) async throws(Reason) -> URL {
-        URL(fileURLWithPath: "/fake-saves/\(device)/\(title)/\(slot.rawValue)")
+    public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {
+        for session in sessions.values where session.plan.build.title == title {
+            if await session.isRunning { throw .busy }
+        }
+        guard let data = FileManager.default.contents(atPath: folder.appendingPathComponent("save").path) else { throw .notFound }
+        let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
+        saves[Self.key(title, slot)] = StoredSave(version: version, data: data, commits: saves[Self.key(title, slot)]?.commits ?? 0)
+        return version
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {

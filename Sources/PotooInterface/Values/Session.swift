@@ -19,8 +19,13 @@ public struct SessionPlan: Hashable, Sendable {
     /// Resource overlays in the order they apply.
     public var overlays: [LaunchOverlay]
     public var online: OnlineParameters?
+    /// The person's Burrow identity, when they have one: the game then sees a linked network
+    /// account and Burrow friends even offline. Nil for a local-only profile.
+    public var onlineIdentity: PersonID?
+    /// Play Offline: the game gets no internet and no local wireless.
+    public var offline: Bool
 
-    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil) {
+    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, offline: Bool = false) {
         self.id = id
         self.purpose = purpose
         self.build = build
@@ -29,6 +34,8 @@ public struct SessionPlan: Hashable, Sendable {
         self.saves = saves
         self.overlays = overlays
         self.online = online
+        self.onlineIdentity = onlineIdentity
+        self.offline = offline
     }
 }
 

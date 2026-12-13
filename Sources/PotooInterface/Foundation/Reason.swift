@@ -66,6 +66,7 @@ extension Reason {
     public static let sessionEnded = declare("session-ended")
     public static let launchFailed = declare("launch-failed")
     public static let playingElsewhere = declare("playing-elsewhere")
+    public static let noOnlineIdentity = declare("no-online-identity")
     public static let cloudUnavailable = declare("cloud-unavailable")
 
     public static let roomClosed = declare("room-closed")

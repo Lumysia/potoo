@@ -17,11 +17,45 @@ public struct LaunchRequest: Hashable, Sendable {
     public var title: TitleID
     public var userSlot: UserSlot
     public var room: RoomEntry?
+    /// Play Offline: no internet and no local wireless for this session.
+    public var offline: Bool
 
-    public init(title: TitleID, userSlot: UserSlot = .primary, room: RoomEntry? = nil) {
+    public init(title: TitleID, userSlot: UserSlot = .primary, room: RoomEntry? = nil, offline: Bool = false) {
         self.title = title
         self.userSlot = userSlot
         self.room = room
+        self.offline = offline
+    }
+}
+
+/// What the one Play button does for a game, the same from every entry point (cover, menu,
+/// controller, settings page). Invites and Join already carry a room and go straight to start.
+public enum PlayAction: Hashable, Sendable {
+    /// No Play button, for this reason.
+    case unavailable(Reason)
+    /// The game can't play with others on this device: start at once.
+    case start(LaunchRequest)
+    /// Open the Play panel: Play Together or Play Offline.
+    case choose(PlayOptions)
+
+    /// The one place the decision is made.
+    public static func decide(_ title: TitleID, launch: Availability, capabilities: Set<Capability>, onlineIdentity: PersonID?) -> PlayAction {
+        if case .unavailable(let reason) = launch { return .unavailable(reason) }
+        guard !capabilities.isDisjoint(with: [.onlineRooms, .localWireless]) else { return .start(LaunchRequest(title: title)) }
+        return .choose(PlayOptions(offline: LaunchRequest(title: title, offline: true), together: onlineIdentity == nil ? .unavailable(.noOnlineIdentity) : .available))
+    }
+}
+
+/// The Play panel's two choices.
+public struct PlayOptions: Hashable, Sendable {
+    /// Starts with the network fully off, like airplane mode.
+    public var offline: LaunchRequest
+    /// Whether rooms can be opened or joined; without an online identity the panel offers to create one.
+    public var together: Availability
+
+    public init(offline: LaunchRequest, together: Availability) {
+        self.offline = offline
+        self.together = together
     }
 }
 
@@ -77,6 +111,8 @@ public enum SessionChange: Hashable, Sendable {
 /// Starting and ending sessions, play time, and the only publisher of "playing". Settles each
 /// session exactly once, also after the system killed it.
 public protocol PlaySessions: Sendable {
+    /// What the Play button does for a game right now (`PlayAction.decide` on this device's facts).
+    func play(_ title: TitleID) async -> PlayAction
     /// Checks the install and saves, resolves settings and overlays, enters the room when there
     /// is one, and starts the engine. Returns once the session started.
     func start(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SessionID
@@ -102,7 +138,7 @@ public struct SaveSnapshot: Hashable, Sendable {
     /// The save's history is clean: no session behind it ran cheats or code or gameplay mods,
     /// and it was never imported. Unclean follows the save to every later commit.
     public var clean: Bool
-    /// The snapshot's files, read-only.
+    /// The folder the engine filled, in its own layout; read-only. Only the engine runtime restores it.
     public var location: URL
 
     public init(title: TitleID, slot: UserSlot, commit: Int, gameBuild: GameBuildID, digest: Digest, taken: Date, clean: Bool, location: URL) {

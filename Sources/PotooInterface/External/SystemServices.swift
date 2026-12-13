@@ -6,6 +6,8 @@ public enum AppFolder: String, Hashable, Sendable, CaseIterable {
     /// rename on one volume and cleanup covers both.
     case installs
     case media
+    /// Save snapshots, the player's way back; only the saves module's own retention removes them.
+    case snapshots
     /// Cleared freely: capture sessions, scratch files.
     case temporary
 }

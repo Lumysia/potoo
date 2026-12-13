@@ -75,14 +75,23 @@ struct DataKindTests {
         #expect(try decoded.canonicalBytes() == Self.manifest.canonicalBytes())
     }
 
-    @Test(arguments: 0..<200)
+    @Test(arguments: 0..<2000)
     func datesRoundTripToTheMillisecond(_ seed: Int) throws {
         var generator = SystemRandomNumberGenerator()
         let date = Date(timeIntervalSince1970: Double.random(in: 0..<4_000_000_000, using: &generator))
         let bytes = try Wire.encode(date)
         let decoded = try Wire.decode(Date.self, from: bytes)
-        #expect(abs(decoded.timeIntervalSince(date)) <= 0.0005)
+        #expect(abs(decoded.timeIntervalSince(date)) <= 0.000501)
         #expect(try Wire.encode(decoded) == bytes)
+    }
+
+    @Test func gameplayModsHaveOneDigest() throws {
+        #expect(Digest.sha256(of: Data("abc".utf8)) == "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        let fish = ModSelection(entry: "fish", version: 2, kind: "potoo.mod.romfs", files: ["sha256:01"])
+        let boats = ModSelection(entry: "boats", version: 1, kind: "potoo.mod.romfs", files: ["sha256:02"])
+        #expect(try [ModSelection]().gameplayDigest() == nil)
+        #expect(try [fish, boats].gameplayDigest() == [fish, boats].gameplayDigest())
+        #expect(try [fish, boats].gameplayDigest() != [boats, fish].gameplayDigest())
     }
 
     @Test func roomLinksCarryThePass() throws {

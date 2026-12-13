@@ -22,7 +22,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 
 ## Interface package
 
-- `PotooInterface` has no dependencies. Burrow's interface is used directly by the modules and the app layer; the interface package only defines the app's own data kinds, so it builds and tests without Burrow.
+- `PotooInterface` depends only on swift-crypto (for one SHA-256; Burrow depends on it already, and it is CryptoKit on Apple platforms). Burrow's interface is used directly by the modules and the app layer; the interface package only defines the app's own data kinds, so it builds and tests without Burrow.
 - One generic `Identifier<Tag>` for every id (titles, people, devices, sessions, digests, settings): a string on the wire, distinct types at compile time, one implementation.
 - `Digest` is an opaque `algorithm:value` string. Artifact chunks and workshop files use Burrow's file id, so outputs registered in place in Burrow are matched without a second hash.
 - Data kinds name Burrow's categories and merge rules with Burrow's own names (`record`, `message`, `status`; `latestPerKey`, `addRemoveSet`, `growOnlySet`, `perDevice`, `maximum`; readers `own`, `ownAndFriends`), so startup registers each kind with a one-to-one mapping. `DataKinds.all` is the one list of kinds.
@@ -43,12 +43,17 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - `BuildManifest` keeps base, update and DLC as named fields rather than an engine-defined body. The only engine that needs a build service has console-style sources, the install module resolves those fields from play choices, and an opaque body would hide them from it. A second engine that builds brings its own manifest shape then; without users that needs no compatibility.
 - Installs: `InstalledBuild` holds paths valid for one run only (an iOS container moves with every app update) and is not encodable; the engine runtime lays chunks out in the build's folder (`place`) before the switch, and it alone says why an installed build can't launch (`launchBlocker`). Chunk integrity is checked through the build client (`verify`), since chunk digests are Burrow file ids only Burrow recomputes. The fallback is always the last build proven to reach its first frame. Downloads live inside the installs folder, so the switch is a rename on one volume. A not-enough-space failure carries needed and available bytes, and `reclaimable()` lists what the player could delete.
 - Saves: which copy a session starts from is decided from a save lineage (`SaveLineage`), not from the engine's own sync base, because the engine can't see the cloud settling a write conflict on its servers and would pull the other device's save silently. The lineage travels in the cloud folder (one append-only file per device, so one writer per file) and works before a device has a Burrow identity. A plan names the cloud version a choice was made against, and the side being replaced is exported as a snapshot.
+- Lineage entries name their parents by entry id, not by save digest, because a restore or a choice brings back content the lineage has seen before, and digest parents would close a cycle. A choice between two lines is one entry whose parents are every head and both sides, so there is one head again. A save is clean when nothing unclean is behind it on the line it came from: at a choice only the parents with the chosen content count, so choosing a clean save over an unclean one stays clean, and the reverse does not.
+- Save snapshots live in the app's `snapshots` folder, in the engine's own layout: `EngineRuntime.snapshotSave` copies a slot's last commit consistently, also mid-session, and `restoreSave` puts one back while no session runs. The saves module never reads or writes save files.
+- `PlayAction.decide` is the one place that turns install state, a build's capabilities and the online identity into what the play button does (start, a choice between offline and together, or why not), so every screen with a play button agrees. A session plan says whether it runs offline and which identity it plays online with.
+- The gameplay mod digest rooms compare is one function (`gameplayDigest()` over the play choice's mods): SHA-256 of each mod's kind and files in load order, so host, joiners and play sessions compute the same value. Every mod counts until workshop kinds can say they leave gameplay alone.
 - Burrow carries a format version only with messages; record and status payloads only gain optional fields, and a value an older app can't read is skipped.
 
 ## Testing
 
 - Swift Testing (`@Test`, `#expect`, `#require`, parameterized arguments), part of the toolchain; no XCTest.
 - `PotooFakes` holds an in-memory fake of every protocol and module, wired by `FakeDevice` the way startup wires real parts, plus `FakeScenario.standard()` for previews. A `FakeWorld` stands in for the network between fake devices and the build host; everything passing through it is encoded with the real data kinds.
+- Fake-world suites run under a one-minute time limit, so a hang fails with the test's name instead of stalling CI.
 - Flow tests poll a condition with a deadline only where a fake reacts in the background (an installer following the library); everything else is awaited directly.
 
 ## Repository

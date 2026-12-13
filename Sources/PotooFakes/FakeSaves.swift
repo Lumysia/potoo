@@ -10,7 +10,7 @@ public actor FakeSaves: Saves {
     private let storage: any AppStorage
     private let device: DeviceID
     private var kept: [String: [SaveSnapshot]] = [:]
-    private var latest: [String: Digest] = [:]
+    private var latest: [String: String] = [:]
     private var policies: [TitleID: UserIDPolicy] = [:]
     private let hub = EventHub<SaveChange>()
 
@@ -41,9 +41,9 @@ public actor FakeSaves: Saves {
         guard heads.count == 1, let head = heads.first, lineage.isOnPath(local.digest, to: head), lineage.isOnPath(remote.digest, to: head) else {
             return .ask(.conflict(local: local, cloud: remote))
         }
-        if remote.digest == head { return .ready(.cloud, against: remote.digest) }
-        if local.digest == head { return .ready(.local, against: remote.digest) }
-        return .ask(.cloudBehind(expected: head, cloud: remote))
+        if remote.digest == head.digest { return .ready(.cloud, against: remote.digest) }
+        if local.digest == head.digest { return .ready(.local, against: remote.digest) }
+        return .ask(.cloudBehind(expected: head.digest, cloud: remote))
     }
 
     public func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against remote: Digest?, firstLaunch: Bool) async throws(Reason) -> SavePlan {
@@ -51,17 +51,20 @@ public actor FakeSaves: Saves {
         let folder = try? await cloud.folder(of: title)
         let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: folder ?? URL(fileURLWithPath: "/"))
         let chosen = choice == .cloud ? report.cloud?.digest : report.local?.digest
-        if let chosen { latest[key] = chosen }
+        let lineage = (try? await cloud.lineage(of: title, slot: slot)) ?? SaveLineage([])
+        latest[key] = chosen.flatMap { lineage.version(of: $0)?.id }
         guard slot.syncsToCloud, choice != .offline, let folder else { return .localOnly }
         if choice == .local, let replaced = report.cloud, replaced.digest != report.local?.digest {
-            let location = storage.folder(.temporary).appendingPathComponent("snapshots/\(title)/\(slot.rawValue)/replaced-\(replaced.digest.rawValue)")
+            let location = storage.folder(.snapshots).appendingPathComponent("\(title)/\(slot.rawValue)/replaced-\(replaced.digest.rawValue)")
             try await engine.exportCloudSave(of: title, slot: slot, cloudFolder: folder, to: location)
-            kept[key, default: []].append(SaveSnapshot(title: title, slot: slot, commit: 0, gameBuild: "unknown", digest: replaced.digest, taken: replaced.modified, clean: false, location: location.appendingPathComponent("save")))
+            kept[key, default: []].append(SaveSnapshot(title: title, slot: slot, commit: 0, gameBuild: lineage.version(of: replaced.digest)?.gameBuild ?? "unknown", digest: replaced.digest, taken: replaced.modified, clean: lineage.version(of: replaced.digest).map(lineage.isClean) ?? false, location: location))
         }
-        let lineage = try await cloud.lineage(of: title, slot: slot)
-        let alternatives = Set(lineage.heads + [report.local?.digest, report.cloud?.digest].compactMap { $0 })
-        if let chosen, alternatives.count > 1 {
-            try await cloud.append(SaveLineageEntry(title: title, slot: slot, digest: chosen, parents: alternatives.subtracting([chosen]).sorted(), device: device, gameBuild: nil, at: Date(), origin: .chosen, clean: true))
+        let sides = [report.local?.digest, report.cloud?.digest].compactMap { $0 }.compactMap { lineage.version(of: $0) }
+        let alternatives = Dictionary((lineage.heads + sides).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        if let chosen, Set(alternatives.values.map(\.digest)).count > 1 {
+            let choiceEntry = SaveLineageEntry(title: title, slot: slot, digest: chosen, parents: alternatives.keys.sorted(), device: device, gameBuild: nil, at: Date(), origin: .chosen, clean: true)
+            try await cloud.append(choiceEntry)
+            latest[key] = choiceEntry.id
         }
         return SavePlan(choice: choice, against: remote, cloudFolder: folder, uploadsAllowed: !firstLaunch)
     }
@@ -70,14 +73,14 @@ public actor FakeSaves: Saves {
         let key = Self.key(title, commit.slot)
         let history = kept[key] ?? []
         guard !history.contains(where: { $0.commit == commit.number && $0.digest == commit.digest }) else { return }
-        try? await cloud.append(SaveLineageEntry(title: title, slot: commit.slot, digest: commit.digest, parents: latest[key].map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: commit.at, origin: .played, clean: clean))
-        latest[key] = commit.digest
-        let location = storage.folder(.temporary).appendingPathComponent("snapshots/\(title)/\(commit.slot.rawValue)/\(commit.number)")
-        let data = await engine.localSaveData(of: title, slot: commit.slot) ?? Data()
-        try? FileManager.default.createDirectory(at: location.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: location)
-        let lineage = (try? await cloud.lineage(of: title, slot: commit.slot)) ?? SaveLineage([])
-        kept[key, default: []].append(SaveSnapshot(title: title, slot: commit.slot, commit: commit.number, gameBuild: gameBuild, digest: commit.digest, taken: commit.at, clean: clean && lineage.isClean(commit.digest), location: location))
+        let entry = SaveLineageEntry(title: title, slot: commit.slot, digest: commit.digest, parents: latest[key].map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: commit.at, origin: .played, clean: clean)
+        try? await cloud.append(entry)
+        latest[key] = entry.id
+        let folder = storage.folder(.snapshots).appendingPathComponent("\(title)/\(commit.slot.rawValue)/\(commit.number)")
+        try? await engine.snapshotSave(of: title, slot: commit.slot, to: folder)
+        var lineage = (try? await cloud.lineage(of: title, slot: commit.slot)) ?? SaveLineage([])
+        if !lineage.entries.contains(entry) { lineage.entries.append(entry) }
+        kept[key, default: []].append(SaveSnapshot(title: title, slot: commit.slot, commit: commit.number, gameBuild: gameBuild, digest: commit.digest, taken: commit.at, clean: lineage.isClean(entry), location: folder))
         hub.send(.committed(title, commit))
     }
 
@@ -86,11 +89,11 @@ public actor FakeSaves: Saves {
     }
 
     public func restore(_ snapshot: SaveSnapshot) async throws(Reason) {
-        guard let data = FileManager.default.contents(atPath: snapshot.location.path) else { throw .notFound }
-        await engine.setLocalSave(data, of: snapshot.title, slot: snapshot.slot)
+        let restored = try await engine.restoreSave(of: snapshot.title, slot: snapshot.slot, from: snapshot.location)
         let key = Self.key(snapshot.title, snapshot.slot)
-        try await cloud.append(SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: FakeDigest.of(data), parents: latest[key].map { [$0] }?.filter { $0 != FakeDigest.of(data) } ?? [], device: device, gameBuild: snapshot.gameBuild, at: Date(), origin: .restored, clean: snapshot.clean))
-        latest[key] = FakeDigest.of(data)
+        let entry = SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: latest[key].map { [$0] } ?? [], device: device, gameBuild: snapshot.gameBuild, at: Date(), origin: .restored, clean: snapshot.clean)
+        try await cloud.append(entry)
+        latest[key] = entry.id
         hub.send(.changed(snapshot.title))
     }
 

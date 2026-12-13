@@ -70,7 +70,7 @@ public enum FakeSamples {
     /// and a leaderboard reads the number after `<board>=` in it.
     public static let keywordRules = AchievementRuleSource(name: "fake.keywords") { (rules, snapshot) throws(Reason) in
         let keywords = try Wire.decode([AchievementID: String].self, from: rules.body)
-        let save = String(decoding: (try? Data(contentsOf: snapshot.location)) ?? Data(), as: UTF8.self)
+        let save = String(decoding: (try? Data(contentsOf: snapshot.location.appendingPathComponent("save"))) ?? Data(), as: UTF8.self)
         var scores: [LeaderboardID: Int64] = [:]
         for board in rules.leaderboards {
             let words = save.split(whereSeparator: \.isWhitespace)
