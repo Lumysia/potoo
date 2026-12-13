@@ -63,14 +63,11 @@ struct Build: AsyncParsableCommand {
     @Option(help: "Digest of the update.") var update: String?
     @Option(help: "Digests of DLC.") var dlc: [String] = []
     @Option(help: "Digests of code mods, in the order they apply.") var codeMod: [String] = []
-    @Option(help: "Game language.") var language: String?
     @Option(help: "How many devices ask for the same build at once.") var requests = 1
 
     func run() async throws {
         let host = try options.host()
-        var settings: [SettingID: SettingValue] = [:]
-        if let language { settings[NXNativeBuilder.languageSetting] = .string(language) }
-        let manifest = BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: try engineCommit ?? NXNativeConfig.load(from: URL(filePath: options.root, directoryHint: .isDirectory)).engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) }, options: settings)
+        let manifest = BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: try engineCommit ?? NXNativeConfig.load(from: URL(filePath: options.root, directoryHint: .isDirectory)).engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) })
         let started = ContinuousClock.now
         for index in 0..<requests {
             let device = DeviceInfo(id: DeviceID("cli-device-\(index + 1)"), deviceClass: .iPhone, os: OSVersion(26), gpuFamily: "apple9")

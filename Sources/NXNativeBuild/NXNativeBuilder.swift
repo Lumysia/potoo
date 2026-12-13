@@ -12,7 +12,6 @@ import SystemPackage
 /// `--work-dir`, `--platform ios-framework` and `--progress json` (nxnative docs/frontends.md).
 public struct NXNativeBuilder: EngineBuilder {
     public static let id: EngineID = "nxnative"
-    public static let languageSetting: SettingID = "nxnative.language"
 
     public var engine: EngineID { Self.id }
     let config: NXNativeConfig
@@ -118,13 +117,8 @@ public struct NXNativeBuilder: EngineBuilder {
         if !job.codeMods.isEmpty {
             arguments += ["--exefs-patches", job.codeMods.map(\.path).joined(separator: ":")]
         }
-        for (setting, value) in job.manifest.options.sorted(by: { $0.key < $1.key }) {
-            switch (setting, value) {
-            case (Self.languageSetting, .string(let language)):
-                arguments += ["--language", language]
-            default:
-                throw Reason.unsupported.with(["setting": setting.rawValue])
-            }
+        if let setting = job.manifest.options.keys.sorted().first {
+            throw Reason.unsupported.with(["setting": setting.rawValue])
         }
         return arguments
     }

@@ -45,13 +45,12 @@ struct NXNativeBuildTests {
         let root = URL(filePath: "/host")
         let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", engineCommit: "abcdef1", python: "/py", keys: "/keys/prod.keys"), root: root)
         var manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "sha256:00")
-        manifest.options[NXNativeBuilder.languageSetting] = .string("fr")
         let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root.appending(path: "jobs/j/work"), outputFolder: root.appending(path: "jobs/j/out"), packageFolder: root.appending(path: "staged/packages/p"), codeMods: [root.appending(path: "staged/code-mods/a"), root.appending(path: "staged/code-mods/b")])
         let arguments = try builder.arguments(for: job)
         #expect(arguments.first == "/host/staged/packages/p")
         #expect(arguments.contains("--no-show-fps"))
         #expect(arguments.split(separator: "--exefs-patches").count == 2)
-        #expect(Array(arguments.suffix(2)) == ["--language", "fr"])
+        #expect(!arguments.contains("--language"))
         #expect(arguments.firstIndex(of: "/host/staged/code-mods/a:/host/staged/code-mods/b") != nil)
 
         manifest.options = ["nxnative.unknown": .bool(true)]
