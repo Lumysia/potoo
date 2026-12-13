@@ -78,6 +78,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 
 - Burrow (github.com/Lumysia/burrow, MPL-2.0), pinned by revision until it tags Swift releases: modules use its interface and read models directly (`BurrowCore`), tests use its in-memory fake (`BurrowFake`).
 - GRDB.swift (MIT) for each module's local SQLite tables, the same store Burrow uses, so the app has one database library; on Linux it builds against the system SQLite, so CI and the devcontainer install `libsqlite3-dev`.
+- swift-subprocess 1.0 (Apache-2.0, swiftlang) runs nxnative for the build service: streamed output lines, a clean environment and a SIGTERM-then-kill teardown when the job's task is cancelled, which is how nxnative's NSP script expects a front end to stop it. swift-argument-parser 1.8 (Apache-2.0) parses `nx2potoo`'s command line.
 
 ## Modules and Burrow
 
@@ -126,6 +127,17 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - The code chunk of a build is an uncompressed, deterministic ustar archive, written by the build service and unpacked by `place`: a standard any host can write, with stable bytes for chunk reuse.
 - On iOS the runtime loads `DmGame.framework` with `dlopen`, puts the game's view controller in a window of its own on the active scene and forwards the scene's lifecycle, so the in-game overlay is simply a window above it. The session ends at the framework's end line, since the process ends with the game; `stop` stays allowed after the end, because after a lost GPU the app still has to end the process.
 - On Mac the in-game overlay is Potoo's own window: taking focus takes keyboard and controller input from the game, so `overlay` sends nothing to the game process.
+
+## Build service
+
+- The build service is three targets in this package, not a repository of its own: the request and result kinds, `ArtifactManifest` and the client live in `PotooInterface`, and a change to them moves the fake, the client and the host in one commit. `PotooBuildHost` is engine-neutral (source store, job merging, build folders, chunk store, outbox), `NXNativeBuild` is everything nxnative-specific, and `nx2potoo` is a thin command line over both. Both libraries build and test on Linux.
+- Three levels of identity: a request's own id only says who waits; the manifest digest (SHA-256 of `canonicalBytes()`) merges equal requests into one job; the build key adds the toolchain the job actually runs with (Xcode, Metal compiler, SDK) and capture results, frozen when the job starts, and finished builds are stored under it, so a toolchain update never reuses old output and a repeated manifest on the same toolchain builds nothing.
+- Each job runs in an APFS clone of the nearest earlier build folder (an earlier attempt at the same manifest first, else the finished build sharing the most sources, preferring the same platform, engine commit and newest), and nxnative's own step keys decide what is reused. A finished folder becomes a snapshot that is only ever cloned from, never written.
+- Sources are frozen into a content store by cloning them in and hashing the clone, and staged for a build as clones named `<sha256>.<ext>` with a fixed modification date, in a folder named by the set of digests. nxnative keys extraction by the packages' names, sizes and dates and reads base, update and DLC from their content metas, so equal bytes always give equal keys and different bytes can never collide; no key files are edited after a clone.
+- One job runs at a time: nxnative's shader compile already uses every core of the build Mac, so a second build in parallel only slows both. Each engine commit gets its own detached worktree of a local clone, made once.
+- The host keeps sources, jobs, requests, steps and outgoing messages in SQLite through GRDB, like the app's modules. Every message is written in the same transaction as the fact it reports and handed to the transport afterwards, oldest first, under a stable id, so a host that stops mid-delivery sends the rest when it starts again.
+- Each folder of output that becomes one chunk (the framework bundle, folder-form shader libraries, offline pages) is packed by `FolderArchive` as an uncompressed POSIX ustar archive with entries sorted and dates and owners zeroed. Equal folders give equal bytes and a changed file moves only its own bytes, so Burrow's content-defined chunks still reuse the rest; any platform writes and reads it. Passed on Apple Archive: no writer off Apple platforms, and its bytes aren't promised stable across OS versions. Large files (RomFS image, shader library image, DLC images) stay single chunks.
+- CPU time and peak memory of a build come from `getrusage(RUSAGE_CHILDREN)` across it, which is exact because only one build runs at a time.
 
 ## Testing
 

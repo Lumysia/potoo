@@ -1,0 +1,81 @@
+import Foundation
+@testable import NXNativeBuild
+import PotooBuildHost
+import PotooInterface
+import Synchronization
+import Testing
+
+struct NXNativeBuildTests {
+    @Test func progressLinesBecomeStepsAndRememberTheExtractedVersion() {
+        let seen = Mutex<[EngineBuildEvent]>([])
+        let reader = StreamReader { event in seen.withLock { $0.append(event) } }
+        let lines = [
+            #"{"ev": "stage", "k": 1, "n": 6, "name": "extract v65536", "step": "", "t": 1.0}"#,
+            #"{"ev": "progress", "k": 1, "name": "extract v65536", "step": "", "done": 512, "total": 1024, "unit": "B", "est": false, "note": "", "frac": 0.5, "eta": 3, "elapsed": 1.5}"#,
+            #"{"ev": "stage_end", "k": 1, "name": "extract v65536", "ok": true, "summary": "2.1 GB, reused (inputs unchanged)", "elapsed": 0.25}"#,
+            #"{"ev": "say", "msg": "[RED] something failed"}"#,
+            "not json",
+            #"{"ev": "stage", "k": 2, "n": 6, "name": "rewrite", "step": "checking the inputs", "t": 2.0}"#,
+        ]
+        for line in lines { reader.read(line) }
+        let events = seen.withLock { $0 }
+        #expect(events.count == 5)
+        guard case let .stepStarted(name, index, count) = events[0] else { Issue.record("no start"); return }
+        #expect((name, index, count) == ("extract v65536", 0, 6))
+        guard case let .stepProgress(work) = events[1] else { Issue.record("no progress"); return }
+        #expect(work == WorkProgress(done: 512, total: 1024))
+        guard case let .stepEnded(outcome) = events[2] else { Issue.record("no end"); return }
+        #expect(outcome.ok && outcome.elapsed == .milliseconds(250) && outcome.reused == nil)
+        #expect(reader.versionFolder == "v65536")
+        #expect(reader.currentStep == "rewrite")
+        #expect(reader.tail == ["extract v65536: 2.1 GB, reused (inputs unchanged)", "[RED] something failed"])
+    }
+
+    @Test func extractedVersionComesOnlyFromExtractStages() {
+        #expect(StreamReader.extractedVersion(stage: "extract v0") == "v0")
+        #expect(StreamReader.extractedVersion(stage: "extract DLC") == nil)
+        #expect(StreamReader.extractedVersion(stage: "rewrite") == nil)
+    }
+
+    @Test func theMainModuleBuildIdIsReadFromItsHeader() throws {
+        var header = Data("NSO0".utf8) + Data(count: 0x5C)
+        let id: [UInt8] = [0xAB, 0x01, 0x00, 0xFF] + Array(repeating: 0x11, count: 16)
+        header.replaceSubrange(0x40..<(0x40 + id.count), with: id)
+        #expect(try MainModule.buildID(fromHeader: header) == GameBuildID("AB0100FF" + String(repeating: "11", count: 16)))
+        #expect(throws: Reason.self) { try MainModule.buildID(fromHeader: Data(count: 0x60)) }
+    }
+
+    @Test func argumentsNameOnlyStagedInputsAndExplicitChoices() throws {
+        let root = URL(filePath: "/host")
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", python: "/py", keys: "/keys/prod.keys"), root: root)
+        var manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "sha256:00")
+        manifest.options[NXNativeBuilder.languageSetting] = .string("fr")
+        let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root.appending(path: "jobs/j/work"), outputFolder: root.appending(path: "jobs/j/out"), packageFolder: root.appending(path: "staged/packages/p"), codeMods: [root.appending(path: "staged/code-mods/a"), root.appending(path: "staged/code-mods/b")])
+        let arguments = try builder.arguments(for: job)
+        #expect(arguments.first == "/host/staged/packages/p")
+        #expect(arguments.contains("--no-show-fps"))
+        #expect(arguments.split(separator: "--exefs-patches").count == 2)
+        #expect(Array(arguments.suffix(2)) == ["--language", "fr"])
+        #expect(arguments.firstIndex(of: "/host/staged/code-mods/a:/host/staged/code-mods/b") != nil)
+
+        manifest.options = ["nxnative.unknown": .bool(true)]
+        #expect(throws: Reason.self) { try builder.arguments(for: EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: root, packageFolder: root, codeMods: [])) }
+    }
+
+    @Test func aFrameworkFolderBecomesChunksWithALayout() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "framework-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let out = root.appending(path: "out")
+        let files = ["DmGame.framework/DmGame", "DmGame.framework/dm/launcher.json", "shaders/b-0123.img", "pipelines/g17p.mtl4a", "data/romfs.img", "data/aoc/1.img", "data/html/manual/index.html"]
+        for file in files {
+            let url = out.appending(path: file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(file.utf8).write(to: url)
+        }
+        let parts = try FrameworkOutput(folder: out, archives: root.appending(path: "archives")).parts()
+        #expect(parts.map(\.path) == ["DmGame.framework", "shaders/b-0123.img", "pipelines/g17p.mtl4a", "data/aoc/1.img", "data/html", "data/romfs.img"])
+        #expect(parts.map(\.role) == [.code, .shaderLibrary, .pipelines, .dlc, .gameData, .gameData])
+        #expect(parts.map(\.isArchive) == [true, false, false, false, true, false])
+        #expect(parts[2].variant == "g17p")
+    }
+}

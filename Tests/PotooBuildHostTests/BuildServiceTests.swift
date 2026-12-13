@@ -1,0 +1,193 @@
+import Foundation
+import PotooBuildHost
+import PotooInterface
+import Testing
+
+@Suite(.timeLimit(.minutes(1)))
+struct BuildServiceTests {
+    @Test func importingFreezesContentUnderItsDigest() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let first = try await fixture.source("game.nsp", "base game")
+        let again = try await fixture.source("copy.nsp", "base game")
+        #expect(first == again)
+        #expect(first == Digest.sha256(of: Data("base game".utf8)))
+        try Data("changed in place".utf8).write(to: fixture.root.appending(path: "originals/game.nsp"))
+        let stored = try Data(contentsOf: try fixture.host.layout.sources.url(of: first))
+        #expect(String(decoding: stored, as: UTF8.self) == "base game")
+    }
+
+    @Test func equalManifestsShareOneJob() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let base = try await fixture.source("game.nsp", "base")
+        let manifest = fixture.manifest(base: base)
+        fixture.engine.hold()
+        let first = fixture.request(manifest, device: "phone")
+        let second = fixture.request(manifest, device: "tablet")
+        try await fixture.host.receive(first, from: "alice")
+        try await eventually { fixture.engine.isHeld }
+        try await fixture.host.receive(second, from: "bob")
+        fixture.engine.release()
+        await fixture.host.waitUntilIdle()
+
+        #expect(fixture.engine.builds.count == 1)
+        let accepted = fixture.transport.messages(BuildAccepted.self)
+        #expect(accepted.map(\.joinedRunningJob) == [false, true])
+        #expect(Set(accepted.map(\.job)).count == 1)
+        let ready = fixture.transport.messages(BuildChunkReady.self)
+        #expect(Set(ready.map(\.request)) == [first.id, second.id])
+        let finished = fixture.transport.messages(BuildFinished.self)
+        #expect(Set(finished.map(\.request)) == [first.id, second.id])
+        guard case .built(let artifact) = try #require(finished.first).result else { Issue.record("not built"); return }
+        #expect(artifact.chunks.map(\.role) == [.gameData, .code])
+        #expect(artifact.gameBuild == "build-1")
+        for chunk in artifact.chunks {
+            #expect(fixture.host.layout.chunks.contains(chunk.digest))
+        }
+    }
+
+    @Test func aFinishedManifestIsAnsweredWithoutBuilding() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        try await fixture.host.receive(fixture.request(manifest), from: "alice")
+        await fixture.host.waitUntilIdle()
+        let repeatRequest = fixture.request(manifest, device: "mac")
+        try await fixture.host.receive(repeatRequest, from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        #expect(fixture.engine.builds.count == 1)
+        let answers = fixture.transport.messages(BuildFinished.self).filter { $0.request == repeatRequest.id }
+        #expect(answers.count == 1)
+        #expect(fixture.transport.messages(BuildAccepted.self).count == 1)
+    }
+
+    @Test func aRepeatedRequestIdIsIgnored() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        try await fixture.host.receive(request, from: "alice")
+        try await fixture.host.receive(request, from: "alice")
+        await fixture.host.waitUntilIdle()
+        #expect(fixture.engine.builds.count == 1)
+        #expect(fixture.transport.messages(BuildFinished.self).count == 1)
+    }
+
+    @Test func aNewToolchainBuildsAgainFromTheEarlierFolder() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        try await fixture.host.receive(fixture.request(manifest), from: "alice")
+        await fixture.host.waitUntilIdle()
+        fixture.engine.setToolchain("2")
+        try await fixture.host.receive(fixture.request(manifest), from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        #expect(fixture.engine.builds.count == 2)
+        let jobs = try await fixture.host.jobs()
+        #expect(jobs.map(\.state) == ["built", "built"])
+        #expect(jobs[0].buildKey != jobs[1].buildKey)
+        #expect(jobs[1].clonedFrom?.hasPrefix("build ") == true)
+        let steps = try await fixture.host.steps(of: jobs[1].id)
+        #expect(steps.first?.reused == true)
+    }
+
+    @Test func sourcesAreStagedByContentSoAChangedModReusesTheRest() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let base = try await fixture.source("Some Game [v0].nsp", "base")
+        let update = try await fixture.source("Some Game [v65536].nsp", "update")
+        let mod = try await fixture.source("fast.ips", "patch")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: base, update: update)), from: "alice")
+        await fixture.host.waitUntilIdle()
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: base, update: update, codeMods: [mod])), from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        let builds = fixture.engine.builds
+        #expect(builds.count == 2)
+        #expect(builds[0].packageFolder == builds[1].packageFolder)
+        let names = try FileManager.default.contentsOfDirectory(atPath: builds[0].packageFolder.path).sorted()
+        #expect(names == [try ContentStore.fileName(of: base) + ".nsp", try ContentStore.fileName(of: update) + ".nsp"].sorted())
+        let staged = builds[0].packageFolder.appending(path: try ContentStore.fileName(of: base) + ".nsp")
+        let date = try FileManager.default.attributesOfItem(atPath: staged.path)[.modificationDate] as? Date
+        #expect(date == Date(timeIntervalSince1970: 946_684_800))
+        #expect(builds[1].codeMods.map(\.lastPathComponent) == [try ContentStore.fileName(of: mod)])
+        let steps = try await fixture.host.steps(of: try await fixture.host.jobs()[1].id)
+        #expect(steps.first?.reused == true)
+    }
+
+    @Test func cancellingStopsAJobOnlyWhenNobodyElseWaits() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        fixture.engine.hold()
+        let first = fixture.request(manifest, device: "phone")
+        let second = fixture.request(manifest, device: "tablet")
+        try await fixture.host.receive(first, from: "alice")
+        try await fixture.host.receive(second, from: "bob")
+        try await eventually { fixture.engine.isHeld }
+        try await fixture.host.cancel(first.id, from: "alice")
+        try await fixture.host.cancel(second.id, from: "alice")
+        fixture.engine.release()
+        await fixture.host.waitUntilIdle()
+        #expect(try await fixture.host.jobs().map(\.state) == ["built"])
+        #expect(fixture.transport.messages(BuildFinished.self).map(\.request) == [second.id])
+
+        fixture.engine.hold()
+        let third = fixture.request(fixture.manifest(base: try await fixture.source("other.nsp", "other")), device: "phone")
+        try await fixture.host.receive(third, from: "alice")
+        try await eventually { fixture.engine.isHeld }
+        try await fixture.host.cancel(third.id, from: "alice")
+        fixture.engine.release()
+        await fixture.host.waitUntilIdle()
+        #expect(try await fixture.host.jobs().map(\.state) == ["built", "cancelled"])
+    }
+
+    @Test func aFailedBuildReportsItsStepAndTheRetryStartsFromItsFolder() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        fixture.engine.failNext(at: "compile")
+        try await fixture.host.receive(fixture.request(manifest), from: "alice")
+        await fixture.host.waitUntilIdle()
+        let failure = try #require(fixture.transport.messages(BuildFinished.self).first)
+        guard case let .failed(step, logTail, reason) = failure.result else { Issue.record("not failed"); return }
+        #expect(step == "compile")
+        #expect(logTail == ["boom"])
+        #expect(reason == .buildFailed)
+
+        try await fixture.host.receive(fixture.request(manifest), from: "alice")
+        await fixture.host.waitUntilIdle()
+        let jobs = try await fixture.host.jobs()
+        #expect(jobs.map(\.state) == ["failed", "built"])
+        #expect(jobs[1].clonedFrom == "job \(jobs[0].id.rawValue)")
+        #expect(try await fixture.host.steps(of: jobs[1].id).first?.reused == true)
+    }
+
+    @Test func aMissingSourceFailsBeforeTheEngineRuns() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let manifest = fixture.manifest(base: .sha256(of: Data("never imported".utf8)))
+        try await fixture.host.receive(fixture.request(manifest), from: "alice")
+        await fixture.host.waitUntilIdle()
+        #expect(fixture.engine.builds.isEmpty)
+        let failure = try #require(fixture.transport.messages(BuildFinished.self).first)
+        guard case let .failed(_, _, reason) = failure.result else { Issue.record("not failed"); return }
+        #expect(reason.code == Reason.notFound.code)
+    }
+
+    @Test func messagesWaitInTheOutboxUntilTheTransportTakesThem() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.transport.setFailing(true)
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base"))), from: "alice")
+        await fixture.host.waitUntilIdle()
+        #expect(fixture.transport.deliveries.isEmpty)
+        fixture.transport.setFailing(false)
+        await fixture.host.flush()
+        #expect(fixture.transport.deliveries.map(\.kind) == [BuildAccepted.descriptor.name, BuildChunkReady.descriptor.name, BuildFinished.descriptor.name])
+        await fixture.host.flush()
+        #expect(fixture.transport.deliveries.count == 3)
+    }
+}
