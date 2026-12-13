@@ -29,7 +29,6 @@ struct DataKindTests {
         HostStatus(engine: "nxnative", engineCommit: "abc123", targets: [BuildTarget(platform: .iOS, minimumOS: OSVersion(26))], freeBytes: 1 << 40, queued: 1, jobs: [progress]),
         RoomInvite(pass: pass, expires: when, state: .open(players: 1, capacity: 4)),
         PlayingStatus(title: "0100aaaa00010000", gameName: "Made-up Game", since: when, room: PlayingStatus.Room(id: "room-1", compatibility: pass.compatibility, players: 2, capacity: 4)),
-        AchievementShare(title: "0100aaaa00010000", gameName: "Made-up Game", achievement: "first", name: "First Steps", unlocked: when),
         WorkshopEntry(id: "e1", version: 2, kind: .resourceMod, author: "p2", name: "Night Sky", summary: "Darker nights", games: ["0100aaaa00010000"], builds: ["b1"], dependencies: ["e0"], files: ["file:7"], buildingAllowed: false, settings: [setting], published: when),
         LibraryEntry(title: "0100aaaa00010000", name: "Made-up Game", host: "host", added: when),
         CollectionMembership(collection: CollectionMembership.favorites, title: "0100aaaa00010000"),
@@ -37,10 +36,8 @@ struct DataKindTests {
         InstallIntent(device: "device-a", title: "0100aaaa00010000", wanted: true, at: when),
         PlayRecord(session: "s1", title: "0100aaaa00010000", device: "device-a", gameBuild: "b1", started: when, playable: when.addingTimeInterval(5), ended: when.addingTimeInterval(65), outcome: .crashed(Reason.unexpected.with(["signal": "11"])), lastSave: commit),
         SettingChoice(setting: "engine.fake.frame-rate", title: "0100aaaa00010000", layer: .deviceClass(.iPad), value: .int(60)),
-        AchievementUnlock(title: "0100aaaa00010000", achievement: "first", unlocked: when, gameBuild: "b1"),
         WorkshopSubscription(entry: "e1"),
-        LeaderboardScore(id: "0100aaaa00010000/fish/1/4", title: "0100aaaa00010000", board: "fish", gameBuild: "b1", value: 420, achieved: when, commit: 4, clean: false, evidence: ["file:8"]),
-        FriendActivity(id: "unlock/first", kind: .unlockedAchievement, title: "0100aaaa00010000", gameName: "Made-up Game", at: when, details: ["achievement": "first"]),
+        FriendActivity(id: "play/s1", kind: .startedPlaying, title: "0100aaaa00010000", gameName: "Made-up Game", at: when),
     ]
 
     @Test func everyKindHasASample() throws {

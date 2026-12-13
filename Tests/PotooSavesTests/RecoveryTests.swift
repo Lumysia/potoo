@@ -113,28 +113,4 @@ import Testing
         #expect(lineage.isOnPath(early.digest, to: head))
         #expect(await phone.sessions.records(of: game.title).first?.lastSave?.digest == later.digest)
     }
-
-    @Test func aGameFollowedAgainAfterARestartKeepsTheCheatsItStartedWith() async throws {
-        let scenario = try await FakeScenario.standard(deviceClass: .mac)
-        await scenario.cloud.setStatus(.unavailable(.offline))
-        let overlays = SwitchableOverlays([SwitchableOverlays.cheats])
-        let mac = try Station(scenario.device, cloud: scenario.cloud, overlays: overlays)
-        let id = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: RecordedDecisions(choosing: .offline))
-        let session = try #require(await mac.fake.engine.session(id))
-        await session.becomePlayable()
-        let first = try #require(await session.commitSave(Data("with infinite seeds".utf8)))
-
-        await overlays.set([])
-        let restarted = try mac.restarted(keepingSaves: false)
-        await restarted.sessions.settleUnfinished()
-        #expect(await restarted.sessions.current()?.id == id)
-        let second = try #require(await session.commitSave(Data("still with infinite seeds".utf8)))
-        await session.end(.exited)
-        await restarted.sessions.waitUntilSettled(id)
-
-        let snapshots = await restarted.snapshots()
-        #expect(snapshots.map(\.digest) == [first.digest, second.digest])
-        #expect(snapshots.map(\.clean) == [false, false])
-        #expect(await restarted.sessions.records(of: game.title).map(\.session) == [id])
-    }
 }

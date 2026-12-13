@@ -16,7 +16,6 @@ public enum DataKinds {
         HostStatus.self,
         RoomInvite.self,
         PlayingStatus.self,
-        AchievementShare.self,
         WorkshopEntry.self,
         LibraryEntry.self,
         CollectionMembership.self,
@@ -24,9 +23,7 @@ public enum DataKinds {
         InstallIntent.self,
         PlayRecord.self,
         SettingChoice.self,
-        AchievementUnlock.self,
         WorkshopSubscription.self,
-        LeaderboardScore.self,
         FriendActivity.self,
     ]
 

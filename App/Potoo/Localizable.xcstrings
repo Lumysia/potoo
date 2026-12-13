@@ -1571,12 +1571,12 @@
         }
       }
     },
-    "Removing frees space on this device only. Your saves, achievements and subscriptions stay.": {
+    "Removing frees space on this device only. Your saves and subscriptions stay.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "移除只释放这台设备上的空间，存档、成就和订阅都会保留。"
+            "value": "移除只释放这台设备上的空间，存档和订阅都会保留。"
           }
         }
       }

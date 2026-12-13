@@ -13,7 +13,6 @@ public struct FakeDevice: Sendable {
     public let engine: FakeEngineRuntime
     public let engines: EngineRegistry
     public let workshopKinds: Registry<WorkshopKind>
-    public let ruleSources: Registry<AchievementRuleSource>
     public let client: FakeBuildServiceClient
     public let roomServer: FakeRoomServer
     public let library: FakeGameLibrary
@@ -23,7 +22,6 @@ public struct FakeDevice: Sendable {
     public let workshop: FakeWorkshop
     public let rooms: FakeRooms
     public let sessions: FakePlaySessions
-    public let achievements: FakeAchievements
     public let media: FakeMedia
 
     public var system: SystemServices {
@@ -36,7 +34,6 @@ public struct FakeDevice: Sendable {
         let engine = FakeEngineRuntime(device: info.id, cloud: cloud)
         let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)])
         let workshopKinds = try Registry(WorkshopKind.standard)
-        let ruleSources = try Registry([FakeSamples.keywordRules])
         let client = FakeBuildServiceClient(world: world, person: person, hosts: hosts)
         let roomServer = FakeRoomServer()
         let library = FakeGameLibrary(world: world, person: person)
@@ -49,14 +46,12 @@ public struct FakeDevice: Sendable {
         let saves = FakeSaves(engine: engine, cloud: cloud, storage: storage, device: info.id)
         let rooms = FakeRooms(world: world, person: person, device: info, server: roomServer)
         let sessions = FakePlaySessions(world: world, person: person, device: info, library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: rooms)
-        let achievements = FakeAchievements(world: world, person: person, saves: saves, installer: installer, settings: settings, sources: ruleSources)
         await installer.follow()
-        await achievements.follow()
         return FakeDevice(
             person: person, info: info, storage: storage, notifier: FakeNotifier(), deviceStatus: FakeDeviceStatus(device: info),
-            controllers: FakeControllers(), engine: engine, engines: engines, workshopKinds: workshopKinds, ruleSources: ruleSources,
+            controllers: FakeControllers(), engine: engine, engines: engines, workshopKinds: workshopKinds,
             client: client, roomServer: roomServer, library: library, installer: installer, settings: settings, saves: saves,
-            workshop: workshop, rooms: rooms, sessions: sessions, achievements: achievements, media: FakeMedia(world: world, person: person)
+            workshop: workshop, rooms: rooms, sessions: sessions, media: FakeMedia(world: world, person: person)
         )
     }
 }
@@ -77,7 +72,7 @@ public struct FakeScenario: Sendable {
 
     public static func standard(deviceClass: DeviceClass = .iPhone) async throws(Reason) -> FakeScenario {
         let world = FakeWorld()
-        let host = FakeBuildHost(id: hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog(), rules: [FakeSamples.lanternValley.title: try FakeSamples.lanternValleyRules()])
+        let host = FakeBuildHost(id: hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
         await world.befriend(player, hostPerson)
         await world.befriend(player, friend)
         try await host.publish(to: [player, friend])
@@ -91,18 +86,16 @@ public struct FakeScenario: Sendable {
         return FakeScenario(world: world, host: host, cloud: cloud, device: device, friendDevice: nil)
     }
 
-    /// A busy world for interface previews: Lantern Valley played once (an achievement and a
-    /// best score), Harbor Racers mid-build, a friend playing in an all-friends room the player
+    /// A busy world for interface previews: Lantern Valley played once, Harbor Racers mid-build, a friend playing in an all-friends room the player
     /// can join from the friend's status, and a resource mod from that friend in the workshop.
     public static func preview(deviceClass: DeviceClass = .iPhone) async throws(Reason) -> FakeScenario {
         let base = try await standard(deviceClass: deviceClass)
         let phone = base.device
         let lantern = FakeSamples.lanternValley
         let first = try await phone.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
-        await phone.engine.session(first)?.commitSave(Data("the first harvest is in, biggest-fish=420".utf8))
+        await phone.engine.session(first)?.commitSave(Data("the first harvest is in".utf8))
         await phone.engine.session(first)?.end(.exited)
         await phone.sessions.waitUntilSettled(first)
-        await phone.achievements.catchUp()
 
         let friend = try await FakeDevice.make(world: base.world, person: Self.friend, deviceClass: .mac, cloud: FakeSaveCloud(account: "friend"), hosts: [base.host])
         try await friend.library.add(lantern, from: hostPerson)

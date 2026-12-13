@@ -120,12 +120,9 @@ struct RoomTests {
         let scenario = try await FakeScenario.preview()
         let phone = scenario.device
         #expect(await !phone.installer.state(of: game.title).awaitingFirstLaunch)
-        #expect(await phone.achievements.achievements(of: game.title).contains { $0.unlocked != nil })
-        #expect(await phone.achievements.leaderboard("biggest-fish", of: game.title).first?.score.value == 420)
         #expect(await phone.installer.state(of: FakeSamples.harborRacers.title).preparation != nil)
         #expect(await scenario.world.statuses(PlayingStatus.self).contains { $0.person == FakeScenario.friend && $0.status.room != nil })
         #expect(await phone.workshop.items(for: game.title).count == 1)
-        #expect(await scenario.world.records(FriendActivity.self, of: FakeScenario.player).map(\.kind).contains(.unlockedAchievement))
         try await scenario.host.release()
         await phone.installer.waitUntilIdle(FakeSamples.harborRacers.title)
         if let friend = scenario.friendDevice, let session = await friend.sessions.current() {

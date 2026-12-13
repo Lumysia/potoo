@@ -27,18 +27,15 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
     /// What this version follows in time: the version a session started on, the heads a choice
     /// settled, or the version a restore replaced.
     public var parents: [String]
-    /// For a choice or a restore, the entry whose content it holds, which its clean credit comes
-    /// from. Nil when that content's history hasn't arrived here; the lineage then finds it by
-    /// digest once it does.
+    /// For a choice or a restore, the entry whose content it holds. Nil when that content's
+    /// history hasn't arrived here; the lineage then finds it by digest once it does.
     public var source: String?
     public var device: DeviceID
     public var gameBuild: GameBuildID?
     public var at: Date
     public var origin: SaveOrigin
-    /// The session that wrote it ran without cheats and code or gameplay mods.
-    public var clean: Bool
 
-    public init(id: String = UUID().uuidString, title: TitleID, slot: UserSlot, digest: Digest, parents: [String], device: DeviceID, gameBuild: GameBuildID?, at: Date, origin: SaveOrigin, clean: Bool, source: String? = nil) {
+    public init(id: String = UUID().uuidString, title: TitleID, slot: UserSlot, digest: Digest, parents: [String], device: DeviceID, gameBuild: GameBuildID?, at: Date, origin: SaveOrigin, source: String? = nil) {
         self.id = id
         self.source = source
         self.title = title
@@ -49,7 +46,6 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
         self.gameBuild = gameBuild
         self.at = at
         self.origin = origin
-        self.clean = clean
     }
 
     /// The commit entry's id, the same on every replay of the session's evidence.
@@ -117,30 +113,6 @@ public struct SaveLineage: Hashable, Sendable {
     /// player can choose. Heads with the same bytes are one line.
     public var forked: Bool {
         Set(heads.map(\.digest)).count > 1
-    }
-
-    /// Clean when the version's whole history is here and nothing in it was imported or written
-    /// unclean. A choice or a restore takes its credit from its source alone, not from what it
-    /// replaced. A parent or source that hasn't arrived makes the version unclean until it does.
-    public func isClean(_ entry: SaveLineageEntry) -> Bool {
-        let byID = index()
-        var seen: Set<String> = []
-        var queue = [entry]
-        while let next = queue.popLast() {
-            guard seen.insert(next.id).inserted else { continue }
-            guard next.origin != .imported else { return false }
-            if next.takesContent {
-                guard let source = source(of: next) else { return false }
-                queue.append(source)
-                continue
-            }
-            guard next.clean else { return false }
-            for id in next.parents {
-                guard let parent = byID[id] else { return false }
-                queue.append(parent)
-            }
-        }
-        return true
     }
 
     private func links(of entry: SaveLineageEntry) -> [String] {

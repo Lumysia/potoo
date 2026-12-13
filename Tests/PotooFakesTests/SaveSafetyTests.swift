@@ -21,9 +21,9 @@ struct SaveSafetyTests {
         let phone = scenario.device
         let a = Data("a".utf8)
         let entries = [
-            SaveLineageEntry(id: "base", title: game.title, slot: .primary, digest: FakeDigest.of("base"), parents: [], device: phone.info.id, gameBuild: nil, at: Date(), origin: .played, clean: true),
-            SaveLineageEntry(id: "a", title: game.title, slot: .primary, digest: FakeDigest.of(a), parents: ["base"], device: phone.info.id, gameBuild: nil, at: Date(), origin: .played, clean: true),
-            SaveLineageEntry(id: "b", title: game.title, slot: .primary, digest: FakeDigest.of("b"), parents: ["base"], device: "elsewhere", gameBuild: nil, at: Date(), origin: .played, clean: true),
+            SaveLineageEntry(id: "base", title: game.title, slot: .primary, digest: FakeDigest.of("base"), parents: [], device: phone.info.id, gameBuild: nil, at: Date(), origin: .played),
+            SaveLineageEntry(id: "a", title: game.title, slot: .primary, digest: FakeDigest.of(a), parents: ["base"], device: phone.info.id, gameBuild: nil, at: Date(), origin: .played),
+            SaveLineageEntry(id: "b", title: game.title, slot: .primary, digest: FakeDigest.of("b"), parents: ["base"], device: "elsewhere", gameBuild: nil, at: Date(), origin: .played),
         ]
         for entry in entries { try await scenario.cloud.append(entry) }
         if copies != .cloudOnly { await phone.engine.setLocalSave(a, of: game.title) }
@@ -41,7 +41,6 @@ struct SaveSafetyTests {
         let choice = try #require(lineage.heads.first)
         #expect(lineage.heads.count == 1)
         #expect(choice.origin == .chosen && choice.source == "a" && Set(choice.parents) == ["a", "b"])
-        #expect(lineage.isClean(choice))
     }
 
     @Test func aDecisionMadeAgainstAnOlderCloudCopyIsRefused() async throws {
@@ -129,7 +128,6 @@ struct SaveSafetyTests {
         await phone.engine.session(id)?.end(.exited)
         await phone.sessions.waitUntilSettled(id)
         #expect(try await scenario.cloud.lineage(of: game.title, slot: second).entries.isEmpty)
-        #expect(await phone.saves.snapshots(of: game.title, slot: second).map(\.clean) == [true])
     }
 
     func updatedGame() async throws -> (FakeScenario, BuildRequestID?) {

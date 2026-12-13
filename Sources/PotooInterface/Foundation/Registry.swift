@@ -7,7 +7,7 @@ public protocol Registrable: Sendable {
 }
 
 /// The one registration mechanism behind every extension point: engines, data kinds,
-/// workshop kinds, achievement rule sources, and the interface's cards and editors.
+/// workshop kinds, and the interface's cards and editors.
 ///
 /// Adding a thing is registering it; nothing else in the app changes. Registration usually
 /// happens at startup, reads happen anywhere, and `changes()` tells readers when the set moved.

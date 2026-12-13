@@ -186,19 +186,6 @@ struct SaveAssembly {
         let player = PlayerRef(device: first.device, profile: first.profile?.id, profileName: first.profile?.name, slot: first.slot, nickname: first.nickname)
         let gameName = inputs.lazy.compactMap { $0.library.game(title) }.map { $0.customName.isEmpty ? $0.name : $0.customName }.first
         let backups = group.flatMap(\.backups)
-        let verdict = cleanVerdict(person: person, title: title, devices: Set(group.map(\.device).filter { !$0.isEmpty }))
-        return (SavePlan(title: title, gameName: gameName, person: person, player: player, chosen: chosen?.copy, alternatives: alternatives, backups: backups, clean: verdict, reasons: reasons), questions)
-    }
-
-    private func cleanVerdict(person: String?, title: String, devices: Set<String>) -> CleanVerdict {
-        let owned = inputs.filter { devices.contains($0.device.id) || ($0.device.owner != nil && $0.device.owner == person) }
-        var proof: [String] = [], unknown: [String] = []
-        for input in owned {
-            let verdict = CleanEvidence.read(files: input.files, title: title, library: input.library).verdict
-            proof += verdict.status == .notClean ? verdict.reasons.map { "\(input.device.id): \($0)" } : []
-            unknown += verdict.status == .cannotTell ? verdict.reasons.map { "\(input.device.id): \($0)" } : []
-        }
-        if !proof.isEmpty { return CleanVerdict(status: .notClean, reasons: proof + unknown) }
-        return unknown.isEmpty ? .clean : CleanVerdict(status: .cannotTell, reasons: unknown)
+        return (SavePlan(title: title, gameName: gameName, person: person, player: player, chosen: chosen?.copy, alternatives: alternatives, backups: backups, reasons: reasons), questions)
     }
 }

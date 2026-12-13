@@ -24,24 +24,6 @@ actor RecordedDecisions: LaunchDecisions {
     func proceed(despite warning: Reason) async -> Bool { true }
 }
 
-actor SwitchableOverlays: LaunchOverlays {
-    static let cheats = LaunchOverlay(entry: "infinite-seeds", role: .cheats, location: URL(fileURLWithPath: "/nonexistent/infinite-seeds"))
-
-    private var current: [LaunchOverlay]
-
-    init(_ overlays: [LaunchOverlay] = []) {
-        current = overlays
-    }
-
-    func set(_ overlays: [LaunchOverlay]) {
-        current = overlays
-    }
-
-    func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
-        current
-    }
-}
-
 struct Station {
     let fake: FakeDevice
     let cloud: FakeSaveCloud

@@ -70,14 +70,13 @@ public enum DigestTag {}
 public enum SettingTag {}
 public enum WorkshopEntryTag {}
 public enum WorkshopKindTag {}
-public enum AchievementTag {}
 public enum MediaTag {}
 public enum CaptureTag {}
 
 /// A game, as the engine names it (for nxnative, the 16-digit title id).
 public typealias TitleID = Identifier<TitleTag>
 /// One build of a game's code, as the engine names it (for nxnative, the main module's build id).
-/// Achievement rules and cheats are chosen by it.
+/// Cheats are chosen by it.
 public typealias GameBuildID = Identifier<GameBuildTag>
 /// A person in Burrow, in Burrow's string form. Build hosts are people too.
 public typealias PersonID = Identifier<PersonTag>
@@ -101,8 +100,6 @@ public typealias SettingID = Identifier<SettingTag>
 public typealias WorkshopEntryID = Identifier<WorkshopEntryTag>
 /// A kind of workshop content, such as `resource-mod`.
 public typealias WorkshopKindID = Identifier<WorkshopKindTag>
-/// An achievement within one game's rules.
-public typealias AchievementID = Identifier<AchievementTag>
 /// A screenshot or recording.
 public typealias MediaID = Identifier<MediaTag>
 /// A host's request that a device run a capture session.

@@ -142,29 +142,6 @@ public struct PublicRoomDetails: Codable, Hashable, Sendable {
     }
 }
 
-/// Message sharing one unlocked achievement with friends.
-public struct AchievementShare: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.achievement-share", version: 1, category: .message)
-
-    public var title: TitleID
-    public var gameName: String
-    public var achievement: AchievementID
-    public var name: LocalizedText
-    public var unlocked: Date
-
-    public init(title: TitleID, gameName: String, achievement: AchievementID, name: LocalizedText, unlocked: Date) {
-        self.title = title
-        self.gameName = gameName
-        self.achievement = achievement
-        self.name = name
-        self.unlocked = unlocked
-    }
-
-    /// Stable for one unlock, the same as its `AchievementUnlock.recordKey`: a share sent again
-    /// after recomputing carries the same id, and receivers keep one card per author and id.
-    public var id: String { "\(title.rawValue)/\(achievement.rawValue)" }
-}
-
 /// Message publishing one version of a workshop entry to the author's chosen circle.
 /// A newer version of the same entry replaces the older; a withdrawn entry stops spreading.
 public struct WorkshopEntry: DataKind {

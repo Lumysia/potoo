@@ -35,7 +35,7 @@ struct LaunchPreparation: Sendable {
         let followed = Followed(
             id: plan.id, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
             gameName: await parts.library.item(request.title)?.entry.name ?? request.title.rawValue,
-            firstLaunch: install.awaitingFirstLaunch, clean: Followed.isClean(mods: mods, overlays: overlays)
+            firstLaunch: install.awaitingFirstLaunch
         )
         return LaunchPreparation(plan: plan, followed: followed)
     }
@@ -75,7 +75,6 @@ struct Followed: Sendable {
     var room: RoomID?
     var gameName: String
     var firstLaunch: Bool
-    var clean: Bool
     /// The last save committed after the first frame before following began (an adopted
     /// session's evidence).
     var lastSave: SaveCommit?
@@ -84,19 +83,14 @@ struct Followed: Sendable {
     /// A save of the session couldn't be recorded; later ones wait in the evidence.
     var unrecorded = false
 
-    static func isClean(mods: [ModSelection], overlays: [LaunchOverlay]) -> Bool {
-        mods.isEmpty && !overlays.contains { $0.role == .cheats }
-    }
-
-    /// A session found at startup, followed with what it started with (`clean`, as written down
-    /// at its start) and what its evidence says.
-    static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts, clean: Bool) async -> Followed {
+    /// A session found at startup, followed with what its evidence says.
+    static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts) async -> Followed {
         let install = await parts.installer.state(of: evidence.title)
         let current = install.current.flatMap { $0.request == evidence.buildRequest ? $0 : nil }
         return Followed(
             id: evidence.session, title: evidence.title, gameBuild: evidence.gameBuild, request: evidence.buildRequest, runtime: runtime, room: nil,
             gameName: await parts.library.item(evidence.title)?.entry.name ?? evidence.title.rawValue,
-            firstLaunch: current != nil && install.awaitingFirstLaunch, clean: clean, lastSave: evidence.playable == nil ? nil : evidence.commits.last
+            firstLaunch: current != nil && install.awaitingFirstLaunch, lastSave: evidence.playable == nil ? nil : evidence.commits.last
         )
     }
 }

@@ -395,7 +395,6 @@ struct FlowTests {
         await phone.sessions.waitUntilSettled(chosen)
         let lineage = try await scenario.cloud.lineage(of: game.title, slot: .primary)
         #expect(lineage.heads.count == 1)
-        #expect(lineage.heads.first.map(lineage.isClean) == true)
         guard case .ready = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
             Issue.record("a settled choice must not be asked again")
             return
@@ -446,28 +445,6 @@ struct FlowTests {
         let played = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .offline))
         #expect(await mac.engine.session(played)?.plan.saves == .localOnly)
         await mac.engine.session(played)?.end(.exited)
-    }
-
-    @Test("10.5 achievements from committed saves")
-    func achievements() async throws {
-        let scenario = try await FakeScenario.standard()
-        let phone = scenario.device
-        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
-        let session = try #require(await phone.engine.session(id))
-        await session.commitSave(Data("the first harvest is in".utf8))
-        try await eventually { await phone.achievements.achievements(of: game.title).first { $0.definition.id == "first-harvest" }?.unlocked != nil }
-        let lighthouse = await phone.achievements.achievements(of: game.title).first { $0.definition.id == "lighthouse" }
-        #expect(lighthouse?.unlocked == nil)
-        #expect(lighthouse?.definition.hidden == true)
-
-        await phone.achievements.catchUp()
-        #expect(await scenario.world.records(AchievementUnlock.self, of: FakeScenario.player).count == 1)
-        try await phone.achievements.share("first-harvest", of: game.title)
-        try await phone.achievements.share("first-harvest", of: game.title)
-        let shares = await scenario.world.messages(AchievementShare.self, for: FakeScenario.friend)
-        #expect(shares.map(\.content.achievement) == ["first-harvest"])
-        await session.end(.exited)
-        await phone.sessions.waitUntilSettled(id)
     }
 
     @Test("10.6 mods from the workshop")

@@ -4,7 +4,7 @@ import Testing
 @testable import PotooICloud
 
 private func entry(_ id: String, _ digest: String, slot: UserSlot = .primary) -> SaveLineageEntry {
-    SaveLineageEntry(id: id, title: "0100f00d00010000", slot: slot, digest: Digest(digest), parents: [], device: "phone", gameBuild: "build", at: Date(timeIntervalSince1970: 1_800_000_000), origin: .played, clean: true)
+    SaveLineageEntry(id: id, title: "0100f00d00010000", slot: slot, digest: Digest(digest), parents: [], device: "phone", gameBuild: "build", at: Date(timeIntervalSince1970: 1_800_000_000), origin: .played)
 }
 
 @Suite struct LineageFileTests {

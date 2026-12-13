@@ -56,7 +56,6 @@ public actor FakePlaySessions: PlaySessions {
         let savePlan = try await planSaves(request, expected: expected, decisions: decisions)
         let resolved = await settings.resolve(for: request.title, delivery: .engine, session: [:])
         let laid = try await overlays.overlays(for: request.title, build: build.artifact.gameBuild)
-        let clean = mods.isEmpty && !laid.contains { $0.role == .cheats }
 
         var online: OnlineParameters?
         var room: RoomID?
@@ -80,7 +79,7 @@ public actor FakePlaySessions: PlaySessions {
         activeSession = session
         let started = AsyncStream<Void>.makeStream()
         watchers[plan.id] = Task {
-            await self.watch(session, plan: plan, name: name, firstLaunch: firstLaunch, clean: clean, started: started.continuation)
+            await self.watch(session, plan: plan, name: name, firstLaunch: firstLaunch, started: started.continuation)
         }
         for await _ in started.stream { break }
         return plan.id
@@ -171,7 +170,7 @@ public actor FakePlaySessions: PlaySessions {
         hub.subscribe()
     }
 
-    private func watch(_ session: any EngineSession, plan: SessionPlan, name: String, firstLaunch: Bool, clean: Bool, started: AsyncStream<Void>.Continuation) async {
+    private func watch(_ session: any EngineSession, plan: SessionPlan, name: String, firstLaunch: Bool, started: AsyncStream<Void>.Continuation) async {
         var playable: Date?
         var lastSave: SaveCommit?
         var held: [SaveCommit] = []
@@ -193,7 +192,7 @@ public actor FakePlaySessions: PlaySessions {
                 if firstLaunch { await installer.firstLaunchEnded(plan.build.title, request: plan.build.request, playable: true) }
                 hub.send(.playable(plan.id))
                 for commit in held where !unrecorded {
-                    unrecorded = await !record(commit, plan: plan, clean: clean)
+                    unrecorded = await !record(commit, plan: plan)
                 }
                 lastSave = held.last ?? lastSave
                 held = []
@@ -202,7 +201,7 @@ public actor FakePlaySessions: PlaySessions {
                     held.append(commit)
                 } else {
                     lastSave = commit
-                    if !unrecorded { unrecorded = await !record(commit, plan: plan, clean: clean) }
+                    if !unrecorded { unrecorded = await !record(commit, plan: plan) }
                 }
             case .packet:
                 break
@@ -221,9 +220,9 @@ public actor FakePlaySessions: PlaySessions {
         }
     }
 
-    private func record(_ commit: SaveCommit, plan: SessionPlan, clean: Bool) async -> Bool {
+    private func record(_ commit: SaveCommit, plan: SessionPlan) async -> Bool {
         do throws(Reason) {
-            try await saves.committed(plan.build.title, commit, session: plan.id, gameBuild: plan.build.artifact.gameBuild, clean: clean)
+            try await saves.committed(plan.build.title, commit, session: plan.id, gameBuild: plan.build.artifact.gameBuild)
             return true
         } catch {
             return false

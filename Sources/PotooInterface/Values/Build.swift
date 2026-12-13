@@ -77,7 +77,7 @@ extension Identifier where Tag == ChunkRoleTag {
     /// The game data image, the same on every platform and engine version.
     public static let gameData: ChunkRole = "game-data"
     public static let dlc: ChunkRole = "dlc"
-    /// Achievement rules and recommended settings; updated without a rebuild.
+    /// Recommended settings; updated without a rebuild.
     public static let rules: ChunkRole = "rules"
 }
 
