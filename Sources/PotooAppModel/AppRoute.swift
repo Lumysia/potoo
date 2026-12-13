@@ -3,6 +3,7 @@ import PotooInterface
 
 public enum AppSection: String, Hashable, Sendable, CaseIterable {
     case library
+    case friends
     case me
 }
 

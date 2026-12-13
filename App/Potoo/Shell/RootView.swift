@@ -12,6 +12,9 @@ struct RootView: View {
                     LibraryView(model: model.library)
                 }
             }
+            Tab("Friends", systemImage: "person.2.fill", value: AppSection.friends) {
+                FriendsSection()
+            }
             Tab("Me", systemImage: "person.crop.circle", value: AppSection.me) {
                 NavigationStack {
                     MeView(identity: model.identity)

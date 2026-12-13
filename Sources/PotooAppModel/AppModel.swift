@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PotooInterface
+import class BurrowCore.Burrow
 
 @Observable
 public final class AppModel {
@@ -66,6 +67,10 @@ public final class AppModel {
 
     public func installOptions(of title: TitleID) -> InstallOptionsModel {
         InstallOptionsModel(title: title, services: services)
+    }
+
+    public func friends(on burrow: Burrow) -> FriendsModel {
+        FriendsModel(burrow: burrow, services: services)
     }
 
     public func addGame() -> AddGameModel {

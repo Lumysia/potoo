@@ -71,6 +71,26 @@
         }
       }
     },
+    "Accept": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接受"
+          }
+        }
+      }
+    },
+    "Add Friend": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加好友"
+          }
+        }
+      }
+    },
     "Add Game": {
       "localizations": {
         "zh-Hans": {
@@ -201,6 +221,26 @@
         }
       }
     },
+    "Bringing back earlier messages": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在补回更早的消息"
+          }
+        }
+      }
+    },
+    "Bringing back earlier messages: %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在补回更早的消息：%1$lld/%2$lld"
+          }
+        }
+      }
+    },
     "Build Host": {
       "localizations": {
         "zh-Hans": {
@@ -231,12 +271,32 @@
         }
       }
     },
+    "Chats": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天"
+          }
+        }
+      }
+    },
     "Chats and history return as friends’ devices that still have them share them again.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "聊天和历史记录会在仍保存着它们的好友设备重新同步后回来。"
+          }
+        }
+      }
+    },
+    "Check the code or link and your connection, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查好友码或链接以及网络连接，然后再试一次。"
           }
         }
       }
@@ -381,6 +441,26 @@
         }
       }
     },
+    "Decline": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒绝"
+          }
+        }
+      }
+    },
+    "Delivered": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已送达"
+          }
+        }
+      }
+    },
     "Deny": {
       "localizations": {
         "zh-Hans": {
@@ -461,6 +541,16 @@
         }
       }
     },
+    "Earlier messages arrive when a device that has them comes online.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存着更早消息的设备上线后，这些消息就会补回来。"
+          }
+        }
+      }
+    },
     "Every game on this host is already in your library.": {
       "localizations": {
         "zh-Hans": {
@@ -471,12 +561,62 @@
         }
       }
     },
+    "Find": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找"
+          }
+        }
+      }
+    },
     "Finished": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "已完成"
+          }
+        }
+      }
+    },
+    "Friend Code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友码"
+          }
+        }
+      }
+    },
+    "Friend Requests": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友请求"
+          }
+        }
+      }
+    },
+    "Friends": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友"
+          }
+        }
+      }
+    },
+    "Friends, chats and rooms need an online identity. Your games and saves work without one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友、聊天和房间需要联机身份。没有它，你的游戏和存档也照常能用。"
           }
         }
       }
@@ -557,6 +697,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "更换房间链接"
+          }
+        }
+      }
+    },
+    "Group": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群聊"
+          }
+        }
+      }
+    },
+    "Held for Delivery": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已代存"
           }
         }
       }
@@ -691,6 +851,26 @@
         }
       }
     },
+    "Invitation to play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏邀请"
+          }
+        }
+      }
+    },
+    "Invitation to play, until %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏邀请，有效至 %@"
+          }
+        }
+      }
+    },
     "Invite Only": {
       "localizations": {
         "zh-Hans": {
@@ -811,6 +991,26 @@
         }
       }
     },
+    "Message": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息"
+          }
+        }
+      }
+    },
+    "Message withdrawn": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息已撤回"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "zh-Hans": {
@@ -837,6 +1037,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有构建主机"
+          }
+        }
+      }
+    },
+    "No Chat Selected": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未选择聊天"
+          }
+        }
+      }
+    },
+    "No Friends Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有好友"
           }
         }
       }
@@ -911,6 +1131,16 @@
         }
       }
     },
+    "Notes to Self": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "给自己的笔记"
+          }
+        }
+      }
+    },
     "Nothing Downloading": {
       "localizations": {
         "zh-Hans": {
@@ -947,6 +1177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "在已经有你身份的设备上，打开“我”>“设备”>“添加设备”，扫描这个二维码或输入短码。"
+          }
+        }
+      }
+    },
+    "Online": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在线"
           }
         }
       }
@@ -1131,6 +1371,16 @@
         }
       }
     },
+    "Playing %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在玩 %@"
+          }
+        }
+      }
+    },
     "Playing on This Device": {
       "localizations": {
         "zh-Hans": {
@@ -1207,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "公开房间"
+          }
+        }
+      }
+    },
+    "Read": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已读"
           }
         }
       }
@@ -1351,12 +1611,52 @@
         }
       }
     },
+    "Send": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送"
+          }
+        }
+      }
+    },
+    "Send Friend Request": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送好友请求"
+          }
+        }
+      }
+    },
+    "Sending": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在发送"
+          }
+        }
+      }
+    },
     "Set Up Online Identity": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "设置联机身份"
+          }
+        }
+      }
+    },
+    "Share Invite Link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享邀请链接"
           }
         }
       }
@@ -1391,12 +1691,32 @@
         }
       }
     },
+    "Show Earlier Messages": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示更早的消息"
+          }
+        }
+      }
+    },
     "Shows details": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "显示详细信息"
+          }
+        }
+      }
+    },
+    "Some earlier messages can’t be brought back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分更早的消息无法补回。"
           }
         }
       }
@@ -1427,6 +1747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "还有其他操作正在进行，请稍后再试。"
+          }
+        }
+      }
+    },
+    "Something this version of Potoo can’t show": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本的 Potoo 无法显示此内容"
           }
         }
       }
@@ -1611,6 +1941,16 @@
         }
       }
     },
+    "The link works until %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接在 %@ 前有效。"
+          }
+        }
+      }
+    },
     "The new version didn’t start, so the earlier one is back.": {
       "localizations": {
         "zh-Hans": {
@@ -1647,6 +1987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有可以退回的早期版本。"
+          }
+        }
+      }
+    },
+    "They become your friend once they accept.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方接受后就会成为你的好友。"
           }
         }
       }
@@ -1797,6 +2147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "重试"
+          }
+        }
+      }
+    },
+    "Type the 16-character code a friend gave you. Spaces, dashes and upper or lower case don’t matter.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入好友给你的 16 位好友码，空格、横线和大小写都不影响。"
           }
         }
       }
@@ -1971,6 +2331,16 @@
         }
       }
     },
+    "You": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你"
+          }
+        }
+      }
+    },
     "You can install it again any time from your library.": {
       "localizations": {
         "zh-Hans": {
@@ -1997,6 +2367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你在这里使用一次性身份，好友、设备和联机身份都不会暴露，房间结束后这个身份随之作废。"
+          }
+        }
+      }
+    },
+    "Your Friend Code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的好友码"
           }
         }
       }

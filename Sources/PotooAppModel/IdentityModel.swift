@@ -130,10 +130,6 @@ public final class IdentityModel {
     private func work(_ action: () async throws(BurrowError) -> Void) async {
         isWorking = true
         defer { isWorking = false }
-        do throws(BurrowError) {
-            try await action()
-        } catch {
-            failure = error
-        }
+        if case .failure(let error) = await outcome(action) { failure = error }
     }
 }
