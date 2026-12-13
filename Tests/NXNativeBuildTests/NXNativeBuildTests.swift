@@ -36,9 +36,9 @@ struct NXNativeBuildTests {
         try FileManager.default.createDirectory(at: framework, withIntermediateDirectories: true)
         let plist = try PropertyListSerialization.data(fromPropertyList: ["DMTitleID": "0100000000010000", "DMBuildID": "0123456789ABCDEF0123456789ABCDEF"], format: .xml, options: 0)
         try plist.write(to: framework.appending(path: "Info.plist"))
-        #expect(try MainModule.buildID(ofFramework: framework) == GameBuildID("0123456789ABCDEF0123456789ABCDEF"))
+        #expect(try MainModule.buildID(infoPlist: framework.appending(path: "Info.plist")) == GameBuildID("0123456789ABCDEF0123456789ABCDEF"))
         try PropertyListSerialization.data(fromPropertyList: ["DMTitleID": "0100000000010000"], format: .xml, options: 0).write(to: framework.appending(path: "Info.plist"))
-        #expect(throws: Reason.self) { try MainModule.buildID(ofFramework: framework) }
+        #expect(throws: Reason.self) { try MainModule.buildID(infoPlist: framework.appending(path: "Info.plist")) }
     }
 
     @Test func argumentsNameOnlyStagedInputsAndExplicitChoices() throws {
@@ -85,13 +85,36 @@ struct NXNativeBuildTests {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(file.utf8).write(to: url)
         }
-        let parts = try FrameworkOutput(folder: out, archives: root.appending(path: "archives")).parts()
+        let parts = try BuildOutput(folder: out, layout: BuildOutput.framework, archives: root.appending(path: "archives")).parts()
         #expect(parts.map(\.path) == ["DmGame.framework", "shaders/b-0123.img", "data/aoc/1.img", "data/html", "data/romfs.img"])
         #expect(parts.map(\.role) == [.code, .shaderLibrary, .dlc, .gameData, .gameData])
         #expect(parts.map(\.isArchive) == [true, false, false, true, false])
-        let pipelines = try FrameworkOutput(folder: out, archives: root.appending(path: "archives")).pipelines(for: "applegpu_g17p")
+        let pipelines = try BuildOutput(folder: out, layout: BuildOutput.framework, archives: root.appending(path: "archives")).pipelines(for: "applegpu_g17p")
         #expect(pipelines.path == "pipelines/applegpu_g17p.mtl4a")
         #expect(pipelines.variant == "applegpu_g17p")
         #expect(pipelines.role == .pipelines)
+    }
+
+    @Test func aMacAppAndItsFoldersBecomeTheSamePlacedLayout() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "macapp-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let out = root.appending(path: "out")
+        for file in ["Game.app/Contents/MacOS/nxnative", "Game.app/Contents/Info.plist", "Game.shaders/b-0123.img", "Game.data/romfs.img", "Game.data/aoc/2.img"] {
+            let url = out.appending(path: file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(file.utf8).write(to: url)
+        }
+        let output = BuildOutput(folder: out, layout: BuildOutput.macApp, archives: root.appending(path: "archives"))
+        let parts = try output.parts()
+        #expect(parts.map(\.path) == ["Game.app", "shaders/b-0123.img", "data/aoc/2.img", "data/romfs.img"])
+        #expect(parts.map(\.role) == [.code, .shaderLibrary, .dlc, .gameData])
+        #expect(throws: Reason.self) { try output.pipelines(for: "applegpu_g16s") }
+
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", engineCommit: "abcdef1", python: "/py", keys: "/keys"), root: root)
+        let manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .macOS, minimumOS: OSVersion(26)), base: "sha256:00")
+        let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: out, packageFolder: root, codeMods: [])
+        let arguments = try builder.arguments(for: job, gpu: "none")
+        #expect(arguments.contains(out.appending(path: "Game.app").path))
+        #expect(arguments.joined(separator: " ").contains("--platform mac-app --romfs separate --shaders separate"))
     }
 }
