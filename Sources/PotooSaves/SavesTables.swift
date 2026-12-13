@@ -5,7 +5,7 @@ import PotooInterface
 enum SnapshotKind: String, Sendable {
     /// A save the game committed.
     case commit
-    /// The cloud's save a session was about to replace.
+    /// The copy a session's decision replaced, the cloud's or this device's.
     case replaced
 }
 
@@ -27,7 +27,7 @@ enum SavesTables {
                 table.column("gameBuild", .text).notNull()
                 table.column("digest", .text).notNull()
                 table.column("taken", .datetime).notNull()
-                table.column("clean", .boolean).notNull()
+                table.column("entry", .text)
                 table.column("folder", .text).notNull()
                 table.uniqueKey(["title", "slot", "kind", "commitNumber", "digest"])
             }

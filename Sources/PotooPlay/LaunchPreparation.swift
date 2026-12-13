@@ -22,8 +22,7 @@ struct LaunchPreparation: Sendable {
         if playingElsewhere, !(await decisions.proceed(despite: .playingElsewhere)) { throw .cancelled }
 
         let expected = history.first { $0.lastSave?.slot == request.userSlot }?.lastSave?.digest
-        let (choice, against) = try await Self.saveChoice(for: request, expected: expected, saves: parts.saves, decisions: decisions)
-        let saves = try await parts.saves.plan(request.title, slot: request.userSlot, choice: choice, against: against)
+        let saves = try await Self.savePlan(for: request, expected: expected, saves: parts.saves, decisions: decisions)
         let settings = await parts.settings.resolve(for: request.title, delivery: .engine, session: [:])
         let overlays = try await parts.overlays.overlays(for: request.title, build: build.artifact.gameBuild)
 
@@ -41,18 +40,25 @@ struct LaunchPreparation: Sendable {
         return LaunchPreparation(plan: plan, followed: followed)
     }
 
-    private static func saveChoice(for request: LaunchRequest, expected: Digest?, saves: any Saves, decisions: any LaunchDecisions) async throws(Reason) -> (SaveChoice, Digest?) {
-        switch try await saves.check(request.title, slot: request.userSlot, expected: expected) {
-        case .ready(let choice, let against):
-            return (choice, against)
-        case .ask(let question):
-            guard let answer = await decisions.answer(question) else { throw .cancelled }
-            let against: Digest? = switch question {
-            case .conflict(_, let cloud), .cloudUnknown(_, let cloud): cloud.digest
-            case .cloudBehind(_, let cloud): cloud?.digest
-            case .cloudUnavailable: nil
+    /// Asks the saves module, lets the player answer, and plans; when the cloud changed between
+    /// the question and the plan, asks once more against the new copy.
+    private static func savePlan(for request: LaunchRequest, expected: Digest?, saves: any Saves, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
+        var attempts = 0
+        while true {
+            attempts += 1
+            let decision: SaveDecision
+            switch try await saves.check(request.title, slot: request.userSlot, expected: expected) {
+            case .ready(let ready):
+                decision = ready
+            case .ask(let question):
+                guard let answer = await decisions.answer(question) else { throw .cancelled }
+                decision = question.decision(answer)
             }
-            return (answer, against)
+            do throws(Reason) {
+                return try await saves.plan(request.title, slot: request.userSlot, decision: decision)
+            } catch where error == .cloudChanged && attempts < 2 {
+                continue
+            }
         }
     }
 }
@@ -80,11 +86,11 @@ struct Followed: Sendable {
     /// A session found running at startup, followed with what can be known about it now.
     static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts) async -> Followed {
         let install = await parts.installer.state(of: evidence.title)
-        let current = install.current.flatMap { $0.artifact.gameBuild == evidence.gameBuild ? $0 : nil }
+        let current = install.current.flatMap { $0.request == evidence.buildRequest ? $0 : nil }
         let mods = await parts.library.choice(for: evidence.title)?.mods ?? []
         let overlays = (try? await parts.overlays.overlays(for: evidence.title, build: evidence.gameBuild)) ?? []
         return Followed(
-            id: evidence.session, title: evidence.title, gameBuild: evidence.gameBuild, request: current?.request, runtime: runtime, room: nil,
+            id: evidence.session, title: evidence.title, gameBuild: evidence.gameBuild, request: evidence.buildRequest, runtime: runtime, room: nil,
             gameName: await parts.library.item(evidence.title)?.entry.name ?? evidence.title.rawValue,
             firstLaunch: current != nil && install.awaitingFirstLaunch, clean: isClean(mods: mods, overlays: overlays), lastSave: evidence.commits.last
         )

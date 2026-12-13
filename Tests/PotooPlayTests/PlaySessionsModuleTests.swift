@@ -32,7 +32,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         #expect(await sessions.current()?.id == id)
         let engine = try #require(await scenario.device.engine.session(id))
         await engine.becomePlayable()
-        let commit = await engine.commitSave(Data("second harvest".utf8))
+        let commit = try #require(await engine.commitSave(Data("second harvest".utf8)))
         await engine.end(.exited)
         await sessions.waitUntilSettled(id)
 
@@ -117,7 +117,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let id = try await before.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         let engine = try #require(await scenario.device.engine.session(id))
         await engine.becomePlayable()
-        let commit = await engine.commitSave(Data("while the app was gone".utf8))
+        let commit = try #require(await engine.commitSave(Data("while the app was gone".utf8)))
 
         let restarted = try module(on: scenario.device, database: try DatabaseQueue())
         await restarted.settleUnfinished()

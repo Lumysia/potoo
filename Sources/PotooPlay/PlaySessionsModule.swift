@@ -122,7 +122,11 @@ public actor PlaySessionsModule: PlaySessions {
                 for commit in evidence.commits {
                     await parts.saves.committed(evidence.title, commit, gameBuild: evidence.gameBuild, clean: followed.clean)
                 }
-                let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: evidence.outcome ?? .killed, lastSave: evidence.commits.last)
+                let outcome = evidence.outcome ?? .killed
+                if followed.firstLaunch, evidence.playable == nil, outcome.failedToStart {
+                    await parts.installer.firstLaunchEnded(evidence.title, request: evidence.buildRequest, playable: false)
+                }
+                let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: outcome, lastSave: evidence.commits.last)
                 if await settle(record, activity: nil) {
                     await engine.runtime.forget(evidence.session)
                 }

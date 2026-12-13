@@ -78,12 +78,13 @@ private struct Station {
         try await phone.play(asked, saving: "phone harvest 3")
         let questions = await asked.questions
         #expect(questions.count == 1)
-        guard case .conflict(let local, let other) = questions.first else {
+        guard case .fork(let heads, let local?, let other?) = questions.first else {
             Issue.record("the phone started without asking: \(questions)")
             return
         }
         #expect(local.digest == a1.digest)
         #expect(other.digest == b1.digest)
+        #expect(Set(heads.map(\.digest)) == [a1.digest, b1.digest])
 
         let kept = await phone.saves.snapshots(of: game.title, slot: .primary).first { $0.digest == b1.digest }
         let macSave = try #require(kept)
