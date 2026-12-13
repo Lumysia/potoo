@@ -43,6 +43,7 @@ struct DecisionIdentityTests {
         #expect(await rig.state().current?.request == newer.request)
         #expect(FileManager.default.fileExists(atPath: newer.folder.path))
         #expect(await rig.installer.launchAvailability(of: rig.title) == .available)
+        await rig.finish()
     }
 
     @Test("cleanup while an update downloads keeps the chunks it already fetched")
@@ -59,6 +60,7 @@ struct DecisionIdentityTests {
         let second = try #require(await rig.state().current)
         #expect(second.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
         #expect(await rig.installer.launchAvailability(of: rig.title) == .available)
+        await rig.finish()
     }
 
     @Test("a reclaim offer kept from earlier doesn't delete a fallback it never named")
@@ -78,6 +80,7 @@ struct DecisionIdentityTests {
         #expect(await rig.state().current?.request == third.request)
         await rig.installer.firstLaunchEnded(rig.title, request: third.request, playable: false)
         #expect(await rig.state().current?.request == second.request)
+        await rig.finish()
     }
 
     @Test("after a restart the latest play choice wins over a request made for an older one")
@@ -97,5 +100,6 @@ struct DecisionIdentityTests {
             guard let current = await reopened.state(of: rig.title).current else { return false }
             return await rig.world.messages(BuildRequest.self, for: rig.host.id).first { $0.content.id == current.request }?.content.manifest.dlc.count == 1
         }
+        await rig.finish()
     }
 }

@@ -91,20 +91,25 @@ extension GameInstaller {
     /// resumes, a cancelled or failed one stays as it is, and a build with missing files is repaired.
     func settle(_ title: TitleID) async {
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
+            let key = self.ownIntentKey(title)
             let (intent, record, preparation, cursor) = try await self.transact { db in
                 (
-                    try InstallTables.intent(InstallIntent(device: self.device.id, title: title, wanted: true, at: .distantPast).recordKey, db),
+                    try InstallTables.intent(key, db),
                     try InstallTables.record(title, db),
                     try InstallTables.preparation(title, db),
                     try InstallTables.cursor(title, db)
                 )
+            }
+            if intent?.wanted == false, record != nil || preparation != nil {
+                let stopped = try await self.transact { db in try Self.forget(title, db) }
+                return Effects(cancel: stopped)
             }
             let choice = await self.library.choice(for: title)
             let wanted = intent?.wanted == true
             var effects = Effects(restore: record.map { !self.isWhole($0) } ?? false)
             if wanted, let choice, choice != cursor {
                 effects.cancel = await self.begin(title).cancel
-            } else if let preparation, preparation.isRunning {
+            } else if let preparation, preparation.isRunning, wanted {
                 self.follow(preparation)
             } else if wanted, record == nil, preparation == nil, choice != nil {
                 effects.cancel = await self.begin(title).cancel
@@ -116,8 +121,9 @@ extension GameInstaller {
 
     func choiceChanged(_ title: TitleID) async {
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
+            let key = self.ownIntentKey(title)
             let (intent, cursor) = try await self.transact { db in
-                (try InstallTables.intent(InstallIntent(device: self.device.id, title: title, wanted: true, at: .distantPast).recordKey, db), try InstallTables.cursor(title, db))
+                (try InstallTables.intent(key, db), try InstallTables.cursor(title, db))
             }
             guard intent?.wanted == true, await self.library.choice(for: title) != cursor else { return Effects() }
             return await self.begin(title)
@@ -184,6 +190,11 @@ extension GameInstaller {
             return Effects(collect: true)
         }
         await apply(effects, to: item.title)
+    }
+
+    /// The record key of this device's intent for a game.
+    nonisolated func ownIntentKey(_ title: TitleID) -> String {
+        InstallIntent(device: device.id, title: title, wanted: true, at: .distantPast).recordKey
     }
 
     func digests(of build: InstallRecord.Build) -> [Digest] {

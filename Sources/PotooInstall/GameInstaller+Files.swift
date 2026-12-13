@@ -52,9 +52,9 @@ extension GameInstaller {
             defer { self.endTransfer(digest) }
             let destination = self.folder.download(digest)
             let latest = LatestProgress()
-            try await self.client.fetch(chunk, of: request, to: destination) { [weak self] progress in
+            try await self.client.fetch(chunk, of: request, to: destination) { progress in
                 latest.set(progress)
-                Task { await self?.progressed(digest, progress) }
+                Task { await self.progressed(digest, progress) }
             }
             if let final = latest.value {
                 self.progressed(digest, final)
@@ -135,6 +135,9 @@ extension GameInstaller {
 
     func startRestore(_ title: TitleID) {
         guard restores[title] == nil else { return }
+        if phases[title]?.owner == nil {
+            phases[title] = nil
+        }
         restores[title] = Task { [weak self] in
             guard let self else { return }
             do throws(Reason) {

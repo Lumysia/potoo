@@ -113,6 +113,7 @@ public actor GameInstaller: Installer {
         preparations = [:]
         restores = [:]
         listeners = []
+        hub.finish()
     }
 
     public func state(of title: TitleID) async -> InstallState {
