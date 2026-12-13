@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import PotooBurrow
 import PotooInterface
 
 enum SnapshotKind: String, Sendable {
@@ -14,6 +15,7 @@ enum SavesTables {
     static let lineage = "saves_lineage"
     static let current = "saves_current"
     static let policy = "saves_policy"
+    static let outbox = RecordOutbox(module: "saves", kinds: [SavePolicy.self])
 
     static func migrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
@@ -47,10 +49,19 @@ enum SavesTables {
             }
             try db.create(table: policy) { table in
                 table.primaryKey("title", .text)
-                table.column("policy", .text).notNull()
+                table.column("payload", .blob).notNull()
             }
+            try outbox.create(in: db)
         }
         return migrator
+    }
+
+    static func policy(of title: TitleID, in db: Database) throws -> SavePolicy? {
+        try Data.fetchOne(db, sql: "SELECT payload FROM \(policy) WHERE title = ?", arguments: [title.rawValue]).map { try Wire.decode(SavePolicy.self, from: $0) }
+    }
+
+    static func store(_ value: SavePolicy, in db: Database) throws {
+        try db.execute(sql: "INSERT OR REPLACE INTO \(policy) (title, payload) VALUES (?, ?)", arguments: [value.title.rawValue, try Wire.encode(value)])
     }
 
     static func entries(of title: TitleID, slot: UserSlot, in db: Database) throws -> [SaveLineageEntry] {

@@ -20,6 +20,7 @@ public enum DataKinds {
         LibraryEntry.self,
         CollectionMembership.self,
         PlayChoice.self,
+        SavePolicy.self,
         InstallIntent.self,
         PlayRecord.self,
         SettingChoice.self,

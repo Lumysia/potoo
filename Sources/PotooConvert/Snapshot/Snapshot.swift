@@ -139,5 +139,20 @@ public enum SnapshotLayout {
       "iCloud Drive/nxnative Saves" or "iCloud Drive/NX2Apple Saves", each holding <TITLE ID>/*.dmsync and *.uid files.
     catalogue/*.tsv                  docs/env_switches.tsv of the engine checkout the old app was built from (and the
       old app repository's fork/env_switches.tsv); the class column tells settings from diagnostics.
+
+    Conversion day, after the plan's questions are settled:
+      1. Install Potoo on every device and add each game there first: play history is written only for games
+         installed on that device (a later run adds the rest; nothing is written twice).
+      2. Quit Potoo everywhere. Run "potoo-convert check-saves <snapshot>": every chosen save must say ok.
+      3. On the Mac: potoo-convert write <snapshot> --person <id> --old-device <the Mac's id>
+      4. For an iPhone or iPad, with Potoo installed and quit on it, pull its Potoo folder, write, push back:
+           xcrun devicectl device copy from --device <udid> --domain-type appDataContainer \
+             --domain-identifier io.github.lumysia.potoo --source "Library/Application Support/Potoo" --destination <folder>
+           potoo-convert write <snapshot> --person <id> --old-device <its id> --root <folder> --device-class iPhone
+           then copy back only Databases/play.sqlite, Databases/saves.sqlite, Engine/device-uid and, per game,
+           Engine/titles/<TITLE ID>/{save,save_device,save.size,save_device.size} (those that exist) with
+           "xcrun devicectl device copy to" (same domain, --destination under Library/Application Support/Potoo).
+         The person's own device is the one to write: their play history syncs from there under their identity.
+      5. Open Potoo on each device: the first launch of each game uploads the converted save as its first commit.
     """
 }

@@ -12,10 +12,25 @@ import PotooSaves
 import PotooSettings
 import PotooSystem
 
+public struct OpenedApp: Sendable {
+    public var services: AppServices
+    public var engine: NxnativeRuntime
+    public var device: DeviceInfo
+    let installer: GameInstaller
+    let sessions: PlaySessionsModule
+}
+
 public enum Assembly {
     public static let unavailable: Set<AppFeature> = [.online, .buildHosts, .rooms, .workshop]
 
     public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil) async throws(Reason) -> AppServices {
+        let app = try open(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer)
+        await app.installer.start()
+        await app.sessions.settleUnfinished()
+        return app.services
+    }
+
+    public static func open(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil) throws(Reason) -> OpenedApp {
         let storage = try LiveStorage(root: root)
         let device = try LiveDeviceStatus.info(deviceClass: deviceClass, idFile: root.appendingPathComponent("device-id"))
         let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers())
@@ -46,10 +61,7 @@ public enum Assembly {
             device: device,
             parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: nil)
         )
-        await installer.start()
-        await sessions.settleUnfinished()
-
-        return AppServices(
+        let services = AppServices(
             library: library,
             installer: installer,
             buildClient: client,
@@ -64,6 +76,7 @@ public enum Assembly {
             burrow: nil,
             unavailable: unavailable
         )
+        return OpenedApp(services: services, engine: engine, device: device, installer: installer, sessions: sessions)
     }
 
     public static var defaultRoot: URL {

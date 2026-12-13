@@ -1,13 +1,25 @@
 import Foundation
 import PotooConvert
+#if canImport(Darwin)
+import PotooAssembly
+import PotooInterface
+#endif
 
 let usage = """
 usage:
   potoo-convert plan <snapshot folder> [--json <file>]
   potoo-convert prepare [--home <folder>] <old cloud folder>...
   potoo-convert check-saves <snapshot folder>
+  potoo-convert write <snapshot folder> --person <id> --old-device <id> [--root <Potoo folder>] [--device-class mac|iPhone|iPad]
   potoo-convert layout
 """
+
+func option(_ name: String, in rest: inout [String]) -> String? {
+    guard let flag = rest.firstIndex(of: name) else { return nil }
+    guard rest.indices.contains(flag + 1) else { fail(usage) }
+    defer { rest.removeSubrange(flag...(flag + 1)) }
+    return rest[flag + 1]
+}
 
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
@@ -55,6 +67,39 @@ case "check-saves":
     } catch {
         fail("\(error)")
     }
+case "write":
+    var rest = Array(arguments.dropFirst())
+    guard let person = option("--person", in: &rest), let oldDevice = option("--old-device", in: &rest) else { fail(usage) }
+    let rootPath = option("--root", in: &rest)
+    let className = option("--device-class", in: &rest)
+    guard rest.count == 1 else { fail(usage) }
+    #if canImport(Darwin)
+    guard let deviceClass = className.map(DeviceClass.init(rawValue:)) ?? .mac else { fail(usage) }
+    do {
+        let snapshot = URL(fileURLWithPath: rest[0], isDirectory: true)
+        let root = rootPath.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Assembly.defaultRoot
+        let app = try Assembly.open(root: root, deviceClass: deviceClass)
+        let plan = try Converter.plan(snapshotAt: snapshot)
+        var builds: [TitleID: GameBuildID] = [:]
+        for title in Set(plan.people.flatMap { $0.play.sessions.map(\.title) }) {
+            builds[title] = await app.services.installer.state(of: title).current?.artifact.gameBuild
+        }
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-write-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let target = ConversionTarget(person: person, oldDevice: oldDevice, newDevices: [oldDevice: app.device.id])
+        let report = try await ConversionWriter(snapshotAt: snapshot, plan: plan).write(target, runtime: app.engine, saves: app.services.saves, play: app.services.sessions, gameBuild: { builds[$0] }, scratch: scratch)
+        print("device \(app.device.id.rawValue) (\(deviceClass.rawValue)) at \(root.path)")
+        print("console id: \(report.identity ?? "unchanged")")
+        for title in report.saves.keys.sorted() { print("save \(title.rawValue): \(report.saves[title]!.digest.rawValue)") }
+        for title in report.consoleUsers.keys.sorted() { print("console user of \(title.rawValue): \(report.consoleUsers[title]!)") }
+        print("play records added: \(report.playRecords)")
+        report.skipped.forEach { print("skipped: \($0)") }
+    } catch {
+        fail("\(error)")
+    }
+    #else
+    fail("writing works only on the Mac")
+    #endif
 case "plan":
     var rest = Array(arguments.dropFirst())
     var jsonPath: String?

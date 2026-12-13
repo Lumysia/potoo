@@ -31,7 +31,8 @@ struct LaunchPreparation: Sendable {
             let seat = SeatRequest(userSlot: request.userSlot, accounts: try await runtime.onlineAccounts(of: request.title, slot: request.userSlot), compatibility: compatibility)
             online = try await rooms.enter(entry, as: seat)
         }
-        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, offline: request.offline && request.room == nil, userIDPolicy: await parts.saves.policy(of: request.title))
+        let policy = await parts.saves.policy(of: request.title)
+        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let followed = Followed(
             id: plan.id, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
             gameName: await parts.library.item(request.title)?.entry.name ?? request.title.rawValue,

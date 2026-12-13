@@ -19,6 +19,7 @@ public struct ConversionTarget: Sendable {
 public struct ConversionReport: Hashable, Sendable {
     public var identity: String?
     public var saves: [TitleID: SaveVersion] = [:]
+    public var consoleUsers: [TitleID: String] = [:]
     public var playRecords = 0
     public var skipped: [String] = []
 }
@@ -50,7 +51,7 @@ public struct ConversionWriter: Sendable {
         }
     }
 
-    public func write(_ target: ConversionTarget, runtime: any EngineRuntime, play: any PlaySessions, gameBuild: (TitleID) -> GameBuildID, scratch: URL) async throws -> ConversionReport {
+    public func write(_ target: ConversionTarget, runtime: any EngineRuntime, saves: any Saves, play: any PlaySessions, gameBuild: (TitleID) -> GameBuildID?, scratch: URL) async throws -> ConversionReport {
         guard let person = plan.people.first(where: { $0.person == target.person }) else { throw ConvertError.badManifest("no person \(target.person) in the plan") }
         var report = ConversionReport()
         if let high = person.consoleUsers.devices.first(where: { $0.device == target.oldDevice && $0.found })?.high {
@@ -71,14 +72,36 @@ public struct ConversionWriter: Sendable {
             try SaveStaging.stage(chosen, from: snapshot, into: folder)
             report.saves[TitleID(title)] = try await runtime.restoreSave(of: TitleID(title), slot: .primary, from: folder)
         }
-        var records: [PlayRecord] = []
-        for session in person.play.sessions {
-            guard let device = target.newDevices[session.oldDevice] else {
-                report.skipped.append("play on \(session.oldDevice) \(session.day): no new device for it")
+        for (title, shared) in Dictionary(grouping: person.consoleUsers.sharedIDs, by: \.title) {
+            let ids = Set(shared.map(\.high))
+            guard ids.count == 1, let id = ids.first else {
+                report.skipped.append("\(title): the old cloud names \(ids.count) console users, none kept")
                 continue
             }
-            records.append(session.record(device: device, gameBuild: gameBuild(session.title)))
+            var policy = await saves.policy(of: TitleID(title))
+            if policy.consoleUser != id {
+                policy.consoleUser = id
+                policy.chosen = Date()
+                try await saves.setPolicy(policy)
+            }
+            report.consoleUsers[TitleID(title)] = id
         }
+        var records: [PlayRecord] = []
+        var notInstalled = Set<TitleID>()
+        var noDevice = Set<String>()
+        for session in person.play.sessions {
+            guard let device = target.newDevices[session.oldDevice] else {
+                noDevice.insert(session.oldDevice)
+                continue
+            }
+            guard let build = gameBuild(session.title) else {
+                notInstalled.insert(session.title)
+                continue
+            }
+            records.append(session.record(device: device, gameBuild: build))
+        }
+        report.skipped += noDevice.sorted().map { "play on \($0): converted on that device's own run" }
+        report.skipped += notInstalled.sorted().map { "play of \($0.rawValue): not installed here; install it and run again" }
         report.playRecords = try await play.importRecords(records)
         return report
     }

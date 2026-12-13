@@ -56,6 +56,38 @@ public struct ModSelection: Codable, Hashable, Sendable {
     }
 }
 
+/// Whose user id a game uses, the same on all of the person's devices, so a save that names a
+/// user (an island tied to its resident) keeps working on each of them.
+public struct SavePolicy: RecordKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.save-policy", version: 1, category: .record(.latestPerKey, .own))
+
+    public var title: TitleID
+    public var userIDs: UserIDPolicy
+    /// The upper half of the console user id (16 hex digits) the game's save already names; it
+    /// wins over `userIDs` on every device. Nil lets `userIDs` decide.
+    public var consoleUser: String?
+    public var chosen: Date
+
+    public init(title: TitleID, userIDs: UserIDPolicy = .perDevice, consoleUser: String? = nil, chosen: Date) {
+        self.title = title
+        self.userIDs = userIDs
+        self.consoleUser = consoleUser
+        self.chosen = chosen
+    }
+
+    /// The policy of a title nobody chose one for.
+    public static func standard(for title: TitleID) -> SavePolicy {
+        SavePolicy(title: title, chosen: .distantPast)
+    }
+
+    /// Whether `consoleUser` is a usable id: 16 hex digits.
+    public var hasValidConsoleUser: Bool {
+        consoleUser.map { $0.count == 16 && $0.allSatisfy(\.isHexDigit) } ?? true
+    }
+
+    public var recordKey: String { title.rawValue }
+}
+
 /// How the person wants to play a game, on all their devices: version, DLC and mods in order.
 /// Each device resolves it into a fixed build manifest for itself.
 public struct PlayChoice: RecordKind {

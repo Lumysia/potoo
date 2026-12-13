@@ -34,8 +34,8 @@ private actor ChangingCloudSaves: Saves {
 
     func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot] { await inner.snapshots(of: title, slot: slot) }
     func restore(_ snapshot: SaveSnapshot) async throws(Reason) { try await inner.restore(snapshot) }
-    func policy(of title: TitleID) async -> UserIDPolicy { await inner.policy(of: title) }
-    func setPolicy(_ policy: UserIDPolicy, of title: TitleID) async throws(Reason) { try await inner.setPolicy(policy, of: title) }
+    func policy(of title: TitleID) async -> SavePolicy { await inner.policy(of: title) }
+    func setPolicy(_ policy: SavePolicy) async throws(Reason) { try await inner.setPolicy(policy) }
     nonisolated func changes() -> AsyncStream<SaveChange> { inner.changes() }
 }
 

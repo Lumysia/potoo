@@ -24,12 +24,12 @@ public struct SessionPlan: Hashable, Sendable {
     public var onlineIdentity: PersonID?
     /// Play Offline: the game gets no internet and no local wireless.
     public var offline: Bool
-    /// The game's user id policy, from the saves module.
+    /// The game's user id policy, from the title's `SavePolicy`.
     public var userIDPolicy: UserIDPolicy
     /// The upper half of the console user id (16 hex digits) this game's save already names, when
     /// it must stay that one on every device: Animal Crossing ties its residents to the user id
-    /// in the island save, so a converted island keeps the id it was played with. Comes with the
-    /// title's saves policy; nil lets `userIDPolicy` decide. The runtime ignores a malformed one.
+    /// in the island save, so a converted island keeps the id it was played with. Comes from the
+    /// title's `SavePolicy`; nil lets `userIDPolicy` decide. The runtime ignores a malformed one.
     public var consoleUser: String?
 
     public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {

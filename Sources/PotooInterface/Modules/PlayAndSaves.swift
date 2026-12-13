@@ -220,7 +220,9 @@ public protocol Saves: Sendable {
     /// Puts a snapshot back while no session runs. The save it replaces is kept as a snapshot
     /// first, and nothing is replaced if that fails.
     func restore(_ snapshot: SaveSnapshot) async throws(Reason)
-    func policy(of title: TitleID) async -> UserIDPolicy
-    func setPolicy(_ policy: UserIDPolicy, of title: TitleID) async throws(Reason)
+    /// The title's policy, synced across the person's devices; `SavePolicy.standard` when none was chosen.
+    func policy(of title: TitleID) async -> SavePolicy
+    /// Throws `malformed` for a console user that isn't 16 hex digits.
+    func setPolicy(_ policy: SavePolicy) async throws(Reason)
     func changes() -> AsyncStream<SaveChange>
 }

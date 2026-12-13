@@ -65,7 +65,8 @@ public actor FakePlaySessions: PlaySessions {
             room = online?.seats.room
         }
 
-        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline, userIDPolicy: await saves.policy(of: request.title))
+        let policy = await saves.policy(of: request.title)
+        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let session: any EngineSession
         do throws(Reason) {
             session = try await runtime.start(plan)
