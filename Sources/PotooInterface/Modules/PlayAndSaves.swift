@@ -161,6 +161,10 @@ public protocol PlaySessions: Sendable {
     func playTime(of title: TitleID) async -> Duration
     /// Settles sessions the engine left unsettled; called at app start.
     func settleUnfinished() async
+    /// Takes in play records carried over from an older app (a one-time conversion), stored and
+    /// synced like settled sessions. Records whose session is already known are skipped; returns
+    /// how many were new.
+    func importRecords(_ records: [PlayRecord]) async throws(Reason) -> Int
     func changes() -> AsyncStream<SessionChange>
 }
 

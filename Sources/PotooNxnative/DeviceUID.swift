@@ -21,6 +21,15 @@ enum DeviceUID {
         return made
     }
 
+    static func adopt(_ identity: String, places: NxnativePlaces) throws(Reason) {
+        do {
+            try FileManager.default.createDirectory(at: places.root, withIntermediateDirectories: true)
+            try Data(identity.utf8).write(to: places.root.appendingPathComponent("device-uid"), options: .atomic)
+        } catch {
+            throw Reason(error)
+        }
+    }
+
     static func valid(_ text: String) -> Bool {
         text.count == 16 && text.allSatisfy(\.isHexDigit)
     }

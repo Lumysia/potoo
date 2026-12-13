@@ -129,6 +129,24 @@ public actor PlaySessionsModule: PlaySessions {
         try? await settleEvidence(blocking: nil)
     }
 
+    public func importRecords(_ records: [PlayRecord]) async throws(Reason) -> Int {
+        let added: Int
+        do {
+            added = try await database.write { db in
+                var added = 0
+                for record in records where try PlayTables.insert(record, in: db) {
+                    try PlayTables.outbox.write(record, in: db)
+                    added += 1
+                }
+                return added
+            }
+        } catch {
+            throw Reason(error)
+        }
+        if added > 0 { await pump() }
+        return added
+    }
+
     public nonisolated func changes() -> AsyncStream<SessionChange> {
         hub.subscribe()
     }

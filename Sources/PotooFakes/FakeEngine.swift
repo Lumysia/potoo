@@ -28,6 +28,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var provisional: [String: Fallback] = [:]
     private var blockers: [Digest: Reason] = [:]
     private var sessions: [SessionID: FakeEngineSession] = [:]
+    public private(set) var adoptedIdentity: String?
     private var evidence: [SessionID: SessionEvidence] = [:]
     private var launchFailure: Reason?
     private var startsPlayable = true
@@ -104,6 +105,12 @@ public actor FakeEngineRuntime: EngineRuntime {
 
     public func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount] {
         [OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-a"), OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-b")]
+    }
+
+    public func adoptDeviceIdentity(_ identity: String) async throws(Reason) {
+        guard !identity.isEmpty else { throw .malformed }
+        for session in sessions.values where await session.isRunning { throw .busy }
+        adoptedIdentity = identity
     }
 
     public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {
