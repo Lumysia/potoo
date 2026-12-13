@@ -68,6 +68,12 @@ public enum PlistValue: Hashable, Sendable {
         case let value as Date: self = .date(value)
         case let value as Data: self = .data(value)
         case let value as NSNumber:
+            #if canImport(Darwin)
+            if CFGetTypeID(value) == CFBooleanGetTypeID() {
+                self = .bool(value.boolValue)
+                return
+            }
+            #endif
             let type = String(cString: value.objCType)
             self = type == "d" || type == "f" ? .real(value.doubleValue) : .integer(value.intValue)
         case let value as [Any]: self = .array(value.compactMap(PlistValue.init(plist:)))

@@ -118,6 +118,10 @@ public actor PlaySessionsModule: PlaySessions {
         await adoptRunning()
         for engine in parts.engines.all {
             for evidence in await engine.runtime.unsettledSessions() {
+                let followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
+                for commit in evidence.commits {
+                    await parts.saves.committed(evidence.title, commit, gameBuild: evidence.gameBuild, clean: followed.clean)
+                }
                 let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: evidence.outcome ?? .killed, lastSave: evidence.commits.last)
                 if await settle(record, activity: nil) {
                     await engine.runtime.forget(evidence.session)
