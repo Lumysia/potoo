@@ -11,12 +11,14 @@ public actor NxnativeRuntime: EngineRuntime {
         var folder: SessionFolder
         var tail: EventsTail
         var heartbeat: Task<Void, Never>
+        var title: TitleID
     }
 
     public nonisolated let engine: EngineID = .nxnative
     private let places: NxnativePlaces
     private let starter: any GameStarter
     private let heartbeatInterval: Duration
+    private let saves: any SaveCalls
     private var running: [SessionID: Running] = [:]
 
     public init(places: NxnativePlaces) {
@@ -27,6 +29,7 @@ public actor NxnativeRuntime: EngineRuntime {
         self.places = places
         self.starter = starter
         self.heartbeatInterval = heartbeat
+        self.saves = platformSaveCalls(places)
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
@@ -63,7 +66,7 @@ public actor NxnativeRuntime: EngineRuntime {
             throw error
         }
         session.attach(control)
-        running[plan.id] = Running(session: session, folder: folder, tail: tail, heartbeat: heartbeat(folder))
+        running[plan.id] = Running(session: session, folder: folder, tail: tail, heartbeat: heartbeat(folder), title: plan.build.title)
         return session
     }
 
@@ -100,11 +103,13 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport {
-        throw Reason.unsupported.with(["pending": "save-report"])
+        let saves = saves
+        return try await offThePool { () throws(Reason) in try saves.report(of: title, slot: slot, cloudFolder: cloudFolder) }
     }
 
     public func exportCloudSave(of title: TitleID, slot: UserSlot, cloudFolder: URL, to folder: URL) async throws(Reason) {
-        throw Reason.unsupported.with(["pending": "save-export"])
+        let saves = saves
+        try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, slot: slot, cloudFolder: cloudFolder, to: folder) }
     }
 
     public func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount] {
@@ -112,11 +117,14 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func snapshotSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
-        throw Reason.unsupported.with(["pending": "save-snapshot"])
+        let saves = saves
+        try await offThePool { () throws(Reason) in try saves.snapshot(of: title, slot: slot, to: folder) }
     }
 
     public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {
-        throw Reason.unsupported.with(["pending": "save-restore"])
+        guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
+        let saves = saves
+        return try await offThePool { () throws(Reason) in try saves.restore(of: title, slot: slot, from: folder) }
     }
 
     private func exited(_ id: SessionID, _ exit: ExitRecord) {
