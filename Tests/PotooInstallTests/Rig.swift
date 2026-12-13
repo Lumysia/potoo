@@ -30,7 +30,7 @@ struct Rig {
         let world = FakeWorld()
         let host = FakeBuildHost(id: "build-host", name: "Studio", world: world, catalog: FakeSamples.catalog())
         try await host.publish(to: [person])
-        let device = DeviceInfo(id: "player-phone", deviceClass: .iPhone, os: OSVersion(26, 2), gpuFamily: "apple9")
+        let device = DeviceInfo(id: "player-phone", deviceClass: .iPhone, os: OSVersion(26, 2), gpuArchitecture: "apple9")
         let engine = FakeEngineRuntime(device: device.id)
         let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)])
         let client = Switchboard(FakeBuildServiceClient(world: world, person: person, hosts: [host]))
@@ -213,6 +213,10 @@ actor Switchboard: BuildServiceClient {
     func cancel(_ request: BuildRequestID) async throws(Reason) {
         await gate.pass(.cancel)
         try await base.cancel(request)
+    }
+
+    nonisolated func pipelineUpdates() -> AsyncStream<PipelineUpdate> {
+        base.pipelineUpdates()
     }
 
     nonisolated func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate> {

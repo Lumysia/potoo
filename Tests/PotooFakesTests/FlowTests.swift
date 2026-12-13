@@ -18,15 +18,13 @@ struct FlowTests {
         #expect(steps.contains(.building(nil)))
         #expect(steps.contains { if case .downloading = $0 { true } else { false } })
         let installed = try #require(state.current)
-        #expect(installed.files.count == installed.artifact.chunks(for: phone.info).count)
-        #expect(!installed.artifact.chunks(for: phone.info).contains { $0.variant == "apple10" })
+        #expect(Set(installed.artifact.chunks(for: phone.info).map(\.digest)).isSubset(of: installed.files.keys))
         #expect(await scenario.host.buildsRun == 1)
 
-        let tablet = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .iPad, cloud: scenario.cloud, hosts: [scenario.host], gpuFamily: "apple10")
+        let tablet = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .iPad, cloud: scenario.cloud, hosts: [scenario.host], gpuArchitecture: "apple10")
         try await tablet.installer.prepare(game.title, on: nil)
         await tablet.installer.waitUntilIdle(game.title)
         #expect(await tablet.installer.state(of: game.title).awaitingFirstLaunch)
-        #expect(await tablet.installer.state(of: game.title).current?.artifact.chunks(for: tablet.info).contains { $0.variant == "apple10" } == true)
         #expect(await scenario.host.buildsRun == 1, "the same manifest for another device of the same platform builds nothing")
     }
 
@@ -34,7 +32,7 @@ struct FlowTests {
     func prepareFailures() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = scenario.device
-        let before = await phone.installer.state(of: game.title).current
+        let before = await phone.installer.state(of: game.title).current?.request
         await scenario.host.fail(at: "shaders", .buildFailed)
         var choice = try #require(await phone.library.choice(for: game.title))
         choice.update = nil
@@ -43,7 +41,7 @@ struct FlowTests {
         try await eventually { if case .failed = await phone.installer.state(of: game.title).preparation { true } else { false } }
         let failed = await phone.installer.state(of: game.title)
         #expect(failed.preparation == .failed(Reason.buildFailed.with(["step": "shaders"])))
-        #expect(failed.current == before)
+        #expect(failed.current?.request == before)
         #expect(failed.launch == .available)
 
         phone.storage.setAvailableBytes(10)
@@ -52,10 +50,10 @@ struct FlowTests {
         try await phone.library.choose(choice)
         try await eventually { if case .failed(let reason) = await phone.installer.state(of: game.title).preparation { reason.code == Reason.notEnoughSpace.code } else { false } }
         #expect(await phone.installer.reclaimable().contains { $0.title == game.title && $0.kind == .installed })
-        #expect(await phone.installer.state(of: game.title).current == before)
+        #expect(await phone.installer.state(of: game.title).current?.request == before)
 
         let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
-        #expect(await phone.engine.session(id)?.plan.build == before)
+        #expect(await phone.engine.session(id)?.plan.build.request == before)
         await phone.engine.session(id)?.end(.exited)
         await phone.sessions.waitUntilSettled(id)
     }
@@ -87,7 +85,7 @@ struct FlowTests {
     func cancelledUpdate() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = scenario.device
-        let old = await phone.installer.state(of: game.title).current
+        let old = await phone.installer.state(of: game.title).current?.request
         phone.storage.holdSpaceChecks(true)
         var choice = try #require(await phone.library.choice(for: game.title))
         choice.dlc = [game.dlc[0].digest]
@@ -98,8 +96,20 @@ struct FlowTests {
         phone.storage.holdSpaceChecks(false)
         await phone.installer.waitUntilIdle(game.title)
         let state = await phone.installer.state(of: game.title)
-        #expect(state.current == old)
+        #expect(state.current?.request == old)
         #expect(state.preparation == nil)
+    }
+
+    @Test("10.1 a pipeline archive arrives after the build and joins it without a switch")
+    func pipelineArchive() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let build = try #require(await phone.installer.state(of: game.title).current)
+        let extras = { (build: InstalledBuild?) in Set((build?.files ?? [:]).keys).subtracting(build?.artifact.chunks.map(\.digest) ?? []) }
+        try await eventually { extras(await phone.installer.state(of: game.title).current).count == 1 }
+        let state = await phone.installer.state(of: game.title)
+        #expect(state.current?.request == build.request && state.awaitingFirstLaunch == true)
+        #expect(!build.artifact.chunks.contains { $0.role == .pipelines })
     }
 
     @Test("10.2 start and play")
@@ -165,22 +175,22 @@ struct FlowTests {
         let first = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
         await phone.engine.session(first)?.end(.exited)
         await phone.sessions.waitUntilSettled(first)
-        let old = try #require(await phone.installer.state(of: game.title).current)
+        let old = try #require(await phone.installer.state(of: game.title).current?.request)
 
         var choice = try #require(await phone.library.choice(for: game.title))
         choice.dlc = [game.dlc[0].digest]
         choice.chosen = Date()
         try await phone.library.choose(choice)
-        try await eventually { await phone.installer.state(of: game.title).current != old }
-        #expect(await phone.installer.state(of: game.title).fallback == old)
-        let updated = await phone.installer.state(of: game.title).current
+        try await eventually { await phone.installer.state(of: game.title).current?.request != old }
+        #expect(await phone.installer.state(of: game.title).fallback?.request == old)
+        let updated = await phone.installer.state(of: game.title).current?.request
 
         await phone.engine.setStartsPlayable(false)
         let quit = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
         let early = try #require(await phone.engine.session(quit)?.commitSave(Data("before the first frame".utf8)))
         await phone.engine.session(quit)?.end(.exited)
         await phone.sessions.waitUntilSettled(quit)
-        #expect(await phone.installer.state(of: game.title).current == updated, "quitting during shader preparation keeps the update")
+        #expect(await phone.installer.state(of: game.title).current?.request == updated, "quitting during shader preparation keeps the update")
         #expect(await phone.installer.state(of: game.title).awaitingFirstLaunch)
         #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest != early.digest, "nothing uploads before a first frame")
 
@@ -188,7 +198,7 @@ struct FlowTests {
         let failed = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
         await phone.sessions.waitUntilSettled(failed)
         let state = await phone.installer.state(of: game.title)
-        #expect(state.current == old)
+        #expect(state.current?.request == old)
         #expect(!state.awaitingFirstLaunch)
         #expect(await phone.sessions.records(of: game.title).first?.outcome == .launchFailed(Reason.launchFailed.with(["detail": "boot"])))
     }

@@ -22,6 +22,12 @@ public enum BuildUpdate: Hashable, Sendable {
     case finished(BuildFinished.Result)
 }
 
+/// A pipeline archive for a build this device requested, or the host's word that none will come.
+public enum PipelineUpdate: Hashable, Sendable {
+    case ready(request: BuildRequestID, chunk: Chunk)
+    case failed(request: BuildRequestID, reason: Reason)
+}
+
 /// What changed on the client's side.
 public enum BuildClientChange: Hashable, Sendable {
     case hosts
@@ -49,6 +55,11 @@ public protocol BuildServiceClient: Sendable {
     /// ready chunks, the latest progress, the result), so a device that reconnects resumes by
     /// request id. The stream finishes after `finished`.
     func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate>
+
+    /// Pipeline archives for this device's requests as hosts send them, hours after the build.
+    /// A new stream first replays every answer already received, so an app that restarted
+    /// meanwhile still sees them, then follows live.
+    func pipelineUpdates() -> AsyncStream<PipelineUpdate>
 
     /// Fetches a chunk of a request's build to `destination`, reusing pieces this device already
     /// has and resuming a partial file there. Progress tells reused bytes apart from downloaded ones.

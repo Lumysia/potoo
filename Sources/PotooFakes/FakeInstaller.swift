@@ -21,6 +21,7 @@ public actor FakeInstaller: Installer {
     private var running: [TitleID: Task<Void, Never>] = [:]
     private var active: [TitleID: (request: BuildRequestID, host: PersonID)] = [:]
     private var owners: [TitleID: UUID] = [:]
+    private var archives: [BuildRequestID: Chunk] = [:]
     private var prepared: [TitleID: PlayChoice] = [:]
     private let hub = EventHub<TitleID>()
 
@@ -45,6 +46,13 @@ public actor FakeInstaller: Installer {
                 guard let self else { return }
                 guard case .choice(let title) = change, await wants(title), await isNewChoice(title) else { continue }
                 await startPipeline(title)
+            }
+        }
+        let pipelines = client.pipelineUpdates()
+        Task { [weak self] in
+            for await update in pipelines {
+                guard let self else { return }
+                if case .ready(let request, let chunk) = update { await addPipelines(chunk, of: request) }
             }
         }
     }
@@ -187,6 +195,17 @@ public actor FakeInstaller: Installer {
         await world.records(InstallIntent.self, of: person).contains { $0.device == device.id && $0.title == title && $0.wanted }
     }
 
+    private func addPipelines(_ chunk: Chunk, of request: BuildRequestID) async {
+        guard chunk.variant == device.gpuArchitecture else { return }
+        archives[request] = chunk
+        guard let title = installs.first(where: { $0.value.current?.request == request })?.key else { return }
+        let url = storage.folder(.installs).appendingPathComponent(chunk.digest.rawValue)
+        guard installs[title]?.current?.files[chunk.digest] == nil, (try? await client.fetch(chunk, of: request, to: url) { _ in }) != nil else { return }
+        guard installs[title]?.current?.request == request else { return }
+        installs[title]?.current?.files[chunk.digest] = url
+        hub.send(title)
+    }
+
     private func startPipeline(_ title: TitleID) {
         running[title]?.cancel()
         let owner = UUID()
@@ -282,6 +301,7 @@ public actor FakeInstaller: Installer {
         installs[title] = state
         active[title] = nil
         hub.send(title)
+        if let archive = archives[request] { await addPipelines(archive, of: request) }
         try await client.reportHeld(HeldChunks(device: device.id, chunks: installs.values.flatMap { $0.current.map { Array($0.files.keys) } ?? [] }.sorted()), to: host)
     }
 

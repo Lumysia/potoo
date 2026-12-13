@@ -80,7 +80,7 @@ struct SaveSafetyTests {
         await phone.engine.session(id)?.commitSave(Data("migration".utf8))
         await phone.engine.session(id)?.end(.launchFailed(.launchFailed))
         await phone.sessions.waitUntilSettled(id)
-        #expect(await phone.installer.state(of: game.title).current == old)
+        #expect(await phone.installer.state(of: game.title).current?.request == old)
         let report = try await phone.engine.saveReport(of: game.title, slot: .primary, cloudFolder: try await scenario.cloud.folder(of: game.title))
         #expect(report.local?.digest == FakeDigest.of("original"))
 
@@ -92,7 +92,7 @@ struct SaveSafetyTests {
     @Test func aKillBeforeTheFirstFrameKeepsTheUpdateButNotItsSaves() async throws {
         let (scenario, old) = try await updatedGame()
         let phone = scenario.device
-        let updated = await phone.installer.state(of: game.title).current
+        let updated = await phone.installer.state(of: game.title).current?.request
         await phone.engine.setStartsPlayable(false)
         let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
         await phone.engine.session(id)?.commitSave(Data("migration".utf8))
@@ -100,7 +100,7 @@ struct SaveSafetyTests {
         await phone.sessions.waitUntilSettled(id)
         await phone.sessions.settleUnfinished()
         let state = await phone.installer.state(of: game.title)
-        #expect(state.current == updated && state.awaitingFirstLaunch && state.fallback == old)
+        #expect(state.current?.request == updated && state.awaitingFirstLaunch && state.fallback?.request == old)
 
         await phone.engine.setStartsPlayable(true)
         try await play(phone) { _ in }
@@ -132,16 +132,16 @@ struct SaveSafetyTests {
         #expect(await phone.saves.snapshots(of: game.title, slot: second).map(\.clean) == [true])
     }
 
-    func updatedGame() async throws -> (FakeScenario, InstalledBuild?) {
+    func updatedGame() async throws -> (FakeScenario, BuildRequestID?) {
         let scenario = try await FakeScenario.standard()
         let phone = scenario.device
         try await play(phone) { await $0.commitSave(Data("original".utf8)) }
-        let old = await phone.installer.state(of: game.title).current
+        let old = await phone.installer.state(of: game.title).current?.request
         var choice = try #require(await phone.library.choice(for: game.title))
         choice.dlc = [game.dlc[0].digest]
         choice.chosen = Date()
         try await phone.library.choose(choice)
-        try await eventually { await phone.installer.state(of: game.title).current != old }
+        try await eventually { await phone.installer.state(of: game.title).current?.request != old }
         return (scenario, old)
     }
 

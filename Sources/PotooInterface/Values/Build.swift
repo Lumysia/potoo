@@ -71,7 +71,8 @@ extension Identifier where Tag == ChunkRoleTag {
     /// The signed game code (a framework on iOS, a program on Mac).
     public static let code: ChunkRole = "code"
     public static let shaderLibrary: ChunkRole = "shader-library"
-    /// A pipeline archive for one GPU family, named in `Chunk.variant`.
+    /// A pipeline archive for one GPU architecture, named in `Chunk.variant`. It comes after the
+    /// build (`PipelineReady`), never in the artifact.
     public static let pipelines: ChunkRole = "pipelines"
     /// The game data image, the same on every platform and engine version.
     public static let gameData: ChunkRole = "game-data"
@@ -86,7 +87,7 @@ public struct Chunk: Codable, Hashable, Sendable {
     /// The Burrow file id of the chunk.
     public var digest: Digest
     public var size: Int64
-    /// Which device variant the chunk is for, such as a GPU family; nil when it fits all.
+    /// Which device variant the chunk is for, such as a GPU architecture; nil when it fits all.
     public var variant: String?
 
     public init(role: ChunkRole, digest: Digest, size: Int64, variant: String? = nil) {
@@ -124,7 +125,7 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
 
     /// The chunks a device needs: those without a variant and those for its GPU family.
     public func chunks(for device: DeviceInfo) -> [Chunk] {
-        chunks.filter { $0.variant == nil || $0.variant == device.gpuFamily }
+        chunks.filter { $0.variant == nil || $0.variant == device.gpuArchitecture }
     }
 
     public func totalSize(for device: DeviceInfo) -> Int64 {
