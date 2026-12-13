@@ -8,7 +8,8 @@ once per variant: light, dark, zh-Hans, large-text (default: all)."
 [[ $# -ge 1 ]] || { print -u2 "$usage"; exit 2; }
 output=${1:A}
 shift
-variants=(${@:-light dark zh-Hans large-text})
+variants=("$@")
+(( $#variants )) || variants=(light dark zh-Hans large-text)
 here=${0:A:h}
 devices=("${(@f)$(<$here/tour-devices.txt)}")
 derived=$here/../.build/xcode
