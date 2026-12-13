@@ -1,0 +1,30 @@
+# Glossary
+
+The core words of the interface in each language. A new term goes here before it goes into the String Catalog, and every screen uses the word from this table. Terms the system already has (device, notifications, iCloud, recover, verify) follow Apple's own localization glossaries for that language; game terms follow Nintendo's official wording in that language; the rest is written the way a native speaker would say it, never translated word by word.
+
+| Term | English | 简体中文 | Basis |
+|---|---|---|---|
+| The one main button | Play | 开始游戏 | Apple Games |
+| Play with others | Play Together | 一起玩 | Apple Games |
+| Play with the network off | Play Offline | 离线玩 | |
+| The person's games | Library | 游戏库 | Apple Games |
+| A session others join | Room | 房间 | Nintendo (Mario Kart 8 Deluxe, Splatoon 3) |
+| Opening a room | Create Room | 创建房间 | Nintendo |
+| Rooms friends opened | Friends' Rooms | 好友的房间 | |
+| Rooms open to strangers | Public Rooms | 公开房间 | |
+| Joining from a link | Join with Link | 用链接加入 | |
+| Room access, default | All Friends | 所有好友 | |
+| Room access, closed | Invite Only | 仅限邀请 | |
+| Replacing the room link | Get New Link | 更换房间链接 | |
+| Who opened the room | Host | 房主 | |
+| Seats in a room | Player Limit | 人数上限 | |
+| Entering the game from a room | Start Game | 进入游戏 | |
+| Joining a room | Join | 加入 | |
+| Asking someone in | Invite | 邀请 | |
+| The 16-character code | Friend Code | 好友码 | |
+| Posts to friends | Moments | 动态 | |
+| A machine that prepares games | Build Host | 构建主机 | |
+| A game's saved progress | Save Data | 存档 | Nintendo |
+| Achievements | Achievements | 成就 | Apple Game Center |
+| Friends' best scores | Leaderboard | 排行榜 | Apple Game Center |
+| The identity for friends and rooms | Online Identity | 联机身份 | |

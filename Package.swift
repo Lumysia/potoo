@@ -7,6 +7,8 @@ let concurrency: [SwiftSetting] = [
     .enableUpcomingFeature("InferIsolatedConformances"),
 ]
 
+let appLayer: [SwiftSetting] = concurrency + [.defaultIsolation(MainActor.self)]
+
 let package = Package(
     name: "Potoo",
     platforms: [.iOS(.v26), .macOS(.v26)],
@@ -20,6 +22,8 @@ let package = Package(
         .library(name: "PotooBuildHost", targets: ["PotooBuildHost"]),
         .library(name: "NXNativeBuild", targets: ["NXNativeBuild"]),
         .executable(name: "nx2potoo", targets: ["nx2potoo"]),
+        .library(name: "PotooAppModel", targets: ["PotooAppModel"]),
+        .library(name: "PotooAssembly", targets: ["PotooAssembly"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
@@ -63,6 +67,8 @@ let package = Package(
             dependencies: ["NXNativeBuild", "PotooBuildHost", "PotooInterface", .product(name: "ArgumentParser", package: "swift-argument-parser")],
             swiftSettings: concurrency
         ),
+        .target(name: "PotooAppModel", dependencies: ["PotooInterface"], swiftSettings: appLayer),
+        .target(name: "PotooAssembly", dependencies: ["PotooAppModel", "PotooFakes"], swiftSettings: appLayer),
         .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooFakesTests", dependencies: ["PotooFakes"], swiftSettings: concurrency),
         .testTarget(name: "PotooBuildHostTests", dependencies: ["PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
@@ -89,5 +95,6 @@ let package = Package(
         .testTarget(name: "PotooPlayTests", dependencies: ["PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooSettingsTests", dependencies: ["PotooSettings", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooNxnative"], swiftSettings: concurrency),
+        .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooAssembly", "PotooFakes"], swiftSettings: appLayer),
     ]
 )
