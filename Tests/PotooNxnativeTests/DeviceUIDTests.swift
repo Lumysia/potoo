@@ -7,7 +7,7 @@ import Testing
     @Test func eachDeviceKeepsOneIdAndAPersonsIdIsTheSameEverywhere() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-uid-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let places = NxnativePlaces(root: root)
+        let places = NxnativePlaces(root: root, caches: root.appendingPathComponent("caches", isDirectory: true))
         let build = InstalledBuild(request: "r", artifact: ArtifactManifest(engine: .nxnative, engineCommit: "c", title: "0100000000010000", gameBuild: "b", buildKey: "k", chunks: []), files: [:], folder: root)
         let device = DeviceUID.of(SessionPlan(build: build, saves: .localOnly), places: places)
         #expect(DeviceUID.valid(device))

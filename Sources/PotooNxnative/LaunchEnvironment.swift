@@ -4,9 +4,15 @@ import PotooInterface
 
 public struct NxnativePlaces: Sendable {
     public var root: URL
+    public var caches: URL
 
-    public init(root: URL) {
+    public init(root: URL, caches: URL) {
         self.root = root
+        self.caches = caches
+    }
+
+    func pipelineArchive(of title: TitleID) -> URL {
+        caches.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true).appendingPathComponent("pso_archive", isDirectory: true)
     }
 
     var sessions: URL { root.appendingPathComponent("sessions", isDirectory: true) }
@@ -67,6 +73,7 @@ enum LaunchEnvironment {
         case addOnContent = "DM_AOC_DIR"
         case shaders = "DM_MSL_DIR"
         case pipelineArchive = "DM_PSO_BUNDLE"
+        case grownPipelines = "DM_PSO_ARCHIVE"
         case root = "DM_ROOT"
         case save = "DM_SAVE"
         case temporary = "DM_TEMP"
@@ -96,6 +103,7 @@ enum LaunchEnvironment {
         switches[.addOnContent] = layout.addOnContent?.path
         switches[.shaders] = layout.shaders?.path
         switches[.pipelineArchive] = layout.pipelineArchive?.path
+        if case .play = plan.purpose { switches[.grownPipelines] = places.pipelineArchive(of: plan.build.title).path }
         switches.merge(saves(plan, places: places, folder: folder)) { $1 }
         switches.merge(overlays(plan.overlays)) { $1 }
         switches[.networkAccount] = plan.onlineIdentity.map(networkAccount)

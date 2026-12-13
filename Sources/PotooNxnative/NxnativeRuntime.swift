@@ -213,7 +213,7 @@ public actor NxnativeRuntime: EngineRuntime {
 
     private func prepareFolders(_ environment: [String: String]) throws(Reason) {
         do {
-            for key in ["DM_ROOT", "DM_SYSTEM_DIR"] {
+            for key in [LaunchEnvironment.Switch.root, .systemFolder, .grownPipelines].map(\.rawValue) {
                 guard let path = environment[key] else { continue }
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
             }

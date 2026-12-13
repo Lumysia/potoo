@@ -44,7 +44,7 @@ struct FakeGame {
     }
 
     static func runtime(at root: URL, starter: any GameStarter = ChildProcessStarter()) -> NxnativeRuntime {
-        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true)), starter: starter, heartbeat: .milliseconds(50))
+        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true)), starter: starter, heartbeat: .milliseconds(50))
     }
 
     func plan(_ steps: String, saves: SavePlan = .localOnly) -> SessionPlan {
@@ -106,6 +106,7 @@ extension EngineEvent {
         #expect(environment.contains("DM_FPS_TARGET=30"))
         #expect(environment.contains("DM_FPS_HOLD=off"))
         #expect(environment.contains("DM_NETWORK=off"))
+        #expect(environment.contains("DM_PSO_ARCHIVE=\(game.root.path)/caches/titles/0100000000010000/pso_archive"))
     }
 
     @Test func crashesKillsAndEarlyQuitsEachEndOnce() async throws {
@@ -251,7 +252,7 @@ extension EngineEvent {
         }
         let game = try FakeGame()
         defer { game.remove() }
-        let runtime = NxnativeRuntime(places: NxnativePlaces(root: game.root.appendingPathComponent("engine", isDirectory: true)), starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: Cloud())
+        let runtime = NxnativeRuntime(places: NxnativePlaces(root: game.root.appendingPathComponent("engine", isDirectory: true), caches: game.root.appendingPathComponent("caches", isDirectory: true)), starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: Cloud())
         let cloud = game.root.appendingPathComponent("cloud", isDirectory: true)
         let stale = game.plan("start frame end:quit exit:0", saves: SavePlan(choice: .cloud, against: "older", cloudFolder: cloud))
         await #expect(throws: Reason.cloudChanged) { try await runtime.start(stale) }
