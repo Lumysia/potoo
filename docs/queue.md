@@ -43,6 +43,6 @@ Known leftovers, each with what would close it.
 - "Hide from friends" needs a Burrow getter for the current state before it can be a toggle under Me.
 - Publishing your own workshop entry has no screen yet.
 - Setting groups are registrant strings (`SettingDefinition.group`), so section headers aren't localized.
-- The engine's launcher settings are registered per build (`NxnativeRuntime.settings(of:)`); registering them once for every game at startup needs an engine-wide list, without DM_NETWORK and DM_PSO_*.
+- `EngineSettings.follow` registers the union of the installed builds' launcher settings (without DM_PSO_*), so the global settings page shows engine rows only after a game is installed; an engine-wide list from the runtime would let them show from the start.
 - Game controller navigation of the interface is unverified on iPadOS and missing on macOS; it needs a hardware check, then a small navigator over SwiftUI focus where the system lacks one.
 - The screen tour covers iPhone and iPad only. The Mac app is checked by building it, not by screenshots, because a hosted macOS test opens real windows on the machine it runs on; a Mac tour needs a machine nobody is using, or offscreen rendering through ImageRenderer.
