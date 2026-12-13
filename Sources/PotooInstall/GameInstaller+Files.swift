@@ -100,6 +100,9 @@ extension GameInstaller {
             files: Dictionary(uniqueKeysWithValues: build.chunks(for: device).map { ($0.digest, folder.chunk($0.digest)) }),
             folder: folder.placing(request)
         )
+        let entry = placements.enter(request)
+        defer { placements.leave(request, entry) }
+        await entry.previous?.value
         placing.insert(request)
         defer { placing.remove(request) }
         try? FileManager.default.removeItem(at: staged.folder)
