@@ -64,6 +64,33 @@ struct MechanismTests {
         #expect(await Array(log.stream()) == [.started(at), .playable(at), .ended(.exited, at)])
     }
 
+    @Test func cancellingAReaderWhileEventsArriveNeverDeadlocks() async {
+        let rounds = Task.detached {
+            for round in 0..<2000 {
+                let hub = EventHub<Int>()
+                let log = ReplayLog<Int>()
+                let hubStream = hub.subscribe()
+                let logStream = log.stream()
+                let reader = Task {
+                    for await _ in hubStream {}
+                    for await _ in logStream {}
+                }
+                let sender = Task.detached {
+                    for event in 0..<100 {
+                        hub.send(event)
+                        log.append(event)
+                    }
+                }
+                for _ in 0..<round % 7 { await Task.yield() }
+                reader.cancel()
+                await sender.value
+                log.finish()
+                await reader.value
+            }
+        }
+        #expect(await finishes(rounds, within: .seconds(30)))
+    }
+
     @Test func hubReachesEverySubscriber() async {
         let hub = EventHub<Int>()
         let first = hub.subscribe()
@@ -96,5 +123,18 @@ extension Array {
         var elements: [Element] = []
         for await element in sequence { elements.append(element) }
         self = elements
+    }
+}
+
+func finishes(_ task: Task<Void, Never>, within limit: Duration) async -> Bool {
+    let done = DispatchSemaphore(value: 0)
+    Task.detached {
+        await task.value
+        done.signal()
+    }
+    return await withCheckedContinuation { (result: CheckedContinuation<Bool, Never>) in
+        Thread {
+            result.resume(returning: done.wait(timeout: .now() + .seconds(Int(limit.components.seconds))) == .success)
+        }.start()
     }
 }

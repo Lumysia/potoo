@@ -6,6 +6,10 @@ import Synchronization
 /// Events are nudges, not the record: a subscriber that falls behind keeps the newest events
 /// and drops older ones, then reads current state from the owner. Each `subscribe()` returns
 /// its own stream; cancelling the consuming task ends that subscription only.
+///
+/// Nothing reaches a stream while the lock is held. A yield can wait for the reading task's
+/// status lock, and cancelling that task holds its status lock while the stream's termination
+/// handler takes this lock, so yielding under it can deadlock.
 public final class EventHub<Event: Sendable>: Sendable {
     private let subscribers = Mutex<[UUID: AsyncStream<Event>.Continuation]>([:])
     private let keep: Int
@@ -25,10 +29,8 @@ public final class EventHub<Event: Sendable>: Sendable {
     }
 
     public func send(_ event: Event) {
-        subscribers.withLock { subscribers in
-            for continuation in subscribers.values {
-                continuation.yield(event)
-            }
+        for continuation in subscribers.withLock({ Array($0.values) }) {
+            continuation.yield(event)
         }
     }
 
