@@ -64,6 +64,14 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - Snapshots per slot: the newest 30 commits and the newest 10 others (the save before a launch or restore, a cloud save a session replaced). Achievement recomputation reads the commits; the others are the way back after a choice.
 - The iCloud save cloud names the account by a marker file the first device writes into the container, because `ubiquityIdentityToken` is only comparable on one device. Files come down with `startDownloadingUbiquitousItem` and a coordinated read; changes come from an `NSMetadataQuery`. Each device's lineage file is JSON lines after a format header; a file in a newer format is skipped whole, so its entries count as unknown history and the player is asked.
 
+## Converting the old app's data
+
+- `potoo-convert` is a one-time tool, deleted after the run: `plan` reads a snapshot folder (the Mac's files under their real paths, each iPhone and iPad container pulled over the cable, the old cloud folders, the engine's switch catalogue, each build's `launcher.json`) and prints what would move and why, as JSON and a summary. Writing waits for the engine runtime's save, account and setting layouts.
+- Which save is "the" save follows the engine's own three-way rule (local hash, last-synced baseline, cloud header) with the engine's own SHA-256 over the save tree, checked against an independent port of `save_sync.c`; two real candidates become a question for the player, never a pick.
+- A converted save stays clean unless the old records show cheats were on for the game; mods on or cheat files present but off say "can't tell" with the reason, to be asked.
+- Settings keep only values the person changed from the build's tested default that the build still offers; other engine switches are sorted by the catalogue's class and only `player` ones are kept. The old launcher has no catalogue for its own preferences, so those keys are a data table.
+- Old play time is per day only, so each device's day total becomes one session laid end to end from local midnight in the person's time zone, devices in a fixed order, so the cross-device merge keeps every second.
+
 ## Dependencies
 
 - Burrow (github.com/Lumysia/burrow, MPL-2.0), pinned by revision until it tags Swift releases: modules use its interface and read models directly (`BurrowCore`), tests use its in-memory fake (`BurrowFake`).

@@ -1,0 +1,1 @@
+{"games": [{"id": "11111111-2222-3333-4444-555555555555", "titleID": "0100ABCD00000000", "name": "Test Game", "customName": "My Test", "appPath": "/Applications/G.app", "mods": ["Hard Mode"], "artwork": {"hero": {"source": {"kind": "imported", "file": "abc.jpg"}, "focus": {"x": 0.2, "y": 0.7}}}}], "folders": []}
