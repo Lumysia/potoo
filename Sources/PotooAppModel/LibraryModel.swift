@@ -4,15 +4,6 @@ import PotooInterface
 
 @Observable
 public final class LibraryModel {
-    public struct Game: Identifiable, Hashable, Sendable {
-        public var id: TitleID
-        public var name: String
-        public var lastPlayed: Date?
-        public var install: InstallState
-
-        public var isInstalled: Bool { install.current != nil }
-    }
-
     public enum Filter: String, Hashable, Sendable, CaseIterable {
         case all
         case installed
@@ -75,24 +66,16 @@ public final class LibraryModel {
         async let states = services.installer.states()
         async let records = services.sessions.records(of: nil)
         let installs = Dictionary(await states.map { ($0.title, $0) }, uniquingKeysWith: { first, _ in first })
-        var lastPlayed: [TitleID: Date] = [:]
-        for record in await records {
-            lastPlayed[record.title] = max(lastPlayed[record.title] ?? record.ended, record.ended)
-        }
+        let played = Dictionary(grouping: await records, by: \.title)
         games = await items.filter { !$0.entry.removed }.map { item in
-            Game(
-                id: item.entry.title,
-                name: item.entry.name,
-                lastPlayed: lastPlayed[item.entry.title],
-                install: installs[item.entry.title] ?? InstallState(title: item.entry.title)
-            )
+            Game(item: item, install: installs[item.entry.title], records: played[item.entry.title] ?? [])
         }
         isLoaded = true
     }
 }
 
 extension LibraryModel.Order {
-    func areInIncreasingOrder(_ a: LibraryModel.Game, _ b: LibraryModel.Game) -> Bool {
+    func areInIncreasingOrder(_ a: Game, _ b: Game) -> Bool {
         switch self {
         case .recent:
             switch (a.lastPlayed, b.lastPlayed) {
