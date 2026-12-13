@@ -15,3 +15,8 @@ Goal: the real `EngineRuntime` for nxnative, Mac first (the packed app's launche
 ## Next
 - Next interface round from the interface owner (`cloudChanged` check before start, `exportLocalSave`, `buildRequest` in evidence).
 - First real run on the Mac once the engine's shader builds are done; then iOS.
+
+## Final (this run)
+- Done: the runtime for Mac and iOS as listed above; 28 tests on Linux, CI green on Linux, macOS and the iOS build at 46baaf6.
+- Not verified: no real game has run through it yet; the framework starter has only been compiled. The first real Mac run is `RealGameTests` with `POTOO_REAL_GAME` set; a real iPhone run comes after it.
+- Left: the next interface round (#8), and snapshots once the pinned engine has `DM_SAVE_SNAPSHOTS`; the rest is in `docs/queue.md`.
