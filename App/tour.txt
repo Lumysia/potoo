@@ -9,3 +9,5 @@ play-panel preview potoo://play/0100f00d00010000
 me-local empty potoo://me
 me-online preview potoo://me
 identity empty potoo://add-game
+friends preview potoo://friends
+friends-local empty potoo://friends
