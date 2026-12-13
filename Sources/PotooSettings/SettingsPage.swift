@@ -43,10 +43,10 @@ public struct SettingsPage: Hashable, Sendable {
         public var rows: [Row]
     }
 
-    /// Shown at once: every setting on the global page; on a game's page the ones changed for it
-    /// and the common ones.
+    /// Shown at once: the common settings and the ones the player changed, on the global page
+    /// from their defaults and on a game's page from the global value.
     public var sections: [Section]
-    /// The rest of a game's settings, behind "More".
+    /// The rest, behind "More".
     public var more: [Section]
 
     /// Builds the page for a game, or the global page with nil. `editors` names the custom kinds
@@ -67,7 +67,7 @@ public struct SettingsPage: Hashable, Sendable {
         for definition in definitions {
             guard let value = resolved[definition.id], isVisible(definition, given: resolved) else { continue }
             let row = Row(definition: definition, resolved: value, editor: SettingEditor(definition.kind, editors: editors), changedForGame: changed.contains(definition.id), resettable: value.layer > .recommended)
-            if title == nil || row.changedForGame || definition.isCommon {
+            if definition.isCommon || (title == nil ? row.resettable : row.changedForGame) {
                 shown.append(row)
             } else {
                 hidden.append(row)

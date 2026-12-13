@@ -49,9 +49,29 @@ private func registeredByEveryone() async throws -> SettingsModule {
 @Suite struct SettingsPageTests {
     @Test func theGlobalPageDrawsEveryGlobalSettingByKind() async throws {
         let page = await SettingsPage.build(from: try await registeredByEveryone(), for: nil)
-        #expect(page.sections.map(\.group) == ["Saves", "Friends"])
-        #expect(page.sections.flatMap(\.rows).allSatisfy { $0.editor == .toggle })
-        #expect(page.more.isEmpty)
+        let rows = (page.sections + page.more).flatMap(\.rows)
+        #expect((page.sections + page.more).map(\.group) == ["Saves", "Friends"])
+        #expect(!rows.isEmpty && rows.allSatisfy { $0.editor == .toggle })
+    }
+
+    @Test func theGlobalPageShowsCommonAndChangedSettingsAndPutsTheRestBehindMore() async throws {
+        let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac)
+        let toggle = { (id: SettingID, group: String, common: Bool) in
+            SettingDefinition(id: id, kind: .toggle, title: LocalizedText(["en": id.rawValue]), group: group, isCommon: common, defaultValue: Varying(.bool(false)), delivery: .engine)
+        }
+        await settings.register([
+            toggle("engine.fake.docked", "Game", true),
+            toggle("engine.fake.vsync", "Performance", true),
+            toggle("engine.fake.shader-log", "Performance", false),
+            toggle("engine.fake.rumble", "Controls", false),
+        ], from: "engine.fake", for: nil)
+        try await settings.set("engine.fake.rumble", to: .bool(true), layer: .person, for: nil)
+
+        let page = await SettingsPage.build(from: settings, for: nil)
+        #expect(page.sections.map(\.group) == ["Game", "Performance", "Controls"])
+        #expect(page.sections.flatMap(\.rows).map(\.definition.id) == ["engine.fake.docked", "engine.fake.vsync", "engine.fake.rumble"])
+        #expect(page.more.map(\.group) == ["Performance"])
+        #expect(page.more.flatMap(\.rows).map(\.definition.id) == ["engine.fake.shader-log"])
     }
 
     @Test func aGamePageDrawsEngineAndModSettingsWithoutCodeForEither() async throws {
