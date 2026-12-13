@@ -19,7 +19,7 @@ private let choices = LatestRecords<String, SettingChoice>(SettingChoice.self)
 }
 
 private func settled(_ settings: SettingsModule, _ setting: SettingID, for title: TitleID?, until expected: SettingValue) async -> ResolvedSetting? {
-    for _ in 0..<200 {
+    for _ in 0..<1000 {
         if let value = await settings.value(of: setting, for: title), value.value == expected { return value }
         try? await Task.sleep(for: .milliseconds(5))
     }

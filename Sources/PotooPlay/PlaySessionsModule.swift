@@ -45,7 +45,7 @@ public actor PlaySessionsModule: PlaySessions {
     private var burrow: AppData?
     private var identity: PersonID?
     private var inbound: Task<Void, Never>?
-    private let presence = PlayingPresence()
+    let presence = PlayingPresence()
     private let hub = EventHub<SessionChange>()
 
     public init(database: any DatabaseWriter, device: DeviceInfo, parts: Parts) throws(Reason) {

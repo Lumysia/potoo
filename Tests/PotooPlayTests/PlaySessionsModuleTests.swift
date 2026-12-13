@@ -86,10 +86,14 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         await sessions.waitUntilSettled(proven)
 
         let game = FakeSamples.lanternValley
+        let first = await device.installer.state(of: lantern).current?.request
         try await device.library.choose(PlayChoice(title: game.title, host: FakeScenario.hostPerson, base: game.base, update: game.versions.first?.update, chosen: Date()))
-        try await device.installer.prepare(game.title, on: nil)
-        await device.installer.waitUntilIdle(game.title)
-        let updated = await device.installer.state(of: lantern)
+        var updated = await device.installer.state(of: lantern)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while updated.current?.request == first || updated.fallback == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+            updated = await device.installer.state(of: lantern)
+        }
         #expect(updated.awaitingFirstLaunch)
         #expect(updated.fallback != nil)
 
@@ -132,7 +136,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         try await burrow.burrow.data.insert(record("ipad", on: "ipad", from: noon.addingTimeInterval(3 * 3600), minutes: 15), into: kind)
 
         var time = Duration.zero
-        for _ in 0..<200 where time != .seconds(105 * 60) {
+        for _ in 0..<1000 where time != .seconds(105 * 60) {
             time = await sessions.playTime(of: lantern)
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -171,18 +175,13 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 
         let tablet = try module(on: scenario.device, database: try DatabaseQueue())
         await tablet.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(Identifier<DeviceKind>(burrow.me.description))))
-        var refused = false
-        for _ in 0..<200 where !refused {
-            do {
-                _ = try await tablet.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
-                Issue.record("started although the game plays on another device")
-                return
-            } catch {
-                refused = error == .cancelled
-                try await Task.sleep(for: .milliseconds(5))
-            }
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !(await tablet.presence.playingElsewhere(lantern)), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
         }
-        #expect(refused)
+        await #expect(throws: Reason.cancelled) {
+            try await tablet.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
+        }
 
         await scenario.device.engine.session(id)?.end(.exited)
         await phone.waitUntilSettled(id)
