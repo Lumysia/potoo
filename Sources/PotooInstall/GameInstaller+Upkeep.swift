@@ -23,12 +23,12 @@ extension GameInstaller {
             let others = Set(records.filter { $0.title != record.title }.flatMap { $0.builds.flatMap { digests(of: $0) } })
             if let fallback = record.fallback {
                 let current = record.current.map { Set(digests(of: $0)) } ?? []
-                let bytes = folder.size(of: Set(digests(of: fallback)).subtracting(others).subtracting(current)) + InstallFolder.size(of: folder.build(fallback.request))
+                let bytes = folder.size(of: Set(digests(of: fallback)).subtracting(others).subtracting(current)) + layoutBytes(of: fallback.artifact)
                 items.append(Reclaimable(title: record.title, kind: .fallback, bytes: bytes))
             }
             if !record.isEmpty {
                 let bytes = folder.size(of: Set(record.builds.flatMap { digests(of: $0) }).subtracting(others))
-                    + record.builds.reduce(0) { $0 + InstallFolder.size(of: folder.build($1.request)) }
+                    + record.builds.reduce(0) { $0 + layoutBytes(of: $1.artifact) }
                 items.append(Reclaimable(title: record.title, kind: .installed, bytes: bytes))
             }
         }
@@ -57,10 +57,9 @@ extension GameInstaller {
     }
 
     /// Refuses a download that wouldn't fit, saying how much it needs and how much there is.
-    func checkSpace(for missing: [Chunk], placing chunks: [Chunk]) async throws(Reason) {
+    func checkSpace(for missing: [Chunk], layout: Int64) async throws(Reason) {
         let download = missing.reduce(Int64(0)) { $0 + max(0, $1.size - folder.downloadedBytes($1.digest)) }
-        let placement = chunks.filter { $0.role == .code }.reduce(Int64(0)) { $0 + $1.size }
-        let needed = download + placement + Self.reserve
+        let needed = download + layout + Self.reserve
         let available = try await storage.availableBytes()
         guard needed <= available else {
             throw Reason.notEnoughSpace.with(["needed": String(needed), "available": String(available)])
@@ -204,6 +203,13 @@ extension GameInstaller {
         await collect()
         hub.send(title)
         pumpHeld()
+    }
+
+    /// What a build's laid-out folder takes beyond its chunks: the runtime clones the data chunks
+    /// (no extra space on APFS, and a clone's size can't be told from a copy's) and unpacks the
+    /// code chunk, so the folder is counted as the code chunk once more.
+    func layoutBytes(of artifact: ArtifactManifest) -> Int64 {
+        artifact.chunks(for: device).filter { $0.role == .code }.reduce(0) { $0 + $1.size }
     }
 
     func digests(of build: InstallRecord.Build) -> [Digest] {

@@ -71,7 +71,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - The installer follows the library through a cursor (the play choice it last acted on, stored per game), not through events alone, so a choice changed while the app was closed is noticed and a cancelled or failed one isn't retried by itself.
 - Files are deleted only at points where no session can be using them: startup, after a first launch ends, a rollback, a deletion or a reclaim. Downloads of builds on record are kept too, so a repair or verify never loses its download to a cleanup.
 - A build whose files went missing (a restore to a new device brings the records, not the excluded files) is repaired in place under its own request: the missing chunks are fetched again and the layout redone, so the chunks still there are reused. Until then its launch reason is `damagedFile`.
-- The space check counts the missing chunks' sizes minus what is already downloaded, the code chunk again for its layout, and a fixed reserve of 512 MiB so the device never fills to the last byte.
+- The space check counts the missing chunks' sizes minus what is already downloaded, the code chunk again for its layout, and a fixed reserve of 512 MiB so the device never fills to the last byte. What can be reclaimed counts a build's layout the same way, never by measuring its folder: the runtime clones data chunks into it, and a clone looks as big as a copy while sharing the chunk's blocks.
 - A build whose signature ends within three days isn't switched to; an installed one past its expiry can't launch (`signatureExpired`), ahead of asking the runtime.
 
 ## Testing
