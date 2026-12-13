@@ -50,7 +50,7 @@ public struct ConversionWriter: Sendable {
         }
     }
 
-    public func write(_ target: ConversionTarget, runtime: any EngineRuntime, play: any PlaySessions, gameBuild: (TitleID) -> GameBuildID, scratch: URL) async throws -> ConversionReport {
+    public func write(_ target: ConversionTarget, runtime: any EngineRuntime, play: any PlaySessions, gameBuild: (TitleID) -> GameBuildID?, scratch: URL) async throws -> ConversionReport {
         guard let person = plan.people.first(where: { $0.person == target.person }) else { throw ConvertError.badManifest("no person \(target.person) in the plan") }
         var report = ConversionReport()
         if let high = person.consoleUsers.devices.first(where: { $0.device == target.oldDevice && $0.found })?.high {
@@ -72,13 +72,21 @@ public struct ConversionWriter: Sendable {
             report.saves[TitleID(title)] = try await runtime.restoreSave(of: TitleID(title), slot: .primary, from: folder)
         }
         var records: [PlayRecord] = []
+        var notInstalled = Set<TitleID>()
+        var noDevice = Set<String>()
         for session in person.play.sessions {
             guard let device = target.newDevices[session.oldDevice] else {
-                report.skipped.append("play on \(session.oldDevice) \(session.day): no new device for it")
+                noDevice.insert(session.oldDevice)
                 continue
             }
-            records.append(session.record(device: device, gameBuild: gameBuild(session.title)))
+            guard let build = gameBuild(session.title) else {
+                notInstalled.insert(session.title)
+                continue
+            }
+            records.append(session.record(device: device, gameBuild: build))
         }
+        report.skipped += noDevice.sorted().map { "play on \($0): converted on that device's own run" }
+        report.skipped += notInstalled.sorted().map { "play of \($0.rawValue): not installed here; install it and run again" }
         report.playRecords = try await play.importRecords(records)
         return report
     }
