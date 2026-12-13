@@ -52,5 +52,7 @@ let package = Package(
             dependencies: ["PotooLibrary", "PotooFakes", .product(name: "BurrowFake", package: "burrow")],
             swiftSettings: concurrency
         ),
+        .target(name: "PotooSettings", dependencies: ["PotooInterface", .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
+        .testTarget(name: "PotooSettingsTests", dependencies: ["PotooSettings", "PotooFakes"], swiftSettings: concurrency),
     ]
 )
