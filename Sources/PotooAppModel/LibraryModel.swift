@@ -19,6 +19,7 @@ public final class LibraryModel {
     public var filter = Filter.all
     public var order = Order.recent
     public var searchText = ""
+    public var failure: Reason?
 
     private let services: AppServices
 
@@ -59,6 +60,10 @@ public final class LibraryModel {
                 }
             }
         }
+    }
+
+    public func install(_ title: TitleID) async {
+        failure = await attempt { try await self.services.installer.prepare(title, on: nil) }
     }
 
     public func reload() async {

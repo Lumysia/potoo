@@ -44,6 +44,23 @@ public final class PlayModel {
         await start(panel.options.offline)
     }
 
+    public func join(link: URL) async -> Reason? {
+        let pass: RoomPass
+        do throws(Reason) {
+            pass = try RoomPass(link: link)
+        } catch {
+            return error
+        }
+        return await join(pass)
+    }
+
+    public func join(_ pass: RoomPass) async -> Reason? {
+        if case .unavailable(let reason) = await services.rooms.availability(of: pass) { return reason }
+        panel = nil
+        await start(LaunchRequest(title: pass.title, room: .pass(pass)))
+        return nil
+    }
+
     public func closePanel() {
         panel = nil
     }

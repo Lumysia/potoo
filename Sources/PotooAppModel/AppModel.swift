@@ -40,6 +40,8 @@ public final class AppModel {
             isAddingGame = true
         case .play(let title):
             Task { await play.play(title) }
+        case .join(let pass):
+            Task { play.failure = await play.join(pass) }
         }
     }
 

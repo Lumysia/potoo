@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ Both devices’ progress is kept, and you choose which to continue next time.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 两台设备的进度都会保留，下次开局时再选从哪份继续。"
+          }
+        }
+      }
+    },
+    "%@ You can play with the save on this device; it uploads once iCloud is back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 可以先用这台设备上的存档玩，iCloud 恢复后会上传。"
+          }
+        }
+      }
+    },
     "%lld of %lld: %@": {
       "localizations": {
         "zh-Hans": {
@@ -57,6 +77,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "这台设备上已有"
+          }
+        }
+      }
+    },
+    "Another device saved newer progress and iCloud is still bringing it here. Wait for it, or play offline with this device’s save and choose between the two next time.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另一台设备存了更新的进度，iCloud 还在同步过来。可以等它到，或者用这台设备的存档离线玩，下次开局时再从两份里选。"
           }
         }
       }
@@ -241,6 +271,26 @@
         }
       }
     },
+    "iCloud Has a Save This Device Doesn’t Know Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 里有一份这台设备还不认识的存档"
+          }
+        }
+      }
+    },
+    "iCloud Isn’t Available": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 不可用"
+          }
+        }
+      }
+    },
     "iCloud isn’t available, so saves stay on this device.": {
       "localizations": {
         "zh-Hans": {
@@ -257,6 +307,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "安装"
+          }
+        }
+      }
+    },
+    "Install %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装%@"
+          }
+        }
+      }
+    },
+    "Install %@ on This Device?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要在这台设备上安装%@吗？"
           }
         }
       }
@@ -287,6 +357,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在安装"
+          }
+        }
+      }
+    },
+    "Its history hasn’t reached this device yet. Wait for it, or choose which save to continue; the other one is kept as a backup.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它的来历还没同步到这台设备。可以等它到，或者选一份继续，另一份会留作备份。"
+          }
+        }
+      }
+    },
+    "Join This Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入这个房间"
+          }
+        }
+      }
+    },
+    "Join with Link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用链接加入"
           }
         }
       }
@@ -351,6 +451,16 @@
         }
       }
     },
+    "Not Now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时不玩"
+          }
+        }
+      }
+    },
     "Not on This Device": {
       "localizations": {
         "zh-Hans": {
@@ -411,12 +521,102 @@
         }
       }
     },
+    "Paste the link a friend shared to go straight into their room.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴好友分享的链接，直接进入他们的房间。"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始游戏"
+          }
+        }
+      }
+    },
+    "Play %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始玩%@"
+          }
+        }
+      }
+    },
+    "Play Here": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这里玩"
+          }
+        }
+      }
+    },
+    "Play Here Anyway?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仍要在这里玩吗？"
+          }
+        }
+      }
+    },
+    "Play Offline": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线玩"
+          }
+        }
+      }
+    },
+    "Play Offline turns off the internet and local wireless for this game until you quit.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线玩会在你退出游戏前关闭这款游戏的互联网和本地无线连接。"
+          }
+        }
+      }
+    },
+    "Play Offline with This Device’s Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用这台设备的存档离线玩"
+          }
+        }
+      }
+    },
     "Play Time": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "游玩时间"
+          }
+        }
+      }
+    },
+    "Play Together": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一起玩"
           }
         }
       }
@@ -541,12 +741,42 @@
         }
       }
     },
+    "Room Link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "房间链接"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "显示"
+          }
+        }
+      }
+    },
+    "Show Details": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示详细信息"
+          }
+        }
+      }
+    },
+    "Shows details": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示详细信息"
           }
         }
       }
@@ -641,12 +871,32 @@
         }
       }
     },
+    "That doesn’t look like a valid link.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这看起来不是有效的链接。"
+          }
+        }
+      }
+    },
     "The build host couldn’t prepare this game.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "构建主机未能准备好这款游戏。"
+          }
+        }
+      }
+    },
+    "The build host prepares it, then this device downloads it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机先准备好，这台设备再下载。"
           }
         }
       }
@@ -717,6 +967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "这台设备"
+          }
+        }
+      }
+    },
+    "This device and iCloud both have progress the other doesn’t. The save you don’t choose is kept as a backup.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备和 iCloud 各有对方没有的进度。没选的那份会留作备份。"
           }
         }
       }
@@ -831,6 +1091,26 @@
         }
       }
     },
+    "Use the iCloud Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 iCloud 存档"
+          }
+        }
+      }
+    },
+    "Use This Device’s Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用这台设备的存档"
+          }
+        }
+      }
+    },
     "Verify Files": {
       "localizations": {
         "zh-Hans": {
@@ -871,12 +1151,32 @@
         }
       }
     },
+    "Wait": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待"
+          }
+        }
+      }
+    },
     "Waiting for this host to share its games.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在等这台主机发来游戏列表。"
+          }
+        }
+      }
+    },
+    "Which Save Do You Want to Continue?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要从哪份存档继续？"
           }
         }
       }
@@ -897,6 +1197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你无法加入这个房间。"
+          }
+        }
+      }
+    },
+    "Your Latest Save Hasn’t Arrived Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新存档还没到"
           }
         }
       }

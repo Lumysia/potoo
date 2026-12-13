@@ -5,6 +5,7 @@ import SwiftUI
 struct GameDetailView: View {
     @State private var model: GameDetailModel
     @State private var isConfirmingCancel = false
+    @Environment(AppModel.self) private var app
 
     init(model: GameDetailModel) {
         _model = State(initialValue: model)
@@ -64,6 +65,14 @@ struct GameDetailView: View {
     @ViewBuilder
     private var actions: some View {
         HStack {
+            if model.game?.install.launch.isAvailable == true {
+                Button {
+                    Task { await app.play.play(model.title) }
+                } label: {
+                    Label("Play", systemImage: "play.fill")
+                }
+                .buttonStyle(.borderedProminent)
+            }
             if model.canInstall {
                 Button("Install") { Task { await model.install() } }
                     .buttonStyle(.borderedProminent)

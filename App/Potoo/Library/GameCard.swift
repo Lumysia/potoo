@@ -4,38 +4,38 @@ import SwiftUI
 
 struct GameCard: View {
     let game: Game
+    let primary: GameActions
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            GameCover(game: game)
+            CoverButton(game: game, primary: primary)
             VStack(alignment: .leading, spacing: 2) {
-                Text(game.name)
-                    .font(.headline)
-                    .lineLimit(2)
+                TitleLink(game: game, font: .headline)
                 GameStatus(game: game)
             }
         }
-        .accessibilityElement(children: .combine)
+        .contextMenu { GameMenu(game: game, primary: primary) }
     }
 }
 
 struct FeaturedGame: View {
     let game: Game
+    let primary: GameActions
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: 20) {
-                GameCover(game: game)
+                CoverButton(game: game, primary: primary)
                     .frame(width: 180)
                 details
                 Spacer(minLength: 0)
             }
             VStack(alignment: .leading, spacing: 12) {
-                GameCover(game: game)
+                CoverButton(game: game, primary: primary)
                 details
             }
         }
-        .accessibilityElement(children: .combine)
+        .contextMenu { GameMenu(game: game, primary: primary) }
     }
 
     private var details: some View {
@@ -43,10 +43,97 @@ struct FeaturedGame: View {
             Text("Continue Playing")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
-            Text(game.name)
-                .font(.title2.bold())
+            TitleLink(game: game, font: .title2.bold())
             GameStatus(game: game)
         }
+    }
+}
+
+struct GameActions {
+    var play: (TitleID) -> Void
+    var install: (TitleID) -> Void
+    var showDetail: (TitleID) -> Void
+
+    func primary(for game: Game) {
+        if game.install.launch.isAvailable {
+            play(game.id)
+        } else if !game.isInstalled, game.install.preparation == nil {
+            install(game.id)
+        } else {
+            showDetail(game.id)
+        }
+    }
+}
+
+private struct CoverButton: View {
+    let game: Game
+    let primary: GameActions
+
+    var body: some View {
+        Button {
+            primary.primary(for: game)
+        } label: {
+            GameCover(game: game)
+                .overlay(alignment: .bottomTrailing) {
+                    if let badge {
+                        Image(systemName: badge)
+                            .font(.title3.weight(.semibold))
+                            .padding(10)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                            .padding(8)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityLabel)
+    }
+
+    private var badge: String? {
+        if game.install.launch.isAvailable { return "play.fill" }
+        if !game.isInstalled, game.install.preparation == nil { return "arrow.down" }
+        return nil
+    }
+
+    private var accessibilityLabel: Text {
+        if game.install.launch.isAvailable { return Text("Play \(game.name)") }
+        if !game.isInstalled, game.install.preparation == nil { return Text("Install \(game.name)") }
+        return Text(game.name)
+    }
+}
+
+private struct TitleLink: View {
+    let game: Game
+    let font: Font
+
+    var body: some View {
+        NavigationLink(value: LibraryDestination.game(game.id)) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(game.name)
+                    .font(font)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: "chevron.forward")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Shows details"))
+    }
+}
+
+struct GameMenu: View {
+    let game: Game
+    let primary: GameActions
+
+    var body: some View {
+        if game.install.launch.isAvailable {
+            Button("Play", systemImage: "play.fill") { primary.play(game.id) }
+        } else if !game.isInstalled, game.install.preparation == nil {
+            Button("Install", systemImage: "arrow.down") { primary.install(game.id) }
+        }
+        Button("Show Details", systemImage: "info.circle") { primary.showDetail(game.id) }
     }
 }
 
