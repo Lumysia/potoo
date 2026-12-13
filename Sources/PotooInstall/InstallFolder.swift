@@ -1,0 +1,149 @@
+import Foundation
+import PotooInterface
+
+/// Everything installed lives under one root, kept out of backups because every byte of it can
+/// be fetched again: verified chunks by digest, downloads in progress, and the folder each build
+/// is laid out in. Chunks never change once verified, so current and fallback builds share the
+/// ones they have in common, and switching builds touches no file. Nothing here is stored as an
+/// absolute path: the root moves with every iOS app update.
+struct InstallFolder: Sendable {
+    let root: URL
+
+    init(root: URL) throws(Reason) {
+        self.root = root
+        do {
+            for folder in [chunks, partial, builds] {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            }
+            try Self.excludeFromBackup(root)
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    var chunks: URL { root.appending(path: "chunks", directoryHint: .isDirectory) }
+    var partial: URL { root.appending(path: "partial", directoryHint: .isDirectory) }
+    var builds: URL { root.appending(path: "builds", directoryHint: .isDirectory) }
+
+    func chunk(_ digest: Digest) -> URL {
+        chunks.appending(path: Self.fileName(digest.rawValue))
+    }
+
+    func download(_ digest: Digest) -> URL {
+        partial.appending(path: Self.fileName(digest.rawValue))
+    }
+
+    func build(_ request: BuildRequestID) -> URL {
+        builds.appending(path: Self.fileName(request.rawValue), directoryHint: .isDirectory)
+    }
+
+    func placing(_ request: BuildRequestID) -> URL {
+        partial.appending(path: "build-" + Self.fileName(request.rawValue), directoryHint: .isDirectory)
+    }
+
+    func has(_ digest: Digest) -> Bool {
+        FileManager.default.fileExists(atPath: chunk(digest).path)
+    }
+
+    func hasBuild(_ request: BuildRequestID) -> Bool {
+        FileManager.default.fileExists(atPath: build(request).path)
+    }
+
+    /// Bytes of a chunk already downloaded towards it.
+    func downloadedBytes(_ digest: Digest) -> Int64 {
+        Self.size(of: download(digest))
+    }
+
+    /// Moves a verified download into the chunk store.
+    func keep(_ digest: Digest) throws(Reason) {
+        try Self.replace(chunk(digest), with: download(digest))
+    }
+
+    /// Moves a build laid out in `placing` to its final folder.
+    func keepBuild(_ request: BuildRequestID) throws(Reason) {
+        try Self.replace(build(request), with: placing(request))
+    }
+
+    func installed(_ build: InstallRecord.Build, on device: DeviceInfo) -> InstalledBuild {
+        InstalledBuild(
+            request: build.request,
+            artifact: build.artifact,
+            files: Dictionary(build.artifact.chunks(for: device).map { ($0.digest, chunk($0.digest)) }, uniquingKeysWith: { first, _ in first }),
+            folder: self.build(build.request)
+        )
+    }
+
+    /// The disk space chunks take, counting each digest once.
+    func size(of digests: Set<Digest>) -> Int64 {
+        digests.reduce(0) { $0 + Self.size(of: chunk($1)) }
+    }
+
+    func remove(_ digest: Digest) {
+        try? FileManager.default.removeItem(at: chunk(digest))
+    }
+
+    func removeDownload(_ digest: Digest) {
+        try? FileManager.default.removeItem(at: download(digest))
+    }
+
+    func removeBuild(_ request: BuildRequestID) {
+        try? FileManager.default.removeItem(at: build(request))
+        try? FileManager.default.removeItem(at: placing(request))
+    }
+
+    /// Deletes every chunk, download and build folder nothing refers to any more.
+    @discardableResult
+    func collect(keeping digests: Set<Digest>, downloads: Set<Digest>, builds requests: Set<BuildRequestID>, placing: Set<BuildRequestID>) -> Int64 {
+        var freed: Int64 = 0
+        let keepChunks = Set(digests.map { Self.fileName($0.rawValue) })
+        let keepPartial = Set(downloads.map { Self.fileName($0.rawValue) } + placing.map { "build-" + Self.fileName($0.rawValue) })
+        let keepBuilds = Set(requests.map { Self.fileName($0.rawValue) })
+        for (folder, keep) in [(chunks, keepChunks), (partial, keepPartial), (builds, keepBuilds)] {
+            for name in Self.names(in: folder) where !keep.contains(name) {
+                let url = folder.appending(path: name)
+                freed += Self.size(of: url)
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+        return freed
+    }
+
+    /// File names are the id's UTF-8 bytes in lowercase hex: any id fits, and two ids never
+    /// meet on a case-insensitive volume.
+    static func fileName(_ id: String) -> String {
+        id.utf8.map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func names(in folder: URL) -> [String] {
+        (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+    }
+
+    static func size(of url: URL) -> Int64 {
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { return 0 }
+        guard isFolder.boolValue else {
+            return ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? NSNumber)?.int64Value ?? 0
+        }
+        return names(in: url).reduce(0) { $0 + size(of: url.appending(path: $1)) }
+    }
+
+    private static func replace(_ destination: URL, with source: URL) throws(Reason) {
+        do {
+            if FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.removeItem(at: destination)
+            }
+            try FileManager.default.moveItem(at: source, to: destination)
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    private static func excludeFromBackup(_ folder: URL) throws {
+        #if canImport(Darwin)
+        var folder = folder
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try folder.setResourceValues(values)
+        #endif
+    }
+}

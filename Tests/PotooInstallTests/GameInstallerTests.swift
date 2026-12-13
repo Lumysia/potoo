@@ -1,0 +1,292 @@
+import struct BurrowCore.AppData
+import struct BurrowCore.LatestRecords
+import BurrowFake
+import Foundation
+import PotooBurrow
+import PotooFakes
+import PotooInstall
+import PotooInterface
+import Testing
+
+struct GameInstallerTests {
+    @Test("a game goes from not prepared to installed and awaiting its first launch")
+    func notPreparedToAwaitingFirstLaunch() async throws {
+        let rig = try await Rig.make()
+        #expect(await rig.state() == InstallState(title: rig.title))
+        await rig.client.setFetchDelay(.milliseconds(30))
+        let watched = Watched(rig.installer, rig.title)
+        let build = try await rig.install()
+        let state = await rig.state()
+        #expect(state.awaitingFirstLaunch && state.fallback == nil && state.launch == .available)
+        #expect(build.files.count == build.artifact.chunks(for: rig.device).count)
+        #expect(build.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+        #expect(FileManager.default.fileExists(atPath: build.folder.appending(path: "placed").path))
+        let phases = await watched.phases()
+        #expect(phases.contains { if case .building = $0 { true } else { false } })
+        #expect(phases.contains { if case .downloading = $0 { true } else { false } })
+        try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks.count == build.files.count }
+    }
+
+    @Test("an update keeps the old build until the new one reaches a first frame")
+    func updateKeepsOldBuildUntilFirstFrame() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        #expect(await rig.state().awaitingFirstLaunch == false)
+
+        let second = try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
+        var state = await rig.state()
+        #expect(state.current?.request == second.request && state.fallback?.request == first.request && state.awaitingFirstLaunch)
+
+        await rig.installer.firstLaunchEnded(rig.title, request: second.request, playable: true)
+        state = await rig.state()
+        #expect(state.current?.request == second.request && state.fallback == nil && !state.awaitingFirstLaunch)
+        let kept = Set(second.artifact.chunks(for: rig.device).map(\.digest))
+        #expect(first.artifact.chunks(for: rig.device).filter { !kept.contains($0.digest) }.allSatisfy { !FileManager.default.fileExists(atPath: first.files[$0.digest]!.path) })
+        #expect(!FileManager.default.fileExists(atPath: first.folder.path))
+    }
+
+    @Test("a new build that fails before its first frame rolls back, and the same choice isn't retried by itself")
+    func failedFirstLaunchRollsBack() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        let second = try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
+        let builds = await rig.host.buildsRun
+
+        await rig.installer.firstLaunchEnded(rig.title, request: second.request, playable: false)
+        let state = await rig.state()
+        #expect(state.current?.request == first.request && state.fallback == nil && !state.awaitingFirstLaunch)
+        #expect(state.preparation == .failed(.firstLaunchFailed))
+        #expect(await rig.installer.launchAvailability(of: rig.title) == .available)
+        #expect(!FileManager.default.fileExists(atPath: second.folder.path))
+        #expect(first.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+
+        let reopened = try await rig.reopened()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(await reopened.state(of: rig.title).current?.request == first.request)
+        #expect(await rig.host.buildsRun == builds)
+
+        try await rig.install(on: reopened)
+        #expect(await reopened.state(of: rig.title).preparation == nil)
+    }
+
+    @Test("a second update before the first one ever played keeps the last build that did")
+    func fallbackIsTheLastProvenBuild() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        _ = try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
+        let third = try await rig.choose(Rig.choice(update: Rig.game.versions[1].update, dlc: [Rig.game.dlc[0].digest]))
+        let state = await rig.state()
+        #expect(state.current?.request == third.request && state.fallback?.request == first.request)
+        try await rig.installer.rollBack(rig.title)
+        #expect(await rig.state().current?.request == first.request)
+        await #expect(throws: Reason.noFallback) { try await rig.installer.rollBack(rig.title) }
+    }
+
+    @Test("an update fetches only the chunks whose digest changed and reports the rest as reused")
+    func updateFetchesOnlyChangedChunks() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        let fetchedBefore = await rig.client.fetched.count
+        await rig.client.setFetchDelay(.milliseconds(30))
+        let watched = Watched(rig.installer, rig.title)
+        let second = try await rig.choose(Rig.choice(dlc: [Rig.game.dlc[0].digest]))
+        let changed = Set(second.artifact.chunks(for: rig.device).map(\.digest)).subtracting(first.artifact.chunks(for: rig.device).map(\.digest))
+        #expect(!changed.isEmpty)
+        #expect(Array(await rig.client.fetched.dropFirst(fetchedBefore)).sorted() == changed.sorted())
+        let progress = await watched.phases().compactMap { phase -> TransferProgress? in
+            if case .downloading(let progress) = phase { progress } else { nil }
+        }
+        let shared = second.artifact.chunks(for: rig.device).filter { !changed.contains($0.digest) }.reduce(Int64(0)) { $0 + $1.size }
+        let changedSize = second.artifact.chunks(for: rig.device).filter { changed.contains($0.digest) }.reduce(Int64(0)) { $0 + $1.size }
+        #expect(!progress.isEmpty)
+        #expect(progress.allSatisfy { $0.reused == shared && $0.toDownload == changedSize })
+    }
+
+    @Test("losing the network mid-download fails the update, keeps the old build, and a retry fetches only what's missing")
+    func offlineDuringDownload() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        await rig.client.setOffline(true)
+        try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
+        try await eventually { await rig.state().preparation == .failed(.offline) }
+        let state = await rig.state()
+        #expect(state.current?.request == first.request && state.launch == .available)
+
+        await rig.client.setOffline(false)
+        let fetchedBefore = await rig.client.fetched.count
+        try await rig.install()
+        let second = try #require(await rig.state().current)
+        let changed = Set(second.artifact.chunks(for: rig.device).map(\.digest)).subtracting(first.artifact.chunks(for: rig.device).map(\.digest))
+        #expect(Set(await rig.client.fetched.dropFirst(fetchedBefore)) == changed)
+        #expect(await rig.state().fallback?.request == first.request)
+    }
+
+    @Test("an app killed while the host builds resumes the same request when it opens again")
+    func resumesAfterRestart() async throws {
+        let rig = try await Rig.make()
+        await rig.host.hold(true)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { await rig.world.messages(BuildAccepted.self, for: Rig.person).count == 1 }
+        await rig.client.freeze()
+
+        let reopened = try await rig.reopened()
+        try await rig.host.release()
+        try await eventually { await reopened.state(of: rig.title).current != nil }
+        #expect(await reopened.state(of: rig.title).awaitingFirstLaunch)
+        #expect(await rig.host.buildsRun == 1)
+        #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 1)
+    }
+
+    @Test("cancelling stops the request, leaves the installed build alone, and the choice isn't picked up again by itself")
+    func cancel() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        await rig.host.hold(true)
+        try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
+        try await eventually { if case .building = await rig.state().preparation { true } else { false } }
+        await rig.installer.cancel(rig.title)
+        let state = await rig.state()
+        #expect(state.preparation == nil && state.current?.request == first.request && state.launch == .available)
+        try await rig.host.release()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(await rig.host.buildsRun == 1)
+        #expect(await rig.state().current?.request == first.request)
+    }
+
+    @Test("not enough space refuses the download with sizes, and reclaiming makes room")
+    func notEnoughSpace() async throws {
+        let rig = try await Rig.make()
+        try await rig.install()
+        let second = try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
+        await rig.installer.firstLaunchEnded(rig.title, request: second.request, playable: true)
+        #expect(await rig.state().fallback == nil)
+
+        rig.storage.setAvailableBytes(GameInstaller.reserve)
+        try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update, dlc: [Rig.game.dlc[0].digest]))
+        try await eventually { if case .failed(let reason) = await rig.state().preparation { reason.code == Reason.notEnoughSpace.code } else { false } }
+        guard case .failed(let reason) = await rig.state().preparation else { return }
+        #expect(Int64(reason.details["available"] ?? "") == GameInstaller.reserve)
+        #expect((Int64(reason.details["needed"] ?? "") ?? 0) > GameInstaller.reserve)
+        #expect(await rig.state().current?.request == second.request)
+        #expect(rig.chunkFiles().count == second.artifact.chunks(for: rig.device).count)
+
+        let reclaimable = await rig.installer.reclaimable()
+        #expect(reclaimable.map(\.kind) == [.installed])
+        let onDisk = second.files.values.reduce(Int64(0)) { $0 + Int64(((try? FileManager.default.attributesOfItem(atPath: $1.path)[.size]) as? NSNumber)?.int64Value ?? 0) }
+        #expect(reclaimable.first?.bytes == onDisk + Int64(second.artifact.buildKey.rawValue.utf8.count))
+        try await rig.installer.reclaim(try #require(reclaimable.first))
+        #expect(rig.chunkFiles().isEmpty)
+        #expect(await rig.state().current == nil)
+
+        rig.storage.setAvailableBytes(100_000_000_000)
+        try await rig.install()
+    }
+
+    @Test("files lost while the app was closed (a restore to a new device) are noticed and fetched again")
+    func reconcilesMissingFiles() async throws {
+        let rig = try await Rig.make()
+        let build = try await rig.install()
+        let lost = try #require(build.artifact.chunks(for: rig.device).first { $0.role == .gameData })
+        try FileManager.default.removeItem(at: build.files[lost.digest]!)
+        #expect(await rig.installer.launchAvailability(of: rig.title) == .unavailable(.damagedFile))
+
+        let fetchedBefore = await rig.client.fetched.count
+        let reopened = try await rig.reopened(client: rig.client)
+        try await eventually { await reopened.launchAvailability(of: rig.title) == .available }
+        let refetched = Array(await rig.client.fetched.dropFirst(fetchedBefore))
+        #expect(refetched == [lost.digest], "\(refetched) \(lost.digest)")
+        #expect(await rig.host.buildsRun == 1)
+    }
+
+    @Test("verify fetches a damaged chunk again")
+    func verifyRepairs() async throws {
+        let rig = try await Rig.make()
+        let build = try await rig.install()
+        let chunk = try #require(build.artifact.chunks(for: rig.device).first { $0.role == .code })
+        try Data("damaged".utf8).write(to: build.files[chunk.digest]!)
+        try await rig.installer.verify(rig.title)
+        #expect(try await rig.client.verify(chunk, at: build.files[chunk.digest]!))
+    }
+
+    @Test("an expired signature or the runtime's blocker stops the launch with its reason")
+    func blockedLaunch() async throws {
+        let rig = try await Rig.make()
+        let build = try await rig.install()
+        await rig.engine.block(build, .needsNewerApp)
+        #expect(await rig.installer.launchAvailability(of: rig.title) == .unavailable(.needsNewerApp))
+        await rig.engine.block(build, nil)
+        #expect(await rig.installer.launchAvailability(of: rig.title) == .available)
+    }
+
+    @Test("deleting removes the files and withdraws this device's intent")
+    func delete() async throws {
+        let rig = try await Rig.make()
+        let build = try await rig.install()
+        try await rig.installer.delete(rig.title)
+        #expect(await rig.state() == InstallState(title: rig.title))
+        #expect(rig.chunkFiles().isEmpty && !FileManager.default.fileExists(atPath: build.folder.path))
+        let reopened = try await rig.reopened()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(await reopened.state(of: rig.title).current == nil)
+        try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks.isEmpty == true }
+    }
+
+    @Test("another device asks this one to install, then withdraws it")
+    @MainActor
+    func remoteIntent() async throws {
+        let rig = try await Rig.make()
+        let data = FakeBurrow(.fresh("Player")).burrow.data
+        try await data.register(DataKinds.all)
+        await rig.installer.connect(data)
+        let intents = LatestRecords<String, InstallIntent>(InstallIntent.self)
+        let wanted = InstallIntent(device: rig.device.id, title: rig.title, wanted: true, at: Date())
+        try await data.set(wanted, for: wanted.recordKey, in: intents)
+        try await eventually { await rig.state().current != nil }
+
+        let withdrawn = InstallIntent(device: rig.device.id, title: rig.title, wanted: false, at: Date())
+        try await data.set(withdrawn, for: withdrawn.recordKey, in: intents)
+        try await eventually { await rig.state().current == nil }
+        try await eventually { rig.chunkFiles().isEmpty }
+    }
+
+    @Test("an intent written before Burrow exists is handed over once it does")
+    @MainActor
+    func intentWaitsForBurrow() async throws {
+        let rig = try await Rig.make()
+        try await rig.install()
+        let data = FakeBurrow(.fresh("Player")).burrow.data
+        try await data.register(DataKinds.all)
+        await rig.installer.connect(data)
+        let key = InstallIntent(device: rig.device.id, title: rig.title, wanted: true, at: Date()).recordKey
+        try await eventually { try await data.values(in: LatestRecords<String, InstallIntent>(InstallIntent.self))[key]?.wanted == true }
+    }
+}
+
+/// Every preparation phase a game passes through while the test watches.
+actor Watched {
+    private var seen: [InstallState.Preparation] = []
+    private var task: Task<Void, Never>?
+
+    init(_ installer: GameInstaller, _ title: TitleID) {
+        let changes = installer.changes()
+        Task { await self.watch(changes, installer, title) }
+    }
+
+    private func watch(_ changes: AsyncStream<TitleID>, _ installer: GameInstaller, _ title: TitleID) {
+        task = Task {
+            for await changed in changes where changed == title {
+                if let phase = await installer.state(of: title).preparation { seen.append(phase) }
+            }
+        }
+    }
+
+    func phases() -> [InstallState.Preparation] {
+        seen
+    }
+}
