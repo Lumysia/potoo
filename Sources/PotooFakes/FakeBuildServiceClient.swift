@@ -90,8 +90,13 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     }
 
     public func submit(_ result: CaptureResult, files: [URL], for request: BuildRequestID) async throws(Reason) {
-        let host = hostActors.keys.sorted().first
-        try await world.send(result, from: person, to: host.map { [$0] } ?? [], attachments: result.files)
+        guard let host = await world.messages(CaptureRequest.self, for: person).first(where: { $0.content.id == result.capture })?.from else { throw .notFound }
+        var attached: [Digest] = []
+        for url in files {
+            guard let data = FileManager.default.contents(atPath: url.path) else { throw .notFound }
+            attached.append(await world.put(data))
+        }
+        try await world.send(result, from: person, to: [host], attachments: attached)
     }
 
     public nonisolated func changes() -> AsyncStream<BuildClientChange> {
