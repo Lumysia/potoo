@@ -48,6 +48,22 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         self.person = person
         self.device = device
         self.server = server
+        let changes = world.changes()
+        let hub = self.hub
+        Task {
+            for await change in changes where change == .status(kind: PlayingStatus.descriptor.name) {
+                hub.send(.friendRooms)
+            }
+        }
+    }
+
+    public func friendRooms(title: TitleID?) async -> [FriendRoom] {
+        var rooms: [FriendRoom] = []
+        for (friend, device, status) in await world.statuses(PlayingStatus.self) where friend != person && (title == nil || status.title == title) {
+            guard let room = status.room, let ticket = await world.activityTicket(of: device), let pass = RoomPass(status: status, ticket: ticket) else { continue }
+            rooms.append(FriendRoom(host: friend, pass: pass, players: room.players, capacity: room.capacity, since: status.since))
+        }
+        return rooms.sorted { $0.since > $1.since }
     }
 
     public func open(_ spec: RoomSpec) async throws(Reason) -> RoomState {

@@ -21,16 +21,19 @@ struct RoomTests {
         let scenario = try await FakeScenario.standard()
         let friend = try await installedFriend(scenario)
         let (room, _) = try await openRoom(scenario)
-        try await eventually { await scenario.world.statuses(PlayingStatus.self).contains { $0.person == FakeScenario.player } }
+        try await eventually { await !friend.rooms.friendRooms(title: game.title).isEmpty }
+        let offered = try #require(await friend.rooms.friendRooms(title: nil).first)
+        #expect(offered.host == FakeScenario.player && offered.pass.room == room.id && offered.capacity == 4)
+        #expect(await friend.rooms.friendRooms(title: FakeSamples.harborRacers.title).isEmpty)
+        #expect(await scenario.device.rooms.friendRooms(title: nil).isEmpty, "your own room isn't a friend's")
+        let pass = offered.pass
         let status = try #require(await scenario.world.statuses(PlayingStatus.self).first { $0.person == FakeScenario.player })
-        #expect(status.status.room?.id == room.id)
-        let ticket = try #require(await scenario.world.activityTicket(of: status.device))
-        let pass = try #require(RoomPass(status: status.status, ticket: ticket))
         let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(pass)), decisions: FakeLaunchDecisions())
         #expect(await friend.engine.session(joined)?.plan.online?.seat == 2)
 
         try await scenario.device.rooms.setAccess(.inviteOnly, of: room.id)
         #expect(await scenario.world.activityTicket(of: status.device) == nil)
+        try await eventually { await friend.rooms.friendRooms(title: nil).isEmpty }
         await friend.engine.session(joined)?.end(.exited)
         await finish(scenario, room: room.id)
     }

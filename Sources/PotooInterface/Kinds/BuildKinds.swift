@@ -28,13 +28,16 @@ public struct HostGame: Codable, Hashable, Sendable {
     public var base: Digest
     public var versions: [Version]
     public var dlc: [Content]
+    /// The game's cover image, fetched from the host with `BuildServiceClient.fetchCover`.
+    public var cover: Digest?
 
-    public init(title: TitleID, name: String, base: Digest, versions: [Version], dlc: [Content] = []) {
+    public init(title: TitleID, name: String, base: Digest, versions: [Version], dlc: [Content] = [], cover: Digest? = nil) {
         self.title = title
         self.name = name
         self.base = base
         self.versions = versions
         self.dlc = dlc
+        self.cover = cover
     }
 }
 

@@ -58,7 +58,7 @@ public actor Library: GameLibrary {
     }
 
     public func add(_ game: HostGame, from host: PersonID) async throws(Reason) {
-        let entry = LibraryEntry(title: game.title, name: game.name, host: host, added: Date())
+        let entry = LibraryEntry(title: game.title, name: game.name, host: host, added: Date(), cover: game.cover)
         try await write { db in
             try Self.store(entry, in: db)
             try self.outbox.write(entry, in: db)

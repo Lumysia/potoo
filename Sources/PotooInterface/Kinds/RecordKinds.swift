@@ -10,13 +10,16 @@ public struct LibraryEntry: RecordKind {
     public var host: PersonID
     public var added: Date
     public var removed: Bool
+    /// The cover image the host offered when the game was added.
+    public var cover: Digest?
 
-    public init(title: TitleID, name: String, host: PersonID, added: Date, removed: Bool = false) {
+    public init(title: TitleID, name: String, host: PersonID, added: Date, removed: Bool = false, cover: Digest? = nil) {
         self.title = title
         self.name = name
         self.host = host
         self.added = added
         self.removed = removed
+        self.cover = cover
     }
 
     public var recordKey: String { title.rawValue }

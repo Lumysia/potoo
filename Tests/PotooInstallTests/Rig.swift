@@ -215,6 +215,10 @@ actor Switchboard: BuildServiceClient {
         try await base.cancel(request)
     }
 
+    func fetchCover(_ cover: Digest, from host: PersonID, to destination: URL) async throws(Reason) {
+        try await base.fetchCover(cover, from: host, to: destination)
+    }
+
     nonisolated func pipelineUpdates() -> AsyncStream<PipelineUpdate> {
         base.pipelineUpdates()
     }

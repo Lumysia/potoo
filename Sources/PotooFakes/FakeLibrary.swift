@@ -41,7 +41,7 @@ public actor FakeGameLibrary: GameLibrary {
     }
 
     public func add(_ game: HostGame, from host: PersonID) async throws(Reason) {
-        try await world.write(LibraryEntry(title: game.title, name: game.name, host: host, added: Date()), for: person)
+        try await world.write(LibraryEntry(title: game.title, name: game.name, host: host, added: Date(), cover: game.cover), for: person)
     }
 
     public func remove(_ title: TitleID) async throws(Reason) {
