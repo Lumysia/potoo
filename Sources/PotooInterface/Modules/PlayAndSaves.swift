@@ -61,19 +61,50 @@ public struct PlayOptions: Hashable, Sendable {
 
 /// A question about saves that only the player can answer before launch.
 public enum SaveQuestion: Hashable, Sendable {
-    /// Both sides changed since they last agreed.
-    case conflict(local: SaveVersion, cloud: SaveVersion)
+    /// The save forked: the heads are the lines of play (each says the device it came from), and
+    /// local and cloud are the copies this device can offer, either of which may be missing.
+    case fork(heads: [SaveLineageEntry], local: SaveVersion?, cloud: SaveVersion?)
     /// Another device recorded a newer save than the cloud has yet: wait, or play offline.
     case cloudBehind(expected: Digest, cloud: SaveVersion?)
-    /// The cloud holds a save whose history hasn't arrived yet: wait for it, or choose.
-    case cloudUnknown(local: SaveVersion?, cloud: SaveVersion)
+    /// The cloud holds a save whose history hasn't arrived yet: wait for it, or choose between it
+    /// and the line of play this device knows (`heads`).
+    case cloudUnknown(heads: [SaveLineageEntry], local: SaveVersion?, cloud: SaveVersion)
     case cloudUnavailable(Reason)
+
+    /// The decision an answer makes. Choosing a copy settles the heads the player was shown;
+    /// playing offline settles nothing.
+    public func decision(_ answer: SaveChoice) -> SaveDecision {
+        switch self {
+        case .fork(let heads, _, let cloud):
+            SaveDecision(choice: answer, against: cloud?.digest, settles: answer == .offline ? [] : heads.map(\.id))
+        case .cloudUnknown(let heads, _, let cloud):
+            SaveDecision(choice: answer, against: cloud.digest, settles: answer == .offline ? [] : heads.map(\.id))
+        case .cloudBehind(_, let cloud):
+            SaveDecision(choice: answer, against: cloud?.digest)
+        case .cloudUnavailable:
+            SaveDecision(choice: answer)
+        }
+    }
+}
+
+/// Which copy a session starts from, the cloud version that was compared, and the heads a
+/// player's choice settles. Only a decision that settles heads records a choice in the lineage.
+public struct SaveDecision: Hashable, Sendable {
+    public var choice: SaveChoice
+    public var against: Digest?
+    public var settles: [String]
+
+    public init(choice: SaveChoice, against: Digest? = nil, settles: [String] = []) {
+        self.choice = choice
+        self.against = against
+        self.settles = settles
+    }
 }
 
 /// The pre-launch comparison of a slot's local and cloud saves.
 public enum SaveCheck: Hashable, Sendable {
-    /// No question: launch with this choice, made against the cloud version given.
-    case ready(SaveChoice, against: Digest?)
+    /// No question: launch with this decision, which settles nothing.
+    case ready(SaveDecision)
     case ask(SaveQuestion)
 }
 
@@ -168,9 +199,11 @@ public protocol Saves: Sendable {
     /// lineage has one head and both copies are on its path. `expected` is the last commit any
     /// of the person's devices recorded, so a slower cloud is noticed too.
     func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck
-    /// Turns a choice into what the engine does, made against `cloud`; keeps the side being
-    /// replaced as a snapshot and records the choice in the lineage.
-    func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against cloud: Digest?) async throws(Reason) -> SavePlan
+    /// Turns a decision into what the engine does. Throws `cloudChanged` when the cloud copy is
+    /// no longer the one the decision was made against, before taking anything or recording a
+    /// choice; the caller checks again. Keeps the copy being replaced, local or cloud, as a
+    /// snapshot, and records a choice in the lineage when the decision settles heads.
+    func plan(_ title: TitleID, slot: UserSlot, decision: SaveDecision) async throws(Reason) -> SavePlan
     /// Records a commit the engine reported in the lineage and snapshots it. `clean` says whether
     /// the session ran without cheats and code or gameplay mods; the snapshot is clean only if
     /// the save's whole lineage is.
