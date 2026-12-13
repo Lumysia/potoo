@@ -11,12 +11,14 @@ struct FrameworkStarter: GameStarter {
         let game = try GameFramework(layout.framework)
         let held = FileHandle(fileDescriptor: dup(alive.fileDescriptor), closeOnDealloc: false)
         for (key, value) in environment { setenv(key, value, 1) }
-        return try await MainActor.run { () throws(Reason) -> FrameworkControl in
-            if let failure = game.start() { throw Reason.launchFailed.with(["framework": failure]) }
-            guard let controller = game.viewController() else { throw Reason.launchFailed.with(["framework": "no-view"]) }
+        let started: Result<Void, Reason> = await MainActor.run {
+            if let failure = game.start() { return .failure(Reason.launchFailed.with(["framework": failure])) }
+            guard let controller = game.viewController() else { return .failure(Reason.launchFailed.with(["framework": "no-view"])) }
             GameWindow.shared.show(controller, focus: game.focus)
-            return FrameworkControl(game: game, held: held)
+            return .success(())
         }
+        try started.get()
+        return FrameworkControl(game: game, held: held)
     }
 }
 

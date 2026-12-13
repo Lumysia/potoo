@@ -14,6 +14,8 @@ public actor NxnativeRuntime: EngineRuntime {
         var title: TitleID
     }
 
+    static let minimumOS = OSVersion(26)
+
     public nonisolated let engine: EngineID = .nxnative
     private let places: NxnativePlaces
     private let starter: any GameStarter
@@ -105,15 +107,18 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {
-        guard device.deviceClass == .mac else { return Reason.unsupported.with(["device": device.deviceClass.rawValue]) }
+        guard device.os >= Self.minimumOS else { return Reason.unsupported.with(["os": device.os.description]) }
         let layout = GameLayout(folder: build.folder)
-        guard FileManager.default.isExecutableFile(atPath: layout.launcher.path) else { return Reason.notInstalled.with(["missing": "launcher"]) }
+        let code = device.deviceClass == .mac ? layout.launcher : layout.framework.appendingPathComponent("DmGame")
+        guard FileManager.default.fileExists(atPath: code.path) else { return Reason.notInstalled.with(["missing": "code"]) }
         return nil
     }
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
-        guard device.deviceClass == .mac else { return [] }
-        return [.localWireless, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .inGameOverlay]
+        var capabilities: Set<Capability> = [.localWireless, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .inGameOverlay]
+        let switches = (try? LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList))?.rows.map(\.env) ?? []
+        if switches.contains("DM_HDR") { capabilities.insert(.hdr) }
+        return capabilities
     }
 
     public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] {
