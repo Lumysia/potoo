@@ -16,6 +16,7 @@ let package = Package(
         .library(name: "PotooBurrow", targets: ["PotooBurrow"]),
         .library(name: "PotooLibrary", targets: ["PotooLibrary"]),
         .library(name: "PotooInstall", targets: ["PotooInstall"]),
+        .library(name: "PotooNxnative", targets: ["PotooNxnative"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
@@ -40,6 +41,8 @@ let package = Package(
             dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: concurrency
         ),
+        .target(name: "NxnativeSaveSync", exclude: ["vendor"]),
+        .target(name: "PotooNxnative", dependencies: ["PotooInterface", "NxnativeSaveSync", .product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
         .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooFakesTests", dependencies: ["PotooFakes"], swiftSettings: concurrency),
         .testTarget(
@@ -63,5 +66,6 @@ let package = Package(
         .target(name: "PotooPlay", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .testTarget(name: "PotooPlayTests", dependencies: ["PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooSettingsTests", dependencies: ["PotooSettings", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
+        .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooNxnative"], swiftSettings: concurrency),
     ]
 )

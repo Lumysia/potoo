@@ -1,0 +1,236 @@
+import Foundation
+import PotooInterface
+
+extension Identifier where Tag == EngineTag {
+    public static let nxnative: EngineID = "nxnative"
+}
+
+public actor NxnativeRuntime: EngineRuntime {
+    struct Running {
+        var session: NxnativeSession
+        var folder: SessionFolder
+        var tail: EventsTail
+        var heartbeat: Task<Void, Never>
+        var title: TitleID
+    }
+
+    static let minimumOS = OSVersion(26)
+
+    public nonisolated let engine: EngineID = .nxnative
+    let places: NxnativePlaces
+    private let starter: any GameStarter
+    private let heartbeatInterval: Duration
+    private let saves: any SaveCalls
+    var running: [SessionID: Running] = [:]
+    private var starting = false
+
+    public init(places: NxnativePlaces) {
+        #if os(iOS)
+        self.init(places: places, starter: FrameworkStarter(), heartbeat: .seconds(60))
+        #else
+        self.init(places: places, starter: ChildProcessStarter(), heartbeat: .seconds(60))
+        #endif
+    }
+
+    init(places: NxnativePlaces, starter: any GameStarter, heartbeat: Duration, saves: (any SaveCalls)? = nil) {
+        self.places = places
+        self.starter = starter
+        self.heartbeatInterval = heartbeat
+        self.saves = saves ?? platformSaveCalls(places)
+    }
+
+    public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
+        guard running.isEmpty, !starting else { throw Reason.busy }
+        starting = true
+        defer { starting = false }
+        let layout = GameLayout(folder: plan.build.folder)
+        try await checkCloud(plan)
+        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, capture: plan.capture, commitBase: lastCommitNumber(of: plan.build.title), created: Date())
+        do {
+            try FileManager.default.createDirectory(at: places.sessions, withIntermediateDirectories: true)
+        } catch {
+            throw Reason(error)
+        }
+        let folder = try SessionFolder.create(facts, in: places.sessions)
+        let settings: LauncherSettings
+        do throws(Reason) {
+            settings = try LauncherSettings(contentsOf: layout.launcherList)
+        } catch {
+            try? FileManager.default.removeItem(at: folder.url)
+            throw error
+        }
+        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.of(plan, places: places))
+        let alive: FileHandle
+        do throws(Reason) {
+            try prepareFolders(environment)
+            alive = try folder.holdAlive()
+        } catch {
+            try? FileManager.default.removeItem(at: folder.url)
+            throw error
+        }
+        defer { try? alive.close() }
+        let session = NxnativeSession(id: plan.id, base: facts.commitBase)
+        let tail = follow(session, in: folder, endsWithEndLine: starter.endsWithEndLine)
+        let control: any GameControl
+        do throws(Reason) {
+            control = try await starter.start(layout, environment: environment, alive: alive) { [weak self] exit in
+                Task { await self?.finish(plan.id, exit: exit) }
+            }
+        } catch {
+            tail.stop()
+            try? FileManager.default.removeItem(at: folder.url)
+            throw error
+        }
+        if let pid = control.processID { folder.write(processID: pid) }
+        session.attach(control)
+        running[plan.id] = Running(session: session, folder: folder, tail: tail, heartbeat: heartbeat(folder), title: plan.build.title)
+        return session
+    }
+
+    func follow(_ session: NxnativeSession, in folder: SessionFolder, endsWithEndLine: Bool) -> EventsTail {
+        let id = session.id
+        let tail = EventsTail(folder.events) { [weak self] lines in
+            guard session.take(lines), endsWithEndLine else { return }
+            Task { await self?.finish(id, exit: nil) }
+        }
+        tail.start()
+        return tail
+    }
+
+    public func unsettledSessions() async -> [SessionEvidence] {
+        sessionFolders().compactMap { folder -> SessionEvidence? in
+            guard let facts = folder.readFacts(), facts.capture == nil, running[facts.session] == nil, !folder.isAlive else { return nil }
+            return SessionHistory(folder.readLines(), base: facts.commitBase).evidence(facts, heartbeat: folder.readHeartbeat(), exit: folder.readExit())
+        }
+    }
+
+    public func forget(_ session: SessionID) async {
+        guard running[session] == nil else { return }
+        let folder = SessionFolder(url: places.sessions.appendingPathComponent(session.rawValue, isDirectory: true))
+        if let facts = folder.readFacts(), let history = folder.history() {
+            CommitNumbers(places.title(facts.title)).record(history.lastCommitNumber)
+        }
+        try? FileManager.default.removeItem(at: folder.url)
+    }
+
+    public func place(_ build: InstalledBuild) async throws(Reason) {
+        try await offThePool { () throws(Reason) in try Placement.place(build) }
+    }
+
+    public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {
+        guard device.os >= Self.minimumOS else { return Reason.unsupported.with(["os": device.os.description]) }
+        let layout = GameLayout(folder: build.folder)
+        let code = device.deviceClass == .mac ? layout.launcher : layout.framework.appendingPathComponent("DmGame")
+        guard FileManager.default.fileExists(atPath: code.path) else { return Reason.notInstalled.with(["missing": "code"]) }
+        return nil
+    }
+
+    public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
+        var capabilities: Set<Capability> = [.localWireless, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .inGameOverlay]
+        let switches = (try? LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList))?.rows.map(\.env) ?? []
+        if switches.contains("DM_HDR") { capabilities.insert(.hdr) }
+        return capabilities
+    }
+
+    public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] {
+        try LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList).definitions
+    }
+
+    public func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport {
+        let saves = saves
+        return try await offThePool { () throws(Reason) in try saves.report(of: title, slot: slot, cloudFolder: cloudFolder) }
+    }
+
+    public func exportCloudSave(of title: TitleID, slot: UserSlot, cloudFolder: URL, to folder: URL) async throws(Reason) {
+        let saves = saves
+        try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, slot: slot, cloudFolder: cloudFolder, to: folder) }
+    }
+
+    public func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount] {
+        throw Reason.unsupported.with(["pending": "online-accounts"])
+    }
+
+    public func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason) {
+        guard let snapshot = snapshotFolder(of: title, slot: slot, commit: commit) else { throw Reason.notFound.with(["commit": String(commit)]) }
+        try await offThePool { () throws(Reason) in try SaveCopy.clone(snapshot, into: folder) }
+    }
+
+    private func snapshotFolder(of title: TitleID, slot: UserSlot, commit: Int) -> URL? {
+        if let entry = running.values.first(where: { $0.title == title }), let name = entry.session.history.snapshots[slot]?[commit] {
+            return entry.folder.snapshots.appendingPathComponent(name)
+        }
+        for folder in sessionFolders() {
+            guard let facts = folder.readFacts(), facts.title == title, let name = folder.history()?.snapshots[slot]?[commit] else { continue }
+            return folder.snapshots.appendingPathComponent(name)
+        }
+        return nil
+    }
+
+    public func exportLocalSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
+        guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
+        let saves = saves
+        try await offThePool { () throws(Reason) in try saves.exportLocal(of: title, slot: slot, to: folder) }
+    }
+
+    private func checkCloud(_ plan: SessionPlan) async throws(Reason) {
+        guard case .play = plan.purpose, plan.saves.choice != .offline, let cloud = plan.saves.cloudFolder else { return }
+        let report = try await saveReport(of: plan.build.title, slot: plan.userSlot, cloudFolder: cloud)
+        guard report.cloud?.digest == plan.saves.against else { throw Reason.cloudChanged }
+    }
+
+    public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {
+        guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
+        let saves = saves
+        return try await offThePool { () throws(Reason) in try saves.restore(of: title, slot: slot, from: folder) }
+    }
+
+    func lastCommitNumber(of title: TitleID) -> Int {
+        let kept = sessionFolders().compactMap { folder -> Int? in
+            guard let facts = folder.readFacts(), facts.title == title else { return nil }
+            return folder.history()?.lastCommitNumber
+        }
+        return max(CommitNumbers(places.title(title)).last, kept.max() ?? 0)
+    }
+
+    func finish(_ id: SessionID, exit: ExitRecord?) {
+        guard let entry = running.removeValue(forKey: id) else { return }
+        entry.heartbeat.cancel()
+        if let exit { entry.folder.write(exit) }
+        entry.tail.drain()
+        entry.tail.stop()
+        entry.session.finish(exit: exit, at: exit?.at ?? Date())
+    }
+
+    func heartbeat(_ folder: SessionFolder) -> Task<Void, Never> {
+        let interval = heartbeatInterval
+        return Task {
+            while !Task.isCancelled {
+                folder.beat(Date())
+                try? await Task.sleep(for: interval)
+            }
+        }
+    }
+
+    private func prepareFolders(_ environment: [String: String]) throws(Reason) {
+        do {
+            for key in ["DM_ROOT", "DM_SYSTEM_DIR"] {
+                guard let path = environment[key] else { continue }
+                try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
+            }
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    func sessionFolders() -> [SessionFolder] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: places.sessions.path)) ?? []
+        return names.filter { !$0.hasPrefix(".") }.sorted().map { SessionFolder(url: places.sessions.appendingPathComponent($0, isDirectory: true)) }
+    }
+}
+
+extension SessionPlan {
+    var capture: CaptureID? {
+        guard case .capture(let id, _) = purpose else { return nil }
+        return id
+    }
+}

@@ -1,0 +1,65 @@
+import Foundation
+import PotooInterface
+import Testing
+@testable import PotooNxnative
+
+@Suite struct PlacementTests {
+    private func tar(_ members: [String], from folder: URL, to archive: URL) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["tar", "--format", "ustar", "-cf", archive.path] + members
+        process.currentDirectoryURL = folder
+        try process.run()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == 0)
+    }
+
+    @Test func chunksAreLaidOutAsTheEngineLoadsThem() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-place-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let bundle = root.appendingPathComponent("source/Game.app", isDirectory: true)
+        let macOS = bundle.appendingPathComponent("Contents/MacOS", isDirectory: true)
+        try FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
+        try Data("#!/bin/sh\n".utf8).write(to: macOS.appendingPathComponent("nxnative"))
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: macOS.appendingPathComponent("nxnative").path)
+        try FileManager.default.createSymbolicLink(atPath: bundle.appendingPathComponent("Contents/Current").path, withDestinationPath: "MacOS")
+        let chunks = root.appendingPathComponent("chunks", isDirectory: true)
+        try FileManager.default.createDirectory(at: chunks, withIntermediateDirectories: true)
+        try tar(["Contents"], from: bundle, to: chunks.appendingPathComponent("code"))
+        try Data("romfs".utf8).write(to: chunks.appendingPathComponent("romfs"))
+        try Data("g17".utf8).write(to: chunks.appendingPathComponent("pso"))
+        let artifact = NxnativeArtifact(entries: [
+            .init(path: "Game.app", chunk: "code", form: .archive),
+            .init(path: "data/romfs.img", chunk: "romfs", form: .file),
+            .init(path: "pipelines/g17p.pso", chunk: "pso", form: .file, variant: "g17p"),
+            .init(path: "pipelines/g16p.pso", chunk: "other-gpu", form: .file, variant: "g16p"),
+        ])
+        let manifest = ArtifactManifest(engine: .nxnative, engineCommit: "4660126b", title: "0100000000010000", gameBuild: "b1", buildKey: "k", chunks: [], engineData: try artifact.engineData())
+        let files: [Digest: URL] = ["code": chunks.appendingPathComponent("code"), "romfs": chunks.appendingPathComponent("romfs"), "pso": chunks.appendingPathComponent("pso")]
+        let build = InstalledBuild(request: "r1", artifact: manifest, files: files, folder: root.appendingPathComponent("placed", isDirectory: true))
+        try await NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine"))).place(build)
+        let layout = GameLayout(folder: build.folder)
+        #expect(FileManager.default.isExecutableFile(atPath: layout.launcher.path))
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: layout.app.appendingPathComponent("Contents/Current").path) == "MacOS")
+        #expect(try String(contentsOf: layout.romfs, encoding: .utf8) == "romfs")
+        #expect(layout.pipelineArchive?.lastPathComponent == "g17p.pso")
+        let runtime = NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine")))
+        let mac = DeviceInfo(id: "mac-1", deviceClass: .mac, os: OSVersion(26, 6), gpuFamily: "g17p")
+        let phone = DeviceInfo(id: "phone-1", deviceClass: .iPhone, os: OSVersion(26), gpuFamily: "g17p")
+        #expect(await runtime.launchBlocker(of: build, on: mac) == nil)
+        #expect(await runtime.launchBlocker(of: build, on: phone)?.code == Reason.notInstalled.code)
+        #expect(await runtime.launchBlocker(of: build, on: DeviceInfo(id: "old", deviceClass: .mac, os: OSVersion(15), gpuFamily: "g15")) != nil)
+        #expect(await runtime.capabilities(of: build, on: mac).contains(.cloudSaves))
+        #expect(await !runtime.capabilities(of: build, on: mac).contains(.hdr))
+        try Data("changed".utf8).write(to: layout.romfs)
+        #expect(try String(contentsOf: chunks.appendingPathComponent("romfs"), encoding: .utf8) == "romfs")
+    }
+
+    @Test func pathsStayInsideTheFolder() throws {
+        let root = URL(fileURLWithPath: "/placed", isDirectory: true)
+        for path in ["/etc/passwd", "data/../../escape", "./data", ""] {
+            #expect(throws: Reason.self, "\(path)") { try RelativePath.resolve(path, in: root) }
+        }
+        #expect(try RelativePath.resolve("data/romfs.img", in: root).path == "/placed/data/romfs.img")
+    }
+}
