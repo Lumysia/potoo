@@ -60,6 +60,7 @@ Each rule has its reason; break one only after changing the design in `docs/arch
 - If a requested approach looks weaker than an alternative, say so with the reason before building it.
 - Report each state separately: implemented, tested (which checks, which real run), committed, pushed, CI. Say plainly what was not verified.
 - Commit on a branch as you go. Merge to `main`, tag, release or publish only when the task asks for it.
+- Keep moving: never wait for CI, a build or a review to finish. Run quick local checks for what you changed, push, and go on to the next piece; a red CI run is fixed in the next push.
 - Work only in this checkout, on the current branch. Make no folders or worktrees outside it. Temporary files go under the build folder or a git-ignored path and are removed when done.
 
 ## Delegating to subagents
