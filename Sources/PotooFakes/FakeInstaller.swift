@@ -146,11 +146,17 @@ public actor FakeInstaller: Installer {
     }
 
     public func reclaimable() async -> [Reclaimable] {
-        installs.values.flatMap { state -> [Reclaimable] in
+        var items = installs.values.flatMap { state -> [Reclaimable] in
             [state.fallback.map { (Reclaimable.Kind.fallback, $0) }, state.current.map { (Reclaimable.Kind.installed, $0) }].compactMap { $0 }.map { kind, build in
                 Reclaimable(title: state.title, kind: kind, bytes: build.artifact.chunks(for: device).reduce(0) { $0 + $1.size }, builds: [build.request])
             }
-        }.sorted { $0.bytes > $1.bytes }
+        }
+        for state in installs.values {
+            guard let current = state.current, let runtime = try? engines.runtime(for: current) else { continue }
+            let bytes = await runtime.cacheBytes(of: state.title)
+            if bytes > 0 { items.append(Reclaimable(title: state.title, kind: .cache, bytes: bytes, builds: [])) }
+        }
+        return items.sorted { $0.bytes > $1.bytes }
     }
 
     public func reclaim(_ item: Reclaimable) async throws(Reason) {
@@ -166,6 +172,9 @@ public actor FakeInstaller: Installer {
             guard item.builds == [current.request] else { throw .notFound }
             remove(current, keeping: state.fallback)
             state.current = nil
+        case .cache:
+            guard let current = state.current else { throw .notInstalled }
+            try await engines.runtime(for: current).clearCache(of: item.title)
         }
         installs[item.title] = state
         hub.send(item.title)

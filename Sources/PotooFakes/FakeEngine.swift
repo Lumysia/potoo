@@ -32,6 +32,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var launchFailure: Reason?
     private var startsPlayable = true
     private(set) var live: Set<SettingID> = []
+    private var caches: [TitleID: Int64] = [:]
 
     public init(engine: EngineID = "fake", device: DeviceID, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay], settings: [SettingDefinition] = FakeSamples.engineSettings) {
         self.engine = engine
@@ -168,6 +169,22 @@ public actor FakeEngineRuntime: EngineRuntime {
     /// The next launch fails before its first frame with `reason`.
     public func failNextLaunch(_ reason: Reason) {
         launchFailure = reason
+    }
+
+    public func cacheBytes(of title: TitleID) async -> Int64 {
+        caches[title] ?? 0
+    }
+
+    public func clearCache(of title: TitleID) async throws(Reason) {
+        for session in sessions.values where session.plan.build.title == title {
+            if await session.isRunning { throw .busy }
+        }
+        caches[title] = nil
+    }
+
+    /// Sets how much the engine has cached for a game, as play would build it up.
+    public func setCacheBytes(_ bytes: Int64, of title: TitleID) {
+        caches[title] = bytes
     }
 
     /// The settings sessions can change while they run, as the iOS framework allows.
