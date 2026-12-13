@@ -6,6 +6,7 @@ protocol SaveCalls: Sendable {
     func report(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> SaveReport
     func exportCloud(of title: TitleID, slot: UserSlot, cloudFolder: URL, to target: URL) throws(Reason)
     func restore(of title: TitleID, slot: UserSlot, from source: URL) throws(Reason) -> SaveVersion
+    func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason)
 }
 
 #if canImport(Darwin)
@@ -19,6 +20,7 @@ struct NoSaveCalls: SaveCalls {
     func report(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> SaveReport { throw Reason.unsupported }
     func exportCloud(of title: TitleID, slot: UserSlot, cloudFolder: URL, to target: URL) throws(Reason) { throw Reason.unsupported }
     func restore(of title: TitleID, slot: UserSlot, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
+    func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) { throw Reason.unsupported }
 }
 
 func platformSaveCalls(_ places: NxnativePlaces) -> any SaveCalls {

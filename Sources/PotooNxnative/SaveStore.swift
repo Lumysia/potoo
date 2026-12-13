@@ -44,6 +44,18 @@ struct SaveStore: Sendable {
         }
     }
 
+    func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) {
+        try locked(title) { () throws(Reason) in
+            try create(target)
+            let copy = Self.copy(in: target)
+            guard dm_fs_snapshot_committed(folder(of: title, slot: slot).path, copy.path) == 0 else {
+                let failure = errno
+                ss_discard_snapshot(copy.path)
+                throw Reason(POSIXError(.init(rawValue: failure) ?? .EIO))
+            }
+        }
+    }
+
     func restore(of title: TitleID, slot: UserSlot, from source: URL) throws(Reason) -> SaveVersion {
         try locked(title) { () throws(Reason) in
             let live = folder(of: title, slot: slot)

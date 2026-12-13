@@ -11,6 +11,7 @@ struct SessionFacts: Codable, Hashable, Sendable {
     var session: SessionID
     var title: TitleID
     var gameBuild: GameBuildID
+    var buildRequest: BuildRequestID
     var capture: CaptureID?
     var commitBase: Int
     var created: Date

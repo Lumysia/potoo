@@ -58,10 +58,13 @@ public actor FakeSaveCloud: SaveCloud {
         hub.send(title)
     }
 
-    func upload(_ data: Data, version: SaveVersion, of title: TitleID, slot: UserSlot) {
-        guard case .available = state else { return }
+    /// Writes a slot's copy only if the cloud still holds `expected`, checked and written in one
+    /// step, as the engine's conditional upload does.
+    func replace(_ title: TitleID, slot: UserSlot, ifCurrent expected: Digest?, with data: Data, version: SaveVersion) -> Bool {
+        guard case .available = state, saves[Self.key(title, slot)]?.version.digest == expected else { return false }
         saves[Self.key(title, slot)] = (version, data)
         hub.send(title)
+        return true
     }
 
     /// What the cloud holds for a slot, as the engine's sync would see it.
@@ -108,8 +111,14 @@ public actor FakeRoomServer: RoomServer {
 
 /// App folders under a fresh temporary directory, with a settable amount of free space.
 public final class FakeStorage: AppStorage {
+    private struct Hold {
+        var on = false
+        var waiting: [CheckedContinuation<Void, Never>] = []
+    }
+
     public let root: URL
     private let free: Mutex<Int64>
+    private let hold = Mutex(Hold())
 
     public init(availableBytes: Int64 = 100_000_000_000) {
         root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-fake-\(UUID().uuidString)")
@@ -121,7 +130,28 @@ public final class FakeStorage: AppStorage {
     }
 
     public func availableBytes() async throws(Reason) -> Int64 {
-        free.withLock { $0 }
+        await withCheckedContinuation { (check: CheckedContinuation<Void, Never>) in
+            let waits = hold.withLock { hold in
+                if hold.on { hold.waiting.append(check) }
+                return hold.on
+            }
+            if !waits { check.resume() }
+        }
+        return free.withLock { $0 }
+    }
+
+    /// Holds space checks until released, so a test can act while an install waits on one.
+    public func holdSpaceChecks(_ on: Bool) {
+        let released = hold.withLock { hold in
+            hold.on = on
+            defer { if !on { hold.waiting = [] } }
+            return on ? [] : hold.waiting
+        }
+        for check in released { check.resume() }
+    }
+
+    public var heldSpaceChecks: Int {
+        hold.withLock { $0.waiting.count }
     }
 
     public func setAvailableBytes(_ bytes: Int64) {

@@ -60,8 +60,8 @@ public enum UserIDPolicy: String, Codable, Hashable, Sendable {
     case followsPerson
 }
 
-/// How a session treats saves. Whatever the plan, no session uploads before its first frame;
-/// a save committed earlier waits for the next session that reaches one.
+/// How a session treats saves. Whatever the plan, the runtime's save rules apply (see
+/// `EngineRuntime.start`): no upload before a first frame, and saves from before it provisional.
 public struct SavePlan: Hashable, Sendable {
     public var choice: SaveChoice
     /// The cloud version the choice was made against; the engine replaces only that one, so a
@@ -285,11 +285,15 @@ public struct SessionEvidence: Codable, Hashable, Sendable {
     public var ended: Date?
     public var outcome: SessionOutcome?
     public var commits: [SaveCommit]
+    /// The install request of the build that ran, so a failure found later rolls back that build
+    /// and not one installed since.
+    public var buildRequest: BuildRequestID
 
-    public init(session: SessionID, title: TitleID, gameBuild: GameBuildID, started: Date, playable: Date? = nil, lastEvidence: Date, ended: Date? = nil, outcome: SessionOutcome? = nil, commits: [SaveCommit] = []) {
+    public init(session: SessionID, title: TitleID, gameBuild: GameBuildID, buildRequest: BuildRequestID, started: Date, playable: Date? = nil, lastEvidence: Date, ended: Date? = nil, outcome: SessionOutcome? = nil, commits: [SaveCommit] = []) {
         self.session = session
         self.title = title
         self.gameBuild = gameBuild
+        self.buildRequest = buildRequest
         self.started = started
         self.playable = playable
         self.lastEvidence = lastEvidence

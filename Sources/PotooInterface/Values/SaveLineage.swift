@@ -6,7 +6,7 @@ public enum SaveOrigin: String, Codable, Hashable, Sendable {
     case restored
     case imported
     case converted
-    /// The player chose this version over others; its parents are every version chosen between.
+    /// The player chose this version over others; its parents are the heads the choice settled.
     case chosen
 }
 
@@ -22,8 +22,11 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
     public var slot: UserSlot
     public var digest: Digest
     /// The entries this version was made from: the version a session started on, or for a
-    /// choice, every version chosen between (the chosen one included).
+    /// choice, the heads the player was shown and chose between.
     public var parents: [String]
+    /// For a choice, the entry whose content was picked; nil when it has no history here yet
+    /// (a cloud copy from a device whose lineage hasn't arrived).
+    public var chosen: String?
     public var device: DeviceID
     public var gameBuild: GameBuildID?
     public var at: Date
@@ -31,8 +34,9 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
     /// The session that wrote it ran without cheats and code or gameplay mods.
     public var clean: Bool
 
-    public init(id: String = UUID().uuidString, title: TitleID, slot: UserSlot, digest: Digest, parents: [String], device: DeviceID, gameBuild: GameBuildID?, at: Date, origin: SaveOrigin, clean: Bool) {
+    public init(id: String = UUID().uuidString, title: TitleID, slot: UserSlot, digest: Digest, parents: [String], device: DeviceID, gameBuild: GameBuildID?, at: Date, origin: SaveOrigin, clean: Bool, chosen: String? = nil) {
         self.id = id
+        self.chosen = chosen
         self.title = title
         self.slot = slot
         self.digest = digest
@@ -71,31 +75,47 @@ public struct SaveLineage: Hashable, Sendable {
 
     /// Whether content `digest` is `head` or appears in what `head` was made from.
     public func isOnPath(_ digest: Digest, to head: SaveLineageEntry) -> Bool {
-        walk(from: head, throughChoices: .allSides).contains { $0.digest == digest }
-    }
-
-    /// Clean when nothing in the version's own history was imported or written unclean. A choice
-    /// supersedes what it was chosen over without inheriting it, so only the chosen side counts.
-    public func isClean(_ entry: SaveLineageEntry) -> Bool {
-        walk(from: entry, throughChoices: .chosenSide).allSatisfy { $0.origin != .imported && ($0.origin == .chosen || $0.clean) }
-    }
-
-    private enum ChoiceWalk {
-        case allSides
-        case chosenSide
-    }
-
-    private func walk(from start: SaveLineageEntry, throughChoices: ChoiceWalk) -> [SaveLineageEntry] {
         let byID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var seen: Set<String> = []
-        var visited: [SaveLineageEntry] = []
-        var queue = [start]
+        var queue = [head]
         while let next = queue.popLast() {
             guard seen.insert(next.id).inserted else { continue }
-            visited.append(next)
-            let parents = next.parents.compactMap { byID[$0] }
-            queue += next.origin == .chosen && throughChoices == .chosenSide ? parents.filter { $0.digest == next.digest } : parents
+            if next.digest == digest { return true }
+            queue += (next.parents + (next.chosen.map { [$0] } ?? [])).compactMap { byID[$0] }
         }
-        return visited
+        return false
+    }
+
+    /// The heads that hold different content: more than one means the save forked and only the
+    /// player can choose. Heads with the same bytes are one line.
+    public var forked: Bool {
+        Set(heads.map(\.digest)).count > 1
+    }
+
+    /// Clean when the version's whole history is here and nothing in it was imported or written
+    /// unclean. A choice supersedes what it was chosen over without inheriting it, so only the
+    /// chosen entry counts. A parent that hasn't arrived, or a choice without its chosen entry,
+    /// makes the version unclean until it does.
+    public func isClean(_ entry: SaveLineageEntry) -> Bool {
+        let byID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var seen: Set<String> = []
+        var queue = [entry]
+        while let next = queue.popLast() {
+            guard seen.insert(next.id).inserted else { continue }
+            guard next.origin != .imported else { return false }
+            let parents: [String]
+            if next.origin == .chosen {
+                guard let chosen = next.chosen else { return false }
+                parents = [chosen]
+            } else {
+                guard next.clean else { return false }
+                parents = next.parents
+            }
+            for id in parents {
+                guard let parent = byID[id] else { return false }
+                queue.append(parent)
+            }
+        }
+        return true
     }
 }

@@ -3,13 +3,17 @@ import PotooInterface
 
 /// An engine runtime that plays pretend games. Tests drive each session through
 /// `FakeEngineSession`; saves live in memory and sync to a `FakeSaveCloud` the way the
-/// engine's own save sync would, under the same rules (slot 1 only, nothing before the first
-/// frame, nothing from a build that hasn't played yet, nothing offline).
+/// engine's own save sync would, under the runtime save rules (slot 1 only, nothing offline,
+/// nothing before a first frame, saves from before it provisional).
 public actor FakeEngineRuntime: EngineRuntime {
     struct StoredSave {
         var version: SaveVersion
         var data: Data
         var commits: Int
+    }
+
+    struct Fallback {
+        var save: StoredSave?
     }
 
     public nonisolated let engine: EngineID
@@ -21,6 +25,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var replaceable: [String: Digest] = [:]
     private var committed: [String: [Int: Data]] = [:]
     private var pending: Set<String> = []
+    private var provisional: [String: Fallback] = [:]
     private var blockers: [Digest: Reason] = [:]
     private var sessions: [SessionID: FakeEngineSession] = [:]
     private var evidence: [SessionID: SessionEvidence] = [:]
@@ -62,7 +67,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     }
 
     public func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport {
-        SaveReport(local: saves[Self.key(title, slot)]?.version, cloud: await cloud?.stored(title, slot: slot)?.version)
+        SaveReport(local: local(Self.key(title, slot))?.version, cloud: await cloud?.stored(title, slot: slot)?.version)
     }
 
     public func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason) {
@@ -85,6 +90,16 @@ public actor FakeEngineRuntime: EngineRuntime {
         }
     }
 
+    public func exportLocalSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
+        guard let save = local(Self.key(title, slot)) else { throw .notFound }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try save.data.write(to: folder.appendingPathComponent("save"))
+        } catch {
+            throw Reason(error)
+        }
+    }
+
     public func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount] {
         [OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-a"), OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-b")]
     }
@@ -102,17 +117,22 @@ public actor FakeEngineRuntime: EngineRuntime {
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
         let key = Self.key(plan.build.title, plan.userSlot)
-        if plan.saves.choice == .cloud, plan.userSlot.syncsToCloud, let cloud, let pulled = await cloud.stored(plan.build.title, slot: plan.userSlot) {
-            saves[key] = StoredSave(version: pulled.version, data: pulled.data, commits: saves[key]?.commits ?? 0)
-            replaceable[key] = pulled.version.digest
-            pending.remove(key)
-        } else {
-            replaceable[key] = plan.saves.against
+        if let fallback = provisional.removeValue(forKey: key) {
+            saves[key] = fallback.save
         }
+        if plan.userSlot.syncsToCloud, plan.saves.cloudFolder != nil, plan.saves.choice != .offline, let cloud {
+            let stored = await cloud.stored(plan.build.title, slot: plan.userSlot)
+            guard stored?.version.digest == plan.saves.against else { throw .cloudChanged }
+            if plan.saves.choice == .cloud, let stored {
+                saves[key] = StoredSave(version: stored.version, data: stored.data, commits: saves[key]?.commits ?? 0)
+                pending.remove(key)
+            }
+        }
+        replaceable[key] = plan.saves.against
         let session = FakeEngineSession(plan: plan, runtime: self)
         sessions[plan.id] = session
         let now = Date()
-        evidence[plan.id] = SessionEvidence(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, started: now, lastEvidence: now)
+        evidence[plan.id] = SessionEvidence(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, started: now, lastEvidence: now)
         await session.begin(at: now)
         if let launchFailure {
             self.launchFailure = nil
@@ -180,24 +200,46 @@ public actor FakeEngineRuntime: EngineRuntime {
         }
     }
 
-    func commit(_ data: Data, plan: SessionPlan, playable: Bool) async -> SaveCommit {
+    func commit(_ data: Data, plan: SessionPlan, playable: Bool, log: ReplayLog<EngineEvent>) async -> SaveCommit? {
+        guard !log.isFinished, evidence[plan.id]?.ended == nil else { return nil }
         let key = Self.key(plan.build.title, plan.userSlot)
+        if !playable, provisional[key] == nil {
+            provisional[key] = Fallback(save: saves[key])
+        }
         let number = (saves[key]?.commits ?? 0) + 1
         let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
         saves[key] = StoredSave(version: version, data: data, commits: number)
         committed[key, default: [:]][number] = data
         pending.insert(key)
+        let commit = SaveCommit(slot: plan.userSlot, number: number, digest: version.digest, at: version.modified)
+        record(.saveCommitted(commit), of: plan.id)
+        log.append(.saveCommitted(commit))
         if playable { await uploadPending(plan) }
-        return SaveCommit(slot: plan.userSlot, number: number, digest: version.digest, at: version.modified)
+        return commit
     }
 
-    func uploadPending(_ plan: SessionPlan) async {
+    func end(_ plan: SessionPlan, _ outcome: SessionOutcome, log: ReplayLog<EngineEvent>) {
+        record(.ended(outcome, Date()), of: plan.id)
+        log.append(.ended(outcome, Date()))
+        log.finish()
+    }
+
+    func reachedFirstFrame(_ plan: SessionPlan) async {
+        provisional[Self.key(plan.build.title, plan.userSlot)] = nil
+        await uploadPending(plan)
+    }
+
+    private func uploadPending(_ plan: SessionPlan) async {
         let key = Self.key(plan.build.title, plan.userSlot)
         guard pending.contains(key), let save = saves[key], plan.userSlot.syncsToCloud, plan.saves.cloudFolder != nil, plan.saves.choice != .offline, let cloud else { return }
-        guard await cloud.stored(plan.build.title, slot: plan.userSlot)?.version.digest == replaceable[key] else { return }
-        await cloud.upload(save.data, version: save.version, of: plan.build.title, slot: plan.userSlot)
+        guard await cloud.replace(plan.build.title, slot: plan.userSlot, ifCurrent: replaceable[key], with: save.data, version: save.version) else { return }
         replaceable[key] = save.version.digest
         pending.remove(key)
+    }
+
+    private func local(_ key: String) -> StoredSave? {
+        if let fallback = provisional[key] { return fallback.save }
+        return saves[key]
     }
 
     private static func key(_ title: TitleID, _ slot: UserSlot) -> String {
@@ -250,14 +292,14 @@ public actor FakeEngineSession: EngineSession {
         guard running, !playable else { return }
         playable = true
         await emit(.playable(Date()))
-        await runtime.uploadPending(plan)
+        await runtime.reachedFirstFrame(plan)
     }
 
+    /// Commits a save; nil once the session ended, as a game that is gone writes nothing.
     @discardableResult
-    public func commitSave(_ data: Data) async -> SaveCommit {
-        let commit = await runtime.commit(data, plan: plan, playable: playable)
-        await emit(.saveCommitted(commit))
-        return commit
+    public func commitSave(_ data: Data) async -> SaveCommit? {
+        guard running else { return nil }
+        return await runtime.commit(data, plan: plan, playable: playable, log: log)
     }
 
     public func emit(_ packet: Packet) async {
@@ -268,9 +310,7 @@ public actor FakeEngineSession: EngineSession {
     public func end(_ outcome: SessionOutcome) async {
         guard running else { return }
         running = false
-        await runtime.record(.ended(outcome, Date()), of: id)
-        log.append(.ended(outcome, Date()))
-        log.finish()
+        await runtime.end(plan, outcome, log: log)
     }
 
     /// The system kills the game: no "ended", only the evidence left behind.

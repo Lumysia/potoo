@@ -32,11 +32,11 @@ public actor NxnativeRuntime: EngineRuntime {
         #endif
     }
 
-    init(places: NxnativePlaces, starter: any GameStarter, heartbeat: Duration) {
+    init(places: NxnativePlaces, starter: any GameStarter, heartbeat: Duration, saves: (any SaveCalls)? = nil) {
         self.places = places
         self.starter = starter
         self.heartbeatInterval = heartbeat
-        self.saves = platformSaveCalls(places)
+        self.saves = saves ?? platformSaveCalls(places)
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
@@ -44,7 +44,8 @@ public actor NxnativeRuntime: EngineRuntime {
         starting = true
         defer { starting = false }
         let layout = GameLayout(folder: plan.build.folder)
-        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, capture: plan.capture, commitBase: lastCommitNumber(of: plan.build.title), created: Date())
+        try await checkCloud(plan)
+        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, capture: plan.capture, commitBase: lastCommitNumber(of: plan.build.title), created: Date())
         do {
             try FileManager.default.createDirectory(at: places.sessions, withIntermediateDirectories: true)
         } catch {
@@ -163,6 +164,18 @@ public actor NxnativeRuntime: EngineRuntime {
             return folder.snapshots.appendingPathComponent(name)
         }
         return nil
+    }
+
+    public func exportLocalSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
+        guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
+        let saves = saves
+        try await offThePool { () throws(Reason) in try saves.exportLocal(of: title, slot: slot, to: folder) }
+    }
+
+    private func checkCloud(_ plan: SessionPlan) async throws(Reason) {
+        guard case .play = plan.purpose, plan.saves.choice != .offline, let cloud = plan.saves.cloudFolder else { return }
+        let report = try await saveReport(of: plan.build.title, slot: plan.userSlot, cloudFolder: cloud)
+        guard report.cloud?.digest == plan.saves.against else { throw Reason.cloudChanged }
     }
 
     public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {

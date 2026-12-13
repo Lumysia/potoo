@@ -226,10 +226,35 @@ extension EngineEvent {
         try await session.send(.stop)
     }
 
+    @Test func aCloudThatChangedSinceTheCheckRefusesTheStart() async throws {
+        struct Cloud: SaveCalls {
+            func report(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> SaveReport {
+                SaveReport(local: nil, cloud: SaveVersion(digest: "newer", modified: Date()))
+            }
+            func exportCloud(of title: TitleID, slot: UserSlot, cloudFolder: URL, to target: URL) throws(Reason) {}
+            func restore(of title: TitleID, slot: UserSlot, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
+            func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) {}
+        }
+        let game = try FakeGame()
+        defer { game.remove() }
+        let runtime = NxnativeRuntime(places: NxnativePlaces(root: game.root.appendingPathComponent("engine", isDirectory: true)), starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: Cloud())
+        let cloud = game.root.appendingPathComponent("cloud", isDirectory: true)
+        let stale = game.plan("start frame end:quit exit:0", saves: SavePlan(choice: .cloud, against: "older", cloudFolder: cloud))
+        await #expect(throws: Reason.cloudChanged) { try await runtime.start(stale) }
+        #expect(await runtime.unsettledSessions().isEmpty)
+        let current = game.plan("start frame end:quit exit:0", saves: SavePlan(choice: .cloud, against: "newer", cloudFolder: cloud))
+        let session = try await runtime.start(current)
+        for await _ in session.events() {}
+        #expect(await runtime.unsettledSessions().map(\.buildRequest) == ["request-1"])
+    }
+
     @Test func oneGameAtATime() async throws {
         let game = try FakeGame()
         defer { game.remove() }
         let session = try await game.runtime.start(game.plan("start wait-term"))
+        for await event in session.events() {
+            if case .started = event { break }
+        }
         await #expect(throws: Reason.busy) { try await game.runtime.start(game.plan("start exit:0")) }
         try await session.send(.stop)
         for await _ in session.events() {}

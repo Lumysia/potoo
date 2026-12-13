@@ -52,23 +52,8 @@ public actor FakePlaySessions: PlaySessions {
         if elsewhere, !(await decisions.proceed(despite: .playingElsewhere)) { throw .cancelled }
 
         let expected = await records(of: request.title).first { $0.lastSave?.slot == request.userSlot }?.lastSave?.digest
-        let choice: SaveChoice
-        let against: Digest?
-        switch try await saves.check(request.title, slot: request.userSlot, expected: expected) {
-        case .ready(let ready, let cloud):
-            choice = ready
-            against = cloud
-        case .ask(let question):
-            guard let answer = await decisions.answer(question) else { throw .cancelled }
-            choice = answer
-            against = switch question {
-            case .conflict(_, let cloud), .cloudUnknown(_, let cloud): cloud.digest
-            case .cloudBehind(_, let cloud): cloud?.digest
-            case .cloudUnavailable: nil
-            }
-        }
         let firstLaunch = install.awaitingFirstLaunch
-        let savePlan = try await saves.plan(request.title, slot: request.userSlot, choice: choice, against: against)
+        let savePlan = try await planSaves(request, expected: expected, decisions: decisions)
         let resolved = await settings.resolve(for: request.title, delivery: .engine, session: [:])
         let laid = try await overlays.overlays(for: request.title, build: build.artifact.gameBuild)
         let clean = mods.isEmpty && !laid.contains { $0.role == .cheats }
@@ -99,6 +84,26 @@ public actor FakePlaySessions: PlaySessions {
         }
         for await _ in started.stream { break }
         return plan.id
+    }
+
+    private func planSaves(_ request: LaunchRequest, expected: Digest?, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
+        var attempts = 0
+        while true {
+            attempts += 1
+            let decision: SaveDecision
+            switch try await saves.check(request.title, slot: request.userSlot, expected: expected) {
+            case .ready(let ready):
+                decision = ready
+            case .ask(let question):
+                guard let answer = await decisions.answer(question) else { throw .cancelled }
+                decision = question.decision(answer)
+            }
+            do throws(Reason) {
+                return try await saves.plan(request.title, slot: request.userSlot, decision: decision)
+            } catch where error.code == Reason.cloudChanged.code && attempts < 2 {
+                continue
+            }
+        }
     }
 
     public func play(_ title: TitleID) async -> PlayAction {
@@ -144,6 +149,9 @@ public actor FakePlaySessions: PlaySessions {
                 let outcome = evidence.outcome ?? .killed
                 let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: outcome, lastSave: evidence.commits.last)
                 await settle(record)
+                if evidence.playable == nil, outcome.failedToRun {
+                    await installer.firstLaunchEnded(evidence.title, request: evidence.buildRequest, playable: false)
+                }
                 await engine.runtime.forget(evidence.session)
             }
         }

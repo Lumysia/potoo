@@ -60,7 +60,7 @@ struct SessionHistory: Sendable {
     func evidence(_ facts: SessionFacts, heartbeat: Date?, exit: ExitRecord?) -> SessionEvidence {
         let started = started ?? facts.created
         let last = [started, latest, heartbeat, exit?.at].compactMap { $0 }.max() ?? started
-        return SessionEvidence(session: facts.session, title: facts.title, gameBuild: facts.gameBuild, started: started, playable: playable, lastEvidence: last, ended: ended(exit: exit), outcome: outcome(exit: exit), commits: commits)
+        return SessionEvidence(session: facts.session, title: facts.title, gameBuild: facts.gameBuild, buildRequest: facts.buildRequest, started: started, playable: playable, lastEvidence: last, ended: ended(exit: exit), outcome: outcome(exit: exit), commits: commits)
     }
 
     private func commit(_ line: SessionLine) -> SaveCommit? {
