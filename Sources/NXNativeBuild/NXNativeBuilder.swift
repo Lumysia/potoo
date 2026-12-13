@@ -34,7 +34,7 @@ public struct NXNativeBuilder: EngineBuilder {
 
     public func describe(_ files: [URL]) async throws(Reason) -> [SourceDescription?] {
         let extractor = try await checkout(config.engineCommit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
-        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path), path: config.path)
+        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path), path: config.path, success: Self.someUnreadable)
         return Self.descriptions(fromContents: listing, count: files.count)
     }
 
@@ -54,6 +54,9 @@ public struct NXNativeBuilder: EngineBuilder {
         }
         return result
     }
+
+    /// nx_extract --contents exits 5 when it lists every file but some hold no game package.
+    static let someUnreadable: Set<Int32> = [0, 5]
 
     static let kinds: [String: SourceDescription.Kind] = ["Application": .base, "Patch": .update, "AddOnContent": .dlc]
 

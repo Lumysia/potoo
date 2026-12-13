@@ -9,7 +9,8 @@ import SystemPackage
 
 /// Runs a short helper command in a clean environment and returns its standard output.
 public enum Tool {
-    public static func output(_ program: String, _ arguments: [String], in folder: URL? = nil, path: String) async throws(Reason) -> String {
+    /// `success` lists the exit codes that mean the tool did its job.
+    public static func output(_ program: String, _ arguments: [String], in folder: URL? = nil, path: String, success: Set<Int32> = [0]) async throws(Reason) -> String {
         do {
             let result = try await run(
                 .path(FilePath(program)),
@@ -19,7 +20,7 @@ public enum Tool {
                 output: .string(limit: 1 << 20),
                 error: .string(limit: 1 << 16)
             )
-            guard case .exited(0) = result.terminationStatus else {
+            guard case .exited(let code) = result.terminationStatus, success.contains(code) else {
                 throw Reason.unexpected.with(["tool": program, "status": "\(result.terminationStatus)", "error": result.standardError])
             }
             return result.standardOutput.trimmingCharacters(in: .whitespacesAndNewlines)
