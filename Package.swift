@@ -53,6 +53,8 @@ let package = Package(
             swiftSettings: concurrency
         ),
         .target(name: "PotooSettings", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
+        .target(name: "PotooICloud", dependencies: ["PotooInterface"], swiftSettings: concurrency),
+        .testTarget(name: "PotooICloudTests", dependencies: ["PotooICloud"], swiftSettings: concurrency),
         .target(name: "PotooPlay", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .testTarget(name: "PotooPlayTests", dependencies: ["PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooSettingsTests", dependencies: ["PotooSettings", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
