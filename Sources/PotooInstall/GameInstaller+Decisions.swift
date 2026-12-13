@@ -22,11 +22,9 @@ extension GameInstaller {
     /// Runs `body` once every earlier decision about `title` has finished, so decisions about one
     /// game never interleave. A body never waits for another turn of the same game.
     func turn<Value: Sendable>(_ title: TitleID, _ body: () async throws(Reason) -> Value) async throws(Reason) -> Value {
-        let previous = turns[title]
-        let (ended, end) = AsyncStream<Void>.makeStream()
-        turns[title] = Task { for await _ in ended {} }
-        defer { end.finish() }
-        await previous?.value
+        let entry = turns.enter(title)
+        defer { turns.leave(title, entry) }
+        await entry.previous?.value
         return try await body()
     }
 

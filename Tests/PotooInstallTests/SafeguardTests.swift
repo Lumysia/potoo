@@ -87,6 +87,7 @@ struct SafeguardTests {
     func verifyLeavesARunningBuildAlone() async throws {
         let rig = try await Rig.make()
         let build = try await rig.install()
+        try await eventually { await rig.state().current?.files.count == build.files.count + 1 }
         let marker = build.folder.appending(path: "placed")
         let session = try await rig.engine.start(SessionPlan(build: build, saves: .localOnly))
         let placedAt = try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date

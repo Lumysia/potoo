@@ -58,6 +58,24 @@ struct RepairTests {
         await rig.finish()
     }
 
+    @Test("verifies running at once while the archive joins each lay the build out whole")
+    func concurrentVerifies() async throws {
+        let rig = try await Rig.make()
+        let build = try await rig.install()
+        let marker = build.folder.appending(path: "placed")
+        try FileManager.default.removeItem(at: marker)
+        try await withThrowingTaskGroup { group in
+            for _ in 0..<8 {
+                group.addTask { try await rig.installer.verify(rig.title) }
+            }
+            try await group.waitForAll()
+        }
+        try await eventually { await rig.state().current?.files.count == build.files.count + 1 }
+        #expect(FileManager.default.fileExists(atPath: marker.path))
+        #expect(await rig.state().current?.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) } == true)
+        await rig.finish()
+    }
+
     @Test("a manual rollback tells the host which chunks stay")
     func rollbackReportsHeld() async throws {
         let rig = try await Rig.make()

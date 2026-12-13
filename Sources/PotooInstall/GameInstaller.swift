@@ -28,7 +28,8 @@ public actor GameInstaller: Installer {
     let now: @Sendable () -> Date
     let hub = EventHub<TitleID>()
 
-    var turns: [TitleID: Task<Void, Never>] = [:]
+    var turns = SerialChains<TitleID>()
+    var placements = SerialChains<BuildRequestID>()
     var preparations: [TitleID: Task<Void, Never>] = [:]
     var restores: [TitleID: Task<Void, Never>] = [:]
     var rollbacks: [TitleID: Task<Void, Never>] = [:]
