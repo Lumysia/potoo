@@ -8,7 +8,7 @@ enum SaveCopy {
         let manager = FileManager.default
         do {
             try manager.createDirectory(at: folder, withIntermediateDirectories: true)
-            for name in try manager.contentsOfDirectory(atPath: snapshot.path) {
+            for name in try manager.contentsOfDirectory(atPath: snapshot.path) where !name.hasPrefix(".") {
                 try manager.copyItem(at: snapshot.appendingPathComponent(name), to: folder.appendingPathComponent(name))
             }
         } catch {

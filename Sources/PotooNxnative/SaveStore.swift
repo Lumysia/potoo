@@ -46,9 +46,16 @@ struct SaveStore: Sendable {
 
     func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) {
         try locked(title) { () throws(Reason) in
+            let live = folder(of: title, slot: slot)
+            if let pending = PendingSave.read(beside: live) {
+                guard let started = pending.version else { throw Reason.notFound.with(["save": "local"]) }
+                guard let start = StartCopies.find(beside: live, hash: started.digest.rawValue) else { throw Reason.damagedFile.with(["save": "start-copy"]) }
+                try SaveCopy.clone(start, into: target)
+                return
+            }
             try create(target)
             let copy = Self.copy(in: target)
-            guard dm_fs_snapshot_committed(folder(of: title, slot: slot).path, copy.path) == 0 else {
+            guard dm_fs_snapshot_committed(live.path, copy.path) == 0 else {
                 let failure = errno
                 ss_discard_snapshot(copy.path)
                 throw Reason(POSIXError(.init(rawValue: failure) ?? .EIO))
@@ -67,6 +74,10 @@ struct SaveStore: Sendable {
             guard let restored = try version(of: live) else { throw Reason.notFound.with(["save": "restored"]) }
             return restored
         }
+    }
+
+    func hash(of save: URL) throws(Reason) -> String? {
+        try version(of: save)?.digest.rawValue
     }
 
     private func version(of save: URL) throws(Reason) -> SaveVersion? {

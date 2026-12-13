@@ -45,7 +45,7 @@ public actor NxnativeRuntime: EngineRuntime {
         defer { starting = false }
         let layout = GameLayout(folder: plan.build.folder)
         try await checkCloud(plan)
-        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, capture: plan.capture, commitBase: lastCommitNumber(of: plan.build.title), created: Date())
+        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, capture: plan.capture, commitBase: try lastCommitNumber(of: plan.build.title), created: Date())
         do {
             try FileManager.default.createDirectory(at: places.sessions, withIntermediateDirectories: true)
         } catch {
@@ -100,7 +100,7 @@ public actor NxnativeRuntime: EngineRuntime {
     public func unsettledSessions() async -> [SessionEvidence] {
         sessionFolders().compactMap { folder -> SessionEvidence? in
             guard let facts = folder.readFacts(), facts.capture == nil, running[facts.session] == nil, !folder.isAlive else { return nil }
-            return SessionHistory(folder.readLines(), base: facts.commitBase).evidence(facts, heartbeat: folder.readHeartbeat(), exit: folder.readExit())
+            return settledHistory(of: folder, facts: facts).evidence(facts, heartbeat: folder.readHeartbeat(), exit: folder.readExit())
         }
     }
 
@@ -108,7 +108,11 @@ public actor NxnativeRuntime: EngineRuntime {
         guard running[session] == nil else { return }
         let folder = SessionFolder(url: places.sessions.appendingPathComponent(session.rawValue, isDirectory: true))
         if let facts = folder.readFacts(), let history = folder.history() {
-            CommitNumbers(places.title(facts.title)).record(history.lastCommitNumber)
+            do throws(Reason) {
+                try CommitNumbers(places.title(facts.title)).record(history.lastCommitNumber)
+            } catch {
+                return
+            }
         }
         try? FileManager.default.removeItem(at: folder.url)
     }
@@ -160,7 +164,7 @@ public actor NxnativeRuntime: EngineRuntime {
             return entry.folder.snapshots.appendingPathComponent(name)
         }
         for folder in sessionFolders() {
-            guard let facts = folder.readFacts(), facts.title == title, let name = folder.history()?.snapshots[slot]?[commit] else { continue }
+            guard let facts = folder.readFacts(), facts.title == title, !folder.isAlive, let name = settledHistory(of: folder, facts: facts).snapshots[slot]?[commit] else { continue }
             return folder.snapshots.appendingPathComponent(name)
         }
         return nil
@@ -184,12 +188,23 @@ public actor NxnativeRuntime: EngineRuntime {
         return try await offThePool { () throws(Reason) in try saves.restore(of: title, slot: slot, from: folder) }
     }
 
-    func lastCommitNumber(of title: TitleID) -> Int {
+    func lastCommitNumber(of title: TitleID) throws(Reason) -> Int {
         let kept = sessionFolders().compactMap { folder -> Int? in
             guard let facts = folder.readFacts(), facts.title == title else { return nil }
             return folder.history()?.lastCommitNumber
         }
-        return max(CommitNumbers(places.title(title)).last, kept.max() ?? 0)
+        return max(try CommitNumbers(places.title(title)).last(), kept.max() ?? 0)
+    }
+
+    func settledHistory(of folder: SessionFolder, facts: SessionFacts) -> SessionHistory {
+        var history = SessionHistory(folder.readLines(), base: facts.commitBase)
+        _ = history.recover(in: folder.snapshots, hash: saveHash)
+        return history
+    }
+
+    private var saveHash: (URL) -> String? {
+        let saves = saves
+        return { save in try? saves.hash(of: save) }
     }
 
     func finish(_ id: SessionID, exit: ExitRecord?) {
@@ -198,7 +213,7 @@ public actor NxnativeRuntime: EngineRuntime {
         if let exit { entry.folder.write(exit) }
         entry.tail.drain()
         entry.tail.stop()
-        entry.session.finish(exit: exit, at: exit?.at ?? Date())
+        entry.session.finish(exit: exit, at: exit?.at ?? Date(), recovering: entry.folder.snapshots, hash: saveHash)
     }
 
     func heartbeat(_ folder: SessionFolder) -> Task<Void, Never> {
