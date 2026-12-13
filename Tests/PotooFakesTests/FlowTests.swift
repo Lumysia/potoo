@@ -109,6 +109,18 @@ struct FlowTests {
         #expect(await phone.sessions.current() == nil)
     }
 
+    @Test("10.2 waiting for a session to settle ends when the waiter is cancelled")
+    func cancelledWait() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        let waiter = Task { await phone.sessions.waitUntilSettled(id) }
+        waiter.cancel()
+        await waiter.value
+        await phone.engine.session(id)?.end(.exited)
+        await phone.sessions.waitUntilSettled(id)
+    }
+
     @Test("10.2 a killed session is settled once at the next launch")
     func killedSession() async throws {
         let scenario = try await FakeScenario.standard()
