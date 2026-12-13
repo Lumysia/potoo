@@ -1,0 +1,10 @@
+{
+  "name": "potoo",
+  "image": "swift:6.4-noble",
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postCreateCommand": "swift build --build-tests",
+  "customizations": { "vscode": { "extensions": ["swiftlang.swift-vscode"] } }
+}

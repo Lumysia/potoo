@@ -1,0 +1,108 @@
+# Potoo
+
+Potoo is a game launcher with friends built in, in the spirit of Steam, for iPhone, iPad and Mac from one Swift code base. Games run natively through an engine behind a replaceable interface (nxnative first); a build service on any reachable host prepares each game and devices download the result. Friends, chat, rooms and all device-to-device traffic go through Burrow, a peer-to-peer Swift package with its own repository; saves sync through iCloud only. How the system is designed: `docs/architecture.md`. Why each implementation choice was made: `docs/decisions.md`.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `Package.swift` | The one Swift package; every module, interface and tool is a target in it |
+| `Sources/PotooInterface` | The interface layer: every protocol between the app and the outside world (engine runtime and the live session, build service client, room server, save cloud, system services, launch overlays), every module's public surface, the shared value types, the registries, and the data kinds the app sends through Burrow |
+| `Sources/PotooFakes` | An in-memory fake for every protocol in `PotooInterface`, wired together so modules and screens run without devices, hosts or network |
+| `Tests/PotooInterfaceTests` | Wire-format round trips and registry behaviour |
+| `Tests/PotooFakesTests` | The main flows (add and prepare a game, play, play together, continue on another device, achievements, mods) run end to end on fakes |
+
+Later targets (modules, engine runtimes, the build service `nx2potoo`, the app shells) are added to the same package or, for the Xcode app targets, reference it as a local package.
+
+## Checks
+
+- `swift build` and `swift test` from the repo root. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
+- Apple-only targets build on macOS (Xcode 26 or later). Minimum OS everywhere: iOS 26, iPadOS 26, macOS 26.
+- PR titles are Conventional Commit subjects (checked by `.github/workflows/pr-title.yml`).
+
+## Design rules
+
+Each rule has its reason; break one only after changing the design in `docs/architecture.md` first.
+
+- **The interface layer has one owner per protocol.** A change to a protocol or shared type in `PotooInterface` changes the protocol, its fake and every caller in one commit. Every module and screen compiles and tests against these protocols and the fakes from day one, so the shape everyone touches must stay coherent; real implementations replace fakes one pair at a time without other code changing.
+- **Every protocol has a fake in `PotooFakes`.** A new protocol or requirement ships with its fake in the same change, so nothing waits on hardware, hosts or other people's work to test.
+- **Each piece of data has exactly one writer.** Modules never write another module's store; they call its operations or react to its events. The app layer keeps no copies, it only combines state modules already computed, so no two copies of a fact can drift apart.
+- **Persist first, then notify; events are nudges, records are the truth.** A module writes its change in one transaction, then emits an event. A module reacting to another keeps its own cursor over the other's durable records and uses events only as a wake-up, so an app killed between write and event catches up on restart.
+- **Outgoing data is written with the local fact.** Anything sent through Burrow is queued in the same transaction as the local change, under a stable id, and marked handed over once Burrow accepts it; receivers deduplicate by that id. Long operations (build requests, downloads, sessions, rooms) all carry stable ids and resume by id.
+- **Everything that grows is registered.** Settings, engines, data and message kinds, message cards, workshop kinds and capabilities are added by registering them, never by editing code elsewhere. A setting is drawn by its kind, a card by its message kind, a feature shown by a capability name; unknown names are ignored or shown as "needs a newer app".
+- **Capabilities decide what the interface offers, and every "can't" has one reason from one place,** so the library, an invite card and a notification show the same answer.
+- **Engine specifics stay inside the engine runtime.** Environment variable names, file formats and save formats of an engine never appear in modules, the app layer or the interface package. Adding an engine is a runtime plus, if it needs building, a build service; nothing else changes.
+- **Transports:** everything between devices, people and build hosts goes through Burrow's personal records, messages, short-lived state, files, and live channels and rooms; saves are the one exception and go through iCloud. The build host is a person in Burrow; there is no separate build protocol. The app uses Burrow's interface and read models directly and doesn't wrap them.
+- **Concurrency:** Swift 6 language mode with strict checking. Page models are `@MainActor @Observable`; each module is an actor; changes flow as `AsyncSequence`; long work (download, hash, sign, unpack) runs in tasks that propagate cancellation.
+- **Storage:** SQLite through GRDB, the same as Burrow, one set of tables per module. SwiftData was ruled out because the build service shares these types on Linux.
+- **Logs** record ids, phases, directions, counts, errors and latencies only: never message content, keys or raw identities.
+- **Docs follow the code.** `docs/architecture.md` holds design, not implementation detail; once code and tests state a part of it, that part is deleted from the doc.
+
+## iOS, iPadOS and macOS
+
+- SwiftUI first, with Swift concurrency. UIKit or AppKit only where SwiftUI can't do the job, wrapped in one small representable.
+- Keep the app targets thin. Models, logic, networking and storage live in package targets that build and test with `swift test`, no simulator needed.
+- Don't hand-edit `project.pbxproj`. Use folder-synchronized groups so adding a file never touches the project file.
+- Apple frameworks before third-party code. Dependencies come through Swift Package Manager only, pinned, each recorded in `docs/decisions.md` with its licence and why.
+- Unit tests use Swift Testing. UI tests (XCUITest) only for what needs the screen, and kept few.
+- Nothing about signing goes in the repo: no team ID, certificates, provisioning profiles or API secrets. Signing settings come from an untracked `Local.xcconfig` (a `Local.xcconfig.example` is committed).
+- Every permission has an honest usage string, and the privacy manifest lists every required-reason API the app and its packages use, updated in the same change that adds the API.
+- The interface follows Apple's Human Interface Guidelines, especially for games: works with a game controller on every screen, Dynamic Type up to the accessibility sizes, light and dark mode, VoiceOver labels on every control, on the smallest and largest supported iPhone, iPad and Mac windows. After UI work, run it and look at screenshots before reporting.
+- User-facing strings go in a String Catalog (`Localizable.xcstrings`) from the start.
+- macOS CI minutes are expensive: package tests run on Linux; the macOS job builds what only builds there.
+
+## Working on the project
+
+- Examples, fixtures, tests and docs use made-up data only: nothing from a real person's notes, messages, queries or life, and no summaries of private data sets.
+- Everything in the repo (code, docs, commits) is English, except translations and files deliberately in another language.
+- User-facing text is English first. Only when the project is localised at all, French is the second full language (a real translation); Chinese may be added when it's cheap, but the README and release notes don't mention it.
+- Ordinary implementation choices are yours: decide, write the choice and its one-line reason under the right group of `docs/decisions.md` (replacing any line it supersedes, no dates), and mention it in your report. Product decisions (what players get, direction, scope, taste) belong to the maintainers and live in `docs/roadmap.md` only; ask about those.
+- If a requested approach looks weaker than an alternative, say so with the reason before building it.
+- Report each state separately: implemented, tested (which checks, which real run), committed, pushed, CI. Say plainly what was not verified.
+- Commit on a branch as you go. Merge to `main`, tag, release or publish only when the task asks for it.
+- Work only in this checkout, on the current branch. Make no folders or worktrees outside it. Temporary files go under the build folder or a git-ignored path and are removed when done.
+
+## Delegating to subagents
+
+Do the work yourself, in your own session, by default: design, code, fixes and review. A subagent starts cold, re-reads what you already know and hands back a summary you must check, so it usually costs more than it saves. Hand off only work that is simple and would burn your context for little (a mechanical sweep over many files, a long log to search, a bulk rename), to a smaller, cheaper model that fits the job.
+
+- A brief says what and why, not how: the goal, the decisions that apply, the non-obvious constraints, which files it owns, the checks that decide "done", and a progress file to write early and update after each step.
+- When you do hand off, parallel subagents only on disjoint files. Each shared helper has one owner; tell the others to use it or wait for it.
+- A subagent's summary is a claim. Read its diff and rerun the checks before building on it.
+- If a review is asked for, the reviewer is at least as strong as the writer and marks each finding *likely* (hits ordinary use: data loss, crash, wrong result) or *rare* (hostile input, odd timing, limits nobody reaches). Fix the likely ones with a regression test; put rare ones in `docs/queue.md` unless the fix is cheap and local.
+
+## Long work
+
+- Any run can be cut off. For work longer than a few steps, keep `docs/progress/<task>.md`: the goal, what is done, decisions, what is next. Update it after each meaningful step. End it with `## Final` (what was done, checked, left over). When the work merges, move what lasts into the decisions and queue docs and delete the file.
+- Finish the whole goal in one run. Don't end your turn to "wait" for something while work remains you can do.
+- Leftovers and known bugs go into `docs/queue.md` the moment you find them, not into a promise in your report.
+
+## Before building
+
+- Before writing any non-trivial component, search for maintained libraries and better approaches. Check the licence (MIT/Apache/BSD/CC0 to ship; GPL, non-commercial and unlicensed work only as ideas, reimplemented), upkeep, and that it runs on our versions. Adopt, adapt or write our own, and record why in `docs/decisions.md`.
+- Take versions of languages, tools, frameworks and dependencies from current official sources, not memory.
+
+## Code
+
+- No backward compatibility while the project has no users: when a format or name changes, change it everywhere and delete the old one. No migrations, no old-format readers; unreadable state fails closed with a clear error.
+- Few general mechanisms, no special cases. When something breaks, fix the shared layer or the data, not the one call site. No hard-coded lists of names, no matching on error text, hostnames or model names as a substitute for a real signal.
+- Define each list, limit or constant once and derive variants from it.
+- Reproduce a bug before fixing it; a confident guess from reading code is often wrong. If two fixes built on one assumption fail, the assumption is the bug.
+- Before fixing a bug, search this project's issues, PRs and history for similar ones; a bug fixed before gets its shared cause removed, never a second patch.
+- CI is where tests run. Locally, compile and run only a quick check you need while writing; push the branch and let CI run the suites.
+- Keep CI time low. CI runs on pull requests and `main`, only for the parts a change can affect; docs-only changes start no run. Push docs together with the next code batch. Don't sit watching a run: keep working and check its result between steps.
+- Tests and scripts that start long-lived processes end them on every exit path, a kill or an interrupt included.
+- If a test can't pass, explain why in the progress file. Never loosen or move an assertion to make it green.
+- Split a file by responsibility before it grows past about 500 lines (generated code and static data excepted).
+- No dead code, commented-out code or bare `TODO`; unfinished work is in `docs/queue.md`.
+- No comments in code. Names and structure explain it; keep one only when the code cannot be understood without it, or a tool reads it (licence header, `// swift-tools-version`). Public API in `PotooInterface` carries doc comments (`///`), since every other package programs against it.
+- README and other public docs are for users. Notes for maintainers and agents go here or in `docs/`.
+
+## Git
+
+- Conventional Commits, one-line subjects, a body only when the why isn't obvious. The repo's local author identity is set on purpose; commits use it as configured.
+- PR titles are Conventional Commit subjects (`feat: ...`, `fix(scope): ...`), because a squash merge makes the title the commit on the default branch.
+- Squash merges by default. Whoever merges a branch deletes it, local and remote, in the same step (`gh pr merge --squash --delete-branch`) and runs `git fetch --prune`; only `main` and the current release branch stay.
+- In GitHub Actions, reference well-known actions by major tag (`@v5`), not by commit SHA.
+- Releases: move the `Unreleased` part of `CHANGELOG.md` under the new version's heading, bump the version, squash-merge to `main` with a Conventional Commit subject (`feat: <summary> (vX.Y.Z)`), and once CI is green on that commit push the tag `vX.Y.Z`. Don't name a working branch exactly like the tag.
+- Versions follow semver, and the bump comes from the commit types since the last tag: below 1.0, `feat` or a breaking change is a minor bump and `fix`/`perf` a patch; docs/ci/chore/test alone need no release. `.github/workflows/release-check.yml` fails a tag whose bump is too small; run `python3 .github/scripts/release-bump-check.py vX.Y.Z` before tagging.

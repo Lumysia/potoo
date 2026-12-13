@@ -1,0 +1,431 @@
+# Architecture
+
+Potoo is one Swift app for iPhone, iPad and Mac: a game library, a launcher and friends in one place. Games run natively through nxnative, prepared ahead of time by a remote build service so a phone only downloads and plays. Online play uses our own room server, nxroomserver. Friends, messages and every transfer between devices go through Burrow, a peer-to-peer Swift package.
+
+This document is design only: what each part is responsible for, what it gives and needs, who owns which data, and how failures recover. Function-level detail lives in the code; once code and tests state a part of this document, that part is removed. Where a decision had a real alternative, a "Considered" line says what it was and why it lost.
+
+One rule runs through the whole design: each kind of thing has one mechanism. Every transfer between the app and the outside world uses Burrow's five things (messages, personal records, short-lived state, files, rooms and live channels); saves are the one exception and go through iCloud.
+
+## 1. Goals
+
+- Replace the earlier per-engine fork with our own app whose engine sits behind an interface, so a different or second engine never touches the rest of the app.
+- Launcher and friends together: finding a game, finding a person, inviting and joining a room is one path.
+- Games are prepared by a build service on any reachable host (Mac first; Linux and Windows once a cross-built package installs and runs on a real device), and devices download the result.
+- One thin build service per engine that follows the engine's own pipeline, caches every step by its exact inputs, rewrites game code once, shares one unsigned output across compatible devices, and times every step with the reason it reran.
+- Steam-like features (achievements, workshop, mods) have their data flow and layer ownership decided now, so adding them later changes no architecture.
+- No migration code while the app has no outside users.
+
+## 2. Hard constraints
+
+1. On iPhone and iPad, game code must be signed native code. nxnative rewrites a game's ARM code into the executable, so each game is a `DmGame<title>.framework` with its own engine host; the app loads it. Frameworks signed by the same team as the app load from the app's Documents, so adding a game never reinstalls the app.
+2. On iOS one process runs one game, and once the game starts the process becomes the game. Leaving the game leaves the app; the next launch returns to the library. In-game friends, chat and invite overlays therefore live in the game's process, and Burrow keeps running there.
+3. On Mac the game runs as a child process, as nxnative's own Mac launcher does; the app survives a game crash.
+4. Large game data (RomFS images, DLC, shader libraries) is data, not code: unsigned, stored outside the framework, not re-sent when code changes.
+5. Signing is per team, not per device: a framework is signed once and works on every device with the same app. Device lists live only in the app's own provisioning profile.
+6. Hardware: iPhone with A17 Pro or later, iPad with M1 or later, Apple silicon Mac; iOS, iPadOS and macOS 26.
+7. Only one room server instance can run per process; the host starts it when opening a room and stops it when the room closes. Each player's device does its own domain redirection, certificate trust, NAT check and STUN answers.
+
+## 3. Parts
+
+```mermaid
+flowchart LR
+  subgraph Phone["Potoo on iPhone / iPad"]
+    UI1["Interface"] --> APP1["App layer and modules"]
+    APP1 --> ENG1["Engine runtime<br/>(loads the game framework)"]
+    APP1 --> BUR1["Burrow"]
+    APP1 --> RS1["Room server<br/>(host only)"]
+  end
+  subgraph Mac["Potoo on Mac"]
+    UI2["Interface"] --> APP2["App layer and modules"]
+    APP2 --> ENG2["Engine runtime<br/>(game child process)"]
+    APP2 --> BUR2["Burrow"]
+    APP2 --> RS2["Room server"]
+  end
+  subgraph Host["Build host"]
+    BS["nx2potoo build service"] --> NX["nxnative build pipeline<br/>(pinned engine commit)"]
+    BS --> CACHE[("Step results<br/>by input digest")]
+    BS --> SRC[("Game sources and keys<br/>(never leave the host)")]
+    BS --> BURH["Burrow<br/>(the host is its own person)"]
+  end
+  ICLOUD[("iCloud<br/>saves")]
+  NET(("Burrow network"))
+  BUR1 <--> NET
+  BUR2 <--> NET
+  BURH <--> NET
+  APP1 -. "saves" .-> ICLOUD
+  APP2 -. "saves" .-> ICLOUD
+```
+
+| Part | Responsible for | Gives | Needs |
+|---|---|---|---|
+| Potoo | Library, install, launch, saves, rooms, achievements, workshop, friends UI; one code base for three platforms | Everything the player sees | Burrow, engine runtime, build service, room server, iCloud, system services |
+| Burrow | Identity, devices, friends, groups, messages, personal-record sync, short-lived state, live channels, rooms, files, encryption | Swift interfaces and observable read models | Network, local storage, keychain, system push and background time |
+| Engine runtime | Runs an installed game on this device and reports the session; hides every engine-specific switch and format | One interface: what this game can do here, start and end a session | Installed artifacts, the engine host |
+| Build service (one per engine) | Turns a build manifest into downloadable artifacts, caching and timing every step | Capabilities, submit, progress, cancel, download, signing | The engine's build pipeline, game sources, keys, toolchain |
+| nxroomserver | Plays the game's official online service (NEX, NPLN) on the host's device | Start, stop, logs | The host process and the app's virtual LAN |
+| iCloud | Saves only | File sync and conflict versions | An Apple account |
+
+**One source for the engine version.** The app and the build service identify the engine by one commit on the nxnative branch that carries the patches the app needs. Considered: keeping a patch queue in the app repo and naming the engine by "upstream commit + patch digest"; every build would apply patches first, conflicts would surface late, and two repos would need aligning.
+
+**Each engine is a pair:** a build service on the host and a runtime on the device, speaking only through an artifact manifest whose format that engine defines. Adding an engine adds a pair and nothing else.
+
+## 4. Layers inside the app
+
+```mermaid
+flowchart TB
+  subgraph L1["Interface (SwiftUI; each platform its own windows and navigation)"]
+    V1["Library"] ~~~ V2["Game detail"] ~~~ V3["Friends and chat"] ~~~ V4["Room"] ~~~ V5["Workshop"] ~~~ V6["In-game overlay"]
+  end
+  subgraph L2["App layer (observable page models, main actor)"]
+    A1["Cross-module actions<br/>e.g. join room, start game"] ~~~ A2["Notifications and to-dos"] ~~~ A3["Navigation and focus"]
+  end
+  subgraph L3["Modules (each owns its data)"]
+    M1["Library"] ~~~ M2["Install"] ~~~ M3["Play sessions"] ~~~ M4["Saves"] ~~~ M5["Rooms"]
+    M6["Achievements"] ~~~ M7["Workshop and mods"] ~~~ M8["Media"] ~~~ M9["Settings and input"]
+  end
+  subgraph L4["Interface layer (protocols only)"]
+    P1["Engine runtime"] ~~~ P2["Build service client"] ~~~ P3["Room server"] ~~~ P4["Save cloud"] ~~~ P5["System services"]
+  end
+  subgraph L5["Implementations"]
+    I1["nxnative runtime (iOS framework / Mac child process)"] ~~~ I2["Build client over Burrow"] ~~~ I3["RoomServerKit"] ~~~ I4["iCloud folder"] ~~~ I5["Files, notifications, device, controllers"]
+  end
+  BUR["Burrow (own package; used directly)"]
+  L1 --> L2 --> L3 --> L4
+  L4 -. "implemented by" .- L5
+  L1 --> BUR
+  L3 --> BUR
+```
+
+| Layer | Responsible for | Gives | Needs |
+|---|---|---|---|
+| Interface | Drawing, touch, keyboard and mouse, controller focus; sidebars on iPad and Mac, tabs on iPhone | What the player sees | Page models' state and actions |
+| App layer | Splits a player action into cross-module steps, gathers notifications, manages focus across windows | One observable model per page: state, progress, possible actions and why others aren't possible | Module operations and events |
+| Modules | One kind of data and its rules each; only the owner writes it | Async, cancellable operations and change events | Interface-layer protocols, Burrow |
+| Interface layer | The protocols between the app and the outside world, with no engine, network or file-format detail | Lets every module test against fakes | Nothing |
+| Implementations | nxnative, the build service, RoomServerKit, iCloud, the system | Real implementations of the protocols | Outside libraries and the OS |
+
+The working rules that follow from this (one writer, persist then notify, events as nudges with cursors, outgoing data written with the local fact, registration, capabilities and reasons, concurrency, storage, logs) are in `AGENTS.md`, "Design rules".
+
+### 4.1 Modules
+
+| Module | Responsible for | Owns | Offers | Depends on |
+|---|---|---|---|---|
+| Library | Which games the player has, versions and DLC, artwork, favourites and categories, the chosen play setup | Entries, favourites, categories, each game's play choice | Queries, edits, choosing a setup; "play choice changed" | Build client (host catalog), Burrow records |
+| Install | A game on this device from "not prepared" to "playable": request, download, verify, sign, place, keep the old version and roll back, delete | Local install records | Prepare, cancel, delete, verify, roll back; state and progress | Build client, system services |
+| Play sessions | Start and end a session, play time; the only publisher of "playing now" | One record per session | Start, current session, history; "session ended" | Engine runtime, saves, settings, rooms, Burrow short-lived state |
+| Saves | Compare cloud and local before a session, let the player choose on conflict, snapshots and rollback, user-id policy | Sync baselines, snapshot history, policies | Check, choose, roll back, list snapshots by commit; "save committed" | Save cloud, engine runtime |
+| Rooms | Open, join, seats, virtual LAN, room server, diagnostics | Rooms and seat tables (host writes), local membership | Open, invite, enter, leave, kick; state and diagnostics | Burrow rooms and channels, room server, engine runtime |
+| Achievements | Pick rules by game and build, read progress from committed saves, record unlocks, share on request | Rules (from artifacts), unlocks, cursors | Progress and unlocks; "unlocked" | Saves (read-only), Burrow records and messages |
+| Workshop and mods | Publish and subscribe within a circle, verify origin, resolve dependencies and conflicts, build ordered mod sets | Index, subscriptions, downloaded file digests | Publish, subscribe, enable; "mod set changed"; launch overlays | Burrow messages and files, library |
+| Media | Collect engine screenshots, tie them to sessions, share | Local media index | Browse, share | Photos, Burrow files |
+| Settings and input | The settings registry, layered values, controller mappings and touch layouts | Values per layer, layouts | Register, read, write, resolve per session; "value changed" | Registrants, Burrow records |
+
+### 4.2 Platform differences
+
+| | iPhone | iPad | Mac |
+|---|---|---|---|
+| How a game runs | Load the framework; the process becomes the game | Same | Child process; the app keeps running |
+| Back to the library | Leaving the game leaves the app | Same | Close the game window |
+| In-game overlay | SwiftUI panel in the same process | Same | The app's own floating window |
+| Can host a room | Yes, while in the foreground | Yes, same | Yes, preferred |
+| Can be a build host | No | No | Yes |
+
+Considered: one app per game on iPhone, nxnative's default. Friends, rooms and saves would exist in every game app, and adding a game would mean reinstalling. Considered: loading games in-process on Mac too. A crash would take friends and the room with it; the child process is the path nxnative's Mac launcher already tests.
+
+## 5. Data ownership
+
+| Data | Module | Stored | Visible to | Sync |
+|---|---|---|---|---|
+| Game sources and keys | Build service | Build host | The host only | Never leave the host |
+| Step results and artifacts | Build service | Build host | Allowed people | Devices download by digest |
+| Library entries, favourites, categories | Library | Local database | The player | Burrow personal records, own devices |
+| Play choice (version, DLC, mod set) per game | Library | Local database | The player | Personal records, latest wins per game |
+| Install intent (which device installs which choice) | Install | Local database | The player | Personal records, keyed by device |
+| What this device has installed | Install | Local database and Documents | This device | Not synced |
+| Session records and play time | Play sessions | Local database | The player | Personal records, one value per device, merged on read |
+| Playing now, room joinable | Play sessions | Memory | The player and friends | Burrow short-lived state |
+| Saves | Saves | Local, through the engine's sync folder into iCloud | The player | iCloud only |
+| User-id policy, slot owners | Saves | Local database | This device | Not synced |
+| Settings, mappings, touch layouts | Settings and input | Local database | The player | Personal records; touch layouts per device class |
+| Achievement rules | Achievements | Downloaded with artifacts | This device | Travel with artifacts |
+| Achievement unlocks | Achievements | Local database | The player; friends once shared | Grow-only personal record; sharing is a separate message |
+| Workshop content | Workshop | Files by digest | The author's chosen circle | Burrow messages (index) and files (content) |
+| Subscriptions | Workshop | Local database | The player | Add/remove personal record |
+| Rooms, seat tables | Rooms | Host memory, members cache | Room members | Host sends versioned tables over Burrow live channels |
+| Friends, groups, chat, identity, devices | Burrow | Burrow's database | Burrow's rules | Burrow |
+| Screenshots | Media | Photos or Documents | The player; recipients once shared | Burrow files when shared |
+
+"Playing now" carries three separate things: what is being played, whether the room can be joined, and a room ticket. The ticket is included only when the host chose "open to friends"; otherwise only the ticket inside an invite message admits anyone, and the host still approves every entry.
+
+Considered: saves through Burrow records and files, so all sync has one mechanism. Saves are whole binaries, iCloud already keeps conflict versions and storage, and nxnative's save sync is built around one cloud folder; Burrow would gain storage and conflict duties for the sake of one fewer mechanism.
+
+## 6. Burrow and the app
+
+Burrow knows nothing about games, engines or room servers. The app relies on it for identity (person, device, device list), friends and groups, typed messages (the app's kind name, format version, body and file references, stored and delivered without being read), four delivery styles registered per data kind at startup (personal records with a fixed merge rule, persistent messages, short-lived state with expiry, live channels), rooms (one host, tickets, reconnect grace, forwarding), content-addressed chunked files with any number of sources, and change signals as `AsyncSequence` plus observable read models used directly by the friends and chat screens. The app gives Burrow a storage folder, a keychain group, push and background hooks, and attachment files.
+
+**The build host is a person in Burrow**, not one of the owner's devices (a device could read all of the owner's messages). People who may use it befriend it; it accepts jobs by person id.
+
+| Task | Burrow mechanism |
+|---|---|
+| Which games the host has | A catalog message from the host; a newer one replaces the older |
+| Host online, abilities, queue | The host's short-lived state |
+| Submit or cancel a build | Persistent message to the host (queued while offline) |
+| Build progress | The host's short-lived state, one entry per job, at most once a second |
+| Build finished or failed | Persistent message back with the artifact manifest |
+| Download artifacts | Burrow files by digest, also from the player's other devices nearby |
+| Which chunks I keep | Message to the host so it retains them |
+
+Considered: an HTTPS service on the host, or a request protocol over a live channel. The first needs open ports, its own authentication and offline notification; the second needs its own resume and progress. Burrow already has all of these, and workshop files and screenshots use the same path.
+
+## 7. Engine interface
+
+The app knows only the runtime interface; another engine is another build service and another runtime.
+
+- **Capabilities:** what this installed artifact can do on this device (local wireless, online rooms, cloud saves, multiple user slots, cheats, resource mods, code mods, HDR, in-game overlay, achievement signals). The app decides what to show from capabilities alone, never from the engine's name.
+- **Settings registration:** the runtime registers each game's settings with the settings module and, at launch, turns resolved values into whatever the engine reads (section 12).
+- **Start a session** from a session plan (artifact, game data, user slot, resolved settings, save location and sync choice, ordered resource overlays, online parameters) and get back **the live session**, valid until the session ends. Out of the engine: started, playable (first frame), ended (normal exit, crash, GPU reclaimed, launch failure), save committed, outgoing online packets. Into the engine: packets from other seats, new seat-table versions, overlay taking input, stop. On iOS this is an in-process call; on Mac it is a local connection between the app and the game process. Considered: passing online parameters once through the environment; seat-table changes, virtual LAN traffic and overlay input could not reach a running game.
+- **Settling the previous session:** on iOS the session ends with the process, and a system kill writes no "ended". The engine writes events to a file and the app writes a heartbeat; on the next launch a session with a start and no end is settled once at the last evidence.
+- **Save rules inside the engine:** slots 2 to 8 neither fetch nor upload cloud saves; before "playable" a session may fetch but never upload, and a failure before the first frame restores the pre-launch snapshot and keeps it pending.
+- **A new version's first session can roll back:** a snapshot and the old install are kept until the new version first reaches "playable"; until then its saves stay local.
+- **User slots:** the engine has slots 1 to 8 and the app picks one per session. Cross-device cloud saves cover slot 1 only in the first version: each person uses slot 1 on every device under the same iCloud account; guests and slots 2 to 8 keep local saves. The engine's own sync is the only cloud writer; the saves module only enables it and picks the version before launch.
+- **Playable and last evidence:** "started" is written before the game really runs and "ended" may be missing, so each session also has "playable" (the engine's first-frame event) and "last evidence" (heartbeat on iOS, the live session on Mac). Play time and launch failure are judged by these.
+- **Overlay hooks:** while the in-game overlay is up, input goes to it; closing it hands input back.
+
+Engine-specific names (environment variables, settings storage, save formats, cheat layout, shader chain versions) stay in the runtime. On an engine change, library, friends, unlocks and raw saves stay; installs are prepared again; saves the new engine can't read are kept as they are with the reason shown.
+
+## 8. Room server
+
+- RoomServerKit is compiled into the app and runs only on the host's device, only for games that need an official online service (NEX or NPLN), and stops when the room closes.
+- Each member's device redirects the game's service domains to the host, trusts the room certificate and answers NAT checks and STUN; the rooms module passes this to the engine through the session plan's online parameters.
+- One room server per process, so a device hosts at most one such room at a time; on iOS it starts before the game.
+- **The seat table is the only source of identity.** Each seat names the person, device, user slot and in-game online accounts (two per player for NPLN, one id for NEX). The host writes it, members read it, and it is versioned. Game login, in-game friend lists and room-server matchmaking all read the same version. Considered: each device deriving seats from the member list; any difference in derivation breaks matchmaking.
+- A path change (relay to direct) never changes seats.
+
+Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms module owns seats and the virtual LAN; the room server only plays the game's official service.
+
+## 9. Build service (summary)
+
+- The host is a Burrow person; the app talks to it with messages, short-lived state and files (section 6).
+- The app submits a **build manifest**: title, content digests of base, update and DLC, ordered code mods, engine commit, target (platform and minimum OS), and the build options that change output. Resource mods are not in it; they are overlaid at launch. The host freezes the final build key (toolchain identity, capture results) when the job actually starts.
+- The host answers with a job id and planned steps (which can be reused), then pushes progress and results. After a disconnect the device resumes by request id.
+- Artifacts are chunks with their own digests: **code** (the signed framework), **shader library**, **pipeline archives** (one per GPU family, optional), **game data image** (shared by every platform), **DLC images**, **achievement rules and recommended settings**. Devices fetch only the chunks they lack.
+- Signing happens once on the host with the team certificate. Considered: devices signing with an imported certificate; that puts the private key on every device and adds a path to maintain.
+
+## 10. Main flows
+
+### 10.1 Add and prepare a game
+
+```mermaid
+sequenceDiagram
+  actor P as Player
+  participant UI as Interface
+  participant LIB as Library
+  participant INS as Install
+  participant BC as Build client
+  participant BS as Build host
+  P->>UI: Sees the host's games under "Add game"
+  UI->>LIB: Choose version, DLC, mod set
+  LIB->>LIB: Store the play choice (personal record)
+  LIB-->>INS: Event: play choice changed
+  INS->>BC: Request artifacts for the choice and this device's target
+  BC->>BS: Message: submit
+  BS-->>BC: Message: job id and step plan
+  loop each step
+    BS-->>BC: Short-lived state: step, progress, reuse or rerun reason, time
+    BC-->>INS: Progress
+  end
+  BS-->>BC: Message: artifact manifest (chunk digests and sizes, signed)
+  INS->>INS: Compare with local chunks, fetch only missing ones
+  INS->>INS: Verify, place in staging
+  INS->>INS: Switch atomically; keep the old version until the new one first plays
+  INS-->>UI: Installed, waiting for first launch
+```
+
+Three things are stored apart, each with one owner: the **play choice** (library; how this person wants to play the game, synced to all their devices), the **install intent** (install; which device installs which choice, keyed by device, so deleting on one device is never undone by another), and the **concrete request** (install; the choice resolved for this device's platform and chosen host into a fixed build manifest, never changed once sent; a later choice makes a new request). A device only switches to a request whose artifacts are downloaded, verified and signed; a late result for an older choice stays in the cache.
+
+Install states: not prepared, building, downloadable, downloading, awaiting signature, installed awaiting first launch, playable; plus update needed, incompatible, failed (with a reason). "Playable" is set only after the first real launch.
+
+| Failure | Recovery |
+|---|---|
+| Host offline or phone disconnected | The job continues; the phone resumes by request id; installed games still play |
+| Build fails | Show the failed step and its log tail; the old version is untouched |
+| Download interrupted | Resume by chunk and offset; verified chunks aren't fetched again |
+| Not enough space | Computed from the manifest before starting; suggest what can go |
+| Certificate or profile near expiry | Don't switch versions; remind to renew |
+| Game running | Never replace files in use; wait for the session to end |
+| New version fails its first launch | One step back to the old version |
+| Two devices request the same manifest | The host merges them into one job |
+
+### 10.2 Start and play
+
+```mermaid
+sequenceDiagram
+  actor P as Player
+  participant VM as App layer
+  participant SES as Play sessions
+  participant SAV as Saves
+  participant SET as Settings
+  participant WS as Workshop
+  participant ENG as Engine runtime
+  participant BUR as Burrow
+  P->>VM: Start
+  VM->>SES: Start a session
+  SES->>SAV: Pre-launch check (cloud vs local)
+  alt both changed
+    SAV-->>VM: Player must choose
+    P->>VM: Picks one (the other is kept)
+  end
+  SES->>SET: Resolve this session's settings
+  SES->>WS: Ordered resource overlays
+  SES->>ENG: Start with the plan
+  ENG-->>SES: Started
+  ENG-->>SES: Playable (first frame)
+  SES->>BUR: Short-lived state: playing
+  ENG-->>SAV: Save committed (commit number)
+  ENG-->>SES: Ended (outcome)
+  SES->>SES: Record the session, settled once
+  SES->>BUR: Withdraw "playing"
+```
+
+Every entry point (library, "Join" in chat or a notification, home-screen shortcut, room restart) goes through this one start. Online play only adds a room request to the plan (10.3).
+
+| Failure | Recovery |
+|---|---|
+| Launch fails | Show the engine's reason; no play time, no "playing" |
+| Crash, GPU reclaimed | Record the outcome, offer diagnostics; saves stand at the last commit |
+| Killed by the system | Settled at the last trusted time on next launch; stale "playing" withdrawn |
+| iCloud unavailable | The player may play offline; no upload; compared again next launch |
+| Same game playing on another device | Warn from "playing now"; changes on both sides are chosen between next launch |
+| Device too hot | The engine drops to normal performance mode; a note at launch |
+
+### 10.3 Play together
+
+```mermaid
+sequenceDiagram
+  actor H as Host
+  participant RH as Host rooms
+  participant RS as Room server
+  participant BUR as Burrow
+  participant RG as Friend rooms
+  participant SES as Friend sessions
+  participant INS as Friend install
+  participant SAV as Friend saves
+  participant ENG as Friend engine
+  actor F as Friend
+  H->>RH: Open a room (game, build, gameplay mod digest)
+  RH->>BUR: Open a Burrow room, get a ticket
+  opt game needs an official service
+    RH->>RS: Start
+  end
+  RH->>RH: Seat table v1
+  H->>RH: Invite a friend
+  RH->>BUR: Message: invite card (room, ticket, expiry, build)
+  BUR-->>F: Invite in chat and notifications
+  F->>RG: Join (chat, notification and friends list use one action)
+  RG->>SES: Start a session with a room request
+  SES->>INS: Matching build installed?
+  alt no
+    INS-->>F: Prepare that build first (10.1)
+  end
+  SES->>SAV: Pre-launch check
+  SES->>RG: Ready; enter the room now
+  RG->>BUR: Enter with the ticket
+  BUR->>RH: Someone entered
+  RH->>RH: Check friend, ticket, build; assign a seat
+  RH-->>RG: Seat table v2 (to every member)
+  SES->>ENG: Start with room parameters
+  RG->>ENG: Packets from other seats, new seat tables
+  ENG-->>RG: Packets from this game
+  RH->>BUR: Edit the invite when full or closed
+```
+
+Ticket, build and seat are checked only after saves and downloads are settled, since a player may sit at the save choice for a long time; a failed or cancelled launch leaves the room and frees the seat. The invite card's "can still join" is kept current by the host editing the invite message, not by presence, which may be hidden from some friends. Online diagnostics confirm three stages separately: entered (Burrow connected), matched (the game found the same session on the room server), packets both ways (every seat received from every other), all recorded under the room id and seat-table version without contents, keys or raw identities.
+
+| Failure | Recovery |
+|---|---|
+| Invite expired, room closed, ticket revoked | Tell the friend why; never reopen the room |
+| Build or gameplay mods differ | List the differences and offer to prepare the matching build; never push or run someone else's code |
+| Relay to direct, network change | Seats stay; Burrow repairs the path; a returning member keeps the seat within the grace time |
+| Host iPhone goes to the background | The room drops, so the host is told to stay in front; a Mac is preferred as host |
+| Room server error | Logged; the host can restart the session with the same seat table |
+| A device revoked by its owner | Loses entry; removed at once if inside |
+
+### 10.4 Continue on another device
+
+Device A ends a session; the engine uploads slot 1's save to iCloud; A writes the session record (with the committed save's digest), settings and unlocks as personal records, which reach device B. B installs the same manifest if needed (usually already on the host), then compares cloud and local before launch: if the cloud save isn't yet the digest A recorded (iCloud can be slower than Burrow), B says the newer save hasn't arrived and waits, or the player explicitly plays offline with the local one; if only the cloud changed, B takes it; if both changed, the player chooses and the other is kept. A save that arrives during a session is compared at the next launch. Games whose world follows the person can opt into a shared user id; otherwise each device keeps its own. Family members sharing a device use slots 2 to 8, local only.
+
+### 10.5 Achievements
+
+Rules are our own data files chosen by title and build id, downloaded with the artifacts, updated without a rebuild. Progress is read only from committed saves, never from running memory. The achievements module keeps a cursor per game and slot ("rules version N computed up to save commit M"); the saves module lists snapshots by commit, each recording slot and build. After a kill the module resumes from the cursor; after a rules update it recomputes the retained snapshots. Unlocks and share messages are keyed by person, game and achievement id, so recomputing never unlocks or shares twice. Unlocks are never taken back; hidden achievements show nothing until unlocked; friends see only shared unlocks; games without rules show generic stats. Considered: reading game memory at runtime like RetroAchievements; on iOS the game shares the app's process, every build has its own layout, and committed saves are complete and stable.
+
+### 10.6 Mods and workshop
+
+| Kind | Example | Takes effect | Rebuild |
+|---|---|---|---|
+| Resource mod | Textures, text, music | Overlaid in order at launch | No |
+| Code patch | IPS, pchtxt | Applied when game code is rewritten | Yes, part of the build manifest |
+| Code plugin | exl plugins | Loaded at runtime on Mac; compiled in on iPhone | On iPhone |
+| Cheats | Atmosphère cheat files | Placed by build id where the engine reads them | No |
+| Other circle content | Guides, touch layouts, mappings, shared saves | Used by their own module | No |
+
+An author publishes an entry (kind, games and build ids it applies to, dependencies, files); files are placed by digest and a versioned entry message goes to the chosen circle. A subscriber's workshop module checks author, digests and builds, records the subscription, fetches and verifies the files, and gives the library a new ordered mod set; a set with code mods changes the play choice and leads to a new build (10.1), resource-only sets take effect at the next launch. Considered: baking every mod into the data image; a texture swap would rebuild and re-download gigabytes.
+
+The build host is outside the author's circle, so a code mod reaches it as an attachment of the submitting device's build message, visible only to that person and the host. A device without the file, or an entry that forbids building, keeps the old set and says why. On a shared host, artifacts made from someone's code mod are reusable only by submitters who attached the same file.
+
+| Failure | Recovery |
+|---|---|
+| Damaged file or wrong author signature | Not enabled; previous version kept |
+| Missing or cyclic dependency, two mods touching one path | Stopped before the set is made, with the conflict shown |
+| Mod no longer fits after a game update | Marked by build id, disabled in the set, explained |
+| Author withdraws | No new distribution; existing copies can't be recalled, and the UI says so |
+| Unsubscribe | Delete only files no other set uses |
+| Playing online with mods | Gameplay mod digest computed at room open; differences listed (10.3) |
+
+## 11. Failure principles
+
+- Every long operation has a stable id; interrupted work resumes by id and duplicates are ignored by id. Modules promise replay and deduplication, not exactly-once delivery.
+- New things replace old things only after verification, and the old stays until the new has been used once.
+- A session is settled once; a late event from an earlier session never ends the next one.
+- On error, release resources: input, save write access, channels, the room server.
+- One reason from one place for every "can't".
+- Logs hold what diagnosis needs: ids, phases, directions, counts, errors, latencies.
+
+## 12. Settings
+
+Settings are registered by whoever needs them and drawn generically. Three things are kept apart and only the third is a setting: plumbing and diagnostics (paths, chain numbers, debug switches; the runtime fills them in), per-game compatibility facts (the engine's tested defaults, plus an optional recommended-values file shipped with the artifacts), and real personal choices (few, mostly global). The goal is defaults that are right, not a settings page per game: the settings page is global first, a game's detail shows only what was changed for it and the common items.
+
+| Registrant | Examples | When |
+|---|---|---|
+| Engine runtime | Frame rate, render scale, HDR, rumble | When a game is installed or updated |
+| Build service | Game language, which GPU pipeline archives | In the host catalog |
+| App modules | Library sort, always ask on save conflicts, presence visibility, Wi-Fi-only downloads | At app start |
+| Mods | Variants of a resource pack | On subscribe |
+| Input | Controller mapping, touch layout | Registered by the engine runtime |
+
+Values are layered, later layers winning: registered default (per platform), the game's recommended value, the person's choice (global or per game, synced), the device class's choice (synced), this device's choice (local), and this session's temporary change (not saved; room-required settings live here). Each setting says which layers it allows; the UI shows where a value comes from and can step back one layer. Only values that differ from the layer below are stored, so default updates flow through. Delivery belongs to the registrant: the settings module computes values; the engine runtime turns its own into what the engine reads, the build service writes build-affecting ones into the manifest, and modules read their own. Considered: one settings page per game exposing every engine switch; most switches are plumbing or game facts. Considered: settings as engine environment variables with app settings elsewhere; that keeps two systems and pushes options into the engine's list.
+
+## 13. Extending
+
+| To add | Register in | Provide |
+|---|---|---|
+| An engine | The engine registry at app start | A runtime (capabilities, settings, sessions) and, if it builds, a build service speaking the same message kinds |
+| A build host | Nothing: befriend it and get on its allow list | The build service on the host, reporting abilities through short-lived state |
+| Synced data | Burrow's data registry | The owning module and its merge rule |
+| A message or card | The data-kind registry and the card registry | Payload and version; a card view; unknown kinds show "needs a newer app" |
+| A setting | The settings registry | The definition; for a new kind, one editor |
+| A workshop kind | The workshop kind registry | Which module uses it and how it takes effect |
+| A rule source for achievements | The achievements rule-source registry | An evaluator; rule files name their source |
+| A capability | A name in the capability set | The runtime reports it; the interface checks it by name and ignores unknown names |
+| An input device | GameController provides controllers; the engine registers mappable buttons | The new button names |
+| A Steam-like feature | A new module registering its data, messages, cards, settings, workshop kinds and capabilities | The module; the app layer adds one composition for cross-module actions |
+
+## 14. Licence
+
+Potoo's own code is AGPL-3.0-or-later. It links the room server (AGPL-3.0-or-later) into the same process, so one licence is simplest. Upstream NX2Apple and nxnative are MIT; reused code keeps their notices.
+
+## 15. Open
+
+- Linux and Windows hosts follow the approach a community fork already proved (LLVM clang with ld64.lld, an SDK unpacked from Xcode's archive, Apple's Metal compiler for Windows, under Wine on Linux), built into the nxnative branch itself. Whether Mac moves to the same LLVM path is decided by a comparison test.
+- Shader libraries and pipeline archives live outside the code bundle; reading pipeline archives from outside needs a first try.
+- A second engine (for example native Mac ports) would need only a new runtime and possibly no build service. The engine registry is ready; the first version ships with nxnative only.
+- Whether friends may use a build host: supported by design (befriend and allow-list); the first version serves the owner's devices only.
