@@ -68,6 +68,8 @@ extension Reason {
     public static let playingElsewhere = declare("playing-elsewhere")
     public static let noOnlineIdentity = declare("no-online-identity")
     public static let cloudUnavailable = declare("cloud-unavailable")
+    /// The cloud copy changed after the saves were compared; compare again.
+    public static let cloudChanged = declare("cloud-changed")
 
     public static let roomClosed = declare("room-closed")
     public static let roomFull = declare("room-full")

@@ -20,6 +20,7 @@ public actor FakeInstaller: Installer {
     private var history: [TitleID: [InstallState.Preparation]] = [:]
     private var running: [TitleID: Task<Void, Never>] = [:]
     private var active: [TitleID: (request: BuildRequestID, host: PersonID)] = [:]
+    private var owners: [TitleID: UUID] = [:]
     private var prepared: [TitleID: PlayChoice] = [:]
     private let hub = EventHub<TitleID>()
 
@@ -83,6 +84,7 @@ public actor FakeInstaller: Installer {
     }
 
     public func cancel(_ title: TitleID) async {
+        owners[title] = nil
         running[title]?.cancel()
         if let active = active.removeValue(forKey: title) {
             try? await client.cancel(active.request)
@@ -185,17 +187,20 @@ public actor FakeInstaller: Installer {
 
     private func startPipeline(_ title: TitleID) {
         running[title]?.cancel()
-        running[title] = Task { await self.prepareBuild(title) }
+        let owner = UUID()
+        owners[title] = owner
+        running[title] = Task { await self.prepareBuild(title, owner: owner) }
     }
 
-    private func prepareBuild(_ title: TitleID) async {
+    private func prepareBuild(_ title: TitleID, owner: UUID) async {
         do throws(Reason) {
             let request = try await makeRequest(title)
+            try claim(title, owner)
             active[title] = (request.request.id, request.host)
             set(title, .building(nil))
             try await client.submit(request.request, to: request.host, attachments: request.attachments)
             for await update in client.updates(of: request.request.id) {
-                guard active[title]?.request == request.request.id else { return }
+                try claim(title, owner)
                 switch update {
                 case .accepted: set(title, .building(nil))
                 case .progress(let progress): set(title, .building(progress))
@@ -204,12 +209,16 @@ public actor FakeInstaller: Installer {
                     set(title, .failed(reason.with(["step": step])))
                     return
                 case .finished(.built(let artifact)):
-                    try await install(artifact, request: request.request.id, host: request.host)
+                    try await install(artifact, request: request.request.id, host: request.host, owner: owner)
                 }
             }
         } catch {
-            set(title, .failed(error))
+            if owners[title] == owner { set(title, .failed(error)) }
         }
+    }
+
+    private func claim(_ title: TitleID, _ owner: UUID) throws(Reason) {
+        guard owners[title] == owner else { throw .cancelled }
     }
 
     private func makeRequest(_ title: TitleID) async throws(Reason) -> (request: BuildRequest, host: PersonID, attachments: [URL]) {
@@ -231,13 +240,14 @@ public actor FakeInstaller: Installer {
         return (BuildRequest(manifest: manifest, device: device, heldChunks: held), choice.host, attachments)
     }
 
-    private func install(_ artifact: ArtifactManifest, request: BuildRequestID, host: PersonID) async throws(Reason) {
+    private func install(_ artifact: ArtifactManifest, request: BuildRequestID, host: PersonID, owner: UUID) async throws(Reason) {
         let title = artifact.title
         let needed = artifact.chunks(for: device)
         let folder = storage.folder(.installs)
         let missing = needed.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0.digest.rawValue).path) }
         let total = missing.reduce(Int64(0)) { $0 + $1.size }
         let available = try await storage.availableBytes()
+        try claim(title, owner)
         guard total <= available else {
             throw Reason.notEnoughSpace.with(["needed": String(total), "available": String(available)])
         }
@@ -251,12 +261,15 @@ public actor FakeInstaller: Installer {
             guard missing.contains(chunk) else { continue }
             set(title, .downloading(TransferProgress(reused: reused, downloaded: done, toDownload: total)))
             try await client.fetch(chunk, of: request, to: url) { _ in }
+            try claim(title, owner)
             done += chunk.size
         }
         set(title, .downloading(TransferProgress(reused: reused, downloaded: done, toDownload: total)))
         set(title, .placing)
         let build = InstalledBuild(request: request, artifact: artifact, files: files, folder: folder.appendingPathComponent("builds/\(artifact.buildKey.rawValue)"))
         try await engines.runtime(for: build).place(build)
+        try claim(title, owner)
+        owners[title] = nil
         var state = installs[title] ?? InstallState(title: title)
         if let current = state.current, !state.awaitingFirstLaunch {
             state.fallback = current

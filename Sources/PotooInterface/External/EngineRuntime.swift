@@ -28,11 +28,16 @@ public protocol EngineRuntime: Sendable {
 
     /// Compares a slot's local save with the copy in `cloudFolder`, the engine's own save sync
     /// report. The cloud store only supplies the folder; file names and formats stay here.
+    /// While saves are provisional (see `start`), local is the save they will fall back to.
     func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport
 
     /// Unpacks the cloud copy of a slot into `folder`, so the save a session is about to replace
     /// is kept as a snapshot the player can get back.
     func exportCloudSave(of title: TitleID, slot: UserSlot, cloudFolder: URL, to folder: URL) async throws(Reason)
+
+    /// Copies a slot's local save into `folder` while no session runs, so a local copy that taking
+    /// the cloud's replaces is kept as a snapshot too.
+    func exportLocalSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason)
 
     /// The game's online accounts for a user slot (two for NPLN, an id for NEX), which go into
     /// the seat table so the game, the room server and matchmaking all see the same ones.
@@ -48,6 +53,15 @@ public protocol EngineRuntime: Sendable {
     func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion
 
     /// Starts a session. Returns once the session exists; its events tell the rest.
+    ///
+    /// Save rules every runtime keeps:
+    /// - It throws `cloudChanged` when a syncing plan's cloud copy is no longer
+    ///   `plan.saves.against`, and never takes cloud bytes or replaces a cloud copy other than that one.
+    /// - An upload replaces only the cloud version the engine last saw, checked and written as one
+    ///   cloud operation.
+    /// - No upload happens before the session's first frame. Saves committed before it are
+    ///   provisional: if no first frame follows, the next start puts back the save from before the
+    ///   first of them, so a build that never ran leaves no migrated save behind.
     func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession
 
     /// Sessions that started but were never settled: the events file and heartbeat left by a
