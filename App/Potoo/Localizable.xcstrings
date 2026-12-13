@@ -21,12 +21,32 @@
         }
       }
     },
+    "%lld of %lld players": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld 人"
+          }
+        }
+      }
+    },
     "%lld of %lld: %@": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "第 %1$lld 步，共 %2$lld 步：%3$@"
+          }
+        }
+      }
+    },
+    "%lld open": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空 %lld 位"
           }
         }
       }
@@ -61,12 +81,52 @@
         }
       }
     },
+    "Agree and Ask to Join": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意并申请加入"
+          }
+        }
+      }
+    },
+    "Agree and Create Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意并创建房间"
+          }
+        }
+      }
+    },
+    "All Friends": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有好友"
+          }
+        }
+      }
+    },
     "All Games": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "全部游戏"
+          }
+        }
+      }
+    },
+    "All your friends can see this room and join with one tap. You can still invite people by name.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有好友都能看到这个房间，点一下就能加入。你也可以点名邀请。"
           }
         }
       }
@@ -87,6 +147,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "另一台设备存了更新的进度，iCloud 还在同步过来。可以等它到，或者用这台设备的存档离线玩，下次开局时再从两份里选。"
+          }
+        }
+      }
+    },
+    "Approve": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意"
+          }
+        }
+      }
+    },
+    "Block": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏蔽"
           }
         }
       }
@@ -121,12 +201,42 @@
         }
       }
     },
+    "Checking…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查…"
+          }
+        }
+      }
+    },
     "Choose a version of this game first.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "请先选择这款游戏的版本。"
+          }
+        }
+      }
+    },
+    "Close Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭房间"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接情况"
           }
         }
       }
@@ -157,6 +267,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "准备失败"
+          }
+        }
+      }
+    },
+    "Create Public Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建公开房间"
+          }
+        }
+      }
+    },
+    "Create Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建房间"
+          }
+        }
+      }
+    },
+    "Data Flowing Both Ways": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双向收到数据"
+          }
+        }
+      }
+    },
+    "Deny": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒绝"
           }
         }
       }
@@ -241,6 +391,26 @@
         }
       }
     },
+    "Friends’ Rooms": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友的房间"
+          }
+        }
+      }
+    },
+    "Game Found Its Session": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏已匹配"
+          }
+        }
+      }
+    },
     "Game Not in Library": {
       "localizations": {
         "zh-Hans": {
@@ -271,6 +441,46 @@
         }
       }
     },
+    "Get a New Room Link?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要更换房间链接吗？"
+          }
+        }
+      }
+    },
+    "Get New Link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更换房间链接"
+          }
+        }
+      }
+    },
+    "Hide": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏"
+          }
+        }
+      }
+    },
+    "Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "房主"
+          }
+        }
+      }
+    },
     "iCloud Has a Save This Device Doesn’t Know Yet": {
       "localizations": {
         "zh-Hans": {
@@ -297,6 +507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "iCloud 不可用，存档只保存在这台设备上。"
+          }
+        }
+      }
+    },
+    "In the Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已进入房间"
           }
         }
       }
@@ -361,12 +581,32 @@
         }
       }
     },
+    "Invite Only": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅限邀请"
+          }
+        }
+      }
+    },
     "Its history hasn’t reached this device yet. Wait for it, or choose which save to continue; the other one is kept as a backup.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "它的来历还没同步到这台设备。可以等它到，或者选一份继续，另一份会留作备份。"
+          }
+        }
+      }
+    },
+    "Join": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入"
           }
         }
       }
@@ -391,12 +631,32 @@
         }
       }
     },
+    "Keep Potoo open while you host: the room closes if this device locks or switches apps. A Mac is the steadiest host for long sessions.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当房主时请让 Potoo 保持在前台：这台设备锁屏或切换 App，房间就会关闭。长时间联机用 Mac 开房最稳定。"
+          }
+        }
+      }
+    },
     "Last Played": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "上次游玩"
+          }
+        }
+      }
+    },
+    "Leave Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离开房间"
           }
         }
       }
@@ -431,6 +691,16 @@
         }
       }
     },
+    "No Friends’ Rooms": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有好友的房间"
+          }
+        }
+      }
+    },
     "No Games Yet": {
       "localizations": {
         "zh-Hans": {
@@ -451,6 +721,16 @@
         }
       }
     },
+    "No public rooms for your version of this game right now.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目前没有与你版本一致的公开房间。"
+          }
+        }
+      }
+    },
     "Not Now": {
       "localizations": {
         "zh-Hans": {
@@ -467,6 +747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "未装在这台设备上"
+          }
+        }
+      }
+    },
+    "Not Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有"
           }
         }
       }
@@ -497,6 +787,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "好"
+          }
+        }
+      }
+    },
+    "Only people you invite or send the link to can join.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有你邀请或发了链接的人才能加入。"
+          }
+        }
+      }
+    },
+    "Only rooms with your exact version and gameplay mods are listed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只列出版本和玩法 Mod 与你完全一致的房间。"
           }
         }
       }
@@ -631,6 +941,36 @@
         }
       }
     },
+    "Player Limit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "人数上限"
+          }
+        }
+      }
+    },
+    "Players %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家 %1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "Playing with Strangers": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和陌生人一起玩"
+          }
+        }
+      }
+    },
     "Potoo Couldn’t Start": {
       "localizations": {
         "zh-Hans": {
@@ -657,6 +997,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建主机正在准备"
+          }
+        }
+      }
+    },
+    "Public Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公开房间"
+          }
+        }
+      }
+    },
+    "Public Rooms": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "公开房间"
           }
         }
       }
@@ -741,12 +1101,42 @@
         }
       }
     },
+    "Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "房间"
+          }
+        }
+      }
+    },
+    "Room Closed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "房间已关闭"
+          }
+        }
+      }
+    },
     "Room Link": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "房间链接"
+          }
+        }
+      }
+    },
+    "Share Room Link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享房间链接"
           }
         }
       }
@@ -791,6 +1181,16 @@
         }
       }
     },
+    "Someone asks to join": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有人申请加入"
+          }
+        }
+      }
+    },
     "Something else is still in progress. Try again in a moment.": {
       "localizations": {
         "zh-Hans": {
@@ -817,6 +1217,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "排序方式"
+          }
+        }
+      }
+    },
+    "Start Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进入游戏"
+          }
+        }
+      }
+    },
+    "Starting the game…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在启动游戏…"
           }
         }
       }
@@ -871,6 +1291,16 @@
         }
       }
     },
+    "Strangers see the game, the name you use in this room and when you play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "陌生人能看到你在玩的游戏、你在这局里用的昵称和游玩时间。"
+          }
+        }
+      }
+    },
     "That doesn’t look like a valid link.": {
       "localizations": {
         "zh-Hans": {
@@ -921,12 +1351,52 @@
         }
       }
     },
+    "The game starts once the host lets you in.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "房主同意后游戏就会开始。"
+          }
+        }
+      }
+    },
+    "The host approves each player and can remove anyone. You can hide a room or a player on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "房主逐个批准玩家，也可以移出任何人。你可以在这台设备上屏蔽某个房间或某位玩家。"
+          }
+        }
+      }
+    },
+    "The host passes along all of this game’s traffic, and everyone connects through relays, so nobody sees anyone’s IP address.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "房主会转发这局的全部游戏数据，所有人都经中继连接，谁也看不到别人的 IP 地址。"
+          }
+        }
+      }
+    },
     "The new version didn’t start, so the earlier one is back.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "新版本未能启动，已退回之前的版本。"
+          }
+        }
+      }
+    },
+    "The old link and every invitation sent so far stop working. People already in the room stay.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧链接和已经发出的邀请都会立即失效，已在房间里的人不受影响。"
           }
         }
       }
@@ -1171,12 +1641,42 @@
         }
       }
     },
+    "When a friend opens a room for this game, it appears here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友为这款游戏开房后，房间会显示在这里。"
+          }
+        }
+      }
+    },
     "Which Save Do You Want to Continue?": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "要从哪份存档继续？"
+          }
+        }
+      }
+    },
+    "Who Can Join": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "谁可以加入"
+          }
+        }
+      }
+    },
+    "Yes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是"
           }
         }
       }
@@ -1201,6 +1701,16 @@
         }
       }
     },
+    "You use a one-time identity here. Your friends, devices and online identity stay hidden, and the identity ends with the room.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在这里使用一次性身份，好友、设备和联机身份都不会暴露，房间结束后这个身份随之作废。"
+          }
+        }
+      }
+    },
     "Your Latest Save Hasn’t Arrived Yet": {
       "localizations": {
         "zh-Hans": {
@@ -1217,6 +1727,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的其他设备也会改用这个选择。新版本准备好之前，现在装着的版本照常能玩。"
+          }
+        }
+      }
+    },
+    "Your version differs from this room’s": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的版本与这个房间不一致"
           }
         }
       }

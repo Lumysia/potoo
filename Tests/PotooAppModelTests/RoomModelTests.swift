@@ -45,4 +45,20 @@ struct RoomModelTests {
         await room.leave()
         #expect(room.state?.isClosed ?? true)
     }
+
+    @Test func aFriendsOpenRoomShowsInThePanelAndJoiningEntersIt() async throws {
+        let world = try await FakeScenario.preview()
+        let play = PlayModel(services: Assembly.services(on: world.device))
+        await play.play(lantern.title)
+        let following = Task { await play.followPanel() }
+        defer { following.cancel() }
+        try await waitUntil { !play.friendRooms.isEmpty }
+        let room = try #require(play.friendRooms.first)
+        #expect(room.host == FakeScenario.friend)
+        #expect(play.fits(room))
+
+        #expect(await play.join(room.pass) == nil)
+        #expect(play.failure == nil)
+        #expect(await world.device.sessions.current()?.room == room.pass.room)
+    }
 }
