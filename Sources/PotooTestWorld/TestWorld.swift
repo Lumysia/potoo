@@ -4,14 +4,14 @@ import PotooInterface
 import BurrowFake
 import enum BurrowCore.Opened
 
-enum TestWorld {
-    enum World: String, Sendable, CaseIterable {
+public enum TestWorld {
+    public enum World: String, Sendable, CaseIterable {
         case empty
         case standard
         case preview
     }
 
-    static func services(_ world: World, deviceClass: DeviceClass) async throws(Reason) -> AppServices {
+    public static func services(_ world: World, deviceClass: DeviceClass) async throws(Reason) -> AppServices {
         switch world {
         case .empty:
             let fakes = FakeWorld()
@@ -26,7 +26,7 @@ enum TestWorld {
         }
     }
 
-    static func services(on device: FakeDevice, burrow: Opened = FakeBurrow.open()) -> AppServices {
+    public static func services(on device: FakeDevice, burrow: Opened = FakeBurrow.open()) -> AppServices {
         AppServices(
             library: device.library,
             installer: device.installer,

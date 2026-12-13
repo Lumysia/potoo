@@ -24,6 +24,7 @@ let package = Package(
         .executable(name: "nx2potoo", targets: ["nx2potoo"]),
         .library(name: "PotooAppModel", targets: ["PotooAppModel"]),
         .library(name: "PotooAssembly", targets: ["PotooAssembly"]),
+        .library(name: "PotooTestWorld", targets: ["PotooTestWorld"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
@@ -69,6 +70,7 @@ let package = Package(
         ),
         .target(name: "PotooAppModel", dependencies: ["PotooInterface", "PotooSettings", .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
         .target(name: "PotooSystem", dependencies: ["PotooInterface"], swiftSettings: concurrency),
+        .target(name: "PotooTestWorld", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
         .target(
             name: "PotooAssembly",
             dependencies: ["PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooNxnative", .product(name: "GRDB", package: "GRDB.swift")],
@@ -100,6 +102,6 @@ let package = Package(
         .testTarget(name: "PotooPlayTests", dependencies: ["PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooSettingsTests", dependencies: ["PotooSettings", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooNxnative"], swiftSettings: concurrency),
-        .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
+        .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooTestWorld", "PotooFakes", .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
     ]
 )

@@ -51,6 +51,22 @@ targets:
         CODE_SIGN_STYLE: Automatic
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
         ENABLE_HARDENED_RUNTIME: YES
+  PotooScreens:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: PotooScreens
+        type: syncedFolder
+    dependencies:
+      - target: Potoo
+      - package: Potoo
+        product: PotooTestWorld
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.lumysia.potoo.screens
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Potoo.app/Potoo
+        BUNDLE_LOADER: $(TEST_HOST)
 schemes:
   Potoo:
     build:
@@ -58,3 +74,7 @@ schemes:
         Potoo: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - PotooScreens
