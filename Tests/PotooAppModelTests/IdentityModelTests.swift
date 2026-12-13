@@ -1,0 +1,56 @@
+import Foundation
+import PotooAppModel
+import PotooAssembly
+import PotooInterface
+import Testing
+
+@Suite(.timeLimit(.minutes(1)))
+struct IdentityModelTests {
+    @Test func aFreshInstallIsLocalAndAddingAGameAsksForAnIdentityFirst() async throws {
+        let app = AppModel(services: try await Assembly.services(.empty, deviceClass: .iPhone))
+        #expect(!app.identity.isOnline)
+        app.open(.addGame)
+        #expect(app.identity.step == .choose)
+        #expect(!app.isAddingGame)
+
+        await app.identity.create(name: "Robin", deviceName: "Test Phone")
+        guard case .saveRecoveryPhrase(let words) = app.identity.step else {
+            Issue.record("Expected the recovery phrase, got \(String(describing: app.identity.step))")
+            return
+        }
+        #expect(words.count == 24)
+        #expect(app.identity.isOnline)
+        app.identity.confirmRecoveryPhraseSaved()
+        #expect(app.identity.step == nil)
+        #expect(app.isAddingGame)
+    }
+
+    @Test func cancellingGoesBackWithoutResuming() async throws {
+        let app = AppModel(services: try await Assembly.services(.empty, deviceClass: .iPhone))
+        app.open(.addGame)
+        app.identity.cancel()
+        #expect(app.identity.step == nil)
+        #expect(!app.isAddingGame)
+        #expect(!app.identity.isOnline)
+    }
+
+    @Test func linkingShowsACodeThenWordsAndEndsOnline() async throws {
+        let app = AppModel(services: try await Assembly.services(.empty, deviceClass: .iPad))
+        app.identity.begin()
+        let linking = Task { await app.identity.link(deviceName: "Test iPad") }
+        try await waitUntil {
+            if case .compareWords = app.identity.step { true } else { false }
+        }
+        await app.identity.confirmWords(match: true)
+        await linking.value
+        #expect(app.identity.isOnline)
+        #expect(app.identity.step == nil)
+    }
+
+    @Test func anOnlineDeviceGoesStraightThrough() async throws {
+        let app = AppModel(services: try await Assembly.services(.standard, deviceClass: .mac))
+        app.open(.addGame)
+        #expect(app.identity.step == nil)
+        #expect(app.isAddingGame)
+    }
+}

@@ -67,8 +67,8 @@ let package = Package(
             dependencies: ["NXNativeBuild", "PotooBuildHost", "PotooInterface", .product(name: "ArgumentParser", package: "swift-argument-parser")],
             swiftSettings: concurrency
         ),
-        .target(name: "PotooAppModel", dependencies: ["PotooInterface"], swiftSettings: appLayer),
-        .target(name: "PotooAssembly", dependencies: ["PotooAppModel", "PotooFakes"], swiftSettings: appLayer),
+        .target(name: "PotooAppModel", dependencies: ["PotooInterface", .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
+        .target(name: "PotooAssembly", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
         .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooFakesTests", dependencies: ["PotooFakes"], swiftSettings: concurrency),
         .testTarget(name: "PotooBuildHostTests", dependencies: ["PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
@@ -95,6 +95,6 @@ let package = Package(
         .testTarget(name: "PotooPlayTests", dependencies: ["PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooSettingsTests", dependencies: ["PotooSettings", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooNxnative"], swiftSettings: concurrency),
-        .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooAssembly", "PotooFakes"], swiftSettings: appLayer),
+        .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooAssembly", "PotooFakes", .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
     ]
 )

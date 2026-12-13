@@ -31,7 +31,7 @@ struct LibraryView: View {
                 }
                 ToolbarItem {
                     Button {
-                        app.isAddingGame = true
+                        app.open(.addGame)
                     } label: {
                         Label("Add Game", systemImage: "plus")
                     }
@@ -78,7 +78,7 @@ struct LibraryView: View {
             } description: {
                 Text("Games you add from a build host appear here, ready to install on this device.")
             } actions: {
-                Button("Add Game") { app.isAddingGame = true }
+                Button("Add Game") { app.open(.addGame) }
                     .buttonStyle(.borderedProminent)
             }
         } else if model.shown.isEmpty {

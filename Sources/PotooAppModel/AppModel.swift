@@ -11,6 +11,7 @@ public final class AppModel {
     public let library: LibraryModel
     public let downloads: DownloadsModel
     public let play: PlayModel
+    public let identity: IdentityModel
     private let services: AppServices
 
     public init(services: AppServices) {
@@ -18,6 +19,10 @@ public final class AppModel {
         library = LibraryModel(services: services)
         downloads = DownloadsModel(services: services)
         play = PlayModel(services: services)
+        identity = IdentityModel(opened: services.burrow)
+        identity.onFinish { [weak self] route in
+            if let route { self?.open(route) }
+        }
     }
 
     public func open(_ url: URL) {
@@ -26,6 +31,10 @@ public final class AppModel {
     }
 
     public func open(_ route: AppRoute) {
+        guard identity.isOnline || !route.needsOnlineIdentity else {
+            identity.begin(resuming: route)
+            return
+        }
         switch route {
         case .section(let section):
             self.section = section

@@ -51,6 +51,16 @@
         }
       }
     },
+    "24 Words": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "24 个词"
+          }
+        }
+      }
+    },
     "A build host prepares games for your devices. Once you add one, its games appear here.": {
       "localizations": {
         "zh-Hans": {
@@ -131,6 +141,16 @@
         }
       }
     },
+    "Already Have One": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经有身份"
+          }
+        }
+      }
+    },
     "Already on This Device": {
       "localizations": {
         "zh-Hans": {
@@ -157,6 +177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "同意"
+          }
+        }
+      }
+    },
+    "Approve this device on %@, your main device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在你的主设备“%@”上批准这台设备。"
           }
         }
       }
@@ -201,6 +231,26 @@
         }
       }
     },
+    "Chats and history return as friends’ devices that still have them share them again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天和历史记录会在仍保存着它们的好友设备重新同步后回来。"
+          }
+        }
+      }
+    },
+    "Check your connection and try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查网络连接后再试一次。"
+          }
+        }
+      }
+    },
     "Checking…": {
       "localizations": {
         "zh-Hans": {
@@ -227,6 +277,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭房间"
+          }
+        }
+      }
+    },
+    "Code to scan": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于扫描的二维码"
+          }
+        }
+      }
+    },
+    "Compare Words": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对词语"
           }
         }
       }
@@ -267,6 +337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "准备失败"
+          }
+        }
+      }
+    },
+    "Create Online Identity": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建联机身份"
           }
         }
       }
@@ -317,6 +397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "详细信息"
+          }
+        }
+      }
+    },
+    "Devices": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备"
           }
         }
       }
@@ -387,6 +477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "已完成"
+          }
+        }
+      }
+    },
+    "Friends, rooms and build hosts need an online identity. Your games and saves on this device work without one. This device becomes your main device, which approves your other devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友、房间和构建主机需要联机身份。没有它，这台设备上的游戏和存档也照常能用。这台设备会成为你的主设备，负责批准你的其他设备。"
           }
         }
       }
@@ -477,6 +577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "房主"
+          }
+        }
+      }
+    },
+    "I Wrote Them Down in Order": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我已按顺序抄好"
           }
         }
       }
@@ -671,12 +781,52 @@
         }
       }
     },
+    "Link This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接这台设备"
+          }
+        }
+      }
+    },
+    "Main Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备"
+          }
+        }
+      }
+    },
+    "Me": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "名称"
+          }
+        }
+      }
+    },
+    "New to Potoo Online": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一次使用 Potoo 联机"
           }
         }
       }
@@ -787,6 +937,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "好"
+          }
+        }
+      }
+    },
+    "On a device that already has your identity, open Me, then Devices, then Add Device, and scan this code or type the short code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在已经有你身份的设备上，打开“我”>“设备”>“添加设备”，扫描这个二维码或输入短码。"
+          }
+        }
+      }
+    },
+    "Online Identity": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联机身份"
           }
         }
       }
@@ -961,6 +1131,16 @@
         }
       }
     },
+    "Playing on This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台设备上游玩"
+          }
+        }
+      }
+    },
     "Playing with Strangers": {
       "localizations": {
         "zh-Hans": {
@@ -997,6 +1177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建主机正在准备"
+          }
+        }
+      }
+    },
+    "Private settings, favorites and notes kept only on lost devices don’t come back. Saves in iCloud aren’t affected.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只存在于丢失设备上的私人设置、收藏和备注无法恢复。iCloud 里的存档不受影响。"
           }
         }
       }
@@ -1047,6 +1237,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "最近玩过"
+          }
+        }
+      }
+    },
+    "Recover": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找回"
+          }
+        }
+      }
+    },
+    "Recover with Recovery Phrase": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用恢复词找回"
+          }
+        }
+      }
+    },
+    "Recovery Phrase": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复词"
           }
         }
       }
@@ -1127,6 +1347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "房间链接"
+          }
+        }
+      }
+    },
+    "Set Up Online Identity": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置联机身份"
           }
         }
       }
@@ -1421,6 +1651,26 @@
         }
       }
     },
+    "They Don’t Match": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不一致"
+          }
+        }
+      }
+    },
+    "They Match": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一致"
+          }
+        }
+      }
+    },
     "This build host isn’t available to you anymore.": {
       "localizations": {
         "zh-Hans": {
@@ -1571,6 +1821,16 @@
         }
       }
     },
+    "Use the Identity from Another Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用另一台设备上的身份"
+          }
+        }
+      }
+    },
     "Use This Device’s Save": {
       "localizations": {
         "zh-Hans": {
@@ -1631,12 +1891,32 @@
         }
       }
     },
+    "Waiting for Approval": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待批准"
+          }
+        }
+      }
+    },
     "Waiting for this host to share its games.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在等这台主机发来游戏列表。"
+          }
+        }
+      }
+    },
+    "What Recovery Brings Back": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找回后能恢复什么"
           }
         }
       }
@@ -1667,6 +1947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "谁可以加入"
+          }
+        }
+      }
+    },
+    "Write these 24 words down in order and keep them offline. They are the only way back to your identity if you lose every device, and Potoo shows them only now.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请按顺序抄下这 24 个词，离线保管。所有设备都丢失时，只有它们能找回你的身份，而且只在此刻显示这一次。"
           }
         }
       }
@@ -1711,12 +2001,62 @@
         }
       }
     },
+    "Your games, settings and iCloud saves work as they are. Create an online identity to add friends, play together and use build hosts.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的游戏、设置和 iCloud 存档照常使用。创建联机身份后，就能加好友、一起玩和使用构建主机。"
+          }
+        }
+      }
+    },
+    "Your identity and your place among your friends come back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的身份和好友关系会恢复。"
+          }
+        }
+      }
+    },
     "Your Latest Save Hasn’t Arrived Yet": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "最新存档还没到"
+          }
+        }
+      }
+    },
+    "Your main device approves new devices and can remove them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主设备负责批准新设备，也可以移除设备。"
+          }
+        }
+      }
+    },
+    "Your Name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的名字"
+          }
+        }
+      }
+    },
+    "Your other device shows four words too. Continue only if they’re the same, in the same order.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的另一台设备上也会显示四个词。只有完全相同、顺序一致时才继续。"
           }
         }
       }
