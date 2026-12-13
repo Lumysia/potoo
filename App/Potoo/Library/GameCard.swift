@@ -23,17 +23,11 @@ struct FeaturedGame: View {
     let primary: GameActions
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 20) {
-                CoverButton(game: game, primary: primary)
-                    .frame(width: 180)
-                details
-                Spacer(minLength: 0)
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                CoverButton(game: game, primary: primary)
-                details
-            }
+        HStack(alignment: .center, spacing: 16) {
+            CoverButton(game: game, primary: primary)
+                .frame(width: 140)
+            details
+            Spacer(minLength: 0)
         }
         .contextMenu { GameMenu(game: game, primary: primary) }
     }

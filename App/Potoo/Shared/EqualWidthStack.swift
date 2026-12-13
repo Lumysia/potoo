@@ -38,6 +38,9 @@ struct EqualWidthStack: Layout {
 
     private func fitsSideBySide(in width: CGFloat, subviews: Subviews) -> Bool {
         let column = columnWidth(in: width, count: subviews.count)
-        return subviews.allSatisfy { $0.sizeThatFits(.unspecified).width <= column }
+        return subviews.allSatisfy { subview in
+            let natural = subview.sizeThatFits(ProposedViewSize(width: .infinity, height: nil)).height
+            return subview.sizeThatFits(ProposedViewSize(width: column, height: nil)).height <= natural + 0.5
+        }
     }
 }
