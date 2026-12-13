@@ -7,6 +7,15 @@ public struct CloudSaveFile: Codable, Hashable, Sendable {
         case newerFormat(version: Int)
         case damaged(String)
         case notDownloaded
+
+        var explanation: String {
+            switch self {
+            case .readable: "readable"
+            case .newerFormat(let version): "written in format version \(version), which this tool does not read"
+            case .damaged(let reason): "damaged: \(reason)"
+            case .notDownloaded: "an iCloud placeholder, not downloaded to the pulled folder; download it and pull again"
+            }
+        }
     }
 
     public var path: String
@@ -32,7 +41,7 @@ enum CloudArchive {
             CloudSaveFile(path: relativePath, state: state, hash: hash, saved: saved, title: title, device: device, entries: entries, files: files, bytes: bytes)
         }
         guard let handle = try? FileHandle(forReadingFrom: url) else {
-            let placeholder = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).icloud")
+            let placeholder = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent)\(CloudFolders.placeholderExtension)")
             return result(Files.exists(placeholder) ? .notDownloaded : .damaged("cannot be opened"))
         }
         defer { try? handle.close() }

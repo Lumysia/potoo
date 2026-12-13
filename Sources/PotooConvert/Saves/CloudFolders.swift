@@ -22,15 +22,20 @@ struct CloudFolders: Sendable {
         return Files.names(in: root).first { $0.uppercased() == title && Files.isDirectory(root.appendingPathComponent($0)) }.map { root.appendingPathComponent($0) }
     }
 
+    /// Every save file of a title in a cloud folder, downloaded or still an iCloud placeholder.
     func stems(in cloud: ManifestCloud, title: String) -> [String] {
         guard let folder = titleFolder(cloud, title) else { return [] }
-        return Files.names(in: folder).filter { $0.hasSuffix(".dmsync") }.map { String($0.dropLast(".dmsync".count)) }
+        let names = Files.names(in: folder)
+        let downloaded = names.filter { $0.hasSuffix(Self.saveExtension) }.map { String($0.dropLast(Self.saveExtension.count)) }
+        let placeholders = names.filter { $0.hasPrefix(".") && $0.hasSuffix(Self.saveExtension + Self.placeholderExtension) }
+            .map { String($0.dropFirst().dropLast((Self.saveExtension + Self.placeholderExtension).count)) }
+        return downloaded + placeholders.filter { !downloaded.contains($0) }
     }
 
     func file(_ cloud: ManifestCloud, title: String, stem: String) -> CloudSaveFile? {
         guard let folder = titleFolder(cloud, title) else { return nil }
-        let url = folder.appendingPathComponent(stem + ".dmsync")
-        let placeholder = folder.appendingPathComponent(".\(stem).dmsync.icloud")
+        let url = folder.appendingPathComponent(stem + Self.saveExtension)
+        let placeholder = folder.appendingPathComponent(".\(stem)\(Self.saveExtension)\(Self.placeholderExtension)")
         guard Files.exists(url) || Files.exists(placeholder) else { return nil }
         return CloudArchive.inspect(url, relativePath: snapshot.relative(url))
     }
@@ -48,6 +53,9 @@ struct CloudFolders: Sendable {
         guard let folder = titleFolder(cloud, title) else { return [] }
         return Files.names(in: folder).filter { $0.hasSuffix(".uid") }.map { String($0.dropLast(".uid".count)) }
     }
+
+    static let saveExtension = ".dmsync"
+    static let placeholderExtension = ".icloud"
 
     static func slotStem(_ slot: Int) -> String { slot == 1 ? "save" : "save_user\(slot)" }
 }

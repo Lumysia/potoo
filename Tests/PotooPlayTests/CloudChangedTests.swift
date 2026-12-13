@@ -28,8 +28,8 @@ private actor ChangingCloudSaves: Saves {
         return try await inner.plan(title, slot: slot, decision: decision)
     }
 
-    func committed(_ title: TitleID, _ commit: SaveCommit, gameBuild: GameBuildID, clean: Bool) async {
-        await inner.committed(title, commit, gameBuild: gameBuild, clean: clean)
+    func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID, clean: Bool) async throws(Reason) {
+        try await inner.committed(title, commit, session: session, gameBuild: gameBuild, clean: clean)
     }
 
     func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot] { await inner.snapshots(of: title, slot: slot) }

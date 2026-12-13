@@ -165,6 +165,8 @@ public actor FakePlaySessions: PlaySessions {
     private func watch(_ session: any EngineSession, plan: SessionPlan, name: String, firstLaunch: Bool, clean: Bool, started: AsyncStream<Void>.Continuation) async {
         var playable: Date?
         var lastSave: SaveCommit?
+        var held: [SaveCommit] = []
+        var unrecorded = false
         var beginning = Date()
         for await event in session.events() {
             switch event {
@@ -181,16 +183,25 @@ public actor FakePlaySessions: PlaySessions {
                 }
                 if firstLaunch { await installer.firstLaunchEnded(plan.build.title, request: plan.build.request, playable: true) }
                 hub.send(.playable(plan.id))
+                for commit in held where !unrecorded {
+                    unrecorded = await !record(commit, plan: plan, clean: clean)
+                }
+                lastSave = held.last ?? lastSave
+                held = []
             case .saveCommitted(let commit):
-                lastSave = commit
-                await saves.committed(plan.build.title, commit, gameBuild: plan.build.artifact.gameBuild, clean: clean)
+                if playable == nil {
+                    held.append(commit)
+                } else {
+                    lastSave = commit
+                    if !unrecorded { unrecorded = await !record(commit, plan: plan, clean: clean) }
+                }
             case .packet:
                 break
             case .ended(let outcome, let at):
                 started.finish()
                 if firstLaunch, playable == nil, outcome.failedToRun { await installer.firstLaunchEnded(plan.build.title, request: plan.build.request, playable: false) }
                 await settle(PlayRecord(session: plan.id, title: plan.build.title, device: device.id, gameBuild: plan.build.artifact.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: lastSave))
-                try? await engines.runtime(for: plan.build).forget(plan.id)
+                if !unrecorded { try? await engines.runtime(for: plan.build).forget(plan.id) }
             }
         }
         started.finish()
@@ -198,6 +209,15 @@ public actor FakePlaySessions: PlaySessions {
             active = nil
             activeSession = nil
             try? await world.setStatus(nil as PlayingStatus?, of: device.id, person: person)
+        }
+    }
+
+    private func record(_ commit: SaveCommit, plan: SessionPlan, clean: Bool) async -> Bool {
+        do throws(Reason) {
+            try await saves.committed(plan.build.title, commit, session: plan.id, gameBuild: plan.build.artifact.gameBuild, clean: clean)
+            return true
+        } catch {
+            return false
         }
     }
 

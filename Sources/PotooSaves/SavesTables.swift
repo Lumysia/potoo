@@ -37,6 +37,7 @@ enum SavesTables {
                 table.column("slot", .integer).notNull()
                 table.column("entry", .blob).notNull()
                 table.column("appended", .boolean).notNull()
+                table.column("kept", .boolean).notNull().defaults(to: false)
             }
             try db.create(table: current) { table in
                 table.column("title", .text).notNull()
@@ -77,6 +78,10 @@ enum SavesTables {
             sql: "INSERT OR REPLACE INTO \(current) (title, slot, entry) VALUES (?, ?, ?)",
             arguments: [entry.title.rawValue, entry.slot.rawValue, entry.id]
         )
+    }
+
+    static func clearCurrent(of title: TitleID, slot: UserSlot, in db: Database) throws {
+        try db.execute(sql: "DELETE FROM \(current) WHERE title = ? AND slot = ?", arguments: [title.rawValue, slot.rawValue])
     }
 
     static func currentEntry(of title: TitleID, slot: UserSlot, in db: Database) throws -> String? {

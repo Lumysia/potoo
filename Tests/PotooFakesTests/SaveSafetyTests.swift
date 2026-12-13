@@ -40,7 +40,7 @@ struct SaveSafetyTests {
         let lineage = try await scenario.cloud.lineage(of: game.title, slot: .primary)
         let choice = try #require(lineage.heads.first)
         #expect(lineage.heads.count == 1)
-        #expect(choice.origin == .chosen && choice.chosen == "a" && Set(choice.parents) == ["a", "b"])
+        #expect(choice.origin == .chosen && choice.source == "a" && Set(choice.parents) == ["a", "b"])
         #expect(lineage.isClean(choice))
     }
 

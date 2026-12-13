@@ -76,23 +76,27 @@ struct Followed: Sendable {
     var gameName: String
     var firstLaunch: Bool
     var clean: Bool
-    /// The last save committed before following began (an adopted session's evidence).
+    /// The last save committed after the first frame before following began (an adopted
+    /// session's evidence).
     var lastSave: SaveCommit?
+    /// Saves committed before the first frame, which count only once it comes.
+    var held: [SaveCommit] = []
+    /// A save of the session couldn't be recorded; later ones wait in the evidence.
+    var unrecorded = false
 
     static func isClean(mods: [ModSelection], overlays: [LaunchOverlay]) -> Bool {
         mods.isEmpty && !overlays.contains { $0.role == .cheats }
     }
 
-    /// A session found running at startup, followed with what can be known about it now.
-    static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts) async -> Followed {
+    /// A session found at startup, followed with what it started with (`clean`, as written down
+    /// at its start) and what its evidence says.
+    static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts, clean: Bool) async -> Followed {
         let install = await parts.installer.state(of: evidence.title)
         let current = install.current.flatMap { $0.request == evidence.buildRequest ? $0 : nil }
-        let mods = await parts.library.choice(for: evidence.title)?.mods ?? []
-        let overlays = (try? await parts.overlays.overlays(for: evidence.title, build: evidence.gameBuild)) ?? []
         return Followed(
             id: evidence.session, title: evidence.title, gameBuild: evidence.gameBuild, request: evidence.buildRequest, runtime: runtime, room: nil,
             gameName: await parts.library.item(evidence.title)?.entry.name ?? evidence.title.rawValue,
-            firstLaunch: current != nil && install.awaitingFirstLaunch, clean: isClean(mods: mods, overlays: overlays), lastSave: evidence.commits.last
+            firstLaunch: current != nil && install.awaitingFirstLaunch, clean: clean, lastSave: evidence.playable == nil ? nil : evidence.commits.last
         )
     }
 }

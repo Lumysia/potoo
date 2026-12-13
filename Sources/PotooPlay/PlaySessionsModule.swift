@@ -64,16 +64,23 @@ public actor PlaySessionsModule: PlaySessions {
         guard running == nil, !starting else { throw .busy }
         starting = true
         defer { starting = false }
+        try await settleEvidence(blocking: request.title)
         let elsewhere = await presence.playingElsewhere(request.title)
         let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), onlineIdentity: identity, playingElsewhere: elsewhere)
         let plan = launch.plan
         let followed = launch.followed
+        do {
+            try await database.write { db in try PlayTables.started(plan.id, clean: followed.clean, in: db) }
+        } catch {
+            throw Reason(error)
+        }
         let connection: any EngineSession
         do throws(Reason) {
             connection = try await followed.runtime.start(plan)
             if let room = followed.room, let rooms = parts.rooms { try await rooms.attach(connection, to: room) }
         } catch {
             if let room = followed.room { await parts.rooms?.leave(room) }
+            _ = try? await database.write { db in try PlayTables.forget(plan.id, in: db) }
             throw error
         }
         follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room))
@@ -116,22 +123,7 @@ public actor PlaySessionsModule: PlaySessions {
     public func settleUnfinished() async {
         await presence.publish(nil)
         await adoptRunning()
-        for engine in parts.engines.all {
-            for evidence in await engine.runtime.unsettledSessions() {
-                let followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
-                for commit in evidence.commits {
-                    await parts.saves.committed(evidence.title, commit, gameBuild: evidence.gameBuild, clean: followed.clean)
-                }
-                let outcome = evidence.outcome ?? .killed
-                if followed.firstLaunch, evidence.playable == nil, outcome.failedToStart {
-                    await parts.installer.firstLaunchEnded(evidence.title, request: evidence.buildRequest, playable: false)
-                }
-                let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: outcome, lastSave: evidence.commits.last)
-                if await settle(record, activity: nil) {
-                    await engine.runtime.forget(evidence.session)
-                }
-            }
-        }
+        try? await settleEvidence(blocking: nil)
     }
 
     public nonisolated func changes() -> AsyncStream<SessionChange> {
@@ -182,9 +174,11 @@ public actor PlaySessionsModule: PlaySessions {
         for engine in parts.engines.all {
             for found in await engine.runtime.runningSessions() where running == nil {
                 let evidence = found.evidence
-                let followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
-                for commit in evidence.commits {
-                    await parts.saves.committed(evidence.title, commit, gameBuild: evidence.gameBuild, clean: followed.clean)
+                var followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts, clean: await ranClean(evidence.session))
+                if evidence.playable == nil {
+                    followed.held = evidence.commits
+                } else {
+                    followed.unrecorded = await recordSaves(evidence.commits, of: followed) != nil
                 }
                 follow(found.session, followed, summary: ActiveSession(id: evidence.session, title: evidence.title, started: evidence.started, playable: evidence.playable))
                 startedSignals[evidence.session] = nil
@@ -192,11 +186,69 @@ public actor PlaySessionsModule: PlaySessions {
         }
     }
 
+    /// Settles every session the engines left unsettled. Evidence whose saves couldn't all be
+    /// recorded is kept for the next try; for `title`, that failure stops the launch, so no new
+    /// session starts ahead of saves the history doesn't have yet.
+    private func settleEvidence(blocking title: TitleID?) async throws(Reason) {
+        var blocked: Reason?
+        for engine in parts.engines.all {
+            for evidence in await engine.runtime.unsettledSessions() {
+                let followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts, clean: await ranClean(evidence.session))
+                let saves = evidence.playable == nil ? [] : evidence.commits
+                let failure = await recordSaves(saves, of: followed)
+                let outcome = evidence.outcome ?? .killed
+                if followed.firstLaunch, evidence.playable == nil, outcome.failedToRun {
+                    await parts.installer.firstLaunchEnded(evidence.title, request: evidence.buildRequest, playable: false)
+                }
+                let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: outcome, lastSave: saves.last)
+                if await settle(record, activity: nil), failure == nil {
+                    await forget(evidence.session, runtime: engine.runtime)
+                }
+                if let failure, evidence.title == title { blocked = failure }
+            }
+        }
+        if let blocked { throw blocked }
+    }
+
+    /// Records a session's saves in order and stops at the first that fails, so a later save is
+    /// never recorded ahead of an earlier one.
+    private func recordSaves(_ commits: [SaveCommit], of session: Followed) async -> Reason? {
+        for commit in commits {
+            do throws(Reason) {
+                try await parts.saves.committed(session.title, commit, session: session.id, gameBuild: session.gameBuild, clean: session.clean)
+            } catch {
+                return error
+            }
+        }
+        return nil
+    }
+
+    private struct SessionSaves {
+        var last: SaveCommit?
+        var held: [SaveCommit]
+        var unrecorded: Bool
+    }
+
+    private func keep(_ commits: [SaveCommit], of launch: Followed, in saves: inout SessionSaves) async {
+        saves.last = commits.last ?? saves.last
+        guard !saves.unrecorded else { return }
+        saves.unrecorded = await recordSaves(commits, of: launch) != nil
+    }
+
+    private func ranClean(_ session: SessionID) async -> Bool {
+        (try? await database.read { db in try PlayTables.ranClean(session, in: db) }) ?? false
+    }
+
+    private func forget(_ session: SessionID, runtime: any EngineRuntime) async {
+        await runtime.forget(session)
+        _ = try? await database.write { db in try PlayTables.forget(session, in: db) }
+    }
+
     private func watch(_ connection: any EngineSession, _ launch: Followed, started: AsyncStream<Void>.Continuation) async {
         let id = launch.id
         let title = launch.title
         var playable: Date?
-        var lastSave = launch.lastSave
+        var saves = SessionSaves(last: launch.lastSave, held: launch.held, unrecorded: launch.unrecorded)
         var beginning = Date()
         var activity: FriendActivity?
         for await event in connection.events() {
@@ -214,17 +266,19 @@ public actor PlaySessionsModule: PlaySessions {
                 }
                 if launch.firstLaunch, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: true) }
                 hub.send(.playable(id))
+                let held = saves.held
+                saves.held = []
+                await keep(held, of: launch, in: &saves)
             case .saveCommitted(let commit):
-                lastSave = commit
-                await parts.saves.committed(title, commit, gameBuild: launch.gameBuild, clean: launch.clean)
+                if playable == nil { saves.held.append(commit) } else { await keep([commit], of: launch, in: &saves) }
             case .packet:
                 break
             case .ended(let outcome, let at):
                 started.finish()
-                if launch.firstLaunch, playable == nil, outcome.failedToStart, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: false) }
-                let record = PlayRecord(session: id, title: title, device: device.id, gameBuild: launch.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: lastSave)
-                if await settle(record, activity: activity) {
-                    await launch.runtime.forget(id)
+                if launch.firstLaunch, playable == nil, outcome.failedToRun, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: false) }
+                let record = PlayRecord(session: id, title: title, device: device.id, gameBuild: launch.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: saves.last)
+                if await settle(record, activity: activity), !saves.unrecorded {
+                    await forget(id, runtime: launch.runtime)
                 }
             }
         }
@@ -261,16 +315,5 @@ public actor PlaySessionsModule: PlaySessions {
         await pump()
         hub.send(.ended(record))
         return true
-    }
-}
-
-extension SessionOutcome {
-    /// A failure before the first frame: the build didn't prove it can run. Quitting during
-    /// preparation, or the system ending the app, says nothing about the build.
-    var failedToStart: Bool {
-        switch self {
-        case .launchFailed, .crashed, .gpuReclaimed: true
-        case .exited, .killed: false
-        }
     }
 }

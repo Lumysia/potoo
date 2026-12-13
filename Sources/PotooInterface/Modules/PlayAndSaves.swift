@@ -204,13 +204,18 @@ public protocol Saves: Sendable {
     /// choice; the caller checks again. Keeps the copy being replaced, local or cloud, as a
     /// snapshot, and records a choice in the lineage when the decision settles heads.
     func plan(_ title: TitleID, slot: UserSlot, decision: SaveDecision) async throws(Reason) -> SavePlan
-    /// Records a commit the engine reported in the lineage and snapshots it. `clean` says whether
-    /// the session ran without cheats and code or gameplay mods; the snapshot is clean only if
-    /// the save's whole lineage is.
-    func committed(_ title: TitleID, _ commit: SaveCommit, gameBuild: GameBuildID, clean: Bool) async
+    /// Records a commit of `session` the engine reported in the lineage and snapshots it, once:
+    /// the same commit again (a replay of the session's evidence) adds nothing and finishes only
+    /// what failed before. Throws when either write failed, so the caller keeps the evidence and
+    /// calls again; commits of a session go in order. `clean` says whether the session ran
+    /// without cheats and code or gameplay mods; the snapshot is clean only if the save's whole
+    /// lineage is.
+    func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID, clean: Bool) async throws(Reason)
     /// Snapshots of a slot by commit, oldest first.
     func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot]
-    /// Puts a snapshot back while no session runs; the save it replaces is kept as a snapshot.
+    /// Puts a snapshot back while no session runs. The save it replaces is kept as a snapshot
+    /// first, and nothing is replaced if that fails. The restored version takes its clean credit
+    /// from the snapshot's own history.
     func restore(_ snapshot: SaveSnapshot) async throws(Reason)
     func policy(of title: TitleID) async -> UserIDPolicy
     func setPolicy(_ policy: UserIDPolicy, of title: TitleID) async throws(Reason)
