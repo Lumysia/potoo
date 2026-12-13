@@ -46,7 +46,7 @@ struct NXNativeBuildTests {
         let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", engineCommit: "abcdef1", python: "/py", keys: "/keys/prod.keys"), root: root)
         var manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "sha256:00")
         let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root.appending(path: "jobs/j/work"), outputFolder: root.appending(path: "jobs/j/out"), packageFolder: root.appending(path: "staged/packages/p"), codeMods: [root.appending(path: "staged/code-mods/a"), root.appending(path: "staged/code-mods/b")])
-        let arguments = try builder.arguments(for: job)
+        let arguments = try builder.arguments(for: job, gpu: "none")
         #expect(arguments.first == "/host/staged/packages/p")
         #expect(arguments.contains("--no-show-fps"))
         #expect(arguments.split(separator: "--exefs-patches").count == 2)
@@ -54,7 +54,7 @@ struct NXNativeBuildTests {
         #expect(arguments.firstIndex(of: "/host/staged/code-mods/a:/host/staged/code-mods/b") != nil)
 
         manifest.options = ["nxnative.unknown": .bool(true)]
-        #expect(throws: Reason.self) { try builder.arguments(for: EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: root, packageFolder: root, codeMods: [])) }
+        #expect(throws: Reason.self) { try builder.arguments(for: EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: root, packageFolder: root, codeMods: []), gpu: "none") }
     }
 
     @Test func contentMetasSayWhatEachPackageIs() {
@@ -79,16 +79,19 @@ struct NXNativeBuildTests {
         let root = FileManager.default.temporaryDirectory.appending(path: "framework-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let out = root.appending(path: "out")
-        let files = ["DmGame.framework/DmGame", "DmGame.framework/dm/launcher.json", "shaders/b-0123.img", "pipelines/g17p.mtl4a", "data/romfs.img", "data/aoc/1.img", "data/html/manual/index.html"]
+        let files = ["DmGame.framework/DmGame", "DmGame.framework/dm/launcher.json", "shaders/b-0123.img", "pipelines/applegpu_g17p.mtl4a", "data/romfs.img", "data/aoc/1.img", "data/html/manual/index.html"]
         for file in files {
             let url = out.appending(path: file)
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(file.utf8).write(to: url)
         }
         let parts = try FrameworkOutput(folder: out, archives: root.appending(path: "archives")).parts()
-        #expect(parts.map(\.path) == ["DmGame.framework", "shaders/b-0123.img", "pipelines/g17p.mtl4a", "data/aoc/1.img", "data/html", "data/romfs.img"])
-        #expect(parts.map(\.role) == [.code, .shaderLibrary, .pipelines, .dlc, .gameData, .gameData])
-        #expect(parts.map(\.isArchive) == [true, false, false, false, true, false])
-        #expect(parts[2].variant == "g17p")
+        #expect(parts.map(\.path) == ["DmGame.framework", "shaders/b-0123.img", "data/aoc/1.img", "data/html", "data/romfs.img"])
+        #expect(parts.map(\.role) == [.code, .shaderLibrary, .dlc, .gameData, .gameData])
+        #expect(parts.map(\.isArchive) == [true, false, false, true, false])
+        let pipelines = try FrameworkOutput(folder: out, archives: root.appending(path: "archives")).pipelines(for: "applegpu_g17p")
+        #expect(pipelines.path == "pipelines/applegpu_g17p.mtl4a")
+        #expect(pipelines.variant == "applegpu_g17p")
+        #expect(pipelines.role == .pipelines)
     }
 }

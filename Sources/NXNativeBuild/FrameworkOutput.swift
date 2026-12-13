@@ -7,6 +7,7 @@ import PotooInterface
 /// tells the runtime where every chunk goes.
 struct FrameworkOutput {
     static let framework = "DmGame.framework"
+    static let nvnShaderLibraries = "shaders/b-"
 
     let folder: URL
     let archives: URL
@@ -16,10 +17,6 @@ struct FrameworkOutput {
         parts.append(try archive(Self.framework, role: .code))
         for (name, isFolder) in try children("shaders") {
             parts.append(isFolder ? try archive("shaders/\(name)", role: .shaderLibrary) : file("shaders/\(name)", role: .shaderLibrary))
-        }
-        for (name, isFolder) in try children("pipelines") {
-            let gpu = (name as NSString).deletingPathExtension
-            parts.append(isFolder ? try archive("pipelines/\(name)", role: .pipelines, variant: gpu) : file("pipelines/\(name)", role: .pipelines, variant: gpu))
         }
         for (name, isFolder) in try children("data") {
             switch (name, isFolder) {
@@ -32,6 +29,15 @@ struct FrameworkOutput {
             }
         }
         return parts
+    }
+
+    /// The pipeline archive a `--gpu <architecture>` build left in `pipelines/`, as the chunk for that architecture.
+    func pipelines(for architecture: String) throws(Reason) -> EnginePart {
+        let made = try children("pipelines")
+        guard made.count == 1, let (name, isFolder) = made.first else {
+            throw Reason.notFound.with(["pipelines": architecture, "found": "\(made.count)"])
+        }
+        return isFolder ? try archive("pipelines/\(name)", role: .pipelines, variant: architecture) : file("pipelines/\(name)", role: .pipelines, variant: architecture)
     }
 
     private func file(_ path: String, role: ChunkRole, variant: String? = nil) -> EnginePart {

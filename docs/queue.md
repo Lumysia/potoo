@@ -27,5 +27,5 @@ Known leftovers, each with what would close it.
 - The engine runtime has run only against a fake launcher and in CI; `RealGameTests` (macOS, `POTOO_REAL_GAME=<placed build folder>`) runs a real game to a quit, a crash and a kill, and is still to be run on a Mac, then the iOS starter on a real iPhone.
 - nx2potoo reads whether a step reused its result only from nxnative's free-text stage summary, so `BuildStep.reused` is nil for every real step. nxnative's `stage_end` event could carry `reused` and the input that changed; then the host fills reuse and rerun reasons from it.
 - nx2potoo delivers chunks only when the whole build ends: nxnative's progress events don't say which file a finished stage made, so the game data image can't be sent early yet.
-- nx2potoo builds the iOS framework only; the Mac target (`--platform mac-app --romfs separate`) and pipeline archives per GPU (requested apart from the manifest) are next. The code chunk is unsigned until team signing lands on the host.
+- nx2potoo builds the iOS framework only; the Mac target (`--platform mac-app --romfs separate --shaders separate`) is next. Its archive jobs have run only against the test engine; a real metal-tt archive through the host is still to measure.
 - The host answers anyone who sends a request; an allow list of people comes with the Burrow transport.

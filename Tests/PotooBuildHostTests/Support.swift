@@ -14,6 +14,11 @@ final class TestEngine: EngineBuilder {
         var gate: CheckedContinuation<Void, Never>?
         var holding = false
         var failAt: String?
+        var pipelineRuns: [String] = []
+        var pipelineGate: CheckedContinuation<Void, Never>?
+        var holdingPipelines = false
+        var failPipelines = false
+        var makesPipelines = false
     }
 
     var builds: [EngineJob] { state.withLock { $0.builds } }
@@ -32,6 +37,44 @@ final class TestEngine: EngineBuilder {
     }
 
     var isHeld: Bool { state.withLock { $0.gate != nil } }
+    var pipelinesStarted: [String] { state.withLock { $0.pipelineRuns } }
+    var isPipelineHeld: Bool { state.withLock { $0.pipelineGate != nil } }
+    func holdPipelines() { state.withLock { $0.holdingPipelines = true } }
+    func makePipelines() { state.withLock { $0.makesPipelines = true } }
+    func failPipelines() { state.withLock { $0.failPipelines = true } }
+
+    func releasePipelines() {
+        let gate = state.withLock { state -> CheckedContinuation<Void, Never>? in
+            state.holdingPipelines = false
+            defer { state.pipelineGate = nil }
+            return state.pipelineGate
+        }
+        gate?.resume()
+    }
+
+    func makesPipelines(_ artifact: ArtifactManifest) -> Bool {
+        state.withLock { $0.makesPipelines }
+    }
+
+    func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart {
+        state.withLock { $0.pipelineRuns.append(architecture) }
+        #expect(FileManager.default.fileExists(atPath: job.workFolder.appending(path: "unpacked").path))
+        events(.stepStarted(name: "pipelines", index: 0, count: 1))
+        if state.withLock({ $0.holdingPipelines }) {
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in state.withLock { $0.pipelineGate = continuation } }
+            } onCancel: {
+                self.releasePipelines()
+            }
+        }
+        if Task.isCancelled { throw EngineFailure(step: "pipelines", logTail: [], reason: .cancelled) }
+        if state.withLock({ $0.failPipelines }) { throw EngineFailure(step: "pipelines", logTail: ["metal-tt failed"], reason: .buildFailed) }
+        try? FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: true)
+        let archive = job.outputFolder.appending(path: "\(architecture).mtl4a")
+        _ = FileManager.default.createFile(atPath: archive.path, contents: Data("pipelines for \(architecture)".utf8))
+        events(.stepEnded(StepOutcome(name: "pipelines", ok: true, summary: "made", elapsed: .seconds(3))))
+        return EnginePart(role: .pipelines, variant: architecture, file: archive, path: "pipelines/\(architecture).mtl4a")
+    }
 
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
         Toolchain(["compiler": state.withLock { $0.toolchainVersion }])
@@ -61,7 +104,11 @@ final class TestEngine: EngineBuilder {
         events(.stepEnded(StepOutcome(name: "unpack", ok: true, summary: reused ? "reused" : "unpacked", elapsed: .seconds(1), reused: reused)))
         events(.partReady(EnginePart(role: .gameData, file: data, path: "data.img")))
         if state.withLock({ $0.holding }) {
-            await withCheckedContinuation { continuation in state.withLock { $0.gate = continuation } }
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { continuation in state.withLock { $0.gate = continuation } }
+            } onCancel: {
+                self.release()
+            }
         }
         if Task.isCancelled { throw EngineFailure(step: "compile", logTail: [], reason: .cancelled) }
         events(.stepStarted(name: "compile", index: 1, count: 2))
@@ -74,9 +121,12 @@ final class TestEngine: EngineBuilder {
         events(.stepEnded(StepOutcome(name: "compile", ok: true, summary: "compiled", elapsed: .seconds(2), reused: false)))
         let archive = job.outputFolder.appending(path: "code.tar")
         do { try FolderArchive.write(code, to: archive) } catch { throw EngineFailure(step: "collect", logTail: [], reason: error) }
+        let shaders = job.outputFolder.appending(path: "shaders.img")
+        _ = FileManager.default.createFile(atPath: shaders.path, contents: Data("shaders of \(job.manifest.base)".utf8))
         return EngineOutput(gameBuild: "build-1", parts: [
             EnginePart(role: .gameData, file: data, path: "data.img"),
             EnginePart(role: .code, file: archive, path: "code", isArchive: true),
+            EnginePart(role: .shaderLibrary, file: shaders, path: "shaders.img"),
         ])
     }
 
@@ -139,8 +189,8 @@ struct HostFixture {
         BuildManifest(title: "0100000000010000", engine: "test-engine", engineCommit: "abc1234", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: base, update: update, codeMods: codeMods)
     }
 
-    func request(_ manifest: BuildManifest, device: String = "phone") -> BuildRequest {
-        BuildRequest(manifest: manifest, device: DeviceInfo(id: DeviceID(device), deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p"))
+    func request(_ manifest: BuildManifest, device: String = "phone", architecture: String = "applegpu_g17p") -> BuildRequest {
+        BuildRequest(manifest: manifest, device: DeviceInfo(id: DeviceID(device), deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: architecture))
     }
 
     func cleanUp() {

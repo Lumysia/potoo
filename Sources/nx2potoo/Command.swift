@@ -69,6 +69,15 @@ struct Build: AsyncParsableCommand {
         let host = try options.host()
         let manifest = BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: try engineCommit ?? NXNativeConfig.load(from: URL(filePath: options.root, directoryHint: .isDirectory)).engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) })
         let started = ContinuousClock.now
+        let signals = [SIGINT, SIGTERM].map { number in
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number)
+            source.setEventHandler { Task { await host.stop() } }
+            source.resume()
+            return source
+        }
+        defer { signals.forEach { $0.cancel() } }
+        try await host.resume()
         for index in 0..<requests {
             let device = DeviceInfo(id: DeviceID("cli-device-\(index + 1)"), deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p")
             try await host.receive(BuildRequest(manifest: manifest, device: device), from: PersonID("cli"))
