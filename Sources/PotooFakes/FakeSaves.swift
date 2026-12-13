@@ -132,6 +132,20 @@ public actor FakeSaves: Saves {
         hub.send(.changed(snapshot.title))
     }
 
+    public func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) {
+        let key = Self.key(title, slot)
+        guard !(kept[key] ?? []).contains(where: { $0.snapshot.digest == digest }) else { return }
+        let location = storage.folder(.snapshots).appendingPathComponent("\(title)/\(slot.rawValue)/outside-\(digest.rawValue)")
+        do {
+            try FileManager.default.createDirectory(at: location.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: folder, to: location)
+        } catch {
+            throw Reason(error)
+        }
+        kept[key, default: []].append(Kept(snapshot: SaveSnapshot(title: title, slot: slot, commit: 0, gameBuild: "unknown", digest: digest, taken: taken, location: location), entry: nil))
+        hub.send(.changed(title))
+    }
+
     public func policy(of title: TitleID) async -> SavePolicy {
         policies[title] ?? .standard(for: title)
     }

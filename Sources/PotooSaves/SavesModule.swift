@@ -168,6 +168,19 @@ public actor SavesModule: Saves {
         hub.send(.changed(snapshot.title))
     }
 
+    public func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) {
+        try await keep(.outside, of: title, slot: slot, digest: digest, gameBuild: nil, at: taken, entry: nil) { target throws(Reason) in
+            do {
+                for item in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) {
+                    try FileManager.default.copyItem(at: item, to: target.appendingPathComponent(item.lastPathComponent))
+                }
+            } catch {
+                throw Reason(error)
+            }
+        }
+        hub.send(.changed(title))
+    }
+
     public func policy(of title: TitleID) async -> SavePolicy {
         ((try? await database.read { db in try SavesTables.policy(of: title, in: db) }) ?? nil) ?? .standard(for: title)
     }
