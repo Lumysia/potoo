@@ -49,6 +49,18 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - The gameplay mod digest rooms compare is one function (`gameplayDigest()` over the play choice's mods): SHA-256 of each mod's kind and files in load order, so host, joiners and play sessions compute the same value. Every mod counts until workshop kinds can say they leave gameplay alone.
 - Burrow carries a format version only with messages; record and status payloads only gain optional fields, and a value an older app can't read is skipped.
 
+## Engine runtime (nxnative)
+
+- One runtime type for both platforms; only how a game starts differs (a child process on Mac, a loaded framework on iOS), so session folders, events, evidence and outcomes are written once.
+- Each session has its own folder, written before the game starts: the plan's facts, the engine's `DM_EVENTS` file, a heartbeat and the exit status. Evidence leaves only on `forget`, so the play module's insert-then-forget settles a session once whatever dies in between.
+- The game holds a locked file as its standard input, so the lock lasts exactly as long as the game, through a Potoo crash on Mac and without pid reuse; a session whose lock is still held is running, never unsettled.
+- On Mac `ended` comes when the launcher exits, after its post-exit save send, so a new start never meets the save store still locked by the last one.
+- No first frame means the game never booted, whatever the end line says; a quit before the first frame is a plain exit (the player left during preparation), not a failed launch.
+- Every play session starts with `DM_SAVE_FIRST_FRAME=1`, `DM_SAVED_CHOICES=0` and `DM_LAUNCHER=0`: the settings module is the one store of choices, and the engine keeps an unconfirmed save pending across sessions by itself.
+- Saves, temporary files and console files live under Potoo's own engine folder per title, not nxnative's shared Application Support folder, so a standalone nxnative app of the same game never writes the same save.
+- The events file is followed by change signals (a vnode source on Apple systems, inotify on Linux for tests), never a timer; the heartbeat is the one timer, because liveness has no other signal.
+- On Mac the in-game overlay is Potoo's own window: taking focus takes keyboard and controller input from the game, so `overlay` sends nothing to the game process.
+
 ## Testing
 
 - Swift Testing (`@Test`, `#expect`, `#require`, parameterized arguments), part of the toolchain; no XCTest.
