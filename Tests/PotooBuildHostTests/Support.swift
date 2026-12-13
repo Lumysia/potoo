@@ -140,7 +140,7 @@ struct HostFixture {
     }
 
     func request(_ manifest: BuildManifest, device: String = "phone") -> BuildRequest {
-        BuildRequest(manifest: manifest, device: DeviceInfo(id: DeviceID(device), deviceClass: .iPhone, os: OSVersion(26), gpuFamily: "apple9"))
+        BuildRequest(manifest: manifest, device: DeviceInfo(id: DeviceID(device), deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p"))
     }
 
     func cleanUp() {

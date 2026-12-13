@@ -27,7 +27,6 @@ struct FolderArchiveTests {
         #expect(archives[0].count % 512 == 0)
 
         let listing = try run("/usr/bin/tar", ["-tvf", root.appending(path: "one.tar").path])
-        #expect(listing.contains("dm/naïve.json"))
         #expect(listing.contains("nested-folder/main.tsv"))
         #expect(listing.contains("rwxr-xr-x"))
         let extracted = root.appending(path: "extracted")
@@ -35,6 +34,7 @@ struct FolderArchiveTests {
         _ = try run("/usr/bin/tar", ["-xf", root.appending(path: "one.tar").path, "-C", extracted.path])
         let table = extracted.appending(path: "dm/" + String(repeating: "nested-folder/", count: 8) + "main.tsv")
         #expect(try String(contentsOf: table, encoding: .utf8) == "table")
+        #expect(try String(contentsOf: extracted.appending(path: "dm/naïve.json"), encoding: .utf8) == "é")
     }
 
     @Test func aMissingFolderIsAnErrorNotAnEmptyArchive() {
