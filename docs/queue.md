@@ -29,3 +29,4 @@ Known leftovers, each with what would close it.
 - nx2potoo delivers chunks only when the whole build ends: nxnative's progress events don't say which file a finished stage made, so the game data image can't be sent early yet.
 - nx2potoo builds the iOS framework only; the Mac target (`--platform mac-app --romfs separate --shaders separate`) is next. Its archive jobs have run only against the test engine; a real metal-tt archive through the host is still to measure.
 - The host answers anyone who sends a request; an allow list of people comes with the Burrow transport.
+- The engine runtime's per-game pipeline caches aren't offered to the installer's space plan yet: it needs a way to ask their size and clear them (an interface addition), and deleting a game should clear its cache.

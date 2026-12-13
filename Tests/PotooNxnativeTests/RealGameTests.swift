@@ -7,6 +7,8 @@ import Testing
 
 enum RealGame {
     static let folder = ProcessInfo.processInfo.environment["POTOO_REAL_GAME"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    static let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-real-game", isDirectory: true)
+    static let places = NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true))
 
     static func plan() -> SessionPlan {
         let artifact = ArtifactManifest(engine: .nxnative, engineCommit: "real", title: "0100000000000000", gameBuild: "real", buildKey: "real", chunks: [])
@@ -28,9 +30,7 @@ enum RealGame {
 
 @Suite(.serialized, .enabled(if: RealGame.folder != nil), .timeLimit(.minutes(20))) struct RealGameTests {
     private func run(_ end: (Int32) throws -> Void) async throws -> (SessionOutcome?, Bool) {
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-real-\(UUID().uuidString)", isDirectory: true)
-        defer { try? FileManager.default.removeItem(at: root) }
-        let runtime = NxnativeRuntime(places: NxnativePlaces(root: root))
+        let runtime = NxnativeRuntime(places: RealGame.places)
         let plan = RealGame.plan()
         let session = try await runtime.start(plan)
         var outcome: SessionOutcome?
@@ -39,7 +39,7 @@ enum RealGame {
             switch event {
             case .playable:
                 playable = true
-                let folder = SessionFolder(url: root.appendingPathComponent("sessions/\(plan.id.rawValue)", isDirectory: true))
+                let folder = SessionFolder(url: RealGame.places.sessions.appendingPathComponent(plan.id.rawValue, isDirectory: true))
                 try end(try #require(folder.readProcessID()))
             case .ended(let ended, _):
                 outcome = ended
@@ -47,7 +47,7 @@ enum RealGame {
                 break
             }
         }
-        let restarted = NxnativeRuntime(places: NxnativePlaces(root: root))
+        let restarted = NxnativeRuntime(places: RealGame.places)
         let unsettled = await restarted.unsettledSessions()
         #expect(unsettled.map(\.session) == [plan.id])
         await restarted.forget(plan.id)
