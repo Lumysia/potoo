@@ -50,12 +50,16 @@ public struct Reclaimable: Hashable, Sendable {
     public var kind: Kind
     public var bytes: Int64
     public var lastPlayed: Date?
+    /// The builds the offer gives up. `reclaim` refuses an offer whose builds are no longer the
+    /// ones it names; ask `reclaimable()` again.
+    public var builds: Set<BuildRequestID>
 
-    public init(title: TitleID, kind: Kind, bytes: Int64, lastPlayed: Date? = nil) {
+    public init(title: TitleID, kind: Kind, bytes: Int64, lastPlayed: Date? = nil, builds: Set<BuildRequestID>) {
         self.title = title
         self.kind = kind
         self.bytes = bytes
         self.lastPlayed = lastPlayed
+        self.builds = builds
     }
 }
 

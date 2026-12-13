@@ -16,6 +16,8 @@ public actor Library: GameLibrary {
     private var burrow: AppData?
     private var listeners: [Task<Void, Never>] = []
     private var pumping = false
+    private var refreshing = false
+    private var refreshAgain = false
     private var pumpAgain = false
 
     public init(database: any DatabaseWriter) throws(Reason) {
@@ -32,6 +34,7 @@ public actor Library: GameLibrary {
     }
 
     /// Starts syncing through Burrow: hands over what waited and follows the other devices.
+    /// Burrow's change streams only say that something changed; the values are read afresh.
     public func connect(_ data: AppData) {
         burrow = data
         listeners.forEach { $0.cancel() }
@@ -39,9 +42,9 @@ public actor Library: GameLibrary {
         let memberships = data.changes(in: RecordSet<CollectionMembership>(CollectionMembership.self))
         let choices = data.changes(in: LatestRecords<String, PlayChoice>(PlayChoice.self))
         listeners = [
-            Task { [weak self] in for await values in entries { await self?.absorb(entries: values) } },
-            Task { [weak self] in for await values in memberships { await self?.absorb(memberships: values) } },
-            Task { [weak self] in for await values in choices { await self?.absorb(choices: values) } },
+            Task { [weak self] in for await _ in entries { await self?.refresh() } },
+            Task { [weak self] in for await _ in memberships { await self?.refresh() } },
+            Task { [weak self] in for await _ in choices { await self?.refresh() } },
         ]
         pump()
     }
@@ -136,52 +139,51 @@ public actor Library: GameLibrary {
         }
     }
 
-    private func absorb(entries: [String: LibraryEntry]) async {
-        let changed = (try? await database.write { [outbox] db -> Bool in
-            let pending = try outbox.pendingKeys(of: LibraryEntry.self, in: db)
-            var changed = false
-            for (key, entry) in entries where !pending.contains(key) && key == entry.recordKey {
-                if try Self.entry(entry.title, in: db) != entry {
-                    try Self.store(entry, in: db)
-                    changed = true
-                }
-            }
-            return changed
-        }) ?? false
-        if changed { hub.send(.items) }
+    private func refresh() async {
+        guard !refreshing else {
+            refreshAgain = true
+            return
+        }
+        refreshing = true
+        repeat {
+            refreshAgain = false
+            await absorbBurrow()
+        } while refreshAgain
+        refreshing = false
     }
 
-    private func absorb(memberships: Set<CollectionMembership>) async {
-        let changed = (try? await database.write { [outbox] db -> Bool in
-            let pending = try outbox.pendingKeys(of: CollectionMembership.self, in: db)
+    private func absorbBurrow() async {
+        guard let burrow else { return }
+        guard let fence = try? await database.read({ [outbox] db in try outbox.fence(in: db) }),
+              let entries = try? await burrow.values(in: LatestRecords<String, LibraryEntry>(LibraryEntry.self)),
+              let memberships = try? await burrow.elements(in: RecordSet<CollectionMembership>(CollectionMembership.self)),
+              let choices = try? await burrow.values(in: LatestRecords<String, PlayChoice>(PlayChoice.self))
+        else { return }
+        let changes = (try? await database.write { [outbox] db -> [LibraryChange] in
+            var changes: [LibraryChange] = []
+            for (key, entry) in entries where key == entry.recordKey {
+                guard try outbox.mayAdopt(LibraryEntry.self, key: key, since: fence, in: db), try Self.entry(entry.title, in: db) != entry else { continue }
+                try Self.store(entry, in: db)
+                changes.append(.items)
+            }
             let local = try Self.memberships(db)
-            let remote = memberships.filter { !pending.contains($0.recordKey) }
-            let added = remote.subtracting(local)
-            let removed = local.subtracting(memberships).filter { !pending.contains($0.recordKey) }
-            for membership in added {
-                try db.execute(sql: "INSERT OR IGNORE INTO library_memberships (collection, title) VALUES (?, ?)", arguments: [membership.collection, membership.title.rawValue])
-            }
-            for membership in removed {
-                try db.execute(sql: "DELETE FROM library_memberships WHERE collection = ? AND title = ?", arguments: [membership.collection, membership.title.rawValue])
-            }
-            return !added.isEmpty || !removed.isEmpty
-        }) ?? false
-        if changed { hub.send(.items) }
-    }
-
-    private func absorb(choices: [String: PlayChoice]) async {
-        let changed = (try? await database.write { [outbox] db -> [TitleID] in
-            let pending = try outbox.pendingKeys(of: PlayChoice.self, in: db)
-            var changed: [TitleID] = []
-            for (key, choice) in choices where !pending.contains(key) && key == choice.recordKey {
-                if try Self.choice(choice.title, in: db) != choice {
-                    try Self.store(choice, in: db)
-                    changed.append(choice.title)
+            for membership in memberships.symmetricDifference(local) {
+                guard try outbox.mayAdopt(CollectionMembership.self, key: membership.recordKey, since: fence, in: db) else { continue }
+                if memberships.contains(membership) {
+                    try db.execute(sql: "INSERT OR IGNORE INTO library_memberships (collection, title) VALUES (?, ?)", arguments: [membership.collection, membership.title.rawValue])
+                } else {
+                    try db.execute(sql: "DELETE FROM library_memberships WHERE collection = ? AND title = ?", arguments: [membership.collection, membership.title.rawValue])
                 }
+                changes.append(.items)
             }
-            return changed
+            for (key, choice) in choices where key == choice.recordKey {
+                guard try outbox.mayAdopt(PlayChoice.self, key: key, since: fence, in: db), try Self.choice(choice.title, in: db) != choice else { continue }
+                try Self.store(choice, in: db)
+                changes.append(.choice(choice.title))
+            }
+            return changes
         }) ?? []
-        for title in changed { hub.send(.choice(title)) }
+        for change in Set(changes) { hub.send(change) }
     }
 
     private static func migrator(_ outbox: RecordOutbox) -> DatabaseMigrator {

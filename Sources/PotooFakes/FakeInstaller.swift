@@ -140,7 +140,7 @@ public actor FakeInstaller: Installer {
     public func reclaimable() async -> [Reclaimable] {
         installs.values.flatMap { state -> [Reclaimable] in
             [state.fallback.map { (Reclaimable.Kind.fallback, $0) }, state.current.map { (Reclaimable.Kind.installed, $0) }].compactMap { $0 }.map { kind, build in
-                Reclaimable(title: state.title, kind: kind, bytes: build.artifact.chunks(for: device).reduce(0) { $0 + $1.size })
+                Reclaimable(title: state.title, kind: kind, bytes: build.artifact.chunks(for: device).reduce(0) { $0 + $1.size }, builds: [build.request])
             }
         }.sorted { $0.bytes > $1.bytes }
     }
@@ -150,10 +150,12 @@ public actor FakeInstaller: Installer {
         switch item.kind {
         case .fallback:
             guard let fallback = state.fallback else { throw .noFallback }
+            guard item.builds == [fallback.request] else { throw .notFound }
             remove(fallback, keeping: state.current)
             state.fallback = nil
         case .installed:
             guard let current = state.current else { throw .notInstalled }
+            guard item.builds == [current.request] else { throw .notFound }
             remove(current, keeping: state.fallback)
             state.current = nil
         }

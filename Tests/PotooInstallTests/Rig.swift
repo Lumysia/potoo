@@ -24,6 +24,7 @@ struct Rig {
     let library: Library
     let installer: GameInstaller
     let clock: TestClock
+    let opened = Opened()
 
     static func make(availableBytes: Int64 = 100_000_000_000) async throws -> Rig {
         let world = FakeWorld()
@@ -57,6 +58,7 @@ struct Rig {
     /// The same device after the app was killed and opened again: same tables and files, a fresh installer.
     func reopened(client: (any BuildServiceClient)? = nil) async throws -> GameInstaller {
         let installer = try Rig.makeInstaller(database: installDatabase, device: device, library: library, client: client ?? FakeBuildServiceClient(world: world, person: Rig.person, hosts: [host]), engines: engines, storage: storage, clock: clock)
+        opened.add(installer)
         await installer.start()
         return installer
     }
@@ -66,6 +68,14 @@ struct Rig {
     }
 
     var title: TitleID { Rig.game.title }
+
+    /// Stops every installer the test opened, so nothing keeps the fake storage folder alive.
+    func finish() async {
+        await installer.stop()
+        for installer in opened.all {
+            await installer.stop()
+        }
+    }
 
     func state() async -> InstallState {
         await installer.state(of: title)
@@ -96,9 +106,61 @@ struct Rig {
         return try #require(await state().current)
     }
 
+    /// True once a build other than `request` is installed and nothing is being prepared.
+    func settled(after request: BuildRequestID) async -> Bool {
+        let state = await state()
+        return state.preparation == nil && state.current != nil && state.current?.request != request
+    }
+
     func chunkFiles() -> Set<String> {
         let folder = storage.folder(.installs).appending(path: "chunks")
         return Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+    }
+}
+
+/// The installers a test opened after the first.
+final class Opened: Sendable {
+    private let installers = Mutex<[GameInstaller]>([])
+
+    func add(_ installer: GameInstaller) {
+        installers.withLock { $0.append(installer) }
+    }
+
+    var all: [GameInstaller] {
+        installers.withLock { $0 }
+    }
+}
+
+/// Holds one chosen call to the build client until the test lets it go, to replay an exact
+/// interleaving of the installer's steps.
+actor Gate {
+    enum Call: Hashable, Sendable {
+        case cancel
+        case fetch
+    }
+
+    private var counts: [Call: Int] = [:]
+    private var traps: [Call: Int] = [:]
+    private var held: [Call: CheckedContinuation<Void, Never>] = [:]
+
+    /// Holds the call that comes `after` more calls of this kind have gone through.
+    func trap(_ call: Call, after: Int = 0) {
+        traps[call] = counts[call, default: 0] + after + 1
+    }
+
+    func isHolding(_ call: Call) -> Bool {
+        held[call] != nil
+    }
+
+    func release(_ call: Call) {
+        traps[call] = nil
+        held.removeValue(forKey: call)?.resume()
+    }
+
+    func pass(_ call: Call) async {
+        counts[call, default: 0] += 1
+        guard traps[call] == counts[call] else { return }
+        await withCheckedContinuation { held[call] = $0 }
     }
 }
 
@@ -116,6 +178,7 @@ final class TestClock: Sendable {
 /// The fake build client with a switch to cut the network, and a count of the chunks fetched.
 actor Switchboard: BuildServiceClient {
     private let base: FakeBuildServiceClient
+    let gate = Gate()
     private(set) var isOffline = false
     private(set) var isFrozen = false
     private(set) var fetchDelay: Duration = .zero
@@ -148,6 +211,7 @@ actor Switchboard: BuildServiceClient {
     }
 
     func cancel(_ request: BuildRequestID) async throws(Reason) {
+        await gate.pass(.cancel)
         try await base.cancel(request)
     }
 
@@ -170,6 +234,7 @@ actor Switchboard: BuildServiceClient {
     func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason) {
         guard !isOffline else { throw .offline }
         fetched.append(chunk.digest)
+        await gate.pass(.fetch)
         try? await Task.sleep(for: fetchDelay)
         try await base.fetch(chunk, of: request, to: destination, progress: progress)
     }
