@@ -54,9 +54,19 @@ struct InstallFolder: Sendable {
         Self.size(of: download(digest))
     }
 
-    /// Moves a verified download into the chunk store.
+    /// Moves a verified download into the chunk store. A chunk already there is the same bytes
+    /// and stays; the download is dropped.
     func keep(_ digest: Digest) throws(Reason) {
-        try Self.replace(chunk(digest), with: download(digest))
+        guard !has(digest) else {
+            removeDownload(digest)
+            return
+        }
+        do {
+            try FileManager.default.moveItem(at: download(digest), to: chunk(digest))
+        } catch {
+            guard has(digest) else { throw Reason(error) }
+            removeDownload(digest)
+        }
     }
 
     /// Moves a build laid out in `placing` to its final folder.
@@ -68,7 +78,7 @@ struct InstallFolder: Sendable {
         InstalledBuild(
             request: build.request,
             artifact: build.artifact,
-            files: Dictionary(build.artifact.chunks(for: device).map { ($0.digest, chunk($0.digest)) }, uniquingKeysWith: { first, _ in first }),
+            files: Dictionary(uniqueKeysWithValues: build.artifact.uniqueChunks(for: device).map { ($0.digest, chunk($0.digest)) }),
             folder: self.build(build.request)
         )
     }
@@ -91,21 +101,32 @@ struct InstallFolder: Sendable {
         try? FileManager.default.removeItem(at: placing(request))
     }
 
+    /// What cleanup must leave alone: chunks (stored or downloading) and build folders (placed
+    /// or being placed).
+    struct Protected: Sendable {
+        var digests: Set<Digest> = []
+        var requests: Set<BuildRequestID> = []
+
+        mutating func formUnion(_ other: Protected) {
+            digests.formUnion(other.digests)
+            requests.formUnion(other.requests)
+        }
+    }
+
     /// Deletes every chunk, download and build folder nothing refers to any more.
-    @discardableResult
-    func collect(keeping digests: Set<Digest>, downloads: Set<Digest>, builds requests: Set<BuildRequestID>, placing: Set<BuildRequestID>) -> Int64 {
-        var freed: Int64 = 0
-        let keepChunks = Set(digests.map { Self.fileName($0.rawValue) })
-        let keepPartial = Set(downloads.map { Self.fileName($0.rawValue) } + placing.map { "build-" + Self.fileName($0.rawValue) })
-        let keepBuilds = Set(requests.map { Self.fileName($0.rawValue) })
-        for (folder, keep) in [(chunks, keepChunks), (partial, keepPartial), (builds, keepBuilds)] {
-            for name in Self.names(in: folder) where !keep.contains(name) {
-                let url = folder.appending(path: name)
-                freed += Self.size(of: url)
-                try? FileManager.default.removeItem(at: url)
+    func collect(keeping protected: Protected) {
+        let digests = Set(protected.digests.map { Self.fileName($0.rawValue) })
+        let requests = Set(protected.requests.map { Self.fileName($0.rawValue) })
+        let keep = [
+            (chunks, digests),
+            (partial, digests.union(requests.map { "build-" + $0 })),
+            (builds, requests),
+        ]
+        for (folder, names) in keep {
+            for name in Self.names(in: folder) where !names.contains(name) {
+                try? FileManager.default.removeItem(at: folder.appending(path: name))
             }
         }
-        return freed
     }
 
     /// File names are the id's UTF-8 bytes in lowercase hex: any id fits, and two ids never

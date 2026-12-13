@@ -1,5 +1,4 @@
 import struct BurrowCore.AppData
-import struct BurrowCore.LatestRecords
 import Foundation
 import GRDB
 import PotooInterface
@@ -9,6 +8,12 @@ import PotooInterface
 /// made. Downloads land beside the chunk store and are verified before they join it; switching to
 /// a new build is one transaction, and the last build that reached a first frame stays until the
 /// new one does too.
+///
+/// Every decision about a game (prepare, cancel, delete, a withdrawal from another device, a
+/// reclaim, a first launch, a switch) runs alone for that game: it reads what it decides on and
+/// commits in the same turn, so nothing it acts on can change underneath it. Long work (a build,
+/// a download, a repair) runs outside that turn and commits only if the decision that started it
+/// still stands, named by its request.
 public actor GameInstaller: Installer {
     let database: any DatabaseWriter
     let folder: InstallFolder
@@ -22,20 +27,31 @@ public actor GameInstaller: Installer {
     let minimumOS: OSVersion
     let now: @Sendable () -> Date
     let hub = EventHub<TitleID>()
-    var phases: [TitleID: InstallState.Preparation] = [:]
+
+    var turns: [TitleID: Task<Void, Never>] = [:]
+    var preparations: [TitleID: Task<Void, Never>] = [:]
+    var restores: [TitleID: Task<Void, Never>] = [:]
+    var phases: [TitleID: Phase] = [:]
     var downloads: [TitleID: DownloadProgress] = [:]
-    var tasks: [TitleID: Task<Void, Never>] = [:]
-    var repairs: [TitleID: Task<Void, Never>] = [:]
+    var transfers: [Digest: Task<Void, any Error>] = [:]
+    var transferWaiters: [Digest: Set<UUID>] = [:]
+    var reservations: [String: Reservation] = [:]
+    var placing: Set<BuildRequestID> = []
+    var filesEpoch = 0
     var listeners: [Task<Void, Never>] = []
     var burrow: AppData?
     var pumping = false
     var pumpAgain = false
-
-    /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
-    public static let signatureMargin: TimeInterval = 3 * 86_400
+    var reporting = false
+    var reportAgain = false
+    var absorbing = false
+    var absorbAgain = false
 
     /// Space kept free beyond what a download needs, so the device never fills to the last byte.
     public static let reserve: Int64 = 512 * 1024 * 1024
+
+    /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
+    public static let signatureMargin: TimeInterval = 3 * 86_400
 
     public init(
         database: any DatabaseWriter,
@@ -67,24 +83,10 @@ public actor GameInstaller: Installer {
         }
     }
 
-    deinit {
-        for task in tasks.values { task.cancel() }
-        for repair in repairs.values { repair.cancel() }
-        for listener in listeners { listener.cancel() }
-    }
-
-    /// Brings the records in line with the files, resumes what was under way and follows the
-    /// library from now on. Call once at startup, before any session runs.
+    /// Follows the library, settles every game against the latest play choice, resumes what was
+    /// under way and repairs builds whose files went missing. Call once at startup, before any
+    /// session runs.
     public func start() async {
-        await reconcile()
-        await collect()
-        let resumable = (try? await database.read { db in try InstallTables.preparations(db) }) ?? []
-        for preparation in resumable where preparation.failure == nil {
-            run(preparation)
-        }
-        for title in await wantedButMissing() {
-            await begin(title)
-        }
         let changes = library.changes()
         listeners.append(Task { [weak self] in
             for await change in changes {
@@ -92,7 +94,25 @@ public actor GameInstaller: Installer {
                 await self?.choiceChanged(title)
             }
         })
+        for title in await knownTitles() {
+            await settle(title)
+        }
+        await collect()
         pumpHeld()
+        pumpRecords()
+    }
+
+    /// Stops every task this installer runs; for an app shutting down and for tests.
+    public func stop() {
+        for task in Array(preparations.values) + Array(restores.values) + listeners {
+            task.cancel()
+        }
+        for transfer in transfers.values {
+            transfer.cancel()
+        }
+        preparations = [:]
+        restores = [:]
+        listeners = []
     }
 
     public func state(of title: TitleID) async -> InstallState {
@@ -113,99 +133,89 @@ public actor GameInstaller: Installer {
     }
 
     public func prepare(_ title: TitleID, on target: DeviceID?) async throws(Reason) {
-        let target = target ?? device.id
-        let intent = InstallIntent(device: target, title: title, wanted: true, at: now())
-        try await write { db in
-            try InstallTables.storeIntent(intent, db)
-            try InstallTables.outbox.write(intent, in: db)
+        let intent = InstallIntent(device: target ?? device.id, title: title, wanted: true, at: now())
+        let effects = try await turn(title) { () async throws(Reason) -> Effects in
+            try await self.write { db in try InstallTables.writeIntent(intent, db) }
+            guard intent.device == self.device.id else { return Effects() }
+            return await self.begin(title)
         }
-        pumpRecords()
-        if target == device.id {
-            await begin(title)
-        }
+        await apply(effects, to: title)
     }
 
     /// Stops preparing. A game with nothing installed yet is no longer wanted on this device, so
     /// it isn't prepared again at the next start; an update just stops, the installed build stays.
     public func cancel(_ title: TitleID) async {
-        tasks.removeValue(forKey: title)?.cancel()
         let withdrawn = InstallIntent(device: device.id, title: title, wanted: false, at: now())
-        let preparation = try? await database.write { db in
-            let preparation = try InstallTables.preparation(title, db)
-            try InstallTables.deletePreparation(title, db)
-            if try InstallTables.record(title, db) == nil, try InstallTables.intents(db).contains(where: { $0.recordKey == withdrawn.recordKey && $0.wanted }) {
-                try InstallTables.storeIntent(withdrawn, db)
-                try InstallTables.outbox.write(withdrawn, in: db)
+        let effects = try? await turn(title) { () async throws(Reason) -> Effects in
+            self.stopWork(on: title)
+            let stopped = try await self.transact { db in
+                let preparation = try InstallTables.preparation(title, db)
+                try InstallTables.deletePreparation(title, db)
+                if try InstallTables.record(title, db) == nil, try InstallTables.intent(withdrawn.recordKey, db)?.wanted == true {
+                    try InstallTables.writeIntent(withdrawn, db)
+                }
+                return preparation
             }
-            return preparation
+            return Effects(cancel: stopped.flatMap { $0.isRunning ? $0.request.id : nil })
         }
-        if let preparation, preparation.failure == nil {
-            try? await client.cancel(preparation.request.id)
-        }
-        pumpRecords()
-        clearPhase(title)
+        await apply(effects ?? Effects(), to: title)
     }
 
     public func delete(_ title: TitleID) async throws(Reason) {
-        await cancel(title)
-        let intent = InstallIntent(device: device.id, title: title, wanted: false, at: now())
-        try await write { db in
-            try InstallTables.storeIntent(intent, db)
-            try InstallTables.outbox.write(intent, in: db)
-            try Self.forget(title, db)
+        let withdrawn = InstallIntent(device: device.id, title: title, wanted: false, at: now())
+        let effects = try await turn(title) { () async throws(Reason) -> Effects in
+            self.stopWork(on: title)
+            let stopped = try await self.transact { db in
+                try InstallTables.writeIntent(withdrawn, db)
+                return try Self.forget(title, db)
+            }
+            return Effects(cancel: stopped, collect: true)
         }
-        pumpRecords()
-        await collect()
-        hub.send(title)
-        pumpHeld()
+        await apply(effects, to: title)
     }
 
     public func verify(_ title: TitleID) async throws(Reason) {
-        let record = try await read { db in try InstallTables.record(title, db) }
-        guard let record else { throw .notInstalled }
-        let chunks = Set(record.builds.flatMap { $0.artifact.chunks(for: device) })
-        for chunk in chunks.sorted(by: { $0.digest < $1.digest }) {
-            guard try await !client.verify(chunk, at: folder.chunk(chunk.digest)) else { continue }
-            folder.removeDownload(chunk.digest)
-            guard let build = record.builds.first(where: { $0.artifact.chunks.contains(chunk) }) else { continue }
-            try await fetch(chunk, of: build.request, for: title)
-        }
+        try await restore(title, checkingStore: true)
     }
 
     public func rollBack(_ title: TitleID) async throws(Reason) {
-        try await write { db in
-            guard var record = try InstallTables.record(title, db), let fallback = record.fallback else { throw Reason.noFallback }
-            record.current = fallback
-            record.fallback = nil
-            record.awaitingFirstLaunch = false
-            try InstallTables.save(record, db)
+        let effects = try await turn(title) { () async throws(Reason) -> Effects in
+            let record = try await self.transact { db in
+                var record = try InstallTables.recordOrEmpty(title, db)
+                guard let fallback = record.fallback else { throw Reason.noFallback }
+                record.current = fallback
+                record.fallback = nil
+                record.awaitingFirstLaunch = false
+                try InstallTables.save(record, db)
+                return record
+            }
+            return Effects(collect: true, restore: !self.isWhole(record))
         }
-        await collect()
-        hub.send(title)
+        await apply(effects, to: title)
     }
 
     public func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async {
-        let changed = (try? await database.write { db -> Bool in
-            guard var record = try InstallTables.record(title, db), let current = record.current, current.request == request, record.awaitingFirstLaunch else { return false }
-            record.awaitingFirstLaunch = false
-            if playable {
-                record.fallback = nil
-            } else if let fallback = record.fallback {
-                record.current = fallback
-                record.fallback = nil
-                record.rolledBack = .firstLaunchFailed
-            } else {
-                record.awaitingFirstLaunch = true
-                return false
+        let effects = try? await turn(title) { () async throws(Reason) -> Effects in
+            let record = try await self.transact { db -> InstallRecord? in
+                guard var record = try InstallTables.record(title, db), record.current?.request == request, record.awaitingFirstLaunch else { return nil }
+                if playable {
+                    record.awaitingFirstLaunch = false
+                    record.fallback = nil
+                } else if let fallback = record.fallback {
+                    record.current = fallback
+                    record.fallback = nil
+                    record.awaitingFirstLaunch = false
+                    record.rolledBack = .firstLaunchFailed
+                } else {
+                    return nil
+                }
+                try InstallTables.save(record, db)
+                return record
             }
-            try InstallTables.save(record, db)
-            try InstallTables.markHeldChanged([current.host], db)
-            return true
-        }) ?? false
-        guard changed else { return }
-        await collect()
-        hub.send(title)
-        pumpHeld()
+            guard let record else { return Effects() }
+            return Effects(collect: true, restore: !self.isWhole(record))
+        }
+        await apply(effects ?? Effects(), to: title)
     }
 
     public func launchAvailability(of title: TitleID) async -> Availability {
@@ -227,7 +237,7 @@ public actor GameInstaller: Installer {
             current: current,
             awaitingFirstLaunch: record?.awaitingFirstLaunch ?? false,
             fallback: record?.fallback.map { folder.installed($0, on: device) },
-            preparation: phases[title] ?? (preparation?.failure ?? record?.rolledBack).map { .failed($0) },
+            preparation: phases[title]?.preparation ?? (preparation?.failure ?? record?.rolledBack).map { .failed($0) },
             blocked: blocked
         )
     }
@@ -251,20 +261,30 @@ public actor GameInstaller: Installer {
         }
     }
 
-    func read<Value: Sendable>(_ value: @escaping @Sendable (Database) throws -> Value) async throws(Reason) -> Value {
+    /// Runs `change` in one write transaction and returns what it decided.
+    func transact<Value: Sendable>(_ change: @escaping @Sendable (Database) throws -> Value) async throws(Reason) -> Value {
         do {
-            return try await database.read(value)
+            return try await database.write(change)
         } catch {
             throw Reason(error)
         }
     }
 
-    /// Drops everything this device keeps about a game, except the intent.
-    static func forget(_ title: TitleID, _ db: Database) throws {
-        let hosts = try InstallTables.record(title, db)?.builds.map(\.host) ?? []
-        try InstallTables.save(InstallRecord(title: title, awaitingFirstLaunch: false), db)
+    func isWhole(_ record: InstallRecord) -> Bool {
+        record.builds.allSatisfy(isWhole)
+    }
+
+    func isWhole(_ build: InstallRecord.Build) -> Bool {
+        folder.hasBuild(build.request) && build.artifact.uniqueChunks(for: device).allSatisfy { folder.has($0.digest) }
+    }
+
+    /// Drops everything this device keeps about a game except the intent, and returns the
+    /// request that was still running, if any.
+    static func forget(_ title: TitleID, _ db: Database) throws -> BuildRequestID? {
+        let preparation = try InstallTables.preparation(title, db)
+        try InstallTables.save(InstallRecord(title: title), db)
         try InstallTables.deletePreparation(title, db)
         try InstallTables.setCursor(nil, for: title, db)
-        try InstallTables.markHeldChanged(hosts, db)
+        return preparation.flatMap { $0.isRunning ? $0.request.id : nil }
     }
 }

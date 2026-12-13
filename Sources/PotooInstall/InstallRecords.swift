@@ -19,19 +19,37 @@ struct InstallRecord: Codable, Hashable, Sendable {
     /// Why the newest build was dropped for the fallback; cleared by the next preparation.
     var rolledBack: Reason?
 
+    init(title: TitleID, current: Build? = nil, awaitingFirstLaunch: Bool = false, fallback: Build? = nil, rolledBack: Reason? = nil) {
+        self.title = title
+        self.current = current
+        self.awaitingFirstLaunch = awaitingFirstLaunch
+        self.fallback = fallback
+        self.rolledBack = rolledBack
+    }
+
     var builds: [Build] { [current, fallback].compactMap { $0 } }
+    var requests: Set<BuildRequestID> { Set(builds.map(\.request)) }
     var isEmpty: Bool { current == nil && fallback == nil }
 }
 
-/// A build on its way: the request, fixed once made, and how far it got.
+/// A build on its way: the request, fixed once made, the choice it was made for, and how far it got.
 struct PreparationRecord: Codable, Hashable, Sendable {
     var request: BuildRequest
     var host: PersonID
+    var choice: PlayChoice
     var submitted: Bool
     var artifact: ArtifactManifest?
     var failure: Reason?
 
+    init(request: BuildRequest, host: PersonID, choice: PlayChoice) {
+        self.request = request
+        self.host = host
+        self.choice = choice
+        submitted = false
+    }
+
     var title: TitleID { request.manifest.title }
+    var isRunning: Bool { failure == nil }
 }
 
 /// The install module's tables. Every function runs inside the caller's transaction.
@@ -53,6 +71,7 @@ enum InstallTables {
             }
             try db.create(table: "install_held") { table in
                 table.primaryKey("host", .text)
+                table.column("revision", .integer).notNull()
             }
             try outbox.create(in: db)
         }
@@ -67,7 +86,16 @@ enum InstallTables {
         try one(InstallRecord.self, "install_records", title, db)
     }
 
+    static func recordOrEmpty(_ title: TitleID, _ db: Database) throws -> InstallRecord {
+        try record(title, db) ?? InstallRecord(title: title)
+    }
+
+    /// Stores a game's record and marks every host whose builds here it changes, so that host
+    /// hears which of its chunks this device keeps.
     static func save(_ record: InstallRecord, _ db: Database) throws {
+        let before = try recordOrEmpty(record.title, db)
+        let changed = Set(before.builds).symmetricDifference(record.builds)
+        try markHeldChanged(changed.map(\.host), db)
         if record.isEmpty {
             try delete("install_records", record.title, db)
         } else {
@@ -108,22 +136,37 @@ enum InstallTables {
         try Data.fetchAll(db, sql: "SELECT payload FROM install_intents").map { try Wire.decode(InstallIntent.self, from: $0) }
     }
 
+    static func intent(_ key: String, _ db: Database) throws -> InstallIntent? {
+        try Data.fetchOne(db, sql: "SELECT payload FROM install_intents WHERE key = ?", arguments: [key]).map { try Wire.decode(InstallIntent.self, from: $0) }
+    }
+
     static func storeIntent(_ intent: InstallIntent, _ db: Database) throws {
         try db.execute(sql: "INSERT OR REPLACE INTO install_intents (key, payload) VALUES (?, ?)", arguments: [intent.recordKey, try Wire.encode(intent)])
     }
 
+    /// Records this device's own intent and queues it for Burrow.
+    static func writeIntent(_ intent: InstallIntent, _ db: Database) throws {
+        try storeIntent(intent, db)
+        try outbox.write(intent, in: db)
+    }
+
     static func markHeldChanged(_ hosts: some Sequence<PersonID>, _ db: Database) throws {
-        for host in hosts {
-            try db.execute(sql: "INSERT OR IGNORE INTO install_held (host) VALUES (?)", arguments: [host.rawValue])
+        for host in Set(hosts) {
+            try db.execute(
+                sql: "INSERT INTO install_held (host, revision) VALUES (?, 1) ON CONFLICT(host) DO UPDATE SET revision = revision + 1",
+                arguments: [host.rawValue]
+            )
         }
     }
 
-    static func heldChanged(_ db: Database) throws -> [PersonID] {
-        try String.fetchAll(db, sql: "SELECT host FROM install_held ORDER BY host").map { PersonID($0) }
+    /// Hosts whose list of kept chunks changed, with the revision of that change.
+    static func heldChanged(_ db: Database) throws -> [(host: PersonID, revision: Int64)] {
+        try Row.fetchAll(db, sql: "SELECT host, revision FROM install_held ORDER BY host").map { (PersonID($0["host"] as String), $0["revision"]) }
     }
 
-    static func clearHeldChanged(_ host: PersonID, _ db: Database) throws {
-        try db.execute(sql: "DELETE FROM install_held WHERE host = ?", arguments: [host.rawValue])
+    /// Clears a host's change once the list sent for `revision` arrived; a newer change stays.
+    static func clearHeldChanged(_ host: PersonID, revision: Int64, _ db: Database) throws {
+        try db.execute(sql: "DELETE FROM install_held WHERE host = ? AND revision = ?", arguments: [host.rawValue, revision])
     }
 
     private static func all<Value: Decodable>(_ type: Value.Type, _ table: String, _ db: Database) throws -> [Value] {
@@ -140,5 +183,14 @@ enum InstallTables {
 
     private static func delete(_ table: String, _ title: TitleID, _ db: Database) throws {
         try db.execute(sql: "DELETE FROM \(table) WHERE title = ?", arguments: [title.rawValue])
+    }
+}
+
+extension ArtifactManifest {
+    /// The chunks this device keeps for the build, one per digest: two roles can carry the same
+    /// bytes, and the store holds each digest once.
+    func uniqueChunks(for device: DeviceInfo) -> [Chunk] {
+        var seen: Set<Digest> = []
+        return chunks(for: device).filter { seen.insert($0.digest).inserted }.sorted { $0.digest < $1.digest }
     }
 }

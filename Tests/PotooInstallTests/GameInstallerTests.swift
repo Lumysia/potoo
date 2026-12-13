@@ -192,11 +192,16 @@ struct GameInstallerTests {
 
         let reclaimable = await rig.installer.reclaimable()
         #expect(reclaimable.map(\.kind) == [.installed])
-        let onDisk = second.files.values.reduce(Int64(0)) { $0 + Int64(((try? FileManager.default.attributesOfItem(atPath: $1.path)[.size]) as? NSNumber)?.int64Value ?? 0) }
+        let pending = try #require(await rig.world.messages(BuildFinished.self, for: Rig.person).last.flatMap { message -> ArtifactManifest? in
+            if case .built(let artifact) = message.content.result { artifact } else { nil }
+        })
+        let kept = Set(pending.chunks(for: rig.device).map(\.digest))
+        let freed = second.files.filter { !kept.contains($0.key) }
+        let onDisk = freed.values.reduce(Int64(0)) { $0 + Int64(((try? FileManager.default.attributesOfItem(atPath: $1.path)[.size]) as? NSNumber)?.int64Value ?? 0) }
         let code = second.artifact.chunks(for: rig.device).filter { $0.role == .code }.reduce(Int64(0)) { $0 + $1.size }
         #expect(reclaimable.first?.bytes == onDisk + code)
         try await rig.installer.reclaim(try #require(reclaimable.first))
-        #expect(rig.chunkFiles().isEmpty)
+        #expect(rig.chunkFiles().count == second.files.count - freed.count, "chunks the waiting update needs stay")
         #expect(await rig.state().current == nil)
 
         rig.storage.setAvailableBytes(100_000_000_000)
@@ -279,7 +284,8 @@ struct GameInstallerTests {
         let withdrawn = InstallIntent(device: rig.device.id, title: rig.title, wanted: false, at: Date())
         try await data.set(withdrawn, for: withdrawn.recordKey, in: intents)
         try await eventually { await rig.state().current == nil }
-        try await eventually { rig.chunkFiles().isEmpty }
+        _ = try await rig.reopened()
+        #expect(rig.chunkFiles().isEmpty, "files go at the next cleanup point, never under a running session")
     }
 
     @Test("an intent written before Burrow exists is handed over once it does")

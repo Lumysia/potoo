@@ -4,60 +4,7 @@ import PotooInterface
 import Synchronization
 
 extension GameInstaller {
-    /// Starts a new request from the library's current play choice, replacing any under way.
-    func begin(_ title: TitleID) async {
-        tasks.removeValue(forKey: title)?.cancel()
-        let previous = try? await database.read { db in try InstallTables.preparation(title, db) }
-        if let previous, previous.failure == nil {
-            try? await client.cancel(previous.request.id)
-        }
-        do throws(Reason) {
-            let (preparation, choice) = try await makePreparation(title)
-            try await write { db in
-                try InstallTables.save(preparation, db)
-                try InstallTables.setCursor(choice, for: title, db)
-                if var record = try InstallTables.record(title, db), record.rolledBack != nil {
-                    record.rolledBack = nil
-                    try InstallTables.save(record, db)
-                }
-            }
-            run(preparation)
-        } catch {
-            await fail(title, error)
-        }
-    }
-
-    func run(_ preparation: PreparationRecord) {
-        let title = preparation.title
-        tasks[title]?.cancel()
-        setPhase(title, .building(nil))
-        tasks[title] = Task { await self.follow(preparation) }
-    }
-
-    func choiceChanged(_ title: TitleID) async {
-        guard await wants(title) else { return }
-        let cursor = try? await database.read { db in try InstallTables.cursor(title, db) }
-        guard await library.choice(for: title) != cursor else { return }
-        await begin(title)
-    }
-
-    func wants(_ title: TitleID) async -> Bool {
-        let intents = (try? await database.read { db in try InstallTables.intents(db) }) ?? []
-        return intents.contains { $0.device == device.id && $0.title == title && $0.wanted }
-    }
-
-    /// Games this device should have but neither has nor is preparing.
-    func wantedButMissing() async -> [TitleID] {
-        let stored = try? await database.read { db in
-            (try InstallTables.intents(db), try InstallTables.records(db), try InstallTables.preparations(db))
-        }
-        guard let (intents, records, preparations) = stored else { return [] }
-        let present = Set(records.map(\.title) + preparations.map(\.title))
-        return intents.filter { $0.device == device.id && $0.wanted && !present.contains($0.title) }.map(\.title).sorted()
-    }
-
-    private func makePreparation(_ title: TitleID) async throws(Reason) -> (PreparationRecord, PlayChoice) {
-        guard let choice = await library.choice(for: title) else { throw .noPlayChoice }
+    func makePreparation(_ title: TitleID, _ choice: PlayChoice) async throws(Reason) -> PreparationRecord {
         guard let catalog = await client.catalog(of: choice.host) else { throw .unknownHost }
         let codeMods = choice.mods.filter { workshopKinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
         let manifest = BuildManifest(
@@ -65,13 +12,56 @@ extension GameInstaller {
             target: BuildTarget(platform: device.deviceClass.platform, minimumOS: minimumOS),
             base: choice.base, update: choice.update, dlc: choice.dlc, codeMods: codeMods.flatMap(\.files)
         )
-        let held = (try? await database.read { db in try InstallTables.records(db) })?.flatMap { $0.builds.flatMap { $0.artifact.chunks.map(\.digest) } } ?? []
-        let request = BuildRequest(manifest: manifest, device: device, heldChunks: Array(Set(held)).sorted())
-        return (PreparationRecord(request: request, host: choice.host, submitted: false), choice)
+        let records = (try? await transact { db in try InstallTables.records(db) }) ?? []
+        let held = Set(records.flatMap { $0.builds.flatMap { digests(of: $0) } }).filter { folder.has($0) }
+        return PreparationRecord(request: BuildRequest(manifest: manifest, device: device, heldChunks: held.sorted()), host: choice.host, choice: choice)
     }
 
-    private func attachments(for preparation: PreparationRecord) async throws(Reason) -> [URL] {
-        guard let choice = try await read({ db in try InstallTables.cursor(preparation.title, db) }) else { return [] }
+    /// Starts or resumes the work for a stored preparation; called inside a turn.
+    func follow(_ preparation: PreparationRecord) {
+        let title = preparation.title
+        preparations[title]?.cancel()
+        phases[title] = Phase(owner: preparation.request.id, preparation: .building(nil))
+        preparations[title] = Task { [weak self] in await self?.run(preparation) }
+    }
+
+    private func run(_ preparation: PreparationRecord) async {
+        let title = preparation.title
+        let request = preparation.request.id
+        do throws(Reason) {
+            if !preparation.submitted {
+                try await client.submit(preparation.request, to: preparation.host, attachments: try await attachments(for: preparation.choice))
+                try await commit(preparation) { $0.submitted = true }
+            }
+            if let artifact = preparation.artifact {
+                try await install(artifact, preparation)
+                return
+            }
+            for await update in client.updates(of: request) {
+                try Task.checkCancellation(or: .cancelled)
+                switch update {
+                case .accepted:
+                    setPhase(title, request, .building(nil))
+                case .progress(let progress):
+                    setPhase(title, request, .building(progress))
+                case .chunkReady:
+                    break
+                case .finished(.failed(let step, _, let reason)):
+                    throw reason.with(["step": step])
+                case .finished(.built(let artifact)):
+                    try await commit(preparation) { $0.artifact = artifact }
+                    try await install(artifact, preparation)
+                    return
+                }
+            }
+            throw Reason.cancelled
+        } catch {
+            guard !Task.isCancelled else { return }
+            await failPreparation(preparation, error)
+        }
+    }
+
+    private func attachments(for choice: PlayChoice) async throws(Reason) -> [URL] {
         var files: [URL] = []
         for mod in choice.mods where workshopKinds[mod.kind]?.effect[device.deviceClass.platform] == .build {
             guard let workshop else { throw .modNotDownloaded }
@@ -80,174 +70,102 @@ extension GameInstaller {
         return files
     }
 
-    private func follow(_ preparation: PreparationRecord) async {
-        var preparation = preparation
+    /// Changes a stored preparation in its game's turn, only while it is still the game's
+    /// preparation; otherwise the work it belongs to was superseded and stops.
+    private func commit(_ preparation: PreparationRecord, _ change: @escaping @Sendable (inout PreparationRecord) -> Void) async throws(Reason) {
         let title = preparation.title
-        do throws(Reason) {
-            if !preparation.submitted {
-                try await client.submit(preparation.request, to: preparation.host, attachments: try await attachments(for: preparation))
-                preparation.submitted = true
-                try await save(preparation)
+        let request = preparation.request.id
+        try await turn(title) { () async throws(Reason) in
+            try await self.write { db in
+                guard var stored = try InstallTables.preparation(title, db), stored.request.id == request, stored.isRunning else { throw Reason.cancelled }
+                change(&stored)
+                try InstallTables.save(stored, db)
             }
-            if let artifact = preparation.artifact {
-                try await install(artifact, preparation)
-                return
-            }
-            for await update in client.updates(of: preparation.request.id) {
-                guard !Task.isCancelled else { return }
-                switch update {
-                case .accepted:
-                    setPhase(title, .building(nil))
-                case .progress(let progress):
-                    setPhase(title, .building(progress))
-                case .chunkReady:
-                    break
-                case .finished(.failed(let step, _, let reason)):
-                    throw reason.with(["step": step])
-                case .finished(.built(let artifact)):
-                    preparation.artifact = artifact
-                    try await save(preparation)
-                    try await install(artifact, preparation)
-                    return
-                }
-            }
-            if !Task.isCancelled {
-                throw Reason.cancelled
-            }
-        } catch {
-            guard !Task.isCancelled else { return }
-            await fail(title, error)
-        }
-    }
-
-    private func save(_ preparation: PreparationRecord) async throws(Reason) {
-        try await write { db in
-            guard try InstallTables.preparation(preparation.title, db)?.request.id == preparation.request.id else { throw Reason.cancelled }
-            try InstallTables.save(preparation, db)
         }
     }
 
     private func install(_ artifact: ArtifactManifest, _ preparation: PreparationRecord) async throws(Reason) {
         let title = preparation.title
+        let request = preparation.request.id
         if let expires = artifact.signatureExpires, expires < now().addingTimeInterval(Self.signatureMargin) {
             throw Reason.signatureExpired.with(["expires": ISO8601DateFormatter().string(from: expires)])
         }
-        let chunks = Array(Set(artifact.chunks(for: device))).sorted { $0.digest < $1.digest }
+        let chunks = artifact.uniqueChunks(for: device)
         let missing = chunks.filter { !folder.has($0.digest) }
-        let reused = chunks.filter { folder.has($0.digest) }.reduce(Int64(0)) { $0 + $1.size }
-        try await checkSpace(for: missing, layout: layoutBytes(of: artifact))
-        setPhase(title, .downloadable)
-        downloads[title] = DownloadProgress(reusedLocally: reused, chunks: Dictionary(uniqueKeysWithValues: missing.map { ($0.digest, TransferProgress(toDownload: $0.size)) }))
+        let key = request.rawValue
+        try await admit(key, missing: missing, layout: layoutBytes(of: artifact))
+        defer { reservations[key] = nil }
+        downloads[title] = DownloadProgress(
+            reusedLocally: chunks.filter { folder.has($0.digest) }.reduce(0) { $0 + $1.size },
+            chunks: Dictionary(uniqueKeysWithValues: missing.map { ($0.digest, TransferProgress(toDownload: $0.size)) })
+        )
+        setPhase(title, request, .downloadable)
         publishProgress(title)
         for chunk in missing {
-            try await fetch(chunk, of: preparation.request.id, for: title)
+            try await obtain(chunk, for: request)
+            try Task.checkCancellation(or: .cancelled)
         }
+        setPhase(title, request, .placing)
+        try await place(artifact, request: request)
         try Task.checkCancellation(or: .cancelled)
-        setPhase(title, .placing)
-        try await place(artifact, request: preparation.request.id)
-        try Task.checkCancellation(or: .cancelled)
-        try await switchTo(InstallRecord.Build(request: preparation.request.id, host: preparation.host, artifact: artifact))
-    }
-
-    /// Has the engine runtime lay a build out in a staging folder, then moves it into place.
-    func place(_ artifact: ArtifactManifest, request: BuildRequestID) async throws(Reason) {
-        let placing = InstalledBuild(
-            request: request,
-            artifact: artifact,
-            files: Dictionary(artifact.chunks(for: device).map { ($0.digest, folder.chunk($0.digest)) }, uniquingKeysWith: { first, _ in first }),
-            folder: folder.placing(request)
-        )
-        folder.removeBuild(request)
-        try await engines.runtime(for: placing).place(placing)
-        try folder.keepBuild(request)
-    }
-
-    func fetch(_ chunk: Chunk, of request: BuildRequestID, for title: TitleID) async throws(Reason) {
-        let destination = folder.download(chunk.digest)
-        let latest = LatestProgress()
-        try await client.fetch(chunk, of: request, to: destination) { [weak self] progress in
-            latest.set(progress)
-            Task { await self?.progressed(title, chunk.digest, progress) }
-        }
-        if let final = latest.value {
-            progressed(title, chunk.digest, final)
-        }
-        guard try await client.verify(chunk, at: destination) else {
-            folder.removeDownload(chunk.digest)
-            throw .damagedFile
-        }
-        try folder.keep(chunk.digest)
-    }
-
-    private func progressed(_ title: TitleID, _ digest: Digest, _ progress: TransferProgress) {
-        guard downloads[title]?.update(digest, progress) == true else { return }
-        publishProgress(title)
-    }
-
-    private func publishProgress(_ title: TitleID) {
-        guard let download = downloads[title] else { return }
-        setPhase(title, .downloading(download.total))
+        try await switchTo(InstallRecord.Build(request: request, host: preparation.host, artifact: artifact))
     }
 
     private func switchTo(_ build: InstallRecord.Build) async throws(Reason) {
         let title = build.artifact.title
-        try await write { db in
-            guard try InstallTables.preparation(title, db)?.request.id == build.request else { throw Reason.cancelled }
-            var record = try InstallTables.record(title, db) ?? InstallRecord(title: title, awaitingFirstLaunch: false)
-            let dropped = record.builds
-            if !record.awaitingFirstLaunch, let current = record.current {
-                record.fallback = current
+        try await turn(title) { () async throws(Reason) in
+            try await self.write { db in
+                guard try InstallTables.preparation(title, db)?.request.id == build.request else { throw Reason.cancelled }
+                var record = try InstallTables.recordOrEmpty(title, db)
+                if !record.awaitingFirstLaunch, let current = record.current {
+                    record.fallback = current
+                }
+                record.current = build
+                record.awaitingFirstLaunch = true
+                record.rolledBack = nil
+                try InstallTables.save(record, db)
+                try InstallTables.deletePreparation(title, db)
             }
-            record.current = build
-            record.awaitingFirstLaunch = true
-            record.rolledBack = nil
-            try InstallTables.save(record, db)
-            try InstallTables.deletePreparation(title, db)
-            try InstallTables.markHeldChanged(Set(dropped.map(\.host) + [build.host]), db)
+            self.preparations[title] = nil
+            self.clearPhase(title, build.request)
         }
-        tasks[title] = nil
-        clearPhase(title)
+        hub.send(title)
         pumpHeld()
     }
 
-    func fail(_ title: TitleID, _ reason: Reason) async {
-        tasks[title] = nil
-        downloads[title] = nil
-        phases[title] = nil
-        try? await database.write { db in
-            guard var preparation = try InstallTables.preparation(title, db) else { return }
-            preparation.failure = reason
-            try InstallTables.save(preparation, db)
+    private func failPreparation(_ preparation: PreparationRecord, _ reason: Reason) async {
+        let title = preparation.title
+        let request = preparation.request.id
+        try? await turn(title) { () async throws(Reason) in
+            let failed = try await self.transact { db -> Bool in
+                guard var stored = try InstallTables.preparation(title, db), stored.request.id == request else { return false }
+                stored.failure = reason
+                try InstallTables.save(stored, db)
+                return true
+            }
+            guard failed else { return }
+            self.preparations[title] = nil
+            self.clearPhase(title, request)
         }
-        if (try? await database.read({ db in try InstallTables.preparation(title, db) })) == nil {
-            phases[title] = .failed(reason)
-        }
         hub.send(title)
     }
 
-    func setPhase(_ title: TitleID, _ phase: InstallState.Preparation) {
-        phases[title] = phase
+    func setPhase(_ title: TitleID, _ owner: BuildRequestID, _ preparation: InstallState.Preparation) {
+        guard phases[title]?.owner == owner else { return }
+        phases[title] = Phase(owner: owner, preparation: preparation)
         hub.send(title)
     }
 
-    func clearPhase(_ title: TitleID) {
+    func clearPhase(_ title: TitleID, _ owner: BuildRequestID) {
+        guard phases[title]?.owner == owner else { return }
         phases[title] = nil
         downloads[title] = nil
         hub.send(title)
     }
-}
 
-/// The newest progress a fetch reported, read once the fetch returns so the last report is
-/// never lost to a late task.
-final class LatestProgress: Sendable {
-    private let latest = Mutex<TransferProgress?>(nil)
-
-    func set(_ progress: TransferProgress) {
-        latest.withLock { $0 = progress }
-    }
-
-    var value: TransferProgress? {
-        latest.withLock { $0 }
+    func publishProgress(_ title: TitleID) {
+        guard let download = downloads[title], let owner = phases[title]?.owner else { return }
+        setPhase(title, owner, .downloading(download.total))
     }
 }
 

@@ -6,8 +6,14 @@ import PotooInterface
 /// A module's queue of personal-record writes waiting for Burrow. The module enqueues a write in
 /// the same transaction as its local fact; `pump` hands the queue to Burrow in order and drops
 /// each row once Burrow took it. Works without Burrow: rows wait until there is one.
+///
+/// Values coming back from Burrow are adopted through a `Fence`: take one, read Burrow's current
+/// values, then adopt a key only if `mayAdopt` says no local write was waiting at the fence or
+/// made since. Burrow's change streams are only nudges; a snapshot they carry can predate a local
+/// write Burrow has already taken.
 public struct RecordOutbox: Sendable {
     public let table: String
+    private var marks: String { "\(table)_marks" }
     private let kinds: [String: KindHandler]
 
     /// `module` prefixes the table, so each module keeps to its own tables; `kinds` are the
@@ -26,6 +32,12 @@ public struct RecordOutbox: Sendable {
             table.column("operation", .text).notNull()
             table.column("payload", .blob).notNull()
         }
+        try db.create(table: marks) { table in
+            table.column("kind", .text).notNull()
+            table.column("key", .text).notNull()
+            table.column("mark", .integer).notNull()
+            table.primaryKey(["kind", "key"])
+        }
     }
 
     /// Queues `record` as the latest value of its key, or as an element added to its set.
@@ -39,10 +51,29 @@ public struct RecordOutbox: Sendable {
         try enqueue(record, .remove, in: db)
     }
 
-    /// Keys of `kind` with writes Burrow hasn't taken yet. Values Burrow reports for these keys
-    /// are older than the local fact and must not replace it.
-    public func pendingKeys<Kind: RecordKind>(of kind: Kind.Type, in db: Database) throws -> Set<String> {
-        Set(try String.fetchAll(db, sql: "SELECT key FROM \(table) WHERE kind = ?", arguments: [Kind.descriptor.name]))
+    /// What had been written locally when the module started reading Burrow.
+    public struct Fence: Sendable {
+        fileprivate let marks: [String: Int64]
+        fileprivate let pending: Set<String>
+    }
+
+    public func fence(in db: Database) throws -> Fence {
+        let marks = try Row.fetchAll(db, sql: "SELECT kind, key, mark FROM \(self.marks)").map { row in (Self.slot(row["kind"], row["key"]), row["mark"] as Int64) }
+        let pending = try Row.fetchAll(db, sql: "SELECT kind, key FROM \(table)").map { row in Self.slot(row["kind"], row["key"]) }
+        return Fence(marks: Dictionary(marks, uniquingKeysWith: max), pending: Set(pending))
+    }
+
+    /// Whether a value for `key` read from Burrow after `fence` may replace the local one: no
+    /// local write was still waiting for Burrow at the fence, and none was made since.
+    public func mayAdopt<Kind: RecordKind>(_ kind: Kind.Type, key: String, since fence: Fence, in db: Database) throws -> Bool {
+        let slot = Self.slot(Kind.descriptor.name, key)
+        guard !fence.pending.contains(slot) else { return false }
+        let mark = try Int64.fetchOne(db, sql: "SELECT mark FROM \(marks) WHERE kind = ? AND key = ?", arguments: [Kind.descriptor.name, key])
+        return mark == fence.marks[slot]
+    }
+
+    private static func slot(_ kind: String, _ key: String) -> String {
+        "\(kind)\u{0}\(key)"
     }
 
     /// Hands every queued write to Burrow, oldest first.
@@ -79,6 +110,10 @@ public struct RecordOutbox: Sendable {
         try db.execute(
             sql: "INSERT INTO \(table) (kind, key, operation, payload) VALUES (?, ?, ?, ?)",
             arguments: [Kind.descriptor.name, record.recordKey, operation.rawValue, try Wire.encode(record)]
+        )
+        try db.execute(
+            sql: "INSERT OR REPLACE INTO \(marks) (kind, key, mark) VALUES (?, ?, ?)",
+            arguments: [Kind.descriptor.name, record.recordKey, db.lastInsertedRowID]
         )
     }
 }

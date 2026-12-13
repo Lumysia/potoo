@@ -1,0 +1,199 @@
+import Foundation
+import GRDB
+import PotooInterface
+
+/// What a decision leaves to do once its turn is over: work that waits on the network or the
+/// disk and must not hold up the next decision about the game.
+struct Effects: Sendable {
+    var cancel: BuildRequestID?
+    var collect = false
+    var restore = false
+}
+
+/// The preparation phase shown for a game, and the request it belongs to; a report from any
+/// other request is stale and ignored.
+struct Phase: Sendable {
+    var owner: BuildRequestID?
+    var preparation: InstallState.Preparation
+}
+
+extension GameInstaller {
+    /// Runs `body` once every earlier decision about `title` has finished, so decisions about one
+    /// game never interleave. A body never waits for another turn of the same game.
+    func turn<Value: Sendable>(_ title: TitleID, _ body: () async throws(Reason) -> Value) async throws(Reason) -> Value {
+        let previous = turns[title]
+        let (ended, end) = AsyncStream<Void>.makeStream()
+        turns[title] = Task { for await _ in ended {} }
+        defer { end.finish() }
+        await previous?.value
+        return try await body()
+    }
+
+    func apply(_ effects: Effects, to title: TitleID) async {
+        hub.send(title)
+        pumpRecords()
+        pumpHeld()
+        if let request = effects.cancel {
+            try? await client.cancel(request)
+        }
+        if effects.restore {
+            startRestore(title)
+        }
+        if effects.collect {
+            await collect()
+        }
+    }
+
+    /// Stops the work under way for a game; called inside a turn that replaces or ends it.
+    func stopWork(on title: TitleID) {
+        preparations.removeValue(forKey: title)?.cancel()
+        restores.removeValue(forKey: title)?.cancel()
+        phases[title] = nil
+        downloads[title] = nil
+    }
+
+    /// Makes a new request from the library's current play choice, replacing any under way.
+    /// Runs inside a turn.
+    func begin(_ title: TitleID) async -> Effects {
+        preparations.removeValue(forKey: title)?.cancel()
+        phases[title] = nil
+        downloads[title] = nil
+        let choice = await library.choice(for: title)
+        do throws(Reason) {
+            let replaced = try await transact { db -> BuildRequestID? in
+                let previous = try InstallTables.preparation(title, db)
+                try InstallTables.deletePreparation(title, db)
+                try InstallTables.setCursor(choice, for: title, db)
+                var record = try InstallTables.recordOrEmpty(title, db)
+                if record.rolledBack != nil {
+                    record.rolledBack = nil
+                    try InstallTables.save(record, db)
+                }
+                return previous.flatMap { $0.isRunning ? $0.request.id : nil }
+            }
+            do throws(Reason) {
+                guard let choice else { throw .noPlayChoice }
+                let preparation = try await makePreparation(title, choice)
+                try await write { db in try InstallTables.save(preparation, db) }
+                follow(preparation)
+            } catch {
+                phases[title] = Phase(owner: nil, preparation: .failed(error))
+            }
+            return Effects(cancel: replaced)
+        } catch {
+            phases[title] = Phase(owner: nil, preparation: .failed(error))
+            return Effects()
+        }
+    }
+
+    /// Brings one game in line with the latest play choice and the files at startup: a newer
+    /// choice than the one last acted on starts a new request, a request for the current choice
+    /// resumes, a cancelled or failed one stays as it is, and a build with missing files is repaired.
+    func settle(_ title: TitleID) async {
+        let effects = try? await turn(title) { () async throws(Reason) -> Effects in
+            let (intent, record, preparation, cursor) = try await self.transact { db in
+                (
+                    try InstallTables.intent(InstallIntent(device: self.device.id, title: title, wanted: true, at: .distantPast).recordKey, db),
+                    try InstallTables.record(title, db),
+                    try InstallTables.preparation(title, db),
+                    try InstallTables.cursor(title, db)
+                )
+            }
+            let choice = await self.library.choice(for: title)
+            let wanted = intent?.wanted == true
+            var effects = Effects(restore: record.map { !self.isWhole($0) } ?? false)
+            if wanted, let choice, choice != cursor {
+                effects.cancel = await self.begin(title).cancel
+            } else if let preparation, preparation.isRunning {
+                self.follow(preparation)
+            } else if wanted, record == nil, preparation == nil, choice != nil {
+                effects.cancel = await self.begin(title).cancel
+            }
+            return effects
+        }
+        await apply(effects ?? Effects(), to: title)
+    }
+
+    func choiceChanged(_ title: TitleID) async {
+        let effects = try? await turn(title) { () async throws(Reason) -> Effects in
+            let (intent, cursor) = try await self.transact { db in
+                (try InstallTables.intent(InstallIntent(device: self.device.id, title: title, wanted: true, at: .distantPast).recordKey, db), try InstallTables.cursor(title, db))
+            }
+            guard intent?.wanted == true, await self.library.choice(for: title) != cursor else { return Effects() }
+            return await self.begin(title)
+        }
+        await apply(effects ?? Effects(), to: title)
+    }
+
+    /// Every game this device has, prepares or is asked to have.
+    func knownTitles() async -> [TitleID] {
+        let stored = try? await transact { db in
+            (try InstallTables.intents(db), try InstallTables.records(db), try InstallTables.preparations(db))
+        }
+        guard let (intents, records, preparations) = stored else { return [] }
+        let titles = intents.filter { $0.device == device.id }.map(\.title) + records.map(\.title) + preparations.map(\.title)
+        return Set(titles).sorted()
+    }
+
+    public func reclaimable() async -> [Reclaimable] {
+        let (records, preparations) = (try? await transact { db in (try InstallTables.records(db), try InstallTables.preparations(db)) }) ?? ([], [])
+        let preparing = Set(preparations.flatMap { $0.artifact?.uniqueChunks(for: device).map(\.digest) ?? [] })
+        var items: [Reclaimable] = []
+        for record in records {
+            let others = Set(records.filter { $0.title != record.title }.flatMap { $0.builds.flatMap { digests(of: $0) } }).union(preparing)
+            if let fallback = record.fallback {
+                let current = record.current.map { Set(digests(of: $0)) } ?? []
+                let bytes = folder.size(of: Set(digests(of: fallback)).subtracting(others).subtracting(current)) + layoutBytes(of: fallback.artifact)
+                items.append(Reclaimable(title: record.title, kind: .fallback, bytes: bytes, builds: [fallback.request]))
+            }
+            if !record.isEmpty {
+                let bytes = folder.size(of: Set(record.builds.flatMap { digests(of: $0) }).subtracting(others))
+                    + record.builds.reduce(0) { $0 + layoutBytes(of: $1.artifact) }
+                items.append(Reclaimable(title: record.title, kind: .installed, bytes: bytes, builds: record.requests))
+            }
+        }
+        return items.sorted { ($0.bytes, $1.title) > ($1.bytes, $0.title) }
+    }
+
+    /// Frees what an offer named, only if the game still has exactly those builds. Removing the
+    /// installed build with no update on its way is a deletion: the game is no longer wanted
+    /// here, so the next start doesn't download it again.
+    public func reclaim(_ item: Reclaimable) async throws(Reason) {
+        let withdrawn = InstallIntent(device: device.id, title: item.title, wanted: false, at: now())
+        let effects = try await turn(item.title) { () async throws(Reason) -> Effects in
+            let deleted = try await self.transact { db -> Bool in
+                var record = try InstallTables.recordOrEmpty(item.title, db)
+                switch item.kind {
+                case .fallback:
+                    guard let fallback = record.fallback, item.builds == [fallback.request] else { throw Reason.notFound }
+                    record.fallback = nil
+                    try InstallTables.save(record, db)
+                    return false
+                case .installed:
+                    guard !record.isEmpty, item.builds == record.requests else { throw Reason.notFound }
+                    guard try InstallTables.preparation(item.title, db) == nil else {
+                        try InstallTables.save(InstallRecord(title: item.title), db)
+                        return false
+                    }
+                    try InstallTables.writeIntent(withdrawn, db)
+                    _ = try Self.forget(item.title, db)
+                    return true
+                }
+            }
+            if deleted { self.stopWork(on: item.title) }
+            return Effects(collect: true)
+        }
+        await apply(effects, to: item.title)
+    }
+
+    func digests(of build: InstallRecord.Build) -> [Digest] {
+        build.artifact.uniqueChunks(for: device).map(\.digest)
+    }
+
+    /// What a build's laid-out folder takes beyond its chunks: the runtime clones the data chunks
+    /// (no extra space on APFS, and a clone's size can't be told from a copy's) and unpacks the
+    /// code chunk, so the folder is counted as the code chunk once more.
+    func layoutBytes(of artifact: ArtifactManifest) -> Int64 {
+        artifact.uniqueChunks(for: device).filter { $0.role == .code }.reduce(0) { $0 + $1.size }
+    }
+}
