@@ -125,16 +125,24 @@ public actor GameInstaller: Installer {
         }
     }
 
+    /// Stops preparing. A game with nothing installed yet is no longer wanted on this device, so
+    /// it isn't prepared again at the next start; an update just stops, the installed build stays.
     public func cancel(_ title: TitleID) async {
         tasks.removeValue(forKey: title)?.cancel()
+        let withdrawn = InstallIntent(device: device.id, title: title, wanted: false, at: now())
         let preparation = try? await database.write { db in
             let preparation = try InstallTables.preparation(title, db)
             try InstallTables.deletePreparation(title, db)
+            if try InstallTables.record(title, db) == nil, try InstallTables.intents(db).contains(where: { $0.recordKey == withdrawn.recordKey && $0.wanted }) {
+                try InstallTables.storeIntent(withdrawn, db)
+                try InstallTables.outbox.write(withdrawn, in: db)
+            }
             return preparation
         }
         if let preparation, preparation.failure == nil {
             try? await client.cancel(preparation.request.id)
         }
+        pumpRecords()
         clearPhase(title)
     }
 

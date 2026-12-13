@@ -159,6 +159,20 @@ struct GameInstallerTests {
         #expect(await rig.state().current?.request == first.request)
     }
 
+    @Test("cancelling a first install means the game isn't wanted here any more")
+    func cancelFirstInstall() async throws {
+        let rig = try await Rig.make()
+        await rig.host.hold(true)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { await rig.world.messages(BuildAccepted.self, for: Rig.person).count == 1 }
+        await rig.installer.cancel(rig.title)
+        #expect(await rig.state() == InstallState(title: rig.title))
+        let reopened = try await rig.reopened()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(await reopened.state(of: rig.title) == InstallState(title: rig.title))
+        #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 1)
+    }
+
     @Test("not enough space refuses the download with sizes, and reclaiming makes room")
     func notEnoughSpace() async throws {
         let rig = try await Rig.make()
