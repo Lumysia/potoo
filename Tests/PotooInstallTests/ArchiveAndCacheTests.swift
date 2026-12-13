@@ -75,4 +75,13 @@ extension Rig {
     func archive(of build: InstalledBuild) async -> Chunk? {
         await world.messages(PipelineReady.self, for: Rig.person).first { $0.content.request == build.request }?.content.chunk
     }
+
+    /// Waits for the build's pipeline archive to join it and returns the build as installed then.
+    func joined(_ build: InstalledBuild) async throws -> InstalledBuild {
+        try await eventually {
+            guard let archive = await archive(of: build) else { return false }
+            return await state().current?.files[archive.digest] != nil
+        }
+        return try #require(await state().current)
+    }
 }
