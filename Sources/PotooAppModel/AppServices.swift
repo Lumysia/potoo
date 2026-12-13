@@ -9,6 +9,7 @@ public struct AppServices: Sendable {
     public var saves: any Saves
     public var rooms: any Rooms
     public var workshop: any Workshop
+    public var workshopKinds: Registry<WorkshopKind>
     public var settings: any SettingsStore
     public var media: any Media
     public var system: SystemServices
@@ -22,6 +23,7 @@ public struct AppServices: Sendable {
         saves: any Saves,
         rooms: any Rooms,
         workshop: any Workshop,
+        workshopKinds: Registry<WorkshopKind>,
         settings: any SettingsStore,
         media: any Media,
         system: SystemServices,
@@ -34,6 +36,7 @@ public struct AppServices: Sendable {
         self.saves = saves
         self.rooms = rooms
         self.workshop = workshop
+        self.workshopKinds = workshopKinds
         self.settings = settings
         self.media = media
         self.system = system

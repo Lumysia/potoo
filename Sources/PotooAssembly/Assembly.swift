@@ -35,6 +35,7 @@ public enum Assembly {
             saves: device.saves,
             rooms: device.rooms,
             workshop: device.workshop,
+            workshopKinds: device.workshopKinds,
             settings: device.settings,
             media: device.media,
             system: device.system,

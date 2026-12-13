@@ -52,25 +52,21 @@ struct SettingsHome: View {
 
 private struct OnlineMeView: View {
     let burrow: Burrow
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         List {
             Section {
-                ForEach(burrow.identity.devices.all) { device in
-                    HStack {
-                        Label(device.name, systemImage: "desktopcomputer.and.iphone")
-                        Spacer()
-                        if device.isThisDevice {
-                            Text("This Device").foregroundStyle(.secondary)
-                        } else if device.isKeeper {
-                            Text("Main Device").foregroundStyle(.secondary)
-                        }
-                    }
+                LabeledContent("Friend Code") {
+                    Text(verbatim: burrow.identity.me.friendCode.description)
+                        .font(.body.monospaced())
+                        .textSelection(.enabled)
                 }
-            } header: {
-                Text("Devices")
-            } footer: {
-                Text("Your main device approves new devices and can remove them.")
+                NavigationLink {
+                    DevicesView(model: app.devices(on: burrow))
+                } label: {
+                    LabeledContent("Devices and Hosts", value: burrow.identity.devices.all.count.formatted())
+                }
             }
         }
     }

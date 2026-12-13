@@ -113,7 +113,7 @@ private struct LinkCodeView: View {
         Form {
             Section {
                 VStack(spacing: 16) {
-                    if let image = QRCode.image(for: qr) {
+                    if let image = QRCode.image(for: Data(LinkPayload.text(qr: qr, shortCode: shortCode).utf8)) {
                         image
                             .interpolation(.none)
                             .resizable()
