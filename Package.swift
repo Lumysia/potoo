@@ -16,6 +16,8 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
+        .package(url: "https://github.com/Lumysia/burrow.git", revision: "f610330ed2869c72a6a783825e7665f7d50f8faa"),
+        .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
     ],
     targets: [
         .target(name: "PotooInterface", dependencies: [.product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),

@@ -49,6 +49,11 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - The gameplay mod digest rooms compare is one function (`gameplayDigest()` over the play choice's mods): SHA-256 of each mod's kind and files in load order, so host, joiners and play sessions compute the same value. Every mod counts until workshop kinds can say they leave gameplay alone.
 - Burrow carries a format version only with messages; record and status payloads only gain optional fields, and a value an older app can't read is skipped.
 
+## Dependencies
+
+- Burrow (github.com/Lumysia/burrow, MPL-2.0), pinned by revision until it tags Swift releases: modules use its interface and read models directly (`BurrowCore`), tests use its in-memory fake (`BurrowFake`).
+- GRDB.swift (MIT) for each module's local SQLite tables, the same store Burrow uses, so the app has one database library; it builds on Linux against the system SQLite.
+
 ## Testing
 
 - Swift Testing (`@Test`, `#expect`, `#require`, parameterized arguments), part of the toolchain; no XCTest.
