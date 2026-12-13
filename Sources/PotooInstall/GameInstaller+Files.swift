@@ -108,16 +108,20 @@ extension GameInstaller {
     }
 
     /// Deletes files nothing refers to: not a build on record, not a preparation (running or
-    /// failed, so a retry reuses what it fetched), not work in flight. Runs only when no session
-    /// can be using a dropped build: at startup, and after a first launch, a rollback, a deletion
-    /// or a reclaim. If files were added while the records were read, it reads them again.
+    /// failed, so a retry reuses what it fetched), not a build a session is running (even one
+    /// that left its record), not work in flight. Runs only at points where the installer itself
+    /// ends nothing a session uses: at startup, and after a first launch, a rollback, a deletion
+    /// or a reclaim. If files were added while it read the records, it reads them again.
     func collect() async {
         while true {
             let epoch = filesEpoch
-            guard let (records, preparations) = try? await transact({ db in (try InstallTables.records(db), try InstallTables.preparations(db)) }) else { return }
+            let inUse = await buildsInUse()
+            guard let (records, preparations, retired) = try? await transact({ db in
+                (try InstallTables.records(db), try InstallTables.preparations(db), try InstallTables.retired(db))
+            }) else { return }
             guard epoch == filesEpoch else { continue }
             var protected = InstallFolder.Protected()
-            for build in records.flatMap(\.builds) {
+            for build in records.flatMap(\.builds) + retired.filter({ inUse.contains($0.request) }) {
                 protected.digests.formUnion(digests(of: build))
                 protected.requests.insert(build.request)
             }
@@ -129,8 +133,23 @@ extension GameInstaller {
             protected.digests.formUnion(reservations.values.flatMap(\.digests))
             protected.requests.formUnion(placing)
             folder.collect(keeping: protected)
+            let gone = retired.map(\.request).filter { !inUse.contains($0) }
+            try? await write { db in
+                for request in gone { try InstallTables.deleteRetired(request, db) }
+            }
             return
         }
+    }
+
+    /// The builds sessions are running now, by request, across every registered engine.
+    func buildsInUse() async -> Set<BuildRequestID> {
+        var inUse: Set<BuildRequestID> = []
+        for engine in engines.all {
+            for running in await engine.runtime.runningSessions() {
+                inUse.insert(running.evidence.buildRequest)
+            }
+        }
+        return inUse
     }
 
     func startRestore(_ title: TitleID) {
@@ -139,20 +158,12 @@ extension GameInstaller {
             phases[title] = nil
         }
         restores[title] = Task { [weak self] in
-            guard let self else { return }
-            do throws(Reason) {
+            await self?.retrying(title) { () async throws(Reason) in
+                guard let self else { return }
                 try await self.restore(title, checkingStore: false)
-            } catch {
-                await self.restoreFailed(title, error)
             }
-            await self.restoreEnded(title)
+            await self?.restoreEnded(title)
         }
-    }
-
-    private func restoreFailed(_ title: TitleID, _ reason: Reason) {
-        guard phases[title] == nil else { return }
-        phases[title] = Phase(owner: nil, preparation: .failed(reason))
-        hub.send(title)
     }
 
     private func restoreEnded(_ title: TitleID) {
@@ -160,31 +171,99 @@ extension GameInstaller {
         hub.send(title)
     }
 
-    /// Brings a game's builds back to whole: chunks that are missing (or, when `checkingStore`,
-    /// fail their check) are fetched again under the build's own request, within the space
-    /// check, and each build is laid out afresh, since its folder may hold a damaged copy. A
-    /// failure keeps every build and request; the repair runs again at the next start or verify.
+    /// Finishes a rollback that waits for its fallback: repairs the fallback, then rolls back in
+    /// the game's turn, as long as the record still waits for that same fallback.
+    func startRollback(_ title: TitleID) {
+        guard rollbacks[title] == nil else { return }
+        rollbacks[title] = Task { [weak self] in
+            await self?.retrying(title) { () async throws(Reason) in
+                guard let self else { return }
+                try await self.completeRollback(title)
+            }
+            await self?.rollbackEnded(title)
+        }
+    }
+
+    private func completeRollback(_ title: TitleID) async throws(Reason) {
+        let stored = try await transact { db in try InstallTables.record(title, db) }
+        guard let stored, stored.pendingRollback != nil, let fallback = stored.fallback else { return }
+        if !isWhole(fallback) {
+            try await restoreBuild(fallback, checkingStore: false)
+        }
+        let effects = try await turn(title) { () async throws(Reason) -> Effects in
+            let done = try await self.transact { db -> Bool in
+                var record = try InstallTables.recordOrEmpty(title, db)
+                guard let reason = record.pendingRollback, record.fallback == fallback else { return false }
+                record.rollBack(recording: reason)
+                try InstallTables.save(record, db)
+                return true
+            }
+            return Effects(collect: done)
+        }
+        await apply(effects, to: title)
+    }
+
+    private func rollbackEnded(_ title: TitleID) {
+        rollbacks[title] = nil
+        hub.send(title)
+    }
+
+    /// Runs `attempt` until it succeeds or the task is cancelled, waiting longer after each
+    /// failure (one second, doubling, at most ten minutes) and showing the latest reason.
+    private func retrying(_ title: TitleID, _ attempt: () async throws(Reason) -> Void) async {
+        var delay = Duration.seconds(1)
+        while !Task.isCancelled {
+            do throws(Reason) {
+                try await attempt()
+                if phases[title]?.owner == nil {
+                    phases[title] = nil
+                }
+                return
+            } catch {
+                if phases[title] == nil || phases[title]?.owner == nil {
+                    phases[title] = Phase(owner: nil, preparation: .failed(error))
+                    hub.send(title)
+                }
+            }
+            try? await Task.sleep(for: delay)
+            delay = min(delay * 2, .seconds(600))
+        }
+    }
+
+    /// Brings a game's builds back to whole, leaving alone a build a session runs. When
+    /// `checkingStore` (verify), stored chunks are checked too, and a running build makes it `busy`.
     func restore(_ title: TitleID, checkingStore: Bool) async throws(Reason) {
         let record = try await transact { db in try InstallTables.record(title, db) }
         guard let record else { throw .notInstalled }
-        for build in record.builds {
-            let chunks = build.artifact.uniqueChunks(for: device)
-            if checkingStore {
-                for chunk in chunks where folder.has(chunk.digest) {
-                    guard try await !client.verify(chunk, at: folder.chunk(chunk.digest)) else { continue }
-                    folder.remove(chunk.digest)
-                }
-            }
-            let key = "restore/" + build.request.rawValue
-            let missing = chunks.filter { !folder.has($0.digest) }
-            try await admit(key, missing: missing, layout: layoutBytes(of: build.artifact))
-            defer { reservations[key] = nil }
-            for chunk in missing {
-                try await obtain(chunk, for: build.request)
-            }
-            try await place(build.artifact, request: build.request)
+        let inUse = await buildsInUse()
+        if checkingStore, record.builds.contains(where: { inUse.contains($0.request) }) {
+            throw .busy
+        }
+        for build in record.builds where !inUse.contains(build.request) {
+            try await restoreBuild(build, checkingStore: checkingStore)
         }
         hub.send(title)
+    }
+
+    /// Fetches a build's missing (or, when `checkingStore`, failing) chunks again under its own
+    /// request, within the space check, and lays it out afresh, since its folder may hold a
+    /// damaged copy. A failure drops nothing.
+    func restoreBuild(_ build: InstallRecord.Build, checkingStore: Bool) async throws(Reason) {
+        let chunks = build.artifact.uniqueChunks(for: device)
+        if checkingStore {
+            for chunk in chunks where folder.has(chunk.digest) {
+                guard try await !client.verify(chunk, at: folder.chunk(chunk.digest)) else { continue }
+                folder.remove(chunk.digest)
+            }
+        }
+        let key = "restore/" + build.request.rawValue
+        let missing = chunks.filter { !folder.has($0.digest) }
+        try await admit(key, missing: missing, layout: layoutBytes(of: build.artifact))
+        defer { reservations[key] = nil }
+        for chunk in missing {
+            try await obtain(chunk, for: build.request)
+        }
+        try await place(build.artifact, request: build.request)
     }
 }
 

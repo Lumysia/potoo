@@ -18,13 +18,25 @@ struct InstallRecord: Codable, Hashable, Sendable {
     var fallback: Build?
     /// Why the newest build was dropped for the fallback; cleared by the next preparation.
     var rolledBack: Reason?
+    /// A rollback waiting for the fallback to be whole again, with the reason it will record;
+    /// until then the current build stays.
+    var pendingRollback: Reason?
 
-    init(title: TitleID, current: Build? = nil, awaitingFirstLaunch: Bool = false, fallback: Build? = nil, rolledBack: Reason? = nil) {
+    init(title: TitleID, current: Build? = nil, awaitingFirstLaunch: Bool = false, fallback: Build? = nil) {
         self.title = title
         self.current = current
         self.awaitingFirstLaunch = awaitingFirstLaunch
         self.fallback = fallback
-        self.rolledBack = rolledBack
+    }
+
+    /// Makes the fallback current: the rollback itself, once the fallback is whole.
+    mutating func rollBack(recording reason: Reason?) {
+        guard let fallback else { return }
+        current = fallback
+        self.fallback = nil
+        awaitingFirstLaunch = false
+        rolledBack = reason
+        pendingRollback = nil
     }
 
     var builds: [Build] { [current, fallback].compactMap { $0 } }
@@ -69,6 +81,10 @@ enum InstallTables {
                 table.primaryKey("key", .text)
                 table.column("payload", .blob).notNull()
             }
+            try db.create(table: "install_retired") { table in
+                table.primaryKey("request", .text)
+                table.column("payload", .blob).notNull()
+            }
             try db.create(table: "install_held") { table in
                 table.primaryKey("host", .text)
                 table.column("revision", .integer).notNull()
@@ -96,11 +112,26 @@ enum InstallTables {
         let before = try recordOrEmpty(record.title, db)
         let changed = Set(before.builds).symmetricDifference(record.builds)
         try markHeldChanged(changed.map(\.host), db)
+        for build in Set(before.builds).subtracting(record.builds) {
+            try db.execute(sql: "INSERT OR REPLACE INTO install_retired (request, payload) VALUES (?, ?)", arguments: [build.request.rawValue, try Wire.encode(build)])
+        }
+        for build in record.builds {
+            try db.execute(sql: "DELETE FROM install_retired WHERE request = ?", arguments: [build.request.rawValue])
+        }
         if record.isEmpty {
             try delete("install_records", record.title, db)
         } else {
             try put(record, "install_records", record.title, db)
         }
+    }
+
+    /// Builds that left a record; their files stay while a session still runs them.
+    static func retired(_ db: Database) throws -> [InstallRecord.Build] {
+        try Data.fetchAll(db, sql: "SELECT payload FROM install_retired ORDER BY request").map { try Wire.decode(InstallRecord.Build.self, from: $0) }
+    }
+
+    static func deleteRetired(_ request: BuildRequestID, _ db: Database) throws {
+        try db.execute(sql: "DELETE FROM install_retired WHERE request = ?", arguments: [request.rawValue])
     }
 
     static func preparations(_ db: Database) throws -> [PreparationRecord] {

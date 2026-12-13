@@ -9,7 +9,6 @@ Known leftovers, each with what would close it.
 - The installer doesn't start fetching a chunk when the host announces it early (`BuildUpdate.chunkReady`); it waits for the whole build. Prefetching the game data image would overlap the longest download with the build.
 - Build-affecting settings (`SettingDelivery.build`) aren't put into the manifest yet; the installer needs the settings module's resolved values to fill `BuildManifest.options`.
 - `RecordOutbox.pump` deletes a row after Burrow took it; a crash between the two resends the write, which for a latest-per-key record can replace a newer value from another device. Rare; closing it needs Burrow to take a caller-supplied write id.
-- Deleting or reclaiming a game while its session runs is prevented only by the interface; the installer doesn't know about sessions (play sessions depends on it, not the other way round).
 - `Reclaimable.lastPlayed` is always nil from the installer; the app layer fills it from play records when it lists what can go.
 - The real `AppStorage.availableBytes` should report `volumeAvailableCapacityForImportantUsage`, and the real build client must turn URLs under the installs root into Burrow `FileLocation(root:path:)` with the root registered in `BurrowConfiguration.fileRoots`, so Burrow's file index survives app updates.
 - The install flow has run only on fakes; one real run on a device against the first real build host is still to do.
@@ -17,7 +16,6 @@ Known leftovers, each with what would close it.
 - `FakeDevice` binds the saves fake to one concrete engine runtime while launches go through the registry. A second fake runtime with different save bytes for the same title would show whether both paths pick the same engine.
 - A pre-frame kill can't be told apart from a crash the system reported only through the kill, so it never rolls back; if real crash reports show first launches dying that way, the runtime could record a crash marker the next start reads.
 - The installer's restart tests reopen over the same in-memory database and fake files; a test that interrupts a real partial write and a staged layout, restarts from disk and checks the exact resumed bytes, launchable files and kept request ids, including a restore onto a different device id and GPU family, is still to write.
-- A failed repair is retried only at the next start or verify, not when the network comes back; once the real build client reports connectivity, the installer can retry then.
 - `ICloudSaveCloud` has only been compiled, never run: needs one pass on a device signed with the app's iCloud container (folder created, files downloaded, lineage appended, a change reported, the account marker read alike on two devices).
 - `SettingsStore.register` can't throw, so a failed write of a registration is dropped silently; make it throw once a caller can do something with the error.
 - Snapshot retention (30 commits and 10 others per slot) is a guess; check it against real save sizes and how far back achievement recomputation needs to go.

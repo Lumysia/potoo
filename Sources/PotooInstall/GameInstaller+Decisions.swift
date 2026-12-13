@@ -8,6 +8,7 @@ struct Effects: Sendable {
     var cancel: BuildRequestID?
     var collect = false
     var restore = false
+    var rollback = false
 }
 
 /// The preparation phase shown for a game, and the request it belongs to; a report from any
@@ -39,6 +40,9 @@ extension GameInstaller {
         if effects.restore {
             startRestore(title)
         }
+        if effects.rollback {
+            startRollback(title)
+        }
         if effects.collect {
             await collect()
         }
@@ -48,6 +52,7 @@ extension GameInstaller {
     func stopWork(on title: TitleID) {
         preparations.removeValue(forKey: title)?.cancel()
         restores.removeValue(forKey: title)?.cancel()
+        rollbacks.removeValue(forKey: title)?.cancel()
         phases[title] = nil
         downloads[title] = nil
     }
@@ -106,7 +111,7 @@ extension GameInstaller {
             }
             let choice = await self.library.choice(for: title)
             let wanted = intent?.wanted == true
-            var effects = Effects(restore: record.map { !self.isWhole($0) } ?? false)
+            var effects = Effects(restore: record.map { !self.isWhole($0) } ?? false, rollback: record?.pendingRollback != nil)
             if wanted, let choice, choice != cursor {
                 effects.cancel = await self.begin(title).cancel
             } else if let preparation, preparation.isRunning, wanted {

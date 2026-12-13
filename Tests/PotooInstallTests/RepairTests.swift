@@ -23,7 +23,7 @@ struct RepairTests {
 
         await rig.client.setOffline(false)
         await reopened.firstLaunchEnded(rig.title, request: second.request, playable: false)
-        #expect(await reopened.state(of: rig.title).current?.request == first.request)
+        try await eventually { await reopened.state(of: rig.title).current?.request == first.request }
         try await eventually { await reopened.launchAvailability(of: rig.title) == .available }
         try await eventually { await reopened.state(of: rig.title).preparation == .failed(.firstLaunchFailed) }
         await rig.finish()
