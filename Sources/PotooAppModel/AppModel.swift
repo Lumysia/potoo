@@ -5,10 +5,17 @@ import PotooInterface
 @Observable
 public final class AppModel {
     public var section = AppSection.library
+    public var libraryPath: [LibraryDestination] = []
+    public var isShowingDownloads = false
+    public var isAddingGame = false
     public let library: LibraryModel
+    public let downloads: DownloadsModel
+    private let services: AppServices
 
     public init(services: AppServices) {
+        self.services = services
         library = LibraryModel(services: services)
+        downloads = DownloadsModel(services: services)
     }
 
     public func open(_ url: URL) {
@@ -18,11 +25,35 @@ public final class AppModel {
 
     public func open(_ route: AppRoute) {
         switch route {
-        case .section(let section): self.section = section
+        case .section(let section):
+            self.section = section
+        case .game(let title):
+            section = .library
+            libraryPath = [.game(title)]
+        case .downloads:
+            section = .library
+            isShowingDownloads = true
+        case .addGame:
+            section = .library
+            isAddingGame = true
         }
     }
 
     public func run() async {
-        await library.follow()
+        async let library: Void = library.follow()
+        async let downloads: Void = downloads.follow()
+        _ = await (library, downloads)
+    }
+
+    public func detail(of title: TitleID) -> GameDetailModel {
+        GameDetailModel(title: title, services: services)
+    }
+
+    public func installOptions(of title: TitleID) -> InstallOptionsModel {
+        InstallOptionsModel(title: title, services: services)
+    }
+
+    public func addGame() -> AddGameModel {
+        AddGameModel(services: services)
     }
 }

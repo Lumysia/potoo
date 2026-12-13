@@ -1,12 +1,82 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld of %lld: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 步，共 %2$lld 步：%3$@"
+          }
+        }
+      }
+    },
+    "A build host prepares games for your devices. Once you add one, its games appear here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机为你的设备准备游戏。添加一台之后，它上面的游戏会显示在这里。"
+          }
+        }
+      }
+    },
+    "Add Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加游戏"
+          }
+        }
+      }
+    },
+    "Add-ons": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加内容"
+          }
+        }
+      }
+    },
     "All Games": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "全部游戏"
+          }
+        }
+      }
+    },
+    "Already on This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上已有"
+          }
+        }
+      }
+    },
+    "Build Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
           }
         }
       }
@@ -21,6 +91,16 @@
         }
       }
     },
+    "Choose a version of this game first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先选择这款游戏的版本。"
+          }
+        }
+      }
+    },
     "Continue Playing": {
       "localizations": {
         "zh-Hans": {
@@ -31,12 +111,52 @@
         }
       }
     },
+    "Couldn’t Finish": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成"
+          }
+        }
+      }
+    },
     "Couldn’t Prepare": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "准备失败"
+          }
+        }
+      }
+    },
+    "Details": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "详细信息"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
+    "Downloaded": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已下载"
           }
         }
       }
@@ -61,6 +181,46 @@
         }
       }
     },
+    "Downloads": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载"
+          }
+        }
+      }
+    },
+    "Every game on this host is already in your library.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台主机上的游戏都已经在你的游戏库里了。"
+          }
+        }
+      }
+    },
+    "Finished": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已完成"
+          }
+        }
+      }
+    },
+    "Game Not in Library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这款游戏不在游戏库中"
+          }
+        }
+      }
+    },
     "Games installed on this device appear here.": {
       "localizations": {
         "zh-Hans": {
@@ -77,6 +237,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "从构建主机添加的游戏会显示在这里，可以装到这台设备上。"
+          }
+        }
+      }
+    },
+    "iCloud isn’t available, so saves stay on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 不可用，存档只保存在这台设备上。"
+          }
+        }
+      }
+    },
+    "Install": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装"
+          }
+        }
+      }
+    },
+    "Install On": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装到"
           }
         }
       }
@@ -101,6 +291,16 @@
         }
       }
     },
+    "Last Played": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次游玩"
+          }
+        }
+      }
+    },
     "Library": {
       "localizations": {
         "zh-Hans": {
@@ -117,6 +317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "名称"
+          }
+        }
+      }
+    },
+    "No Build Hosts": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有构建主机"
           }
         }
       }
@@ -151,6 +361,66 @@
         }
       }
     },
+    "Nothing Downloading": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有正在下载的游戏"
+          }
+        }
+      }
+    },
+    "Offline": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
+          }
+        }
+      }
+    },
+    "Only this device stops. What’s already installed stays as it is.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只停止这台设备上的准备，已经装好的内容不受影响。"
+          }
+        }
+      }
+    },
+    "Original Release": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初始版本"
+          }
+        }
+      }
+    },
+    "Play Time": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游玩时间"
+          }
+        }
+      }
+    },
     "Played %@": {
       "localizations": {
         "zh-Hans": {
@@ -167,6 +437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Potoo 无法启动"
+          }
+        }
+      }
+    },
+    "Prepare This Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备这个版本"
           }
         }
       }
@@ -211,12 +491,92 @@
         }
       }
     },
+    "Remaining": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除"
+          }
+        }
+      }
+    },
+    "Remove from This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从这台设备移除"
+          }
+        }
+      }
+    },
+    "Remove This Game from This Device?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要从这台设备移除这款游戏吗？"
+          }
+        }
+      }
+    },
+    "Removing frees space on this device only. Your saves, achievements and subscriptions stay.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除只释放这台设备上的空间，存档、成就和订阅都会保留。"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "显示"
+          }
+        }
+      }
+    },
+    "Some of the game’s files are damaged. Verifying the files fetches them again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这款游戏的部分文件已损坏。校验文件会重新获取它们。"
+          }
+        }
+      }
+    },
+    "Something else is still in progress. Try again in a moment.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有其他操作正在进行，请稍后再试。"
+          }
+        }
+      }
+    },
+    "Something went wrong.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出了点问题。"
           }
         }
       }
@@ -231,12 +591,352 @@
         }
       }
     },
+    "Status": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态"
+          }
+        }
+      }
+    },
+    "Step": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步骤"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        }
+      }
+    },
+    "Stop Preparing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止准备"
+          }
+        }
+      }
+    },
+    "Stop Preparing This Game?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止准备这款游戏？"
+          }
+        }
+      }
+    },
+    "The build host couldn’t prepare this game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机未能准备好这款游戏。"
+          }
+        }
+      }
+    },
+    "The build host prepares the game, then this device downloads it. You can keep using Potoo meanwhile.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机先准备好游戏，这台设备再下载。等待期间可以照常使用 Potoo。"
+          }
+        }
+      }
+    },
+    "The game couldn’t start.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏未能启动。"
+          }
+        }
+      }
+    },
+    "The new version didn’t start, so the earlier one is back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新版本未能启动，已退回之前的版本。"
+          }
+        }
+      }
+    },
+    "There isn’t enough free space on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备的可用空间不足。"
+          }
+        }
+      }
+    },
+    "There’s no earlier version to go back to.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可以退回的早期版本。"
+          }
+        }
+      }
+    },
+    "This build host isn’t available to you anymore.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已无法再使用这台构建主机。"
+          }
+        }
+      }
+    },
+    "This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备"
+          }
+        }
+      }
+    },
+    "This device can’t do that.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备无法执行此操作。"
+          }
+        }
+      }
+    },
+    "This game isn’t on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这款游戏没有装在这台设备上。"
+          }
+        }
+      }
+    },
+    "This game’s signature expired. Prepare it again to keep playing.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这款游戏的签名已过期。重新准备后才能继续玩。"
+          }
+        }
+      }
+    },
+    "This invitation has expired.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个邀请已过期。"
+          }
+        }
+      }
+    },
+    "This needs a newer version of Potoo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这需要更新版本的 Potoo。"
+          }
+        }
+      }
+    },
+    "This needs an online identity.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这需要联机身份。"
+          }
+        }
+      }
+    },
+    "This room has closed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个房间已关闭。"
+          }
+        }
+      }
+    },
+    "This room is full.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个房间已满。"
+          }
+        }
+      }
+    },
+    "Time on This Step": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一步已用时"
+          }
+        }
+      }
+    },
+    "Try Again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重试"
+          }
+        }
+      }
+    },
+    "Use Previous Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改用上一版本"
+          }
+        }
+      }
+    },
+    "Verify Files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "校验文件"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本"
+          }
+        }
+      }
+    },
+    "Version and Storage": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本与储存空间"
+          }
+        }
+      }
+    },
     "View Options": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "显示选项"
+          }
+        }
+      }
+    },
+    "Waiting for this host to share its games.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等这台主机发来游戏列表。"
+          }
+        }
+      }
+    },
+    "You can install it again any time from your library.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后随时可以从游戏库重新安装。"
+          }
+        }
+      }
+    },
+    "You can’t join this room.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你无法加入这个房间。"
+          }
+        }
+      }
+    },
+    "Your other devices switch to this choice too. The version installed now stays playable until the new one is ready.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的其他设备也会改用这个选择。新版本准备好之前，现在装着的版本照常能玩。"
+          }
+        }
+      }
+    },
+    "Your version of the game doesn’t match the room’s.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的游戏版本与房间的不一致。"
+          }
+        }
+      }
+    },
+    "You’re offline. Try again when you’re connected.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你目前处于离线状态。连接网络后再试一次。"
+          }
+        }
+      }
+    },
+    "You’re playing this game on another device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你正在另一台设备上玩这款游戏。"
           }
         }
       }

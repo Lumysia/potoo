@@ -1,0 +1,46 @@
+import PotooInterface
+import SwiftUI
+
+extension Reason {
+    var message: LocalizedStringResource {
+        switch code {
+        case Reason.offline.code: "You’re offline. Try again when you’re connected."
+        case Reason.notEnoughSpace.code: "There isn’t enough free space on this device."
+        case Reason.damagedFile.code: "Some of the game’s files are damaged. Verifying the files fetches them again."
+        case Reason.unknownHost.code: "This build host isn’t available to you anymore."
+        case Reason.noPlayChoice.code: "Choose a version of this game first."
+        case Reason.notInstalled.code: "This game isn’t on this device."
+        case Reason.noFallback.code: "There’s no earlier version to go back to."
+        case Reason.firstLaunchFailed.code: "The new version didn’t start, so the earlier one is back."
+        case Reason.signatureExpired.code: "This game’s signature expired. Prepare it again to keep playing."
+        case Reason.buildFailed.code: "The build host couldn’t prepare this game."
+        case Reason.launchFailed.code: "The game couldn’t start."
+        case Reason.playingElsewhere.code: "You’re playing this game on another device."
+        case Reason.noOnlineIdentity.code: "This needs an online identity."
+        case Reason.cloudUnavailable.code: "iCloud isn’t available, so saves stay on this device."
+        case Reason.roomClosed.code: "This room has closed."
+        case Reason.roomFull.code: "This room is full."
+        case Reason.roomNotAllowed.code: "You can’t join this room."
+        case Reason.inviteExpired.code: "This invitation has expired."
+        case Reason.buildMismatch.code: "Your version of the game doesn’t match the room’s."
+        case Reason.needsNewerApp.code: "This needs a newer version of Potoo."
+        case Reason.unsupported.code, Reason.missingCapability.code: "This device can’t do that."
+        case Reason.busy.code: "Something else is still in progress. Try again in a moment."
+        default: "Something went wrong."
+        }
+    }
+}
+
+extension View {
+    func failureAlert(_ failure: Binding<Reason?>) -> some View {
+        alert(
+            "Couldn’t Finish",
+            isPresented: Binding(get: { failure.wrappedValue != nil }, set: { if !$0 { failure.wrappedValue = nil } }),
+            presenting: failure.wrappedValue
+        ) { _ in
+            Button("OK") {}
+        } message: { reason in
+            Text(reason.message)
+        }
+    }
+}

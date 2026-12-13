@@ -1,0 +1,113 @@
+import PotooAppModel
+import PotooInterface
+import SwiftUI
+
+struct GameDetailView: View {
+    @State private var model: GameDetailModel
+    @State private var isConfirmingCancel = false
+
+    init(model: GameDetailModel) {
+        _model = State(initialValue: model)
+    }
+
+    var body: some View {
+        Group {
+            if let game = model.game {
+                List {
+                    header(game)
+                    details(game)
+                    Section {
+                        NavigationLink(value: LibraryDestination.installOptions(game.id)) {
+                            Label("Version and Storage", systemImage: "slider.horizontal.3")
+                        }
+                    }
+                }
+            } else if model.isLoaded {
+                ContentUnavailableView("Game Not in Library", systemImage: "questionmark.square.dashed")
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle(model.game?.name ?? "")
+        .toolbarTitleDisplayMode(.inline)
+        .task { await model.follow() }
+        .failureAlert($model.failure)
+        .confirmationDialog("Stop Preparing This Game?", isPresented: $isConfirmingCancel, titleVisibility: .visible) {
+            Button("Stop Preparing", role: .destructive) { Task { await model.cancel() } }
+        } message: {
+            Text("Only this device stops. What’s already installed stays as it is.")
+        }
+    }
+
+    private func header(_ game: Game) -> some View {
+        Section {
+            HStack(alignment: .top, spacing: 16) {
+                GameCover(game: game)
+                    .frame(width: 96)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(game.name)
+                        .font(.title2.bold())
+                    GameStatus(game: game)
+                    if case .failed(let reason) = game.install.preparation {
+                        Text(reason.message)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+                    actions
+                        .padding(.top, 4)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        HStack {
+            if model.canInstall {
+                Button("Install") { Task { await model.install() } }
+                    .buttonStyle(.borderedProminent)
+            }
+            if model.canRetry {
+                Button("Try Again") { Task { await model.install() } }
+                    .buttonStyle(.borderedProminent)
+            }
+            if model.canCancel {
+                Button("Stop", role: .cancel) { isConfirmingCancel = true }
+                    .buttonStyle(.bordered)
+            }
+            if model.canRollBack {
+                Button("Use Previous Version") { Task { await model.rollBack() } }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .controlSize(.regular)
+    }
+
+    private func details(_ game: Game) -> some View {
+        Section("Details") {
+            if let source = model.source {
+                LabeledContent("Version", value: source.version ?? String(localized: "Original Release"))
+                if !source.addOns.isEmpty {
+                    LabeledContent("Add-ons", value: source.addOns.formatted(.list(type: .and)))
+                }
+                LabeledContent("Build Host") {
+                    HStack {
+                        Text(source.hostName)
+                        if !source.isHostOnline {
+                            Text("Offline").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+            if model.playTime > .zero {
+                LabeledContent("Play Time", value: model.playTime.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
+            }
+            if let lastPlayed = game.lastPlayed {
+                LabeledContent("Last Played") {
+                    Text(lastPlayed, format: .relative(presentation: .named))
+                }
+            }
+        }
+    }
+}
