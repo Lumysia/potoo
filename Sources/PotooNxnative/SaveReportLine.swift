@@ -11,9 +11,10 @@ struct SaveReportLine: Sendable {
         }) { $1 }
     }
 
-    func report() throws(Reason) -> SaveReport {
+    func report(pending: PendingSave? = nil) throws(Reason) -> SaveReport {
         guard fields["cloud"] != "-1" else { throw Reason.cloudUnavailable }
-        return SaveReport(local: version(fields["local"], saved: fields["saved"]), cloud: version(fields["chash"], saved: fields["csaved"]))
+        let local = pending.map(\.version) ?? version(fields["local"], saved: fields["saved"])
+        return SaveReport(local: local, cloud: version(fields["chash"], saved: fields["csaved"]))
     }
 
     static func bundle(of title: TitleID, slot: UserSlot, in cloudFolder: URL) -> URL {
@@ -24,5 +25,19 @@ struct SaveReportLine: Sendable {
     private func version(_ hash: String?, saved: String?) -> SaveVersion? {
         guard let hash, hash != "-", let saved = saved.flatMap(TimeInterval.init) else { return nil }
         return SaveVersion(digest: Digest(hash), modified: Date(timeIntervalSince1970: saved))
+    }
+}
+
+struct PendingSave: Equatable, Sendable {
+    var version: SaveVersion?
+
+    static func read(beside save: URL) -> PendingSave? {
+        let file = URL(fileURLWithPath: save.path + ".pending")
+        guard let text = try? String(contentsOf: file, encoding: .utf8), let line = text.split(separator: "\n").first else { return nil }
+        let hash = line.trimmingCharacters(in: .whitespaces)
+        guard hash != "none" else { return PendingSave(version: nil) }
+        guard hash.count == 32, hash.allSatisfy(\.isHexDigit) else { return nil }
+        let started = (try? FileManager.default.attributesOfItem(atPath: file.path)[.modificationDate] as? Date) ?? Date()
+        return PendingSave(version: SaveVersion(digest: Digest(hash), modified: started))
     }
 }

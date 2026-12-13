@@ -19,14 +19,15 @@ struct SaveStore: Sendable {
 
     func report(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> SaveReport {
         let local = folder(of: title, slot: slot)
-        guard slot == .primary else { return SaveReport(local: try version(of: local), cloud: nil) }
+        let pending = PendingSave.read(beside: local)
+        guard slot == .primary else { return SaveReport(local: try pending.map(\.version) ?? version(of: local), cloud: nil) }
         var line = [CChar](repeating: 0, count: 1024)
         let waited = Int32(cloudWait.components.seconds * 1000)
         let status = line.withUnsafeMutableBufferPointer { buffer in
             save_sync_report_user(local.path, title.rawValue, cloudFolder.path, 0, waited, buffer.baseAddress, buffer.count)
         }
         guard status == 0 else { throw Reason.damagedFile.with(["save": "local"]) }
-        return try SaveReportLine(String(cString: line)).report()
+        return try SaveReportLine(String(cString: line)).report(pending: pending)
     }
 
     func exportCloud(of title: TitleID, slot: UserSlot, cloudFolder: URL, to target: URL) throws(Reason) {

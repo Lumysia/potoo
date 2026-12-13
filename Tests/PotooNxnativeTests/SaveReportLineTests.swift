@@ -27,4 +27,17 @@ import Testing
         #expect(SaveReportLine.bundle(of: "0100000000010000", slot: UserSlot(rawValue: 3)!, in: folder).path == "/clouds/saves/0100000000010000/save_user3.dmsync")
         #expect(SaveReportLine.bundle(of: "0100000000010000", slot: .primary, in: folder.appendingPathComponent("0100000000010000")).path == "/clouds/saves/0100000000010000/save.dmsync")
     }
+
+    @Test func aSessionThatNeverReachedItsFirstFrameReportsTheSaveItStartedFrom() throws {
+        let save = FileManager.default.temporaryDirectory.appendingPathComponent("pending-\(UUID().uuidString)/save", isDirectory: true)
+        try FileManager.default.createDirectory(at: save.deletingLastPathComponent(), withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: save.deletingLastPathComponent()) }
+        #expect(PendingSave.read(beside: save) == nil)
+        try Data("0123456789abcdef0123456789abcdef\n".utf8).write(to: URL(fileURLWithPath: save.path + ".pending"))
+        let pending = try #require(PendingSave.read(beside: save))
+        let report = try SaveReportLine("sync=1 cloud=1 local=ffff saved=5 chash=- csaved=0").report(pending: pending)
+        #expect(report.local?.digest == "0123456789abcdef0123456789abcdef")
+        try Data("none\n".utf8).write(to: URL(fileURLWithPath: save.path + ".pending"))
+        #expect(try SaveReportLine("sync=1 cloud=1 local=ffff saved=5 chash=- csaved=0").report(pending: PendingSave.read(beside: save)).local == nil)
+    }
 }
