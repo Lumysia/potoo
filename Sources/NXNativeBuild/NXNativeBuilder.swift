@@ -60,7 +60,7 @@ public struct NXNativeBuilder: EngineBuilder {
         }
         do {
             let output = FrameworkOutput(folder: job.outputFolder, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives"))
-            return EngineOutput(gameBuild: try MainModule.buildID(in: job.workFolder, versionFolder: run.versionFolder), parts: try output.parts(), signatureExpires: expires)
+            return EngineOutput(gameBuild: try MainModule.buildID(ofFramework: job.outputFolder.appending(path: FrameworkOutput.framework)), parts: try output.parts(), signatureExpires: expires)
         } catch {
             throw EngineFailure(step: "collect", logTail: run.tail, reason: Reason(error))
         }

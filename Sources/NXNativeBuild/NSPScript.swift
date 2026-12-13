@@ -11,7 +11,6 @@ import SystemPackage
 /// One run of nxnative's NSP script, read through its JSON progress stream.
 enum NSPScript {
     struct Result {
-        var versionFolder: String?
         var tail: [String]
     }
 
@@ -46,7 +45,7 @@ enum NSPScript {
         let stderrTail = execution.standardError.split(separator: "\n").suffix(tailLength).map(String.init)
         switch execution.terminationStatus {
         case .exited(0):
-            return Result(versionFolder: reader.versionFolder, tail: reader.tail)
+            return Result(tail: reader.tail)
         case .exited(130), .exited(143), .signaled:
             throw EngineFailure(step: reader.currentStep, logTail: reader.tail + stderrTail, reason: .cancelled)
         case .exited(let code):
@@ -61,7 +60,6 @@ final class StreamReader: @unchecked Sendable {
     private let lock = NSLock()
     private var lines: [String] = []
     private var step = "start"
-    private var extracted: String?
 
     init(events: @escaping @Sendable (EngineBuildEvent) -> Void) {
         self.events = events
@@ -69,7 +67,6 @@ final class StreamReader: @unchecked Sendable {
 
     var tail: [String] { lock.withLock { lines } }
     var currentStep: String { lock.withLock { step } }
-    var versionFolder: String? { lock.withLock { extracted } }
 
     func read(_ line: String) {
         guard let event = ProgressEvent.parse(line) else { return }
@@ -81,7 +78,6 @@ final class StreamReader: @unchecked Sendable {
             switch event.ev {
             case "stage":
                 step = event.name ?? step
-                if let folder = Self.extractedVersion(stage: step) { extracted = folder }
                 return [.stepStarted(name: step, index: max(0, (event.k ?? 1) - 1), count: event.n ?? 0)]
             case "progress":
                 guard let done = event.done else { return [] }
@@ -98,13 +94,6 @@ final class StreamReader: @unchecked Sendable {
                 return []
             }
         }
-    }
-
-    /// The version folder an `extract v<N>` stage fills, the one the build's code comes from.
-    static func extractedVersion(stage: String) -> String? {
-        let parts = stage.split(separator: " ")
-        guard parts.count == 2, parts[0] == "extract", parts[1].first == "v", parts[1].dropFirst().allSatisfy(\.isNumber) else { return nil }
-        return String(parts[1])
     }
 
     private func remember(_ line: String) {

@@ -6,7 +6,7 @@ import Synchronization
 import Testing
 
 struct NXNativeBuildTests {
-    @Test func progressLinesBecomeStepsAndRememberTheExtractedVersion() {
+    @Test func progressLinesBecomeSteps() {
         let seen = Mutex<[EngineBuildEvent]>([])
         let reader = StreamReader { event in seen.withLock { $0.append(event) } }
         let lines = [
@@ -26,23 +26,19 @@ struct NXNativeBuildTests {
         #expect(work == WorkProgress(done: 512, total: 1024))
         guard case let .stepEnded(outcome) = events[2] else { Issue.record("no end"); return }
         #expect(outcome.ok && outcome.elapsed == .milliseconds(250) && outcome.reused == nil)
-        #expect(reader.versionFolder == "v65536")
         #expect(reader.currentStep == "rewrite")
         #expect(reader.tail == ["extract v65536: 2.1 GB, reused (inputs unchanged)", "[RED] something failed"])
     }
 
-    @Test func extractedVersionComesOnlyFromExtractStages() {
-        #expect(StreamReader.extractedVersion(stage: "extract v0") == "v0")
-        #expect(StreamReader.extractedVersion(stage: "extract DLC") == nil)
-        #expect(StreamReader.extractedVersion(stage: "rewrite") == nil)
-    }
-
-    @Test func theMainModuleBuildIdIsReadFromItsHeader() throws {
-        var header = Data("NSO0".utf8) + Data(count: 0x5C)
-        let id: [UInt8] = [0xAB, 0x01, 0x00, 0xFF] + Array(repeating: 0x11, count: 16)
-        header.replaceSubrange(0x40..<(0x40 + id.count), with: id)
-        #expect(try MainModule.buildID(fromHeader: header) == GameBuildID("AB0100FF" + String(repeating: "11", count: 16)))
-        #expect(throws: Reason.self) { try MainModule.buildID(fromHeader: Data(count: 0x60)) }
+    @Test func theMainModuleBuildIdComesFromTheFrameworkInfoPlist() throws {
+        let framework = FileManager.default.temporaryDirectory.appending(path: "framework-\(UUID().uuidString)/DmGame.framework")
+        defer { try? FileManager.default.removeItem(at: framework.deletingLastPathComponent()) }
+        try FileManager.default.createDirectory(at: framework, withIntermediateDirectories: true)
+        let plist = try PropertyListSerialization.data(fromPropertyList: ["DMTitleID": "0100000000010000", "DMBuildID": "0123456789ABCDEF0123456789ABCDEF"], format: .xml, options: 0)
+        try plist.write(to: framework.appending(path: "Info.plist"))
+        #expect(try MainModule.buildID(ofFramework: framework) == GameBuildID("0123456789ABCDEF0123456789ABCDEF"))
+        try PropertyListSerialization.data(fromPropertyList: ["DMTitleID": "0100000000010000"], format: .xml, options: 0).write(to: framework.appending(path: "Info.plist"))
+        #expect(throws: Reason.self) { try MainModule.buildID(ofFramework: framework) }
     }
 
     @Test func argumentsNameOnlyStagedInputsAndExplicitChoices() throws {
