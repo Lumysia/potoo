@@ -188,7 +188,7 @@ public actor PlaySessionsModule: PlaySessions {
                 break
             case .ended(let outcome, let at):
                 started.finish()
-                if launch.firstLaunch, playable == nil { await parts.installer.firstLaunchEnded(title, request: plan.build.request, playable: false) }
+                if launch.firstLaunch, playable == nil, outcome.failedToStart { await parts.installer.firstLaunchEnded(title, request: plan.build.request, playable: false) }
                 let record = PlayRecord(session: plan.id, title: title, device: device.id, gameBuild: plan.build.artifact.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: lastSave)
                 if await settle(record, activity: activity) {
                     await launch.runtime.forget(plan.id)
@@ -228,5 +228,16 @@ public actor PlaySessionsModule: PlaySessions {
         await pump()
         hub.send(.ended(record))
         return true
+    }
+}
+
+extension SessionOutcome {
+    /// A failure before the first frame: the build didn't prove it can run. Quitting during
+    /// preparation, or the system ending the app, says nothing about the build.
+    var failedToStart: Bool {
+        switch self {
+        case .launchFailed, .crashed, .gpuReclaimed: true
+        case .exited, .killed: false
+        }
     }
 }

@@ -77,6 +77,36 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         _ = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
     }
 
+    @Test func quittingBeforeTheFirstFrameDoesNotRollAnUpdateBack() async throws {
+        let scenario = try await FakeScenario.standard()
+        let device = scenario.device
+        let sessions = try module(on: device, database: try DatabaseQueue())
+        let proven = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await device.engine.session(proven)?.end(.exited)
+        await sessions.waitUntilSettled(proven)
+
+        let game = FakeSamples.lanternValley
+        try await device.library.choose(PlayChoice(title: game.title, host: FakeScenario.hostPerson, base: game.base, update: game.versions.first?.update, chosen: Date()))
+        try await device.installer.prepare(game.title, on: nil)
+        await device.installer.waitUntilIdle(game.title)
+        let updated = await device.installer.state(of: lantern)
+        #expect(updated.awaitingFirstLaunch)
+        #expect(updated.fallback != nil)
+
+        await device.engine.setStartsPlayable(false)
+        let quit = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await device.engine.session(quit)?.end(.exited)
+        await sessions.waitUntilSettled(quit)
+        let after = await device.installer.state(of: lantern)
+        #expect(after.current?.request == updated.current?.request)
+        #expect(after.awaitingFirstLaunch)
+
+        let failed = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await device.engine.session(failed)?.end(.crashed(nil))
+        await sessions.waitUntilSettled(failed)
+        #expect(await device.installer.state(of: lantern).current?.request == updated.fallback?.request)
+    }
+
     @Test func oneSessionAtATime() async throws {
         let scenario = try await FakeScenario.standard()
         let sessions = try module(on: scenario.device, database: try DatabaseQueue())
