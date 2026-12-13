@@ -6,3 +6,10 @@ Known leftovers, each with what would close it.
 - `FakeWorld` delivers statuses to everyone and stores records under one key per kind without applying merge rules or readers, so fakes can't catch a kind registered with the wrong rule; Burrow's own fake can, once modules run on it.
 - Build hosts are Burrow friends, so friends-visible statuses, all-friends rooms and achievement shares reach them too, and `HostStatus.jobs` shows other people's request ids to everyone allowed on the host. The app should filter hosts out of friend surfaces and the host should list only a reader's own requests.
 - `ReplayLog` keeps a buffer per subscriber without a bound; a stream that stops being read holds elements until the log finishes.
+- The installer doesn't start fetching a chunk when the host announces it early (`BuildUpdate.chunkReady`); it waits for the whole build. Prefetching the game data image would overlap the longest download with the build.
+- Build-affecting settings (`SettingDelivery.build`) aren't put into the manifest yet; the installer needs the settings module's resolved values to fill `BuildManifest.options`.
+- `RecordOutbox.pump` deletes a row after Burrow took it; a crash between the two resends the write, which for a latest-per-key record can replace a newer value from another device. Rare; closing it needs Burrow to take a caller-supplied write id.
+- Deleting or reclaiming a game while its session runs is prevented only by the interface; the installer doesn't know about sessions (play sessions depends on it, not the other way round).
+- `Reclaimable.lastPlayed` is always nil from the installer; the app layer fills it from play records when it lists what can go.
+- The real `AppStorage.availableBytes` should report `volumeAvailableCapacityForImportantUsage`, and the real build client must turn URLs under the installs root into Burrow `FileLocation(root:path:)` with the root registered in `BurrowConfiguration.fileRoots`, so Burrow's file index survives app updates.
+- The install flow has run only on fakes; one real run on a device against the first real build host is still to do.
