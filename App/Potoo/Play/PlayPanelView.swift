@@ -15,12 +15,10 @@ struct PlayPanelView: View {
                         Button {
                             path.append(.together)
                         } label: {
-                            Label("Play Together", systemImage: "person.2.fill")
+                            Label { Text("Play Together") } icon: { Image(systemName: "person.2.fill").foregroundStyle(.white) }
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
-                        // List rows tint label icons with the accent color, which vanishes on a prominent button.
-                        .listItemTint(.monochrome)
                         Button {
                             Task { await play.playOffline() }
                         } label: {
