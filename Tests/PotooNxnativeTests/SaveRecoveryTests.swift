@@ -45,10 +45,10 @@ struct DataFileHash: SaveCalls {
         let game = try FakeGame()
         defer { game.remove() }
         let (id, _) = try await game.play("start frame go commit:1:1:aa end:quit exit:0")
-        let titles = game.root.appendingPathComponent("engine/titles/\(game.build.title.rawValue)", isDirectory: true)
-        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: titles.path)
+        let counter = game.root.appendingPathComponent("engine/titles/\(game.build.title.rawValue)/last-commit.json", isDirectory: true)
+        try FileManager.default.createDirectory(at: counter, withIntermediateDirectories: true)
         await game.runtime.forget(id)
-        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: titles.path)
+        try FileManager.default.removeItem(at: counter)
         #expect(await game.runtime.unsettledSessions().map(\.session) == [id])
         await game.runtime.forget(id)
         #expect(await game.runtime.unsettledSessions().isEmpty)
