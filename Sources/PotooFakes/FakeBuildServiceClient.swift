@@ -89,7 +89,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         captureLog.stream()
     }
 
-    public func submit(_ result: CaptureResult, files: [URL], for request: BuildRequestID) async throws(Reason) {
+    public func submit(_ result: CaptureResult, files: [URL]) async throws(Reason) {
         guard let host = await world.messages(CaptureRequest.self, for: person).first(where: { $0.content.id == result.capture })?.from else { throw .notFound }
         var attached: [Digest] = []
         for url in files {

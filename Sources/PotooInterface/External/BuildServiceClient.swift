@@ -60,7 +60,7 @@ public protocol BuildServiceClient: Sendable {
     func captureRequests() -> AsyncStream<CaptureRequest>
 
     /// Returns a capture's files to the host that asked.
-    func submit(_ result: CaptureResult, files: [URL], for request: BuildRequestID) async throws(Reason)
+    func submit(_ result: CaptureResult, files: [URL]) async throws(Reason)
 
     func changes() -> AsyncStream<BuildClientChange>
 }
