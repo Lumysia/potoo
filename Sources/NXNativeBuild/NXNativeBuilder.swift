@@ -32,6 +32,39 @@ public struct NXNativeBuilder: EngineBuilder {
         ])
     }
 
+    public func describe(_ files: [URL]) async throws(Reason) -> [SourceDescription?] {
+        let extractor = try await checkout(config.engineCommit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
+        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path), path: config.path)
+        return Self.descriptions(fromContents: listing, count: files.count)
+    }
+
+    /// Reads `nx_extract --contents`: a `package <n>` line per file, then a
+    /// `content <type> <title id> <version>` line per content meta in it.
+    static func descriptions(fromContents listing: String, count: Int) -> [SourceDescription?] {
+        var result = [SourceDescription?](repeating: nil, count: count)
+        var current: Int?
+        for line in listing.split(separator: "\n") {
+            let fields = line.split(separator: " ")
+            if fields.first == "package", fields.count >= 2, let index = Int(fields[1]), result.indices.contains(index) {
+                current = index
+            } else if fields.first == "content", fields.count == 4, let index = current, result[index] == nil,
+                      let id = UInt64(fields[2], radix: 16), let version = Int64(fields[3]), let kind = Self.kinds[String(fields[1])] {
+                result[index] = SourceDescription(title: TitleID(String(format: "%016llX", Self.application(of: id, kind: kind))), kind: kind, version: version)
+            }
+        }
+        return result
+    }
+
+    static let kinds: [String: SourceDescription.Kind] = ["Application": .base, "Patch": .update, "AddOnContent": .dlc]
+
+    static func application(of id: UInt64, kind: SourceDescription.Kind) -> UInt64 {
+        switch kind {
+        case .base: id
+        case .update: id & ~0xFFF
+        case .dlc: (id & ~0xFFF) - 0x1000
+        }
+    }
+
     public func plannedSteps(for manifest: BuildManifest) -> [String] {
         []
     }

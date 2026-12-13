@@ -43,7 +43,7 @@ struct NXNativeBuildTests {
 
     @Test func argumentsNameOnlyStagedInputsAndExplicitChoices() throws {
         let root = URL(filePath: "/host")
-        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", python: "/py", keys: "/keys/prod.keys"), root: root)
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", engineCommit: "abcdef1", python: "/py", keys: "/keys/prod.keys"), root: root)
         var manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "sha256:00")
         manifest.options[NXNativeBuilder.languageSetting] = .string("fr")
         let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root.appending(path: "jobs/j/work"), outputFolder: root.appending(path: "jobs/j/out"), packageFolder: root.appending(path: "staged/packages/p"), codeMods: [root.appending(path: "staged/code-mods/a"), root.appending(path: "staged/code-mods/b")])
@@ -56,6 +56,24 @@ struct NXNativeBuildTests {
 
         manifest.options = ["nxnative.unknown": .bool(true)]
         #expect(throws: Reason.self) { try builder.arguments(for: EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: root, packageFolder: root, codeMods: [])) }
+    }
+
+    @Test func contentMetasSayWhatEachPackageIs() {
+        let listing = """
+        package 0 aaaa
+        content Patch 0100abcd12340800 65536
+        package 1 bbbb
+        [RED] package 1: no content meta
+        package 2 cccc
+        content Application 0100abcd12340000 0
+        package 3 dddd
+        content AddOnContent 0100abcd12341003 0
+        """
+        let found = NXNativeBuilder.descriptions(fromContents: listing, count: 4)
+        #expect(found[0] == SourceDescription(title: "0100ABCD12340000", kind: .update, version: 65536))
+        #expect(found[1] == nil)
+        #expect(found[2] == SourceDescription(title: "0100ABCD12340000", kind: .base, version: 0))
+        #expect(found[3] == SourceDescription(title: "0100ABCD12340000", kind: .dlc, version: 0))
     }
 
     @Test func aFrameworkFolderBecomesChunksWithALayout() throws {

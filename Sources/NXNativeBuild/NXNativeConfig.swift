@@ -6,6 +6,8 @@ import PotooInterface
 public struct NXNativeConfig: Codable, Sendable {
     /// A clone of the engine repository; each engine commit is built from its own worktree of it.
     public var repository: String
+    /// The engine commit this host offers in its catalog and status.
+    public var engineCommit: String
     /// The Python that runs the engine's build scripts, with their packages installed.
     public var python: String
     /// The console keys file. It never leaves the host.
@@ -15,8 +17,9 @@ public struct NXNativeConfig: Codable, Sendable {
     /// Signs the game's code with the team's certificate; without it the code stays unsigned.
     public var signer: CodeSigner?
 
-    public init(repository: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", signer: CodeSigner? = nil) {
+    public init(repository: String, engineCommit: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", signer: CodeSigner? = nil) {
         self.repository = repository
+        self.engineCommit = engineCommit
         self.python = python
         self.keys = keys
         self.path = path

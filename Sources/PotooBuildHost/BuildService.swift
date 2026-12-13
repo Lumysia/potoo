@@ -28,13 +28,30 @@ public actor BuildService {
     }
 
     /// Adds a game file to the host, frozen as it is now. Returns its digest, the source's identity everywhere.
-    public func importSource(_ file: URL) throws(Reason) -> Digest {
+    public func importSource(_ file: URL) async throws(Reason) -> Digest {
         let digest = try layout.sources.add(file.resolvingSymlinksInPath())
-        let row = SourceRow(digest: digest.rawValue, size: try layout.sources.size(of: digest), name: file.lastPathComponent, importedAt: Date())
+        let description = try await engine.describe([try layout.sources.url(of: digest)]).first ?? nil
+        let row = SourceRow(digest: digest.rawValue, size: try layout.sources.size(of: digest), name: file.lastPathComponent, importedAt: Date(), title: description?.title.rawValue, kind: description?.kind, version: description?.version)
         try database.writing { db in
             if try SourceRow.fetchOne(db, key: digest.rawValue) == nil { try row.insert(db) }
         }
         return digest
+    }
+
+    /// What this host can build, as the catalog message every allowed person gets.
+    public func catalog(settings: [SettingDefinition] = []) throws(Reason) -> HostCatalog {
+        let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }
+        let games = Dictionary(grouping: sources) { $0.title ?? "" }.sorted { $0.key < $1.key }.compactMap { title, rows -> HostGame? in
+            guard let base = rows.last(where: { $0.kind == .base }) else { return nil }
+            let updates = rows.filter { $0.kind == .update }.map { HostGame.Version(update: Digest($0.digest), label: "v\($0.version ?? 0)") }
+            let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: Self.displayName(of: $0.name)) }
+            return HostGame(title: TitleID(title), name: Self.displayName(of: base.name), base: Digest(base.digest), versions: [HostGame.Version(update: nil, label: "v\(base.version ?? 0)")] + updates, dlc: dlc)
+        }
+        return HostCatalog(games: games, engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, settings: settings, published: Date())
+    }
+
+    static func displayName(of fileName: String) -> String {
+        (fileName as NSString).deletingPathExtension
     }
 
     public func receive(_ request: BuildRequest, from person: PersonID) async throws(Reason) {

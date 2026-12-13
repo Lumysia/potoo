@@ -9,7 +9,7 @@ struct NX2Potoo: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "nx2potoo",
         abstract: "The nxnative build service for Potoo.",
-        subcommands: [Import.self, Build.self, Jobs.self]
+        subcommands: [Import.self, Catalog.self, Build.self, Jobs.self]
     )
 }
 
@@ -21,7 +21,7 @@ struct HostOptions: ParsableArguments {
         let root = URL(filePath: root, directoryHint: .isDirectory)
         let config = try NXNativeConfig.load(from: root)
         let builder = NXNativeBuilder(config: config, root: root)
-        let offer = HostOffer(engine: NXNativeBuilder.id, engineCommit: "", targets: [BuildTarget(platform: .iOS, minimumOS: OSVersion(26))])
+        let offer = HostOffer(engine: NXNativeBuilder.id, engineCommit: config.engineCommit, targets: [BuildTarget(platform: .iOS, minimumOS: OSVersion(26))])
         return try BuildService(layout: HostLayout(root: root), engine: builder, transport: transport, offer: offer)
     }
 }
@@ -42,12 +42,23 @@ struct Import: AsyncParsableCommand {
     }
 }
 
+struct Catalog: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(abstract: "Print the catalog message the host sends to the people it builds for.")
+
+    @OptionGroup var options: HostOptions
+
+    func run() async throws {
+        let catalog = try await options.host().catalog()
+        print(String(decoding: try catalog.encoded(), as: UTF8.self))
+    }
+}
+
 struct Build: AsyncParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Ask the host for a build, as a device would, and wait for the answer.")
 
     @OptionGroup var options: HostOptions
     @Option(help: "The game's title id.") var title: String
-    @Option(help: "The engine commit to build with.") var engineCommit: String
+    @Option(help: "The engine commit to build with (default: the one the host offers).") var engineCommit: String?
     @Option(help: "Digest of the base game.") var base: String
     @Option(help: "Digest of the update.") var update: String?
     @Option(help: "Digests of DLC.") var dlc: [String] = []
@@ -59,7 +70,7 @@ struct Build: AsyncParsableCommand {
         let host = try options.host()
         var settings: [SettingID: SettingValue] = [:]
         if let language { settings[NXNativeBuilder.languageSetting] = .string(language) }
-        let manifest = BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) }, options: settings)
+        let manifest = BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: try engineCommit ?? NXNativeConfig.load(from: URL(filePath: options.root, directoryHint: .isDirectory)).engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) }, options: settings)
         let started = ContinuousClock.now
         for index in 0..<requests {
             let device = DeviceInfo(id: DeviceID("cli-device-\(index + 1)"), deviceClass: .iPhone, os: OSVersion(26), gpuFamily: "apple9")

@@ -39,6 +39,15 @@ final class TestEngine: EngineBuilder {
 
     func plannedSteps(for manifest: BuildManifest) -> [String] { ["unpack", "compile"] }
 
+    func describe(_ files: [URL]) async throws(Reason) -> [SourceDescription?] {
+        files.map { file in
+            let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            let fields = text.split(separator: " ")
+            guard fields.count == 3, let kind = SourceDescription.Kind(rawValue: String(fields[1])), let version = Int64(fields[2]) else { return nil }
+            return SourceDescription(title: TitleID(String(fields[0])), kind: kind, version: version)
+        }
+    }
+
     func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput {
         state.withLock { $0.builds.append(job) }
         events(.stepStarted(name: "unpack", index: 0, count: 2))

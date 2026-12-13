@@ -17,6 +17,26 @@ struct BuildServiceTests {
         #expect(String(decoding: stored, as: UTF8.self) == "base game")
     }
 
+    @Test func theCatalogGroupsPackagesByGame() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let base = try await fixture.source("Puzzle Game.nsp", "0100000000010000 base 0")
+        let update = try await fixture.source("Puzzle Game Update.nsp", "0100000000010000 update 131072")
+        let dlc = try await fixture.source("Puzzle Pack.nsp", "0100000000010000 dlc 0")
+        let other = try await fixture.source("Racer.xci", "0100000000020000 base 0")
+        _ = try await fixture.source("orphan-update.nsp", "0100000000030000 update 65536")
+        _ = try await fixture.source("speed.ips", "a code patch")
+        let catalog = try await fixture.host.catalog()
+        #expect(catalog.games.map(\.title) == ["0100000000010000", "0100000000020000"])
+        let game = catalog.games[0]
+        #expect(game.name == "Puzzle Game")
+        #expect(game.base == base)
+        #expect(game.versions == [HostGame.Version(update: nil, label: "v0"), HostGame.Version(update: update, label: "v131072")])
+        #expect(game.dlc == [HostGame.Content(digest: dlc, name: "Puzzle Pack")])
+        #expect(catalog.games[1].base == other)
+        #expect(catalog.engineCommit == "abc1234")
+    }
+
     @Test func equalManifestsShareOneJob() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

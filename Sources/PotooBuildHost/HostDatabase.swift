@@ -8,7 +8,12 @@ struct SourceRow: Codable, FetchableRecord, PersistableRecord {
     var size: Int64
     var name: String
     var importedAt: Date
+    var title: String?
+    var kind: SourceDescription.Kind?
+    var version: Int64?
 }
+
+extension SourceDescription.Kind: DatabaseValueConvertible {}
 
 struct BuildRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "build"
@@ -126,6 +131,9 @@ enum HostDatabase {
                 t.column("size", .integer).notNull()
                 t.column("name", .text).notNull()
                 t.column("importedAt", .datetime).notNull()
+                t.column("title", .text).indexed()
+                t.column("kind", .text)
+                t.column("version", .integer)
             }
             try db.create(table: "build") { t in
                 t.primaryKey("buildKey", .text)
