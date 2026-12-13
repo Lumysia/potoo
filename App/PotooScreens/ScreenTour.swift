@@ -18,7 +18,7 @@ struct ScreenTour {
         var description: String { name }
     }
 
-    static let screens: [Screen] = [
+    nonisolated static let screens: [Screen] = [
         Screen(name: "library", world: .preview, route: .section(.library)),
         Screen(name: "library-empty", world: .empty, route: .section(.library)),
         Screen(name: "game", world: .preview, route: .game(FakeSamples.lanternValley.title)),
