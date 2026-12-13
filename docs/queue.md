@@ -13,7 +13,7 @@ Known leftovers, each with what would close it.
 - `Reclaimable.lastPlayed` is always nil from the installer; the app layer fills it from play records when it lists what can go.
 - The real `AppStorage.availableBytes` should report `volumeAvailableCapacityForImportantUsage`, and the real build client must turn URLs under the installs root into Burrow `FileLocation(root:path:)` with the root registered in `BurrowConfiguration.fileRoots`, so Burrow's file index survives app updates.
 - The install flow has run only on fakes; one real run on a device against the first real build host is still to do.
-- Per-commit snapshots need the engine's `DM_SAVE_SNAPSHOTS` (promised on the engine branch, not landed): until then a running game reports no `saveCommitted` and `snapshotSave` while it runs throws `busy`. While it runs, `snapshotSave` copies the slot's latest snapshot; it should take the commit number once the interface does.
+- Per-commit snapshots need the engine's `DM_SAVE_SNAPSHOTS` (promised on the engine branch, not landed): until then a running game reports no `saveCommitted`, so `snapshotSave` finds no commit. 
 - The nxnative runtime still lacks `onlineAccounts` and the room commands (`packet`, `seats`); `onlineRooms` joins the capabilities with them.
-- A Mac game outlives a Potoo crash and is left out of `unsettledSessions` while it runs, but the play module has no way to re-adopt it; it settles at the next start after the game ends.
 - The iOS framework's touch-controls menu button still opens the engine's own menu: replacing it with the app's panel (`dm_game_set_menu_handler`) needs a way for the runtime to tell the app, which the interface doesn't have yet.
+- Old data conversion has no way yet to hand the old console id to the runtime (it lives in the engine folder's `device-uid`); add a runtime call when the converter needs it.

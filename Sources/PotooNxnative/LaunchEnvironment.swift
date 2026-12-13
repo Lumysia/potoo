@@ -55,8 +55,9 @@ struct GameLayout: Sendable {
 }
 
 enum LaunchEnvironment {
-    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder) -> [String: String] {
+    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String) -> [String: String] {
         var environment = [
+            "DM_DEVICE_UID": deviceUID,
             "DM_LAUNCHER": "0",
             "DM_SAVED_CHOICES": "0",
             "DM_EVENTS": folder.events.path,

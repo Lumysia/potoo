@@ -9,7 +9,9 @@ Goal: the real `EngineRuntime` for nxnative, Mac first (the packed app's launche
 - Save calls through the engine's vendored `save_sync.c` (C target `NxnativeSaveSync`), per-commit snapshot lines, settings from `launcher.json`. macOS CI run 49136808085: all package tests passed on macOS; the iOS build failed on `Process`, now gated to Mac and Linux.
 - `NxnativeArtifact` (the build service writes it into `engineData`) and `place`: files cloned, archives unpacked from ustar, paths kept inside the folder.
 - iOS starter: `dlopen` of `DmGame.framework`, API check, environment, `dm_game_start`, the game's own window and scene lifecycle, input hold and stop; the session ends at its end line (tested on Linux with a starter variant).
+- Launch checks and capabilities per device class; the save report shows a failed session's start save while `.pending` exists.
+- Interface round two adopted: commit-addressed snapshots with commit numbers that grow across sessions, `runningSessions()`, `userIDPolicy` as `DM_DEVICE_UID`.
 
 ## Next
-- Adopt the interface changes: `userIDPolicy` (DM_DEVICE_UID), `runningSessions()`, no `uploadsAllowed`.
+- Next interface round from the interface owner (`cloudChanged` check before start, `exportLocalSave`, `buildRequest` in evidence).
 - First real run on the Mac once the engine's shader builds are done; then iOS.

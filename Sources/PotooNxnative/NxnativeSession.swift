@@ -3,6 +3,7 @@ import PotooInterface
 import Synchronization
 
 protocol GameControl: Sendable {
+    var processID: Int32? { get }
     func stop()
     func holdInput(_ hold: Bool)
 }
@@ -24,8 +25,13 @@ final class NxnativeSession: EngineSession {
     let id: SessionID
     private let state = Mutex(State())
 
-    init(id: SessionID) {
+    init(id: SessionID, base: Int) {
         self.id = id
+        state.withLock { $0.history = SessionHistory(base: base) }
+    }
+
+    var history: SessionHistory {
+        state.withLock { $0.history }
     }
 
     func attach(_ control: any GameControl) {
@@ -63,10 +69,6 @@ final class NxnativeSession: EngineSession {
         case .packet, .seats:
             throw Reason.unsupported.with(["command": "online"])
         }
-    }
-
-    func latestSnapshot(of slot: UserSlot) -> String? {
-        state.withLock { $0.history.snapshots[slot] }
     }
 
     @discardableResult

@@ -11,12 +11,18 @@ struct SessionHistory: Sendable {
     private(set) var started: Date?
     private(set) var playable: Date?
     private(set) var commits: [SaveCommit] = []
-    private(set) var snapshots: [UserSlot: String] = [:]
+    private(set) var snapshots: [UserSlot: [Int: String]] = [:]
     private(set) var end: SessionLine?
     private(set) var latest: Date?
+    let base: Int
 
-    init(_ lines: [SessionLine] = []) {
+    init(_ lines: [SessionLine] = [], base: Int = 0) {
+        self.base = base
         for line in lines { _ = take(line) }
+    }
+
+    var lastCommitNumber: Int {
+        commits.map(\.number).max() ?? base
     }
 
     mutating func take(_ line: SessionLine) -> EngineEvent? {
@@ -29,9 +35,9 @@ struct SessionHistory: Sendable {
             playable = line.time
             return .playable(line.time)
         case .snapshot:
-            guard let commit = Self.commit(line), let folder = line.snapshot else { return nil }
+            guard let commit = commit(line), let folder = line.snapshot else { return nil }
             commits.append(commit)
-            snapshots[commit.slot] = folder
+            snapshots[commit.slot, default: [:]][commit.number] = folder
             return .saveCommitted(commit)
         case .end where end == nil:
             end = line
@@ -57,9 +63,9 @@ struct SessionHistory: Sendable {
         return SessionEvidence(session: facts.session, title: facts.title, gameBuild: facts.gameBuild, started: started, playable: playable, lastEvidence: last, ended: ended(exit: exit), outcome: outcome(exit: exit), commits: commits)
     }
 
-    private static func commit(_ line: SessionLine) -> SaveCommit? {
+    private func commit(_ line: SessionLine) -> SaveCommit? {
         guard let user = line.user, let slot = UserSlot(rawValue: user), let number = line.commitNumber, let hash = line.hash, !hash.isEmpty else { return nil }
-        return SaveCommit(slot: slot, number: number, digest: Digest(hash), at: line.time)
+        return SaveCommit(slot: slot, number: base + number, digest: Digest(hash), at: line.time)
     }
 
     private static func outcome(_ end: SessionLine, playable: Bool) -> SessionOutcome {

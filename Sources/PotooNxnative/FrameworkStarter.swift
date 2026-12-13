@@ -25,6 +25,7 @@ struct FrameworkStarter: GameStarter {
 struct FrameworkControl: GameControl {
     let game: GameFramework
     let held: FileHandle
+    let processID: Int32? = nil
 
     func stop() {
         game.stop()

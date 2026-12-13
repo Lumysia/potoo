@@ -159,11 +159,34 @@ extension EngineEvent {
         for await event in session.events() where event.isPlayable { break }
         let restarted = FakeGame.runtime(at: game.root)
         #expect(await restarted.unsettledSessions().isEmpty)
-        for await _ in session.events() {}
+        let adopted = await restarted.runningSessions()
+        #expect(adopted.map(\.evidence.session) == [session.id])
+        #expect(adopted.first?.evidence.playable != nil)
+        var events: [EngineEvent] = []
+        for await event in try #require(adopted.first).session.events() { events.append(event) }
+        #expect(events.last?.outcome == .exited)
+        #expect(await restarted.runningSessions().isEmpty)
         #expect(await restarted.unsettledSessions().map(\.session) == [session.id])
     }
 
-    @Test func aRunningGamesSaveComesFromItsLatestSnapshot() async throws {
+    @Test func commitNumbersKeepGrowingAcrossSessions() async throws {
+        let game = try FakeGame()
+        defer { game.remove() }
+        func numbers(_ events: [EngineEvent]) -> [Int] {
+            events.compactMap { if case .saveCommitted(let commit) = $0 { commit.number } else { nil } }
+        }
+        let (first, one) = try await game.play("start frame commit:1:1:aa commit:1:2:bb end:quit exit:0")
+        let (second, two) = try await game.play("start frame commit:1:1:cc end:quit exit:0")
+        #expect(numbers(one) == [1, 2])
+        #expect(numbers(two) == [3])
+        await game.runtime.forget(first)
+        await game.runtime.forget(second)
+        let (_, three) = try await game.play("start frame commit:1:1:dd end:quit exit:0")
+        #expect(numbers(three) == [4])
+        #expect(try String(contentsOf: game.root.appendingPathComponent("engine/sessions").appendingPathComponent(try #require(try FileManager.default.contentsOfDirectory(atPath: game.root.appendingPathComponent("engine/sessions").path).first)).appendingPathComponent("launch.env"), encoding: .utf8).contains("DM_DEVICE_UID="))
+    }
+
+    @Test func aRunningGamesSaveComesFromItsCommitsSnapshot() async throws {
         let game = try FakeGame()
         defer { game.remove() }
         let session = try await game.runtime.start(game.plan("start frame commit:1:1:aa commit:1:2:bb wait-term"))
@@ -173,10 +196,13 @@ extension EngineEvent {
             commits += 1
             if commits == 2 { break }
         }
-        let target = game.root.appendingPathComponent("copy", isDirectory: true)
-        try await game.runtime.snapshotSave(of: game.build.title, slot: .primary, to: target)
-        #expect(try String(contentsOf: target.appendingPathComponent("save/data.bin"), encoding: .utf8) == "bb\n")
-        await #expect(throws: Reason.busy) { try await game.runtime.snapshotSave(of: game.build.title, slot: UserSlot(rawValue: 2)!, to: target) }
+        let first = game.root.appendingPathComponent("first", isDirectory: true)
+        let second = game.root.appendingPathComponent("second", isDirectory: true)
+        try await game.runtime.snapshotSave(of: game.build.title, slot: .primary, commit: 1, to: first)
+        try await game.runtime.snapshotSave(of: game.build.title, slot: .primary, commit: 2, to: second)
+        #expect(try String(contentsOf: first.appendingPathComponent("save/data.bin"), encoding: .utf8) == "aa\n")
+        #expect(try String(contentsOf: second.appendingPathComponent("save/data.bin"), encoding: .utf8) == "bb\n")
+        await #expect(throws: Reason.self) { try await game.runtime.snapshotSave(of: game.build.title, slot: UserSlot(rawValue: 2)!, commit: 1, to: first) }
         try await session.send(.stop)
         for await _ in session.events() {}
     }

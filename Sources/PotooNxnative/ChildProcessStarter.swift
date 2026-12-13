@@ -63,6 +63,10 @@ final class ChildProcess: GameControl {
         }
     }
 
+    var processID: Int32? {
+        state.withLock { $0.pid }
+    }
+
     func holdInput(_ hold: Bool) {}
 }
 #endif

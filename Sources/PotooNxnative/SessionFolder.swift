@@ -12,6 +12,7 @@ struct SessionFacts: Codable, Hashable, Sendable {
     var title: TitleID
     var gameBuild: GameBuildID
     var capture: CaptureID?
+    var commitBase: Int
     var created: Date
 }
 
@@ -35,6 +36,7 @@ struct SessionFolder: Sendable {
     var exit: URL { url.appendingPathComponent("exit.json") }
     var alive: URL { url.appendingPathComponent("alive.lock") }
     var snapshots: URL { url.appendingPathComponent("snapshots", isDirectory: true) }
+    var processID: URL { url.appendingPathComponent("process.json") }
 
     static func create(_ facts: SessionFacts, in sessions: URL) throws(Reason) -> SessionFolder {
         let folder = SessionFolder(url: sessions.appendingPathComponent(facts.session.rawValue, isDirectory: true))
@@ -69,6 +71,19 @@ struct SessionFolder: Sendable {
 
     func write(_ record: ExitRecord) {
         try? JSONEncoder().encode(record).write(to: exit, options: .atomic)
+    }
+
+    func history() -> SessionHistory? {
+        readFacts().map { SessionHistory(readLines(), base: $0.commitBase) }
+    }
+
+    func readProcessID() -> Int32? {
+        guard let data = try? Data(contentsOf: processID) else { return nil }
+        return try? JSONDecoder().decode(Int32.self, from: data)
+    }
+
+    func write(processID pid: Int32) {
+        try? JSONEncoder().encode(pid).write(to: processID, options: .atomic)
     }
 
     func readHeartbeat() -> Date? {

@@ -6,7 +6,7 @@ extension Identifier where Tag == EngineTag {
 }
 
 public actor NxnativeRuntime: EngineRuntime {
-    private struct Running {
+    struct Running {
         var session: NxnativeSession
         var folder: SessionFolder
         var tail: EventsTail
@@ -17,11 +17,11 @@ public actor NxnativeRuntime: EngineRuntime {
     static let minimumOS = OSVersion(26)
 
     public nonisolated let engine: EngineID = .nxnative
-    private let places: NxnativePlaces
+    let places: NxnativePlaces
     private let starter: any GameStarter
     private let heartbeatInterval: Duration
     private let saves: any SaveCalls
-    private var running: [SessionID: Running] = [:]
+    var running: [SessionID: Running] = [:]
     private var starting = false
 
     public init(places: NxnativePlaces) {
@@ -44,7 +44,7 @@ public actor NxnativeRuntime: EngineRuntime {
         starting = true
         defer { starting = false }
         let layout = GameLayout(folder: plan.build.folder)
-        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, capture: plan.capture, created: Date())
+        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, capture: plan.capture, commitBase: lastCommitNumber(of: plan.build.title), created: Date())
         do {
             try FileManager.default.createDirectory(at: places.sessions, withIntermediateDirectories: true)
         } catch {
@@ -58,7 +58,7 @@ public actor NxnativeRuntime: EngineRuntime {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
-        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder)
+        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.of(plan, places: places))
         let alive: FileHandle
         do throws(Reason) {
             try prepareFolders(environment)
@@ -68,13 +68,8 @@ public actor NxnativeRuntime: EngineRuntime {
             throw error
         }
         defer { try? alive.close() }
-        let session = NxnativeSession(id: plan.id)
-        let endsWithEndLine = starter.endsWithEndLine
-        let tail = EventsTail(folder.events) { [weak self] lines in
-            guard session.take(lines), endsWithEndLine else { return }
-            Task { await self?.finish(plan.id, exit: nil) }
-        }
-        tail.start()
+        let session = NxnativeSession(id: plan.id, base: facts.commitBase)
+        let tail = follow(session, in: folder, endsWithEndLine: starter.endsWithEndLine)
         let control: any GameControl
         do throws(Reason) {
             control = try await starter.start(layout, environment: environment, alive: alive) { [weak self] exit in
@@ -85,21 +80,36 @@ public actor NxnativeRuntime: EngineRuntime {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
+        if let pid = control.processID { folder.write(processID: pid) }
         session.attach(control)
         running[plan.id] = Running(session: session, folder: folder, tail: tail, heartbeat: heartbeat(folder), title: plan.build.title)
         return session
     }
 
+    func follow(_ session: NxnativeSession, in folder: SessionFolder, endsWithEndLine: Bool) -> EventsTail {
+        let id = session.id
+        let tail = EventsTail(folder.events) { [weak self] lines in
+            guard session.take(lines), endsWithEndLine else { return }
+            Task { await self?.finish(id, exit: nil) }
+        }
+        tail.start()
+        return tail
+    }
+
     public func unsettledSessions() async -> [SessionEvidence] {
         sessionFolders().compactMap { folder -> SessionEvidence? in
             guard let facts = folder.readFacts(), facts.capture == nil, running[facts.session] == nil, !folder.isAlive else { return nil }
-            return SessionHistory(folder.readLines()).evidence(facts, heartbeat: folder.readHeartbeat(), exit: folder.readExit())
+            return SessionHistory(folder.readLines(), base: facts.commitBase).evidence(facts, heartbeat: folder.readHeartbeat(), exit: folder.readExit())
         }
     }
 
     public func forget(_ session: SessionID) async {
         guard running[session] == nil else { return }
-        try? FileManager.default.removeItem(at: places.sessions.appendingPathComponent(session.rawValue, isDirectory: true))
+        let folder = SessionFolder(url: places.sessions.appendingPathComponent(session.rawValue, isDirectory: true))
+        if let facts = folder.readFacts(), let history = folder.history() {
+            CommitNumbers(places.title(facts.title)).record(history.lastCommitNumber)
+        }
+        try? FileManager.default.removeItem(at: folder.url)
     }
 
     public func place(_ build: InstalledBuild) async throws(Reason) {
@@ -139,15 +149,20 @@ public actor NxnativeRuntime: EngineRuntime {
         throw Reason.unsupported.with(["pending": "online-accounts"])
     }
 
-    public func snapshotSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
-        if let entry = running.values.first(where: { $0.title == title }) {
-            guard let name = entry.session.latestSnapshot(of: slot) else { throw Reason.busy }
-            let source = entry.folder.snapshots.appendingPathComponent(name)
-            try await offThePool { () throws(Reason) in try SaveCopy.clone(source, into: folder) }
-            return
+    public func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason) {
+        guard let snapshot = snapshotFolder(of: title, slot: slot, commit: commit) else { throw Reason.notFound.with(["commit": String(commit)]) }
+        try await offThePool { () throws(Reason) in try SaveCopy.clone(snapshot, into: folder) }
+    }
+
+    private func snapshotFolder(of title: TitleID, slot: UserSlot, commit: Int) -> URL? {
+        if let entry = running.values.first(where: { $0.title == title }), let name = entry.session.history.snapshots[slot]?[commit] {
+            return entry.folder.snapshots.appendingPathComponent(name)
         }
-        let saves = saves
-        try await offThePool { () throws(Reason) in try saves.snapshot(of: title, slot: slot, to: folder) }
+        for folder in sessionFolders() {
+            guard let facts = folder.readFacts(), facts.title == title, let name = folder.history()?.snapshots[slot]?[commit] else { continue }
+            return folder.snapshots.appendingPathComponent(name)
+        }
+        return nil
     }
 
     public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {
@@ -156,7 +171,15 @@ public actor NxnativeRuntime: EngineRuntime {
         return try await offThePool { () throws(Reason) in try saves.restore(of: title, slot: slot, from: folder) }
     }
 
-    private func finish(_ id: SessionID, exit: ExitRecord?) {
+    func lastCommitNumber(of title: TitleID) -> Int {
+        let kept = sessionFolders().compactMap { folder -> Int? in
+            guard let facts = folder.readFacts(), facts.title == title else { return nil }
+            return folder.history()?.lastCommitNumber
+        }
+        return max(CommitNumbers(places.title(title)).last, kept.max() ?? 0)
+    }
+
+    func finish(_ id: SessionID, exit: ExitRecord?) {
         guard let entry = running.removeValue(forKey: id) else { return }
         entry.heartbeat.cancel()
         if let exit { entry.folder.write(exit) }
@@ -165,7 +188,7 @@ public actor NxnativeRuntime: EngineRuntime {
         entry.session.finish(exit: exit, at: exit?.at ?? Date())
     }
 
-    private func heartbeat(_ folder: SessionFolder) -> Task<Void, Never> {
+    func heartbeat(_ folder: SessionFolder) -> Task<Void, Never> {
         let interval = heartbeatInterval
         return Task {
             while !Task.isCancelled {
@@ -186,7 +209,7 @@ public actor NxnativeRuntime: EngineRuntime {
         }
     }
 
-    private func sessionFolders() -> [SessionFolder] {
+    func sessionFolders() -> [SessionFolder] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: places.sessions.path)) ?? []
         return names.filter { !$0.hasPrefix(".") }.sorted().map { SessionFolder(url: places.sessions.appendingPathComponent($0, isDirectory: true)) }
     }

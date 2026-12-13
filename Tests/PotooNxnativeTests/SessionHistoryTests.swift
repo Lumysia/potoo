@@ -27,7 +27,7 @@ import Glibc
 }
 
 @Suite struct SessionHistoryTests {
-    private let facts = SessionFacts(session: "s1", title: "0100000000010000", gameBuild: "b1", capture: nil, created: Date(timeIntervalSince1970: 50))
+    private let facts = SessionFacts(session: "s1", title: "0100000000010000", gameBuild: "b1", capture: nil, commitBase: 0, created: Date(timeIntervalSince1970: 50))
 
     private func at(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
 
@@ -85,6 +85,7 @@ import Glibc
             .init(event: .snapshot, time: at(130), user: 9, commitNumber: 3, hash: "bb", snapshot: "9-3"),
         ])
         #expect(history.commits == [SaveCommit(slot: .primary, number: 1, digest: "aa", at: at(110))])
-        #expect(history.snapshots == [.primary: "1-1"])
+        #expect(history.snapshots == [.primary: [1: "1-1"]])
+        #expect(SessionHistory([.init(event: .snapshot, time: at(110), user: 1, commitNumber: 1, hash: "aa", snapshot: "1-1")], base: 40).commits.map(\.number) == [41])
     }
 }
