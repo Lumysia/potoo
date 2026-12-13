@@ -1,5 +1,0 @@
-# name route
-library potoo://library
-friends potoo://friends
-moments potoo://moments
-me potoo://me

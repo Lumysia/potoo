@@ -123,7 +123,7 @@ struct GameDetailView: View {
                     }
                 }
             }
-            if model.playTime > .zero {
+            if model.playTime >= .seconds(60) {
                 LabeledContent("Play Time", value: model.playTime.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
             }
             if let lastPlayed = game.lastPlayed {

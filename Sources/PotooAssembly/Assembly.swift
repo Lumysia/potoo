@@ -18,6 +18,8 @@ public struct OpenedApp: Sendable {
     public var device: DeviceInfo
     let installer: GameInstaller
     let sessions: PlaySessionsModule
+    let engines: EngineRegistry
+    let settings: SettingsModule
 }
 
 public enum Assembly {
@@ -27,6 +29,7 @@ public enum Assembly {
         let app = try open(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer)
         await app.installer.start()
         await app.sessions.settleUnfinished()
+        _ = EngineSettings.follow(installer: app.installer, engines: app.engines, settings: app.settings)
         return app.services
     }
 
@@ -76,7 +79,7 @@ public enum Assembly {
             burrow: nil,
             unavailable: unavailable
         )
-        return OpenedApp(services: services, engine: engine, device: device, installer: installer, sessions: sessions)
+        return OpenedApp(services: services, engine: engine, device: device, installer: installer, sessions: sessions, engines: engines, settings: settings)
     }
 
     public static var defaultRoot: URL {

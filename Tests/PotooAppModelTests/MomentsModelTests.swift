@@ -1,5 +1,6 @@
 import Foundation
 import PotooAppModel
+import PotooTestWorld
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))

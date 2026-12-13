@@ -22,19 +22,20 @@ struct FeaturedGame: View {
     let game: Game
     let primary: GameActions
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 20) {
-                CoverButton(game: game, primary: primary)
-                    .frame(width: 180)
-                details
-                Spacer(minLength: 0)
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                CoverButton(game: game, primary: primary)
-                details
-            }
+        // At accessibility sizes the title needs the full width, so the details go under the cover.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+        layout {
+            CoverButton(game: game, primary: primary)
+                .frame(width: 140)
+            details
+            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contextMenu { GameMenu(game: game, primary: primary) }
     }
 
