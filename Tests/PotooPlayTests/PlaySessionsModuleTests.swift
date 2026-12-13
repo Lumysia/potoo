@@ -1,4 +1,7 @@
 import struct BurrowCore.GrowingSet
+import struct BurrowCore.PeerDevice
+import enum BurrowCore.DeviceKind
+import struct BurrowCore.Identifier
 import BurrowFake
 import Foundation
 import GRDB
@@ -90,7 +93,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let sessions = try module(on: scenario.device, database: try DatabaseQueue())
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await sessions.attach(burrow.burrow.data)
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
 
         let noon = Date(timeIntervalSince1970: 1_800_000_000)
         let kind = GrowingSet<PlayRecord>(PlayRecord.self)
@@ -118,10 +121,42 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await sessions.attach(burrow.burrow.data)
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
         let synced = try await burrow.burrow.data.elements(in: GrowingSet<PlayRecord>(PlayRecord.self))
         #expect(synced.map(\.session) == [id])
         let activity = try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self))
         #expect(activity.map(\.kind) == [.startedPlaying])
+    }
+}
+
+@MainActor @Suite struct PlayingStatusTests {
+    @Test func theSameGameOnAnotherDeviceAsksBeforeStarting() async throws {
+        let scenario = try await FakeScenario.standard()
+        let burrow = FakeBurrow(.fresh("Mira"))
+        try await burrow.burrow.data.register(DataKinds.all)
+        let phone = try module(on: scenario.device, database: try DatabaseQueue())
+        await phone.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
+        let id = try await phone.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await scenario.device.engine.session(id)?.becomePlayable()
+
+        let tablet = try module(on: scenario.device, database: try DatabaseQueue())
+        await tablet.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(Identifier<DeviceKind>(burrow.me.description))))
+        var refused = false
+        for _ in 0..<200 where !refused {
+            do {
+                _ = try await tablet.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
+                Issue.record("started although the game plays on another device")
+                return
+            } catch {
+                refused = error == .cancelled
+                try await Task.sleep(for: .milliseconds(5))
+            }
+        }
+        #expect(refused)
+
+        await scenario.device.engine.session(id)?.end(.exited)
+        await phone.waitUntilSettled(id)
+        let left = try await tablet.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
+        #expect(await tablet.current()?.id == left)
     }
 }

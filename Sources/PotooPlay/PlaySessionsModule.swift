@@ -1,5 +1,6 @@
 import struct BurrowCore.AppData
 import struct BurrowCore.GrowingSet
+import struct BurrowCore.PeerDevice
 import Foundation
 import GRDB
 import PotooBurrow
@@ -43,6 +44,7 @@ public actor PlaySessionsModule: PlaySessions {
     private var watchers: [SessionID: Task<Void, Never>] = [:]
     private var burrow: AppData?
     private var inbound: Task<Void, Never>?
+    private let presence = PlayingPresence()
     private let hub = EventHub<SessionChange>()
 
     public init(database: any DatabaseWriter, device: DeviceInfo, parts: Parts) throws(Reason) {
@@ -60,7 +62,8 @@ public actor PlaySessionsModule: PlaySessions {
         guard running == nil, !starting else { throw .busy }
         starting = true
         defer { starting = false }
-        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title))
+        let elsewhere = await presence.playingElsewhere(request.title)
+        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), playingElsewhere: elsewhere)
         let plan = launch.plan
         let connection: any EngineSession
         do throws(Reason) {
@@ -101,6 +104,7 @@ public actor PlaySessionsModule: PlaySessions {
     }
 
     public func settleUnfinished() async {
+        await presence.publish(nil)
         for engine in parts.engines.all {
             for evidence in await engine.runtime.unsettledSessions() {
                 let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: evidence.outcome ?? .killed, lastSave: evidence.commits.last)
@@ -115,10 +119,11 @@ public actor PlaySessionsModule: PlaySessions {
         hub.subscribe()
     }
 
-    /// Starts syncing play records and friend activity through Burrow: hands over what waited
-    /// and takes in the records of the person's other devices.
-    public func attach(_ data: AppData) async {
+    /// Starts syncing play records and friend activity through Burrow, hands over what waited,
+    /// takes in the records of the person's other devices, and publishes "playing" as `me`.
+    public func attach(_ data: AppData, as me: PeerDevice) async {
         burrow = data
+        await presence.attach(data, as: me)
         inbound?.cancel()
         let kind = GrowingSet<PlayRecord>(PlayRecord.self)
         inbound = Task { [weak self] in
@@ -159,6 +164,7 @@ public actor PlaySessionsModule: PlaySessions {
             case .playable(let at):
                 playable = at
                 running?.summary.playable = at
+                await presence.publish(PlayingStatus(title: title, gameName: launch.gameName, since: at, room: await roomStatus(launch.room)))
                 if await parts.settings.value(of: ActivityKind.startedPlaying.setting, for: nil)?.value != .bool(false) {
                     activity = FriendActivity(id: "play/\(plan.id)", kind: .startedPlaying, title: title, gameName: launch.gameName, at: at)
                 }
@@ -179,7 +185,15 @@ public actor PlaySessionsModule: PlaySessions {
             }
         }
         started.finish()
-        if running?.summary.id == plan.id { running = nil }
+        if running?.summary.id == plan.id {
+            running = nil
+            await presence.publish(nil)
+        }
+    }
+
+    private func roomStatus(_ room: RoomID?) async -> PlayingStatus.Room? {
+        guard let room, let rooms = parts.rooms, let state = await rooms.state(of: room) else { return nil }
+        return PlayingStatus.Room(id: room, compatibility: state.spec.compatibility, players: state.seats.seats.count, capacity: state.spec.capacity)
     }
 
     @discardableResult
@@ -195,7 +209,10 @@ public actor PlaySessionsModule: PlaySessions {
         } catch {
             return false
         }
-        if running?.summary.id == record.session { running = nil }
+        if running?.summary.id == record.session {
+            running = nil
+            await presence.publish(nil)
+        }
         guard inserted else { return true }
         await pump()
         hub.send(.ended(record))
