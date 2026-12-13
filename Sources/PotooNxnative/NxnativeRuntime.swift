@@ -21,9 +21,11 @@ public actor NxnativeRuntime: EngineRuntime {
     private let saves: any SaveCalls
     private var running: [SessionID: Running] = [:]
 
+    #if os(macOS) || os(Linux)
     public init(places: NxnativePlaces) {
         self.init(places: places, starter: ChildProcessStarter(), heartbeat: .seconds(60))
     }
+    #endif
 
     init(places: NxnativePlaces, starter: any GameStarter, heartbeat: Duration) {
         self.places = places
@@ -42,7 +44,14 @@ public actor NxnativeRuntime: EngineRuntime {
             throw Reason(error)
         }
         let folder = try SessionFolder.create(facts, in: places.sessions)
-        let environment = LaunchEnvironment.make(plan, layout: layout, places: places, folder: folder)
+        let settings: LauncherSettings
+        do throws(Reason) {
+            settings = try LauncherSettings(contentsOf: layout.launcherList)
+        } catch {
+            try? FileManager.default.removeItem(at: folder.url)
+            throw error
+        }
+        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder)
         let alive: FileHandle
         do throws(Reason) {
             try prepareFolders(environment)
@@ -99,7 +108,7 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] {
-        throw Reason.unsupported.with(["pending": "settings"])
+        try LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList).definitions
     }
 
     public func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport {
@@ -117,6 +126,12 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func snapshotSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
+        if let entry = running.values.first(where: { $0.title == title }) {
+            guard let name = entry.session.latestSnapshot(of: slot) else { throw Reason.busy }
+            let source = entry.folder.snapshots.appendingPathComponent(name)
+            try await offThePool { () throws(Reason) in try SaveCopy.clone(source, into: folder) }
+            return
+        }
         let saves = saves
         try await offThePool { () throws(Reason) in try saves.snapshot(of: title, slot: slot, to: folder) }
     }

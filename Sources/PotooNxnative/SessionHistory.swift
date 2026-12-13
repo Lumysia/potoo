@@ -11,6 +11,7 @@ struct SessionHistory: Sendable {
     private(set) var started: Date?
     private(set) var playable: Date?
     private(set) var commits: [SaveCommit] = []
+    private(set) var snapshots: [UserSlot: String] = [:]
     private(set) var end: SessionLine?
     private(set) var latest: Date?
 
@@ -27,9 +28,10 @@ struct SessionHistory: Sendable {
         case .frame where playable == nil:
             playable = line.time
             return .playable(line.time)
-        case .commit:
-            guard let commit = Self.commit(line) else { return nil }
+        case .snapshot:
+            guard let commit = Self.commit(line), let folder = line.snapshot else { return nil }
             commits.append(commit)
+            snapshots[commit.slot] = folder
             return .saveCommitted(commit)
         case .end where end == nil:
             end = line

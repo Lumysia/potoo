@@ -4,6 +4,7 @@ struct SessionLine: Decodable, Equatable, Sendable {
         case start
         case frame
         case commit
+        case snapshot
         case end
     }
 
@@ -17,9 +18,11 @@ struct SessionLine: Decodable, Equatable, Sendable {
     var user: Int?
     var commitNumber: Int?
     var hash: String?
+    var snapshot: String?
 
     private enum CodingKeys: String, CodingKey {
         case ev, t, pid, outcome, sig, user, n, hash
+        case snapshot = "dir"
         case titleID = "title_id"
         case exitCode = "exit_code"
     }
@@ -36,9 +39,10 @@ struct SessionLine: Decodable, Equatable, Sendable {
         user = try container.decodeIfPresent(Int.self, forKey: .user)
         commitNumber = try container.decodeIfPresent(Int.self, forKey: .n)
         hash = try container.decodeIfPresent(String.self, forKey: .hash)
+        snapshot = try container.decodeIfPresent(String.self, forKey: .snapshot)
     }
 
-    init(event: Event?, time: Date, pid: Int32 = 1, outcome: String? = nil, signal: Int32? = nil, exitCode: Int32? = nil, user: Int? = nil, commitNumber: Int? = nil, hash: String? = nil) {
+    init(event: Event?, time: Date, pid: Int32 = 1, outcome: String? = nil, signal: Int32? = nil, exitCode: Int32? = nil, user: Int? = nil, commitNumber: Int? = nil, hash: String? = nil, snapshot: String? = nil) {
         self.event = event
         self.time = time
         self.pid = pid
@@ -48,6 +52,7 @@ struct SessionLine: Decodable, Equatable, Sendable {
         self.user = user
         self.commitNumber = commitNumber
         self.hash = hash
+        self.snapshot = snapshot
     }
     static func complete(in data: Data) -> (lines: [SessionLine], consumed: Int) {
         guard let last = data.lastIndex(of: UInt8(ascii: "\n")) else { return ([], 0) }

@@ -34,6 +34,7 @@ struct SessionFolder: Sendable {
     var heartbeat: URL { url.appendingPathComponent("heartbeat.json") }
     var exit: URL { url.appendingPathComponent("exit.json") }
     var alive: URL { url.appendingPathComponent("alive.lock") }
+    var snapshots: URL { url.appendingPathComponent("snapshots", isDirectory: true) }
 
     static func create(_ facts: SessionFacts, in sessions: URL) throws(Reason) -> SessionFolder {
         let folder = SessionFolder(url: sessions.appendingPathComponent(facts.session.rawValue, isDirectory: true))

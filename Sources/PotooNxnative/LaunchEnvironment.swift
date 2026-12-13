@@ -23,6 +23,7 @@ struct GameLayout: Sendable {
     var app: URL { folder.appendingPathComponent("Game.app", isDirectory: true) }
     var launcher: URL { app.appendingPathComponent("Contents/MacOS/nxnative") }
     var data: URL { folder.appendingPathComponent("data", isDirectory: true) }
+    var launcherList: URL { app.appendingPathComponent("Contents/Resources/dm/launcher.json") }
 
     var romfs: URL {
         let image = data.appendingPathComponent("romfs.img")
@@ -36,9 +37,7 @@ struct GameLayout: Sendable {
 }
 
 enum LaunchEnvironment {
-    static let settingPrefix = "nxnative."
-
-    static func make(_ plan: SessionPlan, layout: GameLayout, places: NxnativePlaces, folder: SessionFolder) -> [String: String] {
+    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder) -> [String: String] {
         var environment = [
             "DM_LAUNCHER": "0",
             "DM_SAVED_CHOICES": "0",
@@ -49,10 +48,7 @@ enum LaunchEnvironment {
             "DM_NETWORK": plan.offline ? "off" : "lan",
         ]
         environment["DM_AOC_DIR"] = layout.addOnContent?.path
-        for (setting, value) in plan.settings {
-            guard setting.rawValue.hasPrefix(settingPrefix), let text = text(of: value) else { continue }
-            environment[String(setting.rawValue.dropFirst(settingPrefix.count))] = text
-        }
+        environment.merge(settings.environment(plan.settings)) { $1 }
         environment.merge(saves(plan, places: places, folder: folder)) { $1 }
         environment.merge(overlays(plan.overlays)) { $1 }
         environment["DM_NSA_ID"] = plan.onlineIdentity.map(networkAccount)
@@ -82,7 +78,9 @@ enum LaunchEnvironment {
             "DM_SAVE_FIRST_FRAME": "1",
             "DM_SAVE_SYNC": "0",
         ]
-        guard case .play = plan.purpose, let cloud = plan.saves.cloudFolder else { return environment }
+        guard case .play = plan.purpose else { return environment }
+        environment["DM_SAVE_SNAPSHOTS"] = folder.snapshots.path
+        guard let cloud = plan.saves.cloudFolder else { return environment }
         environment["DM_SAVE_SYNC"] = cloud.path
         environment["DM_SAVE_SYNC_ONE_USER"] = "1"
         environment["DM_SAVE_SYNC_CHOICE"] = choice(plan.saves)
@@ -104,15 +102,5 @@ enum LaunchEnvironment {
         if !files.isEmpty { environment["DM_ROMFS_OVERLAY"] = files.joined(separator: ":") }
         environment["DM_CHEATS"] = overlays.last { $0.role == .cheats }?.location.path
         return environment
-    }
-
-    private static func text(of value: SettingValue) -> String? {
-        switch value {
-        case .bool(let on): on ? "1" : "0"
-        case .int(let number): String(number)
-        case .double(let number): String(number)
-        case .string(let text): text
-        case .data: nil
-        }
     }
 }

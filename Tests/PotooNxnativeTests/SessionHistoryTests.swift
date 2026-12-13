@@ -77,12 +77,14 @@ import Glibc
         #expect(played.evidence(facts, heartbeat: at(250), exit: nil).lastEvidence == at(250))
     }
 
-    @Test func commitsNeedTheEnginesHash() {
+    @Test func commitsComeFromTheEnginesSnapshots() {
         let history = history([
-            .init(event: .commit, time: at(110), user: 1, commitNumber: 1, hash: "aa"),
-            .init(event: .commit, time: at(120), user: 1, commitNumber: 2),
-            .init(event: .commit, time: at(130), user: 9, commitNumber: 3, hash: "bb"),
+            .init(event: .commit, time: at(109), user: 1, commitNumber: 1),
+            .init(event: .snapshot, time: at(110), user: 1, commitNumber: 1, hash: "aa", snapshot: "1-1"),
+            .init(event: .snapshot, time: at(120), user: 1, commitNumber: 2, snapshot: "1-2"),
+            .init(event: .snapshot, time: at(130), user: 9, commitNumber: 3, hash: "bb", snapshot: "9-3"),
         ])
         #expect(history.commits == [SaveCommit(slot: .primary, number: 1, digest: "aa", at: at(110))])
+        #expect(history.snapshots == [.primary: "1-1"])
     }
 }

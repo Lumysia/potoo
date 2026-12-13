@@ -9,11 +9,11 @@ struct FakeGame {
     ev() { printf '{"schema":1,"ev":"%s","t":%s,"pid":%s%s}\\n' "$1" "$(date +%s)" "$$" "$2" >> "$DM_EVENTS"; }
     env | grep '^DM_' | sort > "$(dirname "$DM_EVENTS")/launch.env"
     trap 'ev end ",\\"outcome\\":\\"quit\\""; exit 0' TERM
-    for step in $DM_FAKE_STEPS; do
+    for step in $(cat "$(dirname "$0")/steps"); do
       case $step in
         start) ev start ',"title_id":"0100000000010000"' ;;
         frame) ev frame ;;
-        commit:*) set -- $(echo "${step#commit:}" | tr ':' ' '); ev commit ",\\"user\\":$1,\\"n\\":$2,\\"hash\\":\\"$3\\"" ;;
+        commit:*) set -- $(echo "${step#commit:}" | tr ':' ' '); ev commit ",\\"user\\":$1,\\"n\\":$2"; mkdir -p "$DM_SAVE_SNAPSHOTS/$1-$2"; echo "$3" > "$DM_SAVE_SNAPSHOTS/$1-$2/data.bin"; ev snapshot ",\\"user\\":$1,\\"n\\":$2,\\"hash\\":\\"$3\\",\\"dir\\":\\"$1-$2\\"" ;;
         end:*) ev end ",\\"outcome\\":\\"${step#end:}\\"" ;;
         sleep:*) sleep "${step#sleep:}" ;;
         wait-term) i=0; while [ $i -lt 200 ]; do sleep 0.05; i=$((i+1)); done ;;
@@ -35,6 +35,8 @@ struct FakeGame {
         try FileManager.default.createDirectory(at: layout.data.appendingPathComponent("romfs"), withIntermediateDirectories: true)
         try Data(Self.script.utf8).write(to: layout.launcher)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: layout.launcher.path)
+        try FileManager.default.createDirectory(at: layout.launcherList.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(LauncherSettingsTests.list.utf8).write(to: layout.launcherList)
         let artifact = ArtifactManifest(engine: .nxnative, engineCommit: "4660126b", title: "0100000000010000", gameBuild: "lantern-1", buildKey: "key", chunks: [])
         build = InstalledBuild(request: "request-1", artifact: artifact, files: [:], folder: folder)
         runtime = Self.runtime(at: root)
@@ -45,7 +47,8 @@ struct FakeGame {
     }
 
     func plan(_ steps: String, saves: SavePlan = .localOnly) -> SessionPlan {
-        SessionPlan(build: build, settings: [SettingID(LaunchEnvironment.settingPrefix + "DM_FAKE_STEPS"): .string(steps)], saves: saves)
+        try? Data(steps.utf8).write(to: GameLayout(folder: build.folder).launcher.deletingLastPathComponent().appendingPathComponent("steps"))
+        return SessionPlan(build: build, settings: [LauncherSettings.id(of: "DM_FPS_TARGET"): .string("30"), LauncherSettings.id(of: "DM_FPS_HOLD"): .bool(false)], saves: saves)
     }
 
     func play(_ steps: String, saves: SavePlan = .localOnly) async throws -> (SessionID, [EngineEvent]) {
@@ -91,6 +94,8 @@ extension EngineEvent {
         #expect(environment.contains("DM_SAVED_CHOICES=0"))
         #expect(environment.contains("DM_SAVE_FIRST_FRAME=1"))
         #expect(environment.contains("DM_SAVE_SYNC=0"))
+        #expect(environment.contains("DM_FPS_TARGET=30"))
+        #expect(environment.contains("DM_FPS_HOLD=off"))
     }
 
     @Test func crashesKillsAndEarlyQuitsEachEndOnce() async throws {
@@ -155,6 +160,24 @@ extension EngineEvent {
         #expect(await restarted.unsettledSessions().isEmpty)
         for await _ in session.events() {}
         #expect(await restarted.unsettledSessions().map(\.session) == [session.id])
+    }
+
+    @Test func aRunningGamesSaveComesFromItsLatestSnapshot() async throws {
+        let game = try FakeGame()
+        defer { game.remove() }
+        let session = try await game.runtime.start(game.plan("start frame commit:1:1:aa commit:1:2:bb wait-term"))
+        var commits = 0
+        for await event in session.events() {
+            guard case .saveCommitted = event else { continue }
+            commits += 1
+            if commits == 2 { break }
+        }
+        let target = game.root.appendingPathComponent("copy", isDirectory: true)
+        try await game.runtime.snapshotSave(of: game.build.title, slot: .primary, to: target)
+        #expect(try String(contentsOf: target.appendingPathComponent("save/data.bin"), encoding: .utf8) == "bb\n")
+        await #expect(throws: Reason.busy) { try await game.runtime.snapshotSave(of: game.build.title, slot: UserSlot(rawValue: 2)!, to: target) }
+        try await session.send(.stop)
+        for await _ in session.events() {}
     }
 
     @Test func oneGameAtATime() async throws {

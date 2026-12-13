@@ -1,3 +1,4 @@
+#if os(macOS) || os(Linux)
 import Foundation
 import PotooInterface
 import Synchronization
@@ -7,10 +8,6 @@ import Darwin
 #elseif canImport(Glibc)
 import Glibc
 #endif
-
-protocol GameStarter: Sendable {
-    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) throws(Reason) -> any GameControl
-}
 
 struct ChildProcessStarter: GameStarter {
     func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) throws(Reason) -> any GameControl {
@@ -66,3 +63,4 @@ final class ChildProcess: GameControl {
 
     func holdInput(_ hold: Bool) {}
 }
+#endif

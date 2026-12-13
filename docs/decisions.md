@@ -60,6 +60,9 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - Saves, temporary files and console files live under Potoo's own engine folder per title, not nxnative's shared Application Support folder, so a standalone nxnative app of the same game never writes the same save.
 - The events file is followed by change signals (a vnode source on Apple systems, inotify on Linux for tests), never a timer; the heartbeat is the one timer, because liveness has no other signal.
 - Save reports, unpacking a cloud copy, and snapshots and restores when no game runs use nxnative's own `save_sync.c` and `save_sync_apple.m`, vendored unchanged from the pinned engine commit into the `NxnativeSaveSync` C target (MIT, its licence beside them): one implementation of the save formats and the store lock, never a second one in Swift, and no game framework loaded just to ask, since a framework's host registers itself on load.
+- A running game's saves come from the engine's own per-commit clones (`DM_SAVE_SNAPSHOTS`, in the session folder): the host keeps the save store locked while it runs, so a copy from outside could catch a half-written commit. A commit is reported once its snapshot and hash exist.
+- Engine settings are the rows of the build's `launcher.json`, registered per game as `engine.nxnative.<switch>`; a toggle travels as a Boolean and goes back as the row's own on or off value.
+- The code chunk of a build is an uncompressed, deterministic ustar archive, written by the build service and unpacked by `place`: a standard any host can write, with stable bytes for chunk reuse.
 - On Mac the in-game overlay is Potoo's own window: taking focus takes keyboard and controller input from the game, so `overlay` sends nothing to the game process.
 
 ## Testing

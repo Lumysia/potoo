@@ -7,6 +7,10 @@ protocol GameControl: Sendable {
     func holdInput(_ hold: Bool)
 }
 
+protocol GameStarter: Sendable {
+    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) throws(Reason) -> any GameControl
+}
+
 final class NxnativeSession: EngineSession {
     private struct State {
         var history = SessionHistory()
@@ -52,6 +56,10 @@ final class NxnativeSession: EngineSession {
         case .packet, .seats:
             throw Reason.unsupported.with(["command": "online"])
         }
+    }
+
+    func latestSnapshot(of slot: UserSlot) -> String? {
+        state.withLock { $0.history.snapshots[slot] }
     }
 
     func take(_ lines: [SessionLine]) {

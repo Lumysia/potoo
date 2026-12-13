@@ -54,7 +54,7 @@ struct SaveStore: Sendable {
         try locked(title) { () throws(Reason) in
             let live = folder(of: title, slot: slot)
             let copy = Self.copy(in: source)
-            for suffix in ["", "_device", ".size", "_device.size"] {
+            for suffix in SaveCopy.parts {
                 try replace(URL(fileURLWithPath: live.path + suffix), with: URL(fileURLWithPath: copy.path + suffix))
             }
             try? FileManager.default.removeItem(at: URL(fileURLWithPath: live.path + ".pending"))

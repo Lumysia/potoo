@@ -1,0 +1,114 @@
+import Foundation
+import PotooInterface
+
+struct LauncherSettings: Sendable {
+    struct Row: Decodable, Sendable {
+        var env: String
+        var kind: String
+        var section: String?
+        var label: String
+        var note: String?
+        var `default`: String
+        var options: [[String]]?
+        var min: Double?
+        var max: Double?
+        var step: Double?
+        var on: String?
+        var off: String?
+        var level: String?
+        var needs: String?
+    }
+
+    private struct List: Decodable {
+        var schema: Int?
+        var settings: [Row]
+    }
+
+    static let prefix = "engine.nxnative."
+
+    let rows: [Row]
+
+    init(rows: [Row]) {
+        self.rows = rows
+    }
+
+    init(contentsOf file: URL) throws(Reason) {
+        guard let data = try? Data(contentsOf: file) else {
+            self.init(rows: [])
+            return
+        }
+        let list: List
+        do {
+            list = try JSONDecoder().decode(List.self, from: data)
+        } catch {
+            throw Reason.malformed.with(["file": "launcher.json"])
+        }
+        guard (list.schema ?? 1) == 1 else { throw Reason.needsNewerApp.with(["file": "launcher.json"]) }
+        self.init(rows: list.settings)
+    }
+
+    static func id(of env: String) -> SettingID {
+        SettingID(prefix + env)
+    }
+
+    var definitions: [SettingDefinition] {
+        rows.compactMap { row in
+            guard let kind = kind(of: row), let value = value(row.default, of: row) else { return nil }
+            return SettingDefinition(id: Self.id(of: row.env), kind: kind, title: LocalizedText(["en": row.label]), summary: row.note.map { LocalizedText(["en": $0]) }, group: row.section ?? "Game", isCommon: row.level == "basic", condition: condition(of: row), defaultValue: Varying(value), scope: .globalOrGame, effect: .nextSession, delivery: .engine)
+        }
+    }
+
+    func environment(_ settings: [SettingID: SettingValue]) -> [String: String] {
+        var environment: [String: String] = [:]
+        for row in rows {
+            guard let value = settings[Self.id(of: row.env)], let text = text(value, of: row) else { continue }
+            environment[row.env] = text
+        }
+        return environment
+    }
+
+    private func kind(of row: Row) -> SettingKind? {
+        switch row.kind {
+        case "choice":
+            let options = (row.options ?? []).compactMap { pair -> SettingOption? in
+                guard let value = pair.first else { return nil }
+                return SettingOption(value: .string(value), title: LocalizedText(["en": pair.count > 1 ? pair[1] : value]))
+            }
+            return .choice(options)
+        case "range":
+            guard let lower = row.min, let upper = row.max else { return nil }
+            return .range(lower: lower, upper: upper, step: row.step ?? 0)
+        case "toggle":
+            return row.on != nil && row.off != nil ? .toggle : nil
+        default:
+            return nil
+        }
+    }
+
+    private func value(_ text: String, of row: Row) -> SettingValue? {
+        switch row.kind {
+        case "choice": .string(text)
+        case "range": Double(text).map(SettingValue.double)
+        case "toggle": text == row.on ? .bool(true) : text == row.off ? .bool(false) : nil
+        default: nil
+        }
+    }
+
+    private func text(_ value: SettingValue, of row: Row) -> String? {
+        switch (row.kind, value) {
+        case ("choice", .string(let text)): text
+        case ("range", .double(let number)): String(number)
+        case ("range", .int(let number)): String(number)
+        case ("toggle", .bool(let on)): on ? row.on : row.off
+        default: nil
+        }
+    }
+
+    private func condition(of row: Row) -> SettingCondition? {
+        guard let needs = row.needs, let equals = needs.firstIndex(of: "=") else { return nil }
+        let env = String(needs[..<equals])
+        let wanted = String(needs[needs.index(after: equals)...])
+        guard let parent = rows.first(where: { $0.env == env }), let value = value(wanted, of: parent) else { return nil }
+        return SettingCondition(setting: Self.id(of: env), values: [value])
+    }
+}
