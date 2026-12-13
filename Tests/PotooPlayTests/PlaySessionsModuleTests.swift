@@ -181,6 +181,23 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let activity = try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self))
         #expect(activity.map(\.kind) == [.startedPlaying])
     }
+
+    @Test func importedHistoryIsStoredOnceAndSyncedWithoutFriendActivity() async throws {
+        let scenario = try await FakeScenario.standard()
+        let sessions = try module(on: scenario.device, database: try DatabaseQueue())
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let old = [record("old/1", on: scenario.device.info.id, from: start, minutes: 30), record("old/2", on: scenario.device.info.id, from: start.addingTimeInterval(7200), minutes: 15)]
+        #expect(try await sessions.importRecords(old) == 2)
+        #expect(try await sessions.importRecords(old) == 0)
+        #expect(await sessions.playTime(of: lantern) == .seconds(45 * 60))
+
+        let burrow = FakeBurrow(.fresh("Mira"))
+        try await burrow.burrow.data.register(DataKinds.all)
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
+        let synced = try await burrow.burrow.data.elements(in: GrowingSet<PlayRecord>(PlayRecord.self))
+        #expect(Set(synced.map(\.session)) == ["old/1", "old/2"])
+        #expect(try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self)).isEmpty)
+    }
 }
 
 @MainActor @Suite struct PlayingStatusTests {

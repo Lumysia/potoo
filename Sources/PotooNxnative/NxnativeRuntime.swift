@@ -203,6 +203,12 @@ public actor NxnativeRuntime: EngineRuntime {
         }
     }
 
+    public func adoptDeviceIdentity(_ identity: String) async throws(Reason) {
+        guard DeviceUID.valid(identity) else { throw Reason.malformed }
+        guard running.isEmpty else { throw Reason.busy }
+        try DeviceUID.adopt(identity.lowercased(), places: places)
+    }
+
     public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {
         guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
         let saves = saves

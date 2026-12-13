@@ -48,6 +48,12 @@ public protocol EngineRuntime: Sendable {
     /// no longer keeps that commit.
     func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason)
 
+    /// Sets this device's engine identity to one carried over from an older install of the same
+    /// engine, an opaque value only that engine's conversion produces, so saves that name the
+    /// device keep working. Throws `malformed` for a value the engine can't use and `busy` while a
+    /// session runs.
+    func adoptDeviceIdentity(_ identity: String) async throws(Reason)
+
     /// Replaces a slot's save with a folder `snapshotSave` made, and returns the slot's save as it
     /// is now. Throws `busy` while a session of the game runs.
     func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion

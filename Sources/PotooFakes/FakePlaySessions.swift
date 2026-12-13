@@ -151,6 +151,16 @@ public actor FakePlaySessions: PlaySessions {
         return .milliseconds(Int64((total * 1000).rounded()))
     }
 
+    public func importRecords(_ records: [PlayRecord]) async throws(Reason) -> Int {
+        var known = Set(await world.records(PlayRecord.self, of: person).map(\.session))
+        var added = 0
+        for record in records where known.insert(record.session).inserted {
+            try await world.write(record, for: person)
+            added += 1
+        }
+        return added
+    }
+
     public func settleUnfinished() async {
         for engine in engines.all {
             for evidence in await engine.runtime.unsettledSessions() {
