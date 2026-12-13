@@ -3,7 +3,7 @@ import PotooInterface
 import SwiftUI
 
 struct GameCard: View {
-    let game: LibraryModel.Game
+    let game: Game
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -20,7 +20,7 @@ struct GameCard: View {
 }
 
 struct FeaturedGame: View {
-    let game: LibraryModel.Game
+    let game: Game
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -51,7 +51,7 @@ struct FeaturedGame: View {
 }
 
 struct GameCover: View {
-    let game: LibraryModel.Game
+    let game: Game
 
     var body: some View {
         RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -78,7 +78,7 @@ struct GameCover: View {
 }
 
 struct GameStatus: View {
-    let game: LibraryModel.Game
+    let game: Game
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
