@@ -1,0 +1,144 @@
+import Foundation
+import PotooInterface
+
+/// The build client on one device: build messages and host status through the fake world,
+/// chunks from the world's files.
+public actor FakeBuildServiceClient: BuildServiceClient {
+    private let world: FakeWorld
+    private let person: PersonID
+    private let hostActors: [PersonID: FakeBuildHost]
+    private var logs: [BuildRequestID: ReplayLog<BuildUpdate>] = [:]
+    private var seenMessages: Set<String> = []
+    private var lastProgress: [BuildRequestID: BuildProgress] = [:]
+    private let captureLog = ReplayLog<CaptureRequest>()
+    private let hub = EventHub<BuildClientChange>()
+
+    public init(world: FakeWorld, person: PersonID, hosts: [FakeBuildHost]) {
+        self.world = world
+        self.person = person
+        self.hostActors = Dictionary(uniqueKeysWithValues: hosts.map { ($0.id, $0) })
+        let changes = world.changes()
+        Task { [weak self] in
+            for await change in changes {
+                await self?.absorb(change)
+            }
+        }
+    }
+
+    public func hosts() async -> [BuildHost] {
+        let statuses = await world.statuses(HostStatus.self)
+        return hostActors.values.map { host in
+            BuildHost(id: host.id, name: host.name, status: statuses.first { $0.person == host.id }?.status)
+        }.sorted { $0.id < $1.id }
+    }
+
+    public func catalog(of host: PersonID) async -> HostCatalog? {
+        await world.messages(HostCatalog.self, for: person).last { $0.from == host }?.content
+    }
+
+    public func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
+        guard let hostActor = hostActors[host] else { throw Reason("unknown-host") }
+        _ = log(of: request.id)
+        var files: [Digest] = []
+        for url in attachments {
+            guard let data = FileManager.default.contents(atPath: url.path) else { throw .notFound }
+            files.append(await world.put(data))
+        }
+        try await world.send(request, from: person, to: [host], attachments: files)
+        try await hostActor.receive(request, from: person)
+        await scan()
+    }
+
+    public func cancel(_ request: BuildRequestID) async throws(Reason) {
+        for host in hostActors.values {
+            try await world.send(BuildCancel(request: request), from: person, to: [host.id])
+            await host.cancel(request)
+        }
+        log(of: request).finish()
+    }
+
+    public nonisolated func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate> {
+        let (stream, continuation) = AsyncStream.makeStream(of: BuildUpdate.self)
+        let task = Task {
+            for await update in await self.log(of: request).stream() {
+                continuation.yield(update)
+            }
+            continuation.finish()
+        }
+        continuation.onTermination = { _ in task.cancel() }
+        return stream
+    }
+
+    public func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (WorkProgress) -> Void) async throws(Reason) {
+        guard let data = await world.file(chunk.digest) else { throw .notFound }
+        guard FakeDigest.of(data) == chunk.digest else { throw Reason("digest-mismatch") }
+        do {
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: destination)
+        } catch {
+            throw Reason(error)
+        }
+        progress(WorkProgress(done: Int64(data.count), total: chunk.size))
+    }
+
+    public func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason) {
+        try await world.send(chunks, from: person, to: [host])
+    }
+
+    public nonisolated func captureRequests() -> AsyncStream<CaptureRequest> {
+        captureLog.stream()
+    }
+
+    public func submit(_ result: CaptureResult, files: [URL], for request: BuildRequestID) async throws(Reason) {
+        let host = hostActors.keys.sorted().first
+        try await world.send(result, from: person, to: host.map { [$0] } ?? [], attachments: result.files)
+    }
+
+    public nonisolated func changes() -> AsyncStream<BuildClientChange> {
+        hub.subscribe()
+    }
+
+    private func log(of request: BuildRequestID) -> ReplayLog<BuildUpdate> {
+        if let log = logs[request] { return log }
+        let log = ReplayLog<BuildUpdate>()
+        logs[request] = log
+        return log
+    }
+
+    private func absorb(_ change: FakeWorld.Change) async {
+        switch change {
+        case .status(kind: HostStatus.descriptor.name):
+            hub.send(.hosts)
+        case .message(to: person, kind: HostCatalog.descriptor.name):
+            for host in hostActors.keys { hub.send(.catalog(host)) }
+        default:
+            break
+        }
+        await scan()
+    }
+
+    private func scan() async {
+        for message in await world.messages(BuildAccepted.self, for: person) where seenMessages.insert(message.id).inserted {
+            log(of: message.content.request).append(.accepted(message.content))
+        }
+        for message in await world.messages(BuildChunkReady.self, for: person) where seenMessages.insert(message.id).inserted {
+            log(of: message.content.request).append(.chunkReady(message.content.chunk))
+        }
+        for status in await world.statuses(HostStatus.self) where hostActors[status.person] != nil {
+            for progress in status.status.jobs {
+                for request in progress.requests where logs[request] != nil && lastProgress[request] != progress {
+                    lastProgress[request] = progress
+                    log(of: request).append(.progress(progress))
+                }
+            }
+        }
+        for message in await world.messages(BuildFinished.self, for: person) where seenMessages.insert(message.id).inserted {
+            let log = log(of: message.content.request)
+            log.append(.finished(message.content.result))
+            log.finish()
+        }
+        for message in await world.messages(CaptureRequest.self, for: person) where seenMessages.insert(message.id).inserted {
+            captureLog.append(message.content)
+        }
+    }
+}

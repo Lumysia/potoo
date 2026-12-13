@@ -1,0 +1,30 @@
+public enum CapabilityTag {}
+
+/// Something an installed game can do on this device. The interface checks capabilities by
+/// name and never by engine; a runtime adds one by reporting a new name, and names a reader
+/// doesn't know are ignored.
+public typealias Capability = Identifier<CapabilityTag>
+
+extension Identifier where Tag == CapabilityTag {
+    public static let localWireless: Capability = "local-wireless"
+    public static let onlineRooms: Capability = "online-rooms"
+    public static let cloudSaves: Capability = "cloud-saves"
+    public static let multipleUserSlots: Capability = "multiple-user-slots"
+    public static let cheats: Capability = "cheats"
+    public static let resourceMods: Capability = "resource-mods"
+    public static let codeMods: Capability = "code-mods"
+    public static let hdr: Capability = "hdr"
+    public static let inGameOverlay: Capability = "in-game-overlay"
+    public static let achievementSignals: Capability = "achievement-signals"
+}
+
+extension Set where Element == Capability {
+    /// Whether every capability an action needs is present, with the reason if not.
+    public func availability(of needed: Set<Capability>) -> Availability {
+        let missing = needed.subtracting(self)
+        guard missing.isEmpty else {
+            return .unavailable(Reason("missing-capability", ["capabilities": missing.sorted().map(\.rawValue).joined(separator: ",")]))
+        }
+        return .available
+    }
+}

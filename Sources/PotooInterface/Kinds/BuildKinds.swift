@@ -1,0 +1,241 @@
+import Foundation
+
+/// A game a build host offers.
+public struct HostGame: Codable, Hashable, Sendable {
+    public struct Version: Codable, Hashable, Sendable {
+        /// The update's digest; nil for the base game alone.
+        public var update: Digest?
+        public var label: String
+
+        public init(update: Digest?, label: String) {
+            self.update = update
+            self.label = label
+        }
+    }
+
+    public struct Content: Codable, Hashable, Sendable {
+        public var digest: Digest
+        public var name: String
+
+        public init(digest: Digest, name: String) {
+            self.digest = digest
+            self.name = name
+        }
+    }
+
+    public var title: TitleID
+    public var name: String
+    public var base: Digest
+    public var versions: [Version]
+    public var dlc: [Content]
+
+    public init(title: TitleID, name: String, base: Digest, versions: [Version], dlc: [Content] = []) {
+        self.title = title
+        self.name = name
+        self.base = base
+        self.versions = versions
+        self.dlc = dlc
+    }
+}
+
+/// Message from a build host to each person allowed to use it: what it can build.
+/// A newer catalog replaces the older one.
+public struct HostCatalog: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.host-catalog", version: 1, category: .message, maximumBytes: 1024 * 1024)
+
+    public var games: [HostGame]
+    public var engine: EngineID
+    public var engineCommit: String
+    public var targets: [BuildTarget]
+    /// Settings that change the build, registered by the build service.
+    public var settings: [SettingDefinition]
+    public var published: Date
+
+    public init(games: [HostGame], engine: EngineID, engineCommit: String, targets: [BuildTarget], settings: [SettingDefinition] = [], published: Date) {
+        self.games = games
+        self.engine = engine
+        self.engineCommit = engineCommit
+        self.targets = targets
+        self.settings = settings
+        self.published = published
+    }
+}
+
+/// Message from a device to a build host asking for a build. Code mod files travel as its
+/// attachments, visible only to the sender and the host.
+public struct BuildRequest: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-request", version: 1, category: .message, retention: .days(30))
+
+    public var id: BuildRequestID
+    public var manifest: BuildManifest
+    public var device: DeviceInfo
+    /// Chunks the device already has, so the host can say which it will reuse.
+    public var heldChunks: [Digest]
+
+    public init(id: BuildRequestID = .random(), manifest: BuildManifest, device: DeviceInfo, heldChunks: [Digest] = []) {
+        self.id = id
+        self.manifest = manifest
+        self.device = device
+        self.heldChunks = heldChunks
+    }
+}
+
+/// Message from a device withdrawing its request; the job stops only when nobody else waits on it.
+public struct BuildCancel: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-cancel", version: 1, category: .message, retention: .days(30))
+
+    public var request: BuildRequestID
+
+    public init(request: BuildRequestID) {
+        self.request = request
+    }
+}
+
+/// A build step as planned or run.
+public struct BuildStep: Codable, Hashable, Sendable {
+    public var name: String
+    /// True when the step's inputs are unchanged and its result is reused.
+    public var reused: Bool
+    /// Why the step runs again, when it does: the input that changed.
+    public var rerunReason: String?
+
+    public init(name: String, reused: Bool, rerunReason: String? = nil) {
+        self.name = name
+        self.reused = reused
+        self.rerunReason = rerunReason
+    }
+}
+
+/// Message from a host accepting a request: the job it joined and the planned steps.
+public struct BuildAccepted: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-accepted", version: 1, category: .message, retention: .days(30))
+
+    public var request: BuildRequestID
+    public var job: BuildJobID
+    public var steps: [BuildStep]
+    /// True when the request joined a job already running for the same manifest.
+    public var joinedRunningJob: Bool
+
+    public init(request: BuildRequestID, job: BuildJobID, steps: [BuildStep], joinedRunningJob: Bool = false) {
+        self.request = request
+        self.job = job
+        self.steps = steps
+        self.joinedRunningJob = joinedRunningJob
+    }
+}
+
+/// Message from a host: one chunk is ready to fetch before the whole build ends.
+public struct BuildChunkReady: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-chunk-ready", version: 1, category: .message, retention: .days(30))
+
+    public var request: BuildRequestID
+    public var chunk: Chunk
+
+    public init(request: BuildRequestID, chunk: Chunk) {
+        self.request = request
+        self.chunk = chunk
+    }
+}
+
+/// Message from a host when a request's build ends.
+public struct BuildFinished: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-finished", version: 1, category: .message, maximumBytes: 256 * 1024, retention: .days(30))
+
+    public enum Result: Codable, Hashable, Sendable {
+        case built(ArtifactManifest)
+        /// The failed step and the last lines of its log.
+        case failed(step: String, logTail: [String], reason: Reason)
+    }
+
+    public var request: BuildRequestID
+    public var result: Result
+
+    public init(request: BuildRequestID, result: Result) {
+        self.request = request
+        self.result = result
+    }
+}
+
+/// Message from a device to a host: the chunks it keeps, which the host must not clean up.
+public struct HeldChunks: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.held-chunks", version: 1, category: .message, maximumBytes: 256 * 1024)
+
+    public var device: DeviceID
+    public var chunks: [Digest]
+
+    public init(device: DeviceID, chunks: [Digest]) {
+        self.device = device
+        self.chunks = chunks
+    }
+}
+
+/// Message from a host asking the requesting device to run a capture session with a temporary
+/// build, because the host can't capture this game itself.
+public struct CaptureRequest: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.capture-request", version: 1, category: .message, maximumBytes: 256 * 1024, retention: .days(30))
+
+    public var id: CaptureID
+    public var request: BuildRequestID
+    public var artifact: ArtifactManifest
+
+    public init(id: CaptureID = .random(), request: BuildRequestID, artifact: ArtifactManifest) {
+        self.id = id
+        self.request = request
+        self.artifact = artifact
+    }
+}
+
+/// Message from a device returning what a capture session caught; the files are attachments.
+public struct CaptureResult: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.capture-result", version: 1, category: .message, retention: .days(30))
+
+    public var capture: CaptureID
+    public var files: [Digest]
+
+    public init(capture: CaptureID, files: [Digest]) {
+        self.capture = capture
+        self.files = files
+    }
+}
+
+/// One job's progress in a host's status.
+public struct BuildProgress: Codable, Hashable, Sendable {
+    public var job: BuildJobID
+    public var requests: [BuildRequestID]
+    public var step: BuildStep
+    public var stepIndex: Int
+    public var stepCount: Int
+    public var progress: WorkProgress?
+    public var elapsed: Duration
+
+    public init(job: BuildJobID, requests: [BuildRequestID], step: BuildStep, stepIndex: Int, stepCount: Int, progress: WorkProgress? = nil, elapsed: Duration) {
+        self.job = job
+        self.requests = requests
+        self.step = step
+        self.stepIndex = stepIndex
+        self.stepCount = stepCount
+        self.progress = progress
+        self.elapsed = elapsed
+    }
+}
+
+/// A build host's status: online, what it can build, and its jobs' progress, updated at most once a second.
+public struct HostStatus: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.host-status", version: 1, category: .status(.ownAndFriends, expiry: .seconds(90)))
+
+    public var engine: EngineID
+    public var engineCommit: String
+    public var targets: [BuildTarget]
+    public var freeBytes: Int64
+    public var queued: Int
+    public var jobs: [BuildProgress]
+
+    public init(engine: EngineID, engineCommit: String, targets: [BuildTarget], freeBytes: Int64, queued: Int = 0, jobs: [BuildProgress] = []) {
+        self.engine = engine
+        self.engineCommit = engineCommit
+        self.targets = targets
+        self.freeBytes = freeBytes
+        self.queued = queued
+        self.jobs = jobs
+    }
+}

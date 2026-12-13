@@ -1,0 +1,79 @@
+import Foundation
+import PotooInterface
+import Testing
+
+struct MechanismTests {
+    struct Entry: Registrable, Equatable {
+        var key: String
+        var value: Int
+    }
+
+    @Test func registryRefusesDuplicatesAndKeepsOrder() throws {
+        let registry = try Registry([Entry(key: "b", value: 1), Entry(key: "a", value: 2)])
+        #expect(throws: Reason.self) { try registry.register(Entry(key: "a", value: 3)) }
+        registry.upsert(Entry(key: "a", value: 4))
+        registry.upsert(Entry(key: "c", value: 5))
+        #expect(registry.all.map(\.key) == ["b", "a", "c"])
+        #expect(registry["a"]?.value == 4)
+        registry.remove("b")
+        #expect(registry.all.map(\.key) == ["a", "c"])
+    }
+
+    @Test func settingsResolveByLayer() {
+        let definition = SettingDefinition(id: "engine.x.fps", kind: .toggle, title: "FPS", group: "Display", defaultValue: Varying(.int(30), exceptions: [.mac: .int(60)]), layers: [.person, .device, .session], delivery: .engine)
+        #expect(definition.resolve([:], on: .iPhone) == ResolvedSetting(value: .int(30), layer: .registered))
+        #expect(definition.resolve([:], on: .mac) == ResolvedSetting(value: .int(60), layer: .registered))
+        #expect(definition.resolve([.person: .int(40), .device: .int(50)], on: .iPhone) == ResolvedSetting(value: .int(50), layer: .device))
+        #expect(definition.resolve([.person: .int(40), .deviceClass: .int(45)], on: .iPhone) == ResolvedSetting(value: .int(40), layer: .person))
+        #expect(definition.resolve([.person: .int(40), .session: .int(20)], on: .iPhone) == ResolvedSetting(value: .int(20), layer: .session))
+    }
+
+    @Test func lateStreamsReplayLifecycleButNotPackets() async {
+        let log = ReplayLog<EngineEvent> { if case .packet = $0 { false } else { true } }
+        let at = Date(timeIntervalSince1970: 1)
+        let early = log.stream()
+        log.append(.started(at))
+        log.append(.packet(Packet(from: 1, to: nil, payload: Data([1]))))
+        log.append(.playable(at))
+        let late = log.stream()
+        log.append(.ended(.exited, at))
+        log.finish()
+        #expect(await Array(early) == [.started(at), .packet(Packet(from: 1, to: nil, payload: Data([1]))), .playable(at), .ended(.exited, at)])
+        #expect(await Array(late) == [.started(at), .playable(at), .ended(.exited, at)])
+        #expect(await Array(log.stream()) == [.started(at), .playable(at), .ended(.exited, at)])
+    }
+
+    @Test func hubReachesEverySubscriber() async {
+        let hub = EventHub<Int>()
+        let first = hub.subscribe()
+        let second = hub.subscribe()
+        hub.send(1)
+        hub.send(2)
+        hub.finish()
+        #expect(await Array(first) == [1, 2])
+        #expect(await Array(second) == [1, 2])
+    }
+
+    @Test func missingCapabilitiesGiveOneReason() {
+        let have: Set<Capability> = [.cloudSaves, .onlineRooms]
+        #expect(have.availability(of: [.onlineRooms]) == .available)
+        #expect(have.availability(of: [.codeMods, .cheats, .onlineRooms]) == .unavailable(Reason("missing-capability", ["capabilities": "cheats,code-mods"])))
+    }
+
+    @Test func artifactsGiveEachDeviceItsChunks() {
+        let artifact = DataKindTests.artifact
+        let ipad = DataKindTests.device
+        var other = ipad
+        other.gpuFamily = "apple10"
+        #expect(artifact.chunks(for: ipad).map(\.digest) == ["file:1", "file:2"])
+        #expect(artifact.chunks(for: other).map(\.digest) == ["file:1"])
+    }
+}
+
+extension Array {
+    init<S: AsyncSequence>(_ sequence: S) async where S.Element == Element, S.Failure == Never {
+        var elements: [Element] = []
+        for await element in sequence { elements.append(element) }
+        self = elements
+    }
+}

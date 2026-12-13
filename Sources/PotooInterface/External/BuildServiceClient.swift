@@ -1,0 +1,66 @@
+import Foundation
+
+/// A build host as this device sees it.
+public struct BuildHost: Hashable, Sendable {
+    public var id: PersonID
+    public var name: String
+    /// The host's latest status; nil while it is offline.
+    public var status: HostStatus?
+
+    public init(id: PersonID, name: String, status: HostStatus? = nil) {
+        self.id = id
+        self.name = name
+        self.status = status
+    }
+}
+
+/// What happens to one build request, in order.
+public enum BuildUpdate: Hashable, Sendable {
+    case accepted(BuildAccepted)
+    case progress(BuildProgress)
+    case chunkReady(Chunk)
+    case finished(BuildFinished.Result)
+}
+
+/// What changed on the client's side.
+public enum BuildClientChange: Hashable, Sendable {
+    case hosts
+    case catalog(PersonID)
+}
+
+/// Talks to build hosts. Hosts are people in Burrow, so the real client speaks the build
+/// message kinds, reads host status, and fetches chunks as Burrow files; devices never open
+/// another protocol to a host.
+public protocol BuildServiceClient: Sendable {
+    /// The hosts this person may use.
+    func hosts() async -> [BuildHost]
+
+    /// A host's latest catalog, nil until one arrived.
+    func catalog(of host: PersonID) async -> HostCatalog?
+
+    /// Sends a request; it waits in Burrow's outbox while either side is offline.
+    /// `attachments` are the code mod files the manifest names.
+    func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason)
+
+    /// Withdraws a request.
+    func cancel(_ request: BuildRequestID) async throws(Reason)
+
+    /// A new stream of a request's updates. It first replays what is already known (accepted,
+    /// ready chunks, the latest progress, the result), so a device that reconnects resumes by
+    /// request id. The stream finishes after `finished`.
+    func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate>
+
+    /// Fetches a chunk of a request's build to `destination`, resuming a partial file there.
+    func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (WorkProgress) -> Void) async throws(Reason)
+
+    /// Tells a host which chunks this device keeps, so it doesn't clean them up.
+    func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason)
+
+    /// Requests from hosts to run a capture session on this device.
+    func captureRequests() -> AsyncStream<CaptureRequest>
+
+    /// Returns a capture's files to the host that asked.
+    func submit(_ result: CaptureResult, files: [URL], for request: BuildRequestID) async throws(Reason)
+
+    func changes() -> AsyncStream<BuildClientChange>
+}

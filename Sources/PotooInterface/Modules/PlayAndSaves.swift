@@ -1,0 +1,144 @@
+import Foundation
+
+/// Where a session joins a room.
+public enum RoomEntry: Hashable, Sendable {
+    /// A room this device hosts and already opened.
+    case hosting(RoomID)
+    /// A room this device was invited into.
+    case invited(RoomInvite)
+}
+
+/// One request to start a game. Every entry point (library, invite card, notification,
+/// shortcut, room restart) makes one of these and goes through `PlaySessions.start`.
+public struct LaunchRequest: Hashable, Sendable {
+    public var title: TitleID
+    public var userSlot: UserSlot
+    public var room: RoomEntry?
+
+    public init(title: TitleID, userSlot: UserSlot = .primary, room: RoomEntry? = nil) {
+        self.title = title
+        self.userSlot = userSlot
+        self.room = room
+    }
+}
+
+/// A question about saves that only the player can answer before launch.
+public enum SaveQuestion: Hashable, Sendable {
+    /// Both sides changed since they last agreed.
+    case conflict(local: SaveVersion, cloud: SaveVersion)
+    /// Another device recorded a newer save than the cloud has yet: wait, or play offline.
+    case cloudBehind(expected: Digest, cloud: SaveVersion?)
+    case cloudUnavailable(Reason)
+}
+
+/// The pre-launch comparison of a slot's local and cloud saves.
+public enum SaveCheck: Hashable, Sendable {
+    /// No question: launch with this choice.
+    case ready(SaveChoice)
+    case ask(SaveQuestion)
+}
+
+/// Answers the app layer gives while a launch runs.
+public protocol LaunchDecisions: Sendable {
+    /// The player's choice, or nil to stop the launch (and wait for the cloud).
+    func answer(_ question: SaveQuestion) async -> SaveChoice?
+    /// Whether to go on despite a warning, such as the game playing on another device.
+    func proceed(despite warning: Reason) async -> Bool
+}
+
+/// The session running on this device.
+public struct ActiveSession: Hashable, Sendable {
+    public var id: SessionID
+    public var title: TitleID
+    public var started: Date
+    public var playable: Date?
+    public var room: RoomID?
+
+    public init(id: SessionID, title: TitleID, started: Date, playable: Date? = nil, room: RoomID? = nil) {
+        self.id = id
+        self.title = title
+        self.started = started
+        self.playable = playable
+        self.room = room
+    }
+}
+
+public enum SessionChange: Hashable, Sendable {
+    case started(SessionID)
+    case playable(SessionID)
+    case ended(PlayRecord)
+}
+
+/// Starting and ending sessions, play time, and the only publisher of "playing". Settles each
+/// session exactly once, also after the system killed it.
+public protocol PlaySessions: Sendable {
+    /// Checks the install and saves, resolves settings and overlays, enters the room when there
+    /// is one, and starts the engine. Returns once the session started.
+    func start(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SessionID
+    func stop() async
+    func current() async -> ActiveSession?
+    /// Settled sessions from every device of the person, newest first.
+    func records(of title: TitleID?) async -> [PlayRecord]
+    /// Play time across devices, with overlapping time counted once.
+    func playTime(of title: TitleID) async -> Duration
+    /// Settles sessions the engine left unsettled; called at app start.
+    func settleUnfinished() async
+    func changes() -> AsyncStream<SessionChange>
+}
+
+/// A kept copy of a slot's save at one commit.
+public struct SaveSnapshot: Hashable, Sendable {
+    public var title: TitleID
+    public var slot: UserSlot
+    public var commit: Int
+    public var gameBuild: GameBuildID
+    public var digest: Digest
+    public var taken: Date
+    /// The snapshot's files, read-only.
+    public var location: URL
+
+    public init(title: TitleID, slot: UserSlot, commit: Int, gameBuild: GameBuildID, digest: Digest, taken: Date, location: URL) {
+        self.title = title
+        self.slot = slot
+        self.commit = commit
+        self.gameBuild = gameBuild
+        self.digest = digest
+        self.taken = taken
+        self.location = location
+    }
+}
+
+/// Whose user id a game uses on this device.
+public enum UserIDPolicy: String, Codable, Hashable, Sendable {
+    /// Each device its own id (the default).
+    case perDevice
+    /// One id that follows the person, for games whose world is shared across devices.
+    case followsPerson
+}
+
+public enum SaveChange: Hashable, Sendable {
+    /// A save was committed and snapshotted.
+    case committed(TitleID, SaveCommit)
+    case changed(TitleID)
+}
+
+/// Saves: the pre-launch comparison, the plan the engine follows, snapshots and rollback.
+/// Cloud copies are written only by the engine's own sync; this module decides whether it
+/// runs and which version a session starts from.
+public protocol Saves: Sendable {
+    /// Compares local and cloud for a slot. `expected` is the digest another device recorded
+    /// as its last commit, so a slower cloud is noticed instead of starting from an old save.
+    func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck
+    /// Turns a choice into what the engine does; snapshots the slot first. A build that has not
+    /// played yet gets no uploads.
+    func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, firstLaunch: Bool) async throws(Reason) -> SavePlan
+    /// Records a commit the engine reported and snapshots it.
+    func committed(_ title: TitleID, _ commit: SaveCommit, gameBuild: GameBuildID) async
+    /// Snapshots of a slot by commit, oldest first.
+    func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot]
+    /// Puts a snapshot back while no session runs; the save it replaces is kept as a snapshot.
+    func restore(_ snapshot: SaveSnapshot) async throws(Reason)
+    func policy(of title: TitleID) async -> UserIDPolicy
+    func setPolicy(_ policy: UserIDPolicy, of title: TitleID) async throws(Reason)
+    func changes() -> AsyncStream<SaveChange>
+}

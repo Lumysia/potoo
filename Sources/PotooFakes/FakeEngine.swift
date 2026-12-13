@@ -1,0 +1,211 @@
+import Foundation
+import PotooInterface
+
+/// An engine runtime that plays pretend games. Tests drive each session through
+/// `FakeEngineSession`; saves live in memory and sync to a `FakeSaveCloud` the way the
+/// engine's own save sync would, under the same rules (slot 1 only, nothing before the first
+/// frame, nothing from a build that hasn't played yet, nothing offline).
+public actor FakeEngineRuntime: EngineRuntime {
+    struct StoredSave {
+        var version: SaveVersion
+        var data: Data
+        var commits: Int
+    }
+
+    public nonisolated let engine: EngineID
+    private let device: DeviceID
+    private let cloud: FakeSaveCloud?
+    private var capabilitySet: Set<Capability>
+    private var settingDefinitions: [SettingDefinition]
+    private var saves: [String: StoredSave] = [:]
+    private var sessions: [SessionID: FakeEngineSession] = [:]
+    private var evidence: [SessionID: SessionEvidence] = [:]
+    private var launchFailure: Reason?
+    private var startsPlayable = true
+
+    public init(engine: EngineID = "fake", device: DeviceID, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay], settings: [SettingDefinition] = FakeSamples.engineSettings) {
+        self.engine = engine
+        self.device = device
+        self.cloud = cloud
+        self.capabilitySet = capabilities
+        self.settingDefinitions = settings
+    }
+
+    public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
+        capabilitySet
+    }
+
+    public func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition] {
+        settingDefinitions
+    }
+
+    public func localSave(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {
+        saves[Self.key(title, slot)]?.version
+    }
+
+    public func saveFolder(of title: TitleID, slot: UserSlot) async throws(Reason) -> URL {
+        URL(fileURLWithPath: "/fake-saves/\(device)/\(title)/\(slot.rawValue)")
+    }
+
+    public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
+        if plan.saves.choice == .cloud, plan.userSlot.syncsToCloud, let cloud, let pulled = await cloud.download(plan.build.title, slot: plan.userSlot) {
+            saves[Self.key(plan.build.title, plan.userSlot), default: StoredSave(version: pulled.version, data: pulled.data, commits: 0)].version = pulled.version
+            saves[Self.key(plan.build.title, plan.userSlot)]?.data = pulled.data
+        }
+        let session = FakeEngineSession(plan: plan, runtime: self)
+        sessions[plan.id] = session
+        let now = Date()
+        evidence[plan.id] = SessionEvidence(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, started: now, lastEvidence: now)
+        await session.begin(at: now)
+        if let launchFailure {
+            self.launchFailure = nil
+            await session.end(.launchFailed(launchFailure))
+        } else if startsPlayable {
+            await session.becomePlayable()
+        }
+        return session
+    }
+
+    public func unsettledSessions() async -> [SessionEvidence] {
+        var unsettled: [SessionEvidence] = []
+        for (id, entry) in evidence.sorted(by: { $0.value.started < $1.value.started }) where await sessions[id]?.isRunning != true {
+            unsettled.append(entry)
+        }
+        return unsettled
+    }
+
+    public func forget(_ session: SessionID) async {
+        evidence[session] = nil
+        sessions[session] = nil
+    }
+
+    /// The next launch fails before its first frame with `reason`.
+    public func failNextLaunch(_ reason: Reason) {
+        launchFailure = reason
+    }
+
+    /// Whether new sessions reach their first frame on their own.
+    public func setStartsPlayable(_ playable: Bool) {
+        startsPlayable = playable
+    }
+
+    public func session(_ id: SessionID) -> FakeEngineSession? {
+        sessions[id]
+    }
+
+    /// Sets a slot's local save, as if written on this device earlier.
+    public func setLocalSave(_ data: Data, of title: TitleID, slot: UserSlot = .primary, modified: Date = Date()) {
+        saves[Self.key(title, slot)] = StoredSave(version: SaveVersion(digest: FakeDigest.of(data), modified: modified, device: device), data: data, commits: saves[Self.key(title, slot)]?.commits ?? 0)
+    }
+
+    public func localSaveData(of title: TitleID, slot: UserSlot = .primary) -> Data? {
+        saves[Self.key(title, slot)]?.data
+    }
+
+    func record(_ event: EngineEvent, of session: SessionID) {
+        let now = Date()
+        evidence[session]?.lastEvidence = now
+        switch event {
+        case .playable(let at): evidence[session]?.playable = at
+        case .saveCommitted(let commit): evidence[session]?.commits.append(commit)
+        case .ended(let outcome, let at):
+            evidence[session]?.ended = at
+            evidence[session]?.outcome = outcome
+        default: break
+        }
+    }
+
+    func commit(_ data: Data, plan: SessionPlan, playable: Bool) async -> SaveCommit {
+        let key = Self.key(plan.build.title, plan.userSlot)
+        let number = (saves[key]?.commits ?? 0) + 1
+        let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
+        saves[key] = StoredSave(version: version, data: data, commits: number)
+        let uploads = plan.userSlot.syncsToCloud && plan.saves.cloudFolder != nil && plan.saves.uploadsAllowed && plan.saves.choice != .offline && playable
+        if uploads, let cloud {
+            await cloud.upload(data, version: version, of: plan.build.title, slot: plan.userSlot)
+        }
+        return SaveCommit(slot: plan.userSlot, number: number, digest: version.digest, at: version.modified)
+    }
+
+    private static func key(_ title: TitleID, _ slot: UserSlot) -> String {
+        "\(title)/\(slot.rawValue)"
+    }
+}
+
+/// One pretend session. Tests make the game reach its first frame, commit saves, send packets,
+/// end, or be killed by the system without a word.
+public actor FakeEngineSession: EngineSession {
+    public nonisolated let id: SessionID
+    public nonisolated let plan: SessionPlan
+    private let runtime: FakeEngineRuntime
+    private let log = ReplayLog<EngineEvent> { event in
+        if case .packet = event { false } else { true }
+    }
+    private var playable = false
+    private var running = true
+    public private(set) var received: [EngineCommand] = []
+
+    init(plan: SessionPlan, runtime: FakeEngineRuntime) {
+        self.id = plan.id
+        self.plan = plan
+        self.runtime = runtime
+    }
+
+    public nonisolated func events() -> AsyncStream<EngineEvent> {
+        log.stream()
+    }
+
+    public func send(_ command: EngineCommand) async throws(Reason) {
+        guard running else { throw Reason("session-ended") }
+        received.append(command)
+        if command == .stop {
+            await end(.exited)
+        }
+    }
+
+    public var isRunning: Bool { running }
+
+    public var receivedPackets: [Packet] {
+        received.compactMap { if case .packet(let packet) = $0 { packet } else { nil } }
+    }
+
+    func begin(at date: Date) async {
+        await emit(.started(date))
+    }
+
+    public func becomePlayable() async {
+        guard running, !playable else { return }
+        playable = true
+        await emit(.playable(Date()))
+    }
+
+    @discardableResult
+    public func commitSave(_ data: Data) async -> SaveCommit {
+        let commit = await runtime.commit(data, plan: plan, playable: playable)
+        await emit(.saveCommitted(commit))
+        return commit
+    }
+
+    public func emit(_ packet: Packet) async {
+        guard running else { return }
+        log.append(.packet(packet))
+    }
+
+    public func end(_ outcome: SessionOutcome) async {
+        guard running else { return }
+        await emit(.ended(outcome, Date()))
+        running = false
+        log.finish()
+    }
+
+    /// The system kills the game: no "ended", only the evidence left behind.
+    public func kill() {
+        running = false
+        log.finish()
+    }
+
+    private func emit(_ event: EngineEvent) async {
+        await runtime.record(event, of: id)
+        log.append(event)
+    }
+}

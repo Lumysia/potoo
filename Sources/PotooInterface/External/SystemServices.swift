@@ -1,0 +1,85 @@
+import Foundation
+
+/// Folders the app keeps its own files in.
+public enum AppFolder: String, Hashable, Sendable, CaseIterable {
+    /// Installed builds, chunk by chunk.
+    case installs
+    /// Downloads and unpacking before an atomic switch.
+    case staging
+    case media
+    /// Cleared freely: capture sessions, scratch files.
+    case temporary
+}
+
+/// Files and space.
+public protocol AppStorage: Sendable {
+    func folder(_ folder: AppFolder) -> URL
+    func availableBytes() async throws(Reason) -> Int64
+}
+
+/// A local notification. Tapping it opens `link`, which the app layer routes like any other entry point.
+public struct AppNotification: Hashable, Sendable {
+    public var id: String
+    public var title: String
+    public var body: String
+    public var link: URL?
+
+    public init(id: String, title: String, body: String, link: URL? = nil) {
+        self.id = id
+        self.title = title
+        self.body = body
+        self.link = link
+    }
+}
+
+public protocol Notifier: Sendable {
+    func post(_ notification: AppNotification) async
+    func withdraw(_ id: String) async
+}
+
+/// The device's thermal state; a hot device makes the engine drop to normal performance.
+public enum ThermalState: Int, Hashable, Sendable, Comparable {
+    case nominal, fair, serious, critical
+
+    public static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
+}
+
+public protocol DeviceStatus: Sendable {
+    var device: DeviceInfo { get }
+    func thermalState() async -> ThermalState
+    func thermalChanges() -> AsyncStream<ThermalState>
+}
+
+/// A connected game controller.
+public struct ControllerInfo: Hashable, Sendable {
+    public var id: String
+    public var name: String
+    /// The buttons it has, by GameController element name; mapping editors list these.
+    public var buttons: [String]
+
+    public init(id: String, name: String, buttons: [String]) {
+        self.id = id
+        self.name = name
+        self.buttons = buttons
+    }
+}
+
+public protocol GameControllers: Sendable {
+    func connected() async -> [ControllerInfo]
+    func changes() -> AsyncStream<[ControllerInfo]>
+}
+
+/// The system services the app layer and modules use, gathered once at startup.
+public struct SystemServices: Sendable {
+    public var storage: any AppStorage
+    public var notifier: any Notifier
+    public var device: any DeviceStatus
+    public var controllers: any GameControllers
+
+    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers) {
+        self.storage = storage
+        self.notifier = notifier
+        self.device = device
+        self.controllers = controllers
+    }
+}
