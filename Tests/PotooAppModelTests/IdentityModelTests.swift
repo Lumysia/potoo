@@ -1,13 +1,12 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import PotooInterface
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct IdentityModelTests {
     @Test func aFreshInstallIsLocalAndAddingAGameAsksForAnIdentityFirst() async throws {
-        let app = AppModel(services: try await Assembly.services(.empty, deviceClass: .iPhone))
+        let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         #expect(!app.identity.isOnline)
         app.open(.addGame)
         #expect(app.identity.step == .choose)
@@ -26,7 +25,7 @@ struct IdentityModelTests {
     }
 
     @Test func cancellingGoesBackWithoutResuming() async throws {
-        let app = AppModel(services: try await Assembly.services(.empty, deviceClass: .iPhone))
+        let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         app.open(.addGame)
         app.identity.cancel()
         #expect(app.identity.step == nil)
@@ -35,7 +34,7 @@ struct IdentityModelTests {
     }
 
     @Test func linkingShowsACodeThenWordsAndEndsOnline() async throws {
-        let app = AppModel(services: try await Assembly.services(.empty, deviceClass: .iPad))
+        let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPad))
         app.identity.begin()
         let linking = Task { await app.identity.link(deviceName: "Test iPad") }
         try await waitUntil {
@@ -48,7 +47,7 @@ struct IdentityModelTests {
     }
 
     @Test func anOnlineDeviceGoesStraightThrough() async throws {
-        let app = AppModel(services: try await Assembly.services(.standard, deviceClass: .mac))
+        let app = AppModel(services: try await TestWorld.services(.standard, deviceClass: .mac))
         app.open(.addGame)
         #expect(app.identity.step == nil)
         #expect(app.isAddingGame)

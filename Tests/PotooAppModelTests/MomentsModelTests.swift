@@ -1,12 +1,11 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct MomentsModelTests {
     @Test func likingAndPostingShowInTheFeed() async throws {
-        let app = AppModel(services: try await Assembly.services(.preview, deviceClass: .iPhone))
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
         try await waitUntil { !model.moments.isEmpty }
         let first = try #require(model.moments.first)

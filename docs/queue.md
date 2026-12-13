@@ -31,3 +31,16 @@ Known leftovers, each with what would close it.
 - The engine runtime's per-game pipeline caches aren't offered to the installer's space plan yet: it needs a way to ask their size and clear them (an interface addition), and deleting a game should clear its cache.
 - `StartCopies` reads the engine's start-copy folders (`<save>-backups/<date> start`, `.hash`) itself because `start_copy_with` is static in `save_sync.c`; once the engine exports it, call that instead.
 - `potoo-convert prepare` (download evicted cloud files, check save volumes are mounted) has only been compiled on macOS; its first run is the real conversion day, from a Terminal window in the logged-in session (over SSH the FileProvider service isn't reachable).
+- The converter should bring down cloud saves itself on conversion day (`FileManager.startDownloadingUbiquitousItem`, which works from a Terminal in the logged-in session but not over SSH, where the FileProvider service isn't reachable) instead of asking about placeholders, and treat macOS's evicted ("dataless") files like `.icloud` placeholders: copying one fails with "Resource deadlock avoided" and the file is missing from the snapshot.
+- The converter should say plainly up front when a save folder named by a Mac `save-location` record is on a volume that isn't mounted, rather than planning without those saves.
+- The library shows monograms: covers need `BuildServiceClient.fetchCover` into a local cache and `LibraryEntry.cover`, once a real build client exists.
+- Room and friend-room rows show a host's Potoo person id; they need the display name from Burrow's directory once rooms and friends run on the real Burrow.
+- Adding a game from files on a Mac (import into a local build host) needs an import operation from the build service; Add Game lists host catalogs only.
+- Installing on another of the person's devices has no receipts in the interface yet, so Downloads lists only this device's tasks.
+- Install confirmation can't show a download size before the host has built; it shows version, add-ons and host.
+- `RoomSpec.services` is left empty when opening a room; it should come from the build's capabilities.
+- "Hide from friends" needs a Burrow getter for the current state before it can be a toggle under Me.
+- Publishing your own workshop entry has no screen yet.
+- Setting groups are registrant strings (`SettingDefinition.group`), so section headers aren't localized.
+- The engine's launcher settings are registered per build (`NxnativeRuntime.settings(of:)`); registering them once for every game at startup needs an engine-wide list, without DM_NETWORK and DM_PSO_*.
+- Game controller navigation of the interface is unverified on iPadOS and missing on macOS; it needs a hardware check, then a small navigator over SwiftUI focus where the system lacks one.

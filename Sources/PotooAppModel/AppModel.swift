@@ -13,7 +13,7 @@ public final class AppModel {
     public let downloads: DownloadsModel
     public let play: PlayModel
     public let identity: IdentityModel
-    private let services: AppServices
+    public let services: AppServices
 
     public init(services: AppServices) {
         self.services = services
@@ -36,6 +36,7 @@ public final class AppModel {
             identity.begin(resuming: route)
             return
         }
+        if route == .addGame, !services.isAvailable(.buildHosts) { return }
         switch route {
         case .section(let section):
             self.section = section

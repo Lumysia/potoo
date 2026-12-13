@@ -1,13 +1,12 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import PotooInterface
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct FriendsModelTests {
     @Test func friendsAndChatsFilterByName() async throws {
-        let app = AppModel(services: try await Assembly.services(.preview, deviceClass: .iPhone))
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let burrow = try #require(app.identity.burrow)
         let model = app.friends(on: burrow)
         try await waitUntil { !model.friends.isEmpty }
@@ -19,7 +18,7 @@ struct FriendsModelTests {
     }
 
     @Test func aMistypedFriendCodeIsRefusedBeforeAnyLookup() async throws {
-        let app = AppModel(services: try await Assembly.services(.preview, deviceClass: .iPhone))
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.friends(on: try #require(app.identity.burrow))
         #expect(await model.lookUp(code: "not a code") == nil)
         #expect(model.failure == .invalid)

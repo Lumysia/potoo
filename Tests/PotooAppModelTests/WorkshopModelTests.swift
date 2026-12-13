@@ -1,13 +1,12 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import PotooFakes
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct WorkshopModelTests {
     @Test func aFriendsResourceModIsSubscribedThenEnabledForTheNextLaunch() async throws {
-        let model = WorkshopModel(title: FakeSamples.lanternValley.title, services: try await Assembly.services(.preview, deviceClass: .iPhone))
+        let model = WorkshopModel(title: FakeSamples.lanternValley.title, services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()
         let item = try #require(model.items.first)
         #expect(!model.needsRebuild(item))

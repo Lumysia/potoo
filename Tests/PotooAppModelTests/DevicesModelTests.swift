@@ -1,12 +1,11 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct DevicesModelTests {
     @Test func aScannedCodeAddsADeviceAfterTheWordsMatch() async throws {
-        let app = AppModel(services: try await Assembly.services(.preview, deviceClass: .mac))
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
         let model = app.devices(on: try #require(app.identity.burrow))
         let before = model.devices.count
         let payload = LinkPayload.text(qr: Data([1, 2, 3, 4]), shortCode: "K7Q2-9F3M")
@@ -22,7 +21,7 @@ struct DevicesModelTests {
     }
 
     @Test func somethingElseScannedIsRefused() async throws {
-        let app = AppModel(services: try await Assembly.services(.preview, deviceClass: .mac))
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
         let model = app.devices(on: try #require(app.identity.burrow))
         await model.add(scanned: "https://example.com")
         #expect(model.failure == .invalid)

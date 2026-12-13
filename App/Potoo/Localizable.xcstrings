@@ -191,6 +191,16 @@
         }
       }
     },
+    "Adding games from a build host arrives in a later version of Potoo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从构建主机添加游戏将在 Potoo 之后的版本中提供。"
+          }
+        }
+      }
+    },
     "Address": {
       "localizations": {
         "zh-Hans": {
@@ -1521,6 +1531,16 @@
         }
       }
     },
+    "Online play with friends arrives in a later version of Potoo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和好友联机将在 Potoo 之后的版本中提供。"
+          }
+        }
+      }
+    },
     "Only people you invite or send the link to can join.": {
       "localizations": {
         "zh-Hans": {
@@ -1717,6 +1737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "在这台设备上游玩"
+          }
+        }
+      }
+    },
+    "Playing together arrives in a later version of Potoo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一起玩将在 Potoo 之后的版本中提供。"
           }
         }
       }

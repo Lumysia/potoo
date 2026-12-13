@@ -1,0 +1,72 @@
+import Foundation
+import PotooInterface
+#if canImport(Metal)
+import Metal
+#endif
+
+public final class LiveDeviceStatus: DeviceStatus {
+    public let device: DeviceInfo
+
+    public init(device: DeviceInfo) {
+        self.device = device
+    }
+
+    public static func info(deviceClass: DeviceClass, idFile: URL) throws(Reason) -> DeviceInfo {
+        let version = ProcessInfo.processInfo.operatingSystemVersion
+        return DeviceInfo(id: try stableID(at: idFile), deviceClass: deviceClass, os: OSVersion(version.majorVersion, version.minorVersion), gpuArchitecture: gpuArchitecture)
+    }
+
+    public func thermalState() async -> ThermalState {
+        Self.current
+    }
+
+    public func thermalChanges() -> AsyncStream<ThermalState> {
+        #if canImport(Darwin)
+        AsyncStream { continuation in
+            let observer = NotificationCenter.default.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: nil) { _ in
+                continuation.yield(Self.current)
+            }
+            nonisolated(unsafe) let token = observer
+            continuation.onTermination = { _ in NotificationCenter.default.removeObserver(token) }
+        }
+        #else
+        AsyncStream { $0.finish() }
+        #endif
+    }
+
+    private static var current: ThermalState {
+        #if canImport(Darwin)
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: .nominal
+        case .fair: .fair
+        case .serious: .serious
+        case .critical: .critical
+        @unknown default: .serious
+        }
+        #else
+        .nominal
+        #endif
+    }
+
+    private static var gpuArchitecture: String {
+        #if canImport(Metal)
+        MTLCreateSystemDefaultDevice()?.architecture.name ?? "unknown"
+        #else
+        "none"
+        #endif
+    }
+
+    private static func stableID(at file: URL) throws(Reason) -> DeviceID {
+        do {
+            if let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty {
+                return DeviceID(text.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+            let id = UUID().uuidString.lowercased()
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(id.utf8).write(to: file, options: .atomic)
+            return DeviceID(id)
+        } catch {
+            throw Reason(error)
+        }
+    }
+}

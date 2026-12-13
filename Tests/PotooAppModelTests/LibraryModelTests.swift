@@ -1,6 +1,5 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import PotooFakes
 import PotooInterface
 import Testing
@@ -8,7 +7,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct LibraryModelTests {
     @Test func anEmptyLibraryLoadsWithNothingFeatured() async throws {
-        let model = LibraryModel(services: try await Assembly.services(.empty, deviceClass: .iPhone))
+        let model = LibraryModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         await model.reload()
         #expect(model.isLoaded)
         #expect(model.games.isEmpty)
@@ -16,14 +15,14 @@ struct LibraryModelTests {
     }
 
     @Test func theLastPlayedGameIsFeaturedAndTheRestFollow() async throws {
-        let model = LibraryModel(services: try await Assembly.services(.preview, deviceClass: .iPhone))
+        let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()
         #expect(model.featured?.id == FakeSamples.lanternValley.title)
         #expect(model.grid.map(\.id) == [FakeSamples.harborRacers.title])
     }
 
     @Test func filteringShowsOnlyMatchesAndNoFeature() async throws {
-        let model = LibraryModel(services: try await Assembly.services(.preview, deviceClass: .iPhone))
+        let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()
 
         model.filter = .installed
@@ -36,7 +35,7 @@ struct LibraryModelTests {
     }
 
     @Test func orderingByNameDropsTheFeature() async throws {
-        let model = LibraryModel(services: try await Assembly.services(.preview, deviceClass: .iPhone))
+        let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()
         model.order = .name
         #expect(model.featured == nil)
@@ -45,7 +44,7 @@ struct LibraryModelTests {
 
     @Test func aGameAddedElsewhereShowsUpWithoutAReload() async throws {
         let world = try await FakeScenario.standard()
-        let model = LibraryModel(services: Assembly.services(on: world.device))
+        let model = LibraryModel(services: TestWorld.services(on: world.device))
         let following = Task { await model.follow() }
         defer { following.cancel() }
         try await world.device.library.add(FakeSamples.harborRacers, from: FakeScenario.hostPerson)

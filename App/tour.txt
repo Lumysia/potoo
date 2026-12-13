@@ -1,14 +1,5 @@
-# name world route
-library preview potoo://library
-library-empty empty potoo://library
-game preview potoo://game/0100f00d00010000
-game-building preview potoo://game/0100f00d00020000
-downloads preview potoo://downloads
-add-game empty potoo://add-game
-play-panel preview potoo://play/0100f00d00010000
-me-local empty potoo://me
-me-online preview potoo://me
-identity empty potoo://add-game
-friends preview potoo://friends
-friends-local empty potoo://friends
-moments preview potoo://moments
+# name route
+library potoo://library
+friends potoo://friends
+moments potoo://moments
+me potoo://me
