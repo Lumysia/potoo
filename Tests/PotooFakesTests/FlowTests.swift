@@ -326,6 +326,7 @@ struct FlowTests {
         }
         #expect(local?.digest == a1.digest && cloud.digest == b1.digest)
         await scenario.cloud.holdLineage(of: mac.info.id, false)
+        try await eventually { (try? await scenario.cloud.lineage(of: game.title, slot: .primary))?.knows(b1.digest) == true }
         guard case .ask(.fork(_, let mine?, let theirs?)) = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
             Issue.record("two lines of play must be asked about")
             return
