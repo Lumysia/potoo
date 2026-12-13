@@ -99,16 +99,13 @@ public actor SettingsModule: SettingsStore {
     public func attach(_ data: AppData) async {
         burrow = data
         inbound?.cancel()
-        let choices = LatestRecords<String, SettingChoice>(SettingChoice.self)
         inbound = Task { [weak self] in
-            for await state in data.changes(in: choices) {
-                await self?.receive(Array(state.values))
+            for await _ in data.changes(in: LatestRecords<String, SettingChoice>(SettingChoice.self)) {
+                await self?.absorb()
             }
         }
         await pump()
-        if let current = try? await data.values(in: choices) {
-            await receive(Array(current.values))
-        }
+        await absorb()
     }
 
     private func pump() async {
@@ -116,11 +113,19 @@ public actor SettingsModule: SettingsStore {
         try? await SettingsTables.outbox.pump(database, to: burrow)
     }
 
-    private func receive(_ choices: [SettingChoice]) async {
+    /// Takes in the other devices' choices. Burrow's change is only a nudge: its merged values
+    /// are read afresh after a fence, and a key is adopted only when no local write of it could
+    /// be newer than what Burrow returned.
+    private func absorb() async {
+        guard let burrow else { return }
+        let outbox = SettingsTables.outbox
+        guard let fence = try? await database.read({ db in try outbox.fence(in: db) }),
+              let choices = try? await burrow.values(in: LatestRecords<String, SettingChoice>(SettingChoice.self))
+        else { return }
         let changed = (try? await database.write { db -> [SettingID] in
-            let pending = try SettingsTables.outbox.pendingKeys(of: SettingChoice.self, in: db)
             var changed: [SettingID] = []
-            for choice in choices where !pending.contains(choice.recordKey) {
+            for (key, choice) in choices where key == choice.recordKey {
+                guard try outbox.mayAdopt(SettingChoice.self, key: key, since: fence, in: db) else { continue }
                 let layerClass: DeviceClass? = if case .deviceClass(let deviceClass) = choice.layer { deviceClass } else { nil }
                 if let value = choice.value {
                     try StoredValue(setting: choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, value: value).write(db)

@@ -56,7 +56,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 
 - Settings registrations are stored per source and game, so a game's settings stay listed after a restart until its registrant replaces them. A global choice for a setting registered only per game (an engine setting from each build) is checked against any registration of it.
 - "Only what differs from the layer below" compares with the value the lower layers give, and for a game's value also with the same layer's global value, so a game value equal to the global one follows later global changes. Clearing a synced choice is synced as a nil value.
-- Synced choices from Burrow never overwrite a key with a write still in the outbox; Burrow's latest-per-key merge settles it after the hand-over.
+- Synced choices come in the way the outbox prescribes: a Burrow change is only a nudge, its values are read afresh after a fence, and a key is adopted only when no local write of it could be newer, so a stale snapshot never undoes a choice made here.
 - `SettingsPage.build` turns any `SettingsStore` into sections and rows by kind alone; game pages leave out global-only settings, and a custom kind without a registered editor is read-only with `needsNewerApp`.
 - A session is settled once because its record's key is the session id (`INSERT OR IGNORE`), which also holds after a restart; the engine's evidence is dropped only once the record is stored. Play time across devices is one function over records, counting overlapping time once.
 - "Playing" is republished every 25 seconds against its 60-second expiry and withdrawn when a session settles and at app start. The person id the app plays online with is the Burrow person id's text.
