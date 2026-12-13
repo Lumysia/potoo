@@ -22,7 +22,7 @@ final class NxnativeSession: EngineSession {
     let id: SessionID
     private let state = Mutex(State())
     private let log = ReplayLog<EngineEvent> { event in
-        if case .saveCommitted = event { false } else { true }
+        if case .packet = event { false } else { true }
     }
 
     init(id: SessionID, base: Int) {
@@ -79,9 +79,10 @@ final class NxnativeSession: EngineSession {
         }
     }
 
-    func finish(exit: ExitRecord?, at now: Date) {
+    func finish(exit: ExitRecord?, at now: Date, recovering snapshots: URL, hash: (URL) -> String?) {
         state.withLock { state in
             guard !log.isFinished else { return }
+            for commit in state.history.recover(in: snapshots, hash: hash) { log.append(.saveCommitted(commit)) }
             log.append(.ended(state.history.outcome(exit: exit) ?? .killed, state.history.ended(exit: exit) ?? now))
             log.finish()
         }

@@ -13,6 +13,7 @@ struct FakeGame {
       case $step in
         start) ev start ',"title_id":"0100000000010000"' ;;
         frame) ev frame ;;
+        unhashed:*) set -- $(echo "${step#unhashed:}" | tr ':' ' '); mkdir -p "$DM_SAVE_SNAPSHOTS/$1-$2/save"; echo "$3" > "$DM_SAVE_SNAPSHOTS/$1-$2/save/data.bin"; ev commit ",\\"user\\":$1,\\"n\\":$2" ;;
         commit:*) set -- $(echo "${step#commit:}" | tr ':' ' '); ev commit ",\\"user\\":$1,\\"n\\":$2"; mkdir -p "$DM_SAVE_SNAPSHOTS/$1-$2/save"; echo "$3" > "$DM_SAVE_SNAPSHOTS/$1-$2/save/data.bin"; ev snapshot ",\\"user\\":$1,\\"n\\":$2,\\"hash\\":\\"$3\\",\\"dir\\":\\"$1-$2\\"" ;;
         end:*) ev end ",\\"outcome\\":\\"${step#end:}\\"" ;;
         sleep:*) sleep "${step#sleep:}" ;;
@@ -43,8 +44,8 @@ struct FakeGame {
         runtime = Self.runtime(at: root)
     }
 
-    static func runtime(at root: URL, starter: any GameStarter = ChildProcessStarter()) -> NxnativeRuntime {
-        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true)), starter: starter, heartbeat: .milliseconds(50))
+    static func runtime(at root: URL, starter: any GameStarter = ChildProcessStarter(), saves: (any SaveCalls)? = nil) -> NxnativeRuntime {
+        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true)), starter: starter, heartbeat: .milliseconds(50), saves: saves)
     }
 
     func plan(_ steps: String, saves: SavePlan = .localOnly) -> SessionPlan {
@@ -146,7 +147,8 @@ extension EngineEvent {
         for await _ in session.events() {}
         var replayed: [EngineEvent] = []
         for await event in session.events() { replayed.append(event) }
-        #expect(replayed.count == 3)
+        #expect(replayed.count == 4)
+        #expect(replayed.contains { if case .saveCommitted = $0 { true } else { false } })
         #expect(replayed.last?.outcome == .exited)
     }
 
@@ -249,6 +251,7 @@ extension EngineEvent {
             func exportCloud(of title: TitleID, slot: UserSlot, cloudFolder: URL, to target: URL) throws(Reason) {}
             func restore(of title: TitleID, slot: UserSlot, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
             func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) {}
+            func hash(of save: URL) throws(Reason) -> String? { nil }
         }
         let game = try FakeGame()
         defer { game.remove() }

@@ -30,3 +30,4 @@ Known leftovers, each with what would close it.
 - nx2potoo's archive jobs have run only against the test engine; a real metal-tt archive through the host is still to measure. A Mac app keeps its pipeline archive inside the bundle, so Mac builds get none per GPU yet (nxnative would need to put it beside the app as it does the shaders).
 - The host answers anyone who sends a request; an allow list of people comes with the Burrow transport.
 - The engine runtime's per-game pipeline caches aren't offered to the installer's space plan yet: it needs a way to ask their size and clear them (an interface addition), and deleting a game should clear its cache.
+- `StartCopies` reads the engine's start-copy folders (`<save>-backups/<date> start`, `.hash`) itself because `start_copy_with` is static in `save_sync.c`; once the engine exports it, call that instead.

@@ -14,6 +14,7 @@ struct SessionHistory: Sendable {
     private(set) var snapshots: [UserSlot: [Int: String]] = [:]
     private(set) var end: SessionLine?
     private(set) var latest: Date?
+    private(set) var unsnapshotted: [SessionLine] = []
     let base: Int
 
     init(_ lines: [SessionLine] = [], base: Int = 0) {
@@ -22,7 +23,23 @@ struct SessionHistory: Sendable {
     }
 
     var lastCommitNumber: Int {
-        commits.map(\.number).max() ?? base
+        max(commits.map(\.number).max() ?? base, unsnapshotted.compactMap(\.commitNumber).map { base + $0 }.max() ?? base)
+    }
+
+    mutating func recover(in snapshots: URL, hash: (URL) -> String?) -> [SaveCommit] {
+        var recovered: [SaveCommit] = []
+        for line in unsnapshotted {
+            guard let user = line.user, let slot = UserSlot(rawValue: user), let number = line.commitNumber else { continue }
+            let name = "\(user)-\(number)"
+            let folder = snapshots.appendingPathComponent(name, isDirectory: true)
+            guard FileManager.default.fileExists(atPath: folder.path), let digest = hash(folder.appendingPathComponent("save", isDirectory: true)), !digest.isEmpty else { continue }
+            let commit = SaveCommit(slot: slot, number: base + number, digest: Digest(digest), at: line.time)
+            commits.append(commit)
+            self.snapshots[slot, default: [:]][commit.number] = name
+            recovered.append(commit)
+        }
+        unsnapshotted = []
+        return recovered
     }
 
     mutating func take(_ line: SessionLine) -> EngineEvent? {
@@ -34,7 +51,11 @@ struct SessionHistory: Sendable {
         case .frame where playable == nil:
             playable = line.time
             return .playable(line.time)
+        case .commit:
+            unsnapshotted.append(line)
+            return nil
         case .snapshot:
+            unsnapshotted.removeAll { $0.user == line.user && $0.commitNumber == line.commitNumber }
             guard let commit = commit(line), let folder = line.snapshot else { return nil }
             commits.append(commit)
             snapshots[commit.slot, default: [:]][commit.number] = folder

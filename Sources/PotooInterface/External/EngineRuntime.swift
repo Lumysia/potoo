@@ -91,8 +91,9 @@ public protocol EngineRuntime: Sendable {
 public protocol EngineSession: Sendable {
     var id: SessionID { get }
 
-    /// A new stream of the session's events. It first replays the lifecycle events so far
-    /// (started, playable, ended), then continues live; packets are never replayed.
+    /// A new stream of the session's events. It first replays every event so far but packets, in
+    /// order (started, playable, each save commit, ended), then continues live, so a subscriber that
+    /// came late misses no commit; consumers deduplicate commits by session, slot and number.
     /// The stream finishes after `ended`, or without it when the process died (the system killed
     /// the game); such a session is settled later from `EngineRuntime.unsettledSessions()`.
     func events() -> AsyncStream<EngineEvent>
