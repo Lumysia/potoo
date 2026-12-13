@@ -1,0 +1,225 @@
+import Foundation
+import GRDB
+import PotooInterface
+
+struct SourceRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "source"
+    var digest: String
+    var size: Int64
+    var name: String
+    var importedAt: Date
+    var title: String?
+    var kind: SourceDescription.Kind?
+    var version: Int64?
+}
+
+extension SourceDescription.Kind: DatabaseValueConvertible {}
+
+struct BuildRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "build"
+    var buildKey: String
+    var manifestDigest: String
+    var title: String
+    var engine: String
+    var engineCommit: String
+    var platform: String
+    var sources: String
+    var artifact: Data
+    var snapshot: String
+    var finishedAt: Date
+    var lastUsedAt: Date
+}
+
+enum JobState: String, Codable, DatabaseValueConvertible {
+    case queued, running, built, failed, cancelled
+
+    var isOpen: Bool { self == .queued || self == .running }
+}
+
+struct JobRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "job"
+    var id: String
+    var manifestDigest: String
+    var manifest: Data
+    var buildKey: String?
+    var state: JobState
+    var createdAt: Date
+    var startedAt: Date?
+    var finishedAt: Date?
+    var clonedFrom: String?
+    var wallSeconds: Double?
+    var cpuSeconds: Double?
+    var peakMemory: Int64?
+    var failure: Data?
+}
+
+enum RequestState: String, Codable, DatabaseValueConvertible {
+    case waiting, answered, cancelled
+}
+
+struct RequestRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "request"
+    var id: String
+    var person: String
+    var job: String?
+    var device: Data
+    var receivedAt: Date
+    var state: RequestState
+}
+
+struct StepRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "step"
+    var job: String
+    var idx: Int
+    var name: String
+    var startedAt: Date
+    var elapsedSeconds: Double
+    var ok: Bool
+    var warning: Bool
+    var reused: Bool?
+    var summary: String
+}
+
+struct OutboxRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "outbox"
+    var id: String
+    var person: String
+    var kind: String
+    var payload: Data
+    var createdAt: Date
+    var handedOver: Bool
+}
+
+struct ChunkRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "chunk"
+    var fileID: String
+    var stored: String
+}
+
+struct HeldRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "held"
+    var device: String
+    var digest: String
+}
+
+enum HostDatabase {
+    static func open(at url: URL) throws(Reason) -> DatabaseQueue {
+        do {
+            let queue = try DatabaseQueue(path: url.path)
+            try migrator.migrate(queue)
+            return queue
+        } catch {
+            throw Reason.unexpected.with(["operation": "open-database", "error": String(describing: error)])
+        }
+    }
+
+    static func inMemory() throws(Reason) -> DatabaseQueue {
+        do {
+            let queue = try DatabaseQueue()
+            try migrator.migrate(queue)
+            return queue
+        } catch {
+            throw Reason.unexpected.with(["operation": "open-database", "error": String(describing: error)])
+        }
+    }
+
+    private static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("buildhost.v1") { db in
+            try db.create(table: "source") { t in
+                t.primaryKey("digest", .text)
+                t.column("size", .integer).notNull()
+                t.column("name", .text).notNull()
+                t.column("importedAt", .datetime).notNull()
+                t.column("title", .text).indexed()
+                t.column("kind", .text)
+                t.column("version", .integer)
+            }
+            try db.create(table: "build") { t in
+                t.primaryKey("buildKey", .text)
+                t.column("manifestDigest", .text).notNull().indexed()
+                t.column("title", .text).notNull()
+                t.column("engine", .text).notNull()
+                t.column("engineCommit", .text).notNull()
+                t.column("platform", .text).notNull()
+                t.column("sources", .text).notNull()
+                t.column("artifact", .blob).notNull()
+                t.column("snapshot", .text).notNull()
+                t.column("finishedAt", .datetime).notNull()
+                t.column("lastUsedAt", .datetime).notNull()
+            }
+            try db.create(table: "job") { t in
+                t.primaryKey("id", .text)
+                t.column("manifestDigest", .text).notNull().indexed()
+                t.column("manifest", .blob).notNull()
+                t.column("buildKey", .text)
+                t.column("state", .text).notNull()
+                t.column("createdAt", .datetime).notNull()
+                t.column("startedAt", .datetime)
+                t.column("finishedAt", .datetime)
+                t.column("clonedFrom", .text)
+                t.column("wallSeconds", .double)
+                t.column("cpuSeconds", .double)
+                t.column("peakMemory", .integer)
+                t.column("failure", .blob)
+            }
+            try db.create(table: "request") { t in
+                t.primaryKey("id", .text)
+                t.column("person", .text).notNull()
+                t.column("job", .text).indexed()
+                t.column("device", .blob).notNull()
+                t.column("receivedAt", .datetime).notNull()
+                t.column("state", .text).notNull()
+            }
+            try db.create(table: "step") { t in
+                t.column("job", .text).notNull()
+                t.column("idx", .integer).notNull()
+                t.column("name", .text).notNull()
+                t.column("startedAt", .datetime).notNull()
+                t.column("elapsedSeconds", .double).notNull()
+                t.column("ok", .boolean).notNull()
+                t.column("warning", .boolean).notNull()
+                t.column("reused", .boolean)
+                t.column("summary", .text).notNull()
+                t.primaryKey(["job", "idx"])
+            }
+            try db.create(table: "outbox") { t in
+                t.primaryKey("id", .text)
+                t.column("person", .text).notNull()
+                t.column("kind", .text).notNull()
+                t.column("payload", .blob).notNull()
+                t.column("createdAt", .datetime).notNull()
+                t.column("handedOver", .boolean).notNull().indexed()
+            }
+            try db.create(table: "chunk") { t in
+                t.primaryKey("fileID", .text)
+                t.column("stored", .text).notNull().indexed()
+            }
+            try db.create(table: "held") { t in
+                t.column("device", .text).notNull()
+                t.column("digest", .text).notNull()
+                t.primaryKey(["device", "digest"])
+            }
+        }
+        return migrator
+    }
+}
+
+extension DatabaseQueue {
+    func reading<T>(_ body: (Database) throws -> T) throws(Reason) -> T {
+        do {
+            return try read(body)
+        } catch {
+            throw Reason.unexpected.with(["operation": "database-read", "error": String(describing: error)])
+        }
+    }
+
+    @discardableResult
+    func writing<T>(_ body: (Database) throws -> T) throws(Reason) -> T {
+        do {
+            return try write(body)
+        } catch {
+            throw Reason.unexpected.with(["operation": "database-write", "error": String(describing: error)])
+        }
+    }
+}

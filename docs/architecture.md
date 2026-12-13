@@ -404,7 +404,7 @@ Settings are registered by whoever needs them and drawn generically. Three thing
 | Registrant | Examples | When |
 |---|---|---|
 | Engine runtime | Frame rate, render scale, HDR, rumble | When a game is installed or updated |
-| Build service | Game language, which GPU pipeline archives | In the host catalog |
+| Build service | Only options that change the build's output (none for nxnative: the game language is read at launch, and pipeline archives follow the device's GPU architecture) | In the host catalog |
 | App modules | Library sort, always ask on save conflicts, presence visibility, Wi-Fi-only downloads | At app start |
 | Mods | Variants of a resource pack | On subscribe |
 | Input | Controller mapping, touch layout | Registered by the engine runtime |

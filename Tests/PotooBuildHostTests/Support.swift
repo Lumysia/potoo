@@ -1,0 +1,157 @@
+import Foundation
+import PotooBuildHost
+import PotooInterface
+import Synchronization
+import Testing
+
+final class TestEngine: EngineBuilder {
+    let engine: EngineID = "test-engine"
+    private let state = Mutex(State())
+
+    struct State {
+        var toolchainVersion = "1"
+        var builds: [EngineJob] = []
+        var gate: CheckedContinuation<Void, Never>?
+        var holding = false
+        var failAt: String?
+    }
+
+    var builds: [EngineJob] { state.withLock { $0.builds } }
+
+    func setToolchain(_ version: String) { state.withLock { $0.toolchainVersion = version } }
+    func hold() { state.withLock { $0.holding = true } }
+    func failNext(at step: String) { state.withLock { $0.failAt = step } }
+
+    func release() {
+        let gate = state.withLock { state -> CheckedContinuation<Void, Never>? in
+            state.holding = false
+            defer { state.gate = nil }
+            return state.gate
+        }
+        gate?.resume()
+    }
+
+    var isHeld: Bool { state.withLock { $0.gate != nil } }
+
+    func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
+        Toolchain(["compiler": state.withLock { $0.toolchainVersion }])
+    }
+
+    func plannedSteps(for manifest: BuildManifest) -> [String] { ["unpack", "compile"] }
+
+    func describe(_ files: [URL]) async throws(Reason) -> [SourceDescription?] {
+        files.map { file in
+            let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            let fields = text.split(separator: " ")
+            guard fields.count == 3, let kind = SourceDescription.Kind(rawValue: String(fields[1])), let version = Int64(fields[2]) else { return nil }
+            return SourceDescription(title: TitleID(String(fields[0])), kind: kind, version: version)
+        }
+    }
+
+    func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput {
+        state.withLock { $0.builds.append(job) }
+        events(.stepStarted(name: "unpack", index: 0, count: 2))
+        let marker = job.workFolder.appending(path: "unpacked")
+        let reused = FileManager.default.fileExists(atPath: marker.path)
+        _ = FileManager.default.createFile(atPath: marker.path, contents: Data("unpacked".utf8))
+        #expect(!FileManager.default.fileExists(atPath: job.outputFolder.path))
+        try? FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: false)
+        let data = job.outputFolder.appending(path: "data.img")
+        _ = FileManager.default.createFile(atPath: data.path, contents: Data("data of \(job.manifest.base)".utf8))
+        events(.stepEnded(StepOutcome(name: "unpack", ok: true, summary: reused ? "reused" : "unpacked", elapsed: .seconds(1), reused: reused)))
+        events(.partReady(EnginePart(role: .gameData, file: data, path: "data.img")))
+        if state.withLock({ $0.holding }) {
+            await withCheckedContinuation { continuation in state.withLock { $0.gate = continuation } }
+        }
+        if Task.isCancelled { throw EngineFailure(step: "compile", logTail: [], reason: .cancelled) }
+        events(.stepStarted(name: "compile", index: 1, count: 2))
+        if let step = state.withLock({ state -> String? in defer { state.failAt = nil }; return state.failAt }) {
+            throw EngineFailure(step: step, logTail: ["boom"], reason: .buildFailed)
+        }
+        let code = job.outputFolder.appending(path: "code")
+        try? FileManager.default.createDirectory(at: code, withIntermediateDirectories: true)
+        _ = FileManager.default.createFile(atPath: code.appending(path: "binary").path, contents: Data("code \(job.manifest.codeMods)".utf8))
+        events(.stepEnded(StepOutcome(name: "compile", ok: true, summary: "compiled", elapsed: .seconds(2), reused: false)))
+        let archive = job.outputFolder.appending(path: "code.tar")
+        do { try FolderArchive.write(code, to: archive) } catch { throw EngineFailure(step: "collect", logTail: [], reason: error) }
+        return EngineOutput(gameBuild: "build-1", parts: [
+            EnginePart(role: .gameData, file: data, path: "data.img"),
+            EnginePart(role: .code, file: archive, path: "code", isArchive: true),
+        ])
+    }
+
+    func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data {
+        Data(parts.map { "\($0.part.path)=\($0.chunk.digest)" }.joined(separator: "\n").utf8)
+    }
+}
+
+final class RecordingTransport: HostTransport {
+    struct Delivery: Sendable {
+        var id: String
+        var kind: String
+        var payload: Data
+        var person: PersonID
+    }
+
+    private let state = Mutex<[Delivery]>([])
+    private let failing = Mutex(false)
+
+    var deliveries: [Delivery] { state.withLock { $0 } }
+    func setFailing(_ fails: Bool) { failing.withLock { $0 = fails } }
+
+    func deliver(id: String, kind: String, payload: Data, to person: PersonID) async throws(Reason) {
+        if failing.withLock({ $0 }) { throw Reason.offline }
+        state.withLock { $0.append(Delivery(id: id, kind: kind, payload: payload, person: person)) }
+    }
+
+    func publish(_ status: HostStatus) async throws(Reason) {}
+
+    func offer(_ file: URL, sha256: Digest) async throws(Reason) -> Digest {
+        #expect(try ContentStore.sha256(of: file) == sha256)
+        return Digest("file:" + sha256.rawValue)
+    }
+
+    func messages<Kind: DataKind>(_ kind: Kind.Type) -> [Kind] {
+        deliveries.filter { $0.kind == Kind.descriptor.name }.compactMap { try? Wire.decode(Kind.self, from: $0.payload) }
+    }
+}
+
+struct HostFixture {
+    let root: URL
+    let engine = TestEngine()
+    let transport = RecordingTransport()
+    let host: BuildService
+
+    init() throws {
+        root = FileManager.default.temporaryDirectory.appending(path: "build-host-\(UUID().uuidString)")
+        host = try BuildService(layout: HostLayout(root: root), engine: engine, transport: transport, offer: HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: []))
+    }
+
+    func source(_ name: String, _ contents: String) async throws -> Digest {
+        let folder = root.appending(path: "originals")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: name)
+        try Data(contents.utf8).write(to: file)
+        return try await host.importSource(file)
+    }
+
+    func manifest(base: Digest, update: Digest? = nil, codeMods: [Digest] = []) -> BuildManifest {
+        BuildManifest(title: "0100000000010000", engine: "test-engine", engineCommit: "abc1234", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: base, update: update, codeMods: codeMods)
+    }
+
+    func request(_ manifest: BuildManifest, device: String = "phone") -> BuildRequest {
+        BuildRequest(manifest: manifest, device: DeviceInfo(id: DeviceID(device), deviceClass: .iPhone, os: OSVersion(26), gpuFamily: "apple9"))
+    }
+
+    func cleanUp() {
+        try? FileManager.default.removeItem(at: root)
+    }
+}
+
+func eventually(_ condition: @Sendable () async -> Bool) async throws {
+    for _ in 0..<500 {
+        if await condition() { return }
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    Issue.record("condition never held")
+}

@@ -1,0 +1,221 @@
+import Foundation
+import GRDB
+import PotooInterface
+
+/// A build host: takes build requests, merges equal ones, answers what it built before at once,
+/// and runs the rest one at a time through its engine, each in a clone of the nearest earlier
+/// build folder. Every request, job, step and outgoing message is written to its database first.
+public actor BuildService {
+    public nonisolated let layout: HostLayout
+    let engine: any EngineBuilder
+    let transport: any HostTransport
+    let offer: HostOffer
+    let database: DatabaseQueue
+    var running: (job: BuildJobID, task: Task<Void, Never>)?
+    var readyChunks: [BuildJobID: [Chunk]] = [:]
+    var progress: BuildProgress?
+    var cursor = StepCursor()
+    var lastStatus = ContinuousClock.now - .seconds(10)
+    var worker: Task<Void, Never>?
+
+    public init(layout: HostLayout, engine: any EngineBuilder, transport: any HostTransport, offer: HostOffer) throws(Reason) {
+        try FileManager.default.createDirectory(at: layout.root, withIntermediateDirectories: true, reason: "host-root")
+        self.layout = layout
+        self.engine = engine
+        self.transport = transport
+        self.offer = offer
+        self.database = try HostDatabase.open(at: layout.database)
+    }
+
+    /// Adds a game file to the host, frozen as it is now. Returns its digest, the source's identity everywhere.
+    public func importSource(_ file: URL) async throws(Reason) -> Digest {
+        let digest = try layout.sources.add(file.resolvingSymlinksInPath())
+        let description = try await engine.describe([try layout.sources.url(of: digest)]).first ?? nil
+        let row = SourceRow(digest: digest.rawValue, size: try layout.sources.size(of: digest), name: file.lastPathComponent, importedAt: Date(), title: description?.title.rawValue, kind: description?.kind, version: description?.version)
+        try database.writing { db in
+            if try SourceRow.fetchOne(db, key: digest.rawValue) == nil { try row.insert(db) }
+        }
+        return digest
+    }
+
+    /// What this host can build, as the catalog message every allowed person gets.
+    public func catalog(settings: [SettingDefinition] = []) throws(Reason) -> HostCatalog {
+        let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }
+        let games = Dictionary(grouping: sources) { $0.title ?? "" }.sorted { $0.key < $1.key }.compactMap { title, rows -> HostGame? in
+            guard let base = rows.last(where: { $0.kind == .base }) else { return nil }
+            let updates = rows.filter { $0.kind == .update }.map { HostGame.Version(update: Digest($0.digest), label: "v\($0.version ?? 0)") }
+            let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: Self.displayName(of: $0.name)) }
+            return HostGame(title: TitleID(title), name: Self.displayName(of: base.name), base: Digest(base.digest), versions: [HostGame.Version(update: nil, label: "v\(base.version ?? 0)")] + updates, dlc: dlc)
+        }
+        return HostCatalog(games: games, engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, settings: settings, published: Date())
+    }
+
+    static func displayName(of fileName: String) -> String {
+        (fileName as NSString).deletingPathExtension
+    }
+
+    public func receive(_ request: BuildRequest, from person: PersonID) async throws(Reason) {
+        let manifestDigest = try BuildKeys.manifestDigest(request.manifest)
+        let known = try database.reading { db in try RequestRow.fetchOne(db, key: request.id.rawValue) }
+        guard known == nil else { return }
+        if let job = try openJob(for: manifestDigest) {
+            try database.writing { db in
+                try RequestRow(id: request.id.rawValue, person: person.rawValue, job: job.id, device: try Wire.encode(request.device), receivedAt: Date(), state: .waiting).insert(db)
+                try Self.queue(BuildAccepted(request: request.id, job: BuildJobID(job.id), steps: plannedSteps(for: request.manifest), joinedRunningJob: true), to: person, in: db)
+                for chunk in readyChunks[BuildJobID(job.id)] ?? [] {
+                    try Self.queue(BuildChunkReady(request: request.id, chunk: chunk), to: person, in: db)
+                }
+            }
+        } else if let artifact = try await finishedArtifact(for: request.manifest, manifestDigest: manifestDigest) {
+            try database.writing { db in
+                try RequestRow(id: request.id.rawValue, person: person.rawValue, job: nil, device: try Wire.encode(request.device), receivedAt: Date(), state: .answered).insert(db)
+                try Self.queue(BuildFinished(request: request.id, result: .built(artifact)), to: person, in: db)
+            }
+        } else {
+            let job = BuildJobID.random()
+            try database.writing { db in
+                try JobRow(id: job.rawValue, manifestDigest: manifestDigest.rawValue, manifest: try request.manifest.canonicalBytes(), buildKey: nil, state: .queued, createdAt: Date()).insert(db)
+                try RequestRow(id: request.id.rawValue, person: person.rawValue, job: job.rawValue, device: try Wire.encode(request.device), receivedAt: Date(), state: .waiting).insert(db)
+                try Self.queue(BuildAccepted(request: request.id, job: job, steps: plannedSteps(for: request.manifest)), to: person, in: db)
+            }
+            startWorker()
+        }
+        await flush()
+    }
+
+    /// Withdraws a request; its job stops only when nobody else waits for it.
+    public func cancel(_ request: BuildRequestID, from person: PersonID) async throws(Reason) {
+        let stopped: String? = try database.writing { db in
+            guard var row = try RequestRow.fetchOne(db, key: request.rawValue), row.person == person.rawValue, row.state == .waiting else { return nil }
+            row.state = .cancelled
+            try row.update(db)
+            guard let jobID = row.job else { return nil }
+            let others = try RequestRow.filter(Column("job") == jobID && Column("state") == RequestState.waiting.rawValue).fetchCount(db)
+            guard others == 0, var job = try JobRow.fetchOne(db, key: jobID), job.state.isOpen else { return nil }
+            if job.state == .queued {
+                job.state = .cancelled
+                job.finishedAt = Date()
+                try job.update(db)
+            }
+            return jobID
+        }
+        if let stopped, let running, running.job.rawValue == stopped {
+            running.task.cancel()
+        }
+    }
+
+    /// Waits until every queued job has run.
+    public func waitUntilIdle() async {
+        while let worker {
+            await worker.value
+        }
+        await flush()
+    }
+
+    /// Restarts jobs a stopped host left open: they run again from their manifests, and the
+    /// engine's own keys reuse what the interrupted run finished.
+    public func resume() throws(Reason) {
+        try database.writing { db in
+            try JobRow.filter(Column("state") == JobState.running.rawValue).updateAll(db, Column("state").set(to: JobState.queued.rawValue))
+        }
+        startWorker()
+    }
+
+    /// Hands every queued message to the transport, oldest first; what fails stays queued.
+    public func flush() async {
+        guard let pending = try? database.reading({ db in try OutboxRow.filter(Column("handedOver") == false).order(Column("createdAt"), Column("id")).fetchAll(db) }) else { return }
+        for row in pending {
+            do {
+                try await transport.deliver(id: row.id, kind: row.kind, payload: row.payload, to: PersonID(row.person))
+                try database.writing { db in try OutboxRow.filter(key: row.id).updateAll(db, Column("handedOver").set(to: true)) }
+            } catch {
+                return
+            }
+        }
+    }
+
+    public func steps(of job: BuildJobID) throws(Reason) -> [StepOutcome] {
+        try database.reading { db in
+            try StepRow.filter(Column("job") == job.rawValue).order(Column("idx")).fetchAll(db).map {
+                StepOutcome(name: $0.name, ok: $0.ok, warning: $0.warning, summary: $0.summary, elapsed: .milliseconds(Int64($0.elapsedSeconds * 1000)), reused: $0.reused)
+            }
+        }
+    }
+
+    public func jobs() throws(Reason) -> [JobSummary] {
+        try database.reading { db in
+            try JobRow.order(Column("createdAt")).fetchAll(db).map { JobSummary($0) }
+        }
+    }
+
+    func plannedSteps(for manifest: BuildManifest) -> [BuildStep] {
+        engine.plannedSteps(for: manifest).map { BuildStep(name: $0, reused: false) }
+    }
+
+    func openJob(for manifestDigest: Digest) throws(Reason) -> JobRow? {
+        try database.reading { db in
+            try JobRow.filter(Column("manifestDigest") == manifestDigest.rawValue && [JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).fetchOne(db)
+        }
+    }
+
+    func finishedArtifact(for manifest: BuildManifest, manifestDigest: Digest) async throws(Reason) -> ArtifactManifest? {
+        let candidates = try database.reading { db in try BuildRow.filter(Column("manifestDigest") == manifestDigest.rawValue).fetchAll(db) }
+        guard !candidates.isEmpty else { return nil }
+        let key = try BuildKeys.buildKey(manifest: manifestDigest, toolchain: try await engine.toolchain(for: manifest))
+        return try usableArtifact(for: key)
+    }
+
+    func usableArtifact(for buildKey: Digest) throws(Reason) -> ArtifactManifest? {
+        guard let row = try database.reading({ db in try BuildRow.fetchOne(db, key: buildKey.rawValue) }) else { return nil }
+        let artifact = try Wire.decode(ArtifactManifest.self, from: row.artifact)
+        let wanted = Set(artifact.chunks.map(\.digest.rawValue))
+        let rows = try database.reading { db in try ChunkRow.filter(wanted.contains(Column("fileID"))).fetchAll(db) }
+        guard rows.count == wanted.count, rows.allSatisfy({ layout.chunks.contains(Digest($0.stored)) }) else { return nil }
+        if let expires = artifact.signatureExpires, expires < Date() { return nil }
+        try database.writing { db in try BuildRow.filter(key: buildKey.rawValue).updateAll(db, Column("lastUsedAt").set(to: Date())) }
+        return artifact
+    }
+
+    static func queue<Kind: DataKind>(_ message: Kind, to person: PersonID, in db: Database) throws {
+        try OutboxRow(id: UUID().uuidString.lowercased(), person: person.rawValue, kind: Kind.descriptor.name, payload: try message.encoded(), createdAt: Date(), handedOver: false).insert(db)
+    }
+
+    private func startWorker() {
+        guard worker == nil else { return }
+        worker = Task { await self.drain() }
+    }
+
+    private func drain() async {
+        while let job = try? database.reading({ db in try JobRow.filter(Column("state") == JobState.queued.rawValue).order(Column("createdAt")).fetchOne(db) }) {
+            let task = Task { await self.run(job) }
+            running = (BuildJobID(job.id), task)
+            await task.value
+            running = nil
+            await flush()
+        }
+        worker = nil
+    }
+}
+
+/// One job as the host's log keeps it.
+public struct JobSummary: Sendable {
+    public var id: BuildJobID
+    public var manifestDigest: Digest
+    public var buildKey: Digest?
+    public var state: String
+    public var clonedFrom: String?
+    public var wall: Duration?
+    public var cpu: Duration?
+    public var peakMemory: Int64?
+
+    init(_ row: JobRow) {
+        id = BuildJobID(row.id)
+        manifestDigest = Digest(row.manifestDigest)
+        buildKey = row.buildKey.map { Digest($0) }
+        state = row.state.rawValue
+        clonedFrom = row.clonedFrom
+        wall = row.wallSeconds.map { .milliseconds(Int64($0 * 1000)) }
+        cpu = row.cpuSeconds.map { .milliseconds(Int64($0 * 1000)) }
+        peakMemory = row.peakMemory
+    }
+}

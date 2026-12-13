@@ -1,0 +1,94 @@
+import Foundation
+@testable import NXNativeBuild
+import PotooBuildHost
+import PotooInterface
+import Synchronization
+import Testing
+
+struct NXNativeBuildTests {
+    @Test func progressLinesBecomeSteps() {
+        let seen = Mutex<[EngineBuildEvent]>([])
+        let reader = StreamReader { event in seen.withLock { $0.append(event) } }
+        let lines = [
+            #"{"ev": "stage", "k": 1, "n": 6, "name": "extract v65536", "step": "", "t": 1.0}"#,
+            #"{"ev": "progress", "k": 1, "name": "extract v65536", "step": "", "done": 512, "total": 1024, "unit": "B", "est": false, "note": "", "frac": 0.5, "eta": 3, "elapsed": 1.5}"#,
+            #"{"ev": "stage_end", "k": 1, "name": "extract v65536", "ok": true, "summary": "2.1 GB, reused (inputs unchanged)", "elapsed": 0.25}"#,
+            #"{"ev": "say", "msg": "[RED] something failed"}"#,
+            "not json",
+            #"{"ev": "stage", "k": 2, "n": 6, "name": "rewrite", "step": "checking the inputs", "t": 2.0}"#,
+        ]
+        for line in lines { reader.read(line) }
+        let events = seen.withLock { $0 }
+        #expect(events.count == 5)
+        guard case let .stepStarted(name, index, count) = events[0] else { Issue.record("no start"); return }
+        #expect((name, index, count) == ("extract v65536", 0, 6))
+        guard case let .stepProgress(work) = events[1] else { Issue.record("no progress"); return }
+        #expect(work == WorkProgress(done: 512, total: 1024))
+        guard case let .stepEnded(outcome) = events[2] else { Issue.record("no end"); return }
+        #expect(outcome.ok && outcome.elapsed == .milliseconds(250) && outcome.reused == nil)
+        #expect(reader.currentStep == "rewrite")
+        #expect(reader.tail == ["extract v65536: 2.1 GB, reused (inputs unchanged)", "[RED] something failed"])
+    }
+
+    @Test func theMainModuleBuildIdComesFromTheFrameworkInfoPlist() throws {
+        let framework = FileManager.default.temporaryDirectory.appending(path: "framework-\(UUID().uuidString)/DmGame.framework")
+        defer { try? FileManager.default.removeItem(at: framework.deletingLastPathComponent()) }
+        try FileManager.default.createDirectory(at: framework, withIntermediateDirectories: true)
+        let plist = try PropertyListSerialization.data(fromPropertyList: ["DMTitleID": "0100000000010000", "DMBuildID": "0123456789ABCDEF0123456789ABCDEF"], format: .xml, options: 0)
+        try plist.write(to: framework.appending(path: "Info.plist"))
+        #expect(try MainModule.buildID(ofFramework: framework) == GameBuildID("0123456789ABCDEF0123456789ABCDEF"))
+        try PropertyListSerialization.data(fromPropertyList: ["DMTitleID": "0100000000010000"], format: .xml, options: 0).write(to: framework.appending(path: "Info.plist"))
+        #expect(throws: Reason.self) { try MainModule.buildID(ofFramework: framework) }
+    }
+
+    @Test func argumentsNameOnlyStagedInputsAndExplicitChoices() throws {
+        let root = URL(filePath: "/host")
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", engineCommit: "abcdef1", python: "/py", keys: "/keys/prod.keys"), root: root)
+        var manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "sha256:00")
+        let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root.appending(path: "jobs/j/work"), outputFolder: root.appending(path: "jobs/j/out"), packageFolder: root.appending(path: "staged/packages/p"), codeMods: [root.appending(path: "staged/code-mods/a"), root.appending(path: "staged/code-mods/b")])
+        let arguments = try builder.arguments(for: job)
+        #expect(arguments.first == "/host/staged/packages/p")
+        #expect(arguments.contains("--no-show-fps"))
+        #expect(arguments.split(separator: "--exefs-patches").count == 2)
+        #expect(!arguments.contains("--language"))
+        #expect(arguments.firstIndex(of: "/host/staged/code-mods/a:/host/staged/code-mods/b") != nil)
+
+        manifest.options = ["nxnative.unknown": .bool(true)]
+        #expect(throws: Reason.self) { try builder.arguments(for: EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: root, packageFolder: root, codeMods: [])) }
+    }
+
+    @Test func contentMetasSayWhatEachPackageIs() {
+        let listing = """
+        package 0 aaaa
+        content Patch 0100abcd12340800 65536
+        package 1 bbbb
+        [RED] package 1: no content meta
+        package 2 cccc
+        content Application 0100abcd12340000 0
+        package 3 dddd
+        content AddOnContent 0100abcd12341003 0
+        """
+        let found = NXNativeBuilder.descriptions(fromContents: listing, count: 4)
+        #expect(found[0] == SourceDescription(title: "0100ABCD12340000", kind: .update, version: 65536))
+        #expect(found[1] == nil)
+        #expect(found[2] == SourceDescription(title: "0100ABCD12340000", kind: .base, version: 0))
+        #expect(found[3] == SourceDescription(title: "0100ABCD12340000", kind: .dlc, version: 0))
+    }
+
+    @Test func aFrameworkFolderBecomesChunksWithALayout() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "framework-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let out = root.appending(path: "out")
+        let files = ["DmGame.framework/DmGame", "DmGame.framework/dm/launcher.json", "shaders/b-0123.img", "pipelines/g17p.mtl4a", "data/romfs.img", "data/aoc/1.img", "data/html/manual/index.html"]
+        for file in files {
+            let url = out.appending(path: file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(file.utf8).write(to: url)
+        }
+        let parts = try FrameworkOutput(folder: out, archives: root.appending(path: "archives")).parts()
+        #expect(parts.map(\.path) == ["DmGame.framework", "shaders/b-0123.img", "pipelines/g17p.mtl4a", "data/aoc/1.img", "data/html", "data/romfs.img"])
+        #expect(parts.map(\.role) == [.code, .shaderLibrary, .pipelines, .dlc, .gameData, .gameData])
+        #expect(parts.map(\.isArchive) == [true, false, false, false, true, false])
+        #expect(parts[2].variant == "g17p")
+    }
+}
