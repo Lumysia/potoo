@@ -22,3 +22,4 @@ Known leftovers, each with what would close it.
 - `SettingsStore.register` can't throw, so a failed write of a registration is dropped silently; make it throw once a caller can do something with the error.
 - Snapshot retention (30 commits and 10 others per slot) is a guess; check it against real save sizes and how far back achievement recomputation needs to go.
 - The old-data converter plans but doesn't write yet: writing waits for the engine runtime's save, account and setting layouts, and the real run needs the app on each device; delete the converter after that run.
+- A save that never passed through a Potoo session (a converted one) has no commit snapshot until its first commit, so a launch that takes the cloud copy over it keeps no Potoo copy of it; the converter should snapshot what it places, or `exportLocalSave` closes it once the engine runtime has one.

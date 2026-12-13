@@ -6,11 +6,7 @@ import PotooInterface
 /// same way.
 struct LaunchPreparation: Sendable {
     var plan: SessionPlan
-    var runtime: any EngineRuntime
-    var room: RoomID?
-    var gameName: String
-    var firstLaunch: Bool
-    var clean: Bool
+    var followed: Followed
 
     static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], onlineIdentity: PersonID?, playingElsewhere: Bool) async throws(Reason) -> LaunchPreparation {
         if case .unavailable(let reason) = await parts.installer.launchAvailability(of: request.title) { throw reason }
@@ -27,7 +23,7 @@ struct LaunchPreparation: Sendable {
 
         let expected = history.first { $0.lastSave?.slot == request.userSlot }?.lastSave?.digest
         let (choice, against) = try await Self.saveChoice(for: request, expected: expected, saves: parts.saves, decisions: decisions)
-        let saves = try await parts.saves.plan(request.title, slot: request.userSlot, choice: choice, against: against, firstLaunch: install.awaitingFirstLaunch)
+        let saves = try await parts.saves.plan(request.title, slot: request.userSlot, choice: choice, against: against)
         let settings = await parts.settings.resolve(for: request.title, delivery: .engine, session: [:])
         let overlays = try await parts.overlays.overlays(for: request.title, build: build.artifact.gameBuild)
 
@@ -36,14 +32,13 @@ struct LaunchPreparation: Sendable {
             let seat = SeatRequest(userSlot: request.userSlot, accounts: try await runtime.onlineAccounts(of: request.title, slot: request.userSlot), compatibility: compatibility)
             online = try await rooms.enter(entry, as: seat)
         }
-        return LaunchPreparation(
-            plan: SessionPlan(build: build, userSlot: request.userSlot, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, offline: request.offline && request.room == nil),
-            runtime: runtime,
-            room: online?.seats.room,
+        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, offline: request.offline && request.room == nil, userIDPolicy: await parts.saves.policy(of: request.title))
+        let followed = Followed(
+            id: plan.id, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
             gameName: await parts.library.item(request.title)?.entry.name ?? request.title.rawValue,
-            firstLaunch: install.awaitingFirstLaunch,
-            clean: mods.isEmpty && !overlays.contains { $0.role == .cheats }
+            firstLaunch: install.awaitingFirstLaunch, clean: Followed.isClean(mods: mods, overlays: overlays)
         )
+        return LaunchPreparation(plan: plan, followed: followed)
     }
 
     private static func saveChoice(for request: LaunchRequest, expected: Digest?, saves: any Saves, decisions: any LaunchDecisions) async throws(Reason) -> (SaveChoice, Digest?) {
@@ -59,5 +54,39 @@ struct LaunchPreparation: Sendable {
             }
             return (answer, against)
         }
+    }
+}
+
+/// What the play module keeps about a session it follows, whether it started it or found it
+/// still running from an earlier run of the app.
+struct Followed: Sendable {
+    var id: SessionID
+    var title: TitleID
+    var gameBuild: GameBuildID
+    /// The build request of the installed build the session runs, when known.
+    var request: BuildRequestID?
+    var runtime: any EngineRuntime
+    var room: RoomID?
+    var gameName: String
+    var firstLaunch: Bool
+    var clean: Bool
+    /// The last save committed before following began (an adopted session's evidence).
+    var lastSave: SaveCommit?
+
+    static func isClean(mods: [ModSelection], overlays: [LaunchOverlay]) -> Bool {
+        mods.isEmpty && !overlays.contains { $0.role == .cheats }
+    }
+
+    /// A session found running at startup, followed with what can be known about it now.
+    static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts) async -> Followed {
+        let install = await parts.installer.state(of: evidence.title)
+        let current = install.current.flatMap { $0.artifact.gameBuild == evidence.gameBuild ? $0 : nil }
+        let mods = await parts.library.choice(for: evidence.title)?.mods ?? []
+        let overlays = (try? await parts.overlays.overlays(for: evidence.title, build: evidence.gameBuild)) ?? []
+        return Followed(
+            id: evidence.session, title: evidence.title, gameBuild: evidence.gameBuild, request: current?.request, runtime: runtime, room: nil,
+            gameName: await parts.library.item(evidence.title)?.entry.name ?? evidence.title.rawValue,
+            firstLaunch: current != nil && install.awaitingFirstLaunch, clean: isClean(mods: mods, overlays: overlays), lastSave: evidence.commits.last
+        )
     }
 }

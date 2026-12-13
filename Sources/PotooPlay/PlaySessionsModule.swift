@@ -42,6 +42,7 @@ public actor PlaySessionsModule: PlaySessions {
     private var running: Running?
     private var starting = false
     private var watchers: [SessionID: Task<Void, Never>] = [:]
+    private var startedSignals: [SessionID: AsyncStream<Void>] = [:]
     private var burrow: AppData?
     private var identity: PersonID?
     private var inbound: Task<Void, Never>?
@@ -66,20 +67,19 @@ public actor PlaySessionsModule: PlaySessions {
         let elsewhere = await presence.playingElsewhere(request.title)
         let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), onlineIdentity: identity, playingElsewhere: elsewhere)
         let plan = launch.plan
+        let followed = launch.followed
         let connection: any EngineSession
         do throws(Reason) {
-            connection = try await launch.runtime.start(plan)
-            if let room = launch.room, let rooms = parts.rooms { try await rooms.attach(connection, to: room) }
+            connection = try await followed.runtime.start(plan)
+            if let room = followed.room, let rooms = parts.rooms { try await rooms.attach(connection, to: room) }
         } catch {
-            if let room = launch.room { await parts.rooms?.leave(room) }
+            if let room = followed.room { await parts.rooms?.leave(room) }
             throw error
         }
-        running = Running(summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: launch.room), connection: connection)
-        let started = AsyncStream<Void>.makeStream()
-        watchers[plan.id] = Task {
-            await self.watch(connection, launch: launch, started: started.continuation)
+        follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room))
+        if let started = startedSignals.removeValue(forKey: plan.id) {
+            for await _ in started { break }
         }
-        for await _ in started.stream { break }
         return plan.id
     }
 
@@ -115,6 +115,7 @@ public actor PlaySessionsModule: PlaySessions {
 
     public func settleUnfinished() async {
         await presence.publish(nil)
+        await adoptRunning()
         for engine in parts.engines.all {
             for evidence in await engine.runtime.unsettledSessions() {
                 let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: evidence.outcome ?? .killed, lastSave: evidence.commits.last)
@@ -159,44 +160,68 @@ public actor PlaySessionsModule: PlaySessions {
         try? await PlayTables.outbox.pump(database, to: burrow)
     }
 
-    private func watch(_ connection: any EngineSession, launch: LaunchPreparation, started: AsyncStream<Void>.Continuation) async {
-        let plan = launch.plan
-        let title = plan.build.title
+    private func follow(_ connection: any EngineSession, _ followed: Followed, summary: ActiveSession) {
+        running = Running(summary: summary, connection: connection)
+        let started = AsyncStream<Void>.makeStream()
+        startedSignals[followed.id] = started.stream
+        watchers[followed.id] = Task {
+            await self.watch(connection, followed, started: started.continuation)
+        }
+    }
+
+    private func adoptRunning() async {
+        guard running == nil else { return }
+        for engine in parts.engines.all {
+            for found in await engine.runtime.runningSessions() where running == nil {
+                let evidence = found.evidence
+                let followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
+                for commit in evidence.commits {
+                    await parts.saves.committed(evidence.title, commit, gameBuild: evidence.gameBuild, clean: followed.clean)
+                }
+                follow(found.session, followed, summary: ActiveSession(id: evidence.session, title: evidence.title, started: evidence.started, playable: evidence.playable))
+                startedSignals[evidence.session] = nil
+            }
+        }
+    }
+
+    private func watch(_ connection: any EngineSession, _ launch: Followed, started: AsyncStream<Void>.Continuation) async {
+        let id = launch.id
+        let title = launch.title
         var playable: Date?
-        var lastSave: SaveCommit?
+        var lastSave = launch.lastSave
         var beginning = Date()
         var activity: FriendActivity?
         for await event in connection.events() {
             switch event {
             case .started(let at):
                 beginning = at
-                hub.send(.started(plan.id))
+                hub.send(.started(id))
                 started.finish()
             case .playable(let at):
                 playable = at
                 running?.summary.playable = at
                 await presence.publish(PlayingStatus(title: title, gameName: launch.gameName, since: at, room: await roomStatus(launch.room)))
                 if await parts.settings.value(of: ActivityKind.startedPlaying.setting, for: nil)?.value != .bool(false) {
-                    activity = FriendActivity(id: "play/\(plan.id)", kind: .startedPlaying, title: title, gameName: launch.gameName, at: at)
+                    activity = FriendActivity(id: "play/\(id)", kind: .startedPlaying, title: title, gameName: launch.gameName, at: at)
                 }
-                if launch.firstLaunch { await parts.installer.firstLaunchEnded(title, request: plan.build.request, playable: true) }
-                hub.send(.playable(plan.id))
+                if launch.firstLaunch, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: true) }
+                hub.send(.playable(id))
             case .saveCommitted(let commit):
                 lastSave = commit
-                await parts.saves.committed(title, commit, gameBuild: plan.build.artifact.gameBuild, clean: launch.clean)
+                await parts.saves.committed(title, commit, gameBuild: launch.gameBuild, clean: launch.clean)
             case .packet:
                 break
             case .ended(let outcome, let at):
                 started.finish()
-                if launch.firstLaunch, playable == nil, outcome.failedToStart { await parts.installer.firstLaunchEnded(title, request: plan.build.request, playable: false) }
-                let record = PlayRecord(session: plan.id, title: title, device: device.id, gameBuild: plan.build.artifact.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: lastSave)
+                if launch.firstLaunch, playable == nil, outcome.failedToStart, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: false) }
+                let record = PlayRecord(session: id, title: title, device: device.id, gameBuild: launch.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: lastSave)
                 if await settle(record, activity: activity) {
-                    await launch.runtime.forget(plan.id)
+                    await launch.runtime.forget(id)
                 }
             }
         }
         started.finish()
-        if running?.summary.id == plan.id {
+        if running?.summary.id == id {
             running = nil
             await presence.publish(nil)
         }

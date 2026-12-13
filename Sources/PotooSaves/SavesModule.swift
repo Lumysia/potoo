@@ -70,15 +70,10 @@ public actor SavesModule: Saves {
         return SaveDecision.check(local: report.local, cloud: report.cloud, lineage: try await lineage(of: title, slot: slot), expected: expected, device: device, alwaysAsk: alwaysAsk)
     }
 
-    public func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against cloudDigest: Digest?, firstLaunch: Bool) async throws(Reason) -> SavePlan {
+    public func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against cloudDigest: Digest?) async throws(Reason) -> SavePlan {
         let engine = try await runtime(title)
         let folder = slot.syncsToCloud && choice != .offline ? try? await cloud.folder(of: title) : nil
         let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: folder ?? storage.folder(.temporary))
-        if let local = report.local {
-            try await keep(.before, of: title, slot: slot, digest: local.digest, gameBuild: nil) { target throws(Reason) in
-                try await engine.snapshotSave(of: title, slot: slot, to: target)
-            }
-        }
         guard let folder else { return .localOnly }
         if choice == .local, let replaced = report.cloud, replaced.digest != report.local?.digest {
             try await keep(.replaced, of: title, slot: slot, digest: replaced.digest, gameBuild: nil) { target throws(Reason) in
@@ -86,7 +81,7 @@ public actor SavesModule: Saves {
             }
         }
         try await recordChoice(choice, of: title, slot: slot, local: report.local, cloud: report.cloud)
-        return SavePlan(choice: choice, against: cloudDigest, cloudFolder: folder, uploadsAllowed: !firstLaunch)
+        return SavePlan(choice: choice, against: cloudDigest, cloudFolder: folder)
     }
 
     public func committed(_ title: TitleID, _ commit: SaveCommit, gameBuild: GameBuildID, clean: Bool) async {
@@ -106,7 +101,7 @@ public actor SavesModule: Saves {
         do throws(Reason) {
             let engine = try await runtime(title)
             try await keep(.commit, of: title, slot: commit.slot, number: commit.number, digest: commit.digest, gameBuild: gameBuild, at: commit.at, clean: history.isClean(entry)) { target throws(Reason) in
-                try await engine.snapshotSave(of: title, slot: commit.slot, to: target)
+                try await engine.snapshotSave(of: title, slot: commit.slot, commit: commit.number, to: target)
             }
         } catch {
             return
@@ -125,11 +120,6 @@ public actor SavesModule: Saves {
 
     public func restore(_ snapshot: SaveSnapshot) async throws(Reason) {
         let engine = try await runtime(snapshot.title)
-        if let local = try await engine.saveReport(of: snapshot.title, slot: snapshot.slot, cloudFolder: storage.folder(.temporary)).local {
-            try await keep(.before, of: snapshot.title, slot: snapshot.slot, digest: local.digest, gameBuild: nil) { target throws(Reason) in
-                try await engine.snapshotSave(of: snapshot.title, slot: snapshot.slot, to: target)
-            }
-        }
         let restored = try await engine.restoreSave(of: snapshot.title, slot: snapshot.slot, from: snapshot.location)
         let parent = try? await database.read { db in try SavesTables.currentEntry(of: snapshot.title, slot: snapshot.slot, in: db) }
         let entry = SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: parent.flatMap { $0 }.map { [$0] } ?? [], device: device, gameBuild: snapshot.gameBuild, at: Date(), origin: .restored, clean: snapshot.clean)

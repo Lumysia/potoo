@@ -111,6 +111,26 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         #expect(await device.installer.state(of: lantern).current?.request == updated.fallback?.request)
     }
 
+    @Test func aGameStillRunningAfterTheAppRestartedIsFollowedAndSettledOnce() async throws {
+        let scenario = try await FakeScenario.standard()
+        let before = try module(on: scenario.device, database: try DatabaseQueue())
+        let id = try await before.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let engine = try #require(await scenario.device.engine.session(id))
+        await engine.becomePlayable()
+        let commit = await engine.commitSave(Data("while the app was gone".utf8))
+
+        let restarted = try module(on: scenario.device, database: try DatabaseQueue())
+        await restarted.settleUnfinished()
+        #expect(await restarted.current()?.id == id)
+        #expect(await restarted.records(of: lantern).isEmpty)
+        await engine.end(.exited)
+        await restarted.waitUntilSettled(id)
+        let records = await restarted.records(of: lantern)
+        #expect(records.map(\.session) == [id])
+        #expect(records.first?.lastSave?.digest == commit.digest)
+        #expect(await restarted.current() == nil)
+    }
+
     @Test func oneSessionAtATime() async throws {
         let scenario = try await FakeScenario.standard()
         let sessions = try module(on: scenario.device, database: try DatabaseQueue())

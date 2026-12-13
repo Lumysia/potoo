@@ -5,8 +5,6 @@ import PotooInterface
 enum SnapshotKind: String, Sendable {
     /// A save the game committed.
     case commit
-    /// The save on this device before a session or a restore changed it.
-    case before
     /// The cloud's save a session was about to replace.
     case replaced
 }
