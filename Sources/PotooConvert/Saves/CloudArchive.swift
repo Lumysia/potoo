@@ -13,7 +13,7 @@ public struct CloudSaveFile: Codable, Hashable, Sendable {
             case .readable: "readable"
             case .newerFormat(let version): "written in format version \(version), which this tool does not read"
             case .damaged(let reason): "damaged: \(reason)"
-            case .notDownloaded: "an iCloud placeholder, not downloaded to the pulled folder; download it and pull again"
+            case .notDownloaded: "not downloaded (an iCloud placeholder or an evicted file); run potoo-convert prepare in a Terminal window on the Mac, then copy it again"
             }
         }
     }
@@ -40,6 +40,7 @@ enum CloudArchive {
         func result(_ state: CloudSaveFile.State, hash: String? = nil, saved: Date? = nil, title: String? = nil, device: String? = nil, entries: Int = 0, files: Int = 0, bytes: Int64 = 0) -> CloudSaveFile {
             CloudSaveFile(path: relativePath, state: state, hash: hash, saved: saved, title: title, device: device, entries: entries, files: files, bytes: bytes)
         }
+        if Files.isEvicted(url) { return result(.notDownloaded) }
         guard let handle = try? FileHandle(forReadingFrom: url) else {
             let placeholder = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent)\(CloudFolders.placeholderExtension)")
             return result(Files.exists(placeholder) ? .notDownloaded : .damaged("cannot be opened"))

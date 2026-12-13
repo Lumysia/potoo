@@ -75,6 +75,7 @@ public struct PlanQuestion: Codable, Hashable, Sendable {
         case deviceWithoutOwner
         case otherEngineSave
         case baselineDisagrees
+        case saveVolumeMissing
     }
 
     public var kind: Kind

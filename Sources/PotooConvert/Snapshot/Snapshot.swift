@@ -101,6 +101,8 @@ public enum SnapshotLayout {
 
     public static let guide = """
     Snapshot folder layout. Copy files with their real names and folders; nothing is renamed except where it says so.
+    First run "potoo-convert prepare <old cloud folder>..." in a Terminal window on the Mac: it downloads cloud files iCloud
+    evicted (copying an evicted file fails) and says which save volumes are not mounted.
     Copy so that file dates and extended attributes survive (ditto, cp -Rp or rsync -aX): newest-file times decide ties, and a
     save's hash includes the guest-name attribute of colliding file names. Keep the folder on the Mac's own disk (APFS): copies
     through SMB or exFAT add "._" files that change a save's hash.
