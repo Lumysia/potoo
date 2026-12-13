@@ -4,6 +4,7 @@ import PotooFakes
 import PotooInstall
 import PotooInterface
 import PotooLibrary
+import Synchronization
 import Testing
 
 /// One person's device with a build host, the real library and installer over fakes for the rest.
@@ -22,6 +23,7 @@ struct Rig {
     let installDatabase: DatabaseQueue
     let library: Library
     let installer: GameInstaller
+    let clock: TestClock
 
     static func make(availableBytes: Int64 = 100_000_000_000) async throws -> Rig {
         let world = FakeWorld()
@@ -37,22 +39,24 @@ struct Rig {
         try await library.choose(choice())
         let storage = FakeStorage(availableBytes: availableBytes)
         let installDatabase = try DatabaseQueue()
+        let clock = TestClock()
         let rig = Rig(
             world: world, host: host, client: client, storage: storage, engine: engine, engines: engines, device: device,
             libraryDatabase: libraryDatabase, installDatabase: installDatabase, library: library,
-            installer: try makeInstaller(database: installDatabase, device: device, library: library, client: client, engines: engines, storage: storage)
+            installer: try makeInstaller(database: installDatabase, device: device, library: library, client: client, engines: engines, storage: storage, clock: clock),
+            clock: clock
         )
         await rig.installer.start()
         return rig
     }
 
-    static func makeInstaller(database: DatabaseQueue, device: DeviceInfo, library: Library, client: any BuildServiceClient, engines: EngineRegistry, storage: FakeStorage) throws -> GameInstaller {
-        try GameInstaller(database: database, device: device, library: library, client: client, engines: engines, storage: storage, workshopKinds: try Registry(WorkshopKind.standard))
+    static func makeInstaller(database: DatabaseQueue, device: DeviceInfo, library: Library, client: any BuildServiceClient, engines: EngineRegistry, storage: FakeStorage, clock: TestClock) throws -> GameInstaller {
+        try GameInstaller(database: database, device: device, library: library, client: client, engines: engines, storage: storage, workshopKinds: try Registry(WorkshopKind.standard), now: { clock.now })
     }
 
     /// The same device after the app was killed and opened again: same tables and files, a fresh installer.
     func reopened(client: (any BuildServiceClient)? = nil) async throws -> GameInstaller {
-        let installer = try Rig.makeInstaller(database: installDatabase, device: device, library: library, client: client ?? FakeBuildServiceClient(world: world, person: Rig.person, hosts: [host]), engines: engines, storage: storage)
+        let installer = try Rig.makeInstaller(database: installDatabase, device: device, library: library, client: client ?? FakeBuildServiceClient(world: world, person: Rig.person, hosts: [host]), engines: engines, storage: storage, clock: clock)
         await installer.start()
         return installer
     }
@@ -95,6 +99,17 @@ struct Rig {
     func chunkFiles() -> Set<String> {
         let folder = storage.folder(.installs).appending(path: "chunks")
         return Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+    }
+}
+
+/// The time the installer sees, which a test can move forward.
+final class TestClock: Sendable {
+    private let offset = Mutex<TimeInterval>(0)
+
+    var now: Date { Date().addingTimeInterval(offset.withLock { $0 }) }
+
+    func advance(days: Double) {
+        offset.withLock { $0 += days * 86_400 }
     }
 }
 

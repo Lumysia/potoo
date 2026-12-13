@@ -3,3 +3,5 @@
 ## Unreleased
 
 - Interface package: the protocols between the app and the outside world, every module's public surface, shared value types, registries and the data kinds sent through Burrow, with an in-memory fake for each.
+- Game library: games, collections and play choices on the device, synced to the player's other devices through Burrow once they have an online identity.
+- Installs: games are requested from a build host, downloaded chunk by chunk (only chunks that changed are fetched on an update), checked and laid out for the engine; a new version that fails before its first frame goes back to the last one that worked, and a download that wouldn't fit says how much room it needs and what can be removed.

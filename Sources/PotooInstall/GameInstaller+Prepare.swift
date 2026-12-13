@@ -129,6 +129,9 @@ extension GameInstaller {
 
     private func install(_ artifact: ArtifactManifest, _ preparation: PreparationRecord) async throws(Reason) {
         let title = preparation.title
+        if let expires = artifact.signatureExpires, expires < now().addingTimeInterval(Self.signatureMargin) {
+            throw Reason.signatureExpired.with(["expires": ISO8601DateFormatter().string(from: expires)])
+        }
         let chunks = Array(Set(artifact.chunks(for: device))).sorted { $0.digest < $1.digest }
         let missing = chunks.filter { !folder.has($0.digest) }
         let reused = chunks.filter { folder.has($0.digest) }.reduce(Int64(0)) { $0 + $1.size }

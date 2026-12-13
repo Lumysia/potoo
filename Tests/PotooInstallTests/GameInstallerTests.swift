@@ -222,6 +222,18 @@ struct GameInstallerTests {
         #expect(await rig.installer.launchAvailability(of: rig.title) == .unavailable(.needsNewerApp))
         await rig.engine.block(build, nil)
         #expect(await rig.installer.launchAvailability(of: rig.title) == .available)
+        rig.clock.advance(days: 8)
+        #expect(await rig.installer.launchAvailability(of: rig.title) == .unavailable(.signatureExpired))
+    }
+
+    @Test("a build whose signature is about to end isn't switched to")
+    func nearExpiryIsNotSwitchedTo() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        rig.clock.advance(days: 5)
+        try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
+        try await eventually { if case .failed(let reason) = await rig.state().preparation { reason.code == Reason.signatureExpired.code } else { false } }
+        #expect(await rig.state().current?.request == first.request)
     }
 
     @Test("deleting removes the files and withdraws this device's intent")

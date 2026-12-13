@@ -31,6 +31,9 @@ public actor GameInstaller: Installer {
     var pumping = false
     var pumpAgain = false
 
+    /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
+    public static let signatureMargin: TimeInterval = 3 * 86_400
+
     /// Space kept free beyond what a download needs, so the device never fills to the last byte.
     public static let reserve: Int64 = 512 * 1024 * 1024
 
