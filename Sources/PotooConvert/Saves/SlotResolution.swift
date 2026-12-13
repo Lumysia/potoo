@@ -36,16 +36,22 @@ struct SlotResolver: Sendable {
         let found = cloudFiles(title: title, slot: slotNumber, profile: profile)
         outcome.claimedCloudFiles = found.all.map { CloudFileKey(cloud: $0.cloud.id, title: title, name: $0.stem) }
         let readable = found.readable
-        let preferred = readable.first
-        let verdict = SaveDecision.decide(local: local.fingerprint.hash, base: local.baseline, cloud: preferred?.file.hash, cloudReadable: preferred != nil || found.unreadable.isEmpty)
+        let ownStem = found.all.first?.stem
+        let ownUnreadable = found.all.filter { $0.stem == ownStem && !$0.file.isReadable }.map(\.file)
+        let preferred = ownUnreadable.isEmpty ? readable.first : nil
+        let verdict = SaveDecision.decide(local: local.fingerprint.hash, base: local.baseline, cloud: preferred?.file.hash, cloudReadable: ownUnreadable.isEmpty)
         let localCopy = copy(of: local, scan: primary.scan, verdict: verdict)
         let usedCloud = preferred.map { cloudCopy($0, slot: local, verdict: verdict) }
-        for stale in readable.dropFirst() where stale.file.hash != preferred?.file.hash {
-            let newer = (stale.file.saved ?? .distantPast) > (preferred?.file.saved ?? .distantPast)
+        for stale in readable where stale.file.path != preferred?.file.path && stale.file.hash != preferred?.file.hash {
+            guard let preferred else {
+                outcome.alternatives.append(SaveAlternative(copy: cloudCopy(stale, slot: local, verdict: nil), reason: "a cloud copy under another name, not used while the file this player's baseline belongs to cannot be read"))
+                continue
+            }
+            let newer = (stale.file.saved ?? .distantPast) > (preferred.file.saved ?? .distantPast)
             outcome.alternatives.append(SaveAlternative(copy: cloudCopy(stale, slot: local, verdict: nil), reason: newer ? "another cloud copy of this player's save, newer than the one used" : "an older cloud copy of this player's save (the old name or another cloud folder)"))
-            if newer { outcome.questions.append(question(.cloudCopiesDiffer, title, slotNumber, "Cloud copies of slot \(slotNumber) differ, and the one not used is newer", ["used: \(preferred?.file.path ?? "")", "newer: \(stale.file.path)"])) }
+            if newer { outcome.questions.append(question(.cloudCopiesDiffer, title, slotNumber, "Cloud copies of slot \(slotNumber) differ, and the one not used is newer", ["used: \(preferred.file.path)", "newer: \(stale.file.path)"])) }
         }
-        decide(verdict, local: local, localCopy: localCopy, cloudCopy: usedCloud, unreadable: found.unreadable, title: title, into: &outcome)
+        decide(verdict, local: local, localCopy: localCopy, cloudCopy: usedCloud, unreadable: ownUnreadable, title: title, into: &outcome)
         return outcome
     }
 
@@ -84,11 +90,11 @@ struct SlotResolver: Sendable {
             outcome.questions.append(question(.cloudMissing, title, local.slot, "The cloud copy of slot \(local.slot) is gone though \(device.id) synced it before", ["the device's save is used; check the cloud folders in the snapshot are complete"]))
         case .cloudUnreadable:
             if !local.fingerprint.isEmpty { choose(localCopy, others: [], why: "the cloud copy cannot be read, so the device's save is used", otherReason: "") }
-            outcome.questions.append(question(.cloudUnreadable, title, local.slot, "A cloud copy of slot \(local.slot) cannot be read", unreadable.map { "\($0.path): \(describe($0.state))" }))
+            outcome.questions.append(question(.cloudUnreadable, title, local.slot, "A cloud copy of slot \(local.slot) cannot be read", unreadable.map { "\($0.path): \($0.state.explanation)" }))
         }
     }
 
-    private func cloudFiles(title: String, slot: Int, profile: PlayerProfile?) -> (all: [(cloud: ManifestCloud, stem: String, file: CloudSaveFile)], readable: [(cloud: ManifestCloud, stem: String, file: CloudSaveFile)], unreadable: [CloudSaveFile]) {
+    private func cloudFiles(title: String, slot: Int, profile: PlayerProfile?) -> (all: [(cloud: ManifestCloud, stem: String, file: CloudSaveFile)], readable: [(cloud: ManifestCloud, stem: String, file: CloudSaveFile)]) {
         var stems: [String] = []
         if let person = profile?.onlinePerson { stems.append(PlayerProfiles.cloudStem(person: person)) }
         stems.append(CloudFolders.slotStem(slot))
@@ -100,7 +106,7 @@ struct SlotResolver: Sendable {
             let ls = left.element.file.saved ?? .distantPast, rs = right.element.file.saved ?? .distantPast
             return ls != rs ? ls > rs : left.offset < right.offset
         }.map(\.element)
-        return (all, readable, all.filter { !$0.file.isReadable }.map(\.file))
+        return (all, readable)
     }
 
     private func copy(of slot: LocalSlot, scan: BaseScan, verdict: SaveVerdict? = nil) -> SaveCopy {
@@ -113,15 +119,6 @@ struct SlotResolver: Sendable {
 
     private func question(_ kind: PlanQuestion.Kind, _ title: String, _ slot: Int, _ summary: String, _ details: [String]) -> PlanQuestion {
         PlanQuestion(kind: kind, person: nil, device: device.id, title: title, summary: summary, details: details)
-    }
-
-    private func describe(_ state: CloudSaveFile.State) -> String {
-        switch state {
-        case .readable: "readable"
-        case .newerFormat(let version): "written in format version \(version), which this tool does not read"
-        case .damaged(let reason): "damaged: \(reason)"
-        case .notDownloaded: "an iCloud placeholder, not downloaded to the pulled folder"
-        }
     }
 
     private func stamp(_ date: Date?) -> String {

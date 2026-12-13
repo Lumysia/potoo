@@ -123,7 +123,7 @@ struct SaveAssembly {
                         outcome.candidate = SlotCandidate(copy: copy, ancestor: nil, deviceOrder: Int.max)
                         outcome.reasons.append("only found in the cloud: no pulled device holds a local save for it")
                     } else {
-                        outcome.questions.append(PlanQuestion(kind: .cloudUnreadable, person: person, device: nil, title: title, summary: "Cloud file \(file.path) cannot be read", details: ["\(file.state)"]))
+                        outcome.questions.append(PlanQuestion(kind: .cloudUnreadable, person: person, device: nil, title: title, summary: "Cloud file \(file.path) cannot be read", details: ["\(file.path): \(file.state.explanation)"]))
                     }
                     records.append(SlotRecord(person: person, device: "", deviceOrder: Int.max, title: title, slot: slot, profile: nil, outcome: outcome, backups: [], nickname: nil))
                 }

@@ -67,7 +67,7 @@ public actor SavesModule: Saves {
         await appendWaiting()
         let report = try await runtime(title).saveReport(of: title, slot: slot, cloudFolder: folder)
         let alwaysAsk = await settings?.value(of: Self.alwaysAsk, for: nil)?.value == .bool(true)
-        return SaveRule.check(local: report.local, cloud: report.cloud, lineage: try await lineage(of: title, slot: slot), expected: expected, device: device, alwaysAsk: alwaysAsk)
+        return SaveRule.check(local: report.local, cloud: report.cloud, lineage: try await lineage(of: title, slot: slot), expected: expected, alwaysAsk: alwaysAsk)
     }
 
     public func plan(_ title: TitleID, slot: UserSlot, decision: SaveDecision) async throws(Reason) -> SavePlan {
@@ -93,26 +93,35 @@ public actor SavesModule: Saves {
         return SavePlan(choice: decision.choice, against: decision.against, cloudFolder: folder)
     }
 
-    public func committed(_ title: TitleID, _ commit: SaveCommit, gameBuild: GameBuildID, clean: Bool) async {
-        let known = (try? await database.read { db in
-            try Bool.fetchOne(db, sql: "SELECT 1 FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ? AND kind = ? AND commitNumber = ? AND digest = ?", arguments: [title.rawValue, commit.slot.rawValue, SnapshotKind.commit.rawValue, commit.number, commit.digest.rawValue]) ?? false
-        }) ?? false
-        guard !known else { return }
-        let parent = try? await database.read { db in try SavesTables.currentEntry(of: title, slot: commit.slot, in: db) }
-        let entry = SaveLineageEntry(title: title, slot: commit.slot, digest: commit.digest, parents: parent.flatMap { $0 }.map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: commit.at, origin: .played, clean: clean)
+    public func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID, clean: Bool) async throws(Reason) {
+        let id = SaveLineageEntry.commitID(session: session, slot: commit.slot, number: commit.number)
+        let done: Bool
         do {
-            try await database.write { db in try SavesTables.insert(entry, in: db) }
+            done = try await database.write { db in
+                if let kept = try Bool.fetchOne(db, sql: "SELECT kept FROM \(SavesTables.lineage) WHERE id = ?", arguments: [id]) { return kept }
+                let parent = try SavesTables.currentEntry(of: title, slot: commit.slot, in: db)
+                try SavesTables.insert(SaveLineageEntry(id: id, title: title, slot: commit.slot, digest: commit.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: commit.at, origin: .played, clean: clean), in: db)
+                return false
+            }
         } catch {
-            return
+            throw Reason(error)
         }
         await appendWaiting()
+        guard !done else { return }
+        let engine = try await runtime(title)
         do throws(Reason) {
-            let engine = try await runtime(title)
-            try await keep(.commit, of: title, slot: commit.slot, number: commit.number, digest: commit.digest, gameBuild: gameBuild, at: commit.at, entry: entry.id) { target throws(Reason) in
+            try await keep(.commit, of: title, slot: commit.slot, number: commit.number, digest: commit.digest, gameBuild: gameBuild, at: commit.at, entry: id) { target throws(Reason) in
                 try await engine.snapshotSave(of: title, slot: commit.slot, commit: commit.number, to: target)
             }
         } catch {
-            return
+            guard error == .notFound else { throw error }
+        }
+        do {
+            try await database.write { db in
+                try db.execute(sql: "UPDATE \(SavesTables.lineage) SET kept = 1 WHERE id = ?", arguments: [id])
+            }
+        } catch {
+            throw Reason(error)
         }
         hub.send(.committed(title, commit))
     }
@@ -133,11 +142,21 @@ public actor SavesModule: Saves {
 
     public func restore(_ snapshot: SaveSnapshot) async throws(Reason) {
         let engine = try await runtime(snapshot.title)
+        let history = try await lineage(of: snapshot.title, slot: snapshot.slot)
+        let report = try await engine.saveReport(of: snapshot.title, slot: snapshot.slot, cloudFolder: storage.folder(.temporary))
+        if let displaced = report.local, displaced.digest != snapshot.digest {
+            let known = history.version(of: displaced.digest)
+            try await keep(.replaced, of: snapshot.title, slot: snapshot.slot, digest: displaced.digest, gameBuild: known?.gameBuild, entry: known?.id) { target throws(Reason) in
+                try await engine.exportLocalSave(of: snapshot.title, slot: snapshot.slot, to: target)
+            }
+        }
+        let source = await entry(of: snapshot)
         let restored = try await engine.restoreSave(of: snapshot.title, slot: snapshot.slot, from: snapshot.location)
-        let parent = try? await database.read { db in try SavesTables.currentEntry(of: snapshot.title, slot: snapshot.slot, in: db) }
-        let entry = SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: parent.flatMap { $0 }.map { [$0] } ?? [], device: device, gameBuild: snapshot.gameBuild, at: Date(), origin: .restored, clean: snapshot.clean)
         do {
-            try await database.write { db in try SavesTables.insert(entry, in: db) }
+            try await database.write { [device] db in
+                let parent = try SavesTables.currentEntry(of: snapshot.title, slot: snapshot.slot, in: db)
+                try SavesTables.insert(SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: snapshot.gameBuild, at: Date(), origin: .restored, clean: true, source: source), in: db)
+            }
         } catch {
             throw Reason(error)
         }
@@ -176,30 +195,37 @@ public actor SavesModule: Saves {
         return SaveLineage(shared + own.filter { !ids.contains($0.id) })
     }
 
-    /// Where the session starts in the lineage: a choice entry when the decision settles heads, a
-    /// restored entry when this device falls back to an older version on its own line (provisional
-    /// saves put back), else the version itself.
+    /// Where the session starts in the lineage: a choice entry when the decision settles heads or
+    /// takes content whose history hasn't arrived here, else the version itself, or nothing when
+    /// it starts without a save.
     private func record(_ decision: SaveDecision, chosen: Digest?, of title: TitleID, slot: UserSlot, history: SaveLineage) async throws(Reason) {
-        guard let chosen else { return }
-        let start = history.version(of: chosen)
+        let start = chosen.flatMap { history.version(of: $0) }
         var written: SaveLineageEntry?
-        if !decision.settles.isEmpty {
+        if let chosen, !decision.settles.isEmpty || start == nil {
             let picked = history.entries.first { decision.settles.contains($0.id) && $0.digest == chosen } ?? start
-            written = SaveLineageEntry(title: title, slot: slot, digest: chosen, parents: decision.settles, device: device, gameBuild: picked?.gameBuild, at: Date(), origin: .chosen, clean: true, chosen: picked?.id)
-        } else if let start, history.heads.count == 1, let head = history.heads.first, head.id != start.id, head.device == device, history.isOnPath(start.digest, to: head) {
-            written = SaveLineageEntry(title: title, slot: slot, digest: start.digest, parents: [head.id], device: device, gameBuild: start.gameBuild, at: Date(), origin: .restored, clean: start.clean)
+            written = SaveLineageEntry(title: title, slot: slot, digest: chosen, parents: decision.settles, device: device, gameBuild: picked?.gameBuild, at: Date(), origin: .chosen, clean: true, source: picked?.id)
         }
         let entry = written
         let current = written ?? start
         do {
             try await database.write { db in
                 if let entry { try SavesTables.insert(entry, in: db) }
-                if let current { try SavesTables.setCurrent(current, in: db) }
+                if let current { try SavesTables.setCurrent(current, in: db) } else { try SavesTables.clearCurrent(of: title, slot: slot, in: db) }
             }
         } catch {
             throw Reason(error)
         }
         await appendWaiting()
+    }
+
+    private func entry(of snapshot: SaveSnapshot) async -> String? {
+        let root = storage.folder(.snapshots)
+        let rows = (try? await database.read { db in
+            try Row.fetchAll(db, sql: "SELECT folder, entry FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ?", arguments: [snapshot.title.rawValue, snapshot.slot.rawValue])
+                .map { (folder: $0["folder"] as String, entry: $0["entry"] as String?) }
+        }) ?? []
+        let location = snapshot.location.standardizedFileURL.path
+        return rows.first { root.appendingPathComponent($0.folder, isDirectory: true).standardizedFileURL.path == location }?.entry
     }
 
     private func appendWaiting() async {
@@ -218,10 +244,16 @@ public actor SavesModule: Saves {
     }
 
     private func keep(_ kind: SnapshotKind, of title: TitleID, slot: UserSlot, number: Int = 0, digest: Digest, gameBuild: GameBuildID?, at: Date = Date(), entry: String?, copy: (URL) async throws(Reason) -> Void) async throws(Reason) {
-        let exists = (try? await database.read { db in
-            try Bool.fetchOne(db, sql: "SELECT 1 FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ? AND digest = ?", arguments: [title.rawValue, slot.rawValue, digest.rawValue]) ?? false
-        }) ?? false
-        if exists, kind != .commit { return }
+        var sql = "SELECT 1 FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ? AND digest = ?"
+        var arguments: StatementArguments = [title.rawValue, slot.rawValue, digest.rawValue]
+        if kind == .commit {
+            sql += " AND kind = ? AND commitNumber = ?"
+            arguments += [kind.rawValue, number]
+        }
+        let query = sql
+        let values = arguments
+        let exists = (try? await database.read { db in try Bool.fetchOne(db, sql: query, arguments: values) ?? false }) ?? false
+        if exists { return }
         let relative = "\(title.rawValue)/\(slot.rawValue)/\(kind.rawValue)-\(UUID().uuidString)"
         let target = storage.folder(.snapshots).appendingPathComponent(relative, isDirectory: true)
         do {
@@ -229,7 +261,12 @@ public actor SavesModule: Saves {
         } catch {
             throw Reason(error)
         }
-        try await copy(target)
+        do throws(Reason) {
+            try await copy(target)
+        } catch {
+            try? FileManager.default.removeItem(at: target)
+            throw error
+        }
         let removed: [String]
         do {
             removed = try await database.write { db in

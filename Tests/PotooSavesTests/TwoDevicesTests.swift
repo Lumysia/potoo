@@ -6,61 +6,12 @@ import PotooPlay
 import Testing
 @testable import PotooSaves
 
-private let game = FakeSamples.lanternValley
-
-private actor RecordedDecisions: LaunchDecisions {
-    private(set) var questions: [SaveQuestion] = []
-    private let choice: SaveChoice
-
-    init(choosing choice: SaveChoice) {
-        self.choice = choice
-    }
-
-    func answer(_ question: SaveQuestion) async -> SaveChoice? {
-        questions.append(question)
-        return choice
-    }
-
-    func proceed(despite warning: Reason) async -> Bool { true }
-}
-
-private struct Station {
-    let fake: FakeDevice
-    let saves: SavesModule
-    let sessions: PlaySessionsModule
-
-    init(_ fake: FakeDevice, cloud: FakeSaveCloud) throws {
-        self.fake = fake
-        let engine = fake.engine
-        saves = try SavesModule(database: try DatabaseQueue(), device: fake.info.id, cloud: cloud, runtime: { _ in engine }, storage: fake.storage, settings: fake.settings)
-        sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: fake.info, parts: PlaySessionsModule.Parts(
-            library: fake.library, installer: fake.installer, saves: saves, settings: fake.settings,
-            overlays: fake.workshop, engines: fake.engines, rooms: fake.rooms
-        ))
-    }
-
-    @discardableResult
-    func play(_ decisions: any LaunchDecisions = RecordedDecisions(choosing: .local), saving data: String? = nil) async throws -> SaveCommit? {
-        let id = try await sessions.start(LaunchRequest(title: game.title), decisions: decisions)
-        let session = try #require(await fake.engine.session(id))
-        await session.becomePlayable()
-        var commit: SaveCommit?
-        if let data { commit = await session.commitSave(Data(data.utf8)) }
-        await session.end(.exited)
-        await sessions.waitUntilSettled(id)
-        return commit
-    }
-}
-
 @Suite struct TwoDevicesTests {
     @Test func savesChangedOnTwoDevicesOutOfTouchAreChosenAndTheOtherComesBack() async throws {
         let scenario = try await FakeScenario.standard()
         let cloud = scenario.cloud
-        let macFake = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .mac, cloud: cloud, hosts: [scenario.host])
-        try await macFake.installer.prepare(game.title, on: nil)
-        await macFake.installer.waitUntilIdle(game.title)
         let phone = try Station(scenario.device, cloud: cloud)
-        let mac = try Station(macFake, cloud: cloud)
+        let mac = try await Station.mac(beside: scenario)
 
         try await phone.play(saving: "first launch")
         try await phone.play(saving: "harvest 1")
@@ -98,11 +49,8 @@ private struct Station {
     @Test func onceChosenTheOtherDeviceFollowsWithoutAsking() async throws {
         let scenario = try await FakeScenario.standard()
         let cloud = scenario.cloud
-        let macFake = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .mac, cloud: cloud, hosts: [scenario.host])
-        try await macFake.installer.prepare(game.title, on: nil)
-        await macFake.installer.waitUntilIdle(game.title)
         let phone = try Station(scenario.device, cloud: cloud)
-        let mac = try Station(macFake, cloud: cloud)
+        let mac = try await Station.mac(beside: scenario)
 
         try await phone.play(saving: "first launch")
         try await phone.play(saving: "harvest 1")

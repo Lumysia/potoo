@@ -5,6 +5,7 @@ import PotooInterface
 
 enum PlayTables {
     static let record = "play_record"
+    static let session = "play_session"
     static let outbox = RecordOutbox(module: "play", kinds: [PlayRecord.self, FriendActivity.self])
 
     static func migrator() -> DatabaseMigrator {
@@ -16,6 +17,10 @@ enum PlayTables {
                 table.column("title", .text).notNull().indexed()
                 table.column("ended", .datetime).notNull()
                 table.column("record", .blob).notNull()
+            }
+            try db.create(table: session) { table in
+                table.primaryKey("session", .text)
+                table.column("clean", .boolean).notNull()
             }
         }
         return migrator
@@ -35,8 +40,19 @@ enum PlayTables {
         return try Data.fetchAll(db, sql: sql, arguments: title.map { [$0.rawValue] } ?? []).map { try Wire.decode(PlayRecord.self, from: $0) }
     }
 
-    static func isSettled(_ session: SessionID, in db: Database) throws -> Bool {
-        try Bool.fetchOne(db, sql: "SELECT 1 FROM \(PlayTables.record) WHERE session = ?", arguments: [session.rawValue]) ?? false
+    /// Writes down what a session started with, before the engine starts it, so following it
+    /// again after an app restart doesn't depend on what the settings say by then.
+    static func started(_ session: SessionID, clean: Bool, in db: Database) throws {
+        try db.execute(sql: "INSERT OR REPLACE INTO \(PlayTables.session) (session, clean) VALUES (?, ?)", arguments: [session.rawValue, clean])
+    }
+
+    /// Whether the session ran clean, as written when it started; false when nothing was written.
+    static func ranClean(_ session: SessionID, in db: Database) throws -> Bool {
+        try Bool.fetchOne(db, sql: "SELECT clean FROM \(PlayTables.session) WHERE session = ?", arguments: [session.rawValue]) ?? false
+    }
+
+    static func forget(_ session: SessionID, in db: Database) throws {
+        try db.execute(sql: "DELETE FROM \(PlayTables.session) WHERE session = ?", arguments: [session.rawValue])
     }
 }
 
