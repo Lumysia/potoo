@@ -41,7 +41,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.package == 'true'
     runs-on: ubuntu-24.04
-    container: swift:6.4-noble
+    container:
+      image: swift:6.4-noble
+      options: --cap-add=SYS_PTRACE
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -53,11 +55,15 @@ jobs:
       - run: swift build --build-tests
       - run: swift test --skip-build --event-stream-output-path test-events.jsonl --event-stream-version 0
         timeout-minutes: 10
+        env:
+          SWIFT_BACKTRACE: enable=yes,threads=all,interactive=no,color=no
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-events-linux
-          path: test-events.jsonl
+          path: |
+            test-events.jsonl
+            /tmp/swiftpm-test-output-*/*.jsonl
           retention-days: 14
           if-no-files-found: ignore
 
