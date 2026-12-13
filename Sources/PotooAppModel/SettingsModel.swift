@@ -28,7 +28,7 @@ public final class SettingsModel {
     }
 
     public func set(_ row: SettingsPage.Row, to value: SettingValue) async {
-        guard let layer = Self.writableLayer(of: row.definition) else { return }
+        guard let layer = Self.layer(toChange: row) else { return }
         failure = await attempt { try await self.services.settings.set(row.definition.id, to: value, layer: layer, for: self.title) }
         await reload()
     }
@@ -39,6 +39,14 @@ public final class SettingsModel {
     }
 
     public static func writableLayer(of definition: SettingDefinition) -> SettingLayer? {
-        [.person, .deviceClass, .device].first(where: definition.layers.contains)
+        choiceLayers.first(where: definition.layers.contains)
     }
+
+    /// A value chosen for this kind of device or this device alone is changed where it is, since
+    /// a choice written under it would stay hidden.
+    static func layer(toChange row: SettingsPage.Row) -> SettingLayer? {
+        choiceLayers.contains(row.resolved.layer) ? row.resolved.layer : writableLayer(of: row.definition)
+    }
+
+    private static let choiceLayers: [SettingLayer] = [.person, .deviceClass, .device]
 }

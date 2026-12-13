@@ -21,6 +21,7 @@ public struct ConversionReport: Hashable, Sendable {
     public var saves: [TitleID: SaveVersion] = [:]
     public var kept: [TitleID: [Digest]] = [:]
     public var consoleUsers: [TitleID: String] = [:]
+    public var settings: [String] = []
     public var playRecords = 0
     public var skipped: [String] = []
 }
@@ -58,7 +59,7 @@ public struct ConversionWriter: Sendable {
         }
     }
 
-    public func write(_ target: ConversionTarget, runtime: any EngineRuntime, saves: any Saves, play: any PlaySessions, gameBuild: (TitleID) -> GameBuildID?, scratch: URL) async throws -> ConversionReport {
+    public func write(_ target: ConversionTarget, runtime: any EngineRuntime, saves: any Saves, play: any PlaySessions, settings: any SettingsStore, engineSetting: EngineSetting, gameBuild: (TitleID) -> GameBuildID?, scratch: URL) async throws -> ConversionReport {
         guard let person = plan.people.first(where: { $0.person == target.person }) else { throw ConvertError.badManifest("no person \(target.person) in the plan") }
         var report = ConversionReport()
         if let high = person.consoleUsers.devices.first(where: { $0.device == target.oldDevice && $0.found })?.high {
@@ -111,6 +112,7 @@ public struct ConversionWriter: Sendable {
         report.skipped += noDevice.sorted().map { "play on \($0): converted on that device's own run" }
         report.skipped += notInstalled.sorted().map { "play of \($0.rawValue): not installed here; install it and run again" }
         report.playRecords = try await play.importRecords(records)
+        await writeSettings(of: person, on: target.oldDevice, into: settings, engineSetting: engineSetting, installed: { gameBuild($0) != nil }, report: &report)
         return report
     }
 

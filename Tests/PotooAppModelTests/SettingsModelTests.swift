@@ -24,6 +24,19 @@ struct SettingsModelTests {
         #expect(reset.resolved.value == .bool(false))
     }
 
+    @Test func aChoiceForThisKindOfDeviceIsChangedWhereItIs() async throws {
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
+        let id: SettingID = "app.saves.always-ask"
+        try await services.settings.set(id, to: .bool(true), layer: .deviceClass, for: nil)
+        let model = SettingsModel(title: nil, services: services)
+        await model.reload()
+        let row = try #require(model.page.map { $0.sections + $0.more }?.flatMap(\.rows).first { $0.definition.id == id })
+        #expect(row.resolved == ResolvedSetting(value: .bool(true), layer: .deviceClass))
+
+        await model.set(row, to: .bool(false))
+        #expect(await services.settings.value(of: id, for: nil)?.value == .bool(false))
+    }
+
     @Test func relaysKeepAtLeastOneAndAddOnlyAfterATest() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
         let model = NetworkModel(burrow: try #require(app.identity.burrow))

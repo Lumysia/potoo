@@ -20,6 +20,17 @@ public struct OpenedApp: Sendable {
     let sessions: PlaySessionsModule
     let engines: EngineRegistry
     let settings: SettingsModule
+
+    /// Registers the settings the running app offers: each module's own and every installed
+    /// build's, for a tool that opens the stores without starting the app.
+    public func registerSettings() async {
+        await registerModuleSettings()
+        await EngineSettings.register(installer: installer, engines: engines, settings: settings)
+    }
+
+    func registerModuleSettings() async {
+        await settings.register(SavesModule.settings, from: "saves", for: nil)
+    }
 }
 
 public enum Assembly {
@@ -27,6 +38,7 @@ public enum Assembly {
 
     public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil) async throws(Reason) -> AppServices {
         let app = try open(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer)
+        await app.registerModuleSettings()
         await app.installer.start()
         await app.sessions.settleUnfinished()
         _ = EngineSettings.follow(installer: app.installer, engines: app.engines, settings: app.settings)

@@ -80,20 +80,24 @@ case "write":
         let root = rootPath.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Assembly.defaultRoot
         let app = try Assembly.open(root: root, deviceClass: deviceClass)
         let plan = try Converter.plan(snapshotAt: snapshot)
-        var builds: [TitleID: GameBuildID] = [:]
-        for title in Set(plan.people.flatMap { $0.play.sessions.map(\.title) }) {
-            builds[title] = await app.services.installer.state(of: title).current?.artifact.gameBuild
-        }
+        let installed = Dictionary(await app.services.installer.states().compactMap { state in state.current.map { (state.title, $0) } }, uniquingKeysWith: { first, _ in first })
+        let builds = installed.mapValues(\.artifact.gameBuild)
+        let engine = app.engine
+        await app.registerSettings()
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-write-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
         let target = ConversionTarget(person: person, oldDevice: oldDevice, newDevices: [oldDevice: app.device.id])
-        let report = try await ConversionWriter(snapshotAt: snapshot, plan: plan).write(target, runtime: app.engine, saves: app.services.saves, play: app.services.sessions, gameBuild: { builds[$0] }, scratch: scratch)
+        let report = try await ConversionWriter(snapshotAt: snapshot, plan: plan).write(target, runtime: app.engine, saves: app.services.saves, play: app.services.sessions, settings: app.services.settings, engineSetting: { title, name, value in
+            guard let build = installed[title] else { return nil }
+            return try? await engine.setting(switch: name, value: value, of: build)
+        }, gameBuild: { builds[$0] }, scratch: scratch)
         print("device \(app.device.id.rawValue) (\(deviceClass.rawValue)) at \(root.path)")
         print("console id: \(report.identity ?? "unchanged")")
         for title in report.saves.keys.sorted() { print("save \(title.rawValue): \(report.saves[title]!.digest.rawValue)") }
         for title in report.kept.keys.sorted() { report.kept[title]!.forEach { print("older copy of \(title.rawValue) kept: \($0.rawValue)") } }
         for title in report.consoleUsers.keys.sorted() { print("console user of \(title.rawValue): \(report.consoleUsers[title]!)") }
         print("play records added: \(report.playRecords)")
+        report.settings.forEach { print("setting: \($0)") }
         report.skipped.forEach { print("skipped: \($0)") }
     } catch {
         fail("\(error)")

@@ -73,6 +73,13 @@ struct LauncherSettings: Sendable {
         return rows.contains { $0.env == env } ? env : nil
     }
 
+    func setting(_ env: String, text: String) -> (setting: SettingID, value: SettingValue)? {
+        guard let row = rows.first(where: { $0.env == env }), let value = value(text, of: row),
+              let definition = definitions.first(where: { $0.id == Self.id(of: env) }), definition.accepts(value)
+        else { return nil }
+        return (definition.id, value)
+    }
+
     func text(_ value: SettingValue, of env: String) -> String? {
         rows.first { $0.env == env }.flatMap { text(value, of: $0) }
     }

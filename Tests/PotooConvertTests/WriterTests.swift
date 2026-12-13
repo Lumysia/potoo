@@ -21,7 +21,7 @@ private let usual = "Application Support/nxnative/\(title)/save"
 
         let writer = try ConversionWriter(snapshotAt: snap.root, plan: plan)
         let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id])
-        let report = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
+        let report = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
 
         #expect(report.identity == "00112233aabbccdd")
         #expect(await device.engine.adoptedIdentity == "00112233aabbccdd")
@@ -30,7 +30,7 @@ private let usual = "Application Support/nxnative/\(title)/save"
         #expect(report.consoleUsers == [TitleID(title): "0011223344556677"])
         #expect(await device.saves.policy(of: TitleID(title)).consoleUser == "0011223344556677")
         #expect(await device.sessions.playTime(of: TitleID(title)) == .seconds(5400))
-        let again = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
+        let again = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
         #expect(again.playRecords == 0)
         #expect(Set(again.saves.keys) == Set(report.saves.keys))
     }
@@ -50,19 +50,54 @@ private let usual = "Application Support/nxnative/\(title)/save"
         #expect(writer.checkSaves(scratch: snap.scratch.url("check")).allSatisfy { $0.hasPrefix("ok") })
 
         let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id])
-        let report = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
+        let report = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
         let digest = Digest(try #require(older.fingerprint.hash))
         #expect(report.kept == [TitleID(title): [digest]])
         let snapshots = await device.saves.snapshots(of: TitleID(title), slot: .primary)
         #expect(snapshots.map(\.digest) == [digest])
         #expect(snapshots.first?.taken == older.fingerprint.saved)
 
-        _ = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
+        _ = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
         #expect(await device.saves.snapshots(of: TitleID(title), slot: .primary).count == 1)
 
         let phone = ConversionTarget(person: "ada", oldDevice: "phone", newDevices: ["phone": device.info.id])
-        let elsewhere = try await writer.write(phone, runtime: device.engine, saves: device.saves, play: device.sessions, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
+        let elsewhere = try await writer.write(phone, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
         #expect(elsewhere.kept.isEmpty)
+    }
+
+    @Test func choicesEveryDeviceSharedArePersonalAndTheRestStayWithTheirKindOfDevice() async throws {
+        let snap = Snap(people: [Names.ada], devices: [Names.mac, Names.phone])
+        let list: [String: Any] = ["game": title, "schema": 1, "settings": [
+            ["env": "DM_FPS_TARGET", "kind": "choice", "section": "Game", "label": "Frame rate", "note": "", "default": "60", "options": [["30", "30 fps"], ["60", "60 fps"]]],
+            ["env": "DM_RENDER_SCALE", "kind": "range", "section": "Game", "label": "Render scale", "note": "", "default": "1.0", "min": 0.5, "max": 1.0, "step": 0.05],
+        ]]
+        snap.launcher("mac").json("\(title).json", list)
+        snap.launcher("phone").json("\(title).json", list)
+        snap.device("mac").macPlist("org.nxnative.\(title.lowercased())", ["launcher.DM_FPS_TARGET": "30", "launcher.DM_RENDER_SCALE": "0.5"])
+        snap.device("phone").plist("Library/Preferences/dev.nx2apple.shell.game.\(title).plist", ["launcher.DM_RENDER_SCALE": "0.5"])
+        snap.device("mac").macPlist("io.github.lumysia.nx2apple-online", ["consolePrompt": false])
+        let plan = try snap.plan()
+        let scenario = try await FakeScenario.standard()
+        let device = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .mac, cloud: scenario.cloud, hosts: [scenario.host])
+        let engineSetting: EngineSetting = { _, name, value in
+            switch name {
+            case "DM_FPS_TARGET": ("engine.fake.frame-rate", .int(Int(value)!))
+            case "DM_RENDER_SCALE": ("engine.fake.render-scale", .double(Double(value)!))
+            default: nil
+            }
+        }
+        let writer = try ConversionWriter(snapshotAt: snap.root, plan: plan)
+        let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id])
+
+        let notInstalled = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: engineSetting, gameBuild: { _ in nil }, scratch: snap.scratch.url("staging"))
+        #expect(notInstalled.settings.isEmpty)
+        #expect(notInstalled.skipped.contains("settings of \(title): not installed here; install it and run again"))
+
+        let report = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: engineSetting, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
+        #expect(report.settings.count == 2)
+        #expect(report.skipped.contains { $0.hasPrefix("app-wide consolePrompt=") && $0.hasSuffix("Potoo has nothing like it") })
+        #expect(await device.settings.value(of: "engine.fake.frame-rate", for: TitleID(title)) == ResolvedSetting(value: .int(30), layer: .deviceClass))
+        #expect(await device.settings.value(of: "engine.fake.render-scale", for: TitleID(title)) == ResolvedSetting(value: .double(0.5), layer: .person))
     }
 
     @Test func aCloudCopyUnpacksToTheSameSave() throws {
