@@ -10,6 +10,7 @@ import Testing
      {"env": "DM_RENDER_SCALE", "kind": "range", "section": "Game", "label": "Render scale", "default": "1.0", "min": 0.5, "max": 1.0, "step": 0.05},
      {"env": "DM_FPS_HOLD", "kind": "toggle", "section": "Performance", "label": "Hold frames when late", "default": "on", "on": "on", "off": "off"},
      {"env": "DM_RUMBLE_STRENGTH", "kind": "choice", "section": "Controls", "label": "Rumble strength", "default": "1", "options": [["1", "Normal"]], "needs": "DM_FPS_HOLD=on"},
+     {"env": "DM_NETWORK", "kind": "toggle", "section": "Game", "label": "Network", "default": "off", "on": "lan", "off": "off", "level": "basic"},
      {"env": "DM_FUTURE", "kind": "dial", "label": "A kind from a later schema", "default": "x"}
     ]}
     """

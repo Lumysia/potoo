@@ -51,7 +51,7 @@ struct FakeGame {
         let tools = GameLayout(folder: build.folder).launcher.deletingLastPathComponent()
         try? FileManager.default.removeItem(at: tools.appendingPathComponent("go"))
         try? Data(steps.utf8).write(to: tools.appendingPathComponent("steps"))
-        return SessionPlan(build: build, settings: [LauncherSettings.id(of: "DM_FPS_TARGET"): .string("30"), LauncherSettings.id(of: "DM_FPS_HOLD"): .bool(false)], saves: saves)
+        return SessionPlan(build: build, settings: [LauncherSettings.id(of: "DM_FPS_TARGET"): .string("30"), LauncherSettings.id(of: "DM_FPS_HOLD"): .bool(false), LauncherSettings.id(of: "DM_NETWORK"): .bool(true)], saves: saves, offline: true)
     }
 
     func play(_ steps: String, saves: SavePlan = .localOnly) async throws -> (SessionID, [EngineEvent]) {
@@ -105,6 +105,7 @@ extension EngineEvent {
         #expect(environment.contains("DM_SAVE_SYNC=0"))
         #expect(environment.contains("DM_FPS_TARGET=30"))
         #expect(environment.contains("DM_FPS_HOLD=off"))
+        #expect(environment.contains("DM_NETWORK=off"))
     }
 
     @Test func crashesKillsAndEarlyQuitsEachEndOnce() async throws {

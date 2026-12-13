@@ -44,7 +44,7 @@ struct LauncherSettings: Sendable {
             throw Reason.malformed.with(["file": "launcher.json"])
         }
         guard (list.schema ?? 1) == 1 else { throw Reason.needsNewerApp.with(["file": "launcher.json"]) }
-        self.init(rows: list.settings)
+        self.init(rows: list.settings.filter { !LaunchEnvironment.owned.contains($0.env) })
     }
 
     static func id(of env: String) -> SettingID {

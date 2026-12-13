@@ -55,25 +55,52 @@ struct GameLayout: Sendable {
 }
 
 enum LaunchEnvironment {
+    enum Switch: String, CaseIterable {
+        case deviceUID = "DM_DEVICE_UID"
+        case launcher = "DM_LAUNCHER"
+        case savedChoices = "DM_SAVED_CHOICES"
+        case events = "DM_EVENTS"
+        case user = "DM_USER"
+        case systemFolder = "DM_SYSTEM_DIR"
+        case romfs = "DM_ROMFS"
+        case network = "DM_NETWORK"
+        case addOnContent = "DM_AOC_DIR"
+        case shaders = "DM_MSL_DIR"
+        case pipelineArchive = "DM_PSO_BUNDLE"
+        case root = "DM_ROOT"
+        case save = "DM_SAVE"
+        case temporary = "DM_TEMP"
+        case saveFirstFrame = "DM_SAVE_FIRST_FRAME"
+        case saveSync = "DM_SAVE_SYNC"
+        case saveSnapshots = "DM_SAVE_SNAPSHOTS"
+        case saveSyncOneUser = "DM_SAVE_SYNC_ONE_USER"
+        case saveSyncChoice = "DM_SAVE_SYNC_CHOICE"
+        case romfsOverlay = "DM_ROMFS_OVERLAY"
+        case cheats = "DM_CHEATS"
+        case networkAccount = "DM_NSA_ID"
+    }
+
+    static let owned = Set(Switch.allCases.map(\.rawValue))
+
     static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String) -> [String: String] {
-        var environment = [
-            "DM_DEVICE_UID": deviceUID,
-            "DM_LAUNCHER": "0",
-            "DM_SAVED_CHOICES": "0",
-            "DM_EVENTS": folder.events.path,
-            "DM_USER": String(plan.userSlot.rawValue),
-            "DM_SYSTEM_DIR": places.system.path,
-            "DM_ROMFS": layout.romfs.path,
-            "DM_NETWORK": plan.offline ? "off" : "lan",
+        var switches: [Switch: String] = [
+            .deviceUID: deviceUID,
+            .launcher: "0",
+            .savedChoices: "0",
+            .events: folder.events.path,
+            .user: String(plan.userSlot.rawValue),
+            .systemFolder: places.system.path,
+            .romfs: layout.romfs.path,
+            .network: plan.offline ? "off" : "lan",
         ]
-        environment["DM_AOC_DIR"] = layout.addOnContent?.path
-        environment["DM_MSL_DIR"] = layout.shaders?.path
-        environment["DM_PSO_BUNDLE"] = layout.pipelineArchive?.path
-        environment.merge(settings.environment(plan.settings)) { $1 }
-        environment.merge(saves(plan, places: places, folder: folder)) { $1 }
-        environment.merge(overlays(plan.overlays)) { $1 }
-        environment["DM_NSA_ID"] = plan.onlineIdentity.map(networkAccount)
-        return environment
+        switches[.addOnContent] = layout.addOnContent?.path
+        switches[.shaders] = layout.shaders?.path
+        switches[.pipelineArchive] = layout.pipelineArchive?.path
+        switches.merge(saves(plan, places: places, folder: folder)) { $1 }
+        switches.merge(overlays(plan.overlays)) { $1 }
+        switches[.networkAccount] = plan.onlineIdentity.map(networkAccount)
+        let own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
+        return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }
 
     static func childEnvironment(_ launch: [String: String], inheriting parent: [String: String]) -> [String: String] {
@@ -84,7 +111,7 @@ enum LaunchEnvironment {
         SHA256.hash(data: Data("nxnative-network-account:\(person.rawValue)".utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func saves(_ plan: SessionPlan, places: NxnativePlaces, folder: SessionFolder) -> [String: String] {
+    private static func saves(_ plan: SessionPlan, places: NxnativePlaces, folder: SessionFolder) -> [Switch: String] {
         let root: URL
         switch plan.purpose {
         case .capture:
@@ -92,20 +119,20 @@ enum LaunchEnvironment {
         case .play:
             root = places.title(plan.build.title)
         }
-        var environment = [
-            "DM_ROOT": root.path,
-            "DM_SAVE": root.appendingPathComponent("save", isDirectory: true).path,
-            "DM_TEMP": root.appendingPathComponent("temp", isDirectory: true).path,
-            "DM_SAVE_FIRST_FRAME": "1",
-            "DM_SAVE_SYNC": "0",
+        var switches: [Switch: String] = [
+            .root: root.path,
+            .save: root.appendingPathComponent("save", isDirectory: true).path,
+            .temporary: root.appendingPathComponent("temp", isDirectory: true).path,
+            .saveFirstFrame: "1",
+            .saveSync: "0",
         ]
-        guard case .play = plan.purpose else { return environment }
-        environment["DM_SAVE_SNAPSHOTS"] = folder.snapshots.path
-        guard let cloud = plan.saves.cloudFolder else { return environment }
-        environment["DM_SAVE_SYNC"] = cloud.path
-        environment["DM_SAVE_SYNC_ONE_USER"] = "1"
-        environment["DM_SAVE_SYNC_CHOICE"] = choice(plan.saves)
-        return environment
+        guard case .play = plan.purpose else { return switches }
+        switches[.saveSnapshots] = folder.snapshots.path
+        guard let cloud = plan.saves.cloudFolder else { return switches }
+        switches[.saveSync] = cloud.path
+        switches[.saveSyncOneUser] = "1"
+        switches[.saveSyncChoice] = choice(plan.saves)
+        return switches
     }
 
     private static func choice(_ saves: SavePlan) -> String {
@@ -117,11 +144,11 @@ enum LaunchEnvironment {
         }
     }
 
-    private static func overlays(_ overlays: [LaunchOverlay]) -> [String: String] {
-        var environment: [String: String] = [:]
+    private static func overlays(_ overlays: [LaunchOverlay]) -> [Switch: String] {
+        var switches: [Switch: String] = [:]
         let files = overlays.filter { $0.role == .gameFiles }.map(\.location.path)
-        if !files.isEmpty { environment["DM_ROMFS_OVERLAY"] = files.joined(separator: ":") }
-        environment["DM_CHEATS"] = overlays.last { $0.role == .cheats }?.location.path
-        return environment
+        if !files.isEmpty { switches[.romfsOverlay] = files.joined(separator: ":") }
+        switches[.cheats] = overlays.last { $0.role == .cheats }?.location.path
+        return switches
     }
 }
