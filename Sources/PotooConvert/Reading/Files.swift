@@ -45,6 +45,16 @@ enum Files {
         ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.int64Value
     }
 
+    static func isEvicted(_ url: URL) -> Bool {
+        #if canImport(Darwin)
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else { return false }
+        return info.st_flags & UInt32(SF_DATALESS) != 0
+        #else
+        return false
+        #endif
+    }
+
     static let readsGuestNames: Bool = {
         #if canImport(Darwin)
         true

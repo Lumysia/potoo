@@ -5,6 +5,12 @@ public enum PlanSummary {
         var out: [String] = []
         out.append("Conversion plan")
         out.append("")
+        let missing = plan.questions.filter { $0.kind == .saveVolumeMissing }
+        if !missing.isEmpty {
+            out.append("Incomplete: \(missing.count) save volume(s) missing from the snapshot")
+            out += missing.map { "  \($0.summary)" }
+            out.append("")
+        }
         out.append("Devices read")
         for device in plan.devices {
             out.append("  \(device.id) (\(device.kind.rawValue), owner \(device.owner ?? "unknown")): saves for \(device.titlesWithSaves.count) game(s), play history \(device.playHistoryFound ? "yes" : "no"), library \(device.libraryFound ? "yes" : "no"), \(device.launcherListsFound) settings list(s)")

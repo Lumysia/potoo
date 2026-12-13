@@ -8,6 +8,7 @@ struct DeviceInput: Sendable {
     var library: OldLibrary
     var profiles: [PlayerProfile]
     var scans: [TitleScan]
+    var missingVolumes: [String: [String]]
 }
 
 struct SlotUse: Hashable, Sendable {

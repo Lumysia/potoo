@@ -10,7 +10,7 @@ public enum Converter {
         let inputs = snapshot.manifest.devices.enumerated().map { order, device in load(device, order: order, snapshot: snapshot, log: log) }
         let resolver = PersonResolver(manifest: snapshot.manifest)
         let saves = SaveAssembly(snapshot: snapshot, inputs: inputs, resolver: resolver).assemble()
-        var questions = saves.questions
+        var questions = missingVolumeQuestions(inputs) + saves.questions
         let reader = SettingsReader(snapshot: snapshot, catalogue: catalogue)
         let settings = inputs.map { ($0, reader.read($0)) }
         questions += settings.flatMap { entry in entry.1.questions.map { question in var question = question; question.person = question.person ?? entry.0.device.owner; return question } }
@@ -55,8 +55,8 @@ public enum Converter {
             if let read = OldLibrary.read(file) { library = read } else if Files.exists(file) { log.add(snapshot.relative(file), "library.json could not be read") }
         }
         let profiles = PlayerProfiles.read(preferences, kind: device.kind)
-        let scan = DeviceSaveScanner(snapshot: snapshot, files: files, preferences: preferences, library: library, log: log).scan()
-        return DeviceInput(device: device, order: order, files: files, preferences: preferences, library: library, profiles: profiles, scans: scan)
+        let scanner = DeviceSaveScanner(snapshot: snapshot, files: files, preferences: preferences, library: library, log: log)
+        return DeviceInput(device: device, order: order, files: files, preferences: preferences, library: library, profiles: profiles, scans: scanner.scan(), missingVolumes: scanner.missingVolumes())
     }
 
     private static func merged(_ settings: [DeviceSettings]) -> SettingsPlan {
@@ -66,6 +66,19 @@ public enum Converter {
             appWide: settings.flatMap(\.appWide), perGame: games.keys.sorted().map { GameSettingsPlan(title: $0, choices: games[$0]!) },
             dropped: settings.flatMap(\.dropped)
         )
+    }
+
+    private static func missingVolumeQuestions(_ inputs: [DeviceInput]) -> [PlanQuestion] {
+        inputs.flatMap { input in
+            input.missingVolumes.keys.sorted().map { volume in
+                let titles = input.missingVolumes[volume]!
+                return PlanQuestion(
+                    kind: .saveVolumeMissing, person: input.device.owner, device: input.device.id, title: nil,
+                    summary: "\(volume) is not in the snapshot of \(input.device.id), so the saves the old app kept there are missing from this plan",
+                    details: ["mount it on the Mac, then copy it again under devices/\(input.device.id)/root\(volume)"] + titles.map { "game \($0) names a save folder there" }
+                )
+            }
+        }
     }
 
     private static func otherEngineQuestions(_ inputs: [DeviceInput], snapshot: Snapshot) -> [PlanQuestion] {

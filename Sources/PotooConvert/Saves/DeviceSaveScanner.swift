@@ -101,11 +101,28 @@ struct DeviceSaveScanner {
         Files.text(files.macGameFolder(title).appendingPathComponent("save-location"))?.split(whereSeparator: \.isNewline).first.map { String($0).trimmingSlashes }
     }
 
+    func missingVolumes() -> [String: [String]] {
+        guard files.device.kind.isMac else { return [:] }
+        var missing: [String: Set<String>] = [:]
+        func check(_ path: String, _ title: String?) {
+            guard let volume = SaveVolumes.volume(of: path), !Files.isDirectory(files.mac(absolute: volume)) else { return }
+            missing[volume, default: []].formUnion(title.map { [$0] } ?? [])
+        }
+        let named = library.folders + library.games.flatMap(\.appPaths).map { URL(fileURLWithPath: $0).deletingLastPathComponent().path }
+        for folder in named { check(folder, nil) }
+        for title in titles() { for path in macBasePaths(of: title) { check(path.path, title) } }
+        return missing.mapValues { $0.sorted() }
+    }
+
     private func macBases(of title: String) -> [SaveBase] {
-        var bases: [SaveBase] = []
+        macBasePaths(of: title).map { SaveBase(url: files.mac(absolute: $0.path), source: $0.source) }
+    }
+
+    private func macBasePaths(of title: String) -> [(path: String, source: BaseSource)] {
+        var paths: [(path: String, source: BaseSource)] = []
         func add(_ path: String, _ source: BaseSource) {
             let clean = path.trimmingSlashes
-            if !clean.isEmpty, !bases.contains(where: { $0.url.path == files.mac(absolute: clean).path }) { bases.append(SaveBase(url: files.mac(absolute: clean), source: source)) }
+            if !clean.isEmpty, !paths.contains(where: { files.mac(absolute: $0.path).path == files.mac(absolute: clean).path }) { paths.append((clean, source)) }
         }
         let override = preferences.app["saves.game.\(title)"]?.decodedJSON?.dictionary?["saveFolder"]?.string
         if let override { add(override, .gameOverride) }
@@ -113,7 +130,7 @@ struct DeviceSaveScanner {
         for folder in libraryFolders() { add(folder + "/save/" + title, .libraryFolder) }
         add(files.macHome + "/Library/Application Support/nxnative/" + files.macGameFolder(title).lastPathComponent + "/save", .usual)
         if let record = lastPlayedRecord(title) { add(record, .lastPlayed) }
-        return bases.map { SaveBase(url: $0.url, source: $0.source) }
+        return paths
     }
 
     private func scan(_ base: SaveBase) -> BaseScan {
