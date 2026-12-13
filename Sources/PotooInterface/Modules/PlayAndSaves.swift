@@ -153,14 +153,6 @@ public struct SaveSnapshot: Hashable, Sendable {
     }
 }
 
-/// Whose user id a game uses on this device.
-public enum UserIDPolicy: String, Codable, Hashable, Sendable {
-    /// Each device its own id (the default).
-    case perDevice
-    /// One id that follows the person, for games whose world is shared across devices.
-    case followsPerson
-}
-
 public enum SaveChange: Hashable, Sendable {
     /// A save was committed and snapshotted.
     case committed(TitleID, SaveCommit)
@@ -177,9 +169,8 @@ public protocol Saves: Sendable {
     /// of the person's devices recorded, so a slower cloud is noticed too.
     func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck
     /// Turns a choice into what the engine does, made against `cloud`; keeps the side being
-    /// replaced as a snapshot and records the choice in the lineage. A build that has not
-    /// played yet gets no uploads.
-    func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against cloud: Digest?, firstLaunch: Bool) async throws(Reason) -> SavePlan
+    /// replaced as a snapshot and records the choice in the lineage.
+    func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against cloud: Digest?) async throws(Reason) -> SavePlan
     /// Records a commit the engine reported in the lineage and snapshots it. `clean` says whether
     /// the session ran without cheats and code or gameplay mods; the snapshot is clean only if
     /// the save's whole lineage is.

@@ -19,6 +19,8 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var settingDefinitions: [SettingDefinition]
     private var saves: [String: StoredSave] = [:]
     private var replaceable: [String: Digest] = [:]
+    private var committed: [String: [Int: Data]] = [:]
+    private var pending: Set<String> = []
     private var blockers: [Digest: Reason] = [:]
     private var sessions: [SessionID: FakeEngineSession] = [:]
     private var evidence: [SessionID: SessionEvidence] = [:]
@@ -63,10 +65,11 @@ public actor FakeEngineRuntime: EngineRuntime {
         SaveReport(local: saves[Self.key(title, slot)]?.version, cloud: await cloud?.stored(title, slot: slot)?.version)
     }
 
-    public func snapshotSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
+    public func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason) {
+        guard let data = committed[Self.key(title, slot)]?[commit] else { throw .notFound }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try (saves[Self.key(title, slot)]?.data ?? Data()).write(to: folder.appendingPathComponent("save"))
+            try data.write(to: folder.appendingPathComponent("save"))
         } catch {
             throw Reason(error)
         }
@@ -93,6 +96,7 @@ public actor FakeEngineRuntime: EngineRuntime {
         guard let data = FileManager.default.contents(atPath: folder.appendingPathComponent("save").path) else { throw .notFound }
         let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
         saves[Self.key(title, slot)] = StoredSave(version: version, data: data, commits: saves[Self.key(title, slot)]?.commits ?? 0)
+        pending.insert(Self.key(title, slot))
         return version
     }
 
@@ -101,6 +105,7 @@ public actor FakeEngineRuntime: EngineRuntime {
         if plan.saves.choice == .cloud, plan.userSlot.syncsToCloud, let cloud, let pulled = await cloud.stored(plan.build.title, slot: plan.userSlot) {
             saves[key] = StoredSave(version: pulled.version, data: pulled.data, commits: saves[key]?.commits ?? 0)
             replaceable[key] = pulled.version.digest
+            pending.remove(key)
         } else {
             replaceable[key] = plan.saves.against
         }
@@ -124,6 +129,14 @@ public actor FakeEngineRuntime: EngineRuntime {
             unsettled.append(entry)
         }
         return unsettled
+    }
+
+    public func runningSessions() async -> [RunningSession] {
+        var running: [RunningSession] = []
+        for (id, session) in sessions {
+            if await session.isRunning, let entry = evidence[id] { running.append(RunningSession(evidence: entry, session: session)) }
+        }
+        return running.sorted { $0.evidence.started < $1.evidence.started }
     }
 
     public func forget(_ session: SessionID) async {
@@ -172,12 +185,19 @@ public actor FakeEngineRuntime: EngineRuntime {
         let number = (saves[key]?.commits ?? 0) + 1
         let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
         saves[key] = StoredSave(version: version, data: data, commits: number)
-        let uploads = plan.userSlot.syncsToCloud && plan.saves.cloudFolder != nil && plan.saves.uploadsAllowed && plan.saves.choice != .offline && playable
-        if uploads, let cloud, await cloud.stored(plan.build.title, slot: plan.userSlot)?.version.digest == replaceable[key] {
-            await cloud.upload(data, version: version, of: plan.build.title, slot: plan.userSlot)
-            replaceable[key] = version.digest
-        }
+        committed[key, default: [:]][number] = data
+        pending.insert(key)
+        if playable { await uploadPending(plan) }
         return SaveCommit(slot: plan.userSlot, number: number, digest: version.digest, at: version.modified)
+    }
+
+    func uploadPending(_ plan: SessionPlan) async {
+        let key = Self.key(plan.build.title, plan.userSlot)
+        guard pending.contains(key), let save = saves[key], plan.userSlot.syncsToCloud, plan.saves.cloudFolder != nil, plan.saves.choice != .offline, let cloud else { return }
+        guard await cloud.stored(plan.build.title, slot: plan.userSlot)?.version.digest == replaceable[key] else { return }
+        await cloud.upload(save.data, version: save.version, of: plan.build.title, slot: plan.userSlot)
+        replaceable[key] = save.version.digest
+        pending.remove(key)
     }
 
     private static func key(_ title: TitleID, _ slot: UserSlot) -> String {
@@ -230,6 +250,7 @@ public actor FakeEngineSession: EngineSession {
         guard running, !playable else { return }
         playable = true
         await emit(.playable(Date()))
+        await runtime.uploadPending(plan)
     }
 
     @discardableResult

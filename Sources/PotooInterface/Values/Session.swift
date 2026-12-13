@@ -24,8 +24,10 @@ public struct SessionPlan: Hashable, Sendable {
     public var onlineIdentity: PersonID?
     /// Play Offline: the game gets no internet and no local wireless.
     public var offline: Bool
+    /// The game's user id policy, from the saves module.
+    public var userIDPolicy: UserIDPolicy
 
-    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, offline: Bool = false) {
+    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice) {
         self.id = id
         self.purpose = purpose
         self.build = build
@@ -36,6 +38,7 @@ public struct SessionPlan: Hashable, Sendable {
         self.online = online
         self.onlineIdentity = onlineIdentity
         self.offline = offline
+        self.userIDPolicy = userIDPolicy
     }
 }
 
@@ -49,7 +52,16 @@ public enum SaveChoice: String, Codable, Hashable, Sendable {
     case offline
 }
 
-/// How a session treats saves.
+/// Whose user id a game uses on this device.
+public enum UserIDPolicy: String, Codable, Hashable, Sendable {
+    /// Each device its own id (the default).
+    case perDevice
+    /// One id that follows the person, for games whose world is shared across devices.
+    case followsPerson
+}
+
+/// How a session treats saves. Whatever the plan, no session uploads before its first frame;
+/// a save committed earlier waits for the next session that reaches one.
 public struct SavePlan: Hashable, Sendable {
     public var choice: SaveChoice
     /// The cloud version the choice was made against; the engine replaces only that one, so a
@@ -57,17 +69,14 @@ public struct SavePlan: Hashable, Sendable {
     public var against: Digest?
     /// The cloud folder the engine syncs with; nil keeps saves on this device.
     public var cloudFolder: URL?
-    /// A new build's first sessions upload nothing until it has reached its first frame once.
-    public var uploadsAllowed: Bool
 
-    public init(choice: SaveChoice, against: Digest? = nil, cloudFolder: URL?, uploadsAllowed: Bool) {
+    public init(choice: SaveChoice, against: Digest? = nil, cloudFolder: URL?) {
         self.choice = choice
         self.against = against
         self.cloudFolder = cloudFolder
-        self.uploadsAllowed = uploadsAllowed
     }
 
-    public static let localOnly = SavePlan(choice: .offline, cloudFolder: nil, uploadsAllowed: false)
+    public static let localOnly = SavePlan(choice: .offline, cloudFolder: nil)
 }
 
 /// One version of a save, local or in the cloud.
@@ -233,6 +242,16 @@ public enum SessionOutcome: Codable, Hashable, Sendable {
     case launchFailed(Reason)
     /// Ended without a word (the system killed it); settled from the last evidence.
     case killed
+
+    /// The game failed rather than being left: a failed launch, a crash or the GPU taken away.
+    /// Only such an end before a new build's first frame rolls the build back; a player quitting
+    /// during shader preparation does not.
+    public var failedToRun: Bool {
+        switch self {
+        case .launchFailed, .crashed, .gpuReclaimed: true
+        case .exited, .killed: false
+        }
+    }
 }
 
 /// What comes out of a running session.
