@@ -112,7 +112,8 @@ struct BuildServiceTests {
         #expect(jobs[0].buildKey != jobs[1].buildKey)
         #expect(jobs[1].clonedFrom?.hasPrefix("build ") == true)
         let steps = try await fixture.host.steps(of: jobs[1].id)
-        #expect(steps.first?.reused == true)
+        #expect(steps.first { $0.summary != "host" }?.reused == true)
+        #expect(steps.filter { $0.summary == "host" }.map(\.name) == ["read the toolchain", "stage the sources and the build folder", "store the chunks"])
     }
 
     @Test func sourcesAreStagedByContentSoAChangedModReusesTheRest() async throws {
@@ -136,7 +137,7 @@ struct BuildServiceTests {
         #expect(date == Date(timeIntervalSince1970: 946_684_800))
         #expect(builds[1].codeMods.map(\.lastPathComponent) == [try ContentStore.fileName(of: mod)])
         let steps = try await fixture.host.steps(of: try await fixture.host.jobs()[1].id)
-        #expect(steps.first?.reused == true)
+        #expect(steps.first { $0.summary != "host" }?.reused == true)
     }
 
     @Test func cancellingStopsAJobOnlyWhenNobodyElseWaits() async throws {
@@ -184,7 +185,7 @@ struct BuildServiceTests {
         let jobs = try await fixture.host.jobs()
         #expect(jobs.map(\.state) == ["failed", "built"])
         #expect(jobs[1].clonedFrom == "job \(jobs[0].id.rawValue)")
-        #expect(try await fixture.host.steps(of: jobs[1].id).first?.reused == true)
+        #expect(try await fixture.host.steps(of: jobs[1].id).first { $0.summary != "host" }?.reused == true)
     }
 
     @Test func aStoppedHostRunsTheInterruptedJobAgainWhenItStarts() async throws {
