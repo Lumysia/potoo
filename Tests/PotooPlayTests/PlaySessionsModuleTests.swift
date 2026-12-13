@@ -1,0 +1,211 @@
+import struct BurrowCore.GrowingSet
+import struct BurrowCore.PeerDevice
+import enum BurrowCore.DeviceKind
+import struct BurrowCore.Identifier
+import BurrowFake
+import Foundation
+import GRDB
+import PotooBurrow
+import PotooFakes
+import PotooInterface
+import Testing
+@testable import PotooPlay
+
+private let lantern = FakeSamples.lanternValley.title
+
+private func module(on device: FakeDevice, database: DatabaseQueue) throws -> PlaySessionsModule {
+    try PlaySessionsModule(database: database, device: device.info, parts: PlaySessionsModule.Parts(
+        library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
+        overlays: device.workshop, engines: device.engines, rooms: device.rooms
+    ))
+}
+
+private func record(_ session: String, on device: DeviceID, from start: Date, minutes: Double) -> PlayRecord {
+    PlayRecord(session: SessionID(session), title: lantern, device: device, gameBuild: "build", started: start, playable: start, ended: start.addingTimeInterval(minutes * 60), outcome: .exited)
+}
+
+@Suite struct PlaySessionsModuleTests {
+    @Test func aSessionIsRecordedOnceWithItsLastSave() async throws {
+        let scenario = try await FakeScenario.standard()
+        let sessions = try module(on: scenario.device, database: try DatabaseQueue())
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        #expect(await sessions.current()?.id == id)
+        let engine = try #require(await scenario.device.engine.session(id))
+        await engine.becomePlayable()
+        let commit = try #require(await engine.commitSave(Data("second harvest".utf8)))
+        await engine.end(.exited)
+        await sessions.waitUntilSettled(id)
+
+        let records = await sessions.records(of: lantern)
+        #expect(records.map(\.session) == [id])
+        #expect(records.first?.lastSave?.number == commit.number)
+        #expect(records.first?.lastSave?.digest == commit.digest)
+        #expect(records.first?.outcome == .exited)
+        #expect(await sessions.current() == nil)
+        #expect(await scenario.device.saves.snapshots(of: lantern, slot: .primary).contains { $0.digest == commit.digest })
+    }
+
+    @Test func aKilledSessionIsSettledOnceAfterARestart() async throws {
+        let scenario = try await FakeScenario.standard()
+        let database = try DatabaseQueue()
+        let first = try module(on: scenario.device, database: database)
+        let id = try await first.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let engine = try #require(await scenario.device.engine.session(id))
+        await engine.becomePlayable()
+        await engine.kill()
+        await first.waitUntilSettled(id)
+        #expect(await first.records(of: lantern).isEmpty)
+
+        let restarted = try module(on: scenario.device, database: database)
+        await restarted.settleUnfinished()
+        await restarted.settleUnfinished()
+        let records = await restarted.records(of: lantern)
+        #expect(records.map(\.session) == [id])
+        #expect(records.first?.outcome == .killed)
+        #expect(await scenario.device.engine.unsettledSessions().isEmpty)
+    }
+
+    @Test func aLaunchThatFailsBeforeItsFirstFrameCountsNoTime() async throws {
+        let scenario = try await FakeScenario.standard()
+        let sessions = try module(on: scenario.device, database: try DatabaseQueue())
+        await scenario.device.engine.failNextLaunch(.launchFailed)
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await sessions.waitUntilSettled(id)
+        #expect(await sessions.current() == nil)
+        #expect(await sessions.records(of: lantern).map(\.outcome) == [.launchFailed(.launchFailed)])
+        #expect(await sessions.playTime(of: lantern) == .zero)
+        _ = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+    }
+
+    @Test func quittingBeforeTheFirstFrameDoesNotRollAnUpdateBack() async throws {
+        let scenario = try await FakeScenario.standard()
+        let device = scenario.device
+        let sessions = try module(on: device, database: try DatabaseQueue())
+        let proven = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await device.engine.session(proven)?.end(.exited)
+        await sessions.waitUntilSettled(proven)
+
+        let game = FakeSamples.lanternValley
+        let first = await device.installer.state(of: lantern).current?.request
+        try await device.library.choose(PlayChoice(title: game.title, host: FakeScenario.hostPerson, base: game.base, update: game.versions.first?.update, chosen: Date()))
+        var updated = await device.installer.state(of: lantern)
+        let deadline = ContinuousClock.now + .seconds(5)
+        while updated.current?.request == first || updated.fallback == nil, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+            updated = await device.installer.state(of: lantern)
+        }
+        #expect(updated.awaitingFirstLaunch)
+        #expect(updated.fallback != nil)
+
+        await device.engine.setStartsPlayable(false)
+        let quit = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await device.engine.session(quit)?.end(.exited)
+        await sessions.waitUntilSettled(quit)
+        let after = await device.installer.state(of: lantern)
+        #expect(after.current?.request == updated.current?.request)
+        #expect(after.awaitingFirstLaunch)
+
+        let failed = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await device.engine.session(failed)?.end(.crashed(nil))
+        await sessions.waitUntilSettled(failed)
+        #expect(await device.installer.state(of: lantern).current?.request == updated.fallback?.request)
+    }
+
+    @Test func aGameStillRunningAfterTheAppRestartedIsFollowedAndSettledOnce() async throws {
+        let scenario = try await FakeScenario.standard()
+        let before = try module(on: scenario.device, database: try DatabaseQueue())
+        let id = try await before.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let engine = try #require(await scenario.device.engine.session(id))
+        await engine.becomePlayable()
+        let commit = try #require(await engine.commitSave(Data("while the app was gone".utf8)))
+
+        let restarted = try module(on: scenario.device, database: try DatabaseQueue())
+        await restarted.settleUnfinished()
+        #expect(await restarted.current()?.id == id)
+        #expect(await restarted.records(of: lantern).isEmpty)
+        await engine.end(.exited)
+        await restarted.waitUntilSettled(id)
+        let records = await restarted.records(of: lantern)
+        #expect(records.map(\.session) == [id])
+        #expect(records.first?.lastSave?.digest == commit.digest)
+        #expect(await restarted.current() == nil)
+    }
+
+    @Test func oneSessionAtATime() async throws {
+        let scenario = try await FakeScenario.standard()
+        let sessions = try module(on: scenario.device, database: try DatabaseQueue())
+        _ = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await #expect(throws: Reason.busy) {
+            try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        }
+    }
+}
+
+@MainActor @Suite struct PlayTimeAcrossDevices {
+    @Test func overlappingTimeOnTwoDevicesCountsOnce() async throws {
+        let scenario = try await FakeScenario.standard()
+        let sessions = try module(on: scenario.device, database: try DatabaseQueue())
+        let burrow = FakeBurrow(.fresh("Mira"))
+        try await burrow.burrow.data.register(DataKinds.all)
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
+
+        let noon = Date(timeIntervalSince1970: 1_800_000_000)
+        let kind = GrowingSet<PlayRecord>(PlayRecord.self)
+        try await burrow.burrow.data.insert(record("phone", on: "phone", from: noon, minutes: 60), into: kind)
+        try await burrow.burrow.data.insert(record("mac", on: "mac", from: noon.addingTimeInterval(30 * 60), minutes: 60), into: kind)
+        try await burrow.burrow.data.insert(record("ipad", on: "ipad", from: noon.addingTimeInterval(3 * 3600), minutes: 15), into: kind)
+
+        var time = Duration.zero
+        for _ in 0..<1000 where time != .seconds(105 * 60) {
+            time = await sessions.playTime(of: lantern)
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(time == .seconds(105 * 60))
+        #expect(await sessions.records(of: lantern).map(\.session) == ["ipad", "mac", "phone"])
+    }
+
+    @Test func thisDevicesSessionsReachBurrow() async throws {
+        let scenario = try await FakeScenario.standard()
+        let sessions = try module(on: scenario.device, database: try DatabaseQueue())
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let engine = try #require(await scenario.device.engine.session(id))
+        await engine.becomePlayable()
+        await engine.end(.exited)
+        await sessions.waitUntilSettled(id)
+
+        let burrow = FakeBurrow(.fresh("Mira"))
+        try await burrow.burrow.data.register(DataKinds.all)
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
+        let synced = try await burrow.burrow.data.elements(in: GrowingSet<PlayRecord>(PlayRecord.self))
+        #expect(synced.map(\.session) == [id])
+        let activity = try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self))
+        #expect(activity.map(\.kind) == [.startedPlaying])
+    }
+}
+
+@MainActor @Suite struct PlayingStatusTests {
+    @Test func theSameGameOnAnotherDeviceAsksBeforeStarting() async throws {
+        let scenario = try await FakeScenario.standard()
+        let burrow = FakeBurrow(.fresh("Mira"))
+        try await burrow.burrow.data.register(DataKinds.all)
+        let phone = try module(on: scenario.device, database: try DatabaseQueue())
+        await phone.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
+        let id = try await phone.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await scenario.device.engine.session(id)?.becomePlayable()
+
+        let tablet = try module(on: scenario.device, database: try DatabaseQueue())
+        await tablet.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(Identifier<DeviceKind>(burrow.me.description))))
+        let deadline = ContinuousClock.now + .seconds(5)
+        while !(await tablet.presence.playingElsewhere(lantern)), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        await #expect(throws: Reason.cancelled) {
+            try await tablet.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
+        }
+
+        await scenario.device.engine.session(id)?.end(.exited)
+        await phone.waitUntilSettled(id)
+        let left = try await tablet.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
+        #expect(await tablet.current()?.id == left)
+    }
+}

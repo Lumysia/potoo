@@ -52,6 +52,27 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - `EngineRuntime.runningSessions()` lists games still running from an earlier run of the app, which a game on Mac survives, so the play module follows them again instead of settling them as killed. The session plan carries the game's user id policy, which the runtime maps to the engine's console user.
 - Burrow carries a format version only with messages; record and status payloads only gain optional fields, and a value an older app can't read is skipped.
 
+## Settings, play sessions and saves
+
+- Settings registrations are stored per source and game, so a game's settings stay listed after a restart until its registrant replaces them. A global choice for a setting registered only per game (an engine setting from each build) is checked against any registration of it.
+- "Only what differs from the layer below" compares with the value the lower layers give, and for a game's value also with the same layer's global value, so a game value equal to the global one follows later global changes. Clearing a synced choice is synced as a nil value.
+- Synced choices come in the way the outbox prescribes: a Burrow change is only a nudge, its values are read afresh after a fence, and a key is adopted only when no local write of it could be newer, so a stale snapshot never undoes a choice made here.
+- `SettingsPage.build` turns any `SettingsStore` into sections and rows by kind alone; game pages leave out global-only settings, and a custom kind without a registered editor is read-only with `needsNewerApp`.
+- A session is settled once because its record's key is the session id (`INSERT OR IGNORE`), which also holds after a restart; the engine's evidence is dropped only once the record is stored. Play time across devices is one function over records, counting overlapping time once.
+- "Playing" is republished every 25 seconds against its 60-second expiry and withdrawn when a session settles and at app start. The person id the app plays online with is the Burrow person id's text.
+- Which save a session starts from is a pure rule (`SaveRule`): a forked history is always a question, and otherwise a save is taken without asking only when both copies lie on the one line of play. A cloud copy another device wrote that is missing here is a question too. Lineage entries this device writes are kept in its own table until the cloud folder takes them, so play while signed out still has history. When the cloud changes between the question and the plan, the launch asks once more, then stops with `cloudChanged`.
+- Snapshots per slot: the newest 30 commits, each copied by commit number, and the newest 10 copies a decision replaced (the cloud's or this device's). Each records its lineage entry, and whether it is clean is read from the lineage when snapshots are listed, so a history that arrives late heals it. Achievement recomputation reads the commits; the replaced ones are the way back after a choice.
+- A game still running from an earlier run of the app (a Mac game outlives an app crash) is followed again at startup: its commits so far are recorded, and it is settled when it ends like any session.
+- The iCloud save cloud names the account by a marker file the first device writes into the container, because `ubiquityIdentityToken` is only comparable on one device. Files come down with `startDownloadingUbiquitousItem` and a coordinated read; changes come from an `NSMetadataQuery`. Each device's lineage file is JSON lines after a format header; a file in a newer format is skipped whole, so its entries count as unknown history and the player is asked.
+
+## Converting the old app's data
+
+- `potoo-convert` is a one-time tool, deleted after the run: `plan` reads a snapshot folder (the Mac's files under their real paths, each iPhone and iPad container pulled over the cable, the old cloud folders, the engine's switch catalogue, each build's `launcher.json`) and prints what would move and why, as JSON and a summary. Writing waits for the engine runtime's save, account and setting layouts.
+- Which save is "the" save follows the engine's own three-way rule (local hash, last-synced baseline, cloud header) with the engine's own SHA-256 over the save tree, checked against an independent port of `save_sync.c`; two real candidates become a question for the player, never a pick.
+- A converted save stays clean unless the old records show cheats were on for the game; mods on or cheat files present but off say "can't tell" with the reason, to be asked.
+- Settings keep only values the person changed from the build's tested default that the build still offers; other engine switches are sorted by the catalogue's class and only `player` ones are kept. The old launcher has no catalogue for its own preferences, so those keys are a data table.
+- Old play time is per day only, so each device's day total becomes one session laid end to end from local midnight in the person's time zone, devices in a fixed order, so the cross-device merge keeps every second.
+
 ## Dependencies
 
 - Burrow (github.com/Lumysia/burrow, MPL-2.0), pinned by revision until it tags Swift releases: modules use its interface and read models directly (`BurrowCore`), tests use its in-memory fake (`BurrowFake`).

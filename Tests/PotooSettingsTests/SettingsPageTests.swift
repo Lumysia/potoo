@@ -1,0 +1,94 @@
+import Foundation
+import GRDB
+import PotooFakes
+import PotooInterface
+import Testing
+@testable import PotooSettings
+
+private let game: TitleID = FakeSamples.lanternValley.title
+
+private let modSettings: [SettingDefinition] = [
+    SettingDefinition(
+        id: "mod.brighter-lanterns.variant",
+        kind: .choice([SettingOption(value: .string("warm"), title: "Warm"), SettingOption(value: .string("cold"), title: "Cold")]),
+        title: "Lantern colour",
+        group: "Brighter Lanterns",
+        defaultValue: Varying(.string("warm")),
+        scope: .game,
+        delivery: .module
+    ),
+    SettingDefinition(
+        id: "mod.brighter-lanterns.glow",
+        kind: .range(lower: 0, upper: 1, step: 0.1),
+        title: "Glow",
+        group: "Brighter Lanterns",
+        condition: SettingCondition(setting: "mod.brighter-lanterns.variant", values: [.string("cold")]),
+        defaultValue: Varying(.double(0.5)),
+        scope: .game,
+        delivery: .module
+    ),
+    SettingDefinition(
+        id: "mod.brighter-lanterns.palette",
+        kind: .custom("palette-editor"),
+        title: "Palette",
+        group: "Brighter Lanterns",
+        defaultValue: Varying(.data(Data())),
+        scope: .game,
+        delivery: .module
+    ),
+]
+
+private func registeredByEveryone() async throws -> SettingsModule {
+    let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .iPad)
+    await settings.register(FakeSamples.engineSettings, from: "engine.fake", for: game)
+    await settings.register(FakeSamples.appSettings, from: "app", for: nil)
+    await settings.register(modSettings, from: "mod.brighter-lanterns", for: game)
+    return settings
+}
+
+@Suite struct SettingsPageTests {
+    @Test func theGlobalPageDrawsEveryGlobalSettingByKind() async throws {
+        let page = await SettingsPage.build(from: try await registeredByEveryone(), for: nil)
+        #expect(page.sections.map(\.group) == ["Saves", "Friends"])
+        #expect(page.sections.flatMap(\.rows).allSatisfy { $0.editor == .toggle })
+        #expect(page.more.isEmpty)
+    }
+
+    @Test func aGamePageDrawsEngineAndModSettingsWithoutCodeForEither() async throws {
+        let settings = try await registeredByEveryone()
+        try await settings.set("engine.fake.render-scale", to: .double(1.5), layer: .person, for: game)
+        let page = await SettingsPage.build(from: settings, for: game, editors: [])
+        let all = (page.sections + page.more).flatMap(\.rows)
+        let ids = Set(all.map(\.definition.id))
+        #expect(ids.isSuperset(of: Set(FakeSamples.engineSettings.map(\.id))))
+        #expect(ids.isDisjoint(with: Set(FakeSamples.appSettings.map(\.id))))
+        #expect(ids.contains("mod.brighter-lanterns.variant"))
+        #expect(!ids.contains("mod.brighter-lanterns.glow"))
+
+        let shown = Set(page.sections.flatMap(\.rows).map(\.definition.id))
+        #expect(shown == ["engine.fake.frame-rate", "engine.fake.render-scale"])
+        let changed = all.first { $0.definition.id == "engine.fake.render-scale" }
+        #expect(changed?.changedForGame == true)
+        #expect(changed?.resettable == true)
+
+        let palette = all.first { $0.definition.id == "mod.brighter-lanterns.palette" }
+        #expect(palette?.editor == .readOnly(Reason.needsNewerApp.with(["editor": "palette-editor"])))
+    }
+
+    @Test func aConditionShowsItsSettingOnceMet() async throws {
+        let settings = try await registeredByEveryone()
+        try await settings.set("mod.brighter-lanterns.variant", to: .string("cold"), layer: .person, for: game)
+        let page = await SettingsPage.build(from: settings, for: game, editors: ["palette-editor"])
+        let rows = (page.sections + page.more).flatMap(\.rows)
+        #expect(rows.contains { $0.definition.id == "mod.brighter-lanterns.glow" && $0.editor == .range(lower: 0, upper: 1, step: 0.1) })
+        #expect(rows.contains { $0.definition.id == "mod.brighter-lanterns.palette" && $0.editor == .custom("palette-editor") })
+    }
+
+    @Test func theSameBuilderDrawsTheFakeStore() async throws {
+        let world = FakeWorld()
+        let fake = FakeSettings(world: world, person: "person-a", deviceClass: .iPhone)
+        await fake.register(modSettings, from: "mod.brighter-lanterns", for: game)
+        let page = await SettingsPage.build(from: fake, for: game)
+        #expect((page.sections + page.more).flatMap(\.rows).count == 2)
+    }
+}

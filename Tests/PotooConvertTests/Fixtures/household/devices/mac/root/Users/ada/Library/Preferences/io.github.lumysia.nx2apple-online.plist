@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSWindow Frame x</key>
+	<string>junk</string>
+	<key>autoUpdateApp</key>
+	<false/>
+	<key>consolePrompt</key>
+	<true/>
+	<key>padMerge</key>
+	<true/>
+	<key>players.list</key>
+	<data>
+	W3siaWQiOiAiZGVmYXVsdCIsICJuYW1lIjogIiIsICJzbG90IjogMX0sIHsiaWQiOiAi
+	YmVuIiwgIm5hbWUiOiAiQmVuIiwgInNsb3QiOiAyfV0=
+	</data>
+	<key>profiles.online</key>
+	<data>
+	eyJiZW4iOiB7Im1vZGUiOiAib25saW5lIiwgInBlcnNvbiI6ICJidXJyb3ctYmVuIn19
+	</data>
+	<key>returnAfterPlay</key>
+	<false/>
+</dict>
+</plist>
