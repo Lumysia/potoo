@@ -44,6 +44,8 @@ struct PlayPanelView: View {
             .navigationDestination(for: PlayPanelPage.self) { page in
                 switch page {
                 case .together: PlayTogetherView(panel: panel, play: play)
+                case .createRoom: CreateRoomView(play: play, path: $path)
+                case .room(let id): RoomView(model: play.room(id), play: play)
                 case .joinWithLink: JoinWithLinkView(play: play)
                 }
             }
@@ -55,6 +57,8 @@ struct PlayPanelView: View {
 
 enum PlayPanelPage: Hashable {
     case together
+    case createRoom
+    case room(RoomID)
     case joinWithLink
 }
 
@@ -69,6 +73,11 @@ private struct PlayTogetherView: View {
                     Text(reason.message)
                 }
             } else {
+                Section {
+                    NavigationLink(value: PlayPanelPage.createRoom) {
+                        Label("Create Room", systemImage: "plus.circle")
+                    }
+                }
                 Section {
                     NavigationLink(value: PlayPanelPage.joinWithLink) {
                         Label("Join with Link", systemImage: "link")

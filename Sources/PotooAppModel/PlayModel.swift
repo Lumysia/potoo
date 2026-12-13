@@ -61,6 +61,35 @@ public final class PlayModel {
         return nil
     }
 
+    public func openRoom(access: RoomAccess, capacity: Int) async -> RoomID? {
+        guard let panel else { return nil }
+        guard let build = await services.installer.state(of: panel.title).current else {
+            failure = .notInstalled
+            return nil
+        }
+        let mods = await services.library.choice(for: panel.title)?.mods ?? []
+        do throws(Reason) {
+            let spec = RoomSpec(title: panel.title, gameName: panel.name, compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()), capacity: capacity, access: access)
+            return try await services.rooms.open(spec).id
+        } catch {
+            failure = error
+            return nil
+        }
+    }
+
+    public func startHosting(_ room: RoomID) async {
+        guard let title = await services.rooms.state(of: room)?.spec.title else {
+            failure = .roomClosed
+            return
+        }
+        panel = nil
+        await start(LaunchRequest(title: title, room: .hosting(room)))
+    }
+
+    public func room(_ id: RoomID) -> RoomModel {
+        RoomModel(id: id, services: services)
+    }
+
     public func closePanel() {
         panel = nil
     }
