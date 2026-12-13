@@ -39,5 +39,5 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 
 ## Repository
 
-- CI runs package build and tests on Linux in the official `swift:6.4-noble` image, only when package sources or the workflow change. A macOS job arrives with the first Apple-only target.
+- CI runs package build and tests on Linux in the official `swift:6.4-noble` image on every pull request that changes package sources or the workflow. The macOS job (tests on macOS, a build for iOS) runs on `main` and on manual runs only, since macOS minutes cost ten times as much and most breakage shows on Linux already.
 - The devcontainer uses the same image; there is no `devcontainers/swift` image.
