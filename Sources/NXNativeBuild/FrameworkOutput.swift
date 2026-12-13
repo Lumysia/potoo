@@ -59,18 +59,6 @@ struct FrameworkOutput {
     }
 }
 
-/// `ArtifactManifest.engineData` of an nxnative build: where each chunk goes in the build's
-/// folder, and whether it is a file or an archive to unpack there.
-struct BuildLayout: Codable, Equatable {
-    struct Entry: Codable, Equatable {
-        var path: String
-        var digest: Digest
-        var unpack: Bool
-    }
-
-    var entries: [Entry]
-}
-
 private extension FileManager {
     func createDirectory(at url: URL, withIntermediateDirectories: Bool) throws(Reason) {
         do {

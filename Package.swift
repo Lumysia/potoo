@@ -55,7 +55,7 @@ let package = Package(
         ),
         .target(
             name: "NXNativeBuild",
-            dependencies: ["PotooBuildHost", "PotooInterface", .product(name: "Subprocess", package: "swift-subprocess")],
+            dependencies: ["PotooBuildHost", "PotooInterface", "PotooNxnative", .product(name: "Subprocess", package: "swift-subprocess")],
             swiftSettings: concurrency
         ),
         .executableTarget(

@@ -1,6 +1,7 @@
 import Foundation
 import PotooBuildHost
 import PotooInterface
+import PotooNxnative
 import Subprocess
 #if canImport(System)
 import System
@@ -99,7 +100,9 @@ public struct NXNativeBuilder: EngineBuilder {
     }
 
     public func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data {
-        try Wire.encode(BuildLayout(entries: parts.map { BuildLayout.Entry(path: $0.part.path, digest: $0.chunk.digest, unpack: $0.part.isArchive) }))
+        try NxnativeArtifact(entries: parts.map {
+            NxnativeArtifact.Entry(path: $0.part.path, chunk: $0.chunk.digest, form: $0.part.isArchive ? .archive : .file, variant: $0.part.variant)
+        }).engineData()
     }
 
     func arguments(for job: EngineJob) throws(Reason) -> [String] {
