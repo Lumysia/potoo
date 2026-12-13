@@ -28,6 +28,7 @@ public enum Assembly {
         AppServices(
             library: device.library,
             installer: device.installer,
+            buildClient: device.client,
             sessions: device.sessions,
             saves: device.saves,
             rooms: device.rooms,

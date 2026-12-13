@@ -3,6 +3,7 @@ import PotooInterface
 public struct AppServices: Sendable {
     public var library: any GameLibrary
     public var installer: any Installer
+    public var buildClient: any BuildServiceClient
     public var sessions: any PlaySessions
     public var saves: any Saves
     public var rooms: any Rooms
@@ -15,6 +16,7 @@ public struct AppServices: Sendable {
     public init(
         library: any GameLibrary,
         installer: any Installer,
+        buildClient: any BuildServiceClient,
         sessions: any PlaySessions,
         saves: any Saves,
         rooms: any Rooms,
@@ -26,6 +28,7 @@ public struct AppServices: Sendable {
     ) {
         self.library = library
         self.installer = installer
+        self.buildClient = buildClient
         self.sessions = sessions
         self.saves = saves
         self.rooms = rooms
