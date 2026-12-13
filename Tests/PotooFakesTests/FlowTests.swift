@@ -123,6 +123,24 @@ struct FlowTests {
         #expect(try Data(contentsOf: file) == FakeSamples.coverArt(of: game))
     }
 
+    @Test("10.2 a running game changes only the settings its engine can change live")
+    func liveSettings() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let frameRate: SettingID = "engine.fake.frame-rate"
+        await phone.engine.setLiveSettings([frameRate])
+        await #expect(throws: Reason.sessionEnded) { try await phone.sessions.applyLive(.int(60), to: frameRate) }
+        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        #expect(await phone.sessions.liveSettings() == [frameRate])
+        try await phone.sessions.applyLive(.int(60), to: frameRate)
+        let refused = await #expect(throws: Reason.self) { try await phone.sessions.applyLive(.bool(true), to: "engine.fake.other") }
+        #expect(refused?.code == Reason.unsupported.code)
+        #expect(await phone.engine.session(id)?.received.contains(.setting(frameRate, .int(60))) == true)
+        await phone.engine.session(id)?.end(.exited)
+        await phone.sessions.waitUntilSettled(id)
+        #expect(await phone.sessions.liveSettings().isEmpty)
+    }
+
     @Test("10.2 start and play")
     func startAndPlay() async throws {
         let scenario = try await FakeScenario.standard()

@@ -89,8 +89,13 @@ public protocol EngineSession: Sendable {
     /// the game); such a session is settled later from `EngineRuntime.unsettledSessions()`.
     func events() -> AsyncStream<EngineEvent>
 
-    /// Sends a packet, a seat table, an overlay change or a stop request into the session.
+    /// Sends a packet, a seat table, an overlay change, a setting change or a stop request into
+    /// the session. A setting the session can't change live is refused with `unsupported`.
     func send(_ command: EngineCommand) async throws(Reason)
+
+    /// The engine settings this session can change while it runs, so the in-game menu offers
+    /// only those. Empty where the engine can change none mid-game.
+    func liveSettings() async -> Set<SettingID>
 }
 
 /// A registered engine.

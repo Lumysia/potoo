@@ -149,6 +149,12 @@ public protocol PlaySessions: Sendable {
     func start(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SessionID
     func stop() async
     func current() async -> ActiveSession?
+    /// The settings the running session can change now; empty when nothing runs.
+    func liveSettings() async -> Set<SettingID>
+    /// Applies a setting to the running game. Keeping the value is the settings module's job;
+    /// this only changes it now. `sessionEnded` when nothing runs, `unsupported` when the
+    /// session can't change that setting live.
+    func applyLive(_ value: SettingValue, to setting: SettingID) async throws(Reason)
     /// Settled sessions from every device of the person, newest first.
     func records(of title: TitleID?) async -> [PlayRecord]
     /// Play time across devices, with overlapping time counted once.

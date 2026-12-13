@@ -99,6 +99,15 @@ public actor PlaySessionsModule: PlaySessions {
         return PlayAction.decide(title, launch: launch, capabilities: capabilities, onlineIdentity: identity)
     }
 
+    public func liveSettings() async -> Set<SettingID> {
+        await running?.connection.liveSettings() ?? []
+    }
+
+    public func applyLive(_ value: SettingValue, to setting: SettingID) async throws(Reason) {
+        guard let running else { throw .sessionEnded }
+        try await running.connection.send(.setting(setting, value))
+    }
+
     public func stop() async {
         try? await running?.connection.send(.stop)
     }

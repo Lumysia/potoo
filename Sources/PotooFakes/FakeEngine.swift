@@ -31,6 +31,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var evidence: [SessionID: SessionEvidence] = [:]
     private var launchFailure: Reason?
     private var startsPlayable = true
+    private(set) var live: Set<SettingID> = []
 
     public init(engine: EngineID = "fake", device: DeviceID, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay], settings: [SettingDefinition] = FakeSamples.engineSettings) {
         self.engine = engine
@@ -169,6 +170,11 @@ public actor FakeEngineRuntime: EngineRuntime {
         launchFailure = reason
     }
 
+    /// The settings sessions can change while they run, as the iOS framework allows.
+    public func setLiveSettings(_ settings: Set<SettingID>) {
+        live = settings
+    }
+
     /// Whether new sessions reach their first frame on their own.
     public func setStartsPlayable(_ playable: Bool) {
         startsPlayable = playable
@@ -272,6 +278,9 @@ public actor FakeEngineSession: EngineSession {
 
     public func send(_ command: EngineCommand) async throws(Reason) {
         guard running else { throw .sessionEnded }
+        if case .setting(let setting, _) = command, !(await runtime.live.contains(setting)) {
+            throw Reason.unsupported.with(["setting": setting.rawValue])
+        }
         received.append(command)
         if command == .stop {
             await end(.exited)
@@ -279,6 +288,10 @@ public actor FakeEngineSession: EngineSession {
     }
 
     public var isRunning: Bool { running }
+
+    public func liveSettings() async -> Set<SettingID> {
+        running ? await runtime.live : []
+    }
 
     public var receivedPackets: [Packet] {
         received.compactMap { if case .packet(let packet) = $0 { packet } else { nil } }
