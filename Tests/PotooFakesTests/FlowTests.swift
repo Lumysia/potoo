@@ -4,7 +4,7 @@ import PotooInterface
 import Testing
 
 /// The main flows of the design, end to end on fakes.
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.watchdog(.seconds(20)))
 struct FlowTests {
     let game = FakeSamples.lanternValley
 
