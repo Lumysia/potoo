@@ -85,6 +85,16 @@ extension PerDeviceRecords where Value: RecordKind {
     }
 }
 
+extension StatusKind where Value: PotooInterface.DataKind {
+    /// The Burrow kind for one of the app's short-lived statuses.
+    public init(_ kind: Value.Type) {
+        guard case .status(let readers, let expiry) = kind.descriptor.category else {
+            preconditionFailure("\(kind.descriptor.name) is not a status kind")
+        }
+        self.init(KindName(kind.descriptor.name), readers: BurrowCore.Readers(readers), expiry: expiry, maximumBytes: kind.descriptor.maximumBytes)
+    }
+}
+
 struct RegisteredKind: BurrowCore.DataKind {
     let descriptor: KindDescriptor
 }
