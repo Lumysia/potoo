@@ -64,7 +64,8 @@ public actor FakeSaveCloud: SaveCloud {
         hub.send(title)
     }
 
-    func stored(_ title: TitleID, slot: UserSlot) -> (version: SaveVersion, data: Data)? {
+    /// What the cloud holds for a slot, as the engine's sync would see it.
+    public func stored(_ title: TitleID, slot: UserSlot) -> (version: SaveVersion, data: Data)? {
         guard case .available = state else { return nil }
         return saves[Self.key(title, slot)]
     }
