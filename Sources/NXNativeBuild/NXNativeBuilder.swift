@@ -79,8 +79,11 @@ public struct NXNativeBuilder: EngineBuilder {
         var expires: Date?
         do {
             if target.teamSigned, let signer = config.signer {
+                let started = ContinuousClock.now
+                events(.stepStarted(name: "sign", index: 0, count: 0))
                 try await signer.sign(output.code, path: config.path)
                 expires = try await signer.expiry(path: config.path)
+                events(.stepEnded(StepOutcome(name: "sign", ok: true, summary: "team certificate", elapsed: ContinuousClock.now - started)))
             }
         } catch {
             throw EngineFailure(step: "sign", logTail: run.tail, reason: Reason(error))

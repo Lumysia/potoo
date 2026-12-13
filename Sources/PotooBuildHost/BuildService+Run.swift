@@ -9,18 +9,18 @@ extension BuildService {
         let usageBefore = ChildUsage.now()
         do {
             let manifest = try Wire.decode(BuildManifest.self, from: row.manifest)
-            let toolchain = try await engine.toolchain(for: manifest)
+            let toolchain = try await timed("read the toolchain", job: job) { () async throws(Reason) in try await engine.toolchain(for: manifest) }
             let key = try BuildKeys.buildKey(manifest: Digest(row.manifestDigest), toolchain: toolchain)
             try update(job) { $0.state = .running; $0.startedAt = Date(); $0.buildKey = key.rawValue }
             let artifact: ArtifactManifest
             if let built = try usableArtifact(for: key) {
                 artifact = built
             } else {
-                let engineJob = try prepare(job, manifest: manifest, buildKey: key)
+                let engineJob = try await timed("stage the sources and the build folder", job: job) { () async throws(Reason) in try prepare(job, manifest: manifest, buildKey: key) }
                 let output = try await build(engineJob, job: job) { events async throws(EngineFailure) in
                     try await self.engine.build(engineJob, events: events)
                 }
-                artifact = try await store(output, of: engineJob, job: job)
+                artifact = try await timed("store the chunks", job: job) { () async throws(Reason) in try await store(output, of: engineJob, job: job) }
             }
             let answered = try conclude(job, state: .built, result: .built(artifact), started: started, usageBefore: usageBefore)
             try FileCloner.remove(layout.job(job))
@@ -226,6 +226,21 @@ extension BuildService {
         let free = (try? FileManager.default.attributesOfFileSystem(forPath: layout.root.path)[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
         let status = HostStatus(engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, freeBytes: free, queued: queued, jobs: progress.map { [$0] } ?? [])
         try? await transport.publish(status)
+    }
+}
+
+extension BuildService {
+    /// Runs one of the host's own steps and logs its time beside the engine's.
+    func timed<T>(_ name: String, job: BuildJobID, _ body: () async throws(Reason) -> T) async throws(Reason) -> T {
+        let startedAt = Date()
+        let started = ContinuousClock.now
+        let result = try await body()
+        let elapsed = (ContinuousClock.now - started).seconds
+        try? database.writing { db in
+            let index = try StepRow.filter(Column("job") == job.rawValue).fetchCount(db)
+            try StepRow(job: job.rawValue, idx: index, name: name, startedAt: startedAt, elapsedSeconds: elapsed, ok: true, warning: false, reused: nil, summary: "host").insert(db)
+        }
+        return result
     }
 }
 
