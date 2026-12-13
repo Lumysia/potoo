@@ -38,9 +38,10 @@ public protocol EngineRuntime: Sendable {
     /// the seat table so the game, the room server and matchmaking all see the same ones.
     func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount]
 
-    /// Copies a slot's last committed save into `folder` consistently, also while a session runs
-    /// (a plain copy could catch a half-written commit).
-    func snapshotSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason)
+    /// Copies the save of one commit of a slot into `folder`, also while a session runs, so a
+    /// later commit landing meanwhile can't be filed under this one. `notFound` once the engine
+    /// no longer keeps that commit.
+    func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason)
 
     /// Replaces a slot's save with a folder `snapshotSave` made, and returns the slot's save as it
     /// is now. Throws `busy` while a session of the game runs.
@@ -50,8 +51,14 @@ public protocol EngineRuntime: Sendable {
     func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession
 
     /// Sessions that started but were never settled: the events file and heartbeat left by a
-    /// session the system killed, or one that ended while the app wasn't listening.
+    /// session the system killed, or one that ended while the app wasn't listening. Sessions
+    /// still running are not among them.
     func unsettledSessions() async -> [SessionEvidence]
+
+    /// Games still running from an earlier run of the app, with their evidence so far, for the
+    /// play module to follow again (a game on Mac outlives an app crash). None on iOS, where the
+    /// game runs in the app's process.
+    func runningSessions() async -> [RunningSession]
 
     /// Drops a session's evidence once it is settled, so it is settled only once.
     func forget(_ session: SessionID) async
@@ -95,5 +102,16 @@ extension Registry where Entry == EngineDescriptor {
     public func runtime(for build: InstalledBuild) throws(Reason) -> any EngineRuntime {
         guard let descriptor = self[build.engine] else { throw Reason.unknownEngine.with(["engine": build.engine.rawValue]) }
         return descriptor.runtime
+    }
+}
+
+/// A session still running from an earlier run of the app.
+public struct RunningSession: Sendable {
+    public var evidence: SessionEvidence
+    public var session: any EngineSession
+
+    public init(evidence: SessionEvidence, session: any EngineSession) {
+        self.evidence = evidence
+        self.session = session
     }
 }

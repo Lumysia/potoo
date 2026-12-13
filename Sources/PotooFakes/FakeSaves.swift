@@ -46,7 +46,7 @@ public actor FakeSaves: Saves {
         return .ask(.cloudBehind(expected: head.digest, cloud: remote))
     }
 
-    public func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against remote: Digest?, firstLaunch: Bool) async throws(Reason) -> SavePlan {
+    public func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against remote: Digest?) async throws(Reason) -> SavePlan {
         let key = Self.key(title, slot)
         let folder = try? await cloud.folder(of: title)
         let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: folder ?? URL(fileURLWithPath: "/"))
@@ -66,7 +66,7 @@ public actor FakeSaves: Saves {
             try await cloud.append(choiceEntry)
             latest[key] = choiceEntry.id
         }
-        return SavePlan(choice: choice, against: remote, cloudFolder: folder, uploadsAllowed: !firstLaunch)
+        return SavePlan(choice: choice, against: remote, cloudFolder: folder)
     }
 
     public func committed(_ title: TitleID, _ commit: SaveCommit, gameBuild: GameBuildID, clean: Bool) async {
@@ -77,7 +77,11 @@ public actor FakeSaves: Saves {
         try? await cloud.append(entry)
         latest[key] = entry.id
         let folder = storage.folder(.snapshots).appendingPathComponent("\(title)/\(commit.slot.rawValue)/\(commit.number)")
-        try? await engine.snapshotSave(of: title, slot: commit.slot, to: folder)
+        do {
+            try await engine.snapshotSave(of: title, slot: commit.slot, commit: commit.number, to: folder)
+        } catch {
+            return
+        }
         var lineage = (try? await cloud.lineage(of: title, slot: commit.slot)) ?? SaveLineage([])
         if !lineage.entries.contains(entry) { lineage.entries.append(entry) }
         kept[key, default: []].append(SaveSnapshot(title: title, slot: commit.slot, commit: commit.number, gameBuild: gameBuild, digest: commit.digest, taken: commit.at, clean: lineage.isClean(entry), location: folder))

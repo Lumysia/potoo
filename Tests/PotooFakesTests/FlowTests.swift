@@ -90,7 +90,6 @@ struct FlowTests {
         let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
         let session = try #require(await phone.engine.session(id))
         #expect(session.plan.settings["engine.fake.frame-rate"] == .int(30))
-        #expect(session.plan.saves.uploadsAllowed == false, "a build that has not played yet uploads nothing")
         try await eventually { await !phone.installer.state(of: game.title).awaitingFirstLaunch }
         try await eventually { await scenario.world.statuses(PlayingStatus.self).contains { $0.device == phone.info.id } }
 
@@ -155,6 +154,16 @@ struct FlowTests {
         try await phone.library.choose(choice)
         try await eventually { await phone.installer.state(of: game.title).current != old }
         #expect(await phone.installer.state(of: game.title).fallback == old)
+        let updated = await phone.installer.state(of: game.title).current
+
+        await phone.engine.setStartsPlayable(false)
+        let quit = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        let early = try #require(await phone.engine.session(quit)?.commitSave(Data("before the first frame".utf8)))
+        await phone.engine.session(quit)?.end(.exited)
+        await phone.sessions.waitUntilSettled(quit)
+        #expect(await phone.installer.state(of: game.title).current == updated, "quitting during shader preparation keeps the update")
+        #expect(await phone.installer.state(of: game.title).awaitingFirstLaunch)
+        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest != early.digest, "nothing uploads before a first frame")
 
         await phone.engine.failNextLaunch(Reason.launchFailed.with(["detail": "boot"]))
         let failed = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
@@ -163,6 +172,41 @@ struct FlowTests {
         #expect(state.current == old)
         #expect(!state.awaitingFirstLaunch)
         #expect(await phone.sessions.records(of: game.title).first?.outcome == .launchFailed(Reason.launchFailed.with(["detail": "boot"])))
+    }
+
+    @Test("10.4 a save committed before the first frame uploads when a later session reaches one")
+    func pendingUpload() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        await phone.engine.setStartsPlayable(false)
+        let early = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        let commit = try #require(await phone.engine.session(early)?.commitSave(Data("pending".utf8)))
+        await phone.engine.session(early)?.end(.exited)
+        await phone.sessions.waitUntilSettled(early)
+        #expect(await scenario.cloud.stored(game.title, slot: .primary) == nil)
+
+        let next = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .local))
+        await phone.engine.session(next)?.becomePlayable()
+        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest == commit.digest)
+        #expect(await phone.engine.runningSessions().map(\.evidence.session) == [next])
+        await phone.engine.session(next)?.end(.exited)
+        await phone.sessions.waitUntilSettled(next)
+        #expect(await phone.engine.runningSessions().isEmpty)
+    }
+
+    @Test("10.4 every snapshot holds the bytes of the commit it is labelled with")
+    func snapshotsMatchTheirCommits() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        try await play(phone) { session in
+            for number in 1...50 { await session.commitSave(Data("\(number)".utf8)) }
+        }
+        let snapshots = await phone.saves.snapshots(of: game.title, slot: .primary)
+        #expect(snapshots.count == 50)
+        for snapshot in snapshots {
+            let bytes = try Data(contentsOf: snapshot.location.appendingPathComponent("save"))
+            #expect(FakeDigest.of(bytes) == snapshot.digest, "commit \(snapshot.commit)")
+        }
     }
 
     @Test("10.3 play together")
@@ -204,6 +248,8 @@ struct FlowTests {
         await host.rooms.close(room.id)
         #expect(await friend.rooms.availability(of: invite.pass) == .unavailable(.roomClosed))
         #expect(!(await host.roomServer.isRunning()))
+        await friend.sessions.waitUntilSettled(friendSession)
+        await host.sessions.waitUntilSettled(hostSession)
     }
 
     @Test("10.4 continue on another device")

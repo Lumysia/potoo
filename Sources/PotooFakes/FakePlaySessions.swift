@@ -68,7 +68,7 @@ public actor FakePlaySessions: PlaySessions {
             }
         }
         let firstLaunch = install.awaitingFirstLaunch
-        let savePlan = try await saves.plan(request.title, slot: request.userSlot, choice: choice, against: against, firstLaunch: firstLaunch)
+        let savePlan = try await saves.plan(request.title, slot: request.userSlot, choice: choice, against: against)
         let resolved = await settings.resolve(for: request.title, delivery: .engine, session: [:])
         let laid = try await overlays.overlays(for: request.title, build: build.artifact.gameBuild)
         let clean = mods.isEmpty && !laid.contains { $0.role == .cheats }
@@ -81,7 +81,7 @@ public actor FakePlaySessions: PlaySessions {
             room = online?.seats.room
         }
 
-        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline)
+        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline, userIDPolicy: await saves.policy(of: request.title))
         let session: any EngineSession
         do throws(Reason) {
             session = try await runtime.start(plan)
@@ -180,7 +180,7 @@ public actor FakePlaySessions: PlaySessions {
                 break
             case .ended(let outcome, let at):
                 started.finish()
-                if firstLaunch, playable == nil { await installer.firstLaunchEnded(plan.build.title, request: plan.build.request, playable: false) }
+                if firstLaunch, playable == nil, outcome.failedToRun { await installer.firstLaunchEnded(plan.build.title, request: plan.build.request, playable: false) }
                 await settle(PlayRecord(session: plan.id, title: plan.build.title, device: device.id, gameBuild: plan.build.artifact.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: lastSave))
                 try? await engines.runtime(for: plan.build).forget(plan.id)
             }
