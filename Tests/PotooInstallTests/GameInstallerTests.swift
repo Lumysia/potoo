@@ -25,6 +25,7 @@ struct GameInstallerTests {
         #expect(phases.contains { if case .building = $0 { true } else { false } })
         #expect(phases.contains { if case .downloading = $0 { true } else { false } })
         try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks.count == build.files.count }
+        await rig.finish()
     }
 
     @Test("an update keeps the old build until the new one reaches a first frame")
@@ -44,6 +45,7 @@ struct GameInstallerTests {
         let kept = Set(second.artifact.chunks(for: rig.device).map(\.digest))
         #expect(first.artifact.chunks(for: rig.device).filter { !kept.contains($0.digest) }.allSatisfy { !FileManager.default.fileExists(atPath: first.files[$0.digest]!.path) })
         #expect(!FileManager.default.fileExists(atPath: first.folder.path))
+        await rig.finish()
     }
 
     @Test("a new build that fails before its first frame rolls back, and the same choice isn't retried by itself")
@@ -69,6 +71,7 @@ struct GameInstallerTests {
 
         try await rig.install(on: reopened)
         #expect(await reopened.state(of: rig.title).preparation == nil)
+        await rig.finish()
     }
 
     @Test("a second update before the first one ever played keeps the last build that did")
@@ -83,6 +86,7 @@ struct GameInstallerTests {
         try await rig.installer.rollBack(rig.title)
         #expect(await rig.state().current?.request == first.request)
         await #expect(throws: Reason.noFallback) { try await rig.installer.rollBack(rig.title) }
+        await rig.finish()
     }
 
     @Test("an update fetches only the chunks whose digest changed and reports the rest as reused")
@@ -104,6 +108,7 @@ struct GameInstallerTests {
         let changedSize = second.artifact.chunks(for: rig.device).filter { changed.contains($0.digest) }.reduce(Int64(0)) { $0 + $1.size }
         #expect(!progress.isEmpty)
         #expect(progress.allSatisfy { $0.reused == shared && $0.toDownload == changedSize })
+        await rig.finish()
     }
 
     @Test("losing the network mid-download fails the update, keeps the old build, and a retry fetches only what's missing")
@@ -124,6 +129,7 @@ struct GameInstallerTests {
         let changed = Set(second.artifact.chunks(for: rig.device).map(\.digest)).subtracting(first.artifact.chunks(for: rig.device).map(\.digest))
         #expect(Set(await rig.client.fetched.dropFirst(fetchedBefore)) == changed)
         #expect(await rig.state().fallback?.request == first.request)
+        await rig.finish()
     }
 
     @Test("an app killed while the host builds resumes the same request when it opens again")
@@ -140,6 +146,7 @@ struct GameInstallerTests {
         #expect(await reopened.state(of: rig.title).awaitingFirstLaunch)
         #expect(await rig.host.buildsRun == 1)
         #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 1)
+        await rig.finish()
     }
 
     @Test("cancelling stops the request, leaves the installed build alone, and the choice isn't picked up again by itself")
@@ -157,6 +164,7 @@ struct GameInstallerTests {
         try await Task.sleep(for: .milliseconds(100))
         #expect(await rig.host.buildsRun == 1)
         #expect(await rig.state().current?.request == first.request)
+        await rig.finish()
     }
 
     @Test("cancelling a first install means the game isn't wanted here any more")
@@ -171,6 +179,7 @@ struct GameInstallerTests {
         try await Task.sleep(for: .milliseconds(100))
         #expect(await reopened.state(of: rig.title) == InstallState(title: rig.title))
         #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 1)
+        await rig.finish()
     }
 
     @Test("not enough space refuses the download with sizes, and reclaiming makes room")
@@ -192,15 +201,21 @@ struct GameInstallerTests {
 
         let reclaimable = await rig.installer.reclaimable()
         #expect(reclaimable.map(\.kind) == [.installed])
-        let onDisk = second.files.values.reduce(Int64(0)) { $0 + Int64(((try? FileManager.default.attributesOfItem(atPath: $1.path)[.size]) as? NSNumber)?.int64Value ?? 0) }
+        let pending = try #require(await rig.world.messages(BuildFinished.self, for: Rig.person).last.flatMap { message -> ArtifactManifest? in
+            if case .built(let artifact) = message.content.result { artifact } else { nil }
+        })
+        let kept = Set(pending.chunks(for: rig.device).map(\.digest))
+        let freed = second.files.filter { !kept.contains($0.key) }
+        let onDisk = freed.values.reduce(Int64(0)) { $0 + Int64(((try? FileManager.default.attributesOfItem(atPath: $1.path)[.size]) as? NSNumber)?.int64Value ?? 0) }
         let code = second.artifact.chunks(for: rig.device).filter { $0.role == .code }.reduce(Int64(0)) { $0 + $1.size }
         #expect(reclaimable.first?.bytes == onDisk + code)
         try await rig.installer.reclaim(try #require(reclaimable.first))
-        #expect(rig.chunkFiles().isEmpty)
+        #expect(rig.chunkFiles().count == second.files.count - freed.count, "chunks the waiting update needs stay")
         #expect(await rig.state().current == nil)
 
         rig.storage.setAvailableBytes(100_000_000_000)
         try await rig.install()
+        await rig.finish()
     }
 
     @Test("files lost while the app was closed (a restore to a new device) are noticed and fetched again")
@@ -217,6 +232,7 @@ struct GameInstallerTests {
         let refetched = Array(await rig.client.fetched.dropFirst(fetchedBefore))
         #expect(refetched == [lost.digest], "\(refetched) \(lost.digest)")
         #expect(await rig.host.buildsRun == 1)
+        await rig.finish()
     }
 
     @Test("verify fetches a damaged chunk again")
@@ -227,6 +243,7 @@ struct GameInstallerTests {
         try Data("damaged".utf8).write(to: build.files[chunk.digest]!)
         try await rig.installer.verify(rig.title)
         #expect(try await rig.client.verify(chunk, at: build.files[chunk.digest]!))
+        await rig.finish()
     }
 
     @Test("an expired signature or the runtime's blocker stops the launch with its reason")
@@ -239,6 +256,7 @@ struct GameInstallerTests {
         #expect(await rig.installer.launchAvailability(of: rig.title) == .available)
         rig.clock.advance(days: 8)
         #expect(await rig.installer.launchAvailability(of: rig.title) == .unavailable(.signatureExpired))
+        await rig.finish()
     }
 
     @Test("a build whose signature is about to end isn't switched to")
@@ -249,6 +267,7 @@ struct GameInstallerTests {
         try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
         try await eventually { if case .failed(let reason) = await rig.state().preparation { reason.code == Reason.signatureExpired.code } else { false } }
         #expect(await rig.state().current?.request == first.request)
+        await rig.finish()
     }
 
     @Test("deleting removes the files and withdraws this device's intent")
@@ -262,6 +281,7 @@ struct GameInstallerTests {
         try await Task.sleep(for: .milliseconds(100))
         #expect(await reopened.state(of: rig.title).current == nil)
         try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks.isEmpty == true }
+        await rig.finish()
     }
 
     @Test("another device asks this one to install, then withdraws it")
@@ -279,7 +299,9 @@ struct GameInstallerTests {
         let withdrawn = InstallIntent(device: rig.device.id, title: rig.title, wanted: false, at: Date())
         try await data.set(withdrawn, for: withdrawn.recordKey, in: intents)
         try await eventually { await rig.state().current == nil }
-        try await eventually { rig.chunkFiles().isEmpty }
+        _ = try await rig.reopened()
+        #expect(rig.chunkFiles().isEmpty, "files go at the next cleanup point, never under a running session")
+        await rig.finish()
     }
 
     @Test("an intent written before Burrow exists is handed over once it does")
@@ -292,6 +314,7 @@ struct GameInstallerTests {
         await rig.installer.connect(data)
         let key = InstallIntent(device: rig.device.id, title: rig.title, wanted: true, at: Date()).recordKey
         try await eventually { try await data.values(in: LatestRecords<String, InstallIntent>(InstallIntent.self))[key]?.wanted == true }
+        await rig.finish()
     }
 }
 
