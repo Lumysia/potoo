@@ -1,0 +1,135 @@
+import Foundation
+import PotooFakes
+import PotooInterface
+import Testing
+
+/// Room modes beyond the main flow: joining from a friend's status, links and new links,
+/// invite only, public rooms with approval, kicking and blocking.
+@Suite(.timeLimit(.minutes(1)))
+struct RoomTests {
+    let game = FakeSamples.lanternValley
+
+    func openRoom(_ scenario: FakeScenario, access: RoomAccess = .allFriends) async throws -> (RoomState, SessionID) {
+        let host = scenario.device
+        let build = try #require(await host.installer.state(of: game.title).current)
+        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: access))
+        let session = try await host.sessions.start(LaunchRequest(title: game.title, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
+        return (room, session)
+    }
+
+    @Test func friendsJoinFromStatusUntilTheRoomTurnsInviteOnly() async throws {
+        let scenario = try await FakeScenario.standard()
+        let friend = try await installedFriend(scenario)
+        let (room, _) = try await openRoom(scenario)
+        try await eventually { await scenario.world.statuses(PlayingStatus.self).contains { $0.person == FakeScenario.player } }
+        let status = try #require(await scenario.world.statuses(PlayingStatus.self).first { $0.person == FakeScenario.player })
+        #expect(status.status.room?.id == room.id)
+        let ticket = try #require(await scenario.world.activityTicket(of: status.device))
+        let pass = try #require(RoomPass(status: status.status, ticket: ticket))
+        let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(pass)), decisions: FakeLaunchDecisions())
+        #expect(await friend.engine.session(joined)?.plan.online?.seat == 2)
+
+        try await scenario.device.rooms.setAccess(.inviteOnly, of: room.id)
+        #expect(await scenario.world.activityTicket(of: status.device) == nil)
+        await friend.engine.session(joined)?.end(.exited)
+        await finish(scenario, room: room.id)
+    }
+
+    func finish(_ scenario: FakeScenario, room: RoomID) async {
+        if let session = await scenario.device.sessions.current() {
+            await scenario.device.engine.session(session.id)?.end(.exited)
+            await scenario.device.sessions.waitUntilSettled(session.id)
+        }
+        await scenario.device.rooms.close(room)
+    }
+
+    @Test func aNewLinkVoidsTheOldOneButKeepsPeopleInside() async throws {
+        let scenario = try await FakeScenario.standard()
+        let friend = try await installedFriend(scenario)
+        let (room, _) = try await openRoom(scenario, access: .inviteOnly)
+        let oldLink = try #require(await scenario.device.rooms.state(of: room.id)?.pass).link()
+        let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(try RoomPass(link: oldLink))), decisions: FakeLaunchDecisions())
+
+        let renewed = try await scenario.device.rooms.renewTicket(of: room.id)
+        #expect(try renewed.link() != oldLink)
+        #expect(await friend.rooms.availability(of: try RoomPass(link: oldLink)) == .unavailable(.roomNotAllowed))
+        #expect(await friend.rooms.availability(of: renewed) == .available)
+        #expect(await scenario.device.rooms.state(of: room.id)?.seats.seats.count == 2)
+        await friend.engine.session(joined)?.end(.exited)
+        await finish(scenario, room: room.id)
+    }
+
+    @Test func publicRoomsNeedConsentAndTheHostsApproval() async throws {
+        let scenario = try await FakeScenario.standard()
+        let host = scenario.device
+        let stranger = try await installedFriend(scenario)
+        let build = try #require(await host.installer.state(of: game.title).current)
+        let spec = RoomSpec(title: game.title, gameName: game.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 3)
+        await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(spec, consented: false) }
+        let room = try await host.rooms.openPublic(spec, consented: true)
+        #expect(room.kind == .public)
+        #expect(room.seats.seats[0].person != FakeScenario.player, "a public room runs under a temporary identity")
+
+        let listing = try #require(await stranger.rooms.publicRooms(title: game.title, gameBuild: build.artifact.gameBuild).first)
+        let request = SeatRequest(userSlot: .primary, accounts: [], compatibility: listing.details.compatibility)
+        await #expect(throws: Reason.publicConsentRequired) { try await stranger.rooms.enter(.publicRoom(listing, consented: false), as: request) }
+
+        async let denied = attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) }
+        try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
+        try await host.rooms.deny(try #require(await host.rooms.state(of: room.id)?.requests.first), in: room.id)
+        let refusal = await denied
+        #expect(throws: Reason.roomNotAllowed) { try refusal.get() }
+
+        async let approved = attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) }
+        try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
+        try await host.rooms.approve(try #require(await host.rooms.state(of: room.id)?.requests.first), in: room.id)
+        let seat = try await approved.get()
+        #expect(seat.seat == 2)
+        #expect(seat.seats.seats[1].person != FakeScenario.friend, "guests use a temporary identity too")
+
+        await stranger.rooms.hide(listing)
+        #expect(await stranger.rooms.publicRooms(title: game.title, gameBuild: build.artifact.gameBuild).isEmpty)
+        await host.rooms.close(room.id)
+    }
+
+    @Test func kickedPlayersCanReturnBlockedOnesCannot() async throws {
+        let scenario = try await FakeScenario.standard()
+        let friend = try await installedFriend(scenario)
+        let (room, _) = try await openRoom(scenario)
+        let pass = try #require(await scenario.device.rooms.state(of: room.id)?.pass)
+        let request = SeatRequest(userSlot: .primary, accounts: [], compatibility: pass.compatibility)
+        _ = try await friend.rooms.enter(.pass(pass), as: request)
+        try await scenario.device.rooms.remove(seat: 2, from: room.id)
+        #expect(await scenario.device.rooms.state(of: room.id)?.seats.seats.count == 1)
+        _ = try await friend.rooms.enter(.pass(pass), as: request)
+        try await scenario.device.rooms.block(seat: 2, in: room.id)
+        await #expect(throws: Reason.roomNotAllowed) { try await friend.rooms.enter(.pass(pass), as: request) }
+        await finish(scenario, room: room.id)
+    }
+
+    @Test func previewsHaveSomethingOnEveryPanel() async throws {
+        let scenario = try await FakeScenario.preview()
+        let phone = scenario.device
+        #expect(await !phone.installer.state(of: game.title).awaitingFirstLaunch)
+        #expect(await phone.achievements.achievements(of: game.title).contains { $0.unlocked != nil })
+        #expect(await phone.achievements.leaderboard("biggest-fish", of: game.title).first?.score.value == 420)
+        #expect(await phone.installer.state(of: FakeSamples.harborRacers.title).preparation != nil)
+        #expect(await scenario.world.statuses(PlayingStatus.self).contains { $0.person == FakeScenario.friend && $0.status.room != nil })
+        #expect(await phone.workshop.items(for: game.title).count == 1)
+        #expect(await scenario.world.records(FriendActivity.self, of: FakeScenario.player).map(\.kind).contains(.unlockedAchievement))
+        try await scenario.host.release()
+        await phone.installer.waitUntilIdle(FakeSamples.harborRacers.title)
+        if let friend = scenario.friendDevice, let session = await friend.sessions.current() {
+            await friend.engine.session(session.id)?.end(.exited)
+            await friend.sessions.waitUntilSettled(session.id)
+        }
+    }
+}
+
+func attempt<Value>(_ body: () async throws(Reason) -> Value) async -> Result<Value, Reason> {
+    do {
+        return .success(try await body())
+    } catch {
+        return .failure(error)
+    }
+}

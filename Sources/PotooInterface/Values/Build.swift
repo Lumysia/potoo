@@ -1,0 +1,221 @@
+import Foundation
+
+/// Everything that decides a build's output, and nothing else; its canonical bytes are the
+/// identity of the build. Resource mods, cheats, settings and saves are not in it: they apply
+/// at launch and never need a rebuild.
+public struct BuildManifest: Codable, Hashable, Sendable {
+    public var title: TitleID
+    public var engine: EngineID
+    /// The engine commit the build service must use.
+    public var engineCommit: String
+    public var target: BuildTarget
+    /// Content digests of the game's sources as imported on the host.
+    public var base: Digest
+    public var update: Digest?
+    /// DLC as a set, always kept sorted and unique so equal choices give equal bytes.
+    public var dlc: [Digest] {
+        didSet { dlc = Self.canonical(dlc) }
+    }
+    /// Code mods in the order they apply, as the files' digests.
+    public var codeMods: [Digest]
+    /// Settings delivered to the build (registered with `SettingDelivery.build`).
+    public var options: [SettingID: SettingValue]
+
+    public init(title: TitleID, engine: EngineID, engineCommit: String, target: BuildTarget, base: Digest, update: Digest? = nil, dlc: [Digest] = [], codeMods: [Digest] = [], options: [SettingID: SettingValue] = [:]) {
+        self.title = title
+        self.engine = engine
+        self.engineCommit = engineCommit
+        self.target = target
+        self.base = base
+        self.update = update
+        self.dlc = Self.canonical(dlc)
+        self.codeMods = codeMods
+        self.options = options
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case title, engine, engineCommit, target, base, update, dlc, codeMods, options
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            title: try container.decode(TitleID.self, forKey: .title),
+            engine: try container.decode(EngineID.self, forKey: .engine),
+            engineCommit: try container.decode(String.self, forKey: .engineCommit),
+            target: try container.decode(BuildTarget.self, forKey: .target),
+            base: try container.decode(Digest.self, forKey: .base),
+            update: try container.decodeIfPresent(Digest.self, forKey: .update),
+            dlc: try container.decode([Digest].self, forKey: .dlc),
+            codeMods: try container.decode([Digest].self, forKey: .codeMods),
+            options: try container.decode([SettingID: SettingValue].self, forKey: .options)
+        )
+    }
+
+    private static func canonical(_ dlc: [Digest]) -> [Digest] {
+        Array(Set(dlc)).sorted()
+    }
+
+    /// The bytes to hash for the manifest's identity; equal manifests give equal bytes.
+    public func canonicalBytes() throws(Reason) -> Data {
+        try Wire.encode(self)
+    }
+}
+
+public enum ChunkRoleTag {}
+
+/// What a chunk of build output is for.
+public typealias ChunkRole = Identifier<ChunkRoleTag>
+
+extension Identifier where Tag == ChunkRoleTag {
+    /// The signed game code (a framework on iOS, a program on Mac).
+    public static let code: ChunkRole = "code"
+    public static let shaderLibrary: ChunkRole = "shader-library"
+    /// A pipeline archive for one GPU family, named in `Chunk.variant`.
+    public static let pipelines: ChunkRole = "pipelines"
+    /// The game data image, the same on every platform and engine version.
+    public static let gameData: ChunkRole = "game-data"
+    public static let dlc: ChunkRole = "dlc"
+    /// Achievement rules and recommended settings; updated without a rebuild.
+    public static let rules: ChunkRole = "rules"
+}
+
+/// One downloadable piece of a build.
+public struct Chunk: Codable, Hashable, Sendable {
+    public var role: ChunkRole
+    /// The Burrow file id of the chunk.
+    public var digest: Digest
+    public var size: Int64
+    /// Which device variant the chunk is for, such as a GPU family; nil when it fits all.
+    public var variant: String?
+
+    public init(role: ChunkRole, digest: Digest, size: Int64, variant: String? = nil) {
+        self.role = role
+        self.digest = digest
+        self.size = size
+        self.variant = variant
+    }
+}
+
+/// The result of a build: its chunks plus a body only the engine that made it reads.
+public struct ArtifactManifest: Codable, Hashable, Sendable {
+    public var engine: EngineID
+    public var engineCommit: String
+    public var title: TitleID
+    public var gameBuild: GameBuildID
+    /// The digest of the final build key the host froze (manifest, toolchain, capture results).
+    public var buildKey: Digest
+    public var chunks: [Chunk]
+    /// When the code signature stops being valid.
+    public var signatureExpires: Date?
+    /// The engine's own manifest format, opaque to everything but its runtime.
+    public var engineData: Data
+
+    public init(engine: EngineID, engineCommit: String, title: TitleID, gameBuild: GameBuildID, buildKey: Digest, chunks: [Chunk], signatureExpires: Date? = nil, engineData: Data = Data()) {
+        self.engine = engine
+        self.engineCommit = engineCommit
+        self.title = title
+        self.gameBuild = gameBuild
+        self.buildKey = buildKey
+        self.chunks = chunks
+        self.signatureExpires = signatureExpires
+        self.engineData = engineData
+    }
+
+    /// The chunks a device needs: those without a variant and those for its GPU family.
+    public func chunks(for device: DeviceInfo) -> [Chunk] {
+        chunks.filter { $0.variant == nil || $0.variant == device.gpuFamily }
+    }
+
+    public func totalSize(for device: DeviceInfo) -> Int64 {
+        chunks(for: device).reduce(0) { $0 + $1.size }
+    }
+}
+
+/// A build placed on this device, ready for the engine runtime.
+/// Paths are valid for this run only: an iOS app's container moves with every app update, so
+/// the installer rebuilds them at each launch and never stores them.
+public struct InstalledBuild: Hashable, Sendable {
+    public var request: BuildRequestID
+    public var artifact: ArtifactManifest
+    /// Where each chunk lives, by digest.
+    public var files: [Digest: URL]
+    /// The folder the engine runtime laid the chunks out in, as it loads them (a framework
+    /// bundle, say); the installer owns its placement and deletion.
+    public var folder: URL
+
+    public init(request: BuildRequestID, artifact: ArtifactManifest, files: [Digest: URL], folder: URL) {
+        self.request = request
+        self.artifact = artifact
+        self.files = files
+        self.folder = folder
+    }
+
+    public var title: TitleID { artifact.title }
+    public var engine: EngineID { artifact.engine }
+
+    /// What another seat's build must match to play together with this one.
+    public func compatibility(gameplayMods: Digest?) -> RoomCompatibility {
+        RoomCompatibility(engineCommit: artifact.engineCommit, gameBuild: artifact.gameBuild, gameplayMods: gameplayMods)
+    }
+}
+
+/// Bytes moved for a download: what was found locally and reused, and what must still come over the network.
+public struct TransferProgress: Codable, Hashable, Sendable {
+    public var reused: Int64
+    public var downloaded: Int64
+    public var toDownload: Int64
+
+    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64) {
+        self.reused = reused
+        self.downloaded = downloaded
+        self.toDownload = toDownload
+    }
+
+    public var fraction: Double? {
+        toDownload > 0 ? Double(downloaded) / Double(toDownload) : nil
+    }
+}
+
+/// Where a game stands on this device. The installed build and a preparation in progress are
+/// separate: preparing an update, or failing to, never touches the build that launches.
+public struct InstallState: Hashable, Sendable {
+    /// A new build on its way, from request to the atomic switch.
+    public enum Preparation: Hashable, Sendable {
+        case building(BuildProgress?)
+        case downloadable
+        case downloading(TransferProgress)
+        /// Verifying the chunks and laying them out for the engine; the host already signed the code.
+        case placing
+        /// The preparation stopped; the installed build, if any, is untouched.
+        case failed(Reason)
+    }
+
+    public var title: TitleID
+    /// The build a launch uses.
+    public var current: InstalledBuild?
+    /// True until `current` first reaches its first frame; only then is the game "playable".
+    public var awaitingFirstLaunch: Bool
+    /// The previous build, kept until `current` first reaches its first frame.
+    public var fallback: InstalledBuild?
+    public var preparation: Preparation?
+    /// Why `current` can't launch even though it is installed: the engine or the app's interface
+    /// moved on (needs an update) or the device isn't new enough (incompatible).
+    public var blocked: Reason?
+
+    public init(title: TitleID, current: InstalledBuild? = nil, awaitingFirstLaunch: Bool = false, fallback: InstalledBuild? = nil, preparation: Preparation? = nil, blocked: Reason? = nil) {
+        self.title = title
+        self.current = current
+        self.awaitingFirstLaunch = awaitingFirstLaunch
+        self.fallback = fallback
+        self.preparation = preparation
+        self.blocked = blocked
+    }
+
+    /// Whether the installed build can launch, and why not.
+    public var launch: Availability {
+        guard current != nil else { return .unavailable(.notInstalled) }
+        if let blocked { return .unavailable(blocked) }
+        return .available
+    }
+}

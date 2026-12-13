@@ -1,0 +1,194 @@
+import Foundation
+
+/// Where a session joins a room.
+public enum RoomEntry: Hashable, Sendable {
+    /// A room this device hosts and already opened.
+    case hosting(RoomID)
+    /// A friend room, by a pass from an invite, a friend's status or a link.
+    case pass(RoomPass)
+    /// A public room from a listing. `consented` records that the player read and accepted
+    /// what playing with strangers reveals; without it the join is refused.
+    case publicRoom(PublicRoomListing, consented: Bool)
+}
+
+/// One request to start a game. Every entry point (library, invite card, notification,
+/// shortcut, room restart) makes one of these and goes through `PlaySessions.start`.
+public struct LaunchRequest: Hashable, Sendable {
+    public var title: TitleID
+    public var userSlot: UserSlot
+    public var room: RoomEntry?
+    /// Play Offline: no internet and no local wireless for this session.
+    public var offline: Bool
+
+    public init(title: TitleID, userSlot: UserSlot = .primary, room: RoomEntry? = nil, offline: Bool = false) {
+        self.title = title
+        self.userSlot = userSlot
+        self.room = room
+        self.offline = offline
+    }
+}
+
+/// What the one Play button does for a game, the same from every entry point (cover, menu,
+/// controller, settings page). Invites and Join already carry a room and go straight to start.
+public enum PlayAction: Hashable, Sendable {
+    /// No Play button, for this reason.
+    case unavailable(Reason)
+    /// The game can't play with others on this device: start at once.
+    case start(LaunchRequest)
+    /// Open the Play panel: Play Together or Play Offline.
+    case choose(PlayOptions)
+
+    /// The one place the decision is made.
+    public static func decide(_ title: TitleID, launch: Availability, capabilities: Set<Capability>, onlineIdentity: PersonID?) -> PlayAction {
+        if case .unavailable(let reason) = launch { return .unavailable(reason) }
+        guard !capabilities.isDisjoint(with: [.onlineRooms, .localWireless]) else { return .start(LaunchRequest(title: title)) }
+        return .choose(PlayOptions(offline: LaunchRequest(title: title, offline: true), together: onlineIdentity == nil ? .unavailable(.noOnlineIdentity) : .available))
+    }
+}
+
+/// The Play panel's two choices.
+public struct PlayOptions: Hashable, Sendable {
+    /// Starts with the network fully off, like airplane mode.
+    public var offline: LaunchRequest
+    /// Whether rooms can be opened or joined; without an online identity the panel offers to create one.
+    public var together: Availability
+
+    public init(offline: LaunchRequest, together: Availability) {
+        self.offline = offline
+        self.together = together
+    }
+}
+
+/// A question about saves that only the player can answer before launch.
+public enum SaveQuestion: Hashable, Sendable {
+    /// Both sides changed since they last agreed.
+    case conflict(local: SaveVersion, cloud: SaveVersion)
+    /// Another device recorded a newer save than the cloud has yet: wait, or play offline.
+    case cloudBehind(expected: Digest, cloud: SaveVersion?)
+    /// The cloud holds a save whose history hasn't arrived yet: wait for it, or choose.
+    case cloudUnknown(local: SaveVersion?, cloud: SaveVersion)
+    case cloudUnavailable(Reason)
+}
+
+/// The pre-launch comparison of a slot's local and cloud saves.
+public enum SaveCheck: Hashable, Sendable {
+    /// No question: launch with this choice, made against the cloud version given.
+    case ready(SaveChoice, against: Digest?)
+    case ask(SaveQuestion)
+}
+
+/// Answers the app layer gives while a launch runs.
+public protocol LaunchDecisions: Sendable {
+    /// The player's choice, or nil to stop the launch (and wait for the cloud).
+    func answer(_ question: SaveQuestion) async -> SaveChoice?
+    /// Whether to go on despite a warning, such as the game playing on another device.
+    func proceed(despite warning: Reason) async -> Bool
+}
+
+/// The session running on this device.
+public struct ActiveSession: Hashable, Sendable {
+    public var id: SessionID
+    public var title: TitleID
+    public var started: Date
+    public var playable: Date?
+    public var room: RoomID?
+
+    public init(id: SessionID, title: TitleID, started: Date, playable: Date? = nil, room: RoomID? = nil) {
+        self.id = id
+        self.title = title
+        self.started = started
+        self.playable = playable
+        self.room = room
+    }
+}
+
+public enum SessionChange: Hashable, Sendable {
+    case started(SessionID)
+    case playable(SessionID)
+    case ended(PlayRecord)
+}
+
+/// Starting and ending sessions, play time, and the only publisher of "playing". Settles each
+/// session exactly once, also after the system killed it.
+public protocol PlaySessions: Sendable {
+    /// What the Play button does for a game right now (`PlayAction.decide` on this device's facts).
+    func play(_ title: TitleID) async -> PlayAction
+    /// Checks the install and saves, resolves settings and overlays, enters the room when there
+    /// is one, and starts the engine. Returns once the session started.
+    func start(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SessionID
+    func stop() async
+    func current() async -> ActiveSession?
+    /// Settled sessions from every device of the person, newest first.
+    func records(of title: TitleID?) async -> [PlayRecord]
+    /// Play time across devices, with overlapping time counted once.
+    func playTime(of title: TitleID) async -> Duration
+    /// Settles sessions the engine left unsettled; called at app start.
+    func settleUnfinished() async
+    func changes() -> AsyncStream<SessionChange>
+}
+
+/// A kept copy of a slot's save at one commit.
+public struct SaveSnapshot: Hashable, Sendable {
+    public var title: TitleID
+    public var slot: UserSlot
+    public var commit: Int
+    public var gameBuild: GameBuildID
+    public var digest: Digest
+    public var taken: Date
+    /// The save's history is clean: no session behind it ran cheats or code or gameplay mods,
+    /// and it was never imported. Unclean follows the save to every later commit.
+    public var clean: Bool
+    /// The folder the engine filled, in its own layout; read-only. Only the engine runtime restores it.
+    public var location: URL
+
+    public init(title: TitleID, slot: UserSlot, commit: Int, gameBuild: GameBuildID, digest: Digest, taken: Date, clean: Bool, location: URL) {
+        self.title = title
+        self.slot = slot
+        self.commit = commit
+        self.gameBuild = gameBuild
+        self.digest = digest
+        self.taken = taken
+        self.clean = clean
+        self.location = location
+    }
+}
+
+/// Whose user id a game uses on this device.
+public enum UserIDPolicy: String, Codable, Hashable, Sendable {
+    /// Each device its own id (the default).
+    case perDevice
+    /// One id that follows the person, for games whose world is shared across devices.
+    case followsPerson
+}
+
+public enum SaveChange: Hashable, Sendable {
+    /// A save was committed and snapshotted.
+    case committed(TitleID, SaveCommit)
+    case changed(TitleID)
+}
+
+/// Saves: the pre-launch comparison, the plan the engine follows, snapshots and rollback.
+/// Cloud copies are written only by the engine's own sync; this module decides whether it
+/// runs and which version a session starts from.
+public protocol Saves: Sendable {
+    /// Compares local and cloud for a slot: the engine names both copies, the save lineage says
+    /// whether they lie on one line of play. A launch goes ahead without asking only when the
+    /// lineage has one head and both copies are on its path. `expected` is the last commit any
+    /// of the person's devices recorded, so a slower cloud is noticed too.
+    func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck
+    /// Turns a choice into what the engine does, made against `cloud`; keeps the side being
+    /// replaced as a snapshot and records the choice in the lineage. A build that has not
+    /// played yet gets no uploads.
+    func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against cloud: Digest?, firstLaunch: Bool) async throws(Reason) -> SavePlan
+    /// Records a commit the engine reported in the lineage and snapshots it. `clean` says whether
+    /// the session ran without cheats and code or gameplay mods; the snapshot is clean only if
+    /// the save's whole lineage is.
+    func committed(_ title: TitleID, _ commit: SaveCommit, gameBuild: GameBuildID, clean: Bool) async
+    /// Snapshots of a slot by commit, oldest first.
+    func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot]
+    /// Puts a snapshot back while no session runs; the save it replaces is kept as a snapshot.
+    func restore(_ snapshot: SaveSnapshot) async throws(Reason)
+    func policy(of title: TitleID) async -> UserIDPolicy
+    func setPolicy(_ policy: UserIDPolicy, of title: TitleID) async throws(Reason)
+    func changes() -> AsyncStream<SaveChange>
+}

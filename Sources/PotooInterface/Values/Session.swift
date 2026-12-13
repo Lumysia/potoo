@@ -1,0 +1,281 @@
+import Foundation
+
+/// Everything the engine runtime needs to start one session.
+public struct SessionPlan: Hashable, Sendable {
+    public enum Purpose: Hashable, Sendable {
+        case play
+        /// A throwaway session for a build host: its own temporary folder, no saves, no play
+        /// time, no "playing" status. The runtime writes what it captured into `output`.
+        case capture(CaptureID, output: URL)
+    }
+
+    public var id: SessionID
+    public var purpose: Purpose
+    public var build: InstalledBuild
+    public var userSlot: UserSlot
+    /// Resolved values of the settings delivered to the engine.
+    public var settings: [SettingID: SettingValue]
+    public var saves: SavePlan
+    /// Resource overlays in the order they apply.
+    public var overlays: [LaunchOverlay]
+    public var online: OnlineParameters?
+    /// The person's Burrow identity, when they have one: the game then sees a linked network
+    /// account and Burrow friends even offline. Nil for a local-only profile.
+    public var onlineIdentity: PersonID?
+    /// Play Offline: the game gets no internet and no local wireless.
+    public var offline: Bool
+
+    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, offline: Bool = false) {
+        self.id = id
+        self.purpose = purpose
+        self.build = build
+        self.userSlot = userSlot
+        self.settings = settings
+        self.saves = saves
+        self.overlays = overlays
+        self.online = online
+        self.onlineIdentity = onlineIdentity
+        self.offline = offline
+    }
+}
+
+/// Which save a session starts from, decided before launch.
+public enum SaveChoice: String, Codable, Hashable, Sendable {
+    /// Take the cloud save, then keep syncing.
+    case cloud
+    /// Keep this device's save, then keep syncing.
+    case local
+    /// Keep this device's save and upload nothing this session.
+    case offline
+}
+
+/// How a session treats saves.
+public struct SavePlan: Hashable, Sendable {
+    public var choice: SaveChoice
+    /// The cloud version the choice was made against; the engine replaces only that one, so a
+    /// newer cloud save arriving meanwhile is never overwritten.
+    public var against: Digest?
+    /// The cloud folder the engine syncs with; nil keeps saves on this device.
+    public var cloudFolder: URL?
+    /// A new build's first sessions upload nothing until it has reached its first frame once.
+    public var uploadsAllowed: Bool
+
+    public init(choice: SaveChoice, against: Digest? = nil, cloudFolder: URL?, uploadsAllowed: Bool) {
+        self.choice = choice
+        self.against = against
+        self.cloudFolder = cloudFolder
+        self.uploadsAllowed = uploadsAllowed
+    }
+
+    public static let localOnly = SavePlan(choice: .offline, cloudFolder: nil, uploadsAllowed: false)
+}
+
+/// One version of a save, local or in the cloud.
+public struct SaveVersion: Codable, Hashable, Sendable {
+    public var digest: Digest
+    public var modified: Date
+    /// The device that wrote it, when known.
+    public var device: DeviceID?
+
+    public init(digest: Digest, modified: Date, device: DeviceID? = nil) {
+        self.digest = digest
+        self.modified = modified
+        self.device = device
+    }
+}
+
+/// The engine's view of a slot's local save and the cloud copy. Only the engine knows its save
+/// format and cloud file names, so only it can name each copy by digest; which one a session
+/// starts from is decided from the save lineage, not from the engine's own sync base, which
+/// can't see the cloud's server-side picks.
+public struct SaveReport: Hashable, Sendable {
+    public var local: SaveVersion?
+    public var cloud: SaveVersion?
+
+    public init(local: SaveVersion?, cloud: SaveVersion?) {
+        self.local = local
+        self.cloud = cloud
+    }
+}
+
+/// A save the game committed during a session.
+public struct SaveCommit: Codable, Hashable, Sendable {
+    public var slot: UserSlot
+    /// The engine's commit counter for this slot; snapshots and achievement cursors use it.
+    public var number: Int
+    public var digest: Digest
+    public var at: Date
+
+    public init(slot: UserSlot, number: Int, digest: Digest, at: Date) {
+        self.slot = slot
+        self.number = number
+        self.digest = digest
+        self.at = at
+    }
+}
+
+public enum OverlayRoleTag {}
+
+/// What a launch overlay replaces in the game.
+public typealias OverlayRole = Identifier<OverlayRoleTag>
+
+extension Identifier where Tag == OverlayRoleTag {
+    /// Files laid over the game's data, in order.
+    public static let gameFiles: OverlayRole = "game-files"
+    public static let cheats: OverlayRole = "cheats"
+}
+
+/// Content laid over a game at launch, without a rebuild.
+public struct LaunchOverlay: Codable, Hashable, Sendable {
+    public var entry: WorkshopEntryID
+    public var role: OverlayRole
+    public var location: URL
+
+    public init(entry: WorkshopEntryID, role: OverlayRole, location: URL) {
+        self.entry = entry
+        self.role = role
+        self.location = location
+    }
+}
+
+public enum OnlineServiceTag {}
+
+/// An official online service a game expects, which the room server plays.
+public typealias OnlineService = Identifier<OnlineServiceTag>
+
+extension Identifier where Tag == OnlineServiceTag {
+    public static let nex: OnlineService = "nex"
+    public static let npln: OnlineService = "npln"
+}
+
+/// A player's account inside a game's online service.
+public struct OnlineAccount: Codable, Hashable, Sendable {
+    public var service: OnlineService
+    public var id: String
+
+    public init(service: OnlineService, id: String) {
+        self.service = service
+        self.id = id
+    }
+}
+
+/// One seat in a room: the only source of who is who for the game, the room server and matchmaking.
+public struct Seat: Codable, Hashable, Sendable {
+    public var number: Int
+    public var person: PersonID
+    public var device: DeviceID
+    public var userSlot: UserSlot
+    public var accounts: [OnlineAccount]
+
+    public init(number: Int, person: PersonID, device: DeviceID, userSlot: UserSlot, accounts: [OnlineAccount]) {
+        self.number = number
+        self.person = person
+        self.device = device
+        self.userSlot = userSlot
+        self.accounts = accounts
+    }
+}
+
+/// The host's versioned seat table; members only read it.
+public struct SeatTable: Codable, Hashable, Sendable {
+    public var room: RoomID
+    public var version: Int
+    public var seats: [Seat]
+
+    public init(room: RoomID, version: Int, seats: [Seat]) {
+        self.room = room
+        self.version = version
+        self.seats = seats
+    }
+
+    public func seat(of device: DeviceID) -> Seat? {
+        seats.first { $0.device == device }
+    }
+}
+
+/// What a session needs to play in a room.
+public struct OnlineParameters: Codable, Hashable, Sendable {
+    public var seat: Int
+    public var seats: SeatTable
+    /// Services the host's room server plays; empty for local-wireless games.
+    public var services: Set<OnlineService>
+    /// The certificate members trust for the room server, when it runs.
+    public var certificate: Data?
+
+    public init(seat: Int, seats: SeatTable, services: Set<OnlineService> = [], certificate: Data? = nil) {
+        self.seat = seat
+        self.seats = seats
+        self.services = services
+        self.certificate = certificate
+    }
+}
+
+/// A game packet on the room's virtual network.
+public struct Packet: Codable, Hashable, Sendable {
+    public var from: Int
+    /// The destination seat; nil reaches every other seat.
+    public var to: Int?
+    public var payload: Data
+
+    public init(from: Int, to: Int?, payload: Data) {
+        self.from = from
+        self.to = to
+        self.payload = payload
+    }
+}
+
+/// How a session ended.
+public enum SessionOutcome: Codable, Hashable, Sendable {
+    case exited
+    case crashed(Reason?)
+    case gpuReclaimed
+    /// Failed before its first frame; such a session counts no play time.
+    case launchFailed(Reason)
+    /// Ended without a word (the system killed it); settled from the last evidence.
+    case killed
+}
+
+/// What comes out of a running session.
+public enum EngineEvent: Hashable, Sendable {
+    case started(Date)
+    /// The first frame: the session is confirmed playable.
+    case playable(Date)
+    case saveCommitted(SaveCommit)
+    case packet(Packet)
+    case ended(SessionOutcome, Date)
+}
+
+/// What goes into a running session.
+public enum EngineCommand: Hashable, Sendable {
+    case packet(Packet)
+    case seats(SeatTable)
+    /// The in-game overlay takes input (true) or gives it back (false).
+    case overlay(capturesInput: Bool)
+    case stop
+}
+
+/// What a runtime still knows about a session that was never settled, read at app start.
+public struct SessionEvidence: Codable, Hashable, Sendable {
+    public var session: SessionID
+    public var title: TitleID
+    public var gameBuild: GameBuildID
+    public var started: Date
+    public var playable: Date?
+    /// The latest moment the session was known to be running (heartbeat or live connection).
+    public var lastEvidence: Date
+    public var ended: Date?
+    public var outcome: SessionOutcome?
+    public var commits: [SaveCommit]
+
+    public init(session: SessionID, title: TitleID, gameBuild: GameBuildID, started: Date, playable: Date? = nil, lastEvidence: Date, ended: Date? = nil, outcome: SessionOutcome? = nil, commits: [SaveCommit] = []) {
+        self.session = session
+        self.title = title
+        self.gameBuild = gameBuild
+        self.started = started
+        self.playable = playable
+        self.lastEvidence = lastEvidence
+        self.ended = ended
+        self.outcome = outcome
+        self.commits = commits
+    }
+}

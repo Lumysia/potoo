@@ -1,0 +1,211 @@
+import Foundation
+import PotooInterface
+
+/// Play sessions on one device: the single launch path every entry point uses, the "playing"
+/// status, and settling each session exactly once.
+public actor FakePlaySessions: PlaySessions {
+    private let world: FakeWorld
+    private let person: PersonID
+    private let device: DeviceInfo
+    private let library: any GameLibrary
+    private let installer: any Installer
+    private let saves: any Saves
+    private let settings: any SettingsStore
+    private let overlays: any LaunchOverlays
+    private let engines: EngineRegistry
+    private let rooms: (any Rooms)?
+    private var active: ActiveSession?
+    private var activeSession: (any EngineSession)?
+    private var settled: Set<SessionID> = []
+    private var starting = false
+    private var watchers: [SessionID: Task<Void, Never>] = [:]
+    private let hub = EventHub<SessionChange>()
+
+    public init(world: FakeWorld, person: PersonID, device: DeviceInfo, library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?) {
+        self.world = world
+        self.person = person
+        self.device = device
+        self.library = library
+        self.installer = installer
+        self.saves = saves
+        self.settings = settings
+        self.overlays = overlays
+        self.engines = engines
+        self.rooms = rooms
+    }
+
+    public func start(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SessionID {
+        guard active == nil, !starting else { throw .busy }
+        starting = true
+        defer { starting = false }
+        if case .unavailable(let reason) = await installer.launchAvailability(of: request.title) { throw reason }
+        let install = await installer.state(of: request.title)
+        guard let build = install.current else { throw .notInstalled }
+        let runtime = try engines.runtime(for: build)
+        let mods = await library.choice(for: request.title)?.mods ?? []
+        let compatibility = build.compatibility(gameplayMods: try mods.gameplayDigest())
+        if case .pass(let pass) = request.room {
+            if let rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
+            if pass.compatibility != compatibility { throw Reason.buildMismatch.with(["needed": pass.compatibility.gameBuild.rawValue]) }
+        }
+        let elsewhere = await world.statuses(PlayingStatus.self).contains { $0.person == person && $0.device != device.id && $0.status.title == request.title }
+        if elsewhere, !(await decisions.proceed(despite: .playingElsewhere)) { throw .cancelled }
+
+        let expected = await records(of: request.title).first { $0.lastSave?.slot == request.userSlot }?.lastSave?.digest
+        let choice: SaveChoice
+        let against: Digest?
+        switch try await saves.check(request.title, slot: request.userSlot, expected: expected) {
+        case .ready(let ready, let cloud):
+            choice = ready
+            against = cloud
+        case .ask(let question):
+            guard let answer = await decisions.answer(question) else { throw .cancelled }
+            choice = answer
+            against = switch question {
+            case .conflict(_, let cloud), .cloudUnknown(_, let cloud): cloud.digest
+            case .cloudBehind(_, let cloud): cloud?.digest
+            case .cloudUnavailable: nil
+            }
+        }
+        let firstLaunch = install.awaitingFirstLaunch
+        let savePlan = try await saves.plan(request.title, slot: request.userSlot, choice: choice, against: against, firstLaunch: firstLaunch)
+        let resolved = await settings.resolve(for: request.title, delivery: .engine, session: [:])
+        let laid = try await overlays.overlays(for: request.title, build: build.artifact.gameBuild)
+        let clean = mods.isEmpty && !laid.contains { $0.role == .cheats }
+
+        var online: OnlineParameters?
+        var room: RoomID?
+        if let entry = request.room, let rooms {
+            let seat = SeatRequest(userSlot: request.userSlot, accounts: try await runtime.onlineAccounts(of: request.title, slot: request.userSlot), compatibility: compatibility)
+            online = try await rooms.enter(entry, as: seat)
+            room = online?.seats.room
+        }
+
+        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline)
+        let session: any EngineSession
+        do throws(Reason) {
+            session = try await runtime.start(plan)
+            if let room, let rooms { try await rooms.attach(session, to: room) }
+        } catch {
+            if let room { await rooms?.leave(room) }
+            throw error
+        }
+        let name = await library.item(request.title)?.entry.name ?? request.title.rawValue
+        active = ActiveSession(id: plan.id, title: request.title, started: Date(), room: room)
+        activeSession = session
+        let started = AsyncStream<Void>.makeStream()
+        watchers[plan.id] = Task {
+            await self.watch(session, plan: plan, name: name, firstLaunch: firstLaunch, clean: clean, started: started.continuation)
+        }
+        for await _ in started.stream { break }
+        return plan.id
+    }
+
+    public func play(_ title: TitleID) async -> PlayAction {
+        let launch = await installer.launchAvailability(of: title)
+        guard let build = await installer.state(of: title).current, let runtime = try? engines.runtime(for: build) else {
+            return PlayAction.decide(title, launch: launch, capabilities: [], onlineIdentity: person)
+        }
+        return PlayAction.decide(title, launch: launch, capabilities: await runtime.capabilities(of: build, on: device), onlineIdentity: person)
+    }
+
+    public func stop() async {
+        try? await activeSession?.send(.stop)
+    }
+
+    public func current() async -> ActiveSession? {
+        active
+    }
+
+    /// Waits until a session's events have all been handled.
+    public func waitUntilSettled(_ session: SessionID) async {
+        await watchers[session]?.value
+    }
+
+    public func records(of title: TitleID?) async -> [PlayRecord] {
+        await world.records(PlayRecord.self, of: person).filter { title == nil || $0.title == title }.sorted { $0.ended > $1.ended }
+    }
+
+    public func playTime(of title: TitleID) async -> Duration {
+        let spans = await records(of: title).compactMap { record in record.playable.map { ($0, record.ended) } }.sorted { $0.0 < $1.0 }
+        var total: TimeInterval = 0
+        var reach: Date?
+        for (start, end) in spans {
+            let from = max(start, reach ?? start)
+            if end > from { total += end.timeIntervalSince(from) }
+            reach = max(reach ?? end, end)
+        }
+        return .milliseconds(Int64((total * 1000).rounded()))
+    }
+
+    public func settleUnfinished() async {
+        for engine in engines.all {
+            for evidence in await engine.runtime.unsettledSessions() {
+                let outcome = evidence.outcome ?? .killed
+                let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: outcome, lastSave: evidence.commits.last)
+                await settle(record)
+                await engine.runtime.forget(evidence.session)
+            }
+        }
+        try? await world.setStatus(nil as PlayingStatus?, of: device.id, person: person)
+    }
+
+    public nonisolated func changes() -> AsyncStream<SessionChange> {
+        hub.subscribe()
+    }
+
+    private func watch(_ session: any EngineSession, plan: SessionPlan, name: String, firstLaunch: Bool, clean: Bool, started: AsyncStream<Void>.Continuation) async {
+        var playable: Date?
+        var lastSave: SaveCommit?
+        var beginning = Date()
+        for await event in session.events() {
+            switch event {
+            case .started(let at):
+                beginning = at
+                hub.send(.started(plan.id))
+                started.finish()
+            case .playable(let at):
+                playable = at
+                active?.playable = at
+                try? await world.setStatus(PlayingStatus(title: plan.build.title, gameName: name, since: at, room: await statusRoom()), of: device.id, person: person)
+                if await settings.value(of: ActivityKind.startedPlaying.setting, for: nil)?.value != .bool(false) {
+                    try? await world.write(FriendActivity(id: "play/\(plan.id)", kind: .startedPlaying, title: plan.build.title, gameName: name, at: at), for: person)
+                }
+                if firstLaunch { await installer.firstLaunchEnded(plan.build.title, request: plan.build.request, playable: true) }
+                hub.send(.playable(plan.id))
+            case .saveCommitted(let commit):
+                lastSave = commit
+                await saves.committed(plan.build.title, commit, gameBuild: plan.build.artifact.gameBuild, clean: clean)
+            case .packet:
+                break
+            case .ended(let outcome, let at):
+                started.finish()
+                if firstLaunch, playable == nil { await installer.firstLaunchEnded(plan.build.title, request: plan.build.request, playable: false) }
+                await settle(PlayRecord(session: plan.id, title: plan.build.title, device: device.id, gameBuild: plan.build.artifact.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: lastSave))
+                try? await engines.runtime(for: plan.build).forget(plan.id)
+            }
+        }
+        started.finish()
+        if active?.id == plan.id {
+            active = nil
+            activeSession = nil
+            try? await world.setStatus(nil as PlayingStatus?, of: device.id, person: person)
+        }
+    }
+
+    private func statusRoom() async -> PlayingStatus.Room? {
+        guard let id = active?.room, let rooms, let state = await rooms.state(of: id) else { return nil }
+        return PlayingStatus.Room(id: id, compatibility: state.spec.compatibility, players: state.seats.seats.count, capacity: state.spec.capacity)
+    }
+
+    private func settle(_ record: PlayRecord) async {
+        guard settled.insert(record.session).inserted else { return }
+        try? await world.write(record, for: person)
+        if active?.id == record.session {
+            active = nil
+            activeSession = nil
+        }
+        try? await world.setStatus(nil as PlayingStatus?, of: device.id, person: person)
+        hub.send(.ended(record))
+    }
+}

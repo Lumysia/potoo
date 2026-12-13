@@ -1,0 +1,398 @@
+import Foundation
+import PotooFakes
+import PotooInterface
+import Testing
+
+/// The main flows of the design, end to end on fakes.
+@Suite(.timeLimit(.minutes(1)))
+struct FlowTests {
+    let game = FakeSamples.lanternValley
+
+    @Test("10.1 add and prepare a game")
+    func addAndPrepare() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let state = await phone.installer.state(of: game.title)
+        #expect(state.awaitingFirstLaunch && state.preparation == nil && state.launch == .available)
+        let steps = await phone.installer.preparations(of: game.title)
+        #expect(steps.contains(.building(nil)))
+        #expect(steps.contains { if case .downloading = $0 { true } else { false } })
+        let installed = try #require(state.current)
+        #expect(installed.files.count == installed.artifact.chunks(for: phone.info).count)
+        #expect(!installed.artifact.chunks(for: phone.info).contains { $0.variant == "apple10" })
+        #expect(await scenario.host.buildsRun == 1)
+
+        let tablet = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .iPad, cloud: scenario.cloud, hosts: [scenario.host], gpuFamily: "apple10")
+        try await tablet.installer.prepare(game.title, on: nil)
+        await tablet.installer.waitUntilIdle(game.title)
+        #expect(await tablet.installer.state(of: game.title).awaitingFirstLaunch)
+        #expect(await tablet.installer.state(of: game.title).current?.artifact.chunks(for: tablet.info).contains { $0.variant == "apple10" } == true)
+        #expect(await scenario.host.buildsRun == 1, "the same manifest for another device of the same platform builds nothing")
+    }
+
+    @Test("10.1 a failed update leaves the old build launchable")
+    func prepareFailures() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let before = await phone.installer.state(of: game.title).current
+        await scenario.host.fail(at: "shaders", .buildFailed)
+        var choice = try #require(await phone.library.choice(for: game.title))
+        choice.update = nil
+        choice.chosen = Date()
+        try await phone.library.choose(choice)
+        try await eventually { if case .failed = await phone.installer.state(of: game.title).preparation { true } else { false } }
+        let failed = await phone.installer.state(of: game.title)
+        #expect(failed.preparation == .failed(Reason.buildFailed.with(["step": "shaders"])))
+        #expect(failed.current == before)
+        #expect(failed.launch == .available)
+
+        phone.storage.setAvailableBytes(10)
+        choice.dlc = [game.dlc[0].digest]
+        choice.chosen = Date()
+        try await phone.library.choose(choice)
+        try await eventually { if case .failed(let reason) = await phone.installer.state(of: game.title).preparation { reason.code == Reason.notEnoughSpace.code } else { false } }
+        #expect(await phone.installer.reclaimable().contains { $0.title == game.title && $0.kind == .installed })
+        #expect(await phone.installer.state(of: game.title).current == before)
+
+        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        #expect(await phone.engine.session(id)?.plan.build == before)
+        await phone.engine.session(id)?.end(.exited)
+        await phone.sessions.waitUntilSettled(id)
+    }
+
+    @Test("10.1 the engine runtime is the one source of why an installed build can't launch")
+    func blockedBuild() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let build = try #require(await phone.installer.state(of: game.title).current)
+        #expect(FileManager.default.fileExists(atPath: build.folder.appendingPathComponent("placed").path))
+        await phone.engine.block(build, .needsNewerApp)
+        #expect(await phone.installer.launchAvailability(of: game.title) == .unavailable(.needsNewerApp))
+        await #expect(throws: Reason.needsNewerApp) { try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions()) }
+    }
+
+    @Test("10.2 two starts at once launch one session")
+    func startRace() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        async let first = try? phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        async let second = try? phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        let started = await [first, second].compactMap { $0 }
+        #expect(started.count == 1)
+        await phone.engine.session(started[0])?.end(.exited)
+        await phone.sessions.waitUntilSettled(started[0])
+    }
+
+    @Test("10.2 start and play")
+    func startAndPlay() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        let session = try #require(await phone.engine.session(id))
+        #expect(session.plan.settings["engine.fake.frame-rate"] == .int(30))
+        #expect(session.plan.saves.uploadsAllowed == false, "a build that has not played yet uploads nothing")
+        try await eventually { await !phone.installer.state(of: game.title).awaitingFirstLaunch }
+        try await eventually { await scenario.world.statuses(PlayingStatus.self).contains { $0.device == phone.info.id } }
+
+        await session.commitSave(Data("day 1".utf8))
+        await session.end(.exited)
+        await phone.sessions.waitUntilSettled(id)
+        await session.end(.crashed(nil))
+        await phone.sessions.settleUnfinished()
+
+        let records = await phone.sessions.records(of: game.title)
+        #expect(records.count == 1)
+        #expect(records.first?.outcome == .exited)
+        #expect(records.first?.lastSave?.number == 1)
+        #expect(await phone.saves.snapshots(of: game.title, slot: .primary).map(\.commit) == [1])
+        #expect(await scenario.world.statuses(PlayingStatus.self).isEmpty)
+        #expect(await phone.sessions.current() == nil)
+    }
+
+    @Test("10.2 a killed session is settled once at the next launch")
+    func killedSession() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        let session = try #require(await phone.engine.session(id))
+        await session.commitSave(Data("before the kill".utf8))
+        await session.kill()
+        await phone.sessions.waitUntilSettled(id)
+        #expect(await phone.sessions.records(of: game.title).isEmpty)
+
+        await phone.sessions.settleUnfinished()
+        await phone.sessions.settleUnfinished()
+        let records = await phone.sessions.records(of: game.title)
+        #expect(records.count == 1)
+        #expect(records.first?.outcome == .killed)
+        #expect(records.first?.lastSave?.number == 1)
+    }
+
+    @Test("10.2 a new build that fails before its first frame rolls back")
+    func firstLaunchRollback() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let first = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        await phone.engine.session(first)?.end(.exited)
+        await phone.sessions.waitUntilSettled(first)
+        let old = try #require(await phone.installer.state(of: game.title).current)
+
+        var choice = try #require(await phone.library.choice(for: game.title))
+        choice.dlc = [game.dlc[0].digest]
+        choice.chosen = Date()
+        try await phone.library.choose(choice)
+        try await eventually { await phone.installer.state(of: game.title).current != old }
+        #expect(await phone.installer.state(of: game.title).fallback == old)
+
+        await phone.engine.failNextLaunch(Reason.launchFailed.with(["detail": "boot"]))
+        let failed = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        await phone.sessions.waitUntilSettled(failed)
+        let state = await phone.installer.state(of: game.title)
+        #expect(state.current == old)
+        #expect(!state.awaitingFirstLaunch)
+        #expect(await phone.sessions.records(of: game.title).first?.outcome == .launchFailed(Reason.launchFailed.with(["detail": "boot"])))
+    }
+
+    @Test("10.3 play together")
+    func playTogether() async throws {
+        let scenario = try await FakeScenario.standard()
+        let host = scenario.device
+        let friend = try await installedFriend(scenario)
+
+        let build = try #require(await host.installer.state(of: game.title).current)
+        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name, compatibility: build.compatibility(gameplayMods: nil), services: [.npln], capacity: 4))
+        #expect(room.kind == .friends(.allFriends))
+        #expect(await host.roomServer.isRunning())
+        _ = try await host.rooms.invite(FakeScenario.friend, to: room.id)
+        let invite = try #require(await scenario.world.messages(RoomInvite.self, for: FakeScenario.friend).last?.content)
+
+        let hostSession = try await host.sessions.start(LaunchRequest(title: game.title, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
+        let friendSession = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(invite.pass)), decisions: FakeLaunchDecisions())
+        let seats = try #require(await host.rooms.state(of: room.id)?.seats)
+        #expect(seats.seats.map(\.person) == [FakeScenario.player, FakeScenario.friend])
+        #expect(seats.seats.allSatisfy { !$0.accounts.isEmpty }, "every seat lists the accounts its engine gave")
+        #expect(await host.roomServer.configuration?.seats == seats)
+        #expect(await friend.engine.session(friendSession)?.plan.online?.seat == 2)
+
+        let hostEngine = try #require(await host.engine.session(hostSession))
+        let friendEngine = try #require(await friend.engine.session(friendSession))
+        await hostEngine.emit(Packet(from: 0, to: nil, payload: Data("hello".utf8)))
+        await friendEngine.emit(Packet(from: 0, to: 1, payload: Data("hi".utf8)))
+        try await eventually { await friendEngine.receivedPackets.map(\.payload) == [Data("hello".utf8)] }
+        try await eventually { await hostEngine.receivedPackets.map(\.payload) == [Data("hi".utf8)] }
+        let diagnostics = try #require(await host.rooms.diagnostics(of: room.id))
+        #expect(diagnostics.silentPairs(among: [1, 2]).isEmpty)
+        #expect(diagnostics.matched == true)
+        let edited = try #require(await scenario.world.messages(RoomInvite.self, for: FakeScenario.friend).last?.content)
+        #expect(edited.state == .open(players: 2, capacity: 4))
+
+        await friendEngine.end(.exited)
+        try await eventually { await host.rooms.state(of: room.id)?.seats.seats.count == 1 }
+        await hostEngine.end(.exited)
+        await host.rooms.close(room.id)
+        #expect(await friend.rooms.availability(of: invite.pass) == .unavailable(.roomClosed))
+        #expect(!(await host.roomServer.isRunning()))
+    }
+
+    @Test("10.4 continue on another device")
+    func continueElsewhere() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let mac = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .mac, cloud: scenario.cloud, hosts: [scenario.host])
+        let first = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        await phone.engine.session(first)?.end(.exited)
+        await phone.sessions.waitUntilSettled(first)
+
+        let second = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        let save = Data("harvest on the phone".utf8)
+        await phone.engine.session(second)?.commitSave(save)
+        await phone.engine.session(second)?.end(.exited)
+        await phone.sessions.waitUntilSettled(second)
+
+        try await mac.installer.prepare(game.title, on: nil)
+        await mac.installer.waitUntilIdle(game.title)
+        #expect(try await mac.saves.check(game.title, slot: .primary, expected: FakeDigest.of(save)) == .ready(.cloud, against: FakeDigest.of(save)))
+        let onMac = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: nil))
+        #expect(await mac.engine.localSaveData(of: game.title) == save)
+        await mac.engine.session(onMac)?.end(.exited)
+        await mac.sessions.waitUntilSettled(onMac)
+        #expect(await mac.sessions.records(of: game.title).count == 3)
+    }
+
+    @Test("10.4 a save the cloud kept from another device is never pulled silently")
+    func serverSidePick() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let mac = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .mac, cloud: scenario.cloud, hosts: [scenario.host])
+        try await mac.installer.prepare(game.title, on: nil)
+        await mac.installer.waitUntilIdle(game.title)
+        try await play(phone) { await $0.commitSave(Data("a0".utf8)) }
+        try await play(phone) { await $0.commitSave(Data("a0".utf8)) }
+        try await play(mac) { _ in }
+        #expect(await mac.engine.localSaveData(of: game.title) == Data("a0".utf8))
+
+        await scenario.cloud.setStatus(.unavailable(.offline))
+        await scenario.cloud.holdLineage(of: mac.info.id, true)
+        let away = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .offline))
+        let b1 = try #require(await mac.engine.session(away)?.commitSave(Data("b1".utf8)))
+        await scenario.cloud.setStatus(.available(account: "fake-account"))
+
+        try await play(phone) { await $0.commitSave(Data("a1".utf8)) }
+        await scenario.cloud.serverKeeps(Data("b1".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.info.id), of: game.title)
+        let a1 = SaveVersion(digest: FakeDigest.of(Data("a1".utf8)), modified: Date(), device: phone.info.id)
+        guard case .ask(.cloudUnknown(let local, let cloud)) = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
+            Issue.record("a cloud save without history must be asked about")
+            return
+        }
+        #expect(local?.digest == a1.digest && cloud.digest == b1.digest)
+        await scenario.cloud.holdLineage(of: mac.info.id, false)
+        guard case .ask(.conflict(let mine, let theirs)) = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
+            Issue.record("two lines of play must be asked about")
+            return
+        }
+        #expect(mine.digest == a1.digest && theirs.digest == b1.digest)
+        await mac.engine.session(away)?.end(.exited)
+        await mac.sessions.waitUntilSettled(away)
+
+        let chosen = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .local))
+        await phone.engine.session(chosen)?.end(.exited)
+        await phone.sessions.waitUntilSettled(chosen)
+        let lineage = try await scenario.cloud.lineage(of: game.title, slot: .primary)
+        #expect(lineage.heads.count == 1)
+        #expect(lineage.heads.first.map(lineage.isClean) == true)
+        guard case .ready = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
+            Issue.record("a settled choice must not be asked again")
+            return
+        }
+    }
+
+    @Test("10.4 restoring an older save continues the same line")
+    func restoreKeepsOneLine() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        try await play(phone) { await $0.commitSave(Data("x".utf8)) }
+        try await play(phone) { await $0.commitSave(Data("y".utf8)) }
+        let old = try #require(await phone.saves.snapshots(of: game.title, slot: .primary).first { $0.digest == FakeDigest.of(Data("x".utf8)) })
+        try await phone.saves.restore(old)
+        let lineage = try await scenario.cloud.lineage(of: game.title, slot: .primary)
+        #expect(lineage.heads.count == 1)
+        #expect(lineage.heads.first?.origin == .restored)
+        try await play(phone) { await $0.commitSave(Data("z".utf8)) }
+        #expect(try await scenario.cloud.lineage(of: game.title, slot: .primary).heads.map(\.digest) == [FakeDigest.of(Data("z".utf8))])
+    }
+
+    func play(_ device: FakeDevice, _ body: (FakeEngineSession) async -> Void) async throws {
+        let id = try await device.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        let session = try #require(await device.engine.session(id))
+        await body(session)
+        await session.end(.exited)
+        await device.sessions.waitUntilSettled(id)
+    }
+
+    @Test("10.4 a cloud that hasn't caught up is never used silently")
+    func cloudBehind() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let mac = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .mac, cloud: scenario.cloud, hosts: [scenario.host])
+        try await mac.installer.prepare(game.title, on: nil)
+        await mac.installer.waitUntilIdle(game.title)
+
+        await scenario.cloud.setStatus(.unavailable(.offline))
+        let offline = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .offline))
+        await phone.engine.session(offline)?.commitSave(Data("offline progress".utf8))
+        await phone.engine.session(offline)?.end(.exited)
+        await phone.sessions.waitUntilSettled(offline)
+        await scenario.cloud.setStatus(.available(account: "fake-account"))
+
+        await #expect(throws: Reason.cancelled) {
+            try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: nil))
+        }
+        let played = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .offline))
+        #expect(await mac.engine.session(played)?.plan.saves == .localOnly)
+        await mac.engine.session(played)?.end(.exited)
+    }
+
+    @Test("10.5 achievements from committed saves")
+    func achievements() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        let session = try #require(await phone.engine.session(id))
+        await session.commitSave(Data("the first harvest is in".utf8))
+        try await eventually { await phone.achievements.achievements(of: game.title).first { $0.definition.id == "first-harvest" }?.unlocked != nil }
+        let lighthouse = await phone.achievements.achievements(of: game.title).first { $0.definition.id == "lighthouse" }
+        #expect(lighthouse?.unlocked == nil)
+        #expect(lighthouse?.definition.hidden == true)
+
+        await phone.achievements.catchUp()
+        #expect(await scenario.world.records(AchievementUnlock.self, of: FakeScenario.player).count == 1)
+        try await phone.achievements.share("first-harvest", of: game.title)
+        try await phone.achievements.share("first-harvest", of: game.title)
+        let shares = await scenario.world.messages(AchievementShare.self, for: FakeScenario.friend)
+        #expect(shares.map(\.content.achievement) == ["first-harvest"])
+        await session.end(.exited)
+        await phone.sessions.waitUntilSettled(id)
+    }
+
+    @Test("10.6 mods from the workshop")
+    func modsAndWorkshop() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let author = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(account: "friend"), hosts: [scenario.host])
+        let files = author.storage.folder(.temporary)
+        try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+        try Data("night textures".utf8).write(to: files.appendingPathComponent("night.pak"))
+        try Data("patch: faster boats".utf8).write(to: files.appendingPathComponent("boats.ips"))
+        let textures = try await author.workshop.publish(WorkshopEntry(kind: .resourceMod, author: FakeScenario.friend, name: "Night Sky", games: [game.title], files: [], published: Date()), files: [files.appendingPathComponent("night.pak")], to: .people([FakeScenario.player]))
+        let patch = try await author.workshop.publish(WorkshopEntry(kind: .codePatch, author: FakeScenario.friend, name: "Fast Boats", games: [game.title], dependencies: [textures.id], files: [], published: Date()), files: [files.appendingPathComponent("boats.ips")], to: .people([FakeScenario.player]))
+
+        try await phone.workshop.subscribe(textures.id)
+        try await phone.workshop.subscribe(patch.id)
+        let build = try #require(await phone.installer.state(of: game.title).current?.artifact.gameBuild)
+        await #expect(throws: Reason.modDependencyOrder.with(["entry": patch.id.rawValue, "needs": textures.id.rawValue])) {
+            try await phone.workshop.modSet([patch.id, textures.id], for: game.title, build: build)
+        }
+
+        var choice = try #require(await phone.library.choice(for: game.title))
+        choice.mods = try await phone.workshop.modSet([textures.id], for: game.title, build: build)
+        choice.chosen = Date()
+        try await phone.library.choose(choice)
+        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        #expect(await phone.engine.session(id)?.plan.overlays.map(\.entry) == [textures.id])
+        #expect(await scenario.host.buildsRun == 1, "a resource mod needs no rebuild")
+        await phone.engine.session(id)?.end(.exited)
+        await phone.sessions.waitUntilSettled(id)
+
+        choice.mods = try await phone.workshop.modSet([textures.id, patch.id], for: game.title, build: build)
+        choice.chosen = Date()
+        try await phone.library.choose(choice)
+        try await eventually { await scenario.host.buildsRun == 2 }
+        try await eventually { await phone.installer.state(of: game.title).awaitingFirstLaunch }
+        let request = try #require(await scenario.world.messages(BuildRequest.self, for: FakeScenario.hostPerson).last)
+        #expect(request.content.manifest.codeMods == patch.files)
+        #expect(request.attachments == patch.files)
+        await phone.installer.waitUntilIdle(game.title)
+    }
+}
+
+func installedFriend(_ scenario: FakeScenario, deviceClass: DeviceClass = .mac) async throws -> FakeDevice {
+    let game = FakeSamples.lanternValley
+    let friend = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: deviceClass, cloud: FakeSaveCloud(account: "friend"), hosts: [scenario.host])
+    try await friend.library.add(game, from: FakeScenario.hostPerson)
+    try await friend.library.choose(try #require(await scenario.device.library.choice(for: game.title)))
+    try await friend.installer.prepare(game.title, on: nil)
+    await friend.installer.waitUntilIdle(game.title)
+    return friend
+}
+
+func eventually(timeout: Duration = .seconds(5), _ condition: () async -> Bool) async throws {
+    let clock = ContinuousClock()
+    let deadline = clock.now + timeout
+    while !(await condition()) {
+        guard clock.now < deadline else {
+            Issue.record("condition not met within \(timeout)")
+            return
+        }
+        try await Task.sleep(for: .milliseconds(5))
+    }
+}

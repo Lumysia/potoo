@@ -1,0 +1,105 @@
+/// Why something can't be done or failed: the one error type every Potoo protocol throws.
+///
+/// A reason is data, not text: a stable `code` the interface turns into words, and `details`
+/// it may show (a step name, a size). Every entry point that asks the same question gets the
+/// same reason from the same place, so the library, an invite card and a notification agree.
+/// Codes travel on the wire (build results, play records), so every code is declared below,
+/// once; details carry what varies.
+public struct Reason: Error, Hashable, Codable, Sendable, CustomStringConvertible {
+    public var code: String
+    public var details: [String: String]
+
+    private init(code: String, details: [String: String]) {
+        self.code = code
+        self.details = details
+    }
+
+    /// The same reason with more details, such as the failed step.
+    public func with(_ details: [String: String]) -> Reason {
+        Reason(code: code, details: self.details.merging(details) { $1 })
+    }
+
+    /// Wraps any error: a `Reason` stays itself, cancellation becomes `.cancelled`.
+    public init(_ error: any Error) {
+        switch error {
+        case let reason as Reason: self = reason
+        case is CancellationError: self = .cancelled
+        default: self = Reason.unexpected.with(["error": String(describing: error)])
+        }
+    }
+
+    public var description: String {
+        details.isEmpty ? code : "\(code) \(details.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))"
+    }
+
+    private static func declare(_ code: String) -> Reason {
+        Reason(code: code, details: [:])
+    }
+}
+
+extension Reason {
+    public static let cancelled = declare("cancelled")
+    public static let unexpected = declare("unexpected")
+    public static let notFound = declare("not-found")
+    public static let busy = declare("busy")
+    public static let unsupported = declare("unsupported")
+    public static let malformed = declare("malformed")
+    public static let tooLarge = declare("too-large")
+    public static let encodingFailed = declare("encoding-failed")
+    public static let alreadyRegistered = declare("already-registered")
+    /// Data from a newer app version: an unknown kind or a format version above ours.
+    public static let needsNewerApp = declare("needs-newer-app")
+    public static let offline = declare("offline")
+    public static let notEnoughSpace = declare("not-enough-space")
+    public static let damagedFile = declare("damaged-file")
+    public static let missingCapability = declare("missing-capability")
+
+    public static let unknownEngine = declare("unknown-engine")
+    public static let unknownHost = declare("unknown-host")
+    public static let noPlayChoice = declare("no-play-choice")
+    public static let notInstalled = declare("not-installed")
+    public static let noFallback = declare("no-fallback")
+    public static let firstLaunchFailed = declare("first-launch-failed")
+    public static let signatureExpired = declare("signature-expired")
+    public static let buildFailed = declare("build-failed")
+
+    public static let sessionEnded = declare("session-ended")
+    public static let launchFailed = declare("launch-failed")
+    public static let playingElsewhere = declare("playing-elsewhere")
+    public static let noOnlineIdentity = declare("no-online-identity")
+    public static let cloudUnavailable = declare("cloud-unavailable")
+
+    public static let roomClosed = declare("room-closed")
+    public static let roomFull = declare("room-full")
+    /// A void ticket, a removed or blocked member, or a denied request.
+    public static let roomNotAllowed = declare("room-not-allowed")
+    public static let inviteExpired = declare("invite-expired")
+    public static let buildMismatch = declare("build-mismatch")
+    public static let notHost = declare("not-host")
+    public static let publicConsentRequired = declare("public-consent-required")
+    public static let roomServerNotRunning = declare("room-server-not-running")
+
+    public static let settingLayerNotAllowed = declare("setting-layer-not-allowed")
+    public static let settingGlobalOnly = declare("setting-global-only")
+    public static let settingValueInvalid = declare("setting-value-invalid")
+
+    public static let notUnlocked = declare("not-unlocked")
+
+    public static let unknownWorkshopKind = declare("unknown-workshop-kind")
+    public static let unknownMod = declare("unknown-mod")
+    public static let modWithdrawn = declare("mod-withdrawn")
+    public static let modDoesNotFit = declare("mod-does-not-fit")
+    public static let modNotDownloaded = declare("mod-not-downloaded")
+    public static let modMissingDependency = declare("mod-missing-dependency")
+    public static let modDependencyOrder = declare("mod-dependency-order")
+}
+
+/// Whether an action is offered, and if not, why.
+public enum Availability: Hashable, Sendable {
+    case available
+    case unavailable(Reason)
+
+    public var isAvailable: Bool {
+        if case .available = self { true } else { false }
+    }
+}

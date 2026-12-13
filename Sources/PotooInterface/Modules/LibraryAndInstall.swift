@@ -1,0 +1,87 @@
+import Foundation
+
+/// A game in the library with everything the library knows about it.
+public struct LibraryItem: Hashable, Sendable {
+    public var entry: LibraryEntry
+    public var collections: Set<String>
+    public var choice: PlayChoice?
+
+    public init(entry: LibraryEntry, collections: Set<String> = [], choice: PlayChoice? = nil) {
+        self.entry = entry
+        self.collections = collections
+        self.choice = choice
+    }
+
+    public var isFavorite: Bool { collections.contains(CollectionMembership.favorites) }
+}
+
+public enum LibraryChange: Hashable, Sendable {
+    case items
+    /// A game's play choice changed; its build manifest changes with it.
+    case choice(TitleID)
+}
+
+/// The games a person has, their collections, and how they want to play each one.
+/// Synced to the person's devices as personal records.
+public protocol GameLibrary: Sendable {
+    func items() async -> [LibraryItem]
+    func item(_ title: TitleID) async -> LibraryItem?
+    /// Adds a game a build host offers.
+    func add(_ game: HostGame, from host: PersonID) async throws(Reason)
+    func remove(_ title: TitleID) async throws(Reason)
+    func setMember(_ title: TitleID, of collection: String, _ isMember: Bool) async throws(Reason)
+    func choice(for title: TitleID) async -> PlayChoice?
+    /// Stores how the person wants to play a game; installs on every device that wants the
+    /// game follow it with a new build.
+    func choose(_ choice: PlayChoice) async throws(Reason)
+    func changes() -> AsyncStream<LibraryChange>
+}
+
+/// Space the player can free on this device.
+public struct Reclaimable: Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
+        /// The previous build kept for rollback.
+        case fallback
+        /// The installed build itself; an update then downloads in full.
+        case installed
+    }
+
+    public var title: TitleID
+    public var kind: Kind
+    public var bytes: Int64
+    public var lastPlayed: Date?
+
+    public init(title: TitleID, kind: Kind, bytes: Int64, lastPlayed: Date? = nil) {
+        self.title = title
+        self.kind = kind
+        self.bytes = bytes
+        self.lastPlayed = lastPlayed
+    }
+}
+
+/// A game on this device from "not prepared" to "playable": requests, downloads, verification,
+/// the atomic switch, the kept fallback and deletion. Follows the library's play choice and the
+/// per-device install intent; each concrete request is fixed once sent.
+public protocol Installer: Sendable {
+    func state(of title: TitleID) async -> InstallState
+    func states() async -> [InstallState]
+    /// Records that `device` (this one when nil) should have the game, and starts preparing it here.
+    func prepare(_ title: TitleID, on device: DeviceID?) async throws(Reason)
+    func cancel(_ title: TitleID) async
+    /// Deletes the game on this device and withdraws this device's intent.
+    func delete(_ title: TitleID) async throws(Reason)
+    /// Checks every installed chunk against its digest; damaged chunks are fetched again.
+    func verify(_ title: TitleID) async throws(Reason)
+    /// Goes back to the fallback build, while the current one has not yet played once.
+    func rollBack(_ title: TitleID) async throws(Reason)
+    /// The play-sessions module reports a build's first launch; a playable one drops the fallback.
+    func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async
+    /// What could be deleted to make room, largest first. A not-enough-space failure carries
+    /// `needed` and `available` bytes in its details.
+    func reclaimable() async -> [Reclaimable]
+    func reclaim(_ item: Reclaimable) async throws(Reason)
+    /// Why the game can't launch right now, or `.available`.
+    func launchAvailability(of title: TitleID) async -> Availability
+    /// Titles whose install state changed.
+    func changes() -> AsyncStream<TitleID>
+}

@@ -1,0 +1,280 @@
+import Foundation
+import PotooInterface
+
+/// Installs on one device: turns the library's play choice into a fixed request, follows the
+/// build, fetches only missing chunks, switches atomically and keeps the previous build until
+/// the new one has played once. A preparation that fails leaves the installed build as it was.
+/// Every preparation step is kept for tests to read.
+public actor FakeInstaller: Installer {
+    private let world: FakeWorld
+    private let person: PersonID
+    private let device: DeviceInfo
+    private let library: any GameLibrary
+    private let client: any BuildServiceClient
+    private let engines: EngineRegistry
+    private let storage: any AppStorage
+    private let kinds: Registry<WorkshopKind>
+    private let workshop: (any Workshop)?
+    private let minimumOS: OSVersion
+    private var installs: [TitleID: InstallState] = [:]
+    private var history: [TitleID: [InstallState.Preparation]] = [:]
+    private var running: [TitleID: Task<Void, Never>] = [:]
+    private var active: [TitleID: (request: BuildRequestID, host: PersonID)] = [:]
+    private var prepared: [TitleID: PlayChoice] = [:]
+    private let hub = EventHub<TitleID>()
+
+    public init(world: FakeWorld, person: PersonID, device: DeviceInfo, library: any GameLibrary, client: any BuildServiceClient, engines: EngineRegistry, storage: any AppStorage, kinds: Registry<WorkshopKind>, workshop: (any Workshop)? = nil, minimumOS: OSVersion = OSVersion(26)) {
+        self.world = world
+        self.person = person
+        self.device = device
+        self.library = library
+        self.client = client
+        self.engines = engines
+        self.storage = storage
+        self.kinds = kinds
+        self.workshop = workshop
+        self.minimumOS = minimumOS
+    }
+
+    /// Prepares a new build whenever the play choice of a game this device wants changes.
+    public func follow() {
+        let changes = library.changes()
+        Task { [weak self] in
+            for await change in changes {
+                guard let self else { return }
+                guard case .choice(let title) = change, await wants(title), await isNewChoice(title) else { continue }
+                await startPipeline(title)
+            }
+        }
+    }
+
+    public func state(of title: TitleID) async -> InstallState {
+        var state = installs[title] ?? InstallState(title: title)
+        if let current = state.current {
+            state.blocked = await (try? engines.runtime(for: current))?.launchBlocker(of: current, on: device)
+        }
+        return state
+    }
+
+    public func states() async -> [InstallState] {
+        var states: [InstallState] = []
+        for title in installs.keys.sorted() {
+            states.append(await state(of: title))
+        }
+        return states
+    }
+
+    /// Every preparation step a game passed through, in order.
+    public func preparations(of title: TitleID) -> [InstallState.Preparation] {
+        history[title] ?? []
+    }
+
+    /// Waits for the game's current preparation to finish.
+    public func waitUntilIdle(_ title: TitleID) async {
+        await running[title]?.value
+    }
+
+    public func prepare(_ title: TitleID, on target: DeviceID?) async throws(Reason) {
+        let target = target ?? device.id
+        try await world.write(InstallIntent(device: target, title: title, wanted: true, at: Date()), for: person)
+        if target == device.id {
+            startPipeline(title)
+        }
+    }
+
+    public func cancel(_ title: TitleID) async {
+        running[title]?.cancel()
+        if let active = active.removeValue(forKey: title) {
+            try? await client.cancel(active.request)
+        }
+        set(title, nil)
+    }
+
+    public func delete(_ title: TitleID) async throws(Reason) {
+        await cancel(title)
+        try await world.write(InstallIntent(device: device.id, title: title, wanted: false, at: Date()), for: person)
+        for url in [installs[title]?.current, installs[title]?.fallback].compactMap({ $0 }).flatMap({ $0.files.values }) {
+            try? FileManager.default.removeItem(at: url)
+        }
+        installs[title] = nil
+        hub.send(title)
+    }
+
+    public func verify(_ title: TitleID) async throws(Reason) {
+        guard let current = installs[title]?.current else { throw .notFound }
+        for chunk in current.artifact.chunks(for: device) {
+            guard let url = current.files[chunk.digest] else { continue }
+            if !(try await client.verify(chunk, at: url)) {
+                try await client.fetch(chunk, of: current.request, to: url) { _ in }
+            }
+        }
+    }
+
+    public func rollBack(_ title: TitleID) async throws(Reason) {
+        guard var state = installs[title], let fallback = state.fallback else { throw .noFallback }
+        state.current = fallback
+        state.fallback = nil
+        state.awaitingFirstLaunch = false
+        installs[title] = state
+        hub.send(title)
+    }
+
+    public func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async {
+        guard var state = installs[title], state.current?.request == request, state.awaitingFirstLaunch else { return }
+        if playable {
+            state.fallback = nil
+            state.awaitingFirstLaunch = false
+            installs[title] = state
+            hub.send(title)
+        } else if state.fallback != nil {
+            try? await rollBack(title)
+        } else {
+            state.preparation = .failed(.firstLaunchFailed)
+            installs[title] = state
+            hub.send(title)
+        }
+    }
+
+    public func reclaimable() async -> [Reclaimable] {
+        installs.values.flatMap { state -> [Reclaimable] in
+            [state.fallback.map { (Reclaimable.Kind.fallback, $0) }, state.current.map { (Reclaimable.Kind.installed, $0) }].compactMap { $0 }.map { kind, build in
+                Reclaimable(title: state.title, kind: kind, bytes: build.artifact.chunks(for: device).reduce(0) { $0 + $1.size })
+            }
+        }.sorted { $0.bytes > $1.bytes }
+    }
+
+    public func reclaim(_ item: Reclaimable) async throws(Reason) {
+        guard var state = installs[item.title] else { throw .notFound }
+        switch item.kind {
+        case .fallback:
+            guard let fallback = state.fallback else { throw .noFallback }
+            remove(fallback, keeping: state.current)
+            state.fallback = nil
+        case .installed:
+            guard let current = state.current else { throw .notInstalled }
+            remove(current, keeping: state.fallback)
+            state.current = nil
+        }
+        installs[item.title] = state
+        hub.send(item.title)
+    }
+
+    private func remove(_ build: InstalledBuild, keeping other: InstalledBuild?) {
+        let kept = Set(other?.files.values.map(\.path) ?? [])
+        for url in build.files.values where !kept.contains(url.path) {
+            try? FileManager.default.removeItem(at: url)
+        }
+        try? FileManager.default.removeItem(at: build.folder)
+    }
+
+    public func launchAvailability(of title: TitleID) async -> Availability {
+        await state(of: title).launch
+    }
+
+    public nonisolated func changes() -> AsyncStream<TitleID> {
+        hub.subscribe()
+    }
+
+    private func isNewChoice(_ title: TitleID) async -> Bool {
+        await library.choice(for: title) != prepared[title]
+    }
+
+    private func wants(_ title: TitleID) async -> Bool {
+        await world.records(InstallIntent.self, of: person).contains { $0.device == device.id && $0.title == title && $0.wanted }
+    }
+
+    private func startPipeline(_ title: TitleID) {
+        running[title]?.cancel()
+        running[title] = Task { await self.prepareBuild(title) }
+    }
+
+    private func prepareBuild(_ title: TitleID) async {
+        do throws(Reason) {
+            let request = try await makeRequest(title)
+            active[title] = (request.request.id, request.host)
+            set(title, .building(nil))
+            try await client.submit(request.request, to: request.host, attachments: request.attachments)
+            for await update in client.updates(of: request.request.id) {
+                guard active[title]?.request == request.request.id else { return }
+                switch update {
+                case .accepted: set(title, .building(nil))
+                case .progress(let progress): set(title, .building(progress))
+                case .chunkReady: break
+                case .finished(.failed(let step, _, let reason)):
+                    set(title, .failed(reason.with(["step": step])))
+                    return
+                case .finished(.built(let artifact)):
+                    try await install(artifact, request: request.request.id, host: request.host)
+                }
+            }
+        } catch {
+            set(title, .failed(error))
+        }
+    }
+
+    private func makeRequest(_ title: TitleID) async throws(Reason) -> (request: BuildRequest, host: PersonID, attachments: [URL]) {
+        guard let choice = await library.choice(for: title) else { throw .noPlayChoice }
+        prepared[title] = choice
+        guard let catalog = await client.catalog(of: choice.host) else { throw .unknownHost }
+        let codeMods = choice.mods.filter { kinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
+        var attachments: [URL] = []
+        for mod in codeMods {
+            guard let workshop else { throw .modNotDownloaded }
+            attachments += try await workshop.files(of: mod)
+        }
+        let manifest = BuildManifest(
+            title: title, engine: catalog.engine, engineCommit: catalog.engineCommit,
+            target: BuildTarget(platform: device.deviceClass.platform, minimumOS: minimumOS),
+            base: choice.base, update: choice.update, dlc: choice.dlc, codeMods: codeMods.flatMap(\.files)
+        )
+        let held = installs[title]?.current.map { Array($0.files.keys) } ?? []
+        return (BuildRequest(manifest: manifest, device: device, heldChunks: held), choice.host, attachments)
+    }
+
+    private func install(_ artifact: ArtifactManifest, request: BuildRequestID, host: PersonID) async throws(Reason) {
+        let title = artifact.title
+        let needed = artifact.chunks(for: device)
+        let folder = storage.folder(.installs)
+        let missing = needed.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0.digest.rawValue).path) }
+        let total = missing.reduce(Int64(0)) { $0 + $1.size }
+        let available = try await storage.availableBytes()
+        guard total <= available else {
+            throw Reason.notEnoughSpace.with(["needed": String(total), "available": String(available)])
+        }
+        set(title, .downloadable)
+        let reused = needed.filter { !missing.contains($0) }.reduce(Int64(0)) { $0 + $1.size }
+        var done: Int64 = 0
+        var files: [Digest: URL] = [:]
+        for chunk in needed {
+            let url = folder.appendingPathComponent(chunk.digest.rawValue)
+            files[chunk.digest] = url
+            guard missing.contains(chunk) else { continue }
+            set(title, .downloading(TransferProgress(reused: reused, downloaded: done, toDownload: total)))
+            try await client.fetch(chunk, of: request, to: url) { _ in }
+            done += chunk.size
+        }
+        set(title, .downloading(TransferProgress(reused: reused, downloaded: done, toDownload: total)))
+        set(title, .placing)
+        let build = InstalledBuild(request: request, artifact: artifact, files: files, folder: folder.appendingPathComponent("builds/\(artifact.buildKey.rawValue)"))
+        try await engines.runtime(for: build).place(build)
+        var state = installs[title] ?? InstallState(title: title)
+        if let current = state.current, !state.awaitingFirstLaunch {
+            state.fallback = current
+        }
+        state.current = build
+        state.awaitingFirstLaunch = true
+        state.preparation = nil
+        installs[title] = state
+        active[title] = nil
+        hub.send(title)
+        try await client.reportHeld(HeldChunks(device: device.id, chunks: installs.values.flatMap { $0.current.map { Array($0.files.keys) } ?? [] }.sorted()), to: host)
+    }
+
+    private func set(_ title: TitleID, _ preparation: InstallState.Preparation?) {
+        var state = installs[title] ?? InstallState(title: title)
+        state.preparation = preparation
+        installs[title] = state
+        if let preparation { history[title, default: []].append(preparation) }
+        hub.send(title)
+    }
+}
