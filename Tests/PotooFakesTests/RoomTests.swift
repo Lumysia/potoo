@@ -74,6 +74,12 @@ struct RoomTests {
         let request = SeatRequest(userSlot: .primary, accounts: [], compatibility: listing.details.compatibility)
         await #expect(throws: Reason.publicConsentRequired) { try await stranger.rooms.enter(.publicRoom(listing, consented: false), as: request) }
 
+        let withdrawn = Task { await attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) } }
+        try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
+        withdrawn.cancel()
+        await #expect(throws: Reason.cancelled) { try await withdrawn.value.get() }
+        #expect(await host.rooms.state(of: room.id)?.requests.isEmpty == true)
+
         async let denied = attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) }
         try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
         try await host.rooms.deny(try #require(await host.rooms.state(of: room.id)?.requests.first), in: room.id)

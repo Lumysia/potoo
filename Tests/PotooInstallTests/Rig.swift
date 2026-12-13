@@ -1,0 +1,202 @@
+import Foundation
+import GRDB
+import PotooFakes
+import PotooInstall
+import PotooInterface
+import PotooLibrary
+import Synchronization
+import Testing
+
+/// One person's device with a build host, the real library and installer over fakes for the rest.
+struct Rig {
+    static let person: PersonID = "player"
+    static let game = FakeSamples.lanternValley
+
+    let world: FakeWorld
+    let host: FakeBuildHost
+    let client: Switchboard
+    let storage: FakeStorage
+    let engine: FakeEngineRuntime
+    let engines: EngineRegistry
+    let device: DeviceInfo
+    let libraryDatabase: DatabaseQueue
+    let installDatabase: DatabaseQueue
+    let library: Library
+    let installer: GameInstaller
+    let clock: TestClock
+
+    static func make(availableBytes: Int64 = 100_000_000_000) async throws -> Rig {
+        let world = FakeWorld()
+        let host = FakeBuildHost(id: "build-host", name: "Studio", world: world, catalog: FakeSamples.catalog())
+        try await host.publish(to: [person])
+        let device = DeviceInfo(id: "player-phone", deviceClass: .iPhone, os: OSVersion(26, 2), gpuFamily: "apple9")
+        let engine = FakeEngineRuntime(device: device.id)
+        let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)])
+        let client = Switchboard(FakeBuildServiceClient(world: world, person: person, hosts: [host]))
+        let libraryDatabase = try DatabaseQueue()
+        let library = try Library(database: libraryDatabase)
+        try await library.add(game, from: host.id)
+        try await library.choose(choice())
+        let storage = FakeStorage(availableBytes: availableBytes)
+        let installDatabase = try DatabaseQueue()
+        let clock = TestClock()
+        let rig = Rig(
+            world: world, host: host, client: client, storage: storage, engine: engine, engines: engines, device: device,
+            libraryDatabase: libraryDatabase, installDatabase: installDatabase, library: library,
+            installer: try makeInstaller(database: installDatabase, device: device, library: library, client: client, engines: engines, storage: storage, clock: clock),
+            clock: clock
+        )
+        await rig.installer.start()
+        return rig
+    }
+
+    static func makeInstaller(database: DatabaseQueue, device: DeviceInfo, library: Library, client: any BuildServiceClient, engines: EngineRegistry, storage: FakeStorage, clock: TestClock) throws -> GameInstaller {
+        try GameInstaller(database: database, device: device, library: library, client: client, engines: engines, storage: storage, workshopKinds: try Registry(WorkshopKind.standard), now: { clock.now })
+    }
+
+    /// The same device after the app was killed and opened again: same tables and files, a fresh installer.
+    func reopened(client: (any BuildServiceClient)? = nil) async throws -> GameInstaller {
+        let installer = try Rig.makeInstaller(database: installDatabase, device: device, library: library, client: client ?? FakeBuildServiceClient(world: world, person: Rig.person, hosts: [host]), engines: engines, storage: storage, clock: clock)
+        await installer.start()
+        return installer
+    }
+
+    static func choice(update: Digest? = nil, dlc: [Digest] = []) -> PlayChoice {
+        PlayChoice(title: game.title, host: "build-host", base: game.base, update: update, dlc: dlc, chosen: Date(timeIntervalSince1970: 1_000))
+    }
+
+    var title: TitleID { Rig.game.title }
+
+    func state() async -> InstallState {
+        await installer.state(of: title)
+    }
+
+    /// Prepares the game and waits until the new build is installed and awaiting its first launch.
+    @discardableResult
+    func install(on installer: GameInstaller? = nil) async throws -> InstalledBuild {
+        let installer = installer ?? self.installer
+        let before = await installer.state(of: title).current?.request
+        try await installer.prepare(title, on: nil)
+        try await eventually {
+            let state = await installer.state(of: title)
+            return state.preparation == nil && state.current != nil && state.current?.request != before
+        }
+        return try #require(await installer.state(of: title).current)
+    }
+
+    /// Changes the play choice and waits for the installer to switch to the build it asked for.
+    @discardableResult
+    func choose(_ choice: PlayChoice) async throws -> InstalledBuild {
+        let before = await state().current?.request
+        try await library.choose(choice)
+        try await eventually {
+            let state = await state()
+            return state.preparation == nil && state.current?.request != before
+        }
+        return try #require(await state().current)
+    }
+
+    func chunkFiles() -> Set<String> {
+        let folder = storage.folder(.installs).appending(path: "chunks")
+        return Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+    }
+}
+
+/// The time the installer sees, which a test can move forward.
+final class TestClock: Sendable {
+    private let offset = Mutex<TimeInterval>(0)
+
+    var now: Date { Date().addingTimeInterval(offset.withLock { $0 }) }
+
+    func advance(days: Double) {
+        offset.withLock { $0 += days * 86_400 }
+    }
+}
+
+/// The fake build client with a switch to cut the network, and a count of the chunks fetched.
+actor Switchboard: BuildServiceClient {
+    private let base: FakeBuildServiceClient
+    private(set) var isOffline = false
+    private(set) var isFrozen = false
+    private(set) var fetchDelay: Duration = .zero
+    private(set) var fetched: [Digest] = []
+
+    init(_ base: FakeBuildServiceClient) {
+        self.base = base
+    }
+
+    func setOffline(_ offline: Bool) {
+        isOffline = offline
+    }
+
+    /// Makes each fetch take a while, so a watcher sees the download in progress.
+    func setFetchDelay(_ delay: Duration) {
+        fetchDelay = delay
+    }
+
+    /// Stops delivering anything, as an app the system killed would.
+    func freeze() {
+        isFrozen = true
+    }
+
+    func hosts() async -> [BuildHost] { await base.hosts() }
+    func catalog(of host: PersonID) async -> HostCatalog? { await base.catalog(of: host) }
+
+    func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
+        guard !isOffline else { throw .offline }
+        try await base.submit(request, to: host, attachments: attachments)
+    }
+
+    func cancel(_ request: BuildRequestID) async throws(Reason) {
+        try await base.cancel(request)
+    }
+
+    nonisolated func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate> {
+        let (stream, continuation) = AsyncStream.makeStream(of: BuildUpdate.self)
+        let task = Task {
+            for await update in base.updates(of: request) {
+                if await isFrozen {
+                    try? await Task.sleep(for: .seconds(3600))
+                    return
+                }
+                continuation.yield(update)
+            }
+            continuation.finish()
+        }
+        continuation.onTermination = { _ in task.cancel() }
+        return stream
+    }
+
+    func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason) {
+        guard !isOffline else { throw .offline }
+        fetched.append(chunk.digest)
+        try? await Task.sleep(for: fetchDelay)
+        try await base.fetch(chunk, of: request, to: destination, progress: progress)
+    }
+
+    func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {
+        try await base.verify(chunk, at: file)
+    }
+
+    func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason) {
+        guard !isOffline else { throw .offline }
+        try await base.reportHeld(chunks, to: host)
+    }
+
+    nonisolated func captureRequests() -> AsyncStream<CaptureRequest> { base.captureRequests() }
+
+    func submit(_ result: CaptureResult, files: [URL]) async throws(Reason) {
+        try await base.submit(result, files: files)
+    }
+
+    nonisolated func changes() -> AsyncStream<BuildClientChange> { base.changes() }
+}
+
+func eventually(_ condition: () async throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+    let deadline = ContinuousClock.now + .seconds(5)
+    while ContinuousClock.now < deadline {
+        if try await condition() { return }
+        try await Task.sleep(for: .milliseconds(5))
+    }
+    Issue.record("condition never held", sourceLocation: sourceLocation)
+}

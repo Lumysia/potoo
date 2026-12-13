@@ -71,7 +71,7 @@ public actor FakeInstaller: Installer {
 
     /// Waits for the game's current preparation to finish.
     public func waitUntilIdle(_ title: TitleID) async {
-        await running[title]?.value
+        _ = await running[title]?.valueUnlessCancelled()
     }
 
     public func prepare(_ title: TitleID, on target: DeviceID?) async throws(Reason) {

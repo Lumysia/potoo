@@ -17,7 +17,7 @@ One rule runs through the whole design: each kind of thing has one mechanism. Ev
 
 ## 2. Hard constraints
 
-1. On iPhone and iPad, game code must be signed native code. nxnative rewrites a game's ARM code into the executable, so each game is a `DmGame<title>.framework` with its own engine host; the app loads it. Frameworks signed by the same team as the app load from the app's Documents, so adding a game never reinstalls the app.
+1. On iPhone and iPad, game code must be signed native code. nxnative rewrites a game's ARM code into the executable, so each game is a `DmGame<title>.framework` with its own engine host; the app loads it. Frameworks signed by the same team as the app load from the app's own data folder, so adding a game never reinstalls the app.
 2. On iOS one process runs one game, and once the game starts the process becomes the game. Leaving the game leaves the app; the next launch returns to the library. In-game friends, chat and invite overlays therefore live in the game's process, and Burrow keeps running there.
 3. On Mac the game runs as a child process, as nxnative's own Mac launcher does; the app survives a game crash.
 4. Large game data (RomFS images, DLC, shader libraries) is data, not code: unsigned, stored outside the framework, not re-sent when code changes.
@@ -141,7 +141,7 @@ Considered: one app per game on iPhone, nxnative's default. Friends, rooms and s
 | Library entries, favourites, categories | Library | Local database | The player | Burrow personal records, own devices |
 | Play choice (version, DLC, mod set) per game | Library | Local database | The player | Personal records, latest wins per game |
 | Install intent (which device installs which choice) | Install | Local database | The player | Personal records, keyed by device |
-| What this device has installed | Install | Local database and Documents | This device | Not synced |
+| What this device has installed | Install | Local database and the installs folder (excluded from backup) | This device | Not synced |
 | Session records and play time | Play sessions | Local database | The player | Personal records, one value per device, merged on read |
 | Playing now, room joinable | Play sessions | Memory | The player and friends | Burrow short-lived state |
 | Saves | Saves | Local, through the engine's sync folder into iCloud | The player | iCloud only |
@@ -241,14 +241,14 @@ sequenceDiagram
   end
   BS-->>BC: Message: artifact manifest (chunk digests and sizes, signed)
   INS->>INS: Compare with local chunks, fetch only missing ones
-  INS->>INS: Verify, place in staging
-  INS->>INS: Switch atomically; keep the old version until the new one first plays
+  INS->>INS: Verify, lay out for the engine
+  INS->>INS: Switch atomically; keep the last build that played until the new one does
   INS-->>UI: Installed, waiting for first launch
 ```
 
 Three things are stored apart, each with one owner: the **play choice** (library; how this person wants to play the game, synced to all their devices), the **install intent** (install; which device installs which choice, keyed by device, so deleting on one device is never undone by another), and the **concrete request** (install; the choice resolved for this device's platform and chosen host into a fixed build manifest, never changed once sent; a later choice makes a new request). A device only switches to a request whose artifacts are downloaded, verified and signed; a late result for an older choice stays in the cache.
 
-Install states: not prepared, building, downloadable, downloading, awaiting signature, installed awaiting first launch, playable; plus update needed, incompatible, failed (with a reason). "Playable" is set only after the first real launch.
+The install state (`InstallState`) keeps the installed build and a preparation in progress apart, so a failed update never touches the build that launches. How installs are stored, switched, rolled back and cleaned up is in `docs/decisions.md` under "Library and install".
 
 | Failure | Recovery |
 |---|---|

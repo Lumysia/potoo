@@ -49,6 +49,30 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - The gameplay mod digest rooms compare is one function (`gameplayDigest()` over the play choice's mods): SHA-256 of each mod's kind and files in load order, so host, joiners and play sessions compute the same value. Every mod counts until workshop kinds can say they leave gameplay alone.
 - Burrow carries a format version only with messages; record and status payloads only gain optional fields, and a value an older app can't read is skipped.
 
+## Dependencies
+
+- Burrow (github.com/Lumysia/burrow, MPL-2.0), pinned by revision until it tags Swift releases: modules use its interface and read models directly (`BurrowCore`), tests use its in-memory fake (`BurrowFake`).
+- GRDB.swift (MIT) for each module's local SQLite tables, the same store Burrow uses, so the app has one database library; on Linux it builds against the system SQLite, so CI and the devcontainer install `libsqlite3-dev`.
+
+## Modules and Burrow
+
+- Each module takes an injected `DatabaseWriter`, runs its own `DatabaseMigrator` with ids prefixed by the module (`library.v1`, `install.v1`) and touches only its own tables; the assembly decides where the files go and tests pass an in-memory `DatabaseQueue`.
+- A module's local tables are the truth on the device. Personal records it writes go into its own outbox table in the same transaction (`RecordOutbox`, target `PotooBurrow`) and are handed to Burrow's `AppData` in order once Burrow exists, because the library and installs work before the player creates an online identity. Burrow's merged values come back into the table only for keys with nothing pending in the outbox, so the table converges on Burrow's winner without losing a write Burrow hasn't seen.
+- `PotooBurrow` is the one place that maps the app's data kinds to Burrow's (`KindDescriptor(_:)`, `LatestRecords(K.self)`, `RecordSet`, `GrowingSet`, `PerDeviceRecords`, `StatusKind`, `AppData.register(DataKinds.all)`). Modules import the Burrow types they use by name (`import struct BurrowCore.AppData`), since both packages declare `PersonID` and `DeviceID`.
+
+## Library and install
+
+- Removing a game from the library doesn't delete its installs; the app layer's "remove game" calls both, so a library sync arriving late on a new device never deletes files.
+- Installs live under `AppStorage.folder(.installs)`: on Apple systems Library/Application Support/Installs, excluded from backup (every byte can be fetched again; Documents is user-visible and backed up, Caches is purged under storage pressure and not kept across updates, per Apple's TN2285). Nothing stores an absolute path, because the container path changes with every iOS app update; URLs are rebuilt from the root on each read.
+- Chunks are stored once by digest (`chunks/`), downloads land in `partial/` and join the store only after the client verifies them, and the engine runtime lays each build out in its own folder (`builds/<request>`), placed in `partial/` first and renamed. File names are the id's UTF-8 bytes in hex, so any id fits and none collide on a case-insensitive volume.
+- Switching to a new build is one transaction over the install record; no file moves. Current and fallback share every unchanged chunk, so an update needs room only for chunks whose digest changed.
+- The fallback is the last build that reached a first frame, never a build that hasn't: a second update arriving before the first ever played keeps the build known to work.
+- A failed first launch rolls back by itself and records `firstLaunchFailed` on the game; the play choice that made the failed build stays the device's cursor, so it isn't requested again until the player asks.
+- The installer follows the library through a cursor (the play choice it last acted on, stored per game), not through events alone, so a choice changed while the app was closed is noticed and a cancelled or failed one isn't retried by itself.
+- Files are deleted only at points where no session can be using them: startup, after a first launch ends, a rollback, a deletion or a reclaim. Downloads of builds on record are kept too, so a repair or verify never loses its download to a cleanup.
+- A build whose files went missing (a restore to a new device brings the records, not the excluded files) is repaired in place under its own request: the missing chunks are fetched again and the layout redone, so the chunks still there are reused. Until then its launch reason is `damagedFile`.
+- The space check counts the missing chunks' sizes minus what is already downloaded, the code chunk again for its layout, and a fixed reserve of 512 MiB so the device never fills to the last byte. What can be reclaimed counts a build's layout the same way, never by measuring its folder: the runtime clones data chunks into it, and a clone looks as big as a copy while sharing the chunk's blocks.
+- A build whose signature ends within three days isn't switched to; an installed one past its expiry can't launch (`signatureExpired`), ahead of asking the runtime.
 ## Engine runtime (nxnative)
 
 - One runtime type for both platforms; only how a game starts differs (a child process on Mac, a loaded framework on iOS), so session folders, events, evidence and outcomes are written once.
@@ -70,7 +94,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 
 - Swift Testing (`@Test`, `#expect`, `#require`, parameterized arguments), part of the toolchain; no XCTest.
 - `PotooFakes` holds an in-memory fake of every protocol and module, wired by `FakeDevice` the way startup wires real parts, plus `FakeScenario.standard()` for previews. A `FakeWorld` stands in for the network between fake devices and the build host; everything passing through it is encoded with the real data kinds.
-- Fake-world suites run under a one-minute time limit, so a hang fails with the test's name instead of stalling CI.
+- Fake-world suites run under a one-minute time limit, so a hang fails with the test's name instead of stalling CI. A time limit works by cancelling, so every wait in the fakes ends when its waiter is cancelled (`valueUnlessCancelled` instead of a task's `value`; a public join request is withdrawn). CI keeps the test runner's event log as an artifact, so a run that times out still shows which test started and never ended.
 - Flow tests poll a condition with a deadline only where a fake reacts in the background (an installer following the library); everything else is awaited directly.
 
 ## Repository

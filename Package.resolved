@@ -1,6 +1,23 @@
 {
-  "originHash" : "fd30eec0c65dbbaa2bc06dee60ee9195c64049d293566c65e33d597d8987441c",
+  "originHash" : "1b04b51dc16b970a2eaf122956c4ba9a72bc6a6be5b177451a08c22a168d991a",
   "pins" : [
+    {
+      "identity" : "burrow",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Lumysia/burrow.git",
+      "state" : {
+        "revision" : "f610330ed2869c72a6a783825e7665f7d50f8faa"
+      }
+    },
+    {
+      "identity" : "grdb.swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/groue/GRDB.swift.git",
+      "state" : {
+        "revision" : "ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d",
+        "version" : "7.12.1"
+      }
+    },
     {
       "identity" : "swift-asn1",
       "kind" : "remoteSourceControl",
@@ -17,6 +34,15 @@
       "state" : {
         "revision" : "b0b1963823fe828065ef49c09c8c9489f43cf7be",
         "version" : "5.2.0"
+      }
+    },
+    {
+      "identity" : "swiftcbor",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/valpackett/SwiftCBOR.git",
+      "state" : {
+        "revision" : "f899531b4777b69fe5d03d4262d92c831126200c",
+        "version" : "0.7.1"
       }
     }
   ],
