@@ -36,7 +36,9 @@ public enum DataCategory: Hashable, Sendable {
 /// descriptor in `DataKinds.registry`; Burrow stores and delivers the bytes without reading them.
 public struct DataKindDescriptor: Hashable, Sendable {
     public var name: String
-    /// The format version this app writes; it reads every version up to this one.
+    /// The format version this app writes; it reads every version up to this one. Burrow
+    /// carries it with messages; records and statuses carry none, so their payloads only ever
+    /// gain optional fields, and a value an older app can't read is skipped.
     public var version: UInt32
     public var category: DataCategory
     public var maximumBytes: Int
