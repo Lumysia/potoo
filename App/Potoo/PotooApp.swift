@@ -23,6 +23,13 @@ struct PotooApp: App {
             }
             .task { await start() }
         }
+        #if os(macOS)
+        Settings {
+            if case .ready(let model) = startup {
+                MacSettings(app: model)
+            }
+        }
+        #endif
     }
 
     private func start() async {

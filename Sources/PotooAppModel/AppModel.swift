@@ -77,6 +77,14 @@ public final class AppModel {
         MomentsModel(burrow: burrow)
     }
 
+    public func settings(for title: TitleID?) -> SettingsModel {
+        SettingsModel(title: title, services: services)
+    }
+
+    public func network(on burrow: Burrow) -> NetworkModel {
+        NetworkModel(burrow: burrow)
+    }
+
     public func addGame() -> AddGameModel {
         AddGameModel(services: services)
     }

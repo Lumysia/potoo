@@ -11,6 +11,7 @@ public enum AppSection: String, Hashable, Sendable, CaseIterable {
 public enum LibraryDestination: Hashable, Sendable {
     case game(TitleID)
     case installOptions(TitleID)
+    case gameSettings(TitleID)
 }
 
 public enum AppRoute: Hashable, Sendable {

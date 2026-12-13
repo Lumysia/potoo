@@ -31,6 +31,15 @@ struct GameDetailView: View {
         }
         .navigationTitle(model.game?.name ?? "")
         .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            if model.game != nil {
+                ToolbarItem {
+                    NavigationLink(value: LibraryDestination.gameSettings(model.title)) {
+                        Label("Game Settings", systemImage: "gearshape")
+                    }
+                }
+            }
+        }
         .task { await model.follow() }
         .failureAlert($model.failure)
         .confirmationDialog("Stop Preparing This Game?", isPresented: $isConfirmingCancel, titleVisibility: .visible) {
