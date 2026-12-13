@@ -67,7 +67,7 @@ let package = Package(
             dependencies: ["NXNativeBuild", "PotooBuildHost", "PotooInterface", .product(name: "ArgumentParser", package: "swift-argument-parser")],
             swiftSettings: concurrency
         ),
-        .target(name: "PotooAppModel", dependencies: ["PotooInterface", .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
+        .target(name: "PotooAppModel", dependencies: ["PotooInterface", "PotooSettings", .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
         .target(name: "PotooAssembly", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
         .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooFakesTests", dependencies: ["PotooFakes"], swiftSettings: concurrency),

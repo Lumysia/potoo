@@ -64,6 +64,8 @@ struct LibraryView: View {
                         #endif
                 case .installOptions(let title):
                     InstallOptionsView(model: app.installOptions(of: title))
+                case .gameSettings(let title):
+                    SettingsView(model: app.settings(for: title))
                 }
             }
     }

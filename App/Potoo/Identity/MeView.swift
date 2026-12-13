@@ -4,6 +4,7 @@ import class BurrowCore.Burrow
 
 struct MeView: View {
     let identity: IdentityModel
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         Group {
@@ -21,6 +22,31 @@ struct MeView: View {
             }
         }
         .navigationTitle("Me")
+        #if !os(macOS)
+        .toolbar {
+            ToolbarItem {
+                NavigationLink {
+                    SettingsHome(app: app)
+                } label: {
+                    Label("Settings", systemImage: "gearshape")
+                }
+            }
+        }
+        #endif
+    }
+}
+
+struct SettingsHome: View {
+    let app: AppModel
+
+    var body: some View {
+        List {
+            NavigationLink("Game Defaults") { SettingsView(model: app.settings(for: nil)) }
+            if let burrow = app.identity.burrow {
+                NavigationLink("Network") { NetworkView(model: app.network(on: burrow)) }
+            }
+        }
+        .navigationTitle("Settings")
     }
 }
 

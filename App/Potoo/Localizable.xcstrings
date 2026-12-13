@@ -91,12 +91,32 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        }
+      }
+    },
     "Add a Comment": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "写评论"
+          }
+        }
+      }
+    },
+    "Add Address": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加地址"
           }
         }
       }
@@ -127,6 +147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "追加内容"
+          }
+        }
+      }
+    },
+    "Address": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地址"
           }
         }
       }
@@ -401,6 +431,16 @@
         }
       }
     },
+    "Connection Relays": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接中继"
+          }
+        }
+      }
+    },
     "Continue Playing": {
       "localizations": {
         "zh-Hans": {
@@ -427,6 +467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "准备失败"
+          }
+        }
+      }
+    },
+    "Couldn’t reach it: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接：%@"
           }
         }
       }
@@ -477,6 +527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "拒绝"
+          }
+        }
+      }
+    },
+    "Default": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认"
           }
         }
       }
@@ -671,6 +731,16 @@
         }
       }
     },
+    "Game Defaults": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏默认设置"
+          }
+        }
+      }
+    },
     "Game Found Its Session": {
       "localizations": {
         "zh-Hans": {
@@ -687,6 +757,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "这款游戏不在游戏库中"
+          }
+        }
+      }
+    },
+    "Game Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏设置"
+          }
+        }
+      }
+    },
+    "Games": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏"
           }
         }
       }
@@ -1071,12 +1161,32 @@
         }
       }
     },
+    "More Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多设置"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "名称"
+          }
+        }
+      }
+    },
+    "Network": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网络"
           }
         }
       }
@@ -1177,6 +1287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "目前没有与你版本一致的公开房间。"
+          }
+        }
+      }
+    },
+    "Nostr Relays": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nostr 中继"
           }
         }
       }
@@ -1327,6 +1447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "粘贴好友分享的链接，直接进入他们的房间。"
+          }
+        }
+      }
+    },
+    "Pkarr Relays": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pkarr 中继"
           }
         }
       }
@@ -1501,6 +1631,16 @@
         }
       }
     },
+    "Potoo tests an address before adding it. This only changes this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 会先测试地址再添加。这只影响这台设备。"
+          }
+        }
+      }
+    },
     "Prepare This Version": {
       "localizations": {
         "zh-Hans": {
@@ -1551,6 +1691,16 @@
         }
       }
     },
+    "Reachable in %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以连接，用时 %@。"
+          }
+        }
+      }
+    },
     "Read": {
       "localizations": {
         "zh-Hans": {
@@ -1591,6 +1741,16 @@
         }
       }
     },
+    "Recommended for this game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本游戏推荐"
+          }
+        }
+      }
+    },
     "Recover": {
       "localizations": {
         "zh-Hans": {
@@ -1617,6 +1777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复词"
+          }
+        }
+      }
+    },
+    "Relays connect your devices and friends when a direct path isn’t possible. Keep at least one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法直连时，中继负责连接你的设备和好友。至少保留一个。"
           }
         }
       }
@@ -1667,6 +1837,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除只释放这台设备上的空间，存档、成就和订阅都会保留。"
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复"
+          }
+        }
+      }
+    },
+    "Restore Defaults": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复默认"
           }
         }
       }
@@ -1737,6 +1927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置联机身份"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置"
           }
         }
       }
@@ -1961,6 +2161,36 @@
         }
       }
     },
+    "Takes effect next time you play": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次开始游戏时生效"
+          }
+        }
+      }
+    },
+    "Takes effect once the game is prepared again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新准备游戏后生效"
+          }
+        }
+      }
+    },
+    "Test Connection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试连接"
+          }
+        }
+      }
+    },
     "That doesn’t look like a valid link.": {
       "localizations": {
         "zh-Hans": {
@@ -2161,6 +2391,16 @@
         }
       }
     },
+    "This device only": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅限这台设备"
+          }
+        }
+      }
+    },
     "This game isn’t on this device.": {
       "localizations": {
         "zh-Hans": {
@@ -2227,6 +2467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个房间已满。"
+          }
+        }
+      }
+    },
+    "This session only": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅限这一局"
           }
         }
       }
@@ -2421,6 +2671,26 @@
         }
       }
     },
+    "Where offline messages and public room notices are left for others to pick up.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线消息和公开房间公告存放在这里，供他人取用。"
+          }
+        }
+      }
+    },
+    "Where your devices publish how to reach them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的设备在这里公布如何联系到它们。"
+          }
+        }
+      }
+    },
     "Which Save Do You Want to Continue?": {
       "localizations": {
         "zh-Hans": {
@@ -2497,6 +2767,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "你在这里使用一次性身份，好友、设备和联机身份都不会暴露，房间结束后这个身份随之作废。"
+          }
+        }
+      }
+    },
+    "Your choice": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的选择"
+          }
+        }
+      }
+    },
+    "Your choice for this game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你为本游戏的选择"
+          }
+        }
+      }
+    },
+    "Your choice for this kind of device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你为此类设备的选择"
           }
         }
       }
