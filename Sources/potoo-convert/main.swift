@@ -5,6 +5,7 @@ let usage = """
 usage:
   potoo-convert plan <snapshot folder> [--json <file>]
   potoo-convert prepare [--home <folder>] <old cloud folder>...
+  potoo-convert check-saves <snapshot folder>
   potoo-convert layout
 """
 
@@ -42,6 +43,18 @@ case "prepare":
     #endif
     print(ready ? "ready to copy" : "not ready")
     exit(ready ? 0 : 1)
+case "check-saves":
+    guard arguments.count == 2 else { fail(usage) }
+    do {
+        let root = URL(fileURLWithPath: arguments[1], isDirectory: true)
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-check-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let lines = try ConversionWriter(snapshotAt: root, plan: Converter.plan(snapshotAt: root)).checkSaves(scratch: scratch)
+        lines.forEach { print($0) }
+        if lines.contains(where: { $0.hasPrefix("FAILED") }) { exit(1) }
+    } catch {
+        fail("\(error)")
+    }
 case "plan":
     var rest = Array(arguments.dropFirst())
     var jsonPath: String?

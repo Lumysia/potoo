@@ -1,0 +1,85 @@
+import Foundation
+import PotooInterface
+
+public struct ConversionTarget: Sendable {
+    public var person: String
+    public var oldDevice: String
+    public var newDevices: [String: DeviceID]
+
+    /// One new install taking over an old device: `oldDevice` is the device whose console id it
+    /// keeps, and `newDevices` names the new install of each of the person's old devices, so
+    /// play history keeps the device it was played on.
+    public init(person: String, oldDevice: String, newDevices: [String: DeviceID]) {
+        self.person = person
+        self.oldDevice = oldDevice
+        self.newDevices = newDevices
+    }
+}
+
+public struct ConversionReport: Hashable, Sendable {
+    public var identity: String?
+    public var saves: [TitleID: SaveVersion] = [:]
+    public var playRecords = 0
+    public var skipped: [String] = []
+}
+
+public struct ConversionWriter: Sendable {
+    let snapshot: Snapshot
+    let plan: ConversionPlan
+
+    public init(snapshotAt root: URL, plan: ConversionPlan) throws {
+        snapshot = try Snapshot.open(root)
+        self.plan = plan
+    }
+
+    /// Stages every person's chosen save the way `write` does and checks it hashes to the planned
+    /// save, writing nothing anywhere else. One line per save.
+    public func checkSaves(scratch: URL) -> [String] {
+        plan.people.flatMap { person in
+            person.saves.compactMap { save -> String? in
+                guard let chosen = save.chosen else { return nil }
+                let folder = scratch.appendingPathComponent("\(person.person)-\(save.title)", isDirectory: true)
+                defer { try? FileManager.default.removeItem(at: folder) }
+                do {
+                    try SaveStaging.stage(chosen, from: snapshot, into: folder)
+                    return "ok \(person.person) \(save.title) (\(chosen.origin.rawValue))"
+                } catch {
+                    return "FAILED \(person.person) \(save.title) (\(chosen.origin.rawValue)): \(error)"
+                }
+            }
+        }
+    }
+
+    public func write(_ target: ConversionTarget, runtime: any EngineRuntime, play: any PlaySessions, gameBuild: (TitleID) -> GameBuildID, scratch: URL) async throws -> ConversionReport {
+        guard let person = plan.people.first(where: { $0.person == target.person }) else { throw ConvertError.badManifest("no person \(target.person) in the plan") }
+        var report = ConversionReport()
+        if let high = person.consoleUsers.devices.first(where: { $0.device == target.oldDevice && $0.found })?.high {
+            try await runtime.adoptDeviceIdentity(high)
+            report.identity = high
+        } else {
+            report.skipped.append("no console id found for \(target.oldDevice)")
+        }
+        let titles = Dictionary(grouping: person.saves.filter { $0.chosen != nil }, by: \.title)
+        for title in titles.keys.sorted() {
+            let saves = titles[title]!
+            guard saves.count == 1, let chosen = saves[0].chosen else {
+                report.skipped.append("\(title): \(saves.count) saves planned for one person, none written")
+                continue
+            }
+            let folder = scratch.appendingPathComponent(title, isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try SaveStaging.stage(chosen, from: snapshot, into: folder)
+            report.saves[TitleID(title)] = try await runtime.restoreSave(of: TitleID(title), slot: .primary, from: folder)
+        }
+        var records: [PlayRecord] = []
+        for session in person.play.sessions {
+            guard let device = target.newDevices[session.oldDevice] else {
+                report.skipped.append("play on \(session.oldDevice) \(session.day): no new device for it")
+                continue
+            }
+            records.append(session.record(device: device, gameBuild: gameBuild(session.title)))
+        }
+        report.playRecords = try await play.importRecords(records)
+        return report
+    }
+}
