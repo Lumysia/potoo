@@ -45,9 +45,7 @@ struct GameLayout: Sendable {
     }
 
     var pipelineArchive: URL? {
-        let folder = folder.appendingPathComponent("pipelines", isDirectory: true)
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter { !$0.hasPrefix(".") }.sorted()
-        return names?.first.map { folder.appendingPathComponent($0) }
+        existing(folder.appendingPathComponent("pipelines", isDirectory: true))
     }
 
     private func existing(_ url: URL) -> URL? {
