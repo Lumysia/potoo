@@ -220,6 +220,12 @@ public protocol Saves: Sendable {
     /// Puts a snapshot back while no session runs. The save it replaces is kept as a snapshot
     /// first, and nothing is replaced if that fails.
     func restore(_ snapshot: SaveSnapshot) async throws(Reason)
+    /// Keeps a save from outside this app's history (an older copy carried over from another
+    /// launcher) as a snapshot the player can restore. `folder` has the layout
+    /// `EngineRuntime.snapshotSave` writes and is copied whole, never read; `digest` is the one
+    /// the engine's save report gives those bytes, and `taken` when they were last written.
+    /// Keeping bytes the slot already has a snapshot of adds nothing.
+    func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason)
     /// The title's policy, synced across the person's devices; `SavePolicy.standard` when none was chosen.
     func policy(of title: TitleID) async -> SavePolicy
     /// Throws `malformed` for a console user that isn't 16 hex digits.

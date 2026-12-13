@@ -8,6 +8,8 @@ enum SnapshotKind: String, Sendable {
     case commit
     /// The copy a session's decision replaced, the cloud's or this device's.
     case replaced
+    /// A save carried over from outside the app's history.
+    case outside
 }
 
 enum SavesTables {

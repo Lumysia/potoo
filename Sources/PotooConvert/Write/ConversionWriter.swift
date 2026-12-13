@@ -19,6 +19,7 @@ public struct ConversionTarget: Sendable {
 public struct ConversionReport: Hashable, Sendable {
     public var identity: String?
     public var saves: [TitleID: SaveVersion] = [:]
+    public var kept: [TitleID: [Digest]] = [:]
     public var consoleUsers: [TitleID: String] = [:]
     public var playRecords = 0
     public var skipped: [String] = []
@@ -37,17 +38,23 @@ public struct ConversionWriter: Sendable {
     /// save, writing nothing anywhere else. One line per save.
     public func checkSaves(scratch: URL) -> [String] {
         plan.people.flatMap { person in
-            person.saves.compactMap { save -> String? in
-                guard let chosen = save.chosen else { return nil }
-                let folder = scratch.appendingPathComponent("\(person.person)-\(save.title)", isDirectory: true)
-                defer { try? FileManager.default.removeItem(at: folder) }
-                do {
-                    try SaveStaging.stage(chosen, from: snapshot, into: folder)
-                    return "ok \(person.person) \(save.title) (\(chosen.origin.rawValue))"
-                } catch {
-                    return "FAILED \(person.person) \(save.title) (\(chosen.origin.rawValue)): \(error)"
-                }
+            person.saves.flatMap { save -> [String] in
+                guard let chosen = save.chosen else { return [] }
+                let older = save.alternatives.map(\.copy).filter { $0.origin == .device }
+                return [check(chosen, "\(person.person) \(save.title) (\(chosen.origin.rawValue))", scratch: scratch)]
+                    + older.map { check($0, "\(person.person) \(save.title) older copy from \($0.source)", scratch: scratch) }
             }
+        }
+    }
+
+    private func check(_ copy: SaveCopy, _ label: String, scratch: URL) -> String {
+        let folder = scratch.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        do {
+            try SaveStaging.stage(copy, from: snapshot, into: folder)
+            return "ok \(label)"
+        } catch {
+            return "FAILED \(label): \(error)"
         }
     }
 
@@ -62,15 +69,16 @@ public struct ConversionWriter: Sendable {
         }
         let titles = Dictionary(grouping: person.saves.filter { $0.chosen != nil }, by: \.title)
         for title in titles.keys.sorted() {
-            let saves = titles[title]!
-            guard saves.count == 1, let chosen = saves[0].chosen else {
-                report.skipped.append("\(title): \(saves.count) saves planned for one person, none written")
+            let plans = titles[title]!
+            guard plans.count == 1, let chosen = plans[0].chosen else {
+                report.skipped.append("\(title): \(plans.count) saves planned for one person, none written")
                 continue
             }
             let folder = scratch.appendingPathComponent(title, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
             try SaveStaging.stage(chosen, from: snapshot, into: folder)
             report.saves[TitleID(title)] = try await runtime.restoreSave(of: TitleID(title), slot: .primary, from: folder)
+            try await keepOlderCopies(of: plans[0], on: target.oldDevice, in: saves, scratch: scratch, report: &report)
         }
         for (title, shared) in Dictionary(grouping: person.consoleUsers.sharedIDs, by: \.title) {
             let ids = Set(shared.map(\.high))
@@ -104,5 +112,22 @@ public struct ConversionWriter: Sendable {
         report.skipped += notInstalled.sorted().map { "play of \($0.rawValue): not installed here; install it and run again" }
         report.playRecords = try await play.importRecords(records)
         return report
+    }
+
+    private func keepOlderCopies(of save: SavePlan, on oldDevice: String, in saves: any Saves, scratch: URL, report: inout ConversionReport) async throws {
+        let title = TitleID(save.title)
+        for alternative in save.alternatives {
+            let copy = alternative.copy
+            guard copy.origin == .device, copy.source == oldDevice else {
+                report.skipped.append("\(save.title): the older copy from \(copy.source) is kept on that device's own run")
+                continue
+            }
+            guard let hash = copy.fingerprint.hash else { continue }
+            let folder = scratch.appendingPathComponent("\(save.title)-kept-\(hash)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try SaveStaging.stage(copy, from: snapshot, into: folder)
+            try await saves.keepOutsideSave(folder, of: title, slot: .primary, digest: Digest(hash), taken: copy.fingerprint.saved ?? Date())
+            report.kept[title, default: []].append(Digest(hash))
+        }
     }
 }

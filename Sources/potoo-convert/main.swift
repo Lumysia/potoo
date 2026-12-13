@@ -91,6 +91,7 @@ case "write":
         print("device \(app.device.id.rawValue) (\(deviceClass.rawValue)) at \(root.path)")
         print("console id: \(report.identity ?? "unchanged")")
         for title in report.saves.keys.sorted() { print("save \(title.rawValue): \(report.saves[title]!.digest.rawValue)") }
+        for title in report.kept.keys.sorted() { report.kept[title]!.forEach { print("older copy of \(title.rawValue) kept: \($0.rawValue)") } }
         for title in report.consoleUsers.keys.sorted() { print("console user of \(title.rawValue): \(report.consoleUsers[title]!)") }
         print("play records added: \(report.playRecords)")
         report.skipped.forEach { print("skipped: \($0)") }
