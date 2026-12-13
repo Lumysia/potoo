@@ -73,13 +73,13 @@ struct RoomTests {
         let request = SeatRequest(userSlot: .primary, accounts: [], compatibility: listing.details.compatibility)
         await #expect(throws: Reason.publicConsentRequired) { try await stranger.rooms.enter(.publicRoom(listing, consented: false), as: request) }
 
-        async let denied = Result { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) }
+        async let denied = attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) }
         try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
         try await host.rooms.deny(try #require(await host.rooms.state(of: room.id)?.requests.first), in: room.id)
         let refusal = await denied
         #expect(throws: Reason.roomNotAllowed) { try refusal.get() }
 
-        async let approved = Result { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) }
+        async let approved = attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) }
         try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
         try await host.rooms.approve(try #require(await host.rooms.state(of: room.id)?.requests.first), in: room.id)
         let seat = try await approved.get()
@@ -122,5 +122,13 @@ struct RoomTests {
             await friend.engine.session(session.id)?.end(.exited)
             await friend.sessions.waitUntilSettled(session.id)
         }
+    }
+}
+
+func attempt<Value>(_ body: () async throws(Reason) -> Value) async -> Result<Value, Reason> {
+    do {
+        return .success(try await body())
+    } catch {
+        return .failure(error)
     }
 }

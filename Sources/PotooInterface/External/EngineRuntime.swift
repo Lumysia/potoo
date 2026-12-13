@@ -10,7 +10,9 @@ public protocol EngineRuntime: Sendable {
     var engine: EngineID { get }
 
     /// Lays a downloaded build's chunks out in `build.folder` as the engine loads them, once,
-    /// before the installer switches to it.
+    /// before the installer switches to it. The layout holds no absolute paths (relative links
+    /// or clones only): the folder is renamed into place, and an iOS container moves with every
+    /// app update.
     func place(_ build: InstalledBuild) async throws(Reason)
 
     /// Why `build` can't launch on `device` even though it is installed (the engine or the app's

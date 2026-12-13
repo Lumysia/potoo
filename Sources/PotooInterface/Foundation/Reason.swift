@@ -60,6 +60,7 @@ extension Reason {
     public static let notInstalled = declare("not-installed")
     public static let noFallback = declare("no-fallback")
     public static let firstLaunchFailed = declare("first-launch-failed")
+    public static let signatureExpired = declare("signature-expired")
     public static let buildFailed = declare("build-failed")
 
     public static let sessionEnded = declare("session-ended")
