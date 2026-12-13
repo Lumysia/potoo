@@ -26,8 +26,10 @@ public struct ContentStore: Sendable {
     }
 
     /// Clones `file` in, hashes the clone and keeps it under its digest; an equal file already
-    /// stored is kept and the new clone dropped.
+    /// stored is kept and the new clone dropped. A file that is still an unwritten clone of a
+    /// stored one is that file, so it is not read again.
     public func add(_ file: URL) throws(Reason) -> Digest {
+        if let known = storedClone(of: file) { return known }
         let incoming = folder.appending(path: ".incoming-\(UUID().uuidString)")
         try FileCloner.clone(file, to: incoming)
         do {
@@ -39,6 +41,7 @@ public struct ContentStore: Sendable {
                 try FileCloner.makeReadOnly(incoming)
                 try FileCloner.move(incoming, to: stored)
             }
+            remember(stored, as: digest)
             return digest
         } catch {
             try? FileCloner.remove(incoming)
@@ -47,7 +50,24 @@ public struct ContentStore: Sendable {
     }
 
     public func remove(_ digest: Digest) throws(Reason) {
-        try FileCloner.remove(try url(of: digest))
+        let stored = try url(of: digest)
+        if let identity = CloneIdentity.of(stored) { try FileCloner.remove(clones.appending(path: identity.key)) }
+        try FileCloner.remove(stored)
+    }
+
+    private var clones: URL { folder.appending(path: ".clones") }
+
+    private func storedClone(of file: URL) -> Digest? {
+        guard let identity = CloneIdentity.of(file), let name = try? String(contentsOf: clones.appending(path: identity.key), encoding: .utf8) else { return nil }
+        let digest = Digest("sha256:" + name)
+        guard let stored = try? url(of: digest), CloneIdentity.of(stored) == identity else { return nil }
+        return digest
+    }
+
+    private func remember(_ stored: URL, as digest: Digest) {
+        guard let identity = CloneIdentity.of(stored), let name = try? Self.fileName(of: digest) else { return }
+        try? FileManager.default.createDirectory(at: clones, withIntermediateDirectories: true)
+        try? Data(name.utf8).write(to: clones.appending(path: identity.key))
     }
 
     public static func sha256(of file: URL) throws(Reason) -> Digest {
