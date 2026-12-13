@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSCameraUsageDescription": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Potoo uses the camera to scan the code a new device of yours shows, so it can join your identity."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 用相机扫描你的新设备上显示的二维码，让它加入你的身份。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

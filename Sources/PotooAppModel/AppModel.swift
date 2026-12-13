@@ -85,6 +85,10 @@ public final class AppModel {
         NetworkModel(burrow: burrow)
     }
 
+    public func devices(on burrow: Burrow) -> DevicesModel {
+        DevicesModel(burrow: burrow, services: services)
+    }
+
     public func addGame() -> AddGameModel {
         AddGameModel(services: services)
     }

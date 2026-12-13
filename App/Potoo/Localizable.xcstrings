@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ is now one of your devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”已成为你的设备。"
+          }
+        }
+      }
+    },
     "%@ You can play with the save on this device; it uploads once iCloud is back.": {
       "localizations": {
         "zh-Hans": {
@@ -61,12 +71,32 @@
         }
       }
     },
+    "%lld waiting": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个排队"
+          }
+        }
+      }
+    },
     "24 Words": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "24 个词"
+          }
+        }
+      }
+    },
+    "A build host is added like a friend, with its friend code; its owner then lets you send it games to prepare.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机和好友一样用好友码添加，主机的主人授权后，你就能把游戏交给它准备。"
           }
         }
       }
@@ -117,6 +147,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加地址"
+          }
+        }
+      }
+    },
+    "Add Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加设备"
           }
         }
       }
@@ -311,6 +351,16 @@
         }
       }
     },
+    "Build Hosts": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "zh-Hans": {
@@ -347,6 +397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "聊天和历史记录会在仍保存着它们的好友设备重新同步后回来。"
+          }
+        }
+      }
+    },
+    "Check that you scanned the code Potoo shows on the new device, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请确认扫描的是新设备上 Potoo 显示的二维码，然后再试一次。"
           }
         }
       }
@@ -417,6 +477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "核对词语"
+          }
+        }
+      }
+    },
+    "Connecting to the new device…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在连接新设备…"
           }
         }
       }
@@ -577,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "设备"
+          }
+        }
+      }
+    },
+    "Devices and Hosts": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设备与主机"
           }
         }
       }
@@ -1107,6 +1187,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "主设备"
+          }
+        }
+      }
+    },
+    "Make Main": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设为主设备"
+          }
+        }
+      }
+    },
+    "Make Main Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设为主设备"
           }
         }
       }
@@ -2281,6 +2381,16 @@
         }
       }
     },
+    "The new device shows four words too. Add it only if they’re the same, in the same order.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新设备上也会显示四个词。只有完全相同、顺序一致时才添加。"
+          }
+        }
+      }
+    },
     "The new version didn’t start, so the earlier one is back.": {
       "localizations": {
         "zh-Hans": {
@@ -2517,6 +2627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消赞"
+          }
+        }
+      }
+    },
+    "Up to %lld devices. Your main device approves new ones and can remove them; a removed device stops getting new messages, but what it already has stays on it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多 %lld 台设备。主设备负责批准新设备，也可以移除设备；被移除的设备不再收到新消息，但已经存在上面的内容无法远程抹去。"
           }
         }
       }
@@ -2797,6 +2917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你为此类设备的选择"
+          }
+        }
+      }
+    },
+    "Your Devices": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的设备"
           }
         }
       }
