@@ -7,14 +7,20 @@ import Synchronization
 /// Elements for which `replays` is false (packets, say) go only to streams already listening.
 /// An element that `supersedes` an earlier kept one replaces it, so a late stream gets only the
 /// latest progress, not every step of it. After `finish()`, streams end once they have caught up.
+///
+/// One lock keeps the log and the order of what streams see; subscribers sit behind a second
+/// lock that nothing holds while yielding. A stream's termination handler takes only that second
+/// lock: cancelling a reading task holds the task's status lock while the handler runs, and a
+/// yield to the same task waits for that status lock, so a handler needing the lock held while
+/// yielding would deadlock.
 public final class ReplayLog<Element: Sendable>: Sendable {
-    private struct State {
+    private struct Log {
         var elements: [Element] = []
         var finished = false
-        var subscribers: [UUID: AsyncStream<Element>.Continuation] = [:]
     }
 
-    private let state = Mutex(State())
+    private let log = Mutex(Log())
+    private let subscribers = Mutex<[UUID: AsyncStream<Element>.Continuation]>([:])
     private let replays: @Sendable (Element) -> Bool
     private let supersedes: @Sendable (Element, Element) -> Bool
 
@@ -24,52 +30,56 @@ public final class ReplayLog<Element: Sendable>: Sendable {
     }
 
     public func append(_ element: Element) {
-        state.withLock { state in
-            guard !state.finished else { return }
+        log.withLock { log in
+            guard !log.finished else { return }
             if replays(element) {
-                state.elements.removeAll { supersedes(element, $0) }
-                state.elements.append(element)
+                log.elements.removeAll { supersedes(element, $0) }
+                log.elements.append(element)
             }
-            for continuation in state.subscribers.values {
+            for continuation in subscribers.withLock({ Array($0.values) }) {
                 continuation.yield(element)
             }
         }
     }
 
     public func finish() {
-        let subscribers = state.withLock { state in
-            state.finished = true
-            defer { state.subscribers = [:] }
-            return Array(state.subscribers.values)
-        }
-        for continuation in subscribers {
-            continuation.finish()
+        log.withLock { log in
+            log.finished = true
+            let ending = subscribers.withLock { subscribers in
+                defer { subscribers = [:] }
+                return Array(subscribers.values)
+            }
+            for continuation in ending {
+                continuation.finish()
+            }
         }
     }
 
     /// Everything kept so far.
     public var elements: [Element] {
-        state.withLock { $0.elements }
+        log.withLock { $0.elements }
     }
 
     public var isFinished: Bool {
-        state.withLock { $0.finished }
+        log.withLock { $0.finished }
     }
 
     public func stream() -> AsyncStream<Element> {
         let (stream, continuation) = AsyncStream.makeStream(of: Element.self)
         let id = UUID()
         continuation.onTermination = { [weak self] _ in
-            _ = self?.state.withLock { $0.subscribers.removeValue(forKey: id) }
+            _ = self?.subscribers.withLock { $0.removeValue(forKey: id) }
         }
-        let finished = state.withLock { state in
-            for element in state.elements {
+        log.withLock { log in
+            for element in log.elements {
                 continuation.yield(element)
             }
-            if !state.finished { state.subscribers[id] = continuation }
-            return state.finished
+            if log.finished {
+                continuation.finish()
+            } else {
+                subscribers.withLock { $0[id] = continuation }
+            }
         }
-        if finished { continuation.finish() }
         return stream
     }
 }
