@@ -6,13 +6,10 @@ enum SaveCopy {
 
     static func clone(_ snapshot: URL, into folder: URL) throws(Reason) {
         let manager = FileManager.default
-        let target = folder.appendingPathComponent("save", isDirectory: true)
         do {
             try manager.createDirectory(at: folder, withIntermediateDirectories: true)
-            for part in parts {
-                let source = URL(fileURLWithPath: snapshot.path + part)
-                guard manager.fileExists(atPath: source.path) else { continue }
-                try manager.copyItem(at: source, to: URL(fileURLWithPath: target.path + part))
+            for name in try manager.contentsOfDirectory(atPath: snapshot.path) {
+                try manager.copyItem(at: snapshot.appendingPathComponent(name), to: folder.appendingPathComponent(name))
             }
         } catch {
             throw Reason(error)

@@ -13,7 +13,7 @@ struct FakeGame {
       case $step in
         start) ev start ',"title_id":"0100000000010000"' ;;
         frame) ev frame ;;
-        commit:*) set -- $(echo "${step#commit:}" | tr ':' ' '); ev commit ",\\"user\\":$1,\\"n\\":$2"; mkdir -p "$DM_SAVE_SNAPSHOTS/$1-$2"; echo "$3" > "$DM_SAVE_SNAPSHOTS/$1-$2/data.bin"; ev snapshot ",\\"user\\":$1,\\"n\\":$2,\\"hash\\":\\"$3\\",\\"dir\\":\\"$1-$2\\"" ;;
+        commit:*) set -- $(echo "${step#commit:}" | tr ':' ' '); ev commit ",\\"user\\":$1,\\"n\\":$2"; mkdir -p "$DM_SAVE_SNAPSHOTS/$1-$2/save"; echo "$3" > "$DM_SAVE_SNAPSHOTS/$1-$2/save/data.bin"; ev snapshot ",\\"user\\":$1,\\"n\\":$2,\\"hash\\":\\"$3\\",\\"dir\\":\\"$1-$2\\"" ;;
         end:*) ev end ",\\"outcome\\":\\"${step#end:}\\"" ;;
         sleep:*) sleep "${step#sleep:}" ;;
         wait-term) i=0; while [ $i -lt 200 ]; do sleep 0.05; i=$((i+1)); done ;;
