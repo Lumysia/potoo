@@ -21,7 +21,7 @@ struct HostOptions: ParsableArguments {
         let root = URL(filePath: root, directoryHint: .isDirectory)
         let config = try NXNativeConfig.load(from: root)
         let builder = NXNativeBuilder(config: config, root: root)
-        let offer = HostOffer(engine: NXNativeBuilder.id, engineCommit: config.engineCommit, targets: [BuildTarget(platform: .iOS, minimumOS: OSVersion(26))])
+        let offer = HostOffer(engine: NXNativeBuilder.id, engineCommit: config.engineCommit, targets: Platform.allCases.map { BuildTarget(platform: $0, minimumOS: OSVersion(26)) })
         return try BuildService(layout: HostLayout(root: root), engine: builder, transport: transport, offer: offer)
     }
 }
@@ -64,10 +64,11 @@ struct Build: AsyncParsableCommand {
     @Option(help: "Digests of DLC.") var dlc: [String] = []
     @Option(help: "Digests of code mods, in the order they apply.") var codeMod: [String] = []
     @Option(help: "How many devices ask for the same build at once.") var requests = 1
+    @Flag(help: "Build the Mac app instead of the iOS framework.") var mac = false
 
     func run() async throws {
         let host = try options.host()
-        let manifest = BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: try engineCommit ?? NXNativeConfig.load(from: URL(filePath: options.root, directoryHint: .isDirectory)).engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) })
+        let manifest = BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: try engineCommit ?? NXNativeConfig.load(from: URL(filePath: options.root, directoryHint: .isDirectory)).engineCommit, target: BuildTarget(platform: mac ? .macOS : .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) })
         let started = ContinuousClock.now
         let signals = [SIGINT, SIGTERM].map { number in
             signal(number, SIG_IGN)
@@ -79,7 +80,7 @@ struct Build: AsyncParsableCommand {
         defer { signals.forEach { $0.cancel() } }
         try await host.resume()
         for index in 0..<requests {
-            let device = DeviceInfo(id: DeviceID("cli-device-\(index + 1)"), deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p")
+            let device = DeviceInfo(id: DeviceID("cli-device-\(index + 1)"), deviceClass: mac ? .mac : .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p")
             try await host.receive(BuildRequest(manifest: manifest, device: device), from: PersonID("cli"))
         }
         await host.waitUntilIdle()

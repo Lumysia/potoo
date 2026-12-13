@@ -73,53 +73,37 @@ public struct NXNativeBuilder: EngineBuilder {
     }
 
     public func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput {
-        let arguments: [String]
-        let checkout: URL
-        do {
-            guard job.manifest.target.platform == .iOS else {
-                throw Reason.unsupported.with(["platform": job.manifest.target.platform.rawValue])
-            }
-            checkout = try await self.checkout(job.manifest.engineCommit)
-            arguments = try self.arguments(for: job, gpu: "none")
-        } catch {
-            throw EngineFailure(step: "prepare", logTail: [], reason: Reason(error))
-        }
-        let run = try await NSPScript.run(python: config.python, script: checkout.appending(path: "scripts/build_ipa_from_nsp.py"), arguments: arguments, in: checkout, path: config.path, events: events)
+        let target = PlatformBuild(job.manifest.target.platform)
+        let run = try await runScript(for: job, gpu: "none", target: target, events: events)
+        let output = BuildOutput(folder: job.outputFolder, layout: target.layout, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives"))
         var expires: Date?
         do {
-            if let signer = config.signer {
-                try await signer.sign(job.outputFolder.appending(path: FrameworkOutput.framework), path: config.path)
+            if target.teamSigned, let signer = config.signer {
+                try await signer.sign(output.code, path: config.path)
                 expires = try await signer.expiry(path: config.path)
             }
         } catch {
             throw EngineFailure(step: "sign", logTail: run.tail, reason: Reason(error))
         }
         do {
-            let output = FrameworkOutput(folder: job.outputFolder, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives"))
-            return EngineOutput(gameBuild: try MainModule.buildID(ofFramework: job.outputFolder.appending(path: FrameworkOutput.framework)), parts: try output.parts(), signatureExpires: expires)
+            return EngineOutput(gameBuild: try MainModule.buildID(infoPlist: job.outputFolder.appending(path: target.layout.infoPlist)), parts: try output.parts(), signatureExpires: expires)
         } catch {
             throw EngineFailure(step: "collect", logTail: run.tail, reason: Reason(error))
         }
     }
 
     public func makesPipelines(_ artifact: ArtifactManifest) -> Bool {
-        guard let layout = try? NxnativeArtifact(engineData: artifact.engineData) else { return false }
-        return layout.entries.contains { $0.path.hasPrefix(FrameworkOutput.nvnShaderLibraries) }
+        guard let built = try? NxnativeArtifact(engineData: artifact.engineData),
+              let layout = BuildOutput.layouts.first(where: { layout in built.entries.contains { $0.path == layout.code } }),
+              layout.pipelines != nil else { return false }
+        return built.entries.contains { $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }
     }
 
     public func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart {
-        let arguments: [String]
-        let checkout: URL
+        let target = PlatformBuild(job.manifest.target.platform)
+        let run = try await runScript(for: job, gpu: architecture, target: target, events: events)
         do {
-            checkout = try await self.checkout(job.manifest.engineCommit)
-            arguments = try self.arguments(for: job, gpu: architecture)
-        } catch {
-            throw EngineFailure(step: "prepare", logTail: [], reason: Reason(error))
-        }
-        let run = try await NSPScript.run(python: config.python, script: checkout.appending(path: "scripts/build_ipa_from_nsp.py"), arguments: arguments, in: checkout, path: config.path, events: events)
-        do {
-            let output = FrameworkOutput(folder: job.outputFolder, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives"))
-            return try output.pipelines(for: architecture)
+            return try BuildOutput(folder: job.outputFolder, layout: target.layout, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives")).pipelines(for: architecture)
         } catch {
             throw EngineFailure(step: "pipelines", logTail: run.tail, reason: Reason(error))
         }
@@ -131,18 +115,33 @@ public struct NXNativeBuilder: EngineBuilder {
         }).engineData()
     }
 
+    private func runScript(for job: EngineJob, gpu: String, target: PlatformBuild, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> NSPScript.Result {
+        let arguments: [String]
+        let checkout: URL
+        do {
+            checkout = try await self.checkout(job.manifest.engineCommit)
+            arguments = try self.arguments(for: job, gpu: gpu)
+            if target.outputInside != nil {
+                try FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: true)
+            }
+        } catch {
+            throw EngineFailure(step: "prepare", logTail: [], reason: Reason(error))
+        }
+        return try await NSPScript.run(python: config.python, script: checkout.appending(path: "scripts/build_ipa_from_nsp.py"), arguments: arguments, in: checkout, path: config.path, events: events)
+    }
+
     func arguments(for job: EngineJob, gpu: String) throws(Reason) -> [String] {
+        let target = PlatformBuild(job.manifest.target.platform)
         var arguments = [
             job.packageFolder.path,
             "--keys", config.keys,
             "--work-dir", job.workFolder.path,
-            "--platform", "ios-framework",
-            "--out", job.outputFolder.path,
+            "--out", target.outputInside.map { job.outputFolder.appending(path: $0).path } ?? job.outputFolder.path,
             "--keep-extracted",
             "--gpu", gpu,
             "--no-show-fps",
             "--progress", "json",
-        ]
+        ] + target.arguments
         if !job.codeMods.isEmpty {
             arguments += ["--exefs-patches", job.codeMods.map(\.path).joined(separator: ":")]
         }
@@ -160,5 +159,31 @@ public struct NXNativeBuilder: EngineBuilder {
         let full = try await Tool.output("/usr/bin/git", ["-C", config.repository, "rev-parse", "--verify", "\(commit)^{commit}"], path: config.path)
         _ = try await Tool.output("/usr/bin/git", ["-C", config.repository, "worktree", "add", "--detach", folder.path, full], path: config.path)
         return folder
+    }
+}
+
+/// What differs between building a game for iOS and for the Mac.
+struct PlatformBuild {
+    var arguments: [String]
+    var layout: BuildOutput.Layout
+    /// The name `--out` gives inside the output folder, when the output is a bundle there rather than the folder itself.
+    var outputInside: String?
+    /// Whether the host signs the code with the team's certificate (iOS loads only code its app's team signed).
+    var teamSigned: Bool
+
+    init(_ platform: Platform) {
+        switch platform {
+        case .iOS:
+            self.init(arguments: ["--platform", "ios-framework"], layout: BuildOutput.framework, outputInside: nil, teamSigned: true)
+        case .macOS:
+            self.init(arguments: ["--platform", "mac-app", "--romfs", "separate", "--shaders", "separate"], layout: BuildOutput.macApp, outputInside: BuildOutput.macApp.code, teamSigned: false)
+        }
+    }
+
+    private init(arguments: [String], layout: BuildOutput.Layout, outputInside: String?, teamSigned: Bool) {
+        self.arguments = arguments
+        self.layout = layout
+        self.outputInside = outputInside
+        self.teamSigned = teamSigned
     }
 }
