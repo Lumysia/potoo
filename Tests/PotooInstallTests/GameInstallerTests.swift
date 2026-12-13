@@ -193,7 +193,8 @@ struct GameInstallerTests {
         let reclaimable = await rig.installer.reclaimable()
         #expect(reclaimable.map(\.kind) == [.installed])
         let onDisk = second.files.values.reduce(Int64(0)) { $0 + Int64(((try? FileManager.default.attributesOfItem(atPath: $1.path)[.size]) as? NSNumber)?.int64Value ?? 0) }
-        #expect(reclaimable.first?.bytes == onDisk + Int64(second.artifact.buildKey.rawValue.utf8.count))
+        let code = second.artifact.chunks(for: rig.device).filter { $0.role == .code }.reduce(Int64(0)) { $0 + $1.size }
+        #expect(reclaimable.first?.bytes == onDisk + code)
         try await rig.installer.reclaim(try #require(reclaimable.first))
         #expect(rig.chunkFiles().isEmpty)
         #expect(await rig.state().current == nil)

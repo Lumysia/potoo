@@ -135,7 +135,7 @@ extension GameInstaller {
         let chunks = Array(Set(artifact.chunks(for: device))).sorted { $0.digest < $1.digest }
         let missing = chunks.filter { !folder.has($0.digest) }
         let reused = chunks.filter { folder.has($0.digest) }.reduce(Int64(0)) { $0 + $1.size }
-        try await checkSpace(for: missing, placing: chunks)
+        try await checkSpace(for: missing, layout: layoutBytes(of: artifact))
         setPhase(title, .downloadable)
         downloads[title] = DownloadProgress(reusedLocally: reused, chunks: Dictionary(uniqueKeysWithValues: missing.map { ($0.digest, TransferProgress(toDownload: $0.size)) }))
         publishProgress(title)
