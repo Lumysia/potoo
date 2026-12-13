@@ -57,5 +57,12 @@ struct PipelineTests {
         #expect(failed.request == request.id)
         #expect(failed.reason == .buildFailed)
         #expect(fixture.transport.messages(BuildFinished.self).count == 1)
+
+        let again = fixture.request(request.manifest, device: "tablet")
+        try await fixture.host.receive(again, from: "alice")
+        await fixture.host.waitUntilIdle()
+        #expect(fixture.transport.messages(PipelineReady.self).map(\.request) == [again.id])
+        let retry = try #require(try await fixture.host.jobs().last)
+        #expect(retry.clonedFrom == "an earlier attempt")
     }
 }

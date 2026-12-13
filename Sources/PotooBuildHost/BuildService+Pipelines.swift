@@ -57,6 +57,10 @@ extension BuildService {
             let work = folder.appending(path: "work")
             let output = folder.appending(path: "out")
             try FileCloner.remove(output)
+            if !FileManager.default.fileExists(atPath: work.path), let earlier = try earlierAttempt(at: row.manifestDigest, excluding: job) {
+                try FileCloner.move(earlier, to: work)
+                try update(job) { $0.clonedFrom = "an earlier attempt" }
+            }
             if !FileManager.default.fileExists(atPath: work.path) {
                 let snapshot = layout.snapshot(named: try ContentStore.fileName(of: buildKey))
                 guard FileManager.default.fileExists(atPath: snapshot.path) else { throw Reason.notFound.with(["build": buildKey.rawValue]) }
@@ -84,6 +88,14 @@ extension BuildService {
         if interrupted == job { interrupted = nil }
         progress = nil
         await publishStatus(force: true)
+    }
+
+    /// The kept folder of a failed or cancelled archive job with the same key, whose finished batches the engine reuses.
+    private func earlierAttempt(at key: String, excluding job: BuildJobID) throws(Reason) -> URL? {
+        let attempts = try database.reading { db in
+            try JobRow.filter(Column("kind") == JobKind.pipelines.rawValue && Column("manifestDigest") == key && Column("id") != job.rawValue && [JobState.failed.rawValue, JobState.cancelled.rawValue].contains(Column("state"))).order(Column("createdAt").desc).fetchAll(db)
+        }
+        return attempts.map { layout.job(BuildJobID($0.id)).appending(path: "work") }.first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     private func answerPipelineWaiters<Kind: DataKind>(of job: BuildJobID, _ message: (BuildRequestID) -> Kind) throws(Reason) {
