@@ -137,6 +137,7 @@ actor Gate {
     enum Call: Hashable, Sendable {
         case cancel
         case fetch
+        case pipeline
     }
 
     private var counts: [Call: Int] = [:]
@@ -220,7 +221,16 @@ actor Switchboard: BuildServiceClient {
     }
 
     nonisolated func pipelineUpdates() -> AsyncStream<PipelineUpdate> {
-        base.pipelineUpdates()
+        let (stream, continuation) = AsyncStream.makeStream(of: PipelineUpdate.self)
+        let task = Task {
+            for await update in base.pipelineUpdates() {
+                await gate.pass(.pipeline)
+                continuation.yield(update)
+            }
+            continuation.finish()
+        }
+        continuation.onTermination = { _ in task.cancel() }
+        return stream
     }
 
     nonisolated func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate> {

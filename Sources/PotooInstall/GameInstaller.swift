@@ -47,6 +47,8 @@ public actor GameInstaller: Installer {
     var reportAgain = false
     var absorbing = false
     var absorbAgain = false
+    var joining = false
+    var joinAgain = false
 
     /// Space kept free beyond what a download needs, so the device never fills to the last byte.
     public static let reserve: Int64 = 512 * 1024 * 1024
@@ -95,10 +97,19 @@ public actor GameInstaller: Installer {
                 await self?.choiceChanged(title)
             }
         })
+        let pipelines = client.pipelineUpdates()
+        listeners.append(Task { [weak self] in
+            for await update in pipelines {
+                guard case .ready(let request, let chunk) = update else { continue }
+                await self?.archiveArrived(chunk, for: request)
+            }
+        })
         for title in await knownTitles() {
             await settle(title)
         }
         await collect()
+        await clearPendingCaches()
+        await joinArchives()
         pumpHeld()
         pumpRecords()
     }
@@ -175,6 +186,11 @@ public actor GameInstaller: Installer {
             return Effects(cancel: stopped, collect: true)
         }
         await apply(effects, to: title)
+        do {
+            try await clearCache(of: title)
+        } catch {
+            try? await write { db in try InstallTables.setCacheClear(title, true, db) }
+        }
     }
 
     public func verify(_ title: TitleID) async throws(Reason) {
@@ -289,7 +305,7 @@ public actor GameInstaller: Installer {
     }
 
     func isWhole(_ build: InstallRecord.Build) -> Bool {
-        folder.hasBuild(build.request) && build.artifact.uniqueChunks(for: device).allSatisfy { folder.has($0.digest) }
+        folder.hasBuild(build.request) && build.chunks(for: device).allSatisfy { folder.has($0.digest) }
     }
 
     /// Drops everything this device keeps about a game except the intent, and returns the

@@ -9,6 +9,15 @@ struct InstallRecord: Codable, Hashable, Sendable {
         var request: BuildRequestID
         var host: PersonID
         var artifact: ArtifactManifest
+        /// Chunks that joined the build after it was installed: its pipeline archive.
+        var extras: [Chunk] = []
+
+        /// Every chunk this device keeps for the build, one per digest.
+        func chunks(for device: DeviceInfo) -> [Chunk] {
+            var seen: Set<Digest> = []
+            let all = artifact.chunks(for: device) + extras.filter { $0.variant == nil || $0.variant == device.gpuArchitecture }
+            return all.filter { seen.insert($0.digest).inserted }.sorted { $0.digest < $1.digest }
+        }
     }
 
     var title: TitleID
@@ -85,6 +94,13 @@ enum InstallTables {
                 table.primaryKey("request", .text)
                 table.column("payload", .blob).notNull()
             }
+            try db.create(table: "install_archives") { table in
+                table.primaryKey("request", .text)
+                table.column("payload", .blob).notNull()
+            }
+            try db.create(table: "install_cache_clears") { table in
+                table.primaryKey("title", .text)
+            }
             try db.create(table: "install_held") { table in
                 table.primaryKey("host", .text)
                 table.column("revision", .integer).notNull()
@@ -122,6 +138,32 @@ enum InstallTables {
             try delete("install_records", record.title, db)
         } else {
             try put(record, "install_records", record.title, db)
+        }
+    }
+
+    /// Pipeline archives the host sent, by the request they belong to, until they joined it.
+    static func archives(_ db: Database) throws -> [(request: BuildRequestID, chunk: Chunk)] {
+        try Row.fetchAll(db, sql: "SELECT request, payload FROM install_archives").map { (BuildRequestID($0["request"] as String), try Wire.decode(Chunk.self, from: $0["payload"])) }
+    }
+
+    static func storeArchive(_ chunk: Chunk, for request: BuildRequestID, _ db: Database) throws {
+        try db.execute(sql: "INSERT OR REPLACE INTO install_archives (request, payload) VALUES (?, ?)", arguments: [request.rawValue, try Wire.encode(chunk)])
+    }
+
+    static func deleteArchive(_ request: BuildRequestID, _ db: Database) throws {
+        try db.execute(sql: "DELETE FROM install_archives WHERE request = ?", arguments: [request.rawValue])
+    }
+
+    /// Games whose engine cache is to be cleared once no session runs them.
+    static func cacheClears(_ db: Database) throws -> [TitleID] {
+        try String.fetchAll(db, sql: "SELECT title FROM install_cache_clears").map { TitleID($0) }
+    }
+
+    static func setCacheClear(_ title: TitleID, _ pending: Bool, _ db: Database) throws {
+        if pending {
+            try db.execute(sql: "INSERT OR IGNORE INTO install_cache_clears (title) VALUES (?)", arguments: [title.rawValue])
+        } else {
+            try db.execute(sql: "DELETE FROM install_cache_clears WHERE title = ?", arguments: [title.rawValue])
         }
     }
 
