@@ -117,11 +117,22 @@ public actor FakeEngineRuntime: EngineRuntime {
         for session in sessions.values where session.plan.build.title == title {
             if await session.isRunning { throw .busy }
         }
-        guard let data = FileManager.default.contents(atPath: folder.appendingPathComponent("save").path) else { throw .notFound }
+        guard let data = Self.contents(of: folder.appendingPathComponent("save")) else { throw .notFound }
         let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
         saves[Self.key(title, slot)] = StoredSave(version: version, data: data, commits: saves[Self.key(title, slot)]?.commits ?? 0)
         pending.insert(Self.key(title, slot))
         return version
+    }
+
+    private static func contents(of save: URL) -> Data? {
+        if let file = FileManager.default.contents(atPath: save.path) { return file }
+        guard let walker = FileManager.default.enumerator(atPath: save.path) else { return nil }
+        var data = Data()
+        for path in walker.compactMap({ $0 as? String }).sorted() {
+            data += Data(path.utf8)
+            data += FileManager.default.contents(atPath: save.appendingPathComponent(path).path) ?? Data()
+        }
+        return data.isEmpty ? nil : data
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
