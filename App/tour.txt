@@ -1,0 +1,3 @@
+# name world route
+library preview potoo://library
+library-empty empty potoo://library

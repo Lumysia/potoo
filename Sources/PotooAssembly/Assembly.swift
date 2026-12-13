@@ -1,0 +1,41 @@
+import PotooAppModel
+import PotooFakes
+import PotooInterface
+
+public enum Assembly {
+    public enum World: String, Sendable, CaseIterable {
+        case empty
+        case standard
+        case preview
+    }
+
+    public static func services(_ world: World, deviceClass: DeviceClass) async throws(Reason) -> AppServices {
+        switch world {
+        case .empty:
+            let fakes = FakeWorld()
+            let host = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: fakes, catalog: FakeSamples.catalog())
+            await fakes.befriend(FakeScenario.player, FakeScenario.hostPerson)
+            try await host.publish(to: [FakeScenario.player])
+            return services(on: try await FakeDevice.make(world: fakes, person: FakeScenario.player, deviceClass: deviceClass, cloud: FakeSaveCloud(), hosts: [host]))
+        case .standard:
+            return services(on: try await FakeScenario.standard(deviceClass: deviceClass).device)
+        case .preview:
+            return services(on: try await FakeScenario.preview(deviceClass: deviceClass).device)
+        }
+    }
+
+    public static func services(on device: FakeDevice) -> AppServices {
+        AppServices(
+            library: device.library,
+            installer: device.installer,
+            sessions: device.sessions,
+            saves: device.saves,
+            rooms: device.rooms,
+            achievements: device.achievements,
+            workshop: device.workshop,
+            settings: device.settings,
+            media: device.media,
+            system: device.system
+        )
+    }
+}
