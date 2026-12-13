@@ -53,7 +53,7 @@ extension BuildService {
         let work = folder.appending(path: "work")
         let output = folder.appending(path: "out")
         try FileCloner.remove(output)
-        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true, reason: "output")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, reason: "job")
         if !FileManager.default.fileExists(atPath: work.path) {
             let source = try nearestWorkFolder(for: manifest, manifestDigest: try BuildKeys.manifestDigest(manifest), excluding: job)
             if let source {

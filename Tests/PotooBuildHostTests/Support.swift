@@ -54,6 +54,8 @@ final class TestEngine: EngineBuilder {
         let marker = job.workFolder.appending(path: "unpacked")
         let reused = FileManager.default.fileExists(atPath: marker.path)
         _ = FileManager.default.createFile(atPath: marker.path, contents: Data("unpacked".utf8))
+        #expect(!FileManager.default.fileExists(atPath: job.outputFolder.path))
+        try? FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: false)
         let data = job.outputFolder.appending(path: "data.img")
         _ = FileManager.default.createFile(atPath: data.path, contents: Data("data of \(job.manifest.base)".utf8))
         events(.stepEnded(StepOutcome(name: "unpack", ok: true, summary: reused ? "reused" : "unpacked", elapsed: .seconds(1), reused: reused)))

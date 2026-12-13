@@ -42,6 +42,10 @@ public enum FolderArchive {
 
     static func entries(of folder: URL) throws(Reason) -> [Entry] {
         let base = folder.standardizedFileURL.path
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: base, isDirectory: &isFolder), isFolder.boolValue else {
+            throw Reason.notFound.with(["folder": folder.lastPathComponent])
+        }
         guard let enumerator = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]) else {
             throw Reason.notFound.with(["folder": folder.lastPathComponent])
         }

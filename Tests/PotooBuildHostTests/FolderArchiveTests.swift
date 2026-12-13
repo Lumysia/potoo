@@ -37,6 +37,11 @@ struct FolderArchiveTests {
         #expect(try String(contentsOf: table, encoding: .utf8) == "table")
     }
 
+    @Test func aMissingFolderIsAnErrorNotAnEmptyArchive() {
+        let root = FileManager.default.temporaryDirectory.appending(path: "archive-\(UUID().uuidString)")
+        #expect(throws: Reason.self) { try FolderArchive.write(root.appending(path: "Missing.framework"), to: root.appending(path: "out.tar")) }
+    }
+
     private func run(_ program: String, _ arguments: [String]) throws -> String {
         let process = Process()
         process.executableURL = URL(filePath: program)

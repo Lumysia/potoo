@@ -18,7 +18,7 @@ public struct EngineJob: Sendable {
     /// The build folder, a clone of the nearest earlier build when there is one; the engine's
     /// own step keys decide what in it is reused.
     public var workFolder: URL
-    /// An empty folder the engine writes its output into.
+    /// Where the engine writes its output: a path that doesn't exist yet, in a folder that does.
     public var outputFolder: URL
     /// The game's packages (base, update, DLC), each a clone of the stored copy named by its digest.
     public var packageFolder: URL
