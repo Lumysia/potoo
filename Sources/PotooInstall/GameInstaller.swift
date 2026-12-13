@@ -31,6 +31,7 @@ public actor GameInstaller: Installer {
     var turns: [TitleID: Task<Void, Never>] = [:]
     var preparations: [TitleID: Task<Void, Never>] = [:]
     var restores: [TitleID: Task<Void, Never>] = [:]
+    var rollbacks: [TitleID: Task<Void, Never>] = [:]
     var phases: [TitleID: Phase] = [:]
     var downloads: [TitleID: DownloadProgress] = [:]
     var transfers: [Digest: Task<Void, any Error>] = [:]
@@ -104,7 +105,7 @@ public actor GameInstaller: Installer {
 
     /// Stops every task this installer runs; for an app shutting down and for tests.
     public func stop() {
-        for task in Array(preparations.values) + Array(restores.values) + listeners {
+        for task in Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners {
             task.cancel()
         }
         for transfer in transfers.values {
@@ -112,6 +113,7 @@ public actor GameInstaller: Installer {
         }
         preparations = [:]
         restores = [:]
+        rollbacks = [:]
         listeners = []
         hub.finish()
     }
@@ -179,42 +181,53 @@ public actor GameInstaller: Installer {
         try await restore(title, checkingStore: true)
     }
 
+    /// Goes back to the fallback, repairing it first if its files went missing; if it can't be
+    /// made whole, the current build stays and the reason is thrown.
     public func rollBack(_ title: TitleID) async throws(Reason) {
+        let stored = try await transact { db in try InstallTables.record(title, db) }
+        guard let fallback = stored?.fallback else { throw .noFallback }
+        if !isWhole(fallback) {
+            try await restoreBuild(fallback, checkingStore: false)
+        }
         let effects = try await turn(title) { () async throws(Reason) -> Effects in
-            let record = try await self.transact { db in
+            try await self.write { db in
                 var record = try InstallTables.recordOrEmpty(title, db)
-                guard let fallback = record.fallback else { throw Reason.noFallback }
-                record.current = fallback
-                record.fallback = nil
-                record.awaitingFirstLaunch = false
+                guard record.fallback == fallback else { throw Reason.notFound }
+                record.rollBack(recording: nil)
                 try InstallTables.save(record, db)
-                return record
             }
-            return Effects(collect: true, restore: !self.isWhole(record))
+            self.rollbacks.removeValue(forKey: title)?.cancel()
+            return Effects(collect: true)
         }
         await apply(effects, to: title)
     }
 
+    /// A playable first launch drops the fallback. A failed one rolls back to it at once when it
+    /// is whole; otherwise the failed build stays launchable while the fallback is repaired, and
+    /// the rollback happens once it is.
     public func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async {
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
-            let record = try await self.transact { db -> InstallRecord? in
-                guard var record = try InstallTables.record(title, db), record.current?.request == request, record.awaitingFirstLaunch else { return nil }
-                if playable {
-                    record.awaitingFirstLaunch = false
-                    record.fallback = nil
-                } else if let fallback = record.fallback {
-                    record.current = fallback
-                    record.fallback = nil
-                    record.awaitingFirstLaunch = false
-                    record.rolledBack = .firstLaunchFailed
+            let stored = try await self.transact { db in try InstallTables.record(title, db) }
+            guard var record = stored, record.current?.request == request, record.awaitingFirstLaunch else { return Effects() }
+            if playable {
+                record.awaitingFirstLaunch = false
+                record.fallback = nil
+                record.pendingRollback = nil
+            } else if let fallback = record.fallback {
+                if self.isWhole(fallback) {
+                    record.rollBack(recording: .firstLaunchFailed)
                 } else {
-                    return nil
+                    record.pendingRollback = .firstLaunchFailed
                 }
-                try InstallTables.save(record, db)
-                return record
+            } else {
+                return Effects()
             }
-            guard let record else { return Effects() }
-            return Effects(collect: true, restore: !self.isWhole(record))
+            let decided = record
+            try await self.write { db in try InstallTables.save(decided, db) }
+            if record.pendingRollback == nil {
+                self.rollbacks.removeValue(forKey: title)?.cancel()
+            }
+            return Effects(collect: record.pendingRollback == nil, rollback: record.pendingRollback != nil)
         }
         await apply(effects ?? Effects(), to: title)
     }

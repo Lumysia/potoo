@@ -123,10 +123,12 @@ extension GameInstaller {
                 record.current = build
                 record.awaitingFirstLaunch = true
                 record.rolledBack = nil
+                record.pendingRollback = nil
                 try InstallTables.save(record, db)
                 try InstallTables.deletePreparation(title, db)
             }
             self.preparations[title] = nil
+            self.rollbacks.removeValue(forKey: title)?.cancel()
             self.clearPhase(title, build.request)
         }
         hub.send(title)
