@@ -5,7 +5,7 @@ import Testing
 
 /// Room modes beyond the main flow: joining from a friend's status, links and new links,
 /// invite only, public rooms with approval, kicking and blocking.
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.watchdog(.seconds(20)))
 struct RoomTests {
     let game = FakeSamples.lanternValley
 

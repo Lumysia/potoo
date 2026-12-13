@@ -69,9 +69,9 @@ public protocol EngineRuntime: Sendable {
     /// still running are not among them.
     func unsettledSessions() async -> [SessionEvidence]
 
-    /// Games still running from an earlier run of the app, with their evidence so far, for the
-    /// play module to follow again (a game on Mac outlives an app crash). None on iOS, where the
-    /// game runs in the app's process.
+    /// Every session running now, including ones this run of the app started, with its evidence
+    /// so far: the play module follows again the ones it doesn't already follow (a game on Mac
+    /// outlives an app crash), and the installer keeps every build they run.
     func runningSessions() async -> [RunningSession]
 
     /// Drops a session's evidence once it is settled, so it is settled only once.
