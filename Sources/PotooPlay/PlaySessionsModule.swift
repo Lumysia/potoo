@@ -1,0 +1,204 @@
+import struct BurrowCore.AppData
+import struct BurrowCore.GrowingSet
+import Foundation
+import GRDB
+import PotooBurrow
+import PotooInterface
+
+/// Play sessions on this device: the one launch path every entry point takes, play records and
+/// play time from every device of the person, and settling each session exactly once, also
+/// after the system killed it.
+public actor PlaySessionsModule: PlaySessions {
+    /// The modules a launch goes through.
+    public struct Parts: Sendable {
+        public var library: any GameLibrary
+        public var installer: any Installer
+        public var saves: any Saves
+        public var settings: any SettingsStore
+        public var overlays: any LaunchOverlays
+        public var engines: EngineRegistry
+        public var rooms: (any Rooms)?
+
+        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?) {
+            self.library = library
+            self.installer = installer
+            self.saves = saves
+            self.settings = settings
+            self.overlays = overlays
+            self.engines = engines
+            self.rooms = rooms
+        }
+    }
+
+    private struct Running {
+        var summary: ActiveSession
+        var connection: any EngineSession
+    }
+
+    private let database: any DatabaseWriter
+    private let device: DeviceInfo
+    private let parts: Parts
+    private var running: Running?
+    private var starting = false
+    private var watchers: [SessionID: Task<Void, Never>] = [:]
+    private var burrow: AppData?
+    private var inbound: Task<Void, Never>?
+    private let hub = EventHub<SessionChange>()
+
+    public init(database: any DatabaseWriter, device: DeviceInfo, parts: Parts) throws(Reason) {
+        self.database = database
+        self.device = device
+        self.parts = parts
+        do {
+            try PlayTables.migrator().migrate(database)
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    public func start(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SessionID {
+        guard running == nil, !starting else { throw .busy }
+        starting = true
+        defer { starting = false }
+        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title))
+        let plan = launch.plan
+        let connection: any EngineSession
+        do throws(Reason) {
+            connection = try await launch.runtime.start(plan)
+            if let room = launch.room, let rooms = parts.rooms { try await rooms.attach(connection, to: room) }
+        } catch {
+            if let room = launch.room { await parts.rooms?.leave(room) }
+            throw error
+        }
+        running = Running(summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: launch.room), connection: connection)
+        let started = AsyncStream<Void>.makeStream()
+        watchers[plan.id] = Task {
+            await self.watch(connection, launch: launch, started: started.continuation)
+        }
+        for await _ in started.stream { break }
+        return plan.id
+    }
+
+    public func stop() async {
+        try? await running?.connection.send(.stop)
+    }
+
+    public func current() async -> ActiveSession? {
+        running?.summary
+    }
+
+    /// Waits until every event of a session has been handled.
+    public func waitUntilSettled(_ session: SessionID) async {
+        await watchers[session]?.value
+    }
+
+    public func records(of title: TitleID?) async -> [PlayRecord] {
+        (try? await database.read { db in try PlayTables.records(of: title, in: db) }) ?? []
+    }
+
+    public func playTime(of title: TitleID) async -> Duration {
+        await records(of: title).playTime
+    }
+
+    public func settleUnfinished() async {
+        for engine in parts.engines.all {
+            for evidence in await engine.runtime.unsettledSessions() {
+                let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: evidence.outcome ?? .killed, lastSave: evidence.commits.last)
+                if await settle(record, activity: nil) {
+                    await engine.runtime.forget(evidence.session)
+                }
+            }
+        }
+    }
+
+    public nonisolated func changes() -> AsyncStream<SessionChange> {
+        hub.subscribe()
+    }
+
+    /// Starts syncing play records and friend activity through Burrow: hands over what waited
+    /// and takes in the records of the person's other devices.
+    public func attach(_ data: AppData) async {
+        burrow = data
+        inbound?.cancel()
+        let kind = GrowingSet<PlayRecord>(PlayRecord.self)
+        inbound = Task { [weak self] in
+            for await records in data.changes(in: kind) {
+                await self?.receive(records)
+            }
+        }
+        await pump()
+        if let current = try? await data.elements(in: kind) {
+            await receive(current)
+        }
+    }
+
+    private func receive(_ records: Set<PlayRecord>) async {
+        _ = try? await database.write { db in
+            for record in records { _ = try PlayTables.insert(record, in: db) }
+        }
+    }
+
+    private func pump() async {
+        guard let burrow else { return }
+        try? await PlayTables.outbox.pump(database, to: burrow)
+    }
+
+    private func watch(_ connection: any EngineSession, launch: LaunchPreparation, started: AsyncStream<Void>.Continuation) async {
+        let plan = launch.plan
+        let title = plan.build.title
+        var playable: Date?
+        var lastSave: SaveCommit?
+        var beginning = Date()
+        var activity: FriendActivity?
+        for await event in connection.events() {
+            switch event {
+            case .started(let at):
+                beginning = at
+                hub.send(.started(plan.id))
+                started.finish()
+            case .playable(let at):
+                playable = at
+                running?.summary.playable = at
+                if await parts.settings.value(of: ActivityKind.startedPlaying.setting, for: nil)?.value != .bool(false) {
+                    activity = FriendActivity(id: "play/\(plan.id)", kind: .startedPlaying, title: title, gameName: launch.gameName, at: at)
+                }
+                if launch.firstLaunch { await parts.installer.firstLaunchEnded(title, request: plan.build.request, playable: true) }
+                hub.send(.playable(plan.id))
+            case .saveCommitted(let commit):
+                lastSave = commit
+                await parts.saves.committed(title, commit, gameBuild: plan.build.artifact.gameBuild, clean: launch.clean)
+            case .packet:
+                break
+            case .ended(let outcome, let at):
+                started.finish()
+                if launch.firstLaunch, playable == nil { await parts.installer.firstLaunchEnded(title, request: plan.build.request, playable: false) }
+                let record = PlayRecord(session: plan.id, title: title, device: device.id, gameBuild: plan.build.artifact.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: lastSave)
+                if await settle(record, activity: activity) {
+                    await launch.runtime.forget(plan.id)
+                }
+            }
+        }
+        started.finish()
+        if running?.summary.id == plan.id { running = nil }
+    }
+
+    @discardableResult
+    private func settle(_ record: PlayRecord, activity: FriendActivity?) async -> Bool {
+        let inserted: Bool
+        do {
+            inserted = try await database.write { db in
+                guard try PlayTables.insert(record, in: db) else { return false }
+                try PlayTables.outbox.write(record, in: db)
+                if let activity { try PlayTables.outbox.write(activity, in: db) }
+                return true
+            }
+        } catch {
+            return false
+        }
+        if running?.summary.id == record.session { running = nil }
+        guard inserted else { return true }
+        await pump()
+        hub.send(.ended(record))
+        return true
+    }
+}
