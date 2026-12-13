@@ -91,12 +91,19 @@ enum PlayPanelPage: Hashable {
 private struct PlayTogetherView: View {
     let panel: PlayModel.Panel
     let play: PlayModel
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         List {
             if case .unavailable(let reason) = panel.options.together {
                 Section {
                     Text(reason.message)
+                    if reason.code == Reason.noOnlineIdentity.code {
+                        Button("Set Up Online Identity") {
+                            play.closePanel()
+                            app.identity.begin(resuming: .play(panel.title))
+                        }
+                    }
                 }
             } else {
                 Section {

@@ -12,8 +12,16 @@ struct RootView: View {
                     LibraryView(model: model.library)
                 }
             }
+            Tab("Me", systemImage: "person.crop.circle", value: AppSection.me) {
+                NavigationStack {
+                    MeView(identity: model.identity)
+                }
+            }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .sheet(isPresented: Binding(get: { model.identity.step != nil }, set: { if !$0 { model.identity.cancel() } })) {
+            IdentitySheet(model: model.identity)
+        }
         .sheet(item: Binding(get: { play.panel }, set: { if $0 == nil { play.closePanel() } })) { panel in
             PlayPanelView(panel: panel, play: play)
         }

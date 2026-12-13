@@ -1,6 +1,8 @@
 import PotooAppModel
 import PotooFakes
 import PotooInterface
+import BurrowFake
+import enum BurrowCore.Opened
 
 public enum Assembly {
     public enum World: String, Sendable, CaseIterable {
@@ -16,7 +18,7 @@ public enum Assembly {
             let host = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: fakes, catalog: FakeSamples.catalog())
             await fakes.befriend(FakeScenario.player, FakeScenario.hostPerson)
             try await host.publish(to: [FakeScenario.player])
-            return services(on: try await FakeDevice.make(world: fakes, person: FakeScenario.player, deviceClass: deviceClass, cloud: FakeSaveCloud(), hosts: [host]))
+            return services(on: try await FakeDevice.make(world: fakes, person: FakeScenario.player, deviceClass: deviceClass, cloud: FakeSaveCloud(), hosts: [host]), burrow: FakeBurrow.open(needsSetup: true))
         case .standard:
             return services(on: try await FakeScenario.standard(deviceClass: deviceClass).device)
         case .preview:
@@ -24,7 +26,7 @@ public enum Assembly {
         }
     }
 
-    public static func services(on device: FakeDevice) -> AppServices {
+    public static func services(on device: FakeDevice, burrow: Opened = FakeBurrow.open()) -> AppServices {
         AppServices(
             library: device.library,
             installer: device.installer,
@@ -36,7 +38,8 @@ public enum Assembly {
             workshop: device.workshop,
             settings: device.settings,
             media: device.media,
-            system: device.system
+            system: device.system,
+            burrow: burrow
         )
     }
 }

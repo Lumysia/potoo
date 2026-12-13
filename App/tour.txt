@@ -6,3 +6,6 @@ game-building preview potoo://game/0100f00d00020000
 downloads preview potoo://downloads
 add-game empty potoo://add-game
 play-panel preview potoo://play/0100f00d00010000
+me-local empty potoo://me
+me-online preview potoo://me
+identity empty potoo://add-game

@@ -1,4 +1,5 @@
 import PotooInterface
+import enum BurrowCore.Opened
 
 public struct AppServices: Sendable {
     public var library: any GameLibrary
@@ -12,6 +13,7 @@ public struct AppServices: Sendable {
     public var settings: any SettingsStore
     public var media: any Media
     public var system: SystemServices
+    public var burrow: Opened
 
     public init(
         library: any GameLibrary,
@@ -24,7 +26,8 @@ public struct AppServices: Sendable {
         workshop: any Workshop,
         settings: any SettingsStore,
         media: any Media,
-        system: SystemServices
+        system: SystemServices,
+        burrow: Opened
     ) {
         self.library = library
         self.installer = installer
@@ -37,5 +40,6 @@ public struct AppServices: Sendable {
         self.settings = settings
         self.media = media
         self.system = system
+        self.burrow = burrow
     }
 }

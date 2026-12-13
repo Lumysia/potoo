@@ -3,6 +3,7 @@ import PotooInterface
 
 public enum AppSection: String, Hashable, Sendable, CaseIterable {
     case library
+    case me
 }
 
 public enum LibraryDestination: Hashable, Sendable {
@@ -44,6 +45,13 @@ public enum AppRoute: Hashable, Sendable {
         case .addGame: Self.link("add-game")
         case .play(let title): Self.link("play", title.rawValue)
         case .join(let pass): (try? pass.link()) ?? Self.link("join")
+        }
+    }
+
+    public var needsOnlineIdentity: Bool {
+        switch self {
+        case .addGame, .join: true
+        case .section, .game, .downloads, .play: false
         }
     }
 
