@@ -43,7 +43,9 @@ struct BuildServiceTests {
         #expect(artifact.chunks.map(\.role) == [.gameData, .code])
         #expect(artifact.gameBuild == "build-1")
         for chunk in artifact.chunks {
-            #expect(fixture.host.layout.chunks.contains(chunk.digest))
+            let stored = Digest(String(chunk.digest.rawValue.dropFirst("file:".count)))
+            #expect(chunk.digest.rawValue.hasPrefix("file:"))
+            #expect(fixture.host.layout.chunks.contains(stored))
         }
     }
 

@@ -7,6 +7,11 @@ public protocol HostTransport: Sendable {
     func deliver(id: String, kind: String, payload: Data, to person: PersonID) async throws(Reason)
 
     func publish(_ status: HostStatus) async throws(Reason)
+
+    /// Offers a stored chunk file, which never changes, to the people who read the messages
+    /// naming it, and returns the id devices fetch it by: the transport's own file id.
+    /// `sha256` is the file's digest as the host stored it.
+    func offer(_ file: URL, sha256: Digest) async throws(Reason) -> Digest
 }
 
 /// What this host offers, as its status says.

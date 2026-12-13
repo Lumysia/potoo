@@ -151,7 +151,9 @@ public actor BuildService {
     func usableArtifact(for buildKey: Digest) throws(Reason) -> ArtifactManifest? {
         guard let row = try database.reading({ db in try BuildRow.fetchOne(db, key: buildKey.rawValue) }) else { return nil }
         let artifact = try Wire.decode(ArtifactManifest.self, from: row.artifact)
-        guard artifact.chunks.allSatisfy({ layout.chunks.contains($0.digest) }) else { return nil }
+        let wanted = Set(artifact.chunks.map(\.digest.rawValue))
+        let rows = try database.reading { db in try ChunkRow.filter(wanted.contains(Column("fileID"))).fetchAll(db) }
+        guard rows.count == wanted.count, rows.allSatisfy({ layout.chunks.contains(Digest($0.stored)) }) else { return nil }
         if let expires = artifact.signatureExpires, expires < Date() { return nil }
         try database.writing { db in try BuildRow.filter(key: buildKey.rawValue).updateAll(db, Column("lastUsedAt").set(to: Date())) }
         return artifact

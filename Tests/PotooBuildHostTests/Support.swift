@@ -95,6 +95,11 @@ final class RecordingTransport: HostTransport {
 
     func publish(_ status: HostStatus) async throws(Reason) {}
 
+    func offer(_ file: URL, sha256: Digest) async throws(Reason) -> Digest {
+        #expect(try ContentStore.sha256(of: file) == sha256)
+        return Digest("file:" + sha256.rawValue)
+    }
+
     func messages<Kind: DataKind>(_ kind: Kind.Type) -> [Kind] {
         deliveries.filter { $0.kind == Kind.descriptor.name }.compactMap { try? Wire.decode(Kind.self, from: $0.payload) }
     }

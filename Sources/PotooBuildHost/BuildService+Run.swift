@@ -18,7 +18,7 @@ extension BuildService {
             }
             let engineJob = try prepare(job, manifest: manifest, buildKey: key)
             let output = try await build(engineJob, job: job)
-            let artifact = try store(output, of: engineJob, job: job)
+            let artifact = try await store(output, of: engineJob, job: job)
             try conclude(job, state: .built, result: .built(artifact), started: started, usageBefore: usageBefore)
             try FileCloner.remove(layout.job(job))
         } catch let failure as EngineFailure {
@@ -126,7 +126,7 @@ extension BuildService {
             try? database.writing { db in try row.insert(db) }
             cursor.end()
         case let .partReady(part):
-            guard let chunk = try? ingest(part) else { return }
+            guard let chunk = try? await ingest(part) else { return }
             readyChunks[job, default: []].append(chunk)
             let waiting = waitingRequests(of: job)
             try? database.writing { db in
@@ -138,10 +138,10 @@ extension BuildService {
         }
     }
 
-    private func store(_ output: EngineOutput, of engineJob: EngineJob, job: BuildJobID) throws(Reason) -> ArtifactManifest {
+    private func store(_ output: EngineOutput, of engineJob: EngineJob, job: BuildJobID) async throws(Reason) -> ArtifactManifest {
         var pairs: [(part: EnginePart, chunk: Chunk)] = []
         for part in output.parts {
-            pairs.append((part, try ingest(part)))
+            pairs.append((part, try await ingest(part)))
         }
         let manifest = engineJob.manifest
         let artifact = ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: output.gameBuild, buildKey: engineJob.buildKey, chunks: pairs.map(\.chunk), signatureExpires: output.signatureExpires, engineData: try engine.engineData(for: pairs))
@@ -155,9 +155,11 @@ extension BuildService {
         return artifact
     }
 
-    private func ingest(_ part: EnginePart) throws(Reason) -> Chunk {
-        let digest = try layout.chunks.add(part.file)
-        return Chunk(role: part.role, digest: digest, size: try layout.chunks.size(of: digest), variant: part.variant)
+    private func ingest(_ part: EnginePart) async throws(Reason) -> Chunk {
+        let stored = try layout.chunks.add(part.file)
+        let fileID = try await transport.offer(try layout.chunks.url(of: stored), sha256: stored)
+        try database.writing { db in try ChunkRow(fileID: fileID.rawValue, stored: stored.rawValue).save(db) }
+        return Chunk(role: part.role, digest: fileID, size: try layout.chunks.size(of: stored), variant: part.variant)
     }
 
     private func conclude(_ job: BuildJobID, state: JobState, result: BuildFinished.Result, started: ContinuousClock.Instant, usageBefore: ChildUsage) throws(Reason) {

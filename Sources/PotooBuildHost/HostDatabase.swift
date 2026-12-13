@@ -85,6 +85,12 @@ struct OutboxRow: Codable, FetchableRecord, PersistableRecord {
     var handedOver: Bool
 }
 
+struct ChunkRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "chunk"
+    var fileID: String
+    var stored: String
+}
+
 struct HeldRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "held"
     var device: String
@@ -176,6 +182,10 @@ enum HostDatabase {
                 t.column("payload", .blob).notNull()
                 t.column("createdAt", .datetime).notNull()
                 t.column("handedOver", .boolean).notNull().indexed()
+            }
+            try db.create(table: "chunk") { t in
+                t.primaryKey("fileID", .text)
+                t.column("stored", .text).notNull().indexed()
             }
             try db.create(table: "held") { t in
                 t.column("device", .text).notNull()

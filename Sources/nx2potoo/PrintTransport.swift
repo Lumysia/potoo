@@ -10,6 +10,10 @@ struct PrintTransport: HostTransport {
         print("{\"id\":\"\(id)\",\"kind\":\"\(kind)\",\"to\":\"\(person.rawValue)\",\"message\":\(message)}")
     }
 
+    func offer(_ file: URL, sha256: Digest) async throws(Reason) -> Digest {
+        sha256
+    }
+
     func publish(_ status: HostStatus) async throws(Reason) {
         guard let job = status.jobs.first else { return }
         let work = job.progress.map { progress in progress.total.map { " \(progress.done)/\($0)" } ?? " \(progress.done)" } ?? ""
