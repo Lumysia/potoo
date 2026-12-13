@@ -83,7 +83,8 @@ struct GameDetailView: View {
                 Button {
                     Task { await app.play.play(model.title) }
                 } label: {
-                    Label("Play", systemImage: "play.fill")
+                // Inside a list the icon takes the accent color and vanishes on the blue button, so it is set white here.
+                    Label { Text("Play") } icon: { Image(systemName: "play.fill").foregroundStyle(.white) }
                 }
                 .buttonStyle(.borderedProminent)
             }

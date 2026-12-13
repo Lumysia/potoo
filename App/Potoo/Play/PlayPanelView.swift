@@ -15,7 +15,8 @@ struct PlayPanelView: View {
                         Button {
                             path.append(.together)
                         } label: {
-                            Label("Play Together", systemImage: "person.2.fill")
+                        // Inside a list the icon takes the accent color and vanishes on the blue button, so it is set white here.
+                            Label { Text("Play Together") } icon: { Image(systemName: "person.2.fill").foregroundStyle(.white) }
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
