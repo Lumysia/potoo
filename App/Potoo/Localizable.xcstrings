@@ -1241,6 +1241,16 @@
         }
       }
     },
+    "Mods your friends share for this game appear here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友为这款游戏分享的 Mod 会显示在这里。"
+          }
+        }
+      }
+    },
     "Moments": {
       "localizations": {
         "zh-Hans": {
@@ -1447,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有正在下载的游戏"
+          }
+        }
+      }
+    },
+    "Nothing in the Workshop": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创意工坊里还没有内容"
           }
         }
       }
@@ -1741,6 +1761,16 @@
         }
       }
     },
+    "Prepare the Game Again with This Mod?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要用这个 Mod 重新准备游戏吗？"
+          }
+        }
+      }
+    },
     "Prepare This Version": {
       "localizations": {
         "zh-Hans": {
@@ -2011,6 +2041,16 @@
         }
       }
     },
+    "Send to Build Host and Prepare": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送给构建主机并重新准备"
+          }
+        }
+      }
+    },
     "Sending": {
       "localizations": {
         "zh-Hans": {
@@ -2257,6 +2297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "陌生人能看到你在玩的游戏、你在这局里用的昵称和游玩时间。"
+          }
+        }
+      }
+    },
+    "Subscribe": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅"
           }
         }
       }
@@ -2541,6 +2591,16 @@
         }
       }
     },
+    "This mod changes the game’s code, so its files go to your build host and the game is prepared again. Only use mods from people you trust.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个 Mod 会修改游戏代码，所以它的文件会交给你的构建主机，游戏会重新准备。只使用你信任的人发布的 Mod。"
+          }
+        }
+      }
+    },
     "This needs a newer version of Potoo.": {
       "localizations": {
         "zh-Hans": {
@@ -2631,12 +2691,42 @@
         }
       }
     },
+    "Unsubscribe": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退订"
+          }
+        }
+      }
+    },
     "Up to %lld devices. Your main device approves new ones and can remove them; a removed device stops getting new messages, but what it already has stays on it.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "最多 %lld 台设备。主设备负责批准新设备，也可以移除设备；被移除的设备不再收到新消息，但已经存在上面的内容无法远程抹去。"
+          }
+        }
+      }
+    },
+    "Use from Next Launch": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次启动时使用"
+          }
+        }
+      }
+    },
+    "Use in This Game (Prepares It Again)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这款游戏中使用（需重新准备）"
           }
         }
       }
@@ -2827,6 +2917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "谁可以加入"
+          }
+        }
+      }
+    },
+    "Workshop": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创意工坊"
           }
         }
       }
