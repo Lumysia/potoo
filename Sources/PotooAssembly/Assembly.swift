@@ -34,7 +34,6 @@ public enum Assembly {
             sessions: device.sessions,
             saves: device.saves,
             rooms: device.rooms,
-            achievements: device.achievements,
             workshop: device.workshop,
             settings: device.settings,
             media: device.media,

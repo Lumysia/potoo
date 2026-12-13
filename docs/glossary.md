@@ -25,6 +25,4 @@ The core words of the interface in each language. A new term goes here before it
 | Posts to friends | Moments | 动态 | |
 | A machine that prepares games | Build Host | 构建主机 | |
 | A game's saved progress | Save Data | 存档 | Nintendo |
-| Achievements | Achievements | 成就 | Apple Game Center |
-| Friends' best scores | Leaderboard | 排行榜 | Apple Game Center |
 | The identity for friends and rooms | Online Identity | 联机身份 | |

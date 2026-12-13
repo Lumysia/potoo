@@ -14,7 +14,6 @@ public actor FakeBuildHost {
     public nonisolated let name: String
     private let world: FakeWorld
     private var catalog: HostCatalog
-    private var rules: [TitleID: AchievementRules]
     private let steps: [String]
     private var devices: [BuildRequestID: DeviceInfo] = [:]
     private var archives: [String: Chunk] = [:]
@@ -26,12 +25,11 @@ public actor FakeBuildHost {
     private var waiting: [Digest] = []
     private var queuedBuilds = 0
 
-    public init(id: PersonID, name: String, world: FakeWorld, catalog: HostCatalog, rules: [TitleID: AchievementRules] = [:], steps: [String] = ["unpack", "rewrite", "shaders", "link", "sign"]) {
+    public init(id: PersonID, name: String, world: FakeWorld, catalog: HostCatalog, steps: [String] = ["unpack", "rewrite", "shaders", "link", "sign"]) {
         self.id = id
         self.name = name
         self.world = world
         self.catalog = catalog
-        self.rules = rules
         self.steps = steps
     }
 
@@ -169,12 +167,6 @@ public actor FakeBuildHost {
             chunks.append(Chunk(role: .dlc, digest: await world.put(Data("dlc:\(dlc)".utf8)), size: 256))
         }
         let gameBuild = GameBuildID("build-\(manifest.update?.rawValue ?? manifest.base.rawValue)")
-        if var titleRules = rules[manifest.title] {
-            titleRules.gameBuild = gameBuild
-            if let data = try? Wire.encode(titleRules) {
-                chunks.append(Chunk(role: .rules, digest: await world.put(data), size: Int64(data.count)))
-            }
-        }
         return ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: gameBuild, buildKey: key, chunks: chunks, signatureExpires: Date(timeIntervalSinceNow: 7 * 86_400))
     }
 

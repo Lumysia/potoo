@@ -110,7 +110,7 @@ public struct SaveReport: Hashable, Sendable {
 /// A save the game committed during a session.
 public struct SaveCommit: Codable, Hashable, Sendable {
     public var slot: UserSlot
-    /// The engine's commit counter for this slot; snapshots and achievement cursors use it.
+    /// The engine's commit counter for this slot; snapshots are kept by it.
     public var number: Int
     public var digest: Digest
     public var at: Date

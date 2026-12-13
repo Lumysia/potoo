@@ -25,7 +25,6 @@ private func hash(_ snap: Snap, _ device: String = "mac", _ path: String = usual
         #expect(save.chosen?.verdict == .localOnly)
         #expect(save.chosen?.folders == ["devices/mac/root/Users/ada/Library/\(usual)"])
         #expect(save.chosen?.fingerprint.hash == hash(snap))
-        #expect(save.clean == .clean)
         #expect(plan.questions.isEmpty)
     }
 
@@ -165,10 +164,8 @@ private func hash(_ snap: Snap, _ device: String = "mac", _ path: String = usual
         snap.device("mac").macSave("Application Support/nxnative/\(lower)/save", marker: "mac")
         snap.device("mac").writeMac("Application Support/nxnative/\(lower)/env.txt", "DM_QOS_MAP=1\n")
         snap.device("phone").save("Documents/games/\(lower)/save", marker: "mac")
-        snap.device("phone").write("Documents/games/\(lower)/cheats/AB.enabled", "Max\n")
         let plan = try snap.plan()
         #expect(plan.person("ada").saves.count == 1)
-        #expect(plan.person("ada").saves.first?.clean.status == .notClean)
         #expect(plan.person("ada").settings.dropped.contains { $0.key == "DM_QOS_MAP" })
     }
 }

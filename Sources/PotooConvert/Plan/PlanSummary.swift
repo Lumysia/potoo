@@ -65,7 +65,6 @@ public enum PlanSummary {
         out += paths.map { "\(indent)    takes \($0)" }
         out += save.alternatives.map { "\(indent)    not used: \($0.copy.origin.rawValue) \($0.copy.source) slot \($0.copy.slot) (\($0.reason))" }
         if !save.backups.isEmpty { out.append("\(indent)    kept versions: \(save.backups.count) (optional extras)") }
-        out.append("\(indent)    clean: \(save.clean.status.rawValue)" + (save.clean.reasons.isEmpty ? "" : " - " + save.clean.reasons.joined(separator: "; ")))
         return out
     }
 

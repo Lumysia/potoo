@@ -69,7 +69,6 @@ public struct PlanQuestion: Codable, Hashable, Sendable {
         case slotWithoutProfile
         case cloudFileWithoutOwner
         case cloudFileWithoutPlayer
-        case cleanCannotTell
         case noLauncherList
         case playTimeWithoutDays
         case dayLongerThan24Hours
@@ -94,7 +93,6 @@ public struct SavePlan: Codable, Hashable, Sendable {
     public var chosen: SaveCopy?
     public var alternatives: [SaveAlternative]
     public var backups: [KeptBackup]
-    public var clean: CleanVerdict
     public var reasons: [String]
 }
 
@@ -137,15 +135,6 @@ public struct KeptBackup: Codable, Hashable, Sendable {
     public var path: String
     public var side: String
     public var hasDeviceSave: Bool
-}
-
-public struct CleanVerdict: Codable, Hashable, Sendable {
-    public enum Status: String, Codable, Hashable, Sendable { case clean, notClean, cannotTell }
-
-    public var status: Status
-    public var reasons: [String]
-
-    public static let clean = CleanVerdict(status: .clean, reasons: [])
 }
 
 public struct ConsoleUserPlan: Codable, Hashable, Sendable {

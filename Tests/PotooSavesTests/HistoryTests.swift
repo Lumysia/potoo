@@ -29,8 +29,7 @@ import Testing
         #expect(await mac.fake.engine.localSaveData(of: game.title) == nil)
     }
 
-    @Test(arguments: [false, true])
-    func aSaveWhoseHistoryArrivesLateGetsItsCreditFromThatHistory(convertedClean: Bool) async throws {
+    @Test func aSaveWhoseHistoryArrivesLateJoinsThatHistoryAsOneLine() async throws {
         let scenario = try await FakeScenario.standard()
         let cloud = scenario.cloud
         let phone = try Station(scenario.device, cloud: cloud)
@@ -39,13 +38,12 @@ import Testing
         let digest = FakeDigest.of(converted)
         await cloud.serverKeeps(converted, version: SaveVersion(digest: digest, modified: Date(timeIntervalSince1970: 1_790_000_000), device: oldApp), of: game.title)
         await cloud.holdLineage(of: oldApp, true)
-        try await cloud.append(SaveLineageEntry(title: game.title, slot: .primary, digest: digest, parents: [], device: oldApp, gameBuild: nil, at: Date(timeIntervalSince1970: 1_790_000_000), origin: .converted, clean: convertedClean))
+        try await cloud.append(SaveLineageEntry(title: game.title, slot: .primary, digest: digest, parents: [], device: oldApp, gameBuild: nil, at: Date(timeIntervalSince1970: 1_790_000_000), origin: .converted))
 
         let asked = RecordedDecisions(choosing: .cloud)
         let child = try #require(try await phone.play(asked, saving: "after the move"))
         #expect(await asked.questions.count == 1)
-        let before = try await phone.lineage()
-        #expect(try before.heads.count == 1 && !before.isClean(#require(before.heads.first)))
+        #expect(try await phone.lineage().heads.count == 1)
 
         await cloud.holdLineage(of: oldApp, false)
         let after = try await phone.lineage()
@@ -53,7 +51,5 @@ import Testing
         #expect(after.heads.count == 1)
         #expect(head.digest == child.digest)
         #expect(after.isOnPath(digest, to: head))
-        #expect(after.isClean(head) == convertedClean)
-        #expect(await phone.snapshots().first { $0.digest == child.digest }?.clean == convertedClean)
     }
 }

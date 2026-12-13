@@ -20,7 +20,6 @@ private let title = "0100ABCD00000000"
         #expect(save.chosen?.folders == ["devices/mac/root/Users/ada/Library/Application Support/nxnative/\(title)/save"])
         #expect(save.alternatives.count == 2)
         #expect(save.gameName == "My Test")
-        #expect(save.clean.status == .notClean)
         #expect(ada.consoleUsers.devices.map(\.high) == ["00112233aabbccdd", "99aabbccddeeff00"])
         #expect(ada.play.sessions.count == 3)
         #expect(ada.play.totals.reduce(0) { $0 + $1.seconds } == 3_600 + 1_800 + 600)

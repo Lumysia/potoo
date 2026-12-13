@@ -93,14 +93,14 @@ public actor SavesModule: Saves {
         return SavePlan(choice: decision.choice, against: decision.against, cloudFolder: folder)
     }
 
-    public func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID, clean: Bool) async throws(Reason) {
+    public func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID) async throws(Reason) {
         let id = SaveLineageEntry.commitID(session: session, slot: commit.slot, number: commit.number)
         let done: Bool
         do {
             done = try await database.write { db in
                 if let kept = try Bool.fetchOne(db, sql: "SELECT kept FROM \(SavesTables.lineage) WHERE id = ?", arguments: [id]) { return kept }
                 let parent = try SavesTables.currentEntry(of: title, slot: commit.slot, in: db)
-                try SavesTables.insert(SaveLineageEntry(id: id, title: title, slot: commit.slot, digest: commit.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: commit.at, origin: .played, clean: clean), in: db)
+                try SavesTables.insert(SaveLineageEntry(id: id, title: title, slot: commit.slot, digest: commit.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: commit.at, origin: .played), in: db)
                 return false
             }
         } catch {
@@ -126,16 +126,11 @@ public actor SavesModule: Saves {
         hub.send(.committed(title, commit))
     }
 
-    /// Snapshots by commit; whether each is clean is read from the lineage now, so a history that
-    /// arrives late makes it clean once the chain is complete.
     public func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot] {
         let root = storage.folder(.snapshots)
-        let history = (try? await lineage(of: title, slot: slot)) ?? SaveLineage([])
-        let byID = Dictionary(history.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return (try? await database.read { db in
             try Row.fetchAll(db, sql: "SELECT * FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ? ORDER BY commitNumber, id", arguments: [title.rawValue, slot.rawValue]).map { row in
-                let entry = (row["entry"] as String?).flatMap { byID[$0] }
-                return SaveSnapshot(title: title, slot: slot, commit: row["commitNumber"], gameBuild: GameBuildID(row["gameBuild"] as String), digest: Digest(row["digest"] as String), taken: row["taken"], clean: entry.map(history.isClean) ?? false, location: root.appendingPathComponent(row["folder"] as String, isDirectory: true))
+                SaveSnapshot(title: title, slot: slot, commit: row["commitNumber"], gameBuild: GameBuildID(row["gameBuild"] as String), digest: Digest(row["digest"] as String), taken: row["taken"], location: root.appendingPathComponent(row["folder"] as String, isDirectory: true))
             }
         }) ?? []
     }
@@ -155,7 +150,7 @@ public actor SavesModule: Saves {
         do {
             try await database.write { [device] db in
                 let parent = try SavesTables.currentEntry(of: snapshot.title, slot: snapshot.slot, in: db)
-                try SavesTables.insert(SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: snapshot.gameBuild, at: Date(), origin: .restored, clean: true, source: source), in: db)
+                try SavesTables.insert(SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: snapshot.gameBuild, at: Date(), origin: .restored, source: source), in: db)
             }
         } catch {
             throw Reason(error)
@@ -203,7 +198,7 @@ public actor SavesModule: Saves {
         var written: SaveLineageEntry?
         if let chosen, !decision.settles.isEmpty || start == nil {
             let picked = history.entries.first { decision.settles.contains($0.id) && $0.digest == chosen } ?? start
-            written = SaveLineageEntry(title: title, slot: slot, digest: chosen, parents: decision.settles, device: device, gameBuild: picked?.gameBuild, at: Date(), origin: .chosen, clean: true, source: picked?.id)
+            written = SaveLineageEntry(title: title, slot: slot, digest: chosen, parents: decision.settles, device: device, gameBuild: picked?.gameBuild, at: Date(), origin: .chosen, source: picked?.id)
         }
         let entry = written
         let current = written ?? start

@@ -12,7 +12,7 @@ One rule runs through the whole design: each kind of thing has one mechanism. Ev
 - Launcher and friends together: finding a game, finding a person, inviting and joining a room is one path.
 - Games are prepared by a build service on any reachable host (Mac first; Linux and Windows once a cross-built package installs and runs on a real device), and devices download the result.
 - One thin build service per engine that follows the engine's own pipeline, caches every step by its exact inputs, rewrites game code once, shares one unsigned output across compatible devices, and times every step with the reason it reran.
-- Steam-like features (achievements, workshop, mods) have their data flow and layer ownership decided now, so adding them later changes no architecture.
+- Steam-like features (workshop, mods) have their data flow and layer ownership decided now, so adding them later changes no architecture.
 - No migration code while the app has no outside users.
 
 ## 2. Hard constraints
@@ -58,7 +58,7 @@ flowchart LR
 
 | Part | Responsible for | Gives | Needs |
 |---|---|---|---|
-| Potoo | Library, install, launch, saves, rooms, achievements, workshop, friends UI; one code base for three platforms | Everything the player sees | Burrow, engine runtime, build service, room server, iCloud, system services |
+| Potoo | Library, install, launch, saves, rooms, workshop, friends UI; one code base for three platforms | Everything the player sees | Burrow, engine runtime, build service, room server, iCloud, system services |
 | Burrow | Identity, devices, friends, groups, messages, personal-record sync, short-lived state, live channels, rooms, files, encryption | Swift interfaces and observable read models | Network, local storage, keychain, system push and background time |
 | Engine runtime | Runs an installed game on this device and reports the session; hides every engine-specific switch and format | One interface: what this game can do here, start and end a session | Installed artifacts, the engine host |
 | Build service (one per engine) | Turns a build manifest into downloadable artifacts, caching and timing every step | Capabilities, submit, progress, cancel, download, signing | The engine's build pipeline, game sources, keys, toolchain |
@@ -81,7 +81,7 @@ flowchart TB
   end
   subgraph L3["Modules (each owns its data)"]
     M1["Library"] ~~~ M2["Install"] ~~~ M3["Play sessions"] ~~~ M4["Saves"] ~~~ M5["Rooms"]
-    M6["Achievements"] ~~~ M7["Workshop and mods"] ~~~ M8["Media"] ~~~ M9["Settings and input"]
+    M7["Workshop and mods"] ~~~ M8["Media"] ~~~ M9["Settings and input"]
   end
   subgraph L4["Interface layer (protocols only)"]
     P1["Engine runtime"] ~~~ P2["Build service client"] ~~~ P3["Room server"] ~~~ P4["Save cloud"] ~~~ P5["System services"]
@@ -115,7 +115,6 @@ The working rules that follow from this (one writer, persist then notify, events
 | Play sessions | Start and end a session, play time; the only publisher of "playing now" | One record per session | Start, current session, history; "session ended" | Engine runtime, saves, settings, rooms, Burrow short-lived state |
 | Saves | Compare cloud and local before a session, let the player choose on conflict, snapshots and rollback, user-id policy | Sync baselines, snapshot history, policies | Check, choose, roll back, list snapshots by commit; "save committed" | Save cloud, engine runtime |
 | Rooms | Open, join, seats, virtual LAN, room server, diagnostics | Rooms and seat tables (host writes), local membership | Open, invite, enter, leave, kick; state and diagnostics | Burrow rooms and channels, room server, engine runtime |
-| Achievements | Pick rules by game and build, read progress from committed saves, record unlocks, share on request | Rules (from artifacts), unlocks, cursors | Progress and unlocks; "unlocked" | Saves (read-only), Burrow records and messages |
 | Workshop and mods | Publish and subscribe within a circle, verify origin, resolve dependencies and conflicts, build ordered mod sets | Index, subscriptions, downloaded file digests | Publish, subscribe, enable; "mod set changed"; launch overlays | Burrow messages and files, library |
 | Media | Collect engine screenshots, tie them to sessions, share | Local media index | Browse, share | Photos, Burrow files |
 | Settings and input | The settings registry, layered values, controller mappings and touch layouts | Values per layer, layouts | Register, read, write, resolve per session; "value changed" | Registrants, Burrow records |
@@ -147,10 +146,7 @@ Considered: one app per game on iPhone, nxnative's default. Friends, rooms and s
 | Saves | Saves | Local, through the engine's sync folder into iCloud | The player | iCloud only |
 | User-id policy, slot owners | Saves | Local database | This device | Not synced |
 | Settings, mappings, touch layouts | Settings and input | Local database | The player | Personal records; touch layouts per device class |
-| Achievement rules | Achievements | Downloaded with artifacts | This device | Travel with artifacts |
-| Achievement unlocks | Achievements | Local database | The player; friends once shared | Grow-only personal record; sharing is a separate message |
-| Leaderboard bests | Achievements | Local database | The player and friends | Grow-only personal record visible to friends; each device ranks friends' bests itself |
-| Friend activity (started playing, unlocked, finished) | Play sessions, achievements | Local database | The player and friends | Grow-only personal record visible to friends, kept 30 days; each kind can be turned off |
+| Friend activity (started playing, finished) | Play sessions | Local database | The player and friends | Grow-only personal record visible to friends, kept 30 days; each kind can be turned off |
 | Save lineage | Saves | One append-only file per device in the game's cloud folder | The player | iCloud, with the saves |
 | Workshop content | Workshop | Files by digest | The author's chosen circle | Burrow messages (index) and files (content) |
 | Subscriptions | Workshop | Local database | The player | Add/remove personal record |
@@ -160,7 +156,7 @@ Considered: one app per game on iPhone, nxnative's default. Friends, rooms and s
 
 **Rooms are open to all friends by default.** A host picks "All Friends" (the default) or "Invite Only" when opening and can switch later. In an all-friends room Burrow puts the room ticket into the status friends see, so friends find the room on the host's row and join with one tap, no approval. In an invite-only room only invite messages and links carry the ticket, and they can reach people who aren't the host's friends. Entry is a valid ticket plus a real Burrow identity; if a ticket leaks, the host gets a new link, the old ticket stops working and people inside stay. Seat limits, kicking and blocking work in both. A person hiding from friends shows no ticket. Approving each request is only for public rooms, which run under a temporary identity, relay only, after the host and each guest accept what playing with strangers reveals; anyone can hide a listed room or block a member on their own device.
 
-**Friend activity** (started playing, unlocked an achievement, finished a game) shows on the friend's row, their profile and the game's page, never in the moments feed and without notifications: it is generated and plentiful, while moments are what people write for others.
+**Friend activity** (started playing, finished a game) shows on the friend's row, their profile and the game's page, never in the moments feed and without notifications: it is generated and plentiful, while moments are what people write for others.
 
 Considered: saves through Burrow records and files, so all sync has one mechanism. Saves are whole binaries, iCloud already keeps conflict versions and storage, and nxnative's save sync is built around one cloud folder; Burrow would gain storage and conflict duties for the sake of one fewer mechanism.
 
@@ -186,7 +182,7 @@ Considered: an HTTPS service on the host, or a request protocol over a live chan
 
 The app knows only the runtime interface; another engine is another build service and another runtime.
 
-- **Capabilities:** what this installed artifact can do on this device (local wireless, online rooms, cloud saves, multiple user slots, cheats, resource mods, code mods, HDR, in-game overlay, achievement signals). The app decides what to show from capabilities alone, never from the engine's name.
+- **Capabilities:** what this installed artifact can do on this device (local wireless, online rooms, cloud saves, multiple user slots, cheats, resource mods, code mods, HDR, in-game overlay). The app decides what to show from capabilities alone, never from the engine's name.
 - **Settings registration:** the runtime registers each game's settings with the settings module and, at launch, turns resolved values into whatever the engine reads (section 12).
 - **Start a session** from a session plan and get back **the live session**, valid until the session ends; what a plan holds and what flows in and out are `SessionPlan`, `EngineSession`, `EngineEvent` and `EngineCommand` in `PotooInterface`. On iOS this is an in-process call; on Mac it is a local connection between the app and the game process. Considered: passing online parameters once through the environment; seat-table changes, virtual LAN traffic and overlay input could not reach a running game.
 - **Settling the previous session:** on iOS the session ends with the process, and a system kill writes no "ended". The engine writes events to a file and the app writes a heartbeat; on the next launch a session with a start and no end is settled once at the last evidence.
@@ -213,7 +209,7 @@ Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms mod
 - The host is a Burrow person; the app talks to it with messages, short-lived state and files (section 6).
 - The app submits a **build manifest**: title, content digests of base, update and DLC, ordered code mods, engine commit, target (platform and minimum OS), and the build options that change output. Resource mods are not in it; they are overlaid at launch. The host freezes the final build key (toolchain identity, capture results) when the job actually starts.
 - The host answers with a job id and planned steps (which can be reused), then pushes progress and results. After a disconnect the device resumes by request id.
-- Artifacts are chunks with their own digests: **code** (the signed framework), **shader library**, **pipeline archives** (one per GPU architecture, optional, sent after the build as `PipelineReady` because one takes far longer than the build; the device plays without it and adds it without a switch), **game data image** (shared by every platform), **DLC images**, **achievement rules and recommended settings**. Devices fetch only the chunks they lack.
+- Artifacts are chunks with their own digests: **code** (the signed framework), **shader library**, **pipeline archives** (one per GPU architecture, optional, sent after the build as `PipelineReady` because one takes far longer than the build; the device plays without it and adds it without a switch), **game data image** (shared by every platform), **DLC images**, **recommended settings**. Devices fetch only the chunks they lack.
 - Signing happens once on the host with the team certificate. Considered: devices signing with an imported certificate; that puts the private key on every device and adds a path to maintain.
 
 ## 10. Main flows
@@ -357,13 +353,7 @@ A friend joins from an invite card, from the host's row (the ticket in the host'
 
 ### 10.4 Continue on another device
 
-Device A ends a session; the engine uploads slot 1's save to iCloud; A writes the session record (with the committed save's digest), settings and unlocks as personal records, which reach device B. B installs the same manifest if needed (usually already on the host), then compares cloud and local before launch. The engine names both copies by digest; the save lineage decides. Every commit, restore, import and choice adds a node with its parents to a per-device file in the game's cloud folder, so the history travels with the save even before a device has a Burrow identity. B starts without asking only when the lineage has one head and both copies lie on its path. Two heads (both devices played out of touch, even when the cloud already settled on one side by itself), or a cloud save whose history hasn't arrived, make B ask; if the cloud isn't yet the digest A recorded (iCloud can be slower than Burrow), B says the newer save hasn't arrived and waits, or the player explicitly plays offline. A choice is recorded as a lineage node and passed to the engine with the cloud version it was made against, so a newer cloud save arriving meanwhile is never overwritten; the side being replaced is kept as a snapshot. A save that arrives during a session is compared at the next launch. Games whose world follows the person can opt into a shared user id; otherwise each device keeps its own. Family members sharing a device use slots 2 to 8, local only.
-
-### 10.5 Achievements
-
-Rules are our own data files chosen by title and build id, downloaded with the artifacts, updated without a rebuild. Progress is read only from committed saves, never from running memory. The achievements module keeps a cursor per game and slot ("rules version N computed up to save commit M"); the saves module lists snapshots by commit, each recording slot and build. After a kill the module resumes from the cursor; after a rules update it recomputes the retained snapshots. Unlocks and share messages are keyed by person, game and achievement id, so recomputing never unlocks or shares twice. Unlocks are never taken back; hidden achievements show nothing until unlocked; friends see only shared unlocks; games without rules show generic stats. Considered: reading game memory at runtime like RetroAchievements; on iOS the game shares the app's process, every build has its own layout, and committed saves are complete and stable.
-
-Friends leaderboards use the same rules: a rules file can define boards (where the value comes from, higher or lower is better). Each person writes only their own new bests, visible to friends, and every device ranks them itself; the interface says scores are self-reported. There is no global board, since nothing trusted could check self-reported scores. Each score still keeps what a reviewed board would need later: a stable id and content digest, a clean flag (no cheats, no code or gameplay mods, and a save history without imports, which follows the save's lineage), and evidence references (a recording, a replay or ghost file); a reviewer's signature would be a separate record pointing at the id and digest.
+Device A ends a session; the engine uploads slot 1's save to iCloud; A writes the session record (with the committed save's digest), settings as personal records, which reach device B. B installs the same manifest if needed (usually already on the host), then compares cloud and local before launch. The engine names both copies by digest; the save lineage decides. Every commit, restore, import and choice adds a node with its parents to a per-device file in the game's cloud folder, so the history travels with the save even before a device has a Burrow identity. B starts without asking only when the lineage has one head and both copies lie on its path. Two heads (both devices played out of touch, even when the cloud already settled on one side by itself), or a cloud save whose history hasn't arrived, make B ask; if the cloud isn't yet the digest A recorded (iCloud can be slower than Burrow), B says the newer save hasn't arrived and waits, or the player explicitly plays offline. A choice is recorded as a lineage node and passed to the engine with the cloud version it was made against, so a newer cloud save arriving meanwhile is never overwritten; the side being replaced is kept as a snapshot. A save that arrives during a session is compared at the next launch. Games whose world follows the person can opt into a shared user id; otherwise each device keeps its own. Family members sharing a device use slots 2 to 8, local only.
 
 ### 10.6 Mods and workshop
 
@@ -421,7 +411,6 @@ Values are layered, later layers winning: registered default (per platform), the
 | A message or card | The data-kind registry and the card registry | Payload and version; a card view; unknown kinds show "needs a newer app" |
 | A setting | The settings registry | The definition; for a new kind, one editor |
 | A workshop kind | The workshop kind registry | Which module uses it and how it takes effect |
-| A rule source for achievements | The achievements rule-source registry | An evaluator; rule files name their source |
 | A capability | A name in the capability set | The runtime reports it; the interface checks it by name and ignores unknown names |
 | An input device | GameController provides controllers; the engine registers mappable buttons | The new button names |
 | A Steam-like feature | A new module registering its data, messages, cards, settings, workshop kinds and capabilities | The module; the app layer adds one composition for cross-module actions |

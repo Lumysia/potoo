@@ -8,7 +8,6 @@ public struct AppServices: Sendable {
     public var sessions: any PlaySessions
     public var saves: any Saves
     public var rooms: any Rooms
-    public var achievements: any Achievements
     public var workshop: any Workshop
     public var settings: any SettingsStore
     public var media: any Media
@@ -22,7 +21,6 @@ public struct AppServices: Sendable {
         sessions: any PlaySessions,
         saves: any Saves,
         rooms: any Rooms,
-        achievements: any Achievements,
         workshop: any Workshop,
         settings: any SettingsStore,
         media: any Media,
@@ -35,7 +33,6 @@ public struct AppServices: Sendable {
         self.sessions = sessions
         self.saves = saves
         self.rooms = rooms
-        self.achievements = achievements
         self.workshop = workshop
         self.settings = settings
         self.media = media

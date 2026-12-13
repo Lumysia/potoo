@@ -172,20 +172,16 @@ public struct SaveSnapshot: Hashable, Sendable {
     public var gameBuild: GameBuildID
     public var digest: Digest
     public var taken: Date
-    /// The save's history is clean: no session behind it ran cheats or code or gameplay mods,
-    /// and it was never imported. Unclean follows the save to every later commit.
-    public var clean: Bool
     /// The folder the engine filled, in its own layout; read-only. Only the engine runtime restores it.
     public var location: URL
 
-    public init(title: TitleID, slot: UserSlot, commit: Int, gameBuild: GameBuildID, digest: Digest, taken: Date, clean: Bool, location: URL) {
+    public init(title: TitleID, slot: UserSlot, commit: Int, gameBuild: GameBuildID, digest: Digest, taken: Date, location: URL) {
         self.title = title
         self.slot = slot
         self.commit = commit
         self.gameBuild = gameBuild
         self.digest = digest
         self.taken = taken
-        self.clean = clean
         self.location = location
     }
 }
@@ -213,15 +209,12 @@ public protocol Saves: Sendable {
     /// Records a commit of `session` the engine reported in the lineage and snapshots it, once:
     /// the same commit again (a replay of the session's evidence) adds nothing and finishes only
     /// what failed before. Throws when either write failed, so the caller keeps the evidence and
-    /// calls again; commits of a session go in order. `clean` says whether the session ran
-    /// without cheats and code or gameplay mods; the snapshot is clean only if the save's whole
-    /// lineage is.
-    func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID, clean: Bool) async throws(Reason)
+    /// calls again; commits of a session go in order.
+    func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID) async throws(Reason)
     /// Snapshots of a slot by commit, oldest first.
     func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot]
     /// Puts a snapshot back while no session runs. The save it replaces is kept as a snapshot
-    /// first, and nothing is replaced if that fails. The restored version takes its clean credit
-    /// from the snapshot's own history.
+    /// first, and nothing is replaced if that fails.
     func restore(_ snapshot: SaveSnapshot) async throws(Reason)
     func policy(of title: TitleID) async -> UserIDPolicy
     func setPolicy(_ policy: UserIDPolicy, of title: TitleID) async throws(Reason)

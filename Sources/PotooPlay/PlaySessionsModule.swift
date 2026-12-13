@@ -69,18 +69,12 @@ public actor PlaySessionsModule: PlaySessions {
         let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), onlineIdentity: identity, playingElsewhere: elsewhere)
         let plan = launch.plan
         let followed = launch.followed
-        do {
-            try await database.write { db in try PlayTables.started(plan.id, clean: followed.clean, in: db) }
-        } catch {
-            throw Reason(error)
-        }
         let connection: any EngineSession
         do throws(Reason) {
             connection = try await followed.runtime.start(plan)
             if let room = followed.room, let rooms = parts.rooms { try await rooms.attach(connection, to: room) }
         } catch {
             if let room = followed.room { await parts.rooms?.leave(room) }
-            _ = try? await database.write { db in try PlayTables.forget(plan.id, in: db) }
             throw error
         }
         follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room))
@@ -183,7 +177,7 @@ public actor PlaySessionsModule: PlaySessions {
         for engine in parts.engines.all {
             for found in await engine.runtime.runningSessions() where running == nil {
                 let evidence = found.evidence
-                var followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts, clean: await ranClean(evidence.session))
+                var followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
                 if evidence.playable == nil {
                     followed.held = evidence.commits
                 } else {
@@ -202,7 +196,7 @@ public actor PlaySessionsModule: PlaySessions {
         var blocked: Reason?
         for engine in parts.engines.all {
             for evidence in await engine.runtime.unsettledSessions() {
-                let followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts, clean: await ranClean(evidence.session))
+                let followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
                 let saves = evidence.playable == nil ? [] : evidence.commits
                 let failure = await recordSaves(saves, of: followed)
                 let outcome = evidence.outcome ?? .killed
@@ -224,7 +218,7 @@ public actor PlaySessionsModule: PlaySessions {
     private func recordSaves(_ commits: [SaveCommit], of session: Followed) async -> Reason? {
         for commit in commits {
             do throws(Reason) {
-                try await parts.saves.committed(session.title, commit, session: session.id, gameBuild: session.gameBuild, clean: session.clean)
+                try await parts.saves.committed(session.title, commit, session: session.id, gameBuild: session.gameBuild)
             } catch {
                 return error
             }
@@ -244,13 +238,8 @@ public actor PlaySessionsModule: PlaySessions {
         saves.unrecorded = await recordSaves(commits, of: launch) != nil
     }
 
-    private func ranClean(_ session: SessionID) async -> Bool {
-        (try? await database.read { db in try PlayTables.ranClean(session, in: db) }) ?? false
-    }
-
     private func forget(_ session: SessionID, runtime: any EngineRuntime) async {
         await runtime.forget(session)
-        _ = try? await database.write { db in try PlayTables.forget(session, in: db) }
     }
 
     private func watch(_ connection: any EngineSession, _ launch: Followed, started: AsyncStream<Void>.Continuation) async {

@@ -167,7 +167,6 @@ private func library(_ games: [[String: Any]], folders: [String] = []) -> String
         let text = PlanSummary.render(try snap.plan())
         #expect(text.contains("== Ada (ada) =="))
         #expect(text.contains(title))
-        #expect(text.contains("clean: clean"))
         #expect(text.contains("Questions ("))
         #expect(text.contains("Hash check: 1 of 1"))
     }

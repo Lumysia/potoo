@@ -179,25 +179,6 @@ public struct SettingChoice: RecordKind {
     }
 }
 
-/// An unlocked achievement; never taken back, so recomputing can't unlock twice.
-public struct AchievementUnlock: RecordKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.achievement-unlock", version: 1, category: .record(.growOnlySet, .own))
-
-    public var title: TitleID
-    public var achievement: AchievementID
-    public var unlocked: Date
-    public var gameBuild: GameBuildID
-
-    public init(title: TitleID, achievement: AchievementID, unlocked: Date, gameBuild: GameBuildID) {
-        self.title = title
-        self.achievement = achievement
-        self.unlocked = unlocked
-        self.gameBuild = gameBuild
-    }
-
-    public var recordKey: String { "\(title.rawValue)/\(achievement.rawValue)" }
-}
-
 /// A workshop entry the person subscribes to.
 public struct WorkshopSubscription: RecordKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.workshop-subscription", version: 1, category: .record(.addRemoveSet, .own))
@@ -211,62 +192,12 @@ public struct WorkshopSubscription: RecordKind {
     public var recordKey: String { entry.rawValue }
 }
 
-public enum LeaderboardTag {}
-public enum ScoreTag {}
-/// A leaderboard within one game's rules.
-public typealias LeaderboardID = Identifier<LeaderboardTag>
-/// One score, stable across devices and recomputation.
-public typealias ScoreID = Identifier<ScoreTag>
-
-/// A best score on a friends leaderboard, visible to the person and their friends, who each
-/// rank them on their own devices. Self-reported; it also keeps what a later, reviewed
-/// leaderboard would need without the friends board using it. Only new bests are written, each
-/// as an element of a grow-only set; readers take the best per person and board.
-public struct LeaderboardScore: RecordKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.leaderboard-score", version: 1, category: .record(.growOnlySet, .ownAndFriends))
-
-    public var id: ScoreID
-    public var title: TitleID
-    public var board: LeaderboardID
-    public var gameBuild: GameBuildID
-    public var value: Int64
-    public var achieved: Date
-    /// The save commit the score was read from.
-    public var commit: Int
-    /// No cheats, no code or gameplay mods in any session behind this save, and the save was
-    /// never imported. Set by the app; once a save is unclean, every score on it is.
-    public var clean: Bool
-    /// Files that back the score (a recording, the game's replay or ghost data), by file id.
-    public var evidence: [Digest]
-
-    public init(id: ScoreID, title: TitleID, board: LeaderboardID, gameBuild: GameBuildID, value: Int64, achieved: Date, commit: Int, clean: Bool, evidence: [Digest] = []) {
-        self.id = id
-        self.title = title
-        self.board = board
-        self.gameBuild = gameBuild
-        self.value = value
-        self.achieved = achieved
-        self.commit = commit
-        self.clean = clean
-        self.evidence = evidence
-    }
-
-    public var recordKey: String { id.rawValue }
-
-    /// The bytes a reviewer's signature covers together with `id`; a review is a separate
-    /// record pointing at the score's id and the digest of these bytes, and never changes it.
-    public func canonicalBytes() throws(Reason) -> Data {
-        try Wire.encode(self)
-    }
-}
-
 public enum ActivityKindTag {}
 /// A kind of friend activity; each kind can be turned off for friends on its own.
 public typealias ActivityKind = Identifier<ActivityKindTag>
 
 extension Identifier where Tag == ActivityKindTag {
     public static let startedPlaying: ActivityKind = "started-playing"
-    public static let unlockedAchievement: ActivityKind = "unlocked-achievement"
     public static let finishedGame: ActivityKind = "finished-game"
 
     /// The setting that turns this kind of activity on or off for friends.
@@ -283,7 +214,7 @@ public struct FriendActivity: RecordKind {
     public var title: TitleID
     public var gameName: String
     public var at: Date
-    /// What the kind needs to show, such as the achievement's id and name.
+    /// What the kind needs to show.
     public var details: [String: String]
 
     public init(id: String, kind: ActivityKind, title: TitleID, gameName: String, at: Date, details: [String: String] = [:]) {

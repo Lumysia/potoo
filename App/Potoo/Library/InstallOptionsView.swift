@@ -38,7 +38,7 @@ struct InstallOptionsView: View {
                     .disabled(model.isVerifying)
                     Button("Remove from This Device", role: .destructive) { isConfirmingRemoval = true }
                 } footer: {
-                    Text("Removing frees space on this device only. Your saves, achievements and subscriptions stay.")
+                    Text("Removing frees space on this device only. Your saves and subscriptions stay.")
                 }
             }
         }
