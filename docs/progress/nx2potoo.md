@@ -9,8 +9,11 @@ Goal (team plan S1): the build service runs end to end on the command line of th
 - `nx2potoo import | build | jobs`.
 - Tests on Linux: host flows on a test engine, archive bytes and GNU tar, progress parsing, arguments, output mapping.
 
+- Host catalog from the packages' content metas (`nx2potoo catalog`); team signing of the framework with rcodesign; the game build id from the framework's `DMBuildID`.
+- Real runs on the build Mac (one game, iOS framework, no pipeline archive): cold build 36.5 min, of which the iOS shaders 35 min; the same request again 0 s; an engine update with the same shader chain 43 s; a language change 40 s, its new code chunk 99% reusable under content-defined chunking.
+
 ## Next
 
-- Real runs on the build Mac: cold build, identical second request, a one-change rebuild; numbers into the design's speed section.
+- The other two games and the remaining cases (a DLC, a code mod, a second device), with every step's numbers.
 - Switch `BuildLayout` to `NxnativeArtifact` from `PotooNxnative` once PR #5 lands.
 - Team signing of the code chunk, the Mac target, pipeline archives per GPU, the Burrow transport and allow list, the real `BuildServiceClient`.
