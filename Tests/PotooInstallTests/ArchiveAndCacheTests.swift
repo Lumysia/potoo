@@ -1,0 +1,76 @@
+import Foundation
+import PotooFakes
+import PotooInstall
+import PotooInterface
+import Testing
+
+struct ArchiveAndCacheTests {
+    @Test("a pipeline archive arriving after the build joins the installed build without a switch")
+    func archiveJoinsTheBuild() async throws {
+        let rig = try await Rig.make()
+        let build = try await rig.install()
+        try await eventually { await rig.archive(of: build) != nil }
+        let archive = try #require(await rig.archive(of: build))
+        try await eventually { await rig.state().current?.files[archive.digest] != nil }
+        let current = try #require(await rig.state().current)
+        #expect(current.request == build.request && current.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+        try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks.contains(archive.digest) == true }
+        #expect(await rig.state().awaitingFirstLaunch)
+        await rig.finish()
+    }
+
+    @Test("an archive for a build a session runs is laid out only once the session ended")
+    func archiveWaitsForTheSession() async throws {
+        let rig = try await Rig.make()
+        await rig.client.gate.trap(.pipeline)
+        let build = try await rig.install()
+        let session = try await rig.engine.start(SessionPlan(build: build, saves: .localOnly))
+        let marker = build.folder.appending(path: "placed")
+        let placedAt = try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date
+        await rig.client.gate.release(.pipeline)
+        try await eventually { await rig.state().current?.files.count == build.files.count + 1 }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date == placedAt)
+
+        await (session as? FakeEngineSession)?.end(.exited)
+        let reopened = try await rig.reopened()
+        try await eventually { await reopened.launchAvailability(of: rig.title) == .available }
+        #expect(try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date != placedAt)
+        await rig.finish()
+    }
+
+    @Test("the engine's cache for a game is offered as space and cleared on request")
+    func cacheIsReclaimable() async throws {
+        let rig = try await Rig.make()
+        try await rig.install()
+        await rig.engine.setCacheBytes(9_000, of: rig.title)
+        let offer = try #require(await rig.installer.reclaimable().first { $0.kind == .cache })
+        #expect(offer.bytes == 9_000 && offer.builds.isEmpty)
+        try await rig.installer.reclaim(offer)
+        #expect(await rig.engine.cacheBytes(of: rig.title) == 0)
+        #expect(await rig.state().current != nil)
+        await rig.finish()
+    }
+
+    @Test("deleting a game clears its cache, once no session runs it")
+    func deleteClearsTheCache() async throws {
+        let rig = try await Rig.make()
+        let build = try await rig.install()
+        await rig.engine.setCacheBytes(9_000, of: rig.title)
+        let session = try await rig.engine.start(SessionPlan(build: build, saves: .localOnly))
+        try await rig.installer.delete(rig.title)
+        #expect(await rig.engine.cacheBytes(of: rig.title) == 9_000)
+
+        await (session as? FakeEngineSession)?.end(.exited)
+        _ = try await rig.reopened()
+        #expect(await rig.engine.cacheBytes(of: rig.title) == 0)
+        await rig.finish()
+    }
+}
+
+extension Rig {
+    /// The pipeline archive the host sent for a build, if one arrived.
+    func archive(of build: InstalledBuild) async -> Chunk? {
+        await world.messages(PipelineReady.self, for: Rig.person).first { $0.content.request == build.request }?.content.chunk
+    }
+}
