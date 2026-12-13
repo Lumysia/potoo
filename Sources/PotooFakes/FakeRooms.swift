@@ -165,11 +165,22 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         guard let entry = hosted[room], !entry.closed, entry.kind == .public else { throw .roomClosed }
         guard request.compatibility == entry.spec.compatibility else { throw Reason.buildMismatch.with(["needed": entry.spec.compatibility.gameBuild.rawValue]) }
         let joinRequest = JoinRequest(guest: guest, compatibility: request.compatibility, requested: Date())
-        let result = await withCheckedContinuation { (answer: CheckedContinuation<Result<OnlineParameters, Reason>, Never>) in
-            hosted[room]?.waiting[joinRequest.id] = Waiting(request: joinRequest, device: guestDevice, seat: request, answer: answer)
-            hub.send(.state(room))
+        let result = await withTaskCancellationHandler {
+            await withCheckedContinuation { (answer: CheckedContinuation<Result<OnlineParameters, Reason>, Never>) in
+                guard hosted[room] != nil, !Task.isCancelled else { return answer.resume(returning: .failure(.cancelled)) }
+                hosted[room]?.waiting[joinRequest.id] = Waiting(request: joinRequest, device: guestDevice, seat: request, answer: answer)
+                hub.send(.state(room))
+            }
+        } onCancel: {
+            Task { await self.withdraw(joinRequest.id, from: room) }
         }
         return try result.get()
+    }
+
+    private func withdraw(_ request: UUID, from room: RoomID) {
+        guard let waiting = hosted[room]?.waiting.removeValue(forKey: request) else { return }
+        waiting.answer.resume(returning: .failure(.cancelled))
+        hub.send(.state(room))
     }
 
     func release(_ guestDevice: DeviceID, from room: RoomID) async {

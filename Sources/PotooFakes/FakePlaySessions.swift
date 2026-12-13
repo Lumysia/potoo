@@ -119,7 +119,7 @@ public actor FakePlaySessions: PlaySessions {
 
     /// Waits until a session's events have all been handled.
     public func waitUntilSettled(_ session: SessionID) async {
-        await watchers[session]?.value
+        _ = await watchers[session]?.valueUnlessCancelled()
     }
 
     public func records(of title: TitleID?) async -> [PlayRecord] {

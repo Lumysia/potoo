@@ -53,7 +53,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 
 - Swift Testing (`@Test`, `#expect`, `#require`, parameterized arguments), part of the toolchain; no XCTest.
 - `PotooFakes` holds an in-memory fake of every protocol and module, wired by `FakeDevice` the way startup wires real parts, plus `FakeScenario.standard()` for previews. A `FakeWorld` stands in for the network between fake devices and the build host; everything passing through it is encoded with the real data kinds.
-- Fake-world suites run under a one-minute time limit, so a hang fails with the test's name instead of stalling CI.
+- Fake-world suites run under a one-minute time limit, so a hang fails with the test's name instead of stalling CI. A time limit works by cancelling, so every wait in the fakes ends when its waiter is cancelled (`valueUnlessCancelled` instead of a task's `value`; a public join request is withdrawn). CI keeps the test runner's event log as an artifact, so a run that times out still shows which test started and never ended.
 - Flow tests poll a condition with a deadline only where a fake reacts in the background (an installer following the library); everything else is awaited directly.
 
 ## Repository
