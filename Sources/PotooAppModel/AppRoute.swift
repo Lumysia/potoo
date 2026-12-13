@@ -15,6 +15,7 @@ public enum AppRoute: Hashable, Sendable {
     case game(TitleID)
     case downloads
     case addGame
+    case play(TitleID)
 
     public static let scheme = RoomPass.linkScheme
 
@@ -23,6 +24,7 @@ public enum AppRoute: Hashable, Sendable {
         let path = url.pathComponents.filter { $0 != "/" }
         switch (host, path.count) {
         case ("game", 1): self = .game(TitleID(path[0]))
+        case ("play", 1): self = .play(TitleID(path[0]))
         case ("downloads", 0): self = .downloads
         case ("add-game", 0): self = .addGame
         case (_, 0):
@@ -38,6 +40,7 @@ public enum AppRoute: Hashable, Sendable {
         case .game(let title): Self.link("game", title.rawValue)
         case .downloads: Self.link("downloads")
         case .addGame: Self.link("add-game")
+        case .play(let title): Self.link("play", title.rawValue)
         }
     }
 

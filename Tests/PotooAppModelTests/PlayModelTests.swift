@@ -1,0 +1,54 @@
+import Foundation
+import PotooAppModel
+import PotooAssembly
+import PotooFakes
+import PotooInterface
+import Testing
+
+@Suite(.timeLimit(.minutes(1)))
+struct PlayModelTests {
+    let lantern = FakeSamples.lanternValley
+
+    @Test func aGameThatPlaysWithOthersOpensThePanelAndPlaysOfflineFromIt() async throws {
+        let services = try await Assembly.services(.standard, deviceClass: .iPhone)
+        let model = PlayModel(services: services)
+        guard case .choose = await model.action(for: lantern.title) else {
+            Issue.record("Expected the Play panel for a game with online play")
+            return
+        }
+        await model.play(lantern.title)
+        #expect(model.panel?.name == "Lantern Valley")
+        #expect(model.panel?.options.together == .available)
+
+        await model.playOffline()
+        #expect(model.panel == nil)
+        #expect(model.failure == nil)
+        #expect(await services.sessions.current()?.title == lantern.title)
+    }
+
+    @Test func aGameNotOnThisDeviceSaysWhyInsteadOfStarting() async throws {
+        let model = PlayModel(services: try await Assembly.services(.preview, deviceClass: .iPhone))
+        await model.play(FakeSamples.harborRacers.title)
+        #expect(model.panel == nil)
+        #expect(model.failure?.code == Reason.notInstalled.code)
+    }
+
+    @Test func aSaveQuestionWaitsForThePlayer() async throws {
+        let prompts = LaunchPrompts()
+        let local = SaveVersion(digest: "fake:1", modified: Date(), device: "phone")
+        let question = SaveQuestion.conflict(local: local, cloud: SaveVersion(digest: "fake:2", modified: Date(), device: "mac"))
+        let answer = Task { await prompts.answer(question) }
+        try await waitUntil { prompts.current == .save(question) }
+        prompts.choose(.cloud)
+        #expect(await answer.value == .cloud)
+        #expect(prompts.current == nil)
+    }
+
+    @Test func dismissingAWarningStopsTheLaunch() async throws {
+        let prompts = LaunchPrompts()
+        let answer = Task { await prompts.proceed(despite: .playingElsewhere) }
+        try await waitUntil { prompts.current == .warning(.playingElsewhere) }
+        prompts.dismiss()
+        #expect(await answer.value == false)
+    }
+}

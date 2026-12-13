@@ -11,7 +11,7 @@ struct AppRouteTests {
         #expect(try AppRoute(url: route.url) == route)
     }
 
-    @Test(arguments: [AppRoute.game("0100f00d00010000"), .downloads, .addGame])
+    @Test(arguments: [AppRoute.game("0100f00d00010000"), .downloads, .addGame, .play("0100f00d00010000")])
     func everyDestinationRoundTripsThroughItsLink(_ route: AppRoute) throws {
         #expect(try AppRoute(url: route.url) == route)
     }

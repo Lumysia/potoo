@@ -10,12 +10,14 @@ public final class AppModel {
     public var isAddingGame = false
     public let library: LibraryModel
     public let downloads: DownloadsModel
+    public let play: PlayModel
     private let services: AppServices
 
     public init(services: AppServices) {
         self.services = services
         library = LibraryModel(services: services)
         downloads = DownloadsModel(services: services)
+        play = PlayModel(services: services)
     }
 
     public func open(_ url: URL) {
@@ -36,6 +38,8 @@ public final class AppModel {
         case .addGame:
             section = .library
             isAddingGame = true
+        case .play(let title):
+            Task { await play.play(title) }
         }
     }
 
