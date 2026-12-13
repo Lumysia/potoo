@@ -73,6 +73,10 @@ public final class AppModel {
         FriendsModel(burrow: burrow, services: services)
     }
 
+    public func moments(on burrow: Burrow) -> MomentsModel {
+        MomentsModel(burrow: burrow)
+    }
+
     public func addGame() -> AddGameModel {
         AddGameModel(services: services)
     }

@@ -11,3 +11,4 @@ me-online preview potoo://me
 identity empty potoo://add-game
 friends preview potoo://friends
 friends-local empty potoo://friends
+moments preview potoo://moments
