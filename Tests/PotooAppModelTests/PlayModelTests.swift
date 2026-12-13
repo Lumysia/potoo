@@ -1,6 +1,5 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import PotooFakes
 import PotooInterface
 import Testing
@@ -10,7 +9,7 @@ struct PlayModelTests {
     let lantern = FakeSamples.lanternValley
 
     @Test func aGameThatPlaysWithOthersOpensThePanelAndPlaysOfflineFromIt() async throws {
-        let services = try await Assembly.services(.standard, deviceClass: .iPhone)
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
         let model = PlayModel(services: services)
         guard case .choose = await model.action(for: lantern.title) else {
             Issue.record("Expected the Play panel for a game with online play")
@@ -27,7 +26,7 @@ struct PlayModelTests {
     }
 
     @Test func aGameNotOnThisDeviceSaysWhyInsteadOfStarting() async throws {
-        let model = PlayModel(services: try await Assembly.services(.preview, deviceClass: .iPhone))
+        let model = PlayModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.play(FakeSamples.harborRacers.title)
         #expect(model.panel == nil)
         #expect(model.failure?.code == Reason.notInstalled.code)

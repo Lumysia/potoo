@@ -35,10 +35,10 @@ for device in $devices; do
     esac
     xcrun simctl ui $udid appearance $appearance
     xcrun simctl ui $udid content_size $size
-    while read -r name world route; do
+    while read -r name route; do
       [[ -z $name || $name == \#* ]] && continue
       xcrun simctl terminate $udid $bundle 2>/dev/null || true
-      xcrun simctl launch $udid $bundle -AppleLanguages "($language)" -PotooWorld $world -PotooRoute $route $extra >/dev/null
+      xcrun simctl launch $udid $bundle -AppleLanguages "($language)" -PotooRoute $route $extra >/dev/null
       sleep 3
       xcrun simctl io $udid screenshot --type=png "$output/${device// /-}.$variant.$name.png" >/dev/null 2>&1
     done < $here/tour.txt

@@ -36,7 +36,7 @@ struct PotooApp: App {
         guard case .starting = startup else { return }
         let launch = LaunchOptions()
         do throws(Reason) {
-            let model = AppModel(services: try await Assembly.services(launch.world, deviceClass: .current))
+            let model = AppModel(services: try await Assembly.live(root: Assembly.defaultRoot, deviceClass: .current))
             if let route = launch.route { model.open(route) }
             startup = .ready(model)
         } catch {
@@ -52,13 +52,9 @@ private enum Startup {
 }
 
 private struct LaunchOptions {
-    var world = Assembly.World.preview
     var route: AppRoute?
 
     init(defaults: UserDefaults = .standard) {
-        if let name = defaults.string(forKey: "PotooWorld"), let world = Assembly.World(rawValue: name) {
-            self.world = world
-        }
         if let link = defaults.string(forKey: "PotooRoute"), let url = URL(string: link) {
             route = try? AppRoute(url: url)
         }

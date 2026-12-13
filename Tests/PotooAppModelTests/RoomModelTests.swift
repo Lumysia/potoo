@@ -1,6 +1,5 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import PotooFakes
 import PotooInterface
 import Testing
@@ -10,7 +9,7 @@ struct RoomModelTests {
     let lantern = FakeSamples.lanternValley
 
     @Test func aRoomOpensForAllFriendsAndTheHostStartsTheGameInIt() async throws {
-        let services = try await Assembly.services(.standard, deviceClass: .mac)
+        let services = try await TestWorld.services(.standard, deviceClass: .mac)
         let play = PlayModel(services: services)
         await play.play(lantern.title)
         let id = try #require(await play.openRoom(access: .allFriends, capacity: 4))
@@ -29,7 +28,7 @@ struct RoomModelTests {
     }
 
     @Test func theHostSwitchesAccessAndGetsANewLink() async throws {
-        let services = try await Assembly.services(.standard, deviceClass: .mac)
+        let services = try await TestWorld.services(.standard, deviceClass: .mac)
         let play = PlayModel(services: services)
         await play.play(lantern.title)
         let room = play.room(try #require(await play.openRoom(access: .allFriends, capacity: 4)))
@@ -48,7 +47,7 @@ struct RoomModelTests {
 
     @Test func aFriendsOpenRoomShowsInThePanelAndJoiningEntersIt() async throws {
         let world = try await FakeScenario.preview()
-        let play = PlayModel(services: Assembly.services(on: world.device))
+        let play = PlayModel(services: TestWorld.services(on: world.device))
         await play.play(lantern.title)
         let following = Task { await play.followPanel() }
         defer { following.cancel() }

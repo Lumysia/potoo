@@ -1,6 +1,13 @@
 import PotooInterface
 import enum BurrowCore.Opened
 
+public enum AppFeature: Hashable, Sendable, CaseIterable {
+    case online
+    case buildHosts
+    case rooms
+    case workshop
+}
+
 public struct AppServices: Sendable {
     public var library: any GameLibrary
     public var installer: any Installer
@@ -13,7 +20,8 @@ public struct AppServices: Sendable {
     public var settings: any SettingsStore
     public var media: any Media
     public var system: SystemServices
-    public var burrow: Opened
+    public var burrow: Opened?
+    public var unavailable: Set<AppFeature>
 
     public init(
         library: any GameLibrary,
@@ -27,7 +35,8 @@ public struct AppServices: Sendable {
         settings: any SettingsStore,
         media: any Media,
         system: SystemServices,
-        burrow: Opened
+        burrow: Opened?,
+        unavailable: Set<AppFeature> = []
     ) {
         self.library = library
         self.installer = installer
@@ -41,5 +50,10 @@ public struct AppServices: Sendable {
         self.media = media
         self.system = system
         self.burrow = burrow
+        self.unavailable = burrow == nil ? unavailable.union([.online]) : unavailable
+    }
+
+    public func isAvailable(_ feature: AppFeature) -> Bool {
+        !unavailable.contains(feature)
     }
 }

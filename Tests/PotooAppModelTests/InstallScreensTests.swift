@@ -1,6 +1,5 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import PotooFakes
 import PotooInterface
 import Testing
@@ -28,7 +27,7 @@ struct InstallScreensTests {
     }
 
     @Test func addingFromAHostPreparesTheGameAndTakesItOffTheShelf() async throws {
-        let services = try await Assembly.services(.empty, deviceClass: .iPhone)
+        let services = try await TestWorld.services(.empty, deviceClass: .iPhone)
         let model = AddGameModel(services: services)
         await model.reload()
         let shelf = try #require(model.shelves.first)
@@ -44,7 +43,7 @@ struct InstallScreensTests {
     }
 
     @Test func theDetailNamesWhereTheGameComesFrom() async throws {
-        let model = GameDetailModel(title: lantern.title, services: try await Assembly.services(.standard, deviceClass: .iPhone))
+        let model = GameDetailModel(title: lantern.title, services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         await model.reload()
         #expect(model.game?.isInstalled == true)
         #expect(model.source?.hostName == "Studio Mac")
@@ -55,7 +54,7 @@ struct InstallScreensTests {
     }
 
     @Test func aBuildInProgressShowsInDownloadsAndCanBeCancelled() async throws {
-        let services = try await Assembly.services(.preview, deviceClass: .iPhone)
+        let services = try await TestWorld.services(.preview, deviceClass: .iPhone)
         let downloads = DownloadsModel(services: services)
         await downloads.reload()
         let task = try #require(downloads.tasks.first)
@@ -72,7 +71,7 @@ struct InstallScreensTests {
     }
 
     @Test func choosingAnotherVersionChangesThePlayChoice() async throws {
-        let services = try await Assembly.services(.standard, deviceClass: .iPhone)
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
         let model = InstallOptionsModel(title: lantern.title, services: services)
         await model.load()
         #expect(!model.hasChanges)
@@ -85,7 +84,7 @@ struct InstallScreensTests {
     }
 
     @Test func removingTheInstallKeepsTheGameInTheLibrary() async throws {
-        let services = try await Assembly.services(.standard, deviceClass: .iPhone)
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
         let model = InstallOptionsModel(title: lantern.title, services: services)
         await model.load()
         #expect(await model.remove())

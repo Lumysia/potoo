@@ -18,8 +18,10 @@ struct GameDetailView: View {
                     header(game)
                     details(game)
                     Section {
-                        NavigationLink(value: LibraryDestination.workshop(game.id)) {
-                            Label("Workshop", systemImage: "puzzlepiece.extension")
+                        if app.services.isAvailable(.workshop) {
+                            NavigationLink(value: LibraryDestination.workshop(game.id)) {
+                                Label("Workshop", systemImage: "puzzlepiece.extension")
+                            }
                         }
                         NavigationLink(value: LibraryDestination.installOptions(game.id)) {
                             Label("Version and Storage", systemImage: "slider.horizontal.3")

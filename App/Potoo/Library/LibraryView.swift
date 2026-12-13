@@ -29,13 +29,15 @@ struct LibraryView: View {
                         }
                     }
                 }
-                ToolbarItem {
-                    Button {
-                        app.open(.addGame)
-                    } label: {
-                        Label("Add Game", systemImage: "plus")
+                if app.services.isAvailable(.buildHosts) {
+                    ToolbarItem {
+                        Button {
+                            app.open(.addGame)
+                        } label: {
+                            Label("Add Game", systemImage: "plus")
+                        }
+                        .keyboardShortcut("n")
                     }
-                    .keyboardShortcut("n")
                 }
                 ToolbarItem {
                     LibraryViewOptions(model: model)
@@ -82,8 +84,14 @@ struct LibraryView: View {
             } description: {
                 Text("Games you add from a build host appear here, ready to install on this device.")
             } actions: {
-                Button("Add Game") { app.open(.addGame) }
-                    .buttonStyle(.borderedProminent)
+                if app.services.isAvailable(.buildHosts) {
+                    Button("Add Game") { app.open(.addGame) }
+                        .buttonStyle(.borderedProminent)
+                } else {
+                    Text("Adding games from a build host arrives in a later version of Potoo.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
             }
         } else if model.shown.isEmpty {
             if model.searchText.isEmpty {

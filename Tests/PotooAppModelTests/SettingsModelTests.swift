@@ -1,6 +1,5 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import PotooFakes
 import PotooInterface
 import Testing
@@ -8,7 +7,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct SettingsModelTests {
     @Test func changingASettingMarksItAndResettingClearsIt() async throws {
-        let model = SettingsModel(title: nil, services: try await Assembly.services(.standard, deviceClass: .iPhone))
+        let model = SettingsModel(title: nil, services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         await model.reload()
         let page = try #require(model.page)
         let row = try #require((page.sections + page.more).flatMap(\.rows).first { $0.definition.id == "app.saves.always-ask" })
@@ -25,7 +24,7 @@ struct SettingsModelTests {
     }
 
     @Test func relaysKeepAtLeastOneAndAddOnlyAfterATest() async throws {
-        let app = AppModel(services: try await Assembly.services(.preview, deviceClass: .mac))
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
         let model = NetworkModel(burrow: try #require(app.identity.burrow))
         await model.reload()
         let relays = try #require(model.servers[.relays])

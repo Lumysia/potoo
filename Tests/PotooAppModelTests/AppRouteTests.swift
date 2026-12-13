@@ -1,6 +1,5 @@
 import Foundation
 import PotooAppModel
-import PotooAssembly
 import PotooInterface
 import Testing
 
@@ -17,7 +16,7 @@ struct AppRouteTests {
     }
 
     @Test func openingAGameLinkShowsItsDetailInTheLibrary() async throws {
-        let model = AppModel(services: try await Assembly.services(.empty, deviceClass: .iPad))
+        let model = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPad))
         model.open(try #require(URL(string: "potoo://game/0100f00d00010000")))
         #expect(model.section == .library)
         #expect(model.libraryPath == [.game("0100f00d00010000")])

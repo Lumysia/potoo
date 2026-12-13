@@ -16,8 +16,14 @@ struct MeView: View {
                 } description: {
                     Text("Your games, settings and iCloud saves work as they are. Create an online identity to add friends, play together and use build hosts.")
                 } actions: {
-                    Button("Set Up Online Identity") { identity.begin() }
-                        .buttonStyle(.borderedProminent)
+                    if identity.isAvailable {
+                        Button("Set Up Online Identity") { identity.begin() }
+                            .buttonStyle(.borderedProminent)
+                    } else {
+                        Text("Online play with friends arrives in a later version of Potoo.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
         }
