@@ -6,6 +6,12 @@ protocol GameControl: Sendable {
     var processID: Int32? { get }
     func stop()
     func holdInput(_ hold: Bool)
+    /// Asks whether the running game takes `env` at once (`value` nil), or applies it; false when it can't.
+    func live(_ env: String, value: String?) async -> Bool
+}
+
+extension GameControl {
+    func live(_ env: String, value: String?) async -> Bool { false }
 }
 
 protocol GameStarter: Sendable {
@@ -17,6 +23,7 @@ final class NxnativeSession: EngineSession {
     private struct State {
         var history = SessionHistory()
         var control: (any GameControl)?
+        var settings = LauncherSettings(rows: [])
     }
 
     let id: SessionID
@@ -34,8 +41,11 @@ final class NxnativeSession: EngineSession {
         state.withLock { $0.history }
     }
 
-    func attach(_ control: any GameControl) {
-        state.withLock { $0.control = control }
+    func attach(_ control: any GameControl, settings: LauncherSettings = LauncherSettings(rows: [])) {
+        state.withLock {
+            $0.control = control
+            $0.settings = settings
+        }
     }
 
     func events() -> AsyncStream<EngineEvent> {
@@ -43,7 +53,7 @@ final class NxnativeSession: EngineSession {
     }
 
     func send(_ command: EngineCommand) async throws(Reason) {
-        let control = state.withLock { $0.control }
+        let (control, settings) = state.withLock { ($0.control, $0.settings) }
         let finished = log.isFinished
         guard let control else { throw Reason.sessionEnded }
         if case .stop = command {
@@ -58,13 +68,23 @@ final class NxnativeSession: EngineSession {
             control.holdInput(capturesInput)
         case .packet, .seats:
             throw Reason.unsupported.with(["command": "online"])
-        case .setting(let setting, _):
-            throw Reason.unsupported.with(["setting": setting.rawValue])
+        case .setting(let setting, let value):
+            guard let env = settings.env(of: setting), await control.live(env, value: nil) else {
+                throw Reason.unsupported.with(["setting": setting.rawValue])
+            }
+            guard let text = settings.text(value, of: env) else { throw Reason.malformed.with(["setting": setting.rawValue]) }
+            guard await control.live(env, value: text) else { throw Reason.unsupported.with(["setting": setting.rawValue]) }
         }
     }
 
     func liveSettings() async -> Set<SettingID> {
-        []
+        let (control, settings) = state.withLock { ($0.control, $0.settings) }
+        guard let control, !log.isFinished else { return [] }
+        var live: Set<SettingID> = []
+        for row in settings.rows where await control.live(row.env, value: nil) {
+            live.insert(LauncherSettings.id(of: row.env))
+        }
+        return live
     }
 
     @discardableResult
