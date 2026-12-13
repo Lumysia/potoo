@@ -68,7 +68,10 @@ final class TestEngine: EngineBuilder {
             }
         }
         if Task.isCancelled { throw EngineFailure(step: "pipelines", logTail: [], reason: .cancelled) }
-        if state.withLock({ $0.failPipelines }) { throw EngineFailure(step: "pipelines", logTail: ["metal-tt failed"], reason: .buildFailed) }
+        if state.withLock({ state in defer { state.failPipelines = false }; return state.failPipelines }) {
+            _ = FileManager.default.createFile(atPath: job.workFolder.appending(path: "batches").path, contents: Data("half done".utf8))
+            throw EngineFailure(step: "pipelines", logTail: ["metal-tt failed"], reason: .buildFailed)
+        }
         try? FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: true)
         let archive = job.outputFolder.appending(path: "\(architecture).mtl4a")
         _ = FileManager.default.createFile(atPath: archive.path, contents: Data("pipelines for \(architecture)".utf8))

@@ -79,7 +79,7 @@ struct NXNativeBuildTests {
         let root = FileManager.default.temporaryDirectory.appending(path: "framework-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
         let out = root.appending(path: "out")
-        let files = ["DmGame.framework/DmGame", "DmGame.framework/dm/launcher.json", "shaders/b-0123.img", "pipelines/applegpu_g17p.mtl4a", "data/romfs.img", "data/aoc/1.img", "data/html/manual/index.html"]
+        let files = ["DmGame.framework/DmGame", "DmGame.framework/dm/launcher.json", "shaders/b-0123.img", "pipelines/applegpu_g17p.mtl4a", "pipelines/prebuilt.tsv", "data/romfs.img", "data/aoc/1.img", "data/html/manual/index.html"]
         for file in files {
             let url = out.appending(path: file)
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -90,7 +90,8 @@ struct NXNativeBuildTests {
         #expect(parts.map(\.role) == [.code, .shaderLibrary, .dlc, .gameData, .gameData])
         #expect(parts.map(\.isArchive) == [true, false, false, true, false])
         let pipelines = try BuildOutput(folder: out, layout: BuildOutput.framework, archives: root.appending(path: "archives")).pipelines(for: "applegpu_g17p")
-        #expect(pipelines.path == "pipelines/applegpu_g17p.mtl4a")
+        #expect(pipelines.path == "pipelines")
+        #expect(pipelines.isArchive)
         #expect(pipelines.variant == "applegpu_g17p")
         #expect(pipelines.role == .pipelines)
     }

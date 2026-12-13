@@ -44,14 +44,12 @@ struct BuildOutput {
         return parts
     }
 
-    /// The pipeline archive a `--gpu <architecture>` build left in its pipelines folder, as the chunk for that architecture.
+    /// The pipelines folder a `--gpu <architecture>` build left (that GPU's archive and the tables the
+    /// host reads beside it), packed as the chunk for that architecture.
     func pipelines(for architecture: String) throws(Reason) -> EnginePart {
         guard let folder = layout.pipelines else { throw Reason.unsupported.with(["pipelines": architecture]) }
-        let made = try children(folder)
-        guard made.count == 1, let (name, isFolder) = made.first else {
-            throw Reason.notFound.with(["pipelines": architecture, "found": "\(made.count)"])
-        }
-        return try part("\(folder)/\(name)", as: "pipelines/\(name)", isFolder: isFolder, role: .pipelines, variant: architecture)
+        guard !(try children(folder)).isEmpty else { throw Reason.notFound.with(["pipelines": architecture]) }
+        return try archive(folder, as: "pipelines", role: .pipelines, variant: architecture)
     }
 
     private func part(_ source: String, as path: String, isFolder: Bool, role: ChunkRole, variant: String? = nil) throws(Reason) -> EnginePart {

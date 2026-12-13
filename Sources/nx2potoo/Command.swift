@@ -85,7 +85,7 @@ struct Build: AsyncParsableCommand {
         }
         await host.waitUntilIdle()
         let elapsed = ContinuousClock.now - started
-        FileHandle.standardError.write(Data("answered in \(elapsed.formatted(.units(allowed: [.minutes, .seconds], width: .narrow)))\n".utf8))
+        FileHandle.standardError.write(Data("done in \(elapsed.formatted(.units(allowed: [.minutes, .seconds], width: .narrow)))\n".utf8))
     }
 }
 
