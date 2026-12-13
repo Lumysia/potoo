@@ -13,8 +13,11 @@ public final class PlayModel {
 
     public private(set) var panel: Panel?
     public private(set) var launching: TitleID?
+    public private(set) var friendRooms: [FriendRoom] = []
+    public private(set) var compatibility: RoomCompatibility?
     public var failure: Reason?
     public let prompts = LaunchPrompts()
+    private var launchTask: Task<Reason?, Never>?
 
     private let services: AppServices
 
@@ -40,7 +43,6 @@ public final class PlayModel {
 
     public func playOffline() async {
         guard let panel else { return }
-        self.panel = nil
         await start(panel.options.offline)
     }
 
@@ -56,9 +58,78 @@ public final class PlayModel {
 
     public func join(_ pass: RoomPass) async -> Reason? {
         if case .unavailable(let reason) = await services.rooms.availability(of: pass) { return reason }
-        panel = nil
         await start(LaunchRequest(title: pass.title, room: .pass(pass)))
         return nil
+    }
+
+    public func openRoom(access: RoomAccess, capacity: Int) async -> RoomID? {
+        do throws(Reason) {
+            return try await services.rooms.open(try await spec(capacity: capacity, access: access)).id
+        } catch {
+            failure = error
+            return nil
+        }
+    }
+
+    public func openPublicRoom(capacity: Int) async -> RoomID? {
+        do throws(Reason) {
+            return try await services.rooms.openPublic(try await spec(capacity: capacity), consented: true).id
+        } catch {
+            failure = error
+            return nil
+        }
+    }
+
+    public func followPanel() async {
+        await reloadPanel()
+        for await change in services.rooms.changes() where change == .friendRooms {
+            await reloadPanel()
+        }
+    }
+
+    public func fits(_ room: FriendRoom) -> Bool {
+        room.pass.compatibility == compatibility
+    }
+
+    private func reloadPanel() async {
+        guard let panel else {
+            friendRooms = []
+            return
+        }
+        friendRooms = await services.rooms.friendRooms(title: panel.title)
+        compatibility = try? await spec(capacity: 0).compatibility
+    }
+
+    public func publicRooms() async -> [PublicRoomListing] {
+        guard let panel, let spec = try? await spec(capacity: 0) else { return [] }
+        return await services.rooms.publicRooms(title: panel.title, gameBuild: spec.compatibility.gameBuild)
+    }
+
+    public func hide(_ listing: PublicRoomListing) async {
+        await services.rooms.hide(listing)
+    }
+
+    public func join(_ listing: PublicRoomListing) async {
+        await start(LaunchRequest(title: listing.details.title, room: .publicRoom(listing, consented: true)))
+    }
+
+    private func spec(capacity: Int, access: RoomAccess = .allFriends) async throws(Reason) -> RoomSpec {
+        guard let panel else { throw .notFound }
+        guard let build = await services.installer.state(of: panel.title).current else { throw .notInstalled }
+        let mods = await services.library.choice(for: panel.title)?.mods ?? []
+        return RoomSpec(title: panel.title, gameName: panel.name, compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()), capacity: capacity, access: access)
+    }
+
+    public func startHosting(_ room: RoomID) async {
+        guard let title = await services.rooms.state(of: room)?.spec.title else {
+            failure = .roomClosed
+            return
+        }
+        await start(LaunchRequest(title: title, room: .hosting(room)))
+    }
+
+    public func room(_ id: RoomID) -> RoomModel {
+        RoomModel(id: id, services: services)
     }
 
     public func closePanel() {
@@ -66,12 +137,19 @@ public final class PlayModel {
     }
 
     public func start(_ request: LaunchRequest) async {
-        guard launching == nil else { return }
+        guard launchTask == nil else { return }
         launching = request.title
-        defer {
-            launching = nil
-            prompts.dismiss()
-        }
-        failure = await attempt { _ = try await self.services.sessions.start(request, decisions: self.prompts) }
+        let task = Task { await attempt { _ = try await self.services.sessions.start(request, decisions: self.prompts) } }
+        launchTask = task
+        failure = await task.value
+        if failure == nil { panel = nil }
+        launchTask = nil
+        launching = nil
+        prompts.dismiss()
+    }
+
+    public func cancelLaunch() {
+        launchTask?.cancel()
+        prompts.dismiss()
     }
 }

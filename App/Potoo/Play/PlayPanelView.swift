@@ -33,7 +33,13 @@ struct PlayPanelView: View {
                 } footer: {
                     Text("Play Offline turns off the internet and local wireless for this game until you quit.")
                 }
+                if !play.friendRooms.isEmpty {
+                    Section("Friends’ Rooms") {
+                        FriendRoomRows(play: play)
+                    }
+                }
             }
+            .task { await play.followPanel() }
             .navigationTitle(panel.name)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -44,8 +50,27 @@ struct PlayPanelView: View {
             .navigationDestination(for: PlayPanelPage.self) { page in
                 switch page {
                 case .together: PlayTogetherView(panel: panel, play: play)
+                case .createRoom: CreateRoomView(play: play, path: $path)
+                case .room(let id): RoomView(model: play.room(id), play: play)
                 case .joinWithLink: JoinWithLinkView(play: play)
+                case .friendRooms: FriendRoomsView(play: play)
+                case .publicRooms: PublicRoomsView(play: play, path: $path)
+                case .publicConsent(let purpose): PublicConsentView(play: play, purpose: purpose, path: $path)
                 }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if play.launching != nil {
+                HStack(spacing: 12) {
+                    ProgressView()
+                    Text("Starting the game…")
+                    Spacer()
+                    Button("Cancel") { play.cancelLaunch() }
+                        .buttonStyle(.bordered)
+                }
+                .padding()
+                .glassEffect(.regular, in: .rect(cornerRadius: 20))
+                .padding()
             }
         }
         .presentationDetents([.medium, .large])
@@ -55,7 +80,12 @@ struct PlayPanelView: View {
 
 enum PlayPanelPage: Hashable {
     case together
+    case createRoom
+    case room(RoomID)
     case joinWithLink
+    case friendRooms
+    case publicRooms
+    case publicConsent(PublicConsentView.Purpose)
 }
 
 private struct PlayTogetherView: View {
@@ -69,6 +99,17 @@ private struct PlayTogetherView: View {
                     Text(reason.message)
                 }
             } else {
+                Section {
+                    NavigationLink(value: PlayPanelPage.createRoom) {
+                        Label("Create Room", systemImage: "plus.circle")
+                    }
+                    NavigationLink(value: PlayPanelPage.friendRooms) {
+                        Label("Friends’ Rooms", systemImage: "person.2")
+                    }
+                    NavigationLink(value: PlayPanelPage.publicRooms) {
+                        Label("Public Rooms", systemImage: "globe")
+                    }
+                }
                 Section {
                     NavigationLink(value: PlayPanelPage.joinWithLink) {
                         Label("Join with Link", systemImage: "link")
