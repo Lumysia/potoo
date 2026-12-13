@@ -106,9 +106,10 @@ extension GameInstaller {
             try Task.checkCancellation(or: .cancelled)
         }
         setPhase(title, request, .placing)
-        try await place(artifact, request: request)
+        let build = InstallRecord.Build(request: request, host: preparation.host, artifact: artifact)
+        try await place(build)
         try Task.checkCancellation(or: .cancelled)
-        try await switchTo(InstallRecord.Build(request: request, host: preparation.host, artifact: artifact))
+        try await switchTo(build)
     }
 
     private func switchTo(_ build: InstallRecord.Build) async throws(Reason) {
@@ -133,6 +134,7 @@ extension GameInstaller {
         }
         hub.send(title)
         pumpHeld()
+        await joinArchives()
     }
 
     private func failPreparation(_ preparation: PreparationRecord, _ reason: Reason) async {

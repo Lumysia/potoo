@@ -65,7 +65,7 @@ struct RepairTests {
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
         _ = try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
         try await rig.installer.rollBack(rig.title)
-        try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks == first.files.keys.sorted() }
+        try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks == rig.state().current?.files.keys.sorted() }
         await rig.finish()
     }
 

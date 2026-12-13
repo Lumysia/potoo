@@ -92,11 +92,12 @@ extension GameInstaller {
 
     /// Has the engine runtime lay a build out in a staging folder, then moves it into place over
     /// any older layout of the same build.
-    func place(_ artifact: ArtifactManifest, request: BuildRequestID) async throws(Reason) {
+    func place(_ build: InstallRecord.Build) async throws(Reason) {
+        let request = build.request
         let staged = InstalledBuild(
             request: request,
-            artifact: artifact,
-            files: Dictionary(uniqueKeysWithValues: artifact.uniqueChunks(for: device).map { ($0.digest, folder.chunk($0.digest)) }),
+            artifact: build.artifact,
+            files: Dictionary(uniqueKeysWithValues: build.chunks(for: device).map { ($0.digest, folder.chunk($0.digest)) }),
             folder: folder.placing(request)
         )
         placing.insert(request)
@@ -249,7 +250,7 @@ extension GameInstaller {
     /// request, within the space check, and lays it out afresh, since its folder may hold a
     /// damaged copy. A failure drops nothing.
     func restoreBuild(_ build: InstallRecord.Build, checkingStore: Bool) async throws(Reason) {
-        let chunks = build.artifact.uniqueChunks(for: device)
+        let chunks = build.chunks(for: device)
         if checkingStore {
             for chunk in chunks where folder.has(chunk.digest) {
                 guard try await !client.verify(chunk, at: folder.chunk(chunk.digest)) else { continue }
@@ -263,7 +264,7 @@ extension GameInstaller {
         for chunk in missing {
             try await obtain(chunk, for: build.request)
         }
-        try await place(build.artifact, request: build.request)
+        try await place(build)
     }
 }
 

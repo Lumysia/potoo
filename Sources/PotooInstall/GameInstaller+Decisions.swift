@@ -45,6 +45,8 @@ extension GameInstaller {
         }
         if effects.collect {
             await collect()
+            await clearPendingCaches()
+            await joinArchives()
         }
     }
 
@@ -69,6 +71,7 @@ extension GameInstaller {
                 let previous = try InstallTables.preparation(title, db)
                 try InstallTables.deletePreparation(title, db)
                 try InstallTables.setCursor(choice, for: title, db)
+                try InstallTables.setCacheClear(title, false, db)
                 var record = try InstallTables.recordOrEmpty(title, db)
                 if record.rolledBack != nil {
                     record.rolledBack = nil
@@ -163,6 +166,13 @@ extension GameInstaller {
                 items.append(Reclaimable(title: record.title, kind: .installed, bytes: bytes, builds: record.requests))
             }
         }
+        for record in records {
+            guard let current = record.current else { continue }
+            let bytes = await cacheBytes(of: record.title, build: folder.installed(current, on: device))
+            if bytes > 0 {
+                items.append(Reclaimable(title: record.title, kind: .cache, bytes: bytes, builds: []))
+            }
+        }
         return items.sorted { ($0.bytes, $1.title) > ($1.bytes, $0.title) }
     }
 
@@ -170,6 +180,11 @@ extension GameInstaller {
     /// installed build with no update on its way is a deletion: the game is no longer wanted
     /// here, so the next start doesn't download it again.
     public func reclaim(_ item: Reclaimable) async throws(Reason) {
+        if item.kind == .cache {
+            try await clearCache(of: item.title)
+            hub.send(item.title)
+            return
+        }
         let withdrawn = InstallIntent(device: device.id, title: item.title, wanted: false, at: now())
         let effects = try await turn(item.title) { () async throws(Reason) -> Effects in
             let deleted = try await self.transact { db -> Bool in
@@ -190,7 +205,7 @@ extension GameInstaller {
                     _ = try Self.forget(item.title, db)
                     return true
                 case .cache:
-                    throw Reason.unsupported.with(["kind": "cache"])
+                    return false
                 }
             }
             if deleted { self.stopWork(on: item.title) }
@@ -205,7 +220,7 @@ extension GameInstaller {
     }
 
     func digests(of build: InstallRecord.Build) -> [Digest] {
-        build.artifact.uniqueChunks(for: device).map(\.digest)
+        build.chunks(for: device).map(\.digest)
     }
 
     /// What a build's laid-out folder takes beyond its chunks: the runtime clones the data chunks

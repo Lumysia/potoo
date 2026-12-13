@@ -22,7 +22,7 @@ struct SafeguardTests {
         await rig.client.setOffline(false)
         try await eventually { await rig.state().current?.request == first.request }
         #expect(await rig.installer.launchAvailability(of: rig.title) == .available)
-        #expect(await rig.state().preparation == .failed(.firstLaunchFailed))
+        try await eventually { await rig.state().preparation == .failed(.firstLaunchFailed) }
         await rig.finish()
     }
 

@@ -197,7 +197,8 @@ struct GameInstallerTests {
         #expect(Int64(reason.details["available"] ?? "") == GameInstaller.reserve)
         #expect((Int64(reason.details["needed"] ?? "") ?? 0) > GameInstaller.reserve)
         #expect(await rig.state().current?.request == second.request)
-        #expect(rig.chunkFiles().count == second.artifact.chunks(for: rig.device).count)
+        let installedFiles = await rig.state().current?.files.count
+        #expect(rig.chunkFiles().count == installedFiles)
 
         let reclaimable = await rig.installer.reclaimable()
         #expect(reclaimable.map(\.kind) == [.installed])
@@ -274,6 +275,10 @@ struct GameInstallerTests {
     func delete() async throws {
         let rig = try await Rig.make()
         let build = try await rig.install()
+        try await eventually {
+            guard await rig.archive(of: build) != nil else { return false }
+            return await rig.state().current?.files.count == build.files.count + 1
+        }
         try await rig.installer.delete(rig.title)
         #expect(await rig.state() == InstallState(title: rig.title))
         #expect(rig.chunkFiles().isEmpty && !FileManager.default.fileExists(atPath: build.folder.path))

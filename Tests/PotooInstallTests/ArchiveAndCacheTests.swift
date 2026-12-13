@@ -28,13 +28,15 @@ struct ArchiveAndCacheTests {
         let marker = build.folder.appending(path: "placed")
         let placedAt = try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date
         await rig.client.gate.release(.pipeline)
-        try await eventually { await rig.state().current?.files.count == build.files.count + 1 }
+        try await eventually { await rig.archive(of: build) != nil }
         try await Task.sleep(for: .milliseconds(100))
+        #expect(await rig.state().current?.files.count == build.files.count)
         #expect(try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date == placedAt)
 
         await (session as? FakeEngineSession)?.end(.exited)
         let reopened = try await rig.reopened()
-        try await eventually { await reopened.launchAvailability(of: rig.title) == .available }
+        try await eventually { await reopened.state(of: rig.title).current?.files.count == build.files.count + 1 }
+        #expect(await reopened.launchAvailability(of: rig.title) == .available)
         #expect(try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date != placedAt)
         await rig.finish()
     }
