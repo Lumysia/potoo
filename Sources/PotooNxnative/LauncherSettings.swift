@@ -67,6 +67,16 @@ struct LauncherSettings: Sendable {
         return environment
     }
 
+    func env(of setting: SettingID) -> String? {
+        guard setting.rawValue.hasPrefix(Self.prefix) else { return nil }
+        let env = String(setting.rawValue.dropFirst(Self.prefix.count))
+        return rows.contains { $0.env == env } ? env : nil
+    }
+
+    func text(_ value: SettingValue, of env: String) -> String? {
+        rows.first { $0.env == env }.flatMap { text(value, of: $0) }
+    }
+
     private func kind(of row: Row) -> SettingKind? {
         switch row.kind {
         case "choice":

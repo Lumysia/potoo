@@ -82,7 +82,7 @@ public actor NxnativeRuntime: EngineRuntime {
             throw error
         }
         if let pid = control.processID { folder.write(processID: pid) }
-        session.attach(control)
+        session.attach(control, settings: settings)
         running[plan.id] = Running(session: session, folder: folder, tail: tail, heartbeat: heartbeat(folder), title: plan.build.title)
         return session
     }

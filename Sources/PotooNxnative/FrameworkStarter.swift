@@ -34,6 +34,10 @@ struct FrameworkControl: GameControl {
     func holdInput(_ hold: Bool) {
         game.holdInput(hold)
     }
+
+    func live(_ env: String, value: String?) async -> Bool {
+        await MainActor.run { game.live(env, value: value) }
+    }
 }
 
 struct GameFramework: @unchecked Sendable {
@@ -42,6 +46,7 @@ struct GameFramework: @unchecked Sendable {
     private typealias View = @convention(c) () -> UnsafeMutableRawPointer?
     private typealias Number = @convention(c) (Int32) -> Void
     private typealias Plain = @convention(c) () -> Void
+    private typealias Live = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>?) -> Bool
 
     static let api: Int32 = 1
 
@@ -50,6 +55,7 @@ struct GameFramework: @unchecked Sendable {
     private let focusCall: Number
     private let holdCall: Number
     private let stopCall: Plain
+    private let liveCall: Live?
 
     init(_ framework: URL) throws(Reason) {
         let binary = framework.appendingPathComponent("DmGame").path
@@ -66,6 +72,7 @@ struct GameFramework: @unchecked Sendable {
         focusCall = try symbol("dm_game_focus", as: Number.self)
         holdCall = try symbol("dm_game_hold_input", as: Number.self)
         stopCall = try symbol("dm_game_stop", as: Plain.self)
+        liveCall = dlsym(image, "dm_setting_live").map { unsafeBitCast($0, to: Live.self) }
     }
 
     @MainActor func start() -> String? {
@@ -86,6 +93,15 @@ struct GameFramework: @unchecked Sendable {
 
     func stop() {
         stopCall()
+    }
+
+    /// dm_setting_live touches the game's views, so it runs on the main thread; a framework without it changes nothing live.
+    @MainActor func live(_ env: String, value: String?) -> Bool {
+        guard let liveCall else { return false }
+        return env.withCString { name in
+            guard let value else { return liveCall(name, nil) }
+            return value.withCString { liveCall(name, $0) }
+        }
     }
 }
 
