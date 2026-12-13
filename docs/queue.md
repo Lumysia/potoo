@@ -18,3 +18,7 @@ Known leftovers, each with what would close it.
 - A pre-frame kill can't be told apart from a crash the system reported only through the kill, so it never rolls back; if real crash reports show first launches dying that way, the runtime could record a crash marker the next start reads.
 - The installer's restart tests reopen over the same in-memory database and fake files; a test that interrupts a real partial write and a staged layout, restarts from disk and checks the exact resumed bytes, launchable files and kept request ids, including a restore onto a different device id and GPU family, is still to write.
 - A failed repair is retried only at the next start or verify, not when the network comes back; once the real build client reports connectivity, the installer can retry then.
+- `ICloudSaveCloud` has only been compiled, never run: needs one pass on a device signed with the app's iCloud container (folder created, files downloaded, lineage appended, a change reported, the account marker read alike on two devices).
+- `SettingsStore.register` can't throw, so a failed write of a registration is dropped silently; make it throw once a caller can do something with the error.
+- Snapshot retention (30 commits and 10 others per slot) is a guess; check it against real save sizes and how far back achievement recomputation needs to go.
+- The old-data converter plans but doesn't write yet: writing waits for the engine runtime's save, account and setting layouts, and the real run needs the app on each device; delete the converter after that run.
