@@ -20,12 +20,15 @@ public actor NxnativeRuntime: EngineRuntime {
     private let heartbeatInterval: Duration
     private let saves: any SaveCalls
     private var running: [SessionID: Running] = [:]
+    private var starting = false
 
-    #if os(macOS) || os(Linux)
     public init(places: NxnativePlaces) {
+        #if os(iOS)
+        self.init(places: places, starter: FrameworkStarter(), heartbeat: .seconds(60))
+        #else
         self.init(places: places, starter: ChildProcessStarter(), heartbeat: .seconds(60))
+        #endif
     }
-    #endif
 
     init(places: NxnativePlaces, starter: any GameStarter, heartbeat: Duration) {
         self.places = places
@@ -35,7 +38,9 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
-        guard running.isEmpty else { throw Reason.busy }
+        guard running.isEmpty, !starting else { throw Reason.busy }
+        starting = true
+        defer { starting = false }
         let layout = GameLayout(folder: plan.build.folder)
         let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, capture: plan.capture, created: Date())
         do {
@@ -62,12 +67,16 @@ public actor NxnativeRuntime: EngineRuntime {
         }
         defer { try? alive.close() }
         let session = NxnativeSession(id: plan.id)
-        let tail = EventsTail(folder.events) { lines in session.take(lines) }
+        let endsWithEndLine = starter.endsWithEndLine
+        let tail = EventsTail(folder.events) { [weak self] lines in
+            guard session.take(lines), endsWithEndLine else { return }
+            Task { await self?.finish(plan.id, exit: nil) }
+        }
         tail.start()
         let control: any GameControl
         do throws(Reason) {
-            control = try starter.start(layout, environment: environment, alive: alive) { [weak self] exit in
-                Task { await self?.exited(plan.id, exit) }
+            control = try await starter.start(layout, environment: environment, alive: alive) { [weak self] exit in
+                Task { await self?.finish(plan.id, exit: exit) }
             }
         } catch {
             tail.stop()
@@ -142,13 +151,13 @@ public actor NxnativeRuntime: EngineRuntime {
         return try await offThePool { () throws(Reason) in try saves.restore(of: title, slot: slot, from: folder) }
     }
 
-    private func exited(_ id: SessionID, _ exit: ExitRecord) {
+    private func finish(_ id: SessionID, exit: ExitRecord?) {
         guard let entry = running.removeValue(forKey: id) else { return }
         entry.heartbeat.cancel()
-        entry.folder.write(exit)
+        if let exit { entry.folder.write(exit) }
         entry.tail.drain()
         entry.tail.stop()
-        entry.session.finish(exit: exit, at: exit.at)
+        entry.session.finish(exit: exit, at: exit?.at ?? Date())
     }
 
     private func heartbeat(_ folder: SessionFolder) -> Task<Void, Never> {

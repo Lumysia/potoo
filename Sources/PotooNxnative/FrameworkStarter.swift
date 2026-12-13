@@ -1,0 +1,114 @@
+#if os(iOS)
+import Darwin
+import Foundation
+import PotooInterface
+import UIKit
+
+struct FrameworkStarter: GameStarter {
+    let endsWithEndLine = true
+
+    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
+        let game = try GameFramework(layout.framework)
+        let held = FileHandle(fileDescriptor: dup(alive.fileDescriptor), closeOnDealloc: false)
+        for (key, value) in environment { setenv(key, value, 1) }
+        return try await MainActor.run { () throws(Reason) -> FrameworkControl in
+            if let failure = game.start() { throw Reason.launchFailed.with(["framework": failure]) }
+            guard let controller = game.viewController() else { throw Reason.launchFailed.with(["framework": "no-view"]) }
+            GameWindow.shared.show(controller, focus: game.focus)
+            return FrameworkControl(game: game, held: held)
+        }
+    }
+}
+
+struct FrameworkControl: GameControl {
+    let game: GameFramework
+    let held: FileHandle
+
+    func stop() {
+        game.stop()
+    }
+
+    func holdInput(_ hold: Bool) {
+        game.holdInput(hold)
+    }
+}
+
+struct GameFramework: @unchecked Sendable {
+    private typealias Api = @convention(c) () -> Int32
+    private typealias Start = @convention(c) () -> UnsafePointer<CChar>?
+    private typealias View = @convention(c) () -> UnsafeMutableRawPointer?
+    private typealias Number = @convention(c) (Int32) -> Void
+    private typealias Plain = @convention(c) () -> Void
+
+    static let api: Int32 = 1
+
+    private let startCall: Start
+    private let viewCall: View
+    private let focusCall: Number
+    private let holdCall: Number
+    private let stopCall: Plain
+
+    init(_ framework: URL) throws(Reason) {
+        let binary = framework.appendingPathComponent("DmGame").path
+        guard let image = dlopen(binary, RTLD_NOW | RTLD_LOCAL) else {
+            throw Reason.launchFailed.with(["framework": dlerror().map { String(cString: $0) } ?? "dlopen"])
+        }
+        func symbol<T>(_ name: String, as type: T.Type) throws(Reason) -> T {
+            guard let address = dlsym(image, name) else { throw Reason.needsNewerApp.with(["framework-symbol": name]) }
+            return unsafeBitCast(address, to: type)
+        }
+        guard try symbol("dm_game_api", as: Api.self)() == Self.api else { throw Reason.needsNewerApp.with(["framework": "api"]) }
+        startCall = try symbol("dm_game_start", as: Start.self)
+        viewCall = try symbol("dm_game_view_controller", as: View.self)
+        focusCall = try symbol("dm_game_focus", as: Number.self)
+        holdCall = try symbol("dm_game_hold_input", as: Number.self)
+        stopCall = try symbol("dm_game_stop", as: Plain.self)
+    }
+
+    @MainActor func start() -> String? {
+        startCall().map { String(cString: $0) }
+    }
+
+    @MainActor func viewController() -> UIViewController? {
+        viewCall().map { Unmanaged<UIViewController>.fromOpaque($0).takeUnretainedValue() }
+    }
+
+    func focus(_ event: Int32) {
+        focusCall(event)
+    }
+
+    func holdInput(_ hold: Bool) {
+        holdCall(hold ? 1 : 0)
+    }
+
+    func stop() {
+        stopCall()
+    }
+}
+
+@MainActor final class GameWindow {
+    static let shared = GameWindow()
+
+    private var window: UIWindow?
+    private var observers: [NSObjectProtocol] = []
+
+    func show(_ controller: UIViewController, focus: @escaping @Sendable (Int32) -> Void) {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return }
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        self.window = window
+        let center = NotificationCenter.default
+        let lifecycle: [(Notification.Name, Int32)] = [
+            (UIScene.willDeactivateNotification, 0),
+            (UIScene.didEnterBackgroundNotification, 1),
+            (UIScene.willEnterForegroundNotification, 2),
+            (UIScene.didActivateNotification, 3),
+        ]
+        observers = lifecycle.map { name, event in
+            center.addObserver(forName: name, object: scene, queue: .main) { _ in focus(event) }
+        }
+    }
+}
+#endif

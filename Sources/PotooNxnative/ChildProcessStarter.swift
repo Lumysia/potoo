@@ -10,7 +10,9 @@ import Glibc
 #endif
 
 struct ChildProcessStarter: GameStarter {
-    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) throws(Reason) -> any GameControl {
+    let endsWithEndLine = false
+
+    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
         guard FileManager.default.isExecutableFile(atPath: layout.launcher.path) else { throw Reason.notInstalled.with(["missing": "launcher"]) }
         let child = ChildProcess()
         let process = Process()

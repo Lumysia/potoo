@@ -21,9 +21,13 @@ struct GameLayout: Sendable {
     let folder: URL
 
     var app: URL { folder.appendingPathComponent("Game.app", isDirectory: true) }
+    var framework: URL { folder.appendingPathComponent("DmGame.framework", isDirectory: true) }
     var launcher: URL { app.appendingPathComponent("Contents/MacOS/nxnative") }
     var data: URL { folder.appendingPathComponent("data", isDirectory: true) }
-    var launcherList: URL { app.appendingPathComponent("Contents/Resources/dm/launcher.json") }
+    var launcherList: URL {
+        let framework = framework.appendingPathComponent("dm/launcher.json")
+        return FileManager.default.fileExists(atPath: framework.path) ? framework : app.appendingPathComponent("Contents/Resources/dm/launcher.json")
+    }
 
     var romfs: URL {
         let image = data.appendingPathComponent("romfs.img")

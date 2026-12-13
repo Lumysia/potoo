@@ -42,8 +42,8 @@ struct FakeGame {
         runtime = Self.runtime(at: root)
     }
 
-    static func runtime(at root: URL) -> NxnativeRuntime {
-        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true)), starter: ChildProcessStarter(), heartbeat: .milliseconds(50))
+    static func runtime(at root: URL, starter: any GameStarter = ChildProcessStarter()) -> NxnativeRuntime {
+        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true)), starter: starter, heartbeat: .milliseconds(50))
     }
 
     func plan(_ steps: String, saves: SavePlan = .localOnly) -> SessionPlan {
@@ -124,7 +124,8 @@ extension EngineEvent {
             if event.isPlayable { try await session.send(.stop) }
         }
         #expect(events.last?.outcome == .exited)
-        await #expect(throws: Reason.sessionEnded) { try await session.send(.stop) }
+        try await session.send(.stop)
+        await #expect(throws: Reason.sessionEnded) { try await session.send(.overlay(capturesInput: true)) }
     }
 
     @Test func aLateSubscriberGetsTheLifecycleReplayed() async throws {
@@ -178,6 +179,25 @@ extension EngineEvent {
         await #expect(throws: Reason.busy) { try await game.runtime.snapshotSave(of: game.build.title, slot: UserSlot(rawValue: 2)!, to: target) }
         try await session.send(.stop)
         for await _ in session.events() {}
+    }
+
+    @Test func inProcessGamesEndAtTheirEndLine() async throws {
+        struct InProcess: GameStarter {
+            let endsWithEndLine = true
+            func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
+                try await ChildProcessStarter().start(layout, environment: environment, alive: alive) { _ in }
+            }
+        }
+        let game = try FakeGame()
+        defer { game.remove() }
+        let runtime = FakeGame.runtime(at: game.root, starter: InProcess())
+        let began = ContinuousClock.now
+        let session = try await runtime.start(game.plan("start frame end:gpu_lost sleep:3 exit:70"))
+        var events: [EngineEvent] = []
+        for await event in session.events() { events.append(event) }
+        #expect(events.last?.outcome == .gpuReclaimed)
+        #expect(ContinuousClock.now - began < .seconds(2))
+        try await session.send(.stop)
     }
 
     @Test func oneGameAtATime() async throws {

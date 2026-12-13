@@ -63,6 +63,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - A running game's saves come from the engine's own per-commit clones (`DM_SAVE_SNAPSHOTS`, in the session folder): the host keeps the save store locked while it runs, so a copy from outside could catch a half-written commit. A commit is reported once its snapshot and hash exist.
 - Engine settings are the rows of the build's `launcher.json`, registered per game as `engine.nxnative.<switch>`; a toggle travels as a Boolean and goes back as the row's own on or off value.
 - The code chunk of a build is an uncompressed, deterministic ustar archive, written by the build service and unpacked by `place`: a standard any host can write, with stable bytes for chunk reuse.
+- On iOS the runtime loads `DmGame.framework` with `dlopen`, puts the game's view controller in a window of its own on the active scene and forwards the scene's lifecycle, so the in-game overlay is simply a window above it. The session ends at the framework's end line, since the process ends with the game; `stop` stays allowed after the end, because after a lost GPU the app still has to end the process.
 - On Mac the in-game overlay is Potoo's own window: taking focus takes keyboard and controller input from the game, so `overlay` sends nothing to the game process.
 
 ## Testing

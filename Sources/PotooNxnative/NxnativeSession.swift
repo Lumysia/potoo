@@ -8,7 +8,8 @@ protocol GameControl: Sendable {
 }
 
 protocol GameStarter: Sendable {
-    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) throws(Reason) -> any GameControl
+    var endsWithEndLine: Bool { get }
+    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl
 }
 
 final class NxnativeSession: EngineSession {
@@ -47,7 +48,13 @@ final class NxnativeSession: EngineSession {
     }
 
     func send(_ command: EngineCommand) async throws(Reason) {
-        guard let control = state.withLock({ $0.finished ? nil : $0.control }) else { throw Reason.sessionEnded }
+        let (control, finished) = state.withLock { ($0.control, $0.finished) }
+        guard let control else { throw Reason.sessionEnded }
+        if case .stop = command {
+            control.stop()
+            return
+        }
+        guard !finished else { throw Reason.sessionEnded }
         switch command {
         case .stop:
             control.stop()
@@ -62,13 +69,16 @@ final class NxnativeSession: EngineSession {
         state.withLock { $0.history.snapshots[slot] }
     }
 
-    func take(_ lines: [SessionLine]) {
+    @discardableResult
+    func take(_ lines: [SessionLine]) -> Bool {
         state.withLock { state in
+            let ended = state.history.end != nil
             for line in lines {
                 guard let event = state.history.take(line) else { continue }
                 if case .saveCommitted = event {} else { state.lifecycle.append(event) }
                 for subscriber in state.subscribers.values { subscriber.yield(event) }
             }
+            return !ended && state.history.end != nil
         }
     }
 
