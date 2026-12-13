@@ -96,9 +96,48 @@ struct Rig {
         return try #require(await state().current)
     }
 
+    /// True once a build other than `request` is installed and nothing is being prepared.
+    func settled(after request: BuildRequestID) async -> Bool {
+        let state = await state()
+        return state.preparation == nil && state.current != nil && state.current?.request != request
+    }
+
     func chunkFiles() -> Set<String> {
         let folder = storage.folder(.installs).appending(path: "chunks")
         return Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
+    }
+}
+
+/// Holds one chosen call to the build client until the test lets it go, to replay an exact
+/// interleaving of the installer's steps.
+actor Gate {
+    enum Call: Hashable, Sendable {
+        case cancel
+        case fetch
+    }
+
+    private var counts: [Call: Int] = [:]
+    private var traps: [Call: Int] = [:]
+    private var held: [Call: CheckedContinuation<Void, Never>] = [:]
+
+    /// Holds the call that comes `after` more calls of this kind have gone through.
+    func trap(_ call: Call, after: Int = 0) {
+        traps[call] = counts[call, default: 0] + after + 1
+    }
+
+    func isHolding(_ call: Call) -> Bool {
+        held[call] != nil
+    }
+
+    func release(_ call: Call) {
+        traps[call] = nil
+        held.removeValue(forKey: call)?.resume()
+    }
+
+    func pass(_ call: Call) async {
+        counts[call, default: 0] += 1
+        guard traps[call] == counts[call] else { return }
+        await withCheckedContinuation { held[call] = $0 }
     }
 }
 
@@ -116,6 +155,7 @@ final class TestClock: Sendable {
 /// The fake build client with a switch to cut the network, and a count of the chunks fetched.
 actor Switchboard: BuildServiceClient {
     private let base: FakeBuildServiceClient
+    let gate = Gate()
     private(set) var isOffline = false
     private(set) var isFrozen = false
     private(set) var fetchDelay: Duration = .zero
@@ -148,6 +188,7 @@ actor Switchboard: BuildServiceClient {
     }
 
     func cancel(_ request: BuildRequestID) async throws(Reason) {
+        await gate.pass(.cancel)
         try await base.cancel(request)
     }
 
@@ -170,6 +211,7 @@ actor Switchboard: BuildServiceClient {
     func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason) {
         guard !isOffline else { throw .offline }
         fetched.append(chunk.digest)
+        await gate.pass(.fetch)
         try? await Task.sleep(for: fetchDelay)
         try await base.fetch(chunk, of: request, to: destination, progress: progress)
     }
