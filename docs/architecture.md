@@ -213,7 +213,7 @@ Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms mod
 - The host is a Burrow person; the app talks to it with messages, short-lived state and files (section 6).
 - The app submits a **build manifest**: title, content digests of base, update and DLC, ordered code mods, engine commit, target (platform and minimum OS), and the build options that change output. Resource mods are not in it; they are overlaid at launch. The host freezes the final build key (toolchain identity, capture results) when the job actually starts.
 - The host answers with a job id and planned steps (which can be reused), then pushes progress and results. After a disconnect the device resumes by request id.
-- Artifacts are chunks with their own digests: **code** (the signed framework), **shader library**, **pipeline archives** (one per GPU family, optional), **game data image** (shared by every platform), **DLC images**, **achievement rules and recommended settings**. Devices fetch only the chunks they lack.
+- Artifacts are chunks with their own digests: **code** (the signed framework), **shader library**, **pipeline archives** (one per GPU architecture, optional, sent after the build as `PipelineReady` because one takes far longer than the build; the device plays without it and adds it without a switch), **game data image** (shared by every platform), **DLC images**, **achievement rules and recommended settings**. Devices fetch only the chunks they lack.
 - Signing happens once on the host with the team certificate. Considered: devices signing with an imported certificate; that puts the private key on every device and adds a path to maintain.
 
 ## 10. Main flows

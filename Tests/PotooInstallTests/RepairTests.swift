@@ -85,7 +85,7 @@ struct RepairTests {
 
     @Test("two roles carrying the same bytes are one chunk")
     func sameBytesTwice() {
-        let device = DeviceInfo(id: "d", deviceClass: .iPhone, os: OSVersion(26), gpuFamily: "apple9")
+        let device = DeviceInfo(id: "d", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "apple9")
         let artifact = ArtifactManifest(engine: "fake", engineCommit: "c", title: "t", gameBuild: "1", buildKey: "fake:k", chunks: [
             Chunk(role: .gameData, digest: "fake:x", size: 4),
             Chunk(role: .dlc, digest: "fake:x", size: 4),

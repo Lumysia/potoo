@@ -4,7 +4,7 @@ import Testing
 
 struct DataKindTests {
     static let when = Date(timeIntervalSince1970: 1_800_000_000.123)
-    static let device = DeviceInfo(id: "device-a", deviceClass: .iPad, os: OSVersion(26, 1), gpuFamily: "apple9")
+    static let device = DeviceInfo(id: "device-a", deviceClass: .iPad, os: OSVersion(26, 1), gpuArchitecture: "apple9")
     static let manifest = BuildManifest(title: "0100aaaa00010000", engine: "nxnative", engineCommit: "abc123", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "sha256:01", update: "sha256:02", dlc: ["sha256:04", "sha256:03"], codeMods: ["sha256:05"], options: ["build.language": .string("fr")])
     static let artifact = ArtifactManifest(engine: "nxnative", engineCommit: "abc123", title: "0100aaaa00010000", gameBuild: "b1", buildKey: "sha256:ff", chunks: [Chunk(role: .code, digest: "file:1", size: 10), Chunk(role: .pipelines, digest: "file:2", size: 20, variant: "apple9")], signatureExpires: when, engineData: Data([1, 2, 3]))
     static let seats = SeatTable(room: "room-1", version: 3, seats: [Seat(number: 1, person: "p1", device: "d1", userSlot: .primary, accounts: [OnlineAccount(service: .npln, id: "a1"), OnlineAccount(service: .npln, id: "a2")])])
@@ -21,6 +21,8 @@ struct DataKindTests {
         BuildChunkReady(request: "r1", chunk: Chunk(role: .gameData, digest: "file:3", size: 30)),
         BuildFinished(request: "r1", result: .built(artifact)),
         BuildFinished(request: "r2", result: .failed(step: "link", logTail: ["ld: error"], reason: Reason.buildFailed.with(["code": "1"]))),
+        PipelineReady(request: "r1", chunk: Chunk(role: .pipelines, digest: "sha256:05", size: 512, variant: "applegpu_g17p")),
+        PipelineFailed(request: "r2", reason: Reason.buildFailed.with(["step": "metal-tt"])),
         HeldChunks(device: "device-a", chunks: ["file:1", "file:2"]),
         CaptureRequest(id: "c1", request: "r1", artifact: artifact),
         CaptureResult(capture: "c1", files: ["file:9"]),

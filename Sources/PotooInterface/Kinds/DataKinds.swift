@@ -8,6 +8,8 @@ public enum DataKinds {
         BuildAccepted.self,
         BuildChunkReady.self,
         BuildFinished.self,
+        PipelineReady.self,
+        PipelineFailed.self,
         HeldChunks.self,
         CaptureRequest.self,
         CaptureResult.self,

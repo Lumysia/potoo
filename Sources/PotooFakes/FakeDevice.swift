@@ -30,8 +30,8 @@ public struct FakeDevice: Sendable {
         SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers)
     }
 
-    public static func make(world: FakeWorld, person: PersonID, deviceClass: DeviceClass = .iPhone, cloud: FakeSaveCloud, hosts: [FakeBuildHost], gpuFamily: String = "apple9") async throws(Reason) -> FakeDevice {
-        let info = DeviceInfo(id: DeviceID("\(person)-\(deviceClass.rawValue)-\(UUID().uuidString.prefix(4).lowercased())"), deviceClass: deviceClass, os: OSVersion(26, 2), gpuFamily: gpuFamily)
+    public static func make(world: FakeWorld, person: PersonID, deviceClass: DeviceClass = .iPhone, cloud: FakeSaveCloud, hosts: [FakeBuildHost], gpuArchitecture: String = "applegpu_g17p") async throws(Reason) -> FakeDevice {
+        let info = DeviceInfo(id: DeviceID("\(person)-\(deviceClass.rawValue)-\(UUID().uuidString.prefix(4).lowercased())"), deviceClass: deviceClass, os: OSVersion(26, 2), gpuArchitecture: gpuArchitecture)
         let storage = FakeStorage()
         let engine = FakeEngineRuntime(device: info.id, cloud: cloud)
         let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)])

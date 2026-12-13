@@ -16,7 +16,9 @@ public actor FakeBuildHost {
     private var catalog: HostCatalog
     private var rules: [TitleID: AchievementRules]
     private let steps: [String]
-    private let gpuFamilies: [String]
+    private var devices: [BuildRequestID: DeviceInfo] = [:]
+    private var archives: [String: Chunk] = [:]
+    private var pipelineFailure: Reason?
     private var holdsJobs = false
     private var failure: (step: String, reason: Reason)?
     private var jobs: [Digest: Job] = [:]
@@ -24,14 +26,13 @@ public actor FakeBuildHost {
     private var waiting: [Digest] = []
     private var queuedBuilds = 0
 
-    public init(id: PersonID, name: String, world: FakeWorld, catalog: HostCatalog, rules: [TitleID: AchievementRules] = [:], steps: [String] = ["unpack", "rewrite", "shaders", "link", "sign"], gpuFamilies: [String] = ["apple9", "apple10"]) {
+    public init(id: PersonID, name: String, world: FakeWorld, catalog: HostCatalog, rules: [TitleID: AchievementRules] = [:], steps: [String] = ["unpack", "rewrite", "shaders", "link", "sign"]) {
         self.id = id
         self.name = name
         self.world = world
         self.catalog = catalog
         self.rules = rules
         self.steps = steps
-        self.gpuFamilies = gpuFamilies
     }
 
     /// How many builds actually ran (a merged or cached request runs none).
@@ -53,6 +54,11 @@ public actor FakeBuildHost {
         failure = (step, reason)
     }
 
+    /// Makes pipeline archives fail from now on (nil makes them again).
+    public func failPipelines(_ reason: Reason?) {
+        pipelineFailure = reason
+    }
+
     public func release() async throws(Reason) {
         holdsJobs = false
         let held = waiting
@@ -64,8 +70,10 @@ public actor FakeBuildHost {
 
     func receive(_ request: BuildRequest, from person: PersonID) async throws(Reason) {
         let key = FakeDigest.of(try request.manifest.canonicalBytes())
+        devices[request.id] = request.device
         if let artifact = built[key] {
             try await world.send(BuildFinished(request: request.id, result: .built(artifact)), from: id, to: [person])
+            try await sendPipeline(for: request.id, to: person, artifact: artifact)
             return
         }
         if jobs[key] != nil {
@@ -120,6 +128,24 @@ public actor FakeBuildHost {
         let finished = jobs.removeValue(forKey: key) ?? job
         try await sendToRequesters(of: finished) { BuildFinished(request: $0, result: .built(artifact)) }
         try await publishStatus()
+        for (request, person) in finished.requesters {
+            try await sendPipeline(for: request, to: person, artifact: artifact)
+        }
+    }
+
+    private func sendPipeline(for request: BuildRequestID, to person: PersonID, artifact: ArtifactManifest) async throws(Reason) {
+        guard let architecture = devices[request]?.gpuArchitecture, let library = artifact.chunks.first(where: { $0.role == .shaderLibrary }) else { return }
+        if let pipelineFailure {
+            try await world.send(PipelineFailed(request: request, reason: pipelineFailure), from: id, to: [person])
+            return
+        }
+        let job = "\(library.digest)/\(architecture)"
+        if archives[job] == nil {
+            archives[job] = Chunk(role: .pipelines, digest: await world.put(Data("pipelines:\(job)".utf8)), size: 512, variant: architecture)
+        }
+        if let chunk = archives[job] {
+            try await world.send(PipelineReady(request: request, chunk: chunk), from: id, to: [person])
+        }
     }
 
     private func sendToRequesters<Kind: DataKind>(of job: Job, _ message: (BuildRequestID) -> Kind) async throws(Reason) {
@@ -135,9 +161,6 @@ public actor FakeBuildHost {
             Chunk(role: .shaderLibrary, digest: await world.put(Data("shaders:\(manifest.target.platform)/\(manifest.base)".utf8)), size: 1024),
             gameData,
         ]
-        for family in gpuFamilies {
-            chunks.append(Chunk(role: .pipelines, digest: await world.put(Data("pipelines:\(family)/\(manifest.base)".utf8)), size: 512, variant: family))
-        }
         for dlc in manifest.dlc {
             chunks.append(Chunk(role: .dlc, digest: await world.put(Data("dlc:\(dlc)".utf8)), size: 256))
         }

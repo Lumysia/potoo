@@ -112,7 +112,7 @@ struct MechanismTests {
         let artifact = DataKindTests.artifact
         let ipad = DataKindTests.device
         var other = ipad
-        other.gpuFamily = "apple10"
+        other.gpuArchitecture = "apple10"
         #expect(artifact.chunks(for: ipad).map(\.digest) == ["file:1", "file:2"])
         #expect(artifact.chunks(for: other).map(\.digest) == ["file:1"])
     }

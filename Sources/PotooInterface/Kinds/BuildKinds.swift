@@ -156,6 +156,36 @@ public struct BuildFinished: DataKind {
     }
 }
 
+/// Message from a host to a device: the pipeline archive for the GPU architecture the build
+/// request named, made after the build because it takes far longer. The device plays without
+/// one meanwhile and adds it to the installed build without a switch. The chunk's variant is
+/// the architecture.
+public struct PipelineReady: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.pipeline-ready", version: 1, category: .message, retention: .days(30))
+
+    public var request: BuildRequestID
+    public var chunk: Chunk
+
+    public init(request: BuildRequestID, chunk: Chunk) {
+        self.request = request
+        self.chunk = chunk
+    }
+}
+
+/// Message from a host to a device: no pipeline archive will come for this build request. The
+/// game still plays, building its pipelines as it goes.
+public struct PipelineFailed: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.pipeline-failed", version: 1, category: .message, retention: .days(30))
+
+    public var request: BuildRequestID
+    public var reason: Reason
+
+    public init(request: BuildRequestID, reason: Reason) {
+        self.request = request
+        self.reason = reason
+    }
+}
+
 /// Message from a device to a host: the chunks it keeps, which the host must not clean up.
 public struct HeldChunks: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.held-chunks", version: 1, category: .message, maximumBytes: 256 * 1024)

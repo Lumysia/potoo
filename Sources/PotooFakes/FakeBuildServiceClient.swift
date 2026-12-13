@@ -13,6 +13,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     private var scanning = false
     private var rescan = false
     private let captureLog = ReplayLog<CaptureRequest>()
+    private let pipelineLog = ReplayLog<PipelineUpdate>()
     private let hub = EventHub<BuildClientChange>()
 
     public init(world: FakeWorld, person: PersonID, hosts: [FakeBuildHost]) {
@@ -70,6 +71,10 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         }
         continuation.onTermination = { _ in task.cancel() }
         return stream
+    }
+
+    public nonisolated func pipelineUpdates() -> AsyncStream<PipelineUpdate> {
+        pipelineLog.stream()
     }
 
     public func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason) {
@@ -167,6 +172,12 @@ public actor FakeBuildServiceClient: BuildServiceClient {
             let log = log(of: message.content.request)
             log.append(.finished(message.content.result))
             log.finish()
+        }
+        for message in await world.messages(PipelineReady.self, for: person) where seenMessages.insert(message.id).inserted {
+            pipelineLog.append(.ready(request: message.content.request, chunk: message.content.chunk))
+        }
+        for message in await world.messages(PipelineFailed.self, for: person) where seenMessages.insert(message.id).inserted {
+            pipelineLog.append(.failed(request: message.content.request, reason: message.content.reason))
         }
         for message in await world.messages(CaptureRequest.self, for: person) where seenMessages.insert(message.id).inserted {
             captureLog.append(message.content)
