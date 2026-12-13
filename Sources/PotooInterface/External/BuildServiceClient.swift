@@ -50,8 +50,13 @@ public protocol BuildServiceClient: Sendable {
     /// request id. The stream finishes after `finished`.
     func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate>
 
-    /// Fetches a chunk of a request's build to `destination`, resuming a partial file there.
-    func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (WorkProgress) -> Void) async throws(Reason)
+    /// Fetches a chunk of a request's build to `destination`, reusing pieces this device already
+    /// has and resuming a partial file there. Progress tells reused bytes apart from downloaded ones.
+    func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason)
+
+    /// Whether the file at `file` is intact `chunk`; chunk digests are Burrow file ids, which
+    /// only Burrow can recompute.
+    func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool
 
     /// Tells a host which chunks this device keeps, so it doesn't clean them up.
     func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason)

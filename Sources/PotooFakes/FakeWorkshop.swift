@@ -29,13 +29,13 @@ public actor FakeWorkshop: Workshop {
     public func items(for title: TitleID?) async -> [WorkshopItem] {
         let subscriptions = Set(await world.records(WorkshopSubscription.self, of: person).map(\.entry))
         return await latestEntries().filter { title == nil || $0.games.contains(title!) }.map { entry in
-            WorkshopItem(entry: entry, subscribed: subscriptions.contains(entry.id), ready: isReady(entry), problem: entry.withdrawn ? Reason("withdrawn") : nil)
+            WorkshopItem(entry: entry, subscribed: subscriptions.contains(entry.id), ready: isReady(entry), problem: entry.withdrawn ? Reason.modWithdrawn : nil)
         }
     }
 
     public func publish(_ entry: WorkshopEntry, files: [URL], to audience: Audience) async throws(Reason) -> WorkshopEntry {
         guard case .people(let people) = audience else { throw .unsupported }
-        guard kinds[entry.kind] != nil else { throw Reason("unknown-workshop-kind") }
+        guard kinds[entry.kind] != nil else { throw .unknownWorkshopKind }
         var entry = entry
         entry.author = person
         entry.files = []
@@ -62,7 +62,7 @@ public actor FakeWorkshop: Workshop {
         guard let entry = await latestEntries().first(where: { $0.id == id }), !entry.withdrawn else { throw .notFound }
         try await world.write(WorkshopSubscription(entry: id), for: person)
         for digest in entry.files {
-            guard let data = await world.file(digest), FakeDigest.of(data) == digest else { throw Reason("damaged-file") }
+            guard let data = await world.file(digest), FakeDigest.of(data) == digest else { throw .damagedFile }
             let url = location(of: digest)
             do {
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -88,11 +88,11 @@ public actor FakeWorkshop: Workshop {
         var placed: Set<WorkshopEntryID> = []
         var selections: [ModSelection] = []
         for id in ids {
-            guard let entry = entries.first(where: { $0.id == id }), !entry.withdrawn else { throw Reason("unknown-mod", ["entry": id.rawValue]) }
-            guard entry.fits(title, build: build) else { throw Reason("mod-does-not-fit", ["entry": id.rawValue]) }
-            guard isReady(entry) else { throw Reason("mod-not-downloaded", ["entry": id.rawValue]) }
+            guard let entry = entries.first(where: { $0.id == id }), !entry.withdrawn else { throw Reason.unknownMod.with(["entry": id.rawValue]) }
+            guard entry.fits(title, build: build) else { throw Reason.modDoesNotFit.with(["entry": id.rawValue]) }
+            guard isReady(entry) else { throw Reason.modNotDownloaded.with(["entry": id.rawValue]) }
             if let missing = entry.dependencies.first(where: { !placed.contains($0) }) {
-                throw Reason(ids.contains(missing) ? "dependency-order" : "missing-dependency", ["entry": id.rawValue, "needs": missing.rawValue])
+                throw (ids.contains(missing) ? Reason.modDependencyOrder : Reason.modMissingDependency).with(["entry": id.rawValue, "needs": missing.rawValue])
             }
             placed.insert(id)
             selections.append(ModSelection(entry: id, version: entry.version, kind: entry.kind, files: entry.files))
@@ -102,7 +102,7 @@ public actor FakeWorkshop: Workshop {
 
     public func files(of selection: ModSelection) async throws(Reason) -> [URL] {
         let urls = selection.files.map(location(of:))
-        guard urls.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) else { throw Reason("mod-not-downloaded") }
+        guard urls.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }) else { throw .modNotDownloaded }
         return urls
     }
 

@@ -9,6 +9,14 @@ import Foundation
 public protocol EngineRuntime: Sendable {
     var engine: EngineID { get }
 
+    /// Lays a downloaded build's chunks out in `build.folder` as the engine loads them, once,
+    /// before the installer switches to it.
+    func place(_ build: InstalledBuild) async throws(Reason)
+
+    /// Why `build` can't launch on `device` even though it is installed (the engine or the app's
+    /// interface moved on, the device isn't new enough), or nil. The one source of `InstallState.blocked`.
+    func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason?
+
     /// What `build` can do on `device`.
     func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability>
 
@@ -16,8 +24,17 @@ public protocol EngineRuntime: Sendable {
     /// At launch it turns the resolved values of its own settings into what the engine reads.
     func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition]
 
-    /// The local save of a game's user slot, as the engine stores it; nil when there is none.
-    func localSave(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion?
+    /// Compares a slot's local save with the copy in `cloudFolder`, the engine's own save sync
+    /// report. The cloud store only supplies the folder; file names and formats stay here.
+    func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport
+
+    /// Unpacks the cloud copy of a slot into `folder`, so the save a session is about to replace
+    /// is kept as a snapshot the player can get back.
+    func exportCloudSave(of title: TitleID, slot: UserSlot, cloudFolder: URL, to folder: URL) async throws(Reason)
+
+    /// The game's online accounts for a user slot (two for NPLN, an id for NEX), which go into
+    /// the seat table so the game, the room server and matchmaking all see the same ones.
+    func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount]
 
     /// The folder holding a game's user slot save, for snapshots and restores while no session runs.
     func saveFolder(of title: TitleID, slot: UserSlot) async throws(Reason) -> URL
@@ -40,7 +57,8 @@ public protocol EngineSession: Sendable {
 
     /// A new stream of the session's events. It first replays the lifecycle events so far
     /// (started, playable, ended), then continues live; packets are never replayed.
-    /// The stream finishes after `ended`.
+    /// The stream finishes after `ended`, or without it when the process died (the system killed
+    /// the game); such a session is settled later from `EngineRuntime.unsettledSessions()`.
     func events() -> AsyncStream<EngineEvent>
 
     /// Sends a packet, a seat table, an overlay change or a stop request into the session.
@@ -68,7 +86,7 @@ public typealias EngineRegistry = Registry<EngineDescriptor>
 extension Registry where Entry == EngineDescriptor {
     /// The runtime for a build, or the reason there is none.
     public func runtime(for build: InstalledBuild) throws(Reason) -> any EngineRuntime {
-        guard let descriptor = self[build.engine] else { throw Reason("unknown-engine", ["engine": build.engine.rawValue]) }
+        guard let descriptor = self[build.engine] else { throw Reason.unknownEngine.with(["engine": build.engine.rawValue]) }
         return descriptor.runtime
     }
 }

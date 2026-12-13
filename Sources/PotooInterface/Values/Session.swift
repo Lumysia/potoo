@@ -45,13 +45,17 @@ public enum SaveChoice: String, Codable, Hashable, Sendable {
 /// How a session treats saves.
 public struct SavePlan: Hashable, Sendable {
     public var choice: SaveChoice
+    /// The cloud version the choice was made against; the engine replaces only that one, so a
+    /// newer cloud save arriving meanwhile is never overwritten.
+    public var against: Digest?
     /// The cloud folder the engine syncs with; nil keeps saves on this device.
     public var cloudFolder: URL?
     /// A new build's first sessions upload nothing until it has reached its first frame once.
     public var uploadsAllowed: Bool
 
-    public init(choice: SaveChoice, cloudFolder: URL?, uploadsAllowed: Bool) {
+    public init(choice: SaveChoice, against: Digest? = nil, cloudFolder: URL?, uploadsAllowed: Bool) {
         self.choice = choice
+        self.against = against
         self.cloudFolder = cloudFolder
         self.uploadsAllowed = uploadsAllowed
     }
@@ -70,6 +74,20 @@ public struct SaveVersion: Codable, Hashable, Sendable {
         self.digest = digest
         self.modified = modified
         self.device = device
+    }
+}
+
+/// The engine's view of a slot's local save and the cloud copy. Only the engine knows its save
+/// format and cloud file names, so only it can name each copy by digest; which one a session
+/// starts from is decided from the save lineage, not from the engine's own sync base, which
+/// can't see the cloud's server-side picks.
+public struct SaveReport: Hashable, Sendable {
+    public var local: SaveVersion?
+    public var cloud: SaveVersion?
+
+    public init(local: SaveVersion?, cloud: SaveVersion?) {
+        self.local = local
+        self.cloud = cloud
     }
 }
 

@@ -48,19 +48,21 @@ public enum SaveCloudStatus: Hashable, Sendable {
     case unavailable(Reason)
 }
 
-/// The cloud store for saves (iCloud on Apple devices). The engine's own save sync writes to
-/// the folder; this protocol reports on the cloud side and resolves its conflicts.
+/// The cloud store for saves (iCloud on Apple devices): an account and a folder per game.
+/// The engine's own save sync reads and writes the files and reports on them; this protocol
+/// never looks inside, so no engine's file names or formats reach it.
 public protocol SaveCloud: Sendable {
     func status() async -> SaveCloudStatus
     /// The folder the engine syncs a game's saves with.
     func folder(of title: TitleID) async throws(Reason) -> URL
-    /// The cloud's current save of a slot, downloaded and ready; nil when the cloud has none.
-    func latest(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion?
-    /// Conflicting versions the cloud keeps for a slot, if any.
-    func conflicts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [SaveVersion]
-    /// Keeps one version as current; the others stay retrievable as backups.
-    func keep(_ version: SaveVersion, of title: TitleID, slot: UserSlot) async throws(Reason)
-    /// Games whose cloud saves changed.
+    /// Makes sure the folder's files are on this device (the cloud may keep only placeholders).
+    func download(_ title: TitleID) async throws(Reason)
+    /// A slot's save history as merged from every device's lineage file in the folder; it may
+    /// arrive later than the save itself.
+    func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage
+    /// Appends to this device's lineage file in the folder; written locally at once, synced later.
+    func append(_ entry: SaveLineageEntry) async throws(Reason)
+    /// Games whose cloud folder changed.
     func changes() -> AsyncStream<TitleID>
 }
 

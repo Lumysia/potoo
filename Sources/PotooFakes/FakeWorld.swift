@@ -13,6 +13,7 @@ public actor FakeWorld {
         case message(to: PersonID, kind: String)
         case status(kind: String)
         case room(RoomID)
+        case publicRooms
     }
 
     public struct Message<Kind: DataKind>: Sendable {
@@ -33,7 +34,7 @@ public actor FakeWorld {
 
     private struct Room {
         var host: PersonID
-        var admitter: any RoomAdmitter
+        weak var admitter: (any RoomAdmitter)?
         var ticket: Data
         var seats: SeatTable?
         var closed = false
@@ -47,6 +48,8 @@ public actor FakeWorld {
     private var statuses: [String: [DeviceID: (person: PersonID, data: Data)]] = [:]
     private var files: [Digest: Data] = [:]
     private var rooms: [RoomID: Room] = [:]
+    private var listings: [String: (room: RoomID, topic: String, details: PublicRoomDetails)] = [:]
+    private var activityTickets: [DeviceID: Data] = [:]
     private let hub = EventHub<Change>(keepingNewest: 1024)
 
     public init() {}
@@ -139,9 +142,39 @@ public actor FakeWorld {
     }
 
     func admitter(of room: RoomID, ticket: Data) throws(Reason) -> any RoomAdmitter {
-        guard let entry = rooms[room], !entry.closed else { throw Reason("room-closed") }
-        guard entry.ticket == ticket else { throw Reason("ticket-revoked") }
-        return entry.admitter
+        guard let entry = rooms[room], !entry.closed else { throw .roomClosed }
+        guard entry.ticket == ticket, let admitter = entry.admitter else { throw .roomNotAllowed }
+        return admitter
+    }
+
+    func admitter(ofListing id: String) throws(Reason) -> (room: RoomID, admitter: any RoomAdmitter) {
+        guard let listing = listings[id], let entry = rooms[listing.room], !entry.closed, let admitter = entry.admitter else { throw .roomClosed }
+        return (listing.room, admitter)
+    }
+
+    func renewTicket(of room: RoomID, to ticket: Data) {
+        rooms[room]?.ticket = ticket
+        hub.send(.room(room))
+    }
+
+    func list(_ id: String, room: RoomID, topic: String, details: PublicRoomDetails) {
+        listings[id] = (room, topic, details)
+        hub.send(.publicRooms)
+    }
+
+    func listings(topic: String) -> [PublicRoomListing] {
+        listings.filter { $0.value.topic == topic && rooms[$0.value.room]?.closed == false }
+            .map { PublicRoomListing(id: $0.key, details: $0.value.details) }.sorted { $0.id < $1.id }
+    }
+
+    /// The room ticket Burrow puts into a device's status for an open all-friends room.
+    public func activityTicket(of device: DeviceID) -> Data? {
+        activityTickets[device]
+    }
+
+    func setActivityTicket(_ ticket: Data?, of device: DeviceID) {
+        activityTickets[device] = ticket
+        hub.send(.status(kind: PlayingStatus.descriptor.name))
     }
 
     func host(of room: RoomID) -> PersonID? {
@@ -163,6 +196,7 @@ public actor FakeWorld {
 
     func closeRoom(_ room: RoomID) {
         rooms[room]?.closed = true
+        for (id, listing) in listings where listing.room == room { listings[id] = nil }
         rooms[room]?.traffic.finish()
         hub.send(.room(room))
     }
@@ -185,8 +219,9 @@ public actor FakeWorld {
 }
 
 /// The host side of a room, which decides who gets a seat.
-protocol RoomAdmitter: Sendable {
+protocol RoomAdmitter: AnyObject, Sendable {
     func admit(_ person: PersonID, device: DeviceID, request: SeatRequest, room: RoomID) async throws(Reason) -> OnlineParameters
+    func ask(_ guest: PersonID, device: DeviceID, request: SeatRequest, room: RoomID) async throws(Reason) -> OnlineParameters
     func release(_ device: DeviceID, from room: RoomID) async
 }
 

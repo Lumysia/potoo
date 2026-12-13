@@ -5,7 +5,8 @@ import Synchronization
 /// that arrives late (or reconnects) misses nothing it is meant to see.
 ///
 /// Elements for which `replays` is false (packets, say) go only to streams already listening.
-/// After `finish()`, streams end once they have caught up.
+/// An element that `supersedes` an earlier kept one replaces it, so a late stream gets only the
+/// latest progress, not every step of it. After `finish()`, streams end once they have caught up.
 public final class ReplayLog<Element: Sendable>: Sendable {
     private struct State {
         var elements: [Element] = []
@@ -15,15 +16,20 @@ public final class ReplayLog<Element: Sendable>: Sendable {
 
     private let state = Mutex(State())
     private let replays: @Sendable (Element) -> Bool
+    private let supersedes: @Sendable (Element, Element) -> Bool
 
-    public init(replaying replays: @escaping @Sendable (Element) -> Bool = { _ in true }) {
+    public init(replaying replays: @escaping @Sendable (Element) -> Bool = { _ in true }, supersedes: @escaping @Sendable (_ new: Element, _ old: Element) -> Bool = { _, _ in false }) {
         self.replays = replays
+        self.supersedes = supersedes
     }
 
     public func append(_ element: Element) {
         state.withLock { state in
             guard !state.finished else { return }
-            if replays(element) { state.elements.append(element) }
+            if replays(element) {
+                state.elements.removeAll { supersedes(element, $0) }
+                state.elements.append(element)
+            }
             for continuation in state.subscribers.values {
                 continuation.yield(element)
             }

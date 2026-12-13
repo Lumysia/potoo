@@ -37,6 +37,28 @@ public protocol GameLibrary: Sendable {
     func changes() -> AsyncStream<LibraryChange>
 }
 
+/// Space the player can free on this device.
+public struct Reclaimable: Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
+        /// The previous build kept for rollback.
+        case fallback
+        /// The installed build itself; an update then downloads in full.
+        case installed
+    }
+
+    public var title: TitleID
+    public var kind: Kind
+    public var bytes: Int64
+    public var lastPlayed: Date?
+
+    public init(title: TitleID, kind: Kind, bytes: Int64, lastPlayed: Date? = nil) {
+        self.title = title
+        self.kind = kind
+        self.bytes = bytes
+        self.lastPlayed = lastPlayed
+    }
+}
+
 /// A game on this device from "not prepared" to "playable": requests, downloads, verification,
 /// the atomic switch, the kept fallback and deletion. Follows the library's play choice and the
 /// per-device install intent; each concrete request is fixed once sent.
@@ -54,6 +76,10 @@ public protocol Installer: Sendable {
     func rollBack(_ title: TitleID) async throws(Reason)
     /// The play-sessions module reports a build's first launch; a playable one drops the fallback.
     func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async
+    /// What could be deleted to make room, largest first. A not-enough-space failure carries
+    /// `needed` and `available` bytes in its details.
+    func reclaimable() async -> [Reclaimable]
+    func reclaim(_ item: Reclaimable) async throws(Reason)
     /// Why the game can't launch right now, or `.available`.
     func launchAvailability(of title: TitleID) async -> Availability
     /// Titles whose install state changed.

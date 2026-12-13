@@ -170,11 +170,24 @@ public struct SettingDefinition: Codable, Hashable, Sendable, Registrable {
 
     public var key: SettingID { id }
 
-    /// The value in effect: the latest allowed layer that has one, else the registered default.
-    /// Values from layers this setting no longer allows are ignored, not deleted.
+    /// Whether the current registration accepts `value`: the right type, one of the options,
+    /// inside the range. Custom kinds accept what their editor wrote.
+    public func accepts(_ value: SettingValue) -> Bool {
+        switch (kind, value) {
+        case (.toggle, .bool), (.text, .string), (.folder, .string), (.custom, _): true
+        case (.choice(let options), _): options.contains { $0.value == value }
+        case (.range(let lower, let upper, _), .int(let number)): (lower...upper).contains(Double(number))
+        case (.range(let lower, let upper, _), .double(let number)): (lower...upper).contains(number)
+        default: false
+        }
+    }
+
+    /// The value in effect: the latest allowed layer with a value the registration still accepts,
+    /// else the registered default. Values from layers no longer allowed, or no longer valid
+    /// (an option a game update removed), are ignored, not deleted.
     public func resolve(_ values: [SettingLayer: SettingValue], on deviceClass: DeviceClass) -> ResolvedSetting {
         for layer in SettingLayer.allCases.reversed() where layer != .registered && layers.contains(layer) {
-            if let value = values[layer] { return ResolvedSetting(value: value, layer: layer) }
+            if let value = values[layer], accepts(value) { return ResolvedSetting(value: value, layer: layer) }
         }
         return ResolvedSetting(value: defaultValue[deviceClass], layer: .registered)
     }

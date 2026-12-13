@@ -10,6 +10,8 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     private var logs: [BuildRequestID: ReplayLog<BuildUpdate>] = [:]
     private var seenMessages: Set<String> = []
     private var lastProgress: [BuildRequestID: BuildProgress] = [:]
+    private var scanning = false
+    private var rescan = false
     private let captureLog = ReplayLog<CaptureRequest>()
     private let hub = EventHub<BuildClientChange>()
 
@@ -20,7 +22,8 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         let changes = world.changes()
         Task { [weak self] in
             for await change in changes {
-                await self?.absorb(change)
+                guard let self else { return }
+                await absorb(change)
             }
         }
     }
@@ -37,7 +40,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     }
 
     public func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
-        guard let hostActor = hostActors[host] else { throw Reason("unknown-host") }
+        guard let hostActor = hostActors[host] else { throw .unknownHost }
         _ = log(of: request.id)
         var files: [Digest] = []
         for url in attachments {
@@ -69,16 +72,24 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         return stream
     }
 
-    public func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (WorkProgress) -> Void) async throws(Reason) {
+    public func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason) {
+        if let existing = FileManager.default.contents(atPath: destination.path), FakeDigest.of(existing) == chunk.digest {
+            progress(TransferProgress(reused: chunk.size, toDownload: 0))
+            return
+        }
         guard let data = await world.file(chunk.digest) else { throw .notFound }
-        guard FakeDigest.of(data) == chunk.digest else { throw Reason("digest-mismatch") }
+        guard FakeDigest.of(data) == chunk.digest else { throw .damagedFile }
         do {
             try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: destination)
         } catch {
             throw Reason(error)
         }
-        progress(WorkProgress(done: Int64(data.count), total: chunk.size))
+        progress(TransferProgress(downloaded: chunk.size, toDownload: chunk.size))
+    }
+
+    public func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {
+        FileManager.default.contents(atPath: file.path).map { FakeDigest.of($0) == chunk.digest } ?? false
     }
 
     public func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason) {
@@ -105,7 +116,9 @@ public actor FakeBuildServiceClient: BuildServiceClient {
 
     private func log(of request: BuildRequestID) -> ReplayLog<BuildUpdate> {
         if let log = logs[request] { return log }
-        let log = ReplayLog<BuildUpdate>()
+        let log = ReplayLog<BuildUpdate>(supersedes: { new, old in
+            if case .progress = new, case .progress = old { true } else { false }
+        })
         logs[request] = log
         return log
     }
@@ -123,6 +136,19 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     }
 
     private func scan() async {
+        guard !scanning else {
+            rescan = true
+            return
+        }
+        scanning = true
+        repeat {
+            rescan = false
+            await scanOnce()
+        } while rescan
+        scanning = false
+    }
+
+    private func scanOnce() async {
         for message in await world.messages(BuildAccepted.self, for: person) where seenMessages.insert(message.id).inserted {
             log(of: message.content.request).append(.accepted(message.content))
         }

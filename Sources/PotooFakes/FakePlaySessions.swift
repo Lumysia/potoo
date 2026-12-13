@@ -17,6 +17,7 @@ public actor FakePlaySessions: PlaySessions {
     private var active: ActiveSession?
     private var activeSession: (any EngineSession)?
     private var settled: Set<SessionID> = []
+    private var starting = false
     private var watchers: [SessionID: Task<Void, Never>] = [:]
     private let hub = EventHub<SessionChange>()
 
@@ -34,36 +35,48 @@ public actor FakePlaySessions: PlaySessions {
     }
 
     public func start(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SessionID {
-        guard active == nil else { throw .busy }
+        guard active == nil, !starting else { throw .busy }
+        starting = true
+        defer { starting = false }
         if case .unavailable(let reason) = await installer.launchAvailability(of: request.title) { throw reason }
         let install = await installer.state(of: request.title)
-        guard let build = install.current else { throw Reason("not-installed") }
+        guard let build = install.current else { throw .notInstalled }
+        let runtime = try engines.runtime(for: build)
         let mods = await library.choice(for: request.title)?.mods ?? []
         let compatibility = build.compatibility(gameplayMods: mods.isEmpty ? nil : FakeDigest.of(mods.flatMap(\.files).map(\.rawValue).joined(separator: ",")))
-        if case .invited(let invite) = request.room {
-            if let rooms, case .unavailable(let reason) = await rooms.availability(of: invite) { throw reason }
-            if invite.compatibility != compatibility { throw Reason("build-mismatch", ["needed": invite.compatibility.gameBuild.rawValue]) }
+        if case .pass(let pass) = request.room {
+            if let rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
+            if pass.compatibility != compatibility { throw Reason.buildMismatch.with(["needed": pass.compatibility.gameBuild.rawValue]) }
         }
         let elsewhere = await world.statuses(PlayingStatus.self).contains { $0.person == person && $0.device != device.id && $0.status.title == request.title }
-        if elsewhere, !(await decisions.proceed(despite: Reason("playing-elsewhere"))) { throw .cancelled }
+        if elsewhere, !(await decisions.proceed(despite: .playingElsewhere)) { throw .cancelled }
 
-        let expected = await records(of: request.title).first { $0.device != device.id }?.lastSave?.digest
+        let expected = await records(of: request.title).first { $0.lastSave?.slot == request.userSlot }?.lastSave?.digest
         let choice: SaveChoice
+        let against: Digest?
         switch try await saves.check(request.title, slot: request.userSlot, expected: expected) {
-        case .ready(let ready): choice = ready
+        case .ready(let ready, let cloud):
+            choice = ready
+            against = cloud
         case .ask(let question):
             guard let answer = await decisions.answer(question) else { throw .cancelled }
             choice = answer
+            against = switch question {
+            case .conflict(_, let cloud), .cloudUnknown(_, let cloud): cloud.digest
+            case .cloudBehind(_, let cloud): cloud?.digest
+            case .cloudUnavailable: nil
+            }
         }
-        let firstLaunch = install.phase == .installedAwaitingFirstLaunch
-        let savePlan = try await saves.plan(request.title, slot: request.userSlot, choice: choice, firstLaunch: firstLaunch)
+        let firstLaunch = install.awaitingFirstLaunch
+        let savePlan = try await saves.plan(request.title, slot: request.userSlot, choice: choice, against: against, firstLaunch: firstLaunch)
         let resolved = await settings.resolve(for: request.title, delivery: .engine, session: [:])
         let laid = try await overlays.overlays(for: request.title, build: build.artifact.gameBuild)
+        let clean = mods.isEmpty && !laid.contains { $0.role == .cheats }
 
         var online: OnlineParameters?
         var room: RoomID?
         if let entry = request.room, let rooms {
-            let seat = SeatRequest(userSlot: request.userSlot, accounts: [OnlineAccount(service: .npln, id: "\(person)-\(request.userSlot.rawValue)")], compatibility: compatibility)
+            let seat = SeatRequest(userSlot: request.userSlot, accounts: try await runtime.onlineAccounts(of: request.title, slot: request.userSlot), compatibility: compatibility)
             online = try await rooms.enter(entry, as: seat)
             room = online?.seats.room
         }
@@ -71,7 +84,8 @@ public actor FakePlaySessions: PlaySessions {
         let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: resolved, saves: savePlan, overlays: laid, online: online)
         let session: any EngineSession
         do throws(Reason) {
-            session = try await engines.runtime(for: build).start(plan)
+            session = try await runtime.start(plan)
+            if let room, let rooms { try await rooms.attach(session, to: room) }
         } catch {
             if let room { await rooms?.leave(room) }
             throw error
@@ -79,12 +93,9 @@ public actor FakePlaySessions: PlaySessions {
         let name = await library.item(request.title)?.entry.name ?? request.title.rawValue
         active = ActiveSession(id: plan.id, title: request.title, started: Date(), room: room)
         activeSession = session
-        if let room, let rooms {
-            await rooms.attach(session, to: room)
-        }
         let started = AsyncStream<Void>.makeStream()
         watchers[plan.id] = Task {
-            await self.watch(session, plan: plan, name: name, firstLaunch: firstLaunch, started: started.continuation)
+            await self.watch(session, plan: plan, name: name, firstLaunch: firstLaunch, clean: clean, started: started.continuation)
         }
         for await _ in started.stream { break }
         return plan.id
@@ -135,7 +146,7 @@ public actor FakePlaySessions: PlaySessions {
         hub.subscribe()
     }
 
-    private func watch(_ session: any EngineSession, plan: SessionPlan, name: String, firstLaunch: Bool, started: AsyncStream<Void>.Continuation) async {
+    private func watch(_ session: any EngineSession, plan: SessionPlan, name: String, firstLaunch: Bool, clean: Bool, started: AsyncStream<Void>.Continuation) async {
         var playable: Date?
         var lastSave: SaveCommit?
         var beginning = Date()
@@ -148,12 +159,15 @@ public actor FakePlaySessions: PlaySessions {
             case .playable(let at):
                 playable = at
                 active?.playable = at
-                try? await world.setStatus(PlayingStatus(title: plan.build.title, gameName: name, since: at, room: active?.room, joinable: active?.room != nil), of: device.id, person: person)
+                try? await world.setStatus(PlayingStatus(title: plan.build.title, gameName: name, since: at, room: await statusRoom()), of: device.id, person: person)
+                if await settings.value(of: ActivityKind.startedPlaying.setting, for: nil)?.value != .bool(false) {
+                    try? await world.write(FriendActivity(id: "play/\(plan.id)", kind: .startedPlaying, title: plan.build.title, gameName: name, at: at), for: person)
+                }
                 if firstLaunch { await installer.firstLaunchEnded(plan.build.title, request: plan.build.request, playable: true) }
                 hub.send(.playable(plan.id))
             case .saveCommitted(let commit):
                 lastSave = commit
-                await saves.committed(plan.build.title, commit, gameBuild: plan.build.artifact.gameBuild)
+                await saves.committed(plan.build.title, commit, gameBuild: plan.build.artifact.gameBuild, clean: clean)
             case .packet:
                 break
             case .ended(let outcome, let at):
@@ -169,6 +183,11 @@ public actor FakePlaySessions: PlaySessions {
             activeSession = nil
             try? await world.setStatus(nil as PlayingStatus?, of: device.id, person: person)
         }
+    }
+
+    private func statusRoom() async -> PlayingStatus.Room? {
+        guard let id = active?.room, let rooms, let state = await rooms.state(of: id) else { return nil }
+        return PlayingStatus.Room(id: id, compatibility: state.spec.compatibility, players: state.seats.seats.count, capacity: state.spec.capacity)
     }
 
     private func settle(_ record: PlayRecord) async {

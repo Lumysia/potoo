@@ -42,14 +42,14 @@ public struct FakeDevice: Sendable {
         let library = FakeGameLibrary(world: world, person: person)
         let workshop = FakeWorkshop(world: world, person: person, platform: deviceClass.platform, kinds: workshopKinds, storage: storage)
         await workshop.use(library)
-        let installer = FakeInstaller(world: world, person: person, device: info, library: library, client: client, storage: storage, kinds: workshopKinds, workshop: workshop)
+        let installer = FakeInstaller(world: world, person: person, device: info, library: library, client: client, engines: engines, storage: storage, kinds: workshopKinds, workshop: workshop)
         let settings = FakeSettings(world: world, person: person, deviceClass: deviceClass)
         await settings.register(FakeSamples.appSettings, from: "app", for: nil)
         await settings.register(FakeSamples.engineSettings, from: "engine.fake", for: nil)
-        let saves = FakeSaves(engine: engine, cloud: cloud, storage: storage)
+        let saves = FakeSaves(engine: engine, cloud: cloud, storage: storage, device: info.id)
         let rooms = FakeRooms(world: world, person: person, device: info, server: roomServer)
         let sessions = FakePlaySessions(world: world, person: person, device: info, library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: rooms)
-        let achievements = FakeAchievements(world: world, person: person, saves: saves, installer: installer, sources: ruleSources)
+        let achievements = FakeAchievements(world: world, person: person, saves: saves, installer: installer, settings: settings, sources: ruleSources)
         await installer.follow()
         await achievements.follow()
         return FakeDevice(
@@ -68,6 +68,8 @@ public struct FakeScenario: Sendable {
     public let host: FakeBuildHost
     public let cloud: FakeSaveCloud
     public let device: FakeDevice
+    /// The friend's Mac, in `preview()` only.
+    public let friendDevice: FakeDevice?
 
     public static let player: PersonID = "player"
     public static let friend: PersonID = "friend"
@@ -86,7 +88,50 @@ public struct FakeScenario: Sendable {
         try await device.library.choose(PlayChoice(title: game.title, host: hostPerson, base: game.base, update: game.versions.last?.update, chosen: Date()))
         try await device.installer.prepare(game.title, on: nil)
         await device.installer.waitUntilIdle(game.title)
-        return FakeScenario(world: world, host: host, cloud: cloud, device: device)
+        return FakeScenario(world: world, host: host, cloud: cloud, device: device, friendDevice: nil)
+    }
+
+    /// A busy world for interface previews: Lantern Valley played once (an achievement and a
+    /// best score), Harbor Racers mid-build, a friend playing in an all-friends room the player
+    /// can join from the friend's status, and a resource mod from that friend in the workshop.
+    public static func preview(deviceClass: DeviceClass = .iPhone) async throws(Reason) -> FakeScenario {
+        let base = try await standard(deviceClass: deviceClass)
+        let phone = base.device
+        let lantern = FakeSamples.lanternValley
+        let first = try await phone.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        await phone.engine.session(first)?.commitSave(Data("the first harvest is in, biggest-fish=420".utf8))
+        await phone.engine.session(first)?.end(.exited)
+        await phone.sessions.waitUntilSettled(first)
+        await phone.achievements.catchUp()
+
+        let friend = try await FakeDevice.make(world: base.world, person: Self.friend, deviceClass: .mac, cloud: FakeSaveCloud(account: "friend"), hosts: [base.host])
+        try await friend.library.add(lantern, from: hostPerson)
+        try await friend.library.choose(PlayChoice(title: lantern.title, host: hostPerson, base: lantern.base, update: lantern.versions.last?.update, chosen: Date()))
+        try await friend.installer.prepare(lantern.title, on: nil)
+        await friend.installer.waitUntilIdle(lantern.title)
+        if let build = await friend.installer.state(of: lantern.title).current {
+            let room = try await friend.rooms.open(RoomSpec(title: lantern.title, gameName: lantern.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 4))
+            _ = try await friend.sessions.start(LaunchRequest(title: lantern.title, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
+        }
+        let pack = friend.storage.folder(.temporary).appendingPathComponent("autumn.pak")
+        do {
+            try FileManager.default.createDirectory(at: pack.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data("autumn leaves".utf8).write(to: pack)
+        } catch {
+            throw Reason(error)
+        }
+        _ = try await friend.workshop.publish(WorkshopEntry(kind: .resourceMod, author: Self.friend, name: "Autumn Valley", summary: "Every season is autumn.", games: [lantern.title], files: [], published: Date()), files: [pack], to: .people([player]))
+
+        let racers = FakeSamples.harborRacers
+        try await phone.library.add(racers, from: hostPerson)
+        try await phone.library.choose(PlayChoice(title: racers.title, host: hostPerson, base: racers.base, update: racers.versions.last?.update, chosen: Date()))
+        await base.host.hold(true)
+        let changes = phone.installer.changes()
+        try await phone.installer.prepare(racers.title, on: nil)
+        for await title in changes where title == racers.title {
+            if await phone.installer.state(of: racers.title).preparation != nil { break }
+        }
+        return FakeScenario(world: base.world, host: base.host, cloud: base.cloud, device: phone, friendDevice: friend)
     }
 }
 

@@ -2,10 +2,9 @@ import Foundation
 
 /// Folders the app keeps its own files in.
 public enum AppFolder: String, Hashable, Sendable, CaseIterable {
-    /// Installed builds, chunk by chunk.
+    /// Installed builds, with their downloads in progress inside, so the final switch is a
+    /// rename on one volume and cleanup covers both.
     case installs
-    /// Downloads and unpacking before an atomic switch.
-    case staging
     case media
     /// Cleared freely: capture sessions, scratch files.
     case temporary

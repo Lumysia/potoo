@@ -1,22 +1,35 @@
 import Foundation
 import PotooInterface
 
-/// Rooms on one device. As a host it writes the seat table, admits friends holding the ticket
-/// with a matching build, runs the room server for games that need one, and keeps its invites
-/// current by editing them. As a member it only reads.
+/// Rooms on one device. As a host it writes the seat table, seats anyone with a valid ticket
+/// and a matching build in a friend room, asks for approval in a public room, runs the room
+/// server for games that need one, and keeps its invites current by editing them. As a member
+/// it only reads.
 public actor FakeRooms: Rooms, RoomAdmitter {
+    private struct Waiting {
+        var request: JoinRequest
+        var device: DeviceID
+        var seat: SeatRequest
+        var answer: CheckedContinuation<Result<OnlineParameters, Reason>, Never>
+    }
+
     private struct Hosted {
         var spec: RoomSpec
+        var kind: RoomState.Kind
         var seats: SeatTable
         var ticket: Data
         var invites: [String: RoomInvite] = [:]
+        var blocked: Set<PersonID> = []
+        var waiting: [UUID: Waiting] = [:]
         var closed = false
     }
 
     private struct Joined {
         var host: PersonID
-        var invite: RoomInvite
+        var spec: RoomSpec
+        var kind: RoomState.Kind
         var parameters: OnlineParameters
+        var admitter: any RoomAdmitter
     }
 
     private let world: FakeWorld
@@ -25,6 +38,8 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     private let server: any RoomServer
     private var hosted: [RoomID: Hosted] = [:]
     private var joined: [RoomID: Joined] = [:]
+    private var hidden: Set<String> = []
+    private var blockedSeats: [RoomID: Set<Int>] = [:]
     private var bridges: [RoomID: [Task<Void, Never>]] = [:]
     private let hub = EventHub<RoomChange>()
 
@@ -36,71 +51,125 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     }
 
     public func open(_ spec: RoomSpec) async throws(Reason) -> RoomState {
-        let id = RoomID.random()
-        let seats = SeatTable(room: id, version: 1, seats: [Seat(number: 1, person: person, device: device.id, userSlot: .primary, accounts: [])])
-        let room = Hosted(spec: spec, seats: seats, ticket: Data(UUID().uuidString.utf8))
-        hosted[id] = room
-        await world.openRoom(id, host: person, admitter: self, ticket: room.ticket)
-        await world.publish(seats)
-        if !spec.services.isEmpty {
-            try await server.start(RoomServerConfiguration(room: id, title: spec.title, services: spec.services, seats: seats))
-        }
-        hub.send(.state(id))
-        return RoomState(id: id, host: person, spec: spec, seats: seats, isHost: true)
+        try await host(spec, kind: .friends(spec.access), identity: person)
+    }
+
+    public func openPublic(_ spec: RoomSpec, consented: Bool) async throws(Reason) -> RoomState {
+        guard consented else { throw .publicConsentRequired }
+        let state = try await host(spec, kind: .public, identity: PersonID("temporary-\(UUID().uuidString.prefix(8).lowercased())"))
+        let details = PublicRoomDetails(title: spec.title, gameName: spec.gameName, compatibility: spec.compatibility, openSeats: spec.capacity - 1)
+        _ = try details.encoded()
+        await world.list(state.id.rawValue, room: state.id, topic: PublicRoomDetails.topic(title: spec.title, gameBuild: spec.compatibility.gameBuild), details: details)
+        return state
+    }
+
+    public func setAccess(_ access: RoomAccess, of room: RoomID) async throws(Reason) {
+        guard var entry = hosted[room], case .friends = entry.kind else { throw .notHost }
+        entry.kind = .friends(access)
+        entry.spec.access = access
+        hosted[room] = entry
+        await world.setActivityTicket(access == .allFriends ? entry.ticket : nil, of: device.id)
+        hub.send(.state(room))
+    }
+
+    public func renewTicket(of room: RoomID) async throws(Reason) -> RoomPass {
+        guard var entry = hosted[room], case .friends(let access) = entry.kind else { throw .notHost }
+        entry.ticket = Data(UUID().uuidString.utf8)
+        hosted[room] = entry
+        await world.renewTicket(of: room, to: entry.ticket)
+        if access == .allFriends { await world.setActivityTicket(entry.ticket, of: device.id) }
+        hub.send(.state(room))
+        return pass(of: room, entry)
+    }
+
+    public func setCapacity(_ capacity: Int, of room: RoomID) async throws(Reason) {
+        guard hosted[room] != nil else { throw .notHost }
+        hosted[room]?.spec.capacity = max(capacity, hosted[room]?.seats.seats.count ?? 1)
+        try await publish(room)
     }
 
     public func invite(_ friend: PersonID, to room: RoomID) async throws(Reason) -> RoomInvite {
-        guard let entry = hosted[room], !entry.closed else { throw Reason("room-closed") }
-        let invite = RoomInvite(room: room, ticket: entry.ticket, title: entry.spec.title, gameName: entry.spec.gameName, compatibility: entry.spec.compatibility, expires: Date(timeIntervalSinceNow: 3600), state: state(of: entry))
+        guard let entry = hosted[room], !entry.closed, case .friends = entry.kind else { throw .roomClosed }
+        let invite = RoomInvite(pass: pass(of: room, entry), expires: Date(timeIntervalSinceNow: 3600), state: inviteState(of: entry))
         let id = try await world.send(invite, from: person, to: [friend])
         hosted[room]?.invites[id] = invite
         return invite
     }
 
-    public func availability(of invite: RoomInvite) async -> Availability {
-        let latest = await world.messages(RoomInvite.self, for: person).last { $0.content.room == invite.room }?.content ?? invite
-        guard latest.expires > Date() else { return .unavailable(Reason("invite-expired")) }
-        guard await world.isOpen(invite.room) else { return .unavailable(Reason("room-closed")) }
-        switch latest.state {
-        case .open: return .available
-        case .full: return .unavailable(Reason("room-full"))
-        case .closed: return .unavailable(Reason("room-closed"))
+    public func availability(of pass: RoomPass) async -> Availability {
+        guard await world.isOpen(pass.room) else { return .unavailable(.roomClosed) }
+        let latest = await world.messages(RoomInvite.self, for: person).last { $0.content.pass.room == pass.room }?.content
+        if let latest, latest.pass.ticket == pass.ticket {
+            guard latest.expires > Date() else { return .unavailable(.inviteExpired) }
+            if latest.state == .full { return .unavailable(.roomFull) }
         }
+        return (try? await world.admitter(of: pass.room, ticket: pass.ticket)) == nil ? .unavailable(.roomNotAllowed) : .available
+    }
+
+    public func publicRooms(title: TitleID, gameBuild: GameBuildID) async -> [PublicRoomListing] {
+        await world.listings(topic: PublicRoomDetails.topic(title: title, gameBuild: gameBuild)).filter { !hidden.contains($0.id) }
+    }
+
+    public func hide(_ listing: PublicRoomListing) async {
+        hidden.insert(listing.id)
+        hub.send(.publicRooms)
+    }
+
+    public func approve(_ request: JoinRequest, in room: RoomID) async throws(Reason) {
+        guard let waiting = hosted[room]?.waiting.removeValue(forKey: request.id) else { throw .notFound }
+        do throws(Reason) {
+            waiting.answer.resume(returning: .success(try await seat(request.guest, device: waiting.device, request: waiting.seat, room: room)))
+        } catch {
+            waiting.answer.resume(returning: .failure(error))
+        }
+        hub.send(.state(room))
+    }
+
+    public func deny(_ request: JoinRequest, in room: RoomID) async throws(Reason) {
+        guard let waiting = hosted[room]?.waiting.removeValue(forKey: request.id) else { throw .notFound }
+        waiting.answer.resume(returning: .failure(.roomNotAllowed))
+        hub.send(.state(room))
     }
 
     public func enter(_ entry: RoomEntry, as request: SeatRequest) async throws(Reason) -> OnlineParameters {
         switch entry {
         case .hosting(let room):
-            return try await admit(person, device: device.id, request: request, room: room)
-        case .invited(let invite):
-            let admitter = try await world.admitter(of: invite.room, ticket: invite.ticket)
-            let parameters = try await admitter.admit(person, device: device.id, request: request, room: invite.room)
-            joined[invite.room] = Joined(host: await world.host(of: invite.room) ?? person, invite: invite, parameters: parameters)
-            hub.send(.state(invite.room))
+            guard let me = hosted[room]?.seats.seats.first(where: { $0.number == 1 })?.person else { throw .notHost }
+            return try await seat(me, device: device.id, request: request, room: room)
+        case .pass(let pass):
+            let admitter = try await world.admitter(of: pass.room, ticket: pass.ticket)
+            let parameters = try await admitter.admit(person, device: device.id, request: request, room: pass.room)
+            let spec = RoomSpec(title: pass.title, gameName: pass.gameName, compatibility: pass.compatibility, services: parameters.services, capacity: parameters.seats.seats.count)
+            joined[pass.room] = Joined(host: await world.host(of: pass.room) ?? person, spec: spec, kind: .friends(.allFriends), parameters: parameters, admitter: admitter)
+            hub.send(.state(pass.room))
+            return parameters
+        case .publicRoom(let listing, let consented):
+            guard consented else { throw .publicConsentRequired }
+            let target = try await world.admitter(ofListing: listing.id)
+            let guest = PersonID("temporary-\(UUID().uuidString.prefix(8).lowercased())")
+            let parameters = try await target.admitter.ask(guest, device: device.id, request: request, room: target.room)
+            let spec = RoomSpec(title: listing.details.title, gameName: listing.details.gameName, compatibility: listing.details.compatibility, services: parameters.services, capacity: parameters.seats.seats.count)
+            joined[target.room] = Joined(host: await world.host(of: target.room) ?? guest, spec: spec, kind: .public, parameters: parameters, admitter: target.admitter)
+            hub.send(.state(target.room))
             return parameters
         }
     }
 
     func admit(_ guest: PersonID, device guestDevice: DeviceID, request: SeatRequest, room: RoomID) async throws(Reason) -> OnlineParameters {
-        guard var entry = hosted[room], !entry.closed else { throw Reason("room-closed") }
-        if guest != person {
-            guard await world.friends(of: person).contains(guest) else { throw Reason("not-a-friend") }
+        guard let entry = hosted[room], !entry.closed else { throw .roomClosed }
+        guard case .friends = entry.kind else { throw .roomNotAllowed }
+        return try await seat(guest, device: guestDevice, request: request, room: room)
+    }
+
+    func ask(_ guest: PersonID, device guestDevice: DeviceID, request: SeatRequest, room: RoomID) async throws(Reason) -> OnlineParameters {
+        guard let entry = hosted[room], !entry.closed, entry.kind == .public else { throw .roomClosed }
+        guard request.compatibility == entry.spec.compatibility else { throw Reason.buildMismatch.with(["needed": entry.spec.compatibility.gameBuild.rawValue]) }
+        let joinRequest = JoinRequest(guest: guest, compatibility: request.compatibility, requested: Date())
+        let result = await withCheckedContinuation { (answer: CheckedContinuation<Result<OnlineParameters, Reason>, Never>) in
+            hosted[room]?.waiting[joinRequest.id] = Waiting(request: joinRequest, device: guestDevice, seat: request, answer: answer)
+            hub.send(.state(room))
         }
-        guard request.compatibility == entry.spec.compatibility else { throw Reason("build-mismatch", ["needed": entry.spec.compatibility.gameBuild.rawValue]) }
-        let number: Int
-        if let seat = entry.seats.seat(of: guestDevice) {
-            number = seat.number
-        } else {
-            guard entry.seats.seats.count < entry.spec.capacity else { throw Reason("room-full") }
-            number = (entry.seats.seats.map(\.number).max() ?? 0) + 1
-        }
-        entry.seats.seats.removeAll { $0.number == number }
-        entry.seats.seats.append(Seat(number: number, person: guest, device: guestDevice, userSlot: request.userSlot, accounts: request.accounts))
-        entry.seats.seats.sort { $0.number < $1.number }
-        entry.seats.version += 1
-        hosted[room] = entry
-        try await publish(room)
-        return OnlineParameters(seat: number, seats: entry.seats, services: entry.spec.services)
+        return try result.get()
     }
 
     func release(_ guestDevice: DeviceID, from room: RoomID) async {
@@ -111,13 +180,15 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         try? await publish(room)
     }
 
-    public func attach(_ session: any EngineSession, to room: RoomID) async {
-        guard let mine = hosted[room] != nil ? 1 : joined[room]?.parameters.seat, let traffic = await world.traffic(of: room) else { return }
+    public func attach(_ session: any EngineSession, to room: RoomID) async throws(Reason) {
+        guard let mine = hosted[room] != nil ? 1 : joined[room]?.parameters.seat else { throw .notFound }
+        guard let traffic = await world.traffic(of: room) else { throw .roomClosed }
         let events = session.events()
         let changes = world.changes()
         let world = self.world
         let incoming = Task {
             for await packet in traffic where packet.from != mine && (packet.to == nil || packet.to == mine) {
+                guard !self.isBlocked(seat: packet.from, in: room) else { continue }
                 try? await session.send(.packet(packet))
             }
         }
@@ -148,24 +219,39 @@ public actor FakeRooms: Rooms, RoomAdmitter {
             return
         }
         guard let entry = joined.removeValue(forKey: room) else { return }
-        if let admitter = try? await world.admitter(of: room, ticket: entry.invite.ticket) {
-            await admitter.release(device.id, from: room)
-        }
+        await entry.admitter.release(device.id, from: room)
         bridges.removeValue(forKey: room)?.forEach { $0.cancel() }
         hub.send(.state(room))
     }
 
     public func remove(seat: Int, from room: RoomID) async throws(Reason) {
-        guard let entry = hosted[room] else { throw Reason("not-host") }
-        guard let device = entry.seats.seats.first(where: { $0.number == seat })?.device else { throw .notFound }
+        guard let entry = hosted[room] else { throw .notHost }
+        guard seat != 1, let device = entry.seats.seats.first(where: { $0.number == seat })?.device else { throw .notFound }
         await release(device, from: room)
+    }
+
+    public func block(seat: Int, in room: RoomID) async throws(Reason) {
+        if let entry = hosted[room] {
+            guard let blocked = entry.seats.seats.first(where: { $0.number == seat }), seat != 1 else { throw .notFound }
+            hosted[room]?.blocked.insert(blocked.person)
+            await release(blocked.device, from: room)
+        } else {
+            guard joined[room] != nil else { throw .notFound }
+            blockedSeats[room, default: []].insert(seat)
+            hub.send(.state(room))
+        }
     }
 
     public func close(_ room: RoomID) async {
         guard hosted[room] != nil else { return }
         hosted[room]?.closed = true
+        for waiting in (hosted[room]?.waiting ?? [:]).values {
+            waiting.answer.resume(returning: .failure(.roomClosed))
+        }
+        hosted[room]?.waiting = [:]
         try? await editInvites(of: room)
         await world.closeRoom(room)
+        await world.setActivityTicket(nil, of: device.id)
         if await server.isRunning() { await server.stop() }
         bridges.removeValue(forKey: room)?.forEach { $0.cancel() }
         hub.send(.closed(room))
@@ -173,22 +259,62 @@ public actor FakeRooms: Rooms, RoomAdmitter {
 
     public func state(of room: RoomID) async -> RoomState? {
         if let entry = hosted[room] {
-            return RoomState(id: room, host: person, spec: entry.spec, seats: entry.seats, isHost: true, isClosed: entry.closed)
+            let pass: RoomPass? = if case .friends = entry.kind { self.pass(of: room, entry) } else { nil }
+            return RoomState(id: room, host: entry.seats.seats.first { $0.number == 1 }?.person ?? person, spec: entry.spec, kind: entry.kind, seats: entry.seats, isHost: true, isClosed: entry.closed, pass: pass, requests: entry.waiting.values.map(\.request).sorted { $0.requested < $1.requested })
         }
         guard let entry = joined[room], let seats = await world.seats(of: room) else { return nil }
-        let spec = RoomSpec(title: entry.invite.title, gameName: entry.invite.gameName, compatibility: entry.invite.compatibility, services: entry.parameters.services, capacity: seats.seats.count)
-        return RoomState(id: room, host: entry.host, spec: spec, seats: seats, isHost: false, isClosed: !(await world.isOpen(room)))
+        return RoomState(id: room, host: entry.host, spec: entry.spec, kind: entry.kind, seats: seats, isHost: false, isClosed: !(await world.isOpen(room)))
     }
 
     public func diagnostics(of room: RoomID) async -> RoomDiagnostics? {
         guard let seats = await world.seats(of: room) else { return nil }
         let services = hosted[room]?.spec.services ?? joined[room]?.parameters.services ?? []
         let matched: Bool? = services.isEmpty ? nil : (hosted[room] == nil ? true : await server.isRunning())
-        return RoomDiagnostics(room: room, seatsVersion: seats.version, entered: seats.seat(of: device.id) != nil, matched: matched, flows: await world.flows(of: room))
+        let mine = hosted[room] != nil ? 1 : joined[room]?.parameters.seat
+        return RoomDiagnostics(room: room, seatsVersion: seats.version, entered: mine.map { number in seats.seats.contains { $0.number == number } } ?? false, matched: matched, flows: await world.flows(of: room))
     }
 
     public nonisolated func changes() -> AsyncStream<RoomChange> {
         hub.subscribe()
+    }
+
+    private func host(_ spec: RoomSpec, kind: RoomState.Kind, identity: PersonID) async throws(Reason) -> RoomState {
+        let id = RoomID.random()
+        let seats = SeatTable(room: id, version: 1, seats: [Seat(number: 1, person: identity, device: device.id, userSlot: .primary, accounts: [])])
+        let entry = Hosted(spec: spec, kind: kind, seats: seats, ticket: Data(UUID().uuidString.utf8))
+        hosted[id] = entry
+        await world.openRoom(id, host: identity, admitter: self, ticket: entry.ticket)
+        await world.publish(seats)
+        if kind == .friends(.allFriends) { await world.setActivityTicket(entry.ticket, of: device.id) }
+        if !spec.services.isEmpty {
+            try await server.start(RoomServerConfiguration(room: id, title: spec.title, services: spec.services, seats: seats))
+        }
+        hub.send(.state(id))
+        return await state(of: id)!
+    }
+
+    private func seat(_ guest: PersonID, device guestDevice: DeviceID, request: SeatRequest, room: RoomID) async throws(Reason) -> OnlineParameters {
+        guard var entry = hosted[room], !entry.closed else { throw .roomClosed }
+        guard !entry.blocked.contains(guest) else { throw .roomNotAllowed }
+        guard request.compatibility == entry.spec.compatibility else { throw Reason.buildMismatch.with(["needed": entry.spec.compatibility.gameBuild.rawValue]) }
+        let number: Int
+        if let seat = entry.seats.seat(of: guestDevice) {
+            number = seat.number
+        } else {
+            guard entry.seats.seats.count < entry.spec.capacity else { throw .roomFull }
+            number = (entry.seats.seats.map(\.number).max() ?? 0) + 1
+        }
+        entry.seats.seats.removeAll { $0.number == number }
+        entry.seats.seats.append(Seat(number: number, person: guest, device: guestDevice, userSlot: request.userSlot, accounts: request.accounts))
+        entry.seats.seats.sort { $0.number < $1.number }
+        entry.seats.version += 1
+        hosted[room] = entry
+        try await publish(room)
+        return OnlineParameters(seat: number, seats: entry.seats, services: entry.spec.services)
+    }
+
+    private func isBlocked(seat: Int, in room: RoomID) -> Bool {
+        blockedSeats[room]?.contains(seat) ?? false
     }
 
     private func sessionEnded(in room: RoomID) async {
@@ -210,13 +336,17 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     private func editInvites(of room: RoomID) async throws(Reason) {
         guard let entry = hosted[room] else { return }
         for (id, var invite) in entry.invites {
-            invite.state = state(of: entry)
+            invite.state = inviteState(of: entry)
             try await world.edit(id, to: invite)
             hosted[room]?.invites[id] = invite
         }
     }
 
-    private func state(of room: Hosted) -> RoomInvite.State {
+    private func pass(of room: RoomID, _ entry: Hosted) -> RoomPass {
+        RoomPass(room: room, ticket: entry.ticket, title: entry.spec.title, gameName: entry.spec.gameName, compatibility: entry.spec.compatibility)
+    }
+
+    private func inviteState(of room: Hosted) -> RoomInvite.State {
         if room.closed { return .closed }
         if room.seats.seats.count >= room.spec.capacity { return .full }
         return .open(players: room.seats.seats.count, capacity: room.spec.capacity)

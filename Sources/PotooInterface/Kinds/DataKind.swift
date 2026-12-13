@@ -68,7 +68,7 @@ extension DataKind {
     public func encoded() throws(Reason) -> Data {
         let data = try Wire.encode(self)
         guard data.count <= Self.descriptor.maximumBytes else {
-            throw Reason("too-large", ["kind": Self.descriptor.name, "bytes": String(data.count)])
+            throw Reason.tooLarge.with(["kind": Self.descriptor.name, "bytes": String(data.count)])
         }
         return data
     }

@@ -99,10 +99,11 @@ public struct InstallIntent: RecordKind {
     public var recordKey: String { "\(device.rawValue)/\(title.rawValue)" }
 }
 
-/// One settled session. Each device writes its own; play time is merged on read, with time
-/// played on two devices at once counted once.
+/// One settled session, an element of a grow-only set keyed by session: each session is
+/// settled once and never changes. Play time is merged on read, with time played on two
+/// devices at once counted once.
 public struct PlayRecord: RecordKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.play-record", version: 1, category: .record(.perDevice, .own))
+    public static let descriptor = DataKindDescriptor(name: "potoo.play-record", version: 1, category: .record(.growOnlySet, .own))
 
     public var session: SessionID
     public var title: TitleID
@@ -136,6 +137,19 @@ public struct PlayRecord: RecordKind {
     }
 }
 
+/// The synced layers a setting choice can live in; the other layers never leave the device.
+public enum SyncedSettingLayer: Codable, Hashable, Sendable {
+    case person
+    case deviceClass(DeviceClass)
+
+    public var layer: SettingLayer {
+        switch self {
+        case .person: .person
+        case .deviceClass: .deviceClass
+        }
+    }
+}
+
 /// A person-wide or device-class choice for a setting; a nil value clears the layer.
 public struct SettingChoice: RecordKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.setting-choice", version: 1, category: .record(.latestPerKey, .own))
@@ -143,21 +157,22 @@ public struct SettingChoice: RecordKind {
     public var setting: SettingID
     /// The game the choice is for; nil for the global value.
     public var title: TitleID?
-    /// `.person` or `.deviceClass`; the other layers never sync.
-    public var layer: SettingLayer
-    public var deviceClass: DeviceClass?
+    public var layer: SyncedSettingLayer
     public var value: SettingValue?
 
-    public init(setting: SettingID, title: TitleID? = nil, layer: SettingLayer, deviceClass: DeviceClass? = nil, value: SettingValue?) {
+    public init(setting: SettingID, title: TitleID? = nil, layer: SyncedSettingLayer, value: SettingValue?) {
         self.setting = setting
         self.title = title
         self.layer = layer
-        self.deviceClass = deviceClass
         self.value = value
     }
 
     public var recordKey: String {
-        [setting.rawValue, title?.rawValue ?? "*", String(layer.rawValue), deviceClass?.rawValue ?? "*"].joined(separator: "/")
+        let layerKey = switch layer {
+        case .person: "person"
+        case .deviceClass(let deviceClass): deviceClass.rawValue
+        }
+        return [setting.rawValue, title?.rawValue ?? "*", layerKey].joined(separator: "/")
     }
 }
 
@@ -191,4 +206,91 @@ public struct WorkshopSubscription: RecordKind {
     }
 
     public var recordKey: String { entry.rawValue }
+}
+
+public enum LeaderboardTag {}
+public enum ScoreTag {}
+/// A leaderboard within one game's rules.
+public typealias LeaderboardID = Identifier<LeaderboardTag>
+/// One score, stable across devices and recomputation.
+public typealias ScoreID = Identifier<ScoreTag>
+
+/// A best score on a friends leaderboard, visible to the person and their friends, who each
+/// rank them on their own devices. Self-reported; it also keeps what a later, reviewed
+/// leaderboard would need without the friends board using it. Only new bests are written, each
+/// as an element of a grow-only set; readers take the best per person and board.
+public struct LeaderboardScore: RecordKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.leaderboard-score", version: 1, category: .record(.growOnlySet, .ownAndFriends))
+
+    public var id: ScoreID
+    public var title: TitleID
+    public var board: LeaderboardID
+    public var gameBuild: GameBuildID
+    public var value: Int64
+    public var achieved: Date
+    /// The save commit the score was read from.
+    public var commit: Int
+    /// No cheats, no code or gameplay mods in any session behind this save, and the save was
+    /// never imported. Set by the app; once a save is unclean, every score on it is.
+    public var clean: Bool
+    /// Files that back the score (a recording, the game's replay or ghost data), by file id.
+    public var evidence: [Digest]
+
+    public init(id: ScoreID, title: TitleID, board: LeaderboardID, gameBuild: GameBuildID, value: Int64, achieved: Date, commit: Int, clean: Bool, evidence: [Digest] = []) {
+        self.id = id
+        self.title = title
+        self.board = board
+        self.gameBuild = gameBuild
+        self.value = value
+        self.achieved = achieved
+        self.commit = commit
+        self.clean = clean
+        self.evidence = evidence
+    }
+
+    public var recordKey: String { id.rawValue }
+
+    /// The bytes a reviewer's signature covers together with `id`; a review is a separate
+    /// record pointing at the score's id and the digest of these bytes, and never changes it.
+    public func canonicalBytes() throws(Reason) -> Data {
+        try Wire.encode(self)
+    }
+}
+
+public enum ActivityKindTag {}
+/// A kind of friend activity; each kind can be turned off for friends on its own.
+public typealias ActivityKind = Identifier<ActivityKindTag>
+
+extension Identifier where Tag == ActivityKindTag {
+    public static let startedPlaying: ActivityKind = "started-playing"
+    public static let unlockedAchievement: ActivityKind = "unlocked-achievement"
+    public static let finishedGame: ActivityKind = "finished-game"
+
+    /// The setting that turns this kind of activity on or off for friends.
+    public var setting: SettingID { SettingID("app.activity.\(rawValue)") }
+}
+
+/// Something a person did that friends see on their row, profile and the game's page. Written
+/// automatically, never in the moments feed, and kept for a while only.
+public struct FriendActivity: RecordKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.friend-activity", version: 1, category: .record(.growOnlySet, .ownAndFriends), retention: .days(30))
+
+    public var id: String
+    public var kind: ActivityKind
+    public var title: TitleID
+    public var gameName: String
+    public var at: Date
+    /// What the kind needs to show, such as the achievement's id and name.
+    public var details: [String: String]
+
+    public init(id: String, kind: ActivityKind, title: TitleID, gameName: String, at: Date, details: [String: String] = [:]) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.gameName = gameName
+        self.at = at
+        self.details = details
+    }
+
+    public var recordKey: String { id }
 }

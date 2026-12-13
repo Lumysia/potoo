@@ -18,6 +18,8 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var capabilitySet: Set<Capability>
     private var settingDefinitions: [SettingDefinition]
     private var saves: [String: StoredSave] = [:]
+    private var replaceable: [String: Digest] = [:]
+    private var blockers: [Digest: Reason] = [:]
     private var sessions: [SessionID: FakeEngineSession] = [:]
     private var evidence: [SessionID: SessionEvidence] = [:]
     private var launchFailure: Reason?
@@ -31,6 +33,24 @@ public actor FakeEngineRuntime: EngineRuntime {
         self.settingDefinitions = settings
     }
 
+    public func place(_ build: InstalledBuild) async throws(Reason) {
+        do {
+            try FileManager.default.createDirectory(at: build.folder, withIntermediateDirectories: true)
+            try Data(build.artifact.buildKey.rawValue.utf8).write(to: build.folder.appendingPathComponent("placed"))
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {
+        blockers[build.artifact.buildKey]
+    }
+
+    /// Makes a build unlaunchable, as an engine or interface change would.
+    public func block(_ build: InstalledBuild, _ reason: Reason?) {
+        blockers[build.artifact.buildKey] = reason
+    }
+
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
         capabilitySet
     }
@@ -39,8 +59,22 @@ public actor FakeEngineRuntime: EngineRuntime {
         settingDefinitions
     }
 
-    public func localSave(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {
-        saves[Self.key(title, slot)]?.version
+    public func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport {
+        SaveReport(local: saves[Self.key(title, slot)]?.version, cloud: await cloud?.stored(title, slot: slot)?.version)
+    }
+
+    public func exportCloudSave(of title: TitleID, slot: UserSlot, cloudFolder: URL, to folder: URL) async throws(Reason) {
+        guard let stored = await cloud?.stored(title, slot: slot) else { throw .notFound }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try stored.data.write(to: folder.appendingPathComponent("save"))
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    public func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount] {
+        [OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-a"), OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-b")]
     }
 
     public func saveFolder(of title: TitleID, slot: UserSlot) async throws(Reason) -> URL {
@@ -48,9 +82,12 @@ public actor FakeEngineRuntime: EngineRuntime {
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
-        if plan.saves.choice == .cloud, plan.userSlot.syncsToCloud, let cloud, let pulled = await cloud.download(plan.build.title, slot: plan.userSlot) {
-            saves[Self.key(plan.build.title, plan.userSlot), default: StoredSave(version: pulled.version, data: pulled.data, commits: 0)].version = pulled.version
-            saves[Self.key(plan.build.title, plan.userSlot)]?.data = pulled.data
+        let key = Self.key(plan.build.title, plan.userSlot)
+        if plan.saves.choice == .cloud, plan.userSlot.syncsToCloud, let cloud, let pulled = await cloud.stored(plan.build.title, slot: plan.userSlot) {
+            saves[key] = StoredSave(version: pulled.version, data: pulled.data, commits: saves[key]?.commits ?? 0)
+            replaceable[key] = pulled.version.digest
+        } else {
+            replaceable[key] = plan.saves.against
         }
         let session = FakeEngineSession(plan: plan, runtime: self)
         sessions[plan.id] = session
@@ -121,8 +158,9 @@ public actor FakeEngineRuntime: EngineRuntime {
         let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
         saves[key] = StoredSave(version: version, data: data, commits: number)
         let uploads = plan.userSlot.syncsToCloud && plan.saves.cloudFolder != nil && plan.saves.uploadsAllowed && plan.saves.choice != .offline && playable
-        if uploads, let cloud {
+        if uploads, let cloud, await cloud.stored(plan.build.title, slot: plan.userSlot)?.version.digest == replaceable[key] {
             await cloud.upload(data, version: version, of: plan.build.title, slot: plan.userSlot)
+            replaceable[key] = version.digest
         }
         return SaveCommit(slot: plan.userSlot, number: number, digest: version.digest, at: version.modified)
     }
@@ -156,7 +194,7 @@ public actor FakeEngineSession: EngineSession {
     }
 
     public func send(_ command: EngineCommand) async throws(Reason) {
-        guard running else { throw Reason("session-ended") }
+        guard running else { throw .sessionEnded }
         received.append(command)
         if command == .stop {
             await end(.exited)
@@ -193,8 +231,9 @@ public actor FakeEngineSession: EngineSession {
 
     public func end(_ outcome: SessionOutcome) async {
         guard running else { return }
-        await emit(.ended(outcome, Date()))
         running = false
+        await runtime.record(.ended(outcome, Date()), of: id)
+        log.append(.ended(outcome, Date()))
         log.finish()
     }
 

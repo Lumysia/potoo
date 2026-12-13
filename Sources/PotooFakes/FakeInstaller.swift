@@ -3,30 +3,33 @@ import PotooInterface
 
 /// Installs on one device: turns the library's play choice into a fixed request, follows the
 /// build, fetches only missing chunks, switches atomically and keeps the previous build until
-/// the new one has played once. Every phase it passes through is kept for tests to read.
+/// the new one has played once. A preparation that fails leaves the installed build as it was.
+/// Every preparation step is kept for tests to read.
 public actor FakeInstaller: Installer {
     private let world: FakeWorld
     private let person: PersonID
     private let device: DeviceInfo
     private let library: any GameLibrary
     private let client: any BuildServiceClient
+    private let engines: EngineRegistry
     private let storage: any AppStorage
     private let kinds: Registry<WorkshopKind>
     private let workshop: (any Workshop)?
     private let minimumOS: OSVersion
     private var installs: [TitleID: InstallState] = [:]
-    private var history: [TitleID: [InstallState.Phase]] = [:]
+    private var history: [TitleID: [InstallState.Preparation]] = [:]
     private var running: [TitleID: Task<Void, Never>] = [:]
     private var active: [TitleID: (request: BuildRequestID, host: PersonID)] = [:]
     private var prepared: [TitleID: PlayChoice] = [:]
     private let hub = EventHub<TitleID>()
 
-    public init(world: FakeWorld, person: PersonID, device: DeviceInfo, library: any GameLibrary, client: any BuildServiceClient, storage: any AppStorage, kinds: Registry<WorkshopKind>, workshop: (any Workshop)? = nil, minimumOS: OSVersion = OSVersion(26)) {
+    public init(world: FakeWorld, person: PersonID, device: DeviceInfo, library: any GameLibrary, client: any BuildServiceClient, engines: EngineRegistry, storage: any AppStorage, kinds: Registry<WorkshopKind>, workshop: (any Workshop)? = nil, minimumOS: OSVersion = OSVersion(26)) {
         self.world = world
         self.person = person
         self.device = device
         self.library = library
         self.client = client
+        self.engines = engines
         self.storage = storage
         self.kinds = kinds
         self.workshop = workshop
@@ -46,15 +49,23 @@ public actor FakeInstaller: Installer {
     }
 
     public func state(of title: TitleID) async -> InstallState {
-        installs[title] ?? InstallState(title: title)
+        var state = installs[title] ?? InstallState(title: title)
+        if let current = state.current {
+            state.blocked = await (try? engines.runtime(for: current))?.launchBlocker(of: current, on: device)
+        }
+        return state
     }
 
     public func states() async -> [InstallState] {
-        installs.values.sorted { $0.title < $1.title }
+        var states: [InstallState] = []
+        for title in installs.keys.sorted() {
+            states.append(await state(of: title))
+        }
+        return states
     }
 
-    /// Every phase a game passed through, in order.
-    public func phases(of title: TitleID) -> [InstallState.Phase] {
+    /// Every preparation step a game passed through, in order.
+    public func preparations(of title: TitleID) -> [InstallState.Preparation] {
         history[title] ?? []
     }
 
@@ -76,8 +87,7 @@ public actor FakeInstaller: Installer {
         if let active = active.removeValue(forKey: title) {
             try? await client.cancel(active.request)
         }
-        let current = installs[title]?.current
-        set(title, current == nil ? .notPrepared : .playable)
+        set(title, nil)
     }
 
     public func delete(_ title: TitleID) async throws(Reason) {
@@ -94,38 +104,71 @@ public actor FakeInstaller: Installer {
         guard let current = installs[title]?.current else { throw .notFound }
         for chunk in current.artifact.chunks(for: device) {
             guard let url = current.files[chunk.digest] else { continue }
-            let intact = FileManager.default.contents(atPath: url.path).map { FakeDigest.of($0) == chunk.digest } ?? false
-            if !intact {
+            if !(try await client.verify(chunk, at: url)) {
                 try await client.fetch(chunk, of: current.request, to: url) { _ in }
             }
         }
     }
 
     public func rollBack(_ title: TitleID) async throws(Reason) {
-        guard var state = installs[title], let fallback = state.fallback else { throw Reason("no-fallback") }
+        guard var state = installs[title], let fallback = state.fallback else { throw .noFallback }
         state.current = fallback
         state.fallback = nil
+        state.awaitingFirstLaunch = false
         installs[title] = state
-        set(title, .playable)
+        hub.send(title)
     }
 
     public func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async {
-        guard var state = installs[title], state.current?.request == request, state.phase == .installedAwaitingFirstLaunch else { return }
+        guard var state = installs[title], state.current?.request == request, state.awaitingFirstLaunch else { return }
         if playable {
             state.fallback = nil
+            state.awaitingFirstLaunch = false
             installs[title] = state
-            set(title, .playable)
+            hub.send(title)
         } else if state.fallback != nil {
             try? await rollBack(title)
         } else {
-            set(title, .failed(Reason("first-launch-failed")))
+            state.preparation = .failed(.firstLaunchFailed)
+            installs[title] = state
+            hub.send(title)
         }
     }
 
+    public func reclaimable() async -> [Reclaimable] {
+        installs.values.flatMap { state -> [Reclaimable] in
+            [state.fallback.map { (Reclaimable.Kind.fallback, $0) }, state.current.map { (Reclaimable.Kind.installed, $0) }].compactMap { $0 }.map { kind, build in
+                Reclaimable(title: state.title, kind: kind, bytes: build.artifact.chunks(for: device).reduce(0) { $0 + $1.size })
+            }
+        }.sorted { $0.bytes > $1.bytes }
+    }
+
+    public func reclaim(_ item: Reclaimable) async throws(Reason) {
+        guard var state = installs[item.title] else { throw .notFound }
+        switch item.kind {
+        case .fallback:
+            guard let fallback = state.fallback else { throw .noFallback }
+            remove(fallback, keeping: state.current)
+            state.fallback = nil
+        case .installed:
+            guard let current = state.current else { throw .notInstalled }
+            remove(current, keeping: state.fallback)
+            state.current = nil
+        }
+        installs[item.title] = state
+        hub.send(item.title)
+    }
+
+    private func remove(_ build: InstalledBuild, keeping other: InstalledBuild?) {
+        let kept = Set(other?.files.values.map(\.path) ?? [])
+        for url in build.files.values where !kept.contains(url.path) {
+            try? FileManager.default.removeItem(at: url)
+        }
+        try? FileManager.default.removeItem(at: build.folder)
+    }
+
     public func launchAvailability(of title: TitleID) async -> Availability {
-        guard let state = installs[title], state.current != nil else { return .unavailable(Reason("not-installed")) }
-        if case .failed(let reason) = state.phase { return .unavailable(reason) }
-        return .available
+        await state(of: title).launch
     }
 
     public nonisolated func changes() -> AsyncStream<TitleID> {
@@ -158,9 +201,7 @@ public actor FakeInstaller: Installer {
                 case .progress(let progress): set(title, .building(progress))
                 case .chunkReady: break
                 case .finished(.failed(let step, _, let reason)):
-                    var failure = reason
-                    failure.details["step"] = step
-                    set(title, .failed(failure))
+                    set(title, .failed(reason.with(["step": step])))
                     return
                 case .finished(.built(let artifact)):
                     try await install(artifact, request: request.request.id, host: request.host)
@@ -172,13 +213,13 @@ public actor FakeInstaller: Installer {
     }
 
     private func makeRequest(_ title: TitleID) async throws(Reason) -> (request: BuildRequest, host: PersonID, attachments: [URL]) {
-        guard let choice = await library.choice(for: title) else { throw Reason("no-play-choice") }
+        guard let choice = await library.choice(for: title) else { throw .noPlayChoice }
         prepared[title] = choice
-        guard let catalog = await client.catalog(of: choice.host) else { throw Reason("host-unknown") }
+        guard let catalog = await client.catalog(of: choice.host) else { throw .unknownHost }
         let codeMods = choice.mods.filter { kinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
         var attachments: [URL] = []
         for mod in codeMods {
-            guard let workshop else { throw Reason("mod-files-missing") }
+            guard let workshop else { throw .modNotDownloaded }
             attachments += try await workshop.files(of: mod)
         }
         let manifest = BuildManifest(
@@ -196,36 +237,44 @@ public actor FakeInstaller: Installer {
         let folder = storage.folder(.installs)
         let missing = needed.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0.digest.rawValue).path) }
         let total = missing.reduce(Int64(0)) { $0 + $1.size }
-        guard total <= (try await storage.availableBytes()) else {
-            throw Reason.notEnoughSpace
+        let available = try await storage.availableBytes()
+        guard total <= available else {
+            throw Reason.notEnoughSpace.with(["needed": String(total), "available": String(available)])
         }
         set(title, .downloadable)
+        let reused = needed.filter { !missing.contains($0) }.reduce(Int64(0)) { $0 + $1.size }
         var done: Int64 = 0
         var files: [Digest: URL] = [:]
         for chunk in needed {
             let url = folder.appendingPathComponent(chunk.digest.rawValue)
             files[chunk.digest] = url
             guard missing.contains(chunk) else { continue }
-            set(title, .downloading(WorkProgress(done: done, total: total)))
+            set(title, .downloading(TransferProgress(reused: reused, downloaded: done, toDownload: total)))
             try await client.fetch(chunk, of: request, to: url) { _ in }
             done += chunk.size
         }
-        set(title, .downloading(WorkProgress(done: done, total: total)))
-        set(title, .awaitingSignature)
+        set(title, .downloading(TransferProgress(reused: reused, downloaded: done, toDownload: total)))
+        set(title, .placing)
+        let build = InstalledBuild(request: request, artifact: artifact, files: files, folder: folder.appendingPathComponent("builds/\(artifact.buildKey.rawValue)"))
+        try await engines.runtime(for: build).place(build)
         var state = installs[title] ?? InstallState(title: title)
-        state.fallback = state.current ?? state.fallback
-        state.current = InstalledBuild(request: request, artifact: artifact, files: files)
+        if let current = state.current, !state.awaitingFirstLaunch {
+            state.fallback = current
+        }
+        state.current = build
+        state.awaitingFirstLaunch = true
+        state.preparation = nil
         installs[title] = state
         active[title] = nil
-        set(title, .installedAwaitingFirstLaunch)
+        hub.send(title)
         try await client.reportHeld(HeldChunks(device: device.id, chunks: installs.values.flatMap { $0.current.map { Array($0.files.keys) } ?? [] }.sorted()), to: host)
     }
 
-    private func set(_ title: TitleID, _ phase: InstallState.Phase) {
+    private func set(_ title: TitleID, _ preparation: InstallState.Preparation?) {
         var state = installs[title] ?? InstallState(title: title)
-        state.phase = phase
+        state.preparation = preparation
         installs[title] = state
-        history[title, default: []].append(phase)
+        if let preparation { history[title, default: []].append(preparation) }
         hub.send(title)
     }
 }

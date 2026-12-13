@@ -38,7 +38,7 @@ public final class Registry<Entry: Registrable>: Sendable {
             state.entries[entry.key] = entry
             return true
         }
-        guard added else { throw Reason("already-registered", ["key": String(describing: entry.key)]) }
+        guard added else { throw Reason.alreadyRegistered.with(["key": String(describing: entry.key)]) }
         hub.send(entry.key)
     }
 

@@ -20,12 +20,33 @@ struct MechanismTests {
     }
 
     @Test func settingsResolveByLayer() {
-        let definition = SettingDefinition(id: "engine.x.fps", kind: .toggle, title: "FPS", group: "Display", defaultValue: Varying(.int(30), exceptions: [.mac: .int(60)]), layers: [.person, .device, .session], delivery: .engine)
+        let definition = SettingDefinition(id: "engine.x.fps", kind: .range(lower: 0, upper: 120, step: 1), title: "FPS", group: "Display", defaultValue: Varying(.int(30), exceptions: [.mac: .int(60)]), layers: [.person, .device, .session], delivery: .engine)
         #expect(definition.resolve([:], on: .iPhone) == ResolvedSetting(value: .int(30), layer: .registered))
         #expect(definition.resolve([:], on: .mac) == ResolvedSetting(value: .int(60), layer: .registered))
         #expect(definition.resolve([.person: .int(40), .device: .int(50)], on: .iPhone) == ResolvedSetting(value: .int(50), layer: .device))
         #expect(definition.resolve([.person: .int(40), .deviceClass: .int(45)], on: .iPhone) == ResolvedSetting(value: .int(40), layer: .person))
         #expect(definition.resolve([.person: .int(40), .session: .int(20)], on: .iPhone) == ResolvedSetting(value: .int(20), layer: .session))
+    }
+
+    @Test func valuesTheRegistrationNoLongerAcceptsAreIgnored() {
+        let fps = SettingDefinition(id: "engine.x.fps", kind: .choice([SettingOption(value: .int(30), title: "30"), SettingOption(value: .int(60), title: "60")]), title: "FPS", group: "Display", defaultValue: Varying(.int(30)), delivery: .engine)
+        #expect(fps.resolve([.person: .int(60)], on: .iPhone).value == .int(60))
+        #expect(fps.resolve([.person: .int(120)], on: .iPhone) == ResolvedSetting(value: .int(30), layer: .registered))
+        #expect(fps.resolve([.person: .int(60), .device: .string("fast")], on: .iPhone) == ResolvedSetting(value: .int(60), layer: .person))
+        let scale = SettingDefinition(id: "engine.x.scale", kind: .range(lower: 0.5, upper: 2, step: 0.25), title: "Scale", group: "Display", defaultValue: Varying(.double(1)), delivery: .engine)
+        #expect(scale.accepts(.double(1.5)))
+        #expect(!scale.accepts(.double(3)))
+        #expect(!scale.accepts(.bool(true)))
+    }
+
+    @Test func lateStreamsGetOnlyTheLatestProgress() async {
+        let log = ReplayLog<Int>(supersedes: { new, old in new < 0 && old < 0 })
+        log.append(1)
+        log.append(-1)
+        log.append(-2)
+        log.append(2)
+        log.finish()
+        #expect(await Array(log.stream()) == [1, -2, 2])
     }
 
     @Test func lateStreamsReplayLifecycleButNotPackets() async {
@@ -57,7 +78,7 @@ struct MechanismTests {
     @Test func missingCapabilitiesGiveOneReason() {
         let have: Set<Capability> = [.cloudSaves, .onlineRooms]
         #expect(have.availability(of: [.onlineRooms]) == .available)
-        #expect(have.availability(of: [.codeMods, .cheats, .onlineRooms]) == .unavailable(Reason("missing-capability", ["capabilities": "cheats,code-mods"])))
+        #expect(have.availability(of: [.codeMods, .cheats, .onlineRooms]) == .unavailable(Reason.missingCapability.with(["capabilities": "cheats,code-mods"])))
     }
 
     @Test func artifactsGiveEachDeviceItsChunks() {

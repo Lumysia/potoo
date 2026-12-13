@@ -12,7 +12,10 @@ public struct BuildManifest: Codable, Hashable, Sendable {
     /// Content digests of the game's sources as imported on the host.
     public var base: Digest
     public var update: Digest?
-    public var dlc: [Digest]
+    /// DLC as a set, always kept sorted and unique so equal choices give equal bytes.
+    public var dlc: [Digest] {
+        didSet { dlc = Self.canonical(dlc) }
+    }
     /// Code mods in the order they apply, as the files' digests.
     public var codeMods: [Digest]
     /// Settings delivered to the build (registered with `SettingDelivery.build`).
@@ -25,9 +28,32 @@ public struct BuildManifest: Codable, Hashable, Sendable {
         self.target = target
         self.base = base
         self.update = update
-        self.dlc = Array(Set(dlc)).sorted()
+        self.dlc = Self.canonical(dlc)
         self.codeMods = codeMods
         self.options = options
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case title, engine, engineCommit, target, base, update, dlc, codeMods, options
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            title: try container.decode(TitleID.self, forKey: .title),
+            engine: try container.decode(EngineID.self, forKey: .engine),
+            engineCommit: try container.decode(String.self, forKey: .engineCommit),
+            target: try container.decode(BuildTarget.self, forKey: .target),
+            base: try container.decode(Digest.self, forKey: .base),
+            update: try container.decodeIfPresent(Digest.self, forKey: .update),
+            dlc: try container.decode([Digest].self, forKey: .dlc),
+            codeMods: try container.decode([Digest].self, forKey: .codeMods),
+            options: try container.decode([SettingID: SettingValue].self, forKey: .options)
+        )
+    }
+
+    private static func canonical(_ dlc: [Digest]) -> [Digest] {
+        Array(Set(dlc)).sorted()
     }
 
     /// The bytes to hash for the manifest's identity; equal manifests give equal bytes.
@@ -107,16 +133,22 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
 }
 
 /// A build placed on this device, ready for the engine runtime.
-public struct InstalledBuild: Codable, Hashable, Sendable {
+/// Paths are valid for this run only: an iOS app's container moves with every app update, so
+/// the installer rebuilds them at each launch and never stores them.
+public struct InstalledBuild: Hashable, Sendable {
     public var request: BuildRequestID
     public var artifact: ArtifactManifest
     /// Where each chunk lives, by digest.
     public var files: [Digest: URL]
+    /// The folder the engine runtime laid the chunks out in, as it loads them (a framework
+    /// bundle, say); the installer owns its placement and deletion.
+    public var folder: URL
 
-    public init(request: BuildRequestID, artifact: ArtifactManifest, files: [Digest: URL]) {
+    public init(request: BuildRequestID, artifact: ArtifactManifest, files: [Digest: URL], folder: URL) {
         self.request = request
         self.artifact = artifact
         self.files = files
+        self.folder = folder
     }
 
     public var title: TitleID { artifact.title }
@@ -128,34 +160,62 @@ public struct InstalledBuild: Codable, Hashable, Sendable {
     }
 }
 
-/// Where a game stands on this device.
+/// Bytes moved for a download: what was found locally and reused, and what must still come over the network.
+public struct TransferProgress: Codable, Hashable, Sendable {
+    public var reused: Int64
+    public var downloaded: Int64
+    public var toDownload: Int64
+
+    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64) {
+        self.reused = reused
+        self.downloaded = downloaded
+        self.toDownload = toDownload
+    }
+
+    public var fraction: Double? {
+        toDownload > 0 ? Double(downloaded) / Double(toDownload) : nil
+    }
+}
+
+/// Where a game stands on this device. The installed build and a preparation in progress are
+/// separate: preparing an update, or failing to, never touches the build that launches.
 public struct InstallState: Hashable, Sendable {
-    public enum Phase: Hashable, Sendable {
-        case notPrepared
+    /// A new build on its way, from request to the atomic switch.
+    public enum Preparation: Hashable, Sendable {
         case building(BuildProgress?)
         case downloadable
-        case downloading(WorkProgress)
-        case awaitingSignature
-        /// Installed; becomes playable after the first launch reaches its first frame.
-        case installedAwaitingFirstLaunch
-        case playable
-        /// The engine or the app's interface version moved on; the build must be prepared again.
-        case updateNeeded(Reason)
-        case incompatible(Reason)
+        case downloading(TransferProgress)
+        /// Verifying the chunks and laying them out for the engine; the host already signed the code.
+        case placing
+        /// The preparation stopped; the installed build, if any, is untouched.
         case failed(Reason)
     }
 
     public var title: TitleID
-    public var phase: Phase
     /// The build a launch uses.
     public var current: InstalledBuild?
+    /// True until `current` first reaches its first frame; only then is the game "playable".
+    public var awaitingFirstLaunch: Bool
     /// The previous build, kept until `current` first reaches its first frame.
     public var fallback: InstalledBuild?
+    public var preparation: Preparation?
+    /// Why `current` can't launch even though it is installed: the engine or the app's interface
+    /// moved on (needs an update) or the device isn't new enough (incompatible).
+    public var blocked: Reason?
 
-    public init(title: TitleID, phase: Phase = .notPrepared, current: InstalledBuild? = nil, fallback: InstalledBuild? = nil) {
+    public init(title: TitleID, current: InstalledBuild? = nil, awaitingFirstLaunch: Bool = false, fallback: InstalledBuild? = nil, preparation: Preparation? = nil, blocked: Reason? = nil) {
         self.title = title
-        self.phase = phase
         self.current = current
+        self.awaitingFirstLaunch = awaitingFirstLaunch
         self.fallback = fallback
+        self.preparation = preparation
+        self.blocked = blocked
+    }
+
+    /// Whether the installed build can launch, and why not.
+    public var launch: Availability {
+        guard current != nil else { return .unavailable(.notInstalled) }
+        if let blocked { return .unavailable(blocked) }
+        return .available
     }
 }

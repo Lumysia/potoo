@@ -24,6 +24,8 @@ public enum DataKinds {
         SettingChoice.self,
         AchievementUnlock.self,
         WorkshopSubscription.self,
+        LeaderboardScore.self,
+        FriendActivity.self,
     ]
 
     /// A registry holding every kind in `all`.

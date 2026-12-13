@@ -44,11 +44,14 @@ public actor FakeSettings: SettingsStore {
 
     public func set(_ setting: SettingID, to value: SettingValue?, layer: SettingLayer, for title: TitleID?) async throws(Reason) {
         guard let definition = await definitions(for: title).first(where: { $0.id == setting }) else { throw .notFound }
-        guard definition.layers.contains(layer), layer != .registered, layer != .session else { throw Reason("layer-not-allowed", ["layer": String(describing: layer)]) }
-        if title != nil, definition.scope == .global { throw Reason("global-only") }
+        guard definition.layers.contains(layer), layer != .registered, layer != .session else { throw Reason.settingLayerNotAllowed.with(["layer": String(describing: layer)]) }
+        if title != nil, definition.scope == .global { throw .settingGlobalOnly }
+        if let value, !definition.accepts(value) { throw .settingValueInvalid }
         switch layer {
-        case .person, .deviceClass:
-            try await world.write(SettingChoice(setting: setting, title: title, layer: layer, deviceClass: layer == .deviceClass ? deviceClass : nil, value: value), for: person)
+        case .person:
+            try await world.write(SettingChoice(setting: setting, title: title, layer: .person, value: value), for: person)
+        case .deviceClass:
+            try await world.write(SettingChoice(setting: setting, title: title, layer: .deviceClass(deviceClass), value: value), for: person)
         default:
             local[layer, default: [:]][Self.key(setting, title)] = value
         }
@@ -71,7 +74,7 @@ public actor FakeSettings: SettingsStore {
 
     private func layers(of setting: SettingID, for title: TitleID?) async -> [SettingLayer: SettingValue] {
         let synced = await world.records(SettingChoice.self, of: person).filter {
-            $0.setting == setting && ($0.deviceClass == nil || $0.deviceClass == deviceClass)
+            $0.setting == setting && ($0.layer == .person || $0.layer == .deviceClass(deviceClass))
         }
         var layers: [SettingLayer: SettingValue] = [:]
         for layer in SettingLayer.allCases {
@@ -79,7 +82,7 @@ public actor FakeSettings: SettingsStore {
             let game = title.map { Self.key(setting, $0) }
             switch layer {
             case .person, .deviceClass:
-                let candidates = synced.filter { $0.layer == layer }
+                let candidates = synced.filter { $0.layer.layer == layer }
                 layers[layer] = (candidates.first { title != nil && $0.title == title && $0.value != nil } ?? candidates.first { $0.title == nil })?.value
             default:
                 layers[layer] = game.flatMap { local[layer]?[$0] } ?? local[layer]?[global]

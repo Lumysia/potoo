@@ -2,11 +2,14 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// One iCloud account's saves, shared by the fakes of every device signed in to it.
+/// One iCloud account's save folders, shared by the fakes of every device signed in to it.
+/// What is inside belongs to the engine; the fake engine reads and writes it through
+/// `stored` and `upload`, as the real one writes files into the folder.
 public actor FakeSaveCloud: SaveCloud {
     private var state: SaveCloudStatus
     private var saves: [String: (version: SaveVersion, data: Data)] = [:]
-    private var conflicting: [String: [SaveVersion]] = [:]
+    private var lineages: [String: [DeviceID: [SaveLineageEntry]]] = [:]
+    private var heldDevices: Set<DeviceID> = []
     private let hub = EventHub<TitleID>()
 
     public init(account: String = "fake-account") {
@@ -20,35 +23,50 @@ public actor FakeSaveCloud: SaveCloud {
     }
 
     public func folder(of title: TitleID) async throws(Reason) -> URL {
-        guard case .available = state else { throw Reason("cloud-unavailable") }
+        guard case .available = state else { throw .cloudUnavailable }
         return URL(fileURLWithPath: "/fake-cloud/\(title)")
     }
 
-    public func latest(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {
-        guard case .available = state else { throw Reason("cloud-unavailable") }
-        return saves[Self.key(title, slot)]?.version
+    public func download(_ title: TitleID) async throws(Reason) {
+        guard case .available = state else { throw .cloudUnavailable }
     }
 
-    public func conflicts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [SaveVersion] {
-        conflicting[Self.key(title, slot)] ?? []
+    public func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {
+        guard case .available = state else { throw .cloudUnavailable }
+        let files = lineages[Self.key(title, slot)] ?? [:]
+        return SaveLineage(files.filter { !heldDevices.contains($0.key) }.sorted { $0.key < $1.key }.flatMap(\.value))
     }
 
-    public func keep(_ version: SaveVersion, of title: TitleID, slot: UserSlot) async throws(Reason) {
-        conflicting[Self.key(title, slot)] = nil
-        hub.send(title)
+    public func append(_ entry: SaveLineageEntry) async throws(Reason) {
+        lineages[Self.key(entry.title, entry.slot), default: [:]][entry.device, default: []].append(entry)
+        hub.send(entry.title)
     }
 
     public nonisolated func changes() -> AsyncStream<TitleID> {
         hub.subscribe()
     }
 
-    func upload(_ data: Data, version: SaveVersion, of title: TitleID, slot: UserSlot) {
+    /// Holds back a device's lineage file, as the cloud can deliver it after the save.
+    public func holdLineage(of device: DeviceID, _ held: Bool) {
+        if held { heldDevices.insert(device) } else { heldDevices.remove(device) }
+    }
+
+    /// The cloud settles a write conflict on its servers by keeping another device's save, as
+    /// iCloud does when two devices wrote the folder while out of touch.
+    public func serverKeeps(_ data: Data, version: SaveVersion, of title: TitleID, slot: UserSlot = .primary) {
         saves[Self.key(title, slot)] = (version, data)
         hub.send(title)
     }
 
-    func download(_ title: TitleID, slot: UserSlot) -> (version: SaveVersion, data: Data)? {
-        saves[Self.key(title, slot)]
+    func upload(_ data: Data, version: SaveVersion, of title: TitleID, slot: UserSlot) {
+        guard case .available = state else { return }
+        saves[Self.key(title, slot)] = (version, data)
+        hub.send(title)
+    }
+
+    func stored(_ title: TitleID, slot: UserSlot) -> (version: SaveVersion, data: Data)? {
+        guard case .available = state else { return nil }
+        return saves[Self.key(title, slot)]
     }
 
     private static func key(_ title: TitleID, _ slot: UserSlot) -> String {
@@ -70,7 +88,7 @@ public actor FakeRoomServer: RoomServer {
     }
 
     public func update(_ seats: SeatTable) async throws(Reason) {
-        guard configuration != nil else { throw Reason("not-running") }
+        guard configuration != nil else { throw .roomServerNotRunning }
         configuration?.seats = seats
         hub.send(RoomServerLog(at: Date(), event: "seats v\(seats.version)"))
     }

@@ -23,7 +23,7 @@ extension Set where Element == Capability {
     public func availability(of needed: Set<Capability>) -> Availability {
         let missing = needed.subtracting(self)
         guard missing.isEmpty else {
-            return .unavailable(Reason("missing-capability", ["capabilities": missing.sorted().map(\.rawValue).joined(separator: ",")]))
+            return .unavailable(Reason.missingCapability.with(["capabilities": missing.sorted().map(\.rawValue).joined(separator: ",")]))
         }
         return .available
     }

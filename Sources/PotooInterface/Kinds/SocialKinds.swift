@@ -1,6 +1,49 @@
 import Foundation
 
-/// Message inviting a friend into a room; also the card in chat and the notification's content.
+/// What lets a person into a friend room: the room, Burrow's ticket bytes, and what the
+/// person's build must match. It comes from an invite message, from a friend's "playing" status
+/// (with the ticket Burrow adds there for an all-friends room), or from a room link.
+public struct RoomPass: Codable, Hashable, Sendable {
+    public var room: RoomID
+    public var ticket: Data
+    public var title: TitleID
+    public var gameName: String
+    public var compatibility: RoomCompatibility
+
+    public init(room: RoomID, ticket: Data, title: TitleID, gameName: String, compatibility: RoomCompatibility) {
+        self.room = room
+        self.ticket = ticket
+        self.title = title
+        self.gameName = gameName
+        self.compatibility = compatibility
+    }
+
+    /// The pass for a friend's room seen in their status, with the ticket Burrow carries there.
+    public init?(status: PlayingStatus, ticket: Data) {
+        guard let room = status.room else { return nil }
+        self.init(room: room.id, ticket: ticket, title: status.title, gameName: status.gameName, compatibility: room.compatibility)
+    }
+
+    public static let linkScheme = "potoo"
+
+    /// A link anyone holding it can join with, as the host's "Get New Link" shares it.
+    public func link() throws(Reason) -> URL {
+        let payload = try Wire.encode(self).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        guard let url = URL(string: "\(Self.linkScheme)://join/\(payload)") else { throw .malformed }
+        return url
+    }
+
+    public init(link: URL) throws(Reason) {
+        guard link.scheme == Self.linkScheme, link.host == "join" else { throw .malformed }
+        var payload = link.lastPathComponent.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        payload += String(repeating: "=", count: (4 - payload.count % 4) % 4)
+        guard let data = Data(base64Encoded: payload) else { throw .malformed }
+        self = try Wire.decode(RoomPass.self, from: data)
+    }
+}
+
+/// Message inviting someone into a room; also the card in chat and the notification's content.
 /// The host edits the message as the room fills or closes, so every copy shows the same state.
 public struct RoomInvite: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.room-invite", version: 1, category: .message, retention: .days(30))
@@ -11,22 +54,12 @@ public struct RoomInvite: DataKind {
         case closed
     }
 
-    public var room: RoomID
-    /// Burrow's room ticket bytes; holding it lets a person ask the host to enter.
-    public var ticket: Data
-    public var title: TitleID
-    public var gameName: String
-    /// What a member's build must match to play together.
-    public var compatibility: RoomCompatibility
+    public var pass: RoomPass
     public var expires: Date
     public var state: State
 
-    public init(room: RoomID, ticket: Data, title: TitleID, gameName: String, compatibility: RoomCompatibility, expires: Date, state: State) {
-        self.room = room
-        self.ticket = ticket
-        self.title = title
-        self.gameName = gameName
-        self.compatibility = compatibility
+    public init(pass: RoomPass, expires: Date, state: State) {
+        self.pass = pass
         self.expires = expires
         self.state = state
     }
@@ -46,25 +79,66 @@ public struct RoomCompatibility: Codable, Hashable, Sendable {
     }
 }
 
-/// Status a device publishes while a session plays. What is played, whether the room can be
-/// joined, and the ticket are separate: the ticket is there only when the host opened the room to friends.
+/// Status a device publishes while a session plays. What is played and the room it is in are
+/// here; the ticket is not: Burrow adds it to the status of an all-friends room by itself and
+/// leaves it out for invite-only rooms and while the person hides from friends.
 public struct PlayingStatus: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.playing", version: 1, category: .status(.ownAndFriends, expiry: .seconds(60)))
+
+    public struct Room: Codable, Hashable, Sendable {
+        public var id: RoomID
+        public var compatibility: RoomCompatibility
+        public var players: Int
+        public var capacity: Int
+
+        public init(id: RoomID, compatibility: RoomCompatibility, players: Int, capacity: Int) {
+            self.id = id
+            self.compatibility = compatibility
+            self.players = players
+            self.capacity = capacity
+        }
+    }
 
     public var title: TitleID
     public var gameName: String
     public var since: Date
-    public var room: RoomID?
-    public var joinable: Bool
-    public var ticket: Data?
+    public var room: Room?
 
-    public init(title: TitleID, gameName: String, since: Date, room: RoomID? = nil, joinable: Bool = false, ticket: Data? = nil) {
+    public init(title: TitleID, gameName: String, since: Date, room: Room? = nil) {
         self.title = title
         self.gameName = gameName
         self.since = since
         self.room = room
-        self.joinable = joinable
-        self.ticket = ticket
+    }
+}
+
+/// What a public room's listing says, carried as the app's bytes in Burrow's public room
+/// announcement: at most `maximumBytes`, so the announcement also fits the DHT.
+public struct PublicRoomDetails: Codable, Hashable, Sendable {
+    public static let maximumBytes = 750
+
+    public var title: TitleID
+    public var gameName: String
+    public var compatibility: RoomCompatibility
+    public var openSeats: Int
+
+    public init(title: TitleID, gameName: String, compatibility: RoomCompatibility, openSeats: Int) {
+        self.title = title
+        self.gameName = gameName
+        self.compatibility = compatibility
+        self.openSeats = openSeats
+    }
+
+    /// The topic listings are found under: one per game and build, so a list shows only rooms
+    /// a player's build can join.
+    public static func topic(title: TitleID, gameBuild: GameBuildID) -> String {
+        "potoo/\(title.rawValue)/\(gameBuild.rawValue)"
+    }
+
+    public func encoded() throws(Reason) -> Data {
+        let data = try Wire.encode(self)
+        guard data.count <= Self.maximumBytes else { throw Reason.tooLarge.with(["bytes": String(data.count)]) }
+        return data
     }
 }
 
@@ -85,6 +159,10 @@ public struct AchievementShare: DataKind {
         self.name = name
         self.unlocked = unlocked
     }
+
+    /// Stable for one unlock, the same as its `AchievementUnlock.recordKey`: a share sent again
+    /// after recomputing carries the same id, and receivers keep one card per author and id.
+    public var id: String { "\(title.rawValue)/\(achievement.rawValue)" }
 }
 
 /// Message publishing one version of a workshop entry to the author's chosen circle.

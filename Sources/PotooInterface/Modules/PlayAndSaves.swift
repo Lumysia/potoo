@@ -4,8 +4,11 @@ import Foundation
 public enum RoomEntry: Hashable, Sendable {
     /// A room this device hosts and already opened.
     case hosting(RoomID)
-    /// A room this device was invited into.
-    case invited(RoomInvite)
+    /// A friend room, by a pass from an invite, a friend's status or a link.
+    case pass(RoomPass)
+    /// A public room from a listing. `consented` records that the player read and accepted
+    /// what playing with strangers reveals; without it the join is refused.
+    case publicRoom(PublicRoomListing, consented: Bool)
 }
 
 /// One request to start a game. Every entry point (library, invite card, notification,
@@ -28,13 +31,15 @@ public enum SaveQuestion: Hashable, Sendable {
     case conflict(local: SaveVersion, cloud: SaveVersion)
     /// Another device recorded a newer save than the cloud has yet: wait, or play offline.
     case cloudBehind(expected: Digest, cloud: SaveVersion?)
+    /// The cloud holds a save whose history hasn't arrived yet: wait for it, or choose.
+    case cloudUnknown(local: SaveVersion?, cloud: SaveVersion)
     case cloudUnavailable(Reason)
 }
 
 /// The pre-launch comparison of a slot's local and cloud saves.
 public enum SaveCheck: Hashable, Sendable {
-    /// No question: launch with this choice.
-    case ready(SaveChoice)
+    /// No question: launch with this choice, made against the cloud version given.
+    case ready(SaveChoice, against: Digest?)
     case ask(SaveQuestion)
 }
 
@@ -94,16 +99,20 @@ public struct SaveSnapshot: Hashable, Sendable {
     public var gameBuild: GameBuildID
     public var digest: Digest
     public var taken: Date
+    /// The save's history is clean: no session behind it ran cheats or code or gameplay mods,
+    /// and it was never imported. Unclean follows the save to every later commit.
+    public var clean: Bool
     /// The snapshot's files, read-only.
     public var location: URL
 
-    public init(title: TitleID, slot: UserSlot, commit: Int, gameBuild: GameBuildID, digest: Digest, taken: Date, location: URL) {
+    public init(title: TitleID, slot: UserSlot, commit: Int, gameBuild: GameBuildID, digest: Digest, taken: Date, clean: Bool, location: URL) {
         self.title = title
         self.slot = slot
         self.commit = commit
         self.gameBuild = gameBuild
         self.digest = digest
         self.taken = taken
+        self.clean = clean
         self.location = location
     }
 }
@@ -126,14 +135,19 @@ public enum SaveChange: Hashable, Sendable {
 /// Cloud copies are written only by the engine's own sync; this module decides whether it
 /// runs and which version a session starts from.
 public protocol Saves: Sendable {
-    /// Compares local and cloud for a slot. `expected` is the digest another device recorded
-    /// as its last commit, so a slower cloud is noticed instead of starting from an old save.
+    /// Compares local and cloud for a slot: the engine names both copies, the save lineage says
+    /// whether they lie on one line of play. A launch goes ahead without asking only when the
+    /// lineage has one head and both copies are on its path. `expected` is the last commit any
+    /// of the person's devices recorded, so a slower cloud is noticed too.
     func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck
-    /// Turns a choice into what the engine does; snapshots the slot first. A build that has not
+    /// Turns a choice into what the engine does, made against `cloud`; keeps the side being
+    /// replaced as a snapshot and records the choice in the lineage. A build that has not
     /// played yet gets no uploads.
-    func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, firstLaunch: Bool) async throws(Reason) -> SavePlan
-    /// Records a commit the engine reported and snapshots it.
-    func committed(_ title: TitleID, _ commit: SaveCommit, gameBuild: GameBuildID) async
+    func plan(_ title: TitleID, slot: UserSlot, choice: SaveChoice, against cloud: Digest?, firstLaunch: Bool) async throws(Reason) -> SavePlan
+    /// Records a commit the engine reported in the lineage and snapshots it. `clean` says whether
+    /// the session ran without cheats and code or gameplay mods; the snapshot is clean only if
+    /// the save's whole lineage is.
+    func committed(_ title: TitleID, _ commit: SaveCommit, gameBuild: GameBuildID, clean: Bool) async
     /// Snapshots of a slot by commit, oldest first.
     func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot]
     /// Puts a snapshot back while no session runs; the save it replaces is kept as a snapshot.
