@@ -144,7 +144,7 @@ public struct SettingDefinition: Codable, Hashable, Sendable, Registrable {
     public var title: LocalizedText
     public var summary: LocalizedText?
     public var group: String
-    /// Shown on a game's page without opening "More".
+    /// Shown on the global page and a game's page without opening "More".
     public var isCommon: Bool
     public var condition: SettingCondition?
     public var defaultValue: Varying<DeviceClass, SettingValue>
