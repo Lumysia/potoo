@@ -149,7 +149,8 @@ public enum SnapshotLayout {
            xcrun devicectl device copy from --device <udid> --domain-type appDataContainer \
              --domain-identifier io.github.lumysia.potoo --source "Library/Application Support/Potoo" --destination <folder>
            potoo-convert write <snapshot> --person <id> --old-device <its id> --root <folder> --device-class iPhone
-           then copy back only Databases/play.sqlite, Engine/device-uid and each Engine/titles/<TITLE ID>/save* with
+           then copy back only Databases/play.sqlite, Databases/saves.sqlite, Engine/device-uid and, per game,
+           Engine/titles/<TITLE ID>/{save,save_device,save.size,save_device.size} (those that exist) with
            "xcrun devicectl device copy to" (same domain, --destination under Library/Application Support/Potoo).
          The person's own device is the one to write: their play history syncs from there under their identity.
       5. Open Potoo on each device: the first launch of each game uploads the converted save as its first commit.

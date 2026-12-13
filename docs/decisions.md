@@ -60,6 +60,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 
 ## Settings, play sessions and saves
 
+- A title's save policy (whose user id a game uses, and the console user its save names) is a latest-per-key Burrow record owned by the saves module, so a converted island keeps its resident's id on every device of the person.
 - Saves carry no clean flag and there are no achievements or friends leaderboards for now; the flag existed only so scores could be trusted. The lineage keeps `source`, which still joins content whose history arrives late to its line.
 - Settings registrations are stored per source and game, so a game's settings stay listed after a restart until its registrant replaces them. A global choice for a setting registered only per game (an engine setting from each build) is checked against any registration of it.
 - "Only what differs from the layer below" compares with the value the lower layers give, and for a game's value also with the same layer's global value, so a game value equal to the global one follows later global changes. Clearing a synced choice is synced as a nil value.
