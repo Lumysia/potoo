@@ -270,6 +270,8 @@ public enum EngineCommand: Hashable, Sendable {
     case seats(SeatTable)
     /// The in-game overlay takes input (true) or gives it back (false).
     case overlay(capturesInput: Bool)
+    /// Changes one engine setting in the running game; only the ones `liveSettings()` names.
+    case setting(SettingID, SettingValue)
     case stop
 }
 

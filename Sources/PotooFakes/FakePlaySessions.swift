@@ -114,6 +114,15 @@ public actor FakePlaySessions: PlaySessions {
         return PlayAction.decide(title, launch: launch, capabilities: await runtime.capabilities(of: build, on: device), onlineIdentity: person)
     }
 
+    public func liveSettings() async -> Set<SettingID> {
+        await activeSession?.liveSettings() ?? []
+    }
+
+    public func applyLive(_ value: SettingValue, to setting: SettingID) async throws(Reason) {
+        guard let activeSession else { throw .sessionEnded }
+        try await activeSession.send(.setting(setting, value))
+    }
+
     public func stop() async {
         try? await activeSession?.send(.stop)
     }
