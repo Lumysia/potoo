@@ -148,7 +148,27 @@ public enum RoomChange: Hashable, Sendable {
     case state(RoomID)
     case diagnostics(RoomID)
     case publicRooms
+    case friendRooms
     case closed(RoomID)
+}
+
+/// A friend's all-friends room that can be joined now, from the friend's "playing" status.
+/// Whether this device's build fits is the caller's comparison of `pass.compatibility` with
+/// `InstalledBuild.compatibility(gameplayMods:)`.
+public struct FriendRoom: Hashable, Sendable {
+    public var host: PersonID
+    public var pass: RoomPass
+    public var players: Int
+    public var capacity: Int
+    public var since: Date
+
+    public init(host: PersonID, pass: RoomPass, players: Int, capacity: Int, since: Date) {
+        self.host = host
+        self.pass = pass
+        self.players = players
+        self.capacity = capacity
+        self.since = since
+    }
 }
 
 /// Rooms: friend rooms (all friends or invite only) and public rooms, seats, the virtual network
@@ -172,6 +192,9 @@ public protocol Rooms: Sendable {
     func availability(of pass: RoomPass) async -> Availability
     /// Public rooms listed for a game build, without the ones hidden on this device.
     func publicRooms(title: TitleID, gameBuild: GameBuildID) async -> [PublicRoomListing]
+    /// Friends' rooms joinable now, for one game or every game, newest first. The library, the
+    /// Play panel, a friend's row and invite cards all ask here.
+    func friendRooms(title: TitleID?) async -> [FriendRoom]
     /// Hides a public room on this device only.
     func hide(_ listing: PublicRoomListing) async
     func approve(_ request: JoinRequest, in room: RoomID) async throws(Reason)

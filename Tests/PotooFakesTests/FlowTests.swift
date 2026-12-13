@@ -112,6 +112,17 @@ struct FlowTests {
         #expect(!build.artifact.chunks.contains { $0.role == .pipelines })
     }
 
+    @Test("10.1 a game's cover comes from its host")
+    func cover() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        let entry = try #require(await phone.library.item(game.title)?.entry)
+        let cover = try #require(entry.cover)
+        let file = phone.storage.folder(.media).appendingPathComponent("cover")
+        try await phone.client.fetchCover(cover, from: entry.host, to: file)
+        #expect(try Data(contentsOf: file) == FakeSamples.coverArt(of: game))
+    }
+
     @Test("10.2 start and play")
     func startAndPlay() async throws {
         let scenario = try await FakeScenario.standard()
