@@ -181,9 +181,9 @@ extension ChatTitle {
     var text: String {
         switch self {
         case .saved: String(localized: "Notes to Self")
-        case .person(.me): String(localized: "You")
+        case .person(let name): name.text
+        case .group(let name), .leftGroup(let name): name
         case .unknownGroup: String(localized: "Group")
-        default: FriendsModel.name(in: self) ?? ""
         }
     }
 }

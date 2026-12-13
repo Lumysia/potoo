@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：%2$@"
+          }
+        }
+      }
+    },
     "%lld of %lld players": {
       "localizations": {
         "zh-Hans": {
@@ -77,6 +87,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "接受"
+          }
+        }
+      }
+    },
+    "Add a Comment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写评论"
           }
         }
       }
@@ -157,6 +177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "所有好友都能看到这个房间，点一下就能加入。你也可以点名邀请。"
+          }
+        }
+      }
+    },
+    "All your friends see this for 30 days. Likes and comments, and who left them, are visible to everyone who can see the post.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有好友都能看到这条动态，30 天后过期。赞和评论以及是谁留下的，对所有能看到这条动态的人可见。"
           }
         }
       }
@@ -961,6 +991,16 @@
         }
       }
     },
+    "Like": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "赞"
+          }
+        }
+      }
+    },
     "Link This Device": {
       "localizations": {
         "zh-Hans": {
@@ -1011,12 +1051,42 @@
         }
       }
     },
+    "Moments": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态"
+          }
+        }
+      }
+    },
+    "Moments are posts you share with friends. They need an online identity.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态是你分享给好友的帖子，需要联机身份。"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "名称"
+          }
+        }
+      }
+    },
+    "New Moment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布动态"
           }
         }
       }
@@ -1087,6 +1157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有已安装的游戏"
+          }
+        }
+      }
+    },
+    "No Moments Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有动态"
           }
         }
       }
@@ -1401,6 +1481,16 @@
         }
       }
     },
+    "Post": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布"
+          }
+        }
+      }
+    },
     "Potoo Couldn’t Start": {
       "localizations": {
         "zh-Hans": {
@@ -1697,6 +1787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示更早的消息"
+          }
+        }
+      }
+    },
+    "Show Earlier Moments": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示更早的动态"
           }
         }
       }
@@ -2161,6 +2261,16 @@
         }
       }
     },
+    "Unlike": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消赞"
+          }
+        }
+      }
+    },
     "Use Previous Version": {
       "localizations": {
         "zh-Hans": {
@@ -2277,6 +2387,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "找回后能恢复什么"
+          }
+        }
+      }
+    },
+    "What you and your friends post appears here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你和好友发布的动态会显示在这里。"
+          }
+        }
+      }
+    },
+    "What’s Happening?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有什么新鲜事？"
           }
         }
       }

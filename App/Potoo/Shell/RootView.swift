@@ -15,6 +15,9 @@ struct RootView: View {
             Tab("Friends", systemImage: "person.2.fill", value: AppSection.friends) {
                 FriendsSection()
             }
+            Tab("Moments", systemImage: "text.bubble.fill", value: AppSection.moments) {
+                MomentsSection()
+            }
             Tab("Me", systemImage: "person.crop.circle", value: AppSection.me) {
                 NavigationStack {
                     MeView(identity: model.identity)
