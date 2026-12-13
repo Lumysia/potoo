@@ -92,7 +92,7 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func place(_ build: InstalledBuild) async throws(Reason) {
-        throw Reason.unsupported.with(["pending": "placement"])
+        try await offThePool { () throws(Reason) in try Placement.place(build) }
     }
 
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {

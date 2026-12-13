@@ -30,6 +30,20 @@ struct GameLayout: Sendable {
         return FileManager.default.fileExists(atPath: image.path) ? image : data.appendingPathComponent("romfs", isDirectory: true)
     }
 
+    var shaders: URL? {
+        existing(folder.appendingPathComponent("shaders", isDirectory: true))
+    }
+
+    var pipelineArchive: URL? {
+        let folder = folder.appendingPathComponent("pipelines", isDirectory: true)
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter { !$0.hasPrefix(".") }.sorted()
+        return names?.first.map { folder.appendingPathComponent($0) }
+    }
+
+    private func existing(_ url: URL) -> URL? {
+        FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
     var addOnContent: URL? {
         let folder = data.appendingPathComponent("aoc", isDirectory: true)
         return FileManager.default.fileExists(atPath: folder.path) ? folder : nil
@@ -48,6 +62,8 @@ enum LaunchEnvironment {
             "DM_NETWORK": plan.offline ? "off" : "lan",
         ]
         environment["DM_AOC_DIR"] = layout.addOnContent?.path
+        environment["DM_MSL_DIR"] = layout.shaders?.path
+        environment["DM_PSO_BUNDLE"] = layout.pipelineArchive?.path
         environment.merge(settings.environment(plan.settings)) { $1 }
         environment.merge(saves(plan, places: places, folder: folder)) { $1 }
         environment.merge(overlays(plan.overlays)) { $1 }
