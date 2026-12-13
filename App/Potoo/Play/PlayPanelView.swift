@@ -19,6 +19,8 @@ struct PlayPanelView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        // List rows tint label icons with the accent color, which vanishes on a prominent button.
+                        .listItemTint(.monochrome)
                         Button {
                             Task { await play.playOffline() }
                         } label: {

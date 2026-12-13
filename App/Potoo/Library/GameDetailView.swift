@@ -86,6 +86,8 @@ struct GameDetailView: View {
                     Label("Play", systemImage: "play.fill")
                 }
                 .buttonStyle(.borderedProminent)
+                // List rows tint label icons with the accent color, which vanishes on a prominent button.
+                .listItemTint(.monochrome)
             }
             if model.canInstall {
                 Button("Install") { Task { await model.install() } }
