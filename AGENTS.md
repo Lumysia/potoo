@@ -11,13 +11,18 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooFakes` | An in-memory fake for every protocol in `PotooInterface`, wired together so modules and screens run without devices, hosts or network |
 | `Tests/PotooInterfaceTests` | Wire-format round trips and registry behaviour |
 | `Tests/PotooFakesTests` | The main flows (add and prepare a game, play, play together, continue on another device, achievements, mods) run end to end on fakes |
+| `Sources/PotooAppModel` | The app layer: page models, cross-module actions, routes for every entry point |
+| `Sources/PotooAssembly` | The one place that picks the implementation of every module and service for the app |
+| `App/` | The app: `project.yml` (XcodeGen) for the one multiplatform target, its views and String Catalog in `App/Potoo`, and the screenshot tour (`screenshots.sh`, `tour.txt`) |
+| `docs/glossary.md` | The interface's core terms in every language |
 
-Later targets (modules, engine runtimes, the build service `nx2potoo`, the app shells) are added to the same package or, for the Xcode app targets, reference it as a local package.
+Later targets (modules, engine runtimes, the build service `nx2potoo`) are added to the same package; the app target in `App/` references it as a local package.
 
 ## Checks
 
 - `swift build` and `swift test` from the repo root. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
 - Apple-only targets build on macOS (Xcode 26 or later). Minimum OS everywhere: iOS 26, iPadOS 26, macOS 26.
+- The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. `App/screenshots.sh <folder>` screenshots every screen in `App/tour.txt` on headless simulators in light, dark, Chinese, the largest text size and the double-length pseudolanguage; look at them after UI work.
 - PR titles are Conventional Commit subjects (checked by `.github/workflows/pr-title.yml`).
 
 ## Design rules
@@ -55,7 +60,7 @@ Each rule has its reason; break one only after changing the design in `docs/arch
 
 - Examples, fixtures, tests and docs use made-up data only: nothing from a real person's notes, messages, queries or life, and no summaries of private data sets.
 - Everything in the repo (code, docs, commits) is English, except translations and files deliberately in another language.
-- User-facing text is English first. Only when the project is localised at all, French is the second full language (a real translation); Chinese may be added when it's cheap, but the README and release notes don't mention it.
+- User-facing text is written in English and Simplified Chinese, both complete, each in its own natural wording; French follows later as a real translation. Core terms come from `docs/glossary.md`.
 - Ordinary implementation choices are yours: decide, write the choice and its one-line reason under the right group of `docs/decisions.md` (replacing any line it supersedes, no dates), and mention it in your report. Product decisions (what players get, direction, scope, taste) belong to the maintainers and live in `docs/roadmap.md` only; ask about those.
 - If a requested approach looks weaker than an alternative, say so with the reason before building it.
 - Report each state separately: implemented, tested (which checks, which real run), committed, pushed, CI. Say plainly what was not verified.

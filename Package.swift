@@ -7,6 +7,8 @@ let concurrency: [SwiftSetting] = [
     .enableUpcomingFeature("InferIsolatedConformances"),
 ]
 
+let appLayer: [SwiftSetting] = concurrency + [.defaultIsolation(MainActor.self)]
+
 let package = Package(
     name: "Potoo",
     platforms: [.iOS(.v26), .macOS(.v26)],
@@ -16,6 +18,8 @@ let package = Package(
         .library(name: "PotooBurrow", targets: ["PotooBurrow"]),
         .library(name: "PotooLibrary", targets: ["PotooLibrary"]),
         .library(name: "PotooInstall", targets: ["PotooInstall"]),
+        .library(name: "PotooAppModel", targets: ["PotooAppModel"]),
+        .library(name: "PotooAssembly", targets: ["PotooAssembly"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
@@ -40,6 +44,8 @@ let package = Package(
             dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: concurrency
         ),
+        .target(name: "PotooAppModel", dependencies: ["PotooInterface"], swiftSettings: appLayer),
+        .target(name: "PotooAssembly", dependencies: ["PotooAppModel", "PotooFakes"], swiftSettings: appLayer),
         .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooFakesTests", dependencies: ["PotooFakes"], swiftSettings: concurrency),
         .testTarget(
@@ -52,5 +58,6 @@ let package = Package(
             dependencies: ["PotooLibrary", "PotooFakes", .product(name: "BurrowFake", package: "burrow")],
             swiftSettings: concurrency
         ),
+        .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooAssembly", "PotooFakes"], swiftSettings: appLayer),
     ]
 )
