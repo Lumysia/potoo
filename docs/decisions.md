@@ -52,7 +52,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 ## Dependencies
 
 - Burrow (github.com/Lumysia/burrow, MPL-2.0), pinned by revision until it tags Swift releases: modules use its interface and read models directly (`BurrowCore`), tests use its in-memory fake (`BurrowFake`).
-- GRDB.swift (MIT) for each module's local SQLite tables, the same store Burrow uses, so the app has one database library; it builds on Linux against the system SQLite.
+- GRDB.swift (MIT) for each module's local SQLite tables, the same store Burrow uses, so the app has one database library; on Linux it builds against the system SQLite, so CI and the devcontainer install `libsqlite3-dev`.
 
 ## Modules and Burrow
 
