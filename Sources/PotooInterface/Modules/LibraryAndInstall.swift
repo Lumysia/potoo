@@ -44,6 +44,9 @@ public struct Reclaimable: Hashable, Sendable {
         case fallback
         /// The installed build itself; an update then downloads in full.
         case installed
+        /// What the engine cached for the game outside its install; it names no builds, since
+        /// clearing it is safe at any time.
+        case cache
     }
 
     public var title: TitleID

@@ -56,6 +56,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - A game's cover is a digest on `HostGame`, copied onto `LibraryEntry` when the game is added, and fetched from the host like a build file (`BuildServiceClient.fetchCover`), since the host already holds the game's art.
 - Live settings: a session names the engine settings it can change while it runs (`EngineSession.liveSettings()`), and `EngineCommand.setting` changes one; the play module passes both through for the in-game menu. Keeping the new value stays the settings module's job. On Mac nxnative can change none mid-game, so the menu says it applies at the next start.
 - Engine sessions publish their events through `ReplayLog` rather than their own subscriber list, so the rule against yielding under a termination handler's lock lives in one place.
+- What an engine caches for a game outside its install (pipelines built during play) is its own to measure and clear (`EngineRuntime.cacheBytes` / `clearCache`, `busy` while the game runs). The installer offers it as `Reclaimable.Kind.cache`, which names no builds since clearing it is safe whenever it happens, and never counts it in the space check before a download because it grows during play.
 - Burrow carries a format version only with messages; record and status payloads only gain optional fields, and a value an older app can't read is skipped.
 
 ## Settings, play sessions and saves

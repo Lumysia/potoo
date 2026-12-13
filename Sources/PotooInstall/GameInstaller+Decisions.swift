@@ -189,6 +189,8 @@ extension GameInstaller {
                     try InstallTables.writeIntent(withdrawn, db)
                     _ = try Self.forget(item.title, db)
                     return true
+                case .cache:
+                    throw Reason.unsupported.with(["kind": "cache"])
                 }
             }
             if deleted { self.stopWork(on: item.title) }

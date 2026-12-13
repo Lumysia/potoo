@@ -74,6 +74,14 @@ public protocol EngineRuntime: Sendable {
     /// outlives an app crash), and the installer keeps every build they run.
     func runningSessions() async -> [RunningSession]
 
+    /// Bytes the engine keeps for a game outside its install, such as pipelines built during
+    /// play, which the player may clear when space runs short; 0 when there are none.
+    func cacheBytes(of title: TitleID) async -> Int64
+
+    /// Clears that cache; the engine rebuilds what it needs. Throws `busy` while a session of
+    /// the game runs. Saves are never touched.
+    func clearCache(of title: TitleID) async throws(Reason)
+
     /// Drops a session's evidence once it is settled, so it is settled only once.
     func forget(_ session: SessionID) async
 }

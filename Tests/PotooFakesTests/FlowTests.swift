@@ -141,6 +141,22 @@ struct FlowTests {
         #expect(await phone.sessions.liveSettings().isEmpty)
     }
 
+    @Test("10.1 the engine's cache for a game is offered when space runs short, but not while it plays")
+    func engineCache() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = scenario.device
+        await phone.engine.setCacheBytes(9_000, of: game.title)
+        let offer = try #require(await phone.installer.reclaimable().first { $0.kind == .cache })
+        #expect(offer.bytes == 9_000 && offer.builds.isEmpty)
+        let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
+        await #expect(throws: Reason.busy) { try await phone.installer.reclaim(offer) }
+        await phone.engine.session(id)?.end(.exited)
+        await phone.sessions.waitUntilSettled(id)
+        try await phone.installer.reclaim(offer)
+        #expect(await phone.installer.reclaimable().allSatisfy { $0.kind != .cache })
+        #expect(await phone.installer.state(of: game.title).current != nil)
+    }
+
     @Test("10.2 start and play")
     func startAndPlay() async throws {
         let scenario = try await FakeScenario.standard()
