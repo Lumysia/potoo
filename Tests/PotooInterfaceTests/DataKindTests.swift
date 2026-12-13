@@ -33,6 +33,7 @@ struct DataKindTests {
         LibraryEntry(title: "0100aaaa00010000", name: "Made-up Game", host: "host", added: when),
         CollectionMembership(collection: CollectionMembership.favorites, title: "0100aaaa00010000"),
         PlayChoice(title: "0100aaaa00010000", host: "host", base: "sha256:01", update: "sha256:02", dlc: ["sha256:03"], mods: [ModSelection(entry: "e1", version: 2, kind: .codePatch, files: ["file:7"])], chosen: when),
+        SavePolicy(title: "0100aaaa00010000", userIDs: .followsPerson, consoleUser: "00112233aabbccdd", chosen: when),
         InstallIntent(device: "device-a", title: "0100aaaa00010000", wanted: true, at: when),
         PlayRecord(session: "s1", title: "0100aaaa00010000", device: "device-a", gameBuild: "b1", started: when, playable: when.addingTimeInterval(5), ended: when.addingTimeInterval(65), outcome: .crashed(Reason.unexpected.with(["signal": "11"])), lastSave: commit),
         SettingChoice(setting: "engine.fake.frame-rate", title: "0100aaaa00010000", layer: .deviceClass(.iPad), value: .int(60)),
