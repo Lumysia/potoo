@@ -159,6 +159,7 @@ struct FlowTests {
 
         await friendEngine.end(.exited)
         try await eventually { await host.rooms.state(of: room.id)?.seats.seats.count == 1 }
+        await hostEngine.end(.exited)
         await host.rooms.close(room.id)
         #expect(await friend.rooms.availability(of: invite) == .unavailable(Reason("room-closed")))
         #expect(!(await host.roomServer.isRunning()))
@@ -209,6 +210,7 @@ struct FlowTests {
         }
         let played = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .offline))
         #expect(await mac.engine.session(played)?.plan.saves == .localOnly)
+        await mac.engine.session(played)?.end(.exited)
     }
 
     @Test("10.5 achievements from committed saves")
@@ -229,6 +231,7 @@ struct FlowTests {
         try await phone.achievements.share("first-harvest", of: game.title)
         let shares = await scenario.world.messages(AchievementShare.self, for: FakeScenario.friend)
         #expect(shares.map(\.content.achievement) == ["first-harvest"])
+        await session.end(.exited)
     }
 
     @Test("10.6 mods from the workshop")

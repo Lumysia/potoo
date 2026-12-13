@@ -109,8 +109,7 @@ public final class FakeStorage: AppStorage {
         free.withLock { $0 = bytes }
     }
 
-    /// Deletes everything under `root`.
-    public func removeAll() {
+    deinit {
         try? FileManager.default.removeItem(at: root)
     }
 }

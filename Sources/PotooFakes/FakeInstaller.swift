@@ -36,10 +36,11 @@ public actor FakeInstaller: Installer {
     /// Prepares a new build whenever the play choice of a game this device wants changes.
     public func follow() {
         let changes = library.changes()
-        Task {
+        Task { [weak self] in
             for await change in changes {
-                guard case .choice(let title) = change, await self.wants(title), await self.isNewChoice(title) else { continue }
-                self.startPipeline(title)
+                guard let self else { return }
+                guard case .choice(let title) = change, await wants(title), await isNewChoice(title) else { continue }
+                await startPipeline(title)
             }
         }
     }

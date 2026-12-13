@@ -30,9 +30,10 @@ public actor FakeAchievements: Achievements {
     /// Catches up whenever a save is committed.
     public func follow() {
         let changes = saves.changes()
-        Task {
+        Task { [weak self] in
             for await change in changes {
-                if case .committed = change { await self.catchUp() }
+                guard let self else { return }
+                if case .committed = change { await catchUp() }
             }
         }
     }
