@@ -11,8 +11,11 @@ import Glibc
 extension NxnativeRuntime {
     public func runningSessions() async -> [RunningSession] {
         sessionFolders().compactMap { folder -> RunningSession? in
-            guard let facts = folder.readFacts(), facts.capture == nil, running[facts.session] == nil, folder.isAlive else { return nil }
-            return adopt(folder, facts: facts)
+            guard let facts = folder.readFacts(), facts.capture == nil else { return nil }
+            if let entry = running[facts.session] {
+                return RunningSession(evidence: entry.session.history.evidence(facts, heartbeat: folder.readHeartbeat(), exit: nil), session: entry.session)
+            }
+            return folder.isAlive ? adopt(folder, facts: facts) : nil
         }
     }
 

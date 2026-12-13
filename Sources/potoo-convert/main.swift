@@ -1,0 +1,42 @@
+import Foundation
+import PotooConvert
+
+let usage = """
+usage:
+  potoo-convert plan <snapshot folder> [--json <file>]
+  potoo-convert layout
+"""
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(1)
+}
+
+let arguments = Array(CommandLine.arguments.dropFirst())
+switch arguments.first {
+case "layout":
+    print(SnapshotLayout.guide)
+case "plan":
+    var rest = Array(arguments.dropFirst())
+    var jsonPath: String?
+    if let flag = rest.firstIndex(of: "--json") {
+        guard rest.indices.contains(flag + 1) else { fail(usage) }
+        jsonPath = rest[flag + 1]
+        rest.removeSubrange(flag...(flag + 1))
+    }
+    guard rest.count == 1 else { fail(usage) }
+    do {
+        let plan = try Converter.plan(snapshotAt: URL(fileURLWithPath: rest[0], isDirectory: true))
+        print(PlanSummary.render(plan), terminator: "")
+        if let jsonPath {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            encoder.dateEncodingStrategy = .iso8601
+            try encoder.encode(plan).write(to: URL(fileURLWithPath: jsonPath))
+        }
+    } catch {
+        fail("\(error)")
+    }
+default:
+    fail(usage)
+}

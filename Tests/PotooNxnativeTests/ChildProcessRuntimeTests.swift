@@ -16,6 +16,7 @@ struct FakeGame {
         commit:*) set -- $(echo "${step#commit:}" | tr ':' ' '); ev commit ",\\"user\\":$1,\\"n\\":$2"; mkdir -p "$DM_SAVE_SNAPSHOTS/$1-$2/save"; echo "$3" > "$DM_SAVE_SNAPSHOTS/$1-$2/save/data.bin"; ev snapshot ",\\"user\\":$1,\\"n\\":$2,\\"hash\\":\\"$3\\",\\"dir\\":\\"$1-$2\\"" ;;
         end:*) ev end ",\\"outcome\\":\\"${step#end:}\\"" ;;
         sleep:*) sleep "${step#sleep:}" ;;
+        go) while [ ! -f "$(dirname "$0")/go" ]; do sleep 0.02; done ;;
         wait-term) i=0; while [ $i -lt 200 ]; do sleep 0.05; i=$((i+1)); done ;;
         kill) kill -9 $$ ;;
         exit:*) exit "${step#exit:}" ;;
@@ -47,16 +48,24 @@ struct FakeGame {
     }
 
     func plan(_ steps: String, saves: SavePlan = .localOnly) -> SessionPlan {
-        try? Data(steps.utf8).write(to: GameLayout(folder: build.folder).launcher.deletingLastPathComponent().appendingPathComponent("steps"))
+        let tools = GameLayout(folder: build.folder).launcher.deletingLastPathComponent()
+        try? FileManager.default.removeItem(at: tools.appendingPathComponent("go"))
+        try? Data(steps.utf8).write(to: tools.appendingPathComponent("steps"))
         return SessionPlan(build: build, settings: [LauncherSettings.id(of: "DM_FPS_TARGET"): .string("30"), LauncherSettings.id(of: "DM_FPS_HOLD"): .bool(false)], saves: saves)
     }
 
     func play(_ steps: String, saves: SavePlan = .localOnly) async throws -> (SessionID, [EngineEvent]) {
         let plan = plan(steps, saves: saves)
         let session = try await runtime.start(plan)
+        let stream = session.events()
+        go()
         var events: [EngineEvent] = []
-        for await event in session.events() { events.append(event) }
+        for await event in stream { events.append(event) }
         return (plan.id, events)
+    }
+
+    func go() {
+        FileManager.default.createFile(atPath: GameLayout(folder: build.folder).launcher.deletingLastPathComponent().appendingPathComponent("go").path, contents: nil)
     }
 
     func launchEnvironment(_ session: SessionID) throws -> String {
@@ -84,7 +93,7 @@ extension EngineEvent {
     @Test func aQuitGivesStartedPlayableCommitAndOneEnd() async throws {
         let game = try FakeGame()
         defer { game.remove() }
-        let (id, events) = try await game.play("start frame commit:1:1:c0ffee end:quit exit:0")
+        let (id, events) = try await game.play("start frame go commit:1:1:c0ffee end:quit exit:0")
         #expect(events.count == 4)
         #expect(events.contains { $0.isPlayable })
         #expect(events.contains { if case .saveCommitted(let commit) = $0 { commit.number == 1 && commit.digest == "c0ffee" } else { false } })
@@ -159,8 +168,10 @@ extension EngineEvent {
         for await event in session.events() where event.isPlayable { break }
         let restarted = FakeGame.runtime(at: game.root)
         #expect(await restarted.unsettledSessions().isEmpty)
+        #expect(await game.runtime.runningSessions().map(\.evidence.session) == [session.id])
         let adopted = await restarted.runningSessions()
         #expect(adopted.map(\.evidence.session) == [session.id])
+        #expect(await restarted.runningSessions().map(\.evidence.session) == [session.id])
         #expect(adopted.first?.evidence.playable != nil)
         var events: [EngineEvent] = []
         for await event in try #require(adopted.first).session.events() { events.append(event) }
@@ -175,13 +186,13 @@ extension EngineEvent {
         func numbers(_ events: [EngineEvent]) -> [Int] {
             events.compactMap { if case .saveCommitted(let commit) = $0 { commit.number } else { nil } }
         }
-        let (first, one) = try await game.play("start frame commit:1:1:aa commit:1:2:bb end:quit exit:0")
-        let (second, two) = try await game.play("start frame commit:1:1:cc end:quit exit:0")
+        let (first, one) = try await game.play("start frame go commit:1:1:aa commit:1:2:bb end:quit exit:0")
+        let (second, two) = try await game.play("start frame go commit:1:1:cc end:quit exit:0")
         #expect(numbers(one) == [1, 2])
         #expect(numbers(two) == [3])
         await game.runtime.forget(first)
         await game.runtime.forget(second)
-        let (_, three) = try await game.play("start frame commit:1:1:dd end:quit exit:0")
+        let (_, three) = try await game.play("start frame go commit:1:1:dd end:quit exit:0")
         #expect(numbers(three) == [4])
         #expect(try String(contentsOf: game.root.appendingPathComponent("engine/sessions").appendingPathComponent(try #require(try FileManager.default.contentsOfDirectory(atPath: game.root.appendingPathComponent("engine/sessions").path).first)).appendingPathComponent("launch.env"), encoding: .utf8).contains("DM_DEVICE_UID="))
     }
@@ -189,9 +200,11 @@ extension EngineEvent {
     @Test func aRunningGamesSaveComesFromItsCommitsSnapshot() async throws {
         let game = try FakeGame()
         defer { game.remove() }
-        let session = try await game.runtime.start(game.plan("start frame commit:1:1:aa commit:1:2:bb wait-term"))
+        let session = try await game.runtime.start(game.plan("start frame go commit:1:1:aa commit:1:2:bb wait-term"))
         var commits = 0
-        for await event in session.events() {
+        let stream = session.events()
+        game.go()
+        for await event in stream {
             guard case .saveCommitted = event else { continue }
             commits += 1
             if commits == 2 { break }
