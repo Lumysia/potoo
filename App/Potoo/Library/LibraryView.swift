@@ -1,10 +1,12 @@
 import PotooAppModel
+import PotooInterface
 import SwiftUI
 
 struct LibraryView: View {
     @Bindable var model: LibraryModel
     @Environment(AppModel.self) private var app
     @Namespace private var covers
+    @State private var confirmingInstall: Game?
 
     var body: some View {
         @Bindable var app = app
@@ -38,6 +40,17 @@ struct LibraryView: View {
                 ToolbarItem {
                     LibraryViewOptions(model: model)
                 }
+            }
+            .failureAlert($model.failure)
+            .confirmationDialog(
+                confirmingInstall.map { Text("Install \($0.name) on This Device?") } ?? Text(verbatim: ""),
+                isPresented: Binding(get: { confirmingInstall != nil }, set: { if !$0 { confirmingInstall = nil } }),
+                titleVisibility: .visible,
+                presenting: confirmingInstall
+            ) { game in
+                Button("Install") { Task { await model.install(game.id) } }
+            } message: { _ in
+                Text("The build host prepares it, then this device downloads it.")
             }
             .sheet(isPresented: $app.isAddingGame) {
                 AddGameView(model: app.addGame())
@@ -78,11 +91,13 @@ struct LibraryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     if let featured = model.featured {
-                        link(to: featured) { FeaturedGame(game: featured) }
+                        FeaturedGame(game: featured, primary: actions)
+                            .transitionSource(featured.id, in: covers)
                     }
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 220), spacing: 16, alignment: .top)], alignment: .leading, spacing: 24) {
                         ForEach(model.grid) { game in
-                            link(to: game) { GameCard(game: game) }
+                            GameCard(game: game, primary: actions)
+                                .transitionSource(game.id, in: covers)
                         }
                     }
                 }
@@ -91,14 +106,22 @@ struct LibraryView: View {
         }
     }
 
-    private func link(to game: Game, @ViewBuilder label: () -> some View) -> some View {
-        NavigationLink(value: LibraryDestination.game(game.id)) {
-            label()
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
+    private var actions: GameActions {
+        GameActions(
+            play: { title in Task { await app.play.play(title) } },
+            install: { title in confirmingInstall = model.games.first { $0.id == title } },
+            showDetail: { title in app.libraryPath.append(.game(title)) }
+        )
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func transitionSource(_ id: TitleID, in namespace: Namespace.ID) -> some View {
         #if os(iOS)
-        .matchedTransitionSource(id: game.id, in: covers)
+        matchedTransitionSource(id: id, in: namespace)
+        #else
+        self
         #endif
     }
 }

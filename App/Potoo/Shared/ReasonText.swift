@@ -25,6 +25,7 @@ extension Reason {
         case Reason.buildMismatch.code: "Your version of the game doesn’t match the room’s."
         case Reason.needsNewerApp.code: "This needs a newer version of Potoo."
         case Reason.unsupported.code, Reason.missingCapability.code: "This device can’t do that."
+        case Reason.malformed.code: "That doesn’t look like a valid link."
         case Reason.busy.code: "Something else is still in progress. Try again in a moment."
         default: "Something went wrong."
         }
