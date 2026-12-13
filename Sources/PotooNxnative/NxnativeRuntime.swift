@@ -140,6 +140,12 @@ public actor NxnativeRuntime: EngineRuntime {
         try LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList).definitions
     }
 
+    /// The setting and value an older launcher's switch assignment stands for in `build`, so old
+    /// choices can be carried over; nil when the build doesn't offer that switch or value.
+    public func setting(switch name: String, value text: String, of build: InstalledBuild) throws(Reason) -> (setting: SettingID, value: SettingValue)? {
+        try LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList).setting(name, text: text)
+    }
+
     public func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport {
         let saves = saves
         return try await offThePool { () throws(Reason) in try saves.report(of: title, slot: slot, cloudFolder: cloudFolder) }

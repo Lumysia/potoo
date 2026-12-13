@@ -36,6 +36,16 @@ import Testing
         #expect(definitions[3].condition == SettingCondition(setting: LauncherSettings.id(of: "DM_FPS_HOLD"), values: [.bool(true)]))
     }
 
+    @Test func anOldAssignmentBecomesTheSettingItStandsFor() throws {
+        let settings = try settings()
+        #expect(settings.setting("DM_FPS_TARGET", text: "30")! == (LauncherSettings.id(of: "DM_FPS_TARGET"), .string("30")))
+        #expect(settings.setting("DM_FPS_HOLD", text: "off")! == (LauncherSettings.id(of: "DM_FPS_HOLD"), .bool(false)))
+        #expect(settings.setting("DM_RENDER_SCALE", text: "0.75")! == (LauncherSettings.id(of: "DM_RENDER_SCALE"), .double(0.75)))
+        #expect(settings.setting("DM_FPS_TARGET", text: "45") == nil)
+        #expect(settings.setting("DM_NETWORK", text: "lan") == nil)
+        #expect(settings.setting("DM_LANG", text: "zh-Hans") == nil)
+    }
+
     @Test func valuesGoBackAsTheSwitchesTakeThem() throws {
         let environment = try settings().environment([
             LauncherSettings.id(of: "DM_FPS_TARGET"): .string("30"),
