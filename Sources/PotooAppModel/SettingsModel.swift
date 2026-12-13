@@ -42,8 +42,6 @@ public final class SettingsModel {
         choiceLayers.first(where: definition.layers.contains)
     }
 
-    /// A value chosen for this kind of device or this device alone is changed where it is, since
-    /// a choice written under it would stay hidden.
     static func layer(toChange row: SettingsPage.Row) -> SettingLayer? {
         choiceLayers.contains(row.resolved.layer) ? row.resolved.layer : writableLayer(of: row.definition)
     }
