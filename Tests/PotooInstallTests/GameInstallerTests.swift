@@ -186,7 +186,10 @@ struct GameInstallerTests {
     func notEnoughSpace() async throws {
         let rig = try await Rig.make()
         try await rig.install()
-        let second = try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
+        await rig.client.gate.trap(.pipeline)
+        let chosen = try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
+        await rig.client.gate.release(.pipeline)
+        let second = try await rig.joined(chosen)
         await rig.installer.firstLaunchEnded(rig.title, request: second.request, playable: true)
         #expect(await rig.state().fallback == nil)
 
