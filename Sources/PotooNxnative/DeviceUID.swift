@@ -4,6 +4,7 @@ import PotooInterface
 
 enum DeviceUID {
     static func of(_ plan: SessionPlan, places: NxnativePlaces) -> String {
+        if let user = plan.consoleUser, valid(user) { return user.lowercased() }
         if plan.userIDPolicy == .followsPerson, let person = plan.onlineIdentity { return derived(from: person) }
         return device(places)
     }
