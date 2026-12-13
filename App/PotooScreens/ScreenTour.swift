@@ -46,8 +46,9 @@ struct ScreenTour {
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.overrideUserInterfaceStyle = variant == "dark" ? .dark : .light
-        window.rootViewController = UIHostingController(rootView: RootView(model: model)
-            .dynamicTypeSize(variant == "large-text" ? .accessibility3 : .large))
+        // A trait override reaches presented sheets too; a SwiftUI environment value would stop at them.
+        window.traitOverrides.preferredContentSizeCategory = variant == "large-text" ? .accessibilityLarge : .large
+        window.rootViewController = UIHostingController(rootView: RootView(model: model))
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
 

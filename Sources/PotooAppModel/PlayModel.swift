@@ -96,8 +96,11 @@ public final class PlayModel {
             friendRooms = []
             return
         }
-        friendRooms = await services.rooms.friendRooms(title: panel.title)
-        compatibility = try? await spec(capacity: 0).compatibility
+        // Both land together, so a room never shows as not fitting while the spec is still loading.
+        let current = try? await spec(capacity: 0).compatibility
+        let rooms = await services.rooms.friendRooms(title: panel.title)
+        compatibility = current
+        friendRooms = rooms
     }
 
     public func publicRooms() async -> [PublicRoomListing] {

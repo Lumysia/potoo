@@ -22,13 +22,20 @@ struct FeaturedGame: View {
     let game: Game
     let primary: GameActions
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
+        // At accessibility sizes the title needs the full width, so the details go under the cover.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+        layout {
             CoverButton(game: game, primary: primary)
                 .frame(width: 140)
             details
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contextMenu { GameMenu(game: game, primary: primary) }
     }
 
