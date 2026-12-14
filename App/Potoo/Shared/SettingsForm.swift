@@ -9,5 +9,6 @@ struct SettingsForm<Content: View>: View {
     var body: some View {
         Form { content }
             .formStyle(.grouped)
+            .reportsContentHeight()
     }
 }

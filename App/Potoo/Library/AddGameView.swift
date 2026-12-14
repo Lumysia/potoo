@@ -18,20 +18,22 @@ struct AddGameView: View {
                 } else if model.shelves.isEmpty {
                     ContentUnavailableView("No Build Hosts", systemImage: "desktopcomputer", description: Text("Games from your build hosts appear here."))
                 } else {
-                    List(model.shelves) { shelf in
-                        Section {
-                            if !shelf.hasCatalog {
-                                Text("Waiting for this host to share its games.")
-                                    .foregroundStyle(.secondary)
-                            } else if shelf.games.isEmpty {
-                                Text("Every game on this host is already in your library.")
-                                    .foregroundStyle(.secondary)
+                    SettingsForm {
+                        ForEach(model.shelves) { shelf in
+                            Section {
+                                if !shelf.hasCatalog {
+                                    Text("Waiting for this host to share its games.")
+                                        .foregroundStyle(.secondary)
+                                } else if shelf.games.isEmpty {
+                                    Text("Every game on this host is already in your library.")
+                                        .foregroundStyle(.secondary)
+                                }
+                                ForEach(shelf.games, id: \.title) { game in
+                                    NavigationLink(game.name, value: InstallPlan(game: game, host: shelf.host.id))
+                                }
+                            } header: {
+                                HostHeader(host: shelf.host)
                             }
-                            ForEach(shelf.games, id: \.title) { game in
-                                NavigationLink(game.name, value: InstallPlan(game: game, host: shelf.host.id))
-                            }
-                        } header: {
-                            HostHeader(host: shelf.host)
                         }
                     }
                 }

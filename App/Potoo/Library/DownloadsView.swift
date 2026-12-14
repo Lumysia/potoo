@@ -17,6 +17,7 @@ struct DownloadsView: View {
                             DownloadRow(task: task)
                         }
                     }
+                    .reportsContentHeight()
                 }
             }
             .navigationTitle("Downloads")

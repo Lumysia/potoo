@@ -37,24 +37,50 @@ extension View {
     }
 }
 
+extension View {
+    /// Tells the presentation around this scroll view (a form or a list) how tall its content is,
+    /// so a presentation sized to its content can fit it. Outside such a presentation it does
+    /// nothing.
+    func reportsContentHeight() -> some View {
+        modifier(ReportsContentHeight())
+    }
+}
+
+@MainActor @Observable
+private final class ContentFit {
+    var overflow: CGFloat?
+}
+
+private extension EnvironmentValues {
+    @Entry var contentFit: ContentFit?
+}
+
 private struct FittedToContent: ViewModifier {
     let width: CGFloat
     @State private var height: CGFloat = 0
-    @State private var overflow: CGFloat?
+    @State private var fit = ContentFit()
 
     func body(content: Content) -> some View {
         content
+            .environment(\.contentFit, fit)
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
-            .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom - geometry.containerSize.height
-            } action: { _, overflow in
-                self.overflow = overflow
-            }
             .frame(idealWidth: width, idealHeight: idealHeight)
     }
 
     private var idealHeight: CGFloat? {
-        guard let overflow, height > 0 else { return nil }
+        guard let overflow = fit.overflow, height > 0 else { return nil }
         return min((height + overflow).rounded(.up), PresentationSize.maximumHeight)
+    }
+}
+
+private struct ReportsContentHeight: ViewModifier {
+    @Environment(\.contentFit) private var fit
+
+    func body(content: Content) -> some View {
+        content.onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom - geometry.containerSize.height
+        } action: { _, overflow in
+            fit?.overflow = overflow
+        }
     }
 }
