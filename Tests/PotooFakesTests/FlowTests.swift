@@ -310,8 +310,8 @@ struct FlowTests {
         let hostGame = try #require(await host.engine.session(hostSession)?.port)
         let friendGame = try #require(await friend.engine.session(friendSession)?.port)
         await hostGame.send(Data("hello".utf8), from: 9000, to: LANEndpoint(hostGame.plan.broadcast, 9000))
-        await friendGame.send(Data("hi".utf8), from: 9000, to: LANEndpoint(hostGame.plan.address, 9000))
         try await eventually { await friendGame.received.map(\.payload) == [Data("hello".utf8)] }
+        await friendGame.send(Data("hi".utf8), from: 9000, to: LANEndpoint(hostGame.plan.address, 9000))
         try await eventually { await hostGame.received.map(\.payload) == [Data("hi".utf8)] }
         #expect(await hostGame.received.first?.from == LANEndpoint(friendGame.plan.address, 9000))
         let diagnostics = try #require(await host.rooms.diagnostics(of: room.id))
