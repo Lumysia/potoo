@@ -40,8 +40,8 @@ struct GameDetailView: View {
         .toolbar {
             if model.game != nil {
                 ToolbarItem {
-                    NavigationLink(value: LibraryDestination.gameSettings(model.title)) {
-                        Label("Game Settings", systemImage: "gearshape")
+                    Button("Game Settings", systemImage: "gearshape") {
+                        app.libraryPath.append(.gameSettings(model.title))
                     }
                 }
             }
