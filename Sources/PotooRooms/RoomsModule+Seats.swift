@@ -88,6 +88,7 @@ extension RoomsModule {
         }
         for session in entry.sessions.values { try? await session.send(.seats(table)) }
         hub.send(.state(id))
+        if entry.state.isHost { await showRoom() }
     }
 
     func members(_ members: [RoomMember], in id: PotooInterface.RoomID) async {
@@ -221,6 +222,7 @@ extension RoomsModule {
         rooms[id]?.state.kind = .friends(access)
         rooms[id]?.state.spec.access = access
         hub.send(.state(id))
+        await showRoom()
     }
 
     public func renewTicket(of id: PotooInterface.RoomID) async throws(Reason) -> RoomPass {

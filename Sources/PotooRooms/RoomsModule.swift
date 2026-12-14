@@ -45,6 +45,7 @@ public actor RoomsModule: Rooms {
         var present: Set<PeerDevice> = []
         var paths: [PeerDevice: BurrowCore.NetworkPath] = [:]
         var memberCount = 0
+        var opened = Date()
         var flows: [Int: [Int: Int]] = [:]
         var matched: Set<Int> = []
         var seatAnswer: CheckedContinuation<Result<Int, Reason>, Never>?
@@ -58,8 +59,11 @@ public actor RoomsModule: Rooms {
     var hidden: Set<String> = []
     var listings: [String: [PublicRoom]] = [:]
     var listingWatchers: [String: Task<Void, Never>] = [:]
-    var statuses: [StatusEntry<PlayingStatus>] = []
+    var statuses: [StatusEntry<RoomStatus>] = []
     var statusWatcher: Task<Void, Never>?
+    var ticketWatcher: Task<Void, Never>?
+    var shownRoom: RoomStatus?
+    var roomKeeper: Task<Void, Never>?
     let hub = EventHub<RoomChange>()
 
     public init(server: any RoomServer) {
@@ -71,6 +75,12 @@ public actor RoomsModule: Rooms {
         self.parts = parts
         statusWatcher?.cancel()
         statusWatcher = nil
+        ticketWatcher?.cancel()
+        ticketWatcher = nil
+        roomKeeper?.cancel()
+        roomKeeper = nil
+        shownRoom = nil
+        Task { await showRoom() }
         listingWatchers.values.forEach { $0.cancel() }
         listingWatchers = [:]
         listings = [:]
@@ -141,6 +151,7 @@ public actor RoomsModule: Rooms {
         rooms[id] = entry
         Self.log.note("open room=\(id.rawValue) kind=\(kind.logName) services=\(spec.services.count) capacity=\(spec.capacity)")
         hub.send(.state(id))
+        await showRoom()
         return state
     }
 
@@ -254,6 +265,7 @@ public actor RoomsModule: Rooms {
         await entry.network.attach(port, plan: plan, responder: server.responder(for: plan))
         rooms[id]?.sessions[session.id] = session
         Self.log.note("attach room=\(id.rawValue) session=\(session.id.rawValue) seat=\(seat)")
+        await showRoom()
         let events = session.events()
         rooms[id]?.tasks.append(Task { [weak self] in
             for await _ in events {}
@@ -265,6 +277,7 @@ public actor RoomsModule: Rooms {
         guard let entry = rooms[id], entry.sessions[session] != nil else { return }
         rooms[id]?.sessions[session] = nil
         await entry.network.detach()
+        await showRoom()
         if !entry.state.isHost { await leave(id) }
     }
 
@@ -294,6 +307,7 @@ public actor RoomsModule: Rooms {
         entry.seatAnswer?.resume(returning: .failure(.roomClosed))
         await entry.network.close()
         hub.send(.closed(id))
+        await showRoom()
     }
 
     private func ended(_ id: PotooInterface.RoomID, by end: RoomEnd) async {

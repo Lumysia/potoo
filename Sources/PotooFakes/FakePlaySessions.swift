@@ -199,7 +199,7 @@ public actor FakePlaySessions: PlaySessions {
             case .playable(let at):
                 playable = at
                 active?.playable = at
-                try? await world.setStatus(PlayingStatus(title: plan.build.title, gameName: name, since: at, room: await statusRoom()), of: device.id, person: person)
+                try? await world.setStatus(PlayingStatus(title: plan.build.title, gameName: name, since: at), of: device.id, person: person)
                 if await settings.value(of: ActivityKind.startedPlaying.setting, for: nil)?.value != .bool(false) {
                     try? await world.write(FriendActivity(id: "play/\(plan.id)", kind: .startedPlaying, title: plan.build.title, gameName: name, at: at), for: person)
                 }
@@ -239,11 +239,6 @@ public actor FakePlaySessions: PlaySessions {
         } catch {
             return false
         }
-    }
-
-    private func statusRoom() async -> PlayingStatus.Room? {
-        guard let id = active?.room, let rooms, let state = await rooms.state(of: id) else { return nil }
-        return PlayingStatus.Room(id: id, compatibility: state.spec.compatibility, players: state.seats.seats.count, capacity: state.spec.capacity)
     }
 
     private func settle(_ record: PlayRecord) async {

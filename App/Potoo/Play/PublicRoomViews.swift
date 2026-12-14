@@ -13,7 +13,10 @@ struct FriendRoomRows: View {
                     PersonNameText(person: room.host)
                         .font(.headline)
                     if play.fits(room) {
-                        Text("\(room.players) of \(room.capacity) players")
+                        switch room.phase {
+                        case .waiting: Text("Waiting to start · \(room.players) of \(room.capacity) players")
+                        case .playing: Text("Playing · \(room.players) of \(room.capacity) players")
+                        }
                     } else {
                         Text("Your version differs from this room’s")
                     }
