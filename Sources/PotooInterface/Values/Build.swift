@@ -144,12 +144,16 @@ public struct InstalledBuild: Hashable, Sendable {
     /// The folder the engine runtime laid the chunks out in, as it loads them (a framework
     /// bundle, say); the installer owns its placement and deletion.
     public var folder: URL
+    /// Chunks that joined the build after the host made it (its pipeline archive for this
+    /// device's GPU), which the artifact doesn't list; their files are in `files` too.
+    public var joined: [Chunk]
 
-    public init(request: BuildRequestID, artifact: ArtifactManifest, files: [Digest: URL], folder: URL) {
+    public init(request: BuildRequestID, artifact: ArtifactManifest, files: [Digest: URL], folder: URL, joined: [Chunk] = []) {
         self.request = request
         self.artifact = artifact
         self.files = files
         self.folder = folder
+        self.joined = joined
     }
 
     public var title: TitleID { artifact.title }

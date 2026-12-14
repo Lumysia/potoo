@@ -98,7 +98,8 @@ extension GameInstaller {
             request: request,
             artifact: build.artifact,
             files: Dictionary(uniqueKeysWithValues: build.chunks(for: device).map { ($0.digest, folder.chunk($0.digest)) }),
-            folder: folder.placing(request)
+            folder: folder.placing(request),
+            joined: build.joined(for: device)
         )
         let entry = placements.enter(request)
         defer { placements.leave(request, entry) }
