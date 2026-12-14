@@ -18,6 +18,8 @@ public final class FriendsModel {
     public var searchText = ""
     public private(set) var rooms: [PotooInterface.PersonID: FriendRoom] = [:]
     public var failure: BurrowError?
+    /// True while the device has no network: friends, chats and rooms wait until it is back.
+    public private(set) var isOffline = false
 
     private let services: AppServices
 
@@ -60,9 +62,22 @@ public final class FriendsModel {
     }
 
     public func follow() async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.followRooms() }
+            group.addTask { await self.followConnectivity() }
+        }
+    }
+
+    private func followRooms() async {
         await reloadRooms()
         for await change in services.rooms.changes() where change == .friendRooms {
             await reloadRooms()
+        }
+    }
+
+    private func followConnectivity() async {
+        for await online in services.system.device.connectivity() {
+            isOffline = !online
         }
     }
 

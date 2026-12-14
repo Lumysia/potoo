@@ -232,6 +232,26 @@ public final class FakeDeviceStatus: DeviceStatus {
         thermal.withLock { $0 = state }
         hub.send(state)
     }
+
+    private let online = Mutex(true)
+    private let onlineHub = EventHub<Bool>()
+
+    public func connectivity() -> AsyncStream<Bool> {
+        let (stream, continuation) = AsyncStream<Bool>.makeStream()
+        let changes = onlineHub.subscribe()
+        continuation.yield(online.withLock { $0 })
+        let task = Task {
+            for await change in changes { continuation.yield(change) }
+            continuation.finish()
+        }
+        continuation.onTermination = { _ in task.cancel() }
+        return stream
+    }
+
+    public func setOnline(_ isOnline: Bool) {
+        online.withLock { $0 = isOnline }
+        onlineHub.send(isOnline)
+    }
 }
 
 public final class FakeControllers: GameControllers {
