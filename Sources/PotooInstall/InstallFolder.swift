@@ -79,7 +79,8 @@ struct InstallFolder: Sendable {
             request: build.request,
             artifact: build.artifact,
             files: Dictionary(uniqueKeysWithValues: build.chunks(for: device).map { ($0.digest, chunk($0.digest)) }),
-            folder: self.build(build.request)
+            folder: self.build(build.request),
+            joined: build.joined(for: device)
         )
     }
 

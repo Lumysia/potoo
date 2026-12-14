@@ -37,6 +37,9 @@ public struct NxnativeArtifact: Codable, Hashable, Sendable {
 }
 
 enum Placement {
+    /// A pipeline archive the host made after the build is the build's `pipelines` folder as one archive.
+    static let joinedPipelines = "pipelines"
+
     static func place(_ build: InstalledBuild) throws(Reason) {
         let artifact = try NxnativeArtifact(engineData: build.artifact.engineData)
         let manager = FileManager.default
@@ -61,6 +64,11 @@ enum Placement {
             case .archive:
                 try Ustar.extract(source, into: target)
             }
+        }
+        let listed = Set(artifact.entries.map(\.chunk))
+        for chunk in build.joined where chunk.role == .pipelines && !listed.contains(chunk.digest) {
+            guard let source = build.files[chunk.digest] else { continue }
+            try Ustar.extract(source, into: root.appendingPathComponent(joinedPipelines, isDirectory: true))
         }
         guard manager.fileExists(atPath: GameLayout(folder: root).launcher.path) || manager.fileExists(atPath: root.appendingPathComponent("DmGame.framework").path) else {
             throw Reason.damagedFile.with(["missing": "code"])

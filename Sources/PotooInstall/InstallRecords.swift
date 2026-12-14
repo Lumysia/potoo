@@ -12,10 +12,15 @@ struct InstallRecord: Codable, Hashable, Sendable {
         /// Chunks that joined the build after it was installed: its pipeline archive.
         var extras: [Chunk] = []
 
+        /// The chunks that joined the build later, those this device keeps.
+        func joined(for device: DeviceInfo) -> [Chunk] {
+            extras.filter { $0.variant == nil || $0.variant == device.gpuArchitecture }
+        }
+
         /// Every chunk this device keeps for the build, one per digest.
         func chunks(for device: DeviceInfo) -> [Chunk] {
             var seen: Set<Digest> = []
-            let all = artifact.chunks(for: device) + extras.filter { $0.variant == nil || $0.variant == device.gpuArchitecture }
+            let all = artifact.chunks(for: device) + joined(for: device)
             return all.filter { seen.insert($0.digest).inserted }.sorted { $0.digest < $1.digest }
         }
     }

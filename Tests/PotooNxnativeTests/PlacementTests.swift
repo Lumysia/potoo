@@ -57,6 +57,29 @@ import Testing
         #expect(try String(contentsOf: chunks.appendingPathComponent("romfs"), encoding: .utf8) == "romfs")
     }
 
+    @Test func aPipelineArchiveThatJoinedTheBuildLaterBecomesItsPipelinesFolder() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-place-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let framework = root.appendingPathComponent("source/DmGame.framework", isDirectory: true)
+        try FileManager.default.createDirectory(at: framework, withIntermediateDirectories: true)
+        try Data("code".utf8).write(to: framework.appendingPathComponent("DmGame"))
+        let folder = root.appendingPathComponent("source/pipelines", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("bases".utf8).write(to: folder.appendingPathComponent("applegpu_g17p.mtl4a"))
+        try Data("chain\tc1\n".utf8).write(to: folder.appendingPathComponent("prebuilt.tsv"))
+        let chunks = root.appendingPathComponent("chunks", isDirectory: true)
+        try FileManager.default.createDirectory(at: chunks, withIntermediateDirectories: true)
+        try tar(["DmGame"], from: framework, to: chunks.appendingPathComponent("code"))
+        try tar(["applegpu_g17p.mtl4a", "prebuilt.tsv"], from: folder, to: chunks.appendingPathComponent("late"))
+        let artifact = NxnativeArtifact(entries: [.init(path: "DmGame.framework", chunk: "code", form: .archive)])
+        let manifest = ArtifactManifest(engine: .nxnative, engineCommit: "4660126b", title: "0100000000010000", gameBuild: "b1", buildKey: "k", chunks: [Chunk(role: .code, digest: "code", size: 4)], engineData: try artifact.engineData())
+        let files: [Digest: URL] = ["code": chunks.appendingPathComponent("code"), "late": chunks.appendingPathComponent("late")]
+        let build = InstalledBuild(request: "r1", artifact: manifest, files: files, folder: root.appendingPathComponent("placed", isDirectory: true), joined: [Chunk(role: .pipelines, digest: "late", size: 9, variant: "applegpu_g17p")])
+        try await NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches", isDirectory: true))).place(build)
+        let pipelines = try #require(GameLayout(folder: build.folder).pipelineArchive)
+        #expect(try FileManager.default.contentsOfDirectory(atPath: pipelines.path).sorted() == ["applegpu_g17p.mtl4a", "prebuilt.tsv"])
+    }
+
     @Test func pathsStayInsideTheFolder() throws {
         let root = URL(fileURLWithPath: "/placed", isDirectory: true)
         for path in ["/etc/passwd", "data/../../escape", "./data", ""] {

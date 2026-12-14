@@ -14,6 +14,7 @@ struct ArchiveAndCacheTests {
         try await eventually { await rig.state().current?.files[archive.digest] != nil }
         let current = try #require(await rig.state().current)
         #expect(current.request == build.request && current.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+        #expect(current.joined == [archive])
         try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks.contains(archive.digest) == true }
         #expect(await rig.state().awaitingFirstLaunch)
         await rig.finish()
