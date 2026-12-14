@@ -34,8 +34,8 @@ struct ContentStoreTests {
         try handle.close()
         let after = try store.add(part)
         #expect(after != before)
-        #expect(after == (try ContentStore.sha256(of: part)))
-        #expect(try ContentStore.sha256(of: try store.url(of: before)) == before)
+        #expect(after == (try Digest.sha256(ofFile: part)))
+        #expect(try Digest.sha256(ofFile: try store.url(of: before)) == before)
     }
 
     @Test func aRemovedChunkIsHashedAgain() throws {
