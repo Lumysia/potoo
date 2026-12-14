@@ -80,7 +80,7 @@ struct InstallPlanView: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             InstallPlanFields(plan: $plan)
             Section {
                 if let hostName {
@@ -91,7 +91,6 @@ struct InstallPlanView: View {
                 Text("The build host prepares the game, then this device downloads it. You can keep using Potoo meanwhile.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle(plan.game.name)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

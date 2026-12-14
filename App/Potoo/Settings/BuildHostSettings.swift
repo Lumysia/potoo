@@ -12,7 +12,7 @@ struct BuildHostSettings: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Toggle("Use This Mac to Build Games", isOn: Binding(get: { model.isOn }, set: { on in
                     if on { choosing = true } else { Task { await model.turnOff() } }
@@ -35,7 +35,6 @@ struct BuildHostSettings: View {
                 Text("Your devices can ask this Mac for games. It keeps building and sending them while Potoo is closed.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Build Host")
         .task { await model.reload() }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in

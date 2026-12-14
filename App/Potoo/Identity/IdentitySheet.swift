@@ -46,7 +46,7 @@ private struct ChooseIdentityView: View {
     @State private var name = ""
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 TextField("Your Name", text: $name)
                     .textContentType(.nickname)
@@ -75,7 +75,6 @@ private struct ChooseIdentityView: View {
                 Text("Already Have One")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Online Identity")
     }
 }
@@ -86,7 +85,7 @@ private struct RecoveryPhraseView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: typeSize.isAccessibilitySize ? 1 : 3), alignment: .leading, spacing: 10) {
                     ForEach(Array(words.enumerated()), id: \.offset) { index, word in
@@ -108,7 +107,6 @@ private struct RecoveryPhraseView: View {
                 Button("I Wrote Them Down in Order") { model.confirmRecoveryPhraseSaved() }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Recovery Phrase")
     }
 }
@@ -118,7 +116,7 @@ private struct LinkCodeView: View {
     let shortCode: String
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 VStack(spacing: 16) {
                     if let image = QRCode.image(for: Data(LinkPayload.text(qr: qr, shortCode: shortCode).utf8)) {
@@ -139,7 +137,6 @@ private struct LinkCodeView: View {
                 Text("On a device that already has your identity, open Me, then Devices, then Add Device, and scan this code or type the short code.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Link This Device")
     }
 }
@@ -149,7 +146,7 @@ private struct CompareWordsView: View {
     let model: IdentityModel
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Text(verbatim: words.joined(separator: "  "))
                     .font(.title3.monospaced())
@@ -166,7 +163,6 @@ private struct CompareWordsView: View {
             }
             .disabled(model.isWorking)
         }
-        .formStyle(.grouped)
         .navigationTitle("Compare Words")
     }
 }
@@ -189,7 +185,7 @@ private struct RecoverView: View {
     @State private var text = ""
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Label("Your identity and your place among your friends come back.", systemImage: "checkmark.circle")
                 Label("Chats and history return as friends’ devices that still have them share them again.", systemImage: "arrow.triangle.2.circlepath")
@@ -211,7 +207,6 @@ private struct RecoverView: View {
                 .disabled(text.split(whereSeparator: \.isWhitespace).count != 24 || model.isWorking)
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Recover")
     }
 }

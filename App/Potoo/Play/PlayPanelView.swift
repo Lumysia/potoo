@@ -9,7 +9,7 @@ struct PlayPanelView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
+            SettingsForm {
                 Section {
                     EqualWidthStack {
                         Button {
@@ -95,7 +95,7 @@ private struct PlayTogetherView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        List {
+        SettingsForm {
             if !app.services.isAvailable(.rooms) {
                 Section {
                     Text("Playing together arrives in a later version of Potoo.")
@@ -139,7 +139,7 @@ private struct JoinWithLinkView: View {
     @State private var problem: Reason?
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 TextField("Room Link", text: $text, prompt: Text(verbatim: "potoo://join/…"))
                     .textContentType(.URL)
@@ -165,7 +165,6 @@ private struct JoinWithLinkView: View {
                     .disabled(text.isEmpty)
             }
         }
-        .formStyle(.grouped)
         .busyScope()
         .navigationTitle("Join with Link")
     }

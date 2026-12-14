@@ -15,7 +15,7 @@ struct DevicesView: View {
     }
 
     var body: some View {
-        List {
+        SettingsForm {
             if !model.requests.isEmpty {
                 Section("Waiting for Approval") {
                     ForEach(model.requests) { request in
@@ -42,16 +42,10 @@ struct DevicesView: View {
                             Text("Main Device").foregroundStyle(.secondary)
                         }
                     }
-                    .swipeActions {
+                    .rowActions {
                         if model.isMainDevice, !device.isThisDevice {
-                            AsyncButton("Remove", role: .destructive) { await model.remove(device) }
-                            AsyncButton("Make Main") { await model.makeMain(device) }
-                        }
-                    }
-                    .contextMenu {
-                        if model.isMainDevice, !device.isThisDevice {
-                            AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(device) }
                             AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(device) }
+                            AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(device) }
                         }
                     }
                 }
@@ -119,7 +113,7 @@ private struct AddDeviceSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SettingsForm {
                 switch step {
                 case .compare(let words):
                     Section {
@@ -146,7 +140,6 @@ private struct AddDeviceSheet: View {
                     }
                 }
             }
-            .formStyle(.grouped)
             .busyScope()
             .navigationTitle("Add Device")
             .toolbar {

@@ -71,7 +71,7 @@ private struct DownloadDetail: View {
     @State private var isConfirmingCancel = false
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 LabeledContent("Status") { PreparationSummary(preparation: task.preparation) }
                 if let hostName = task.hostName {
@@ -107,7 +107,6 @@ private struct DownloadDetail: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .busyScope()
         .navigationTitle(task.name)
         .confirmationDialog("Stop Preparing This Game?", isPresented: $isConfirmingCancel, titleVisibility: .visible) {

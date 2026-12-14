@@ -11,7 +11,7 @@ struct InstallOptionsView: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             if let plan = Binding($model.plan) {
                 InstallPlanFields(plan: plan)
                 if model.hasChanges {
@@ -42,7 +42,6 @@ struct InstallOptionsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Version and Storage")
         .task { await model.load() }
         .failureAlert($model.failure)

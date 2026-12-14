@@ -24,8 +24,7 @@ struct LibraryView: View {
                         .symbolEffect(.pulse, isActive: app.downloads.isActive)
                         .popover(isPresented: $app.isShowingDownloads) {
                             DownloadsView(model: app.downloads)
-                                .frame(minWidth: 320, minHeight: 360)
-                                .presentationCompactAdaptation(.sheet)
+                                .popoverSize()
                         }
                     }
                 }

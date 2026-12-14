@@ -11,14 +11,13 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             if let page = model.page {
                 SettingSections(sections: page.sections, model: model)
                 if !page.more.isEmpty {
                     Section {
                         NavigationLink("More Settings") {
-                            Form { SettingSections(sections: page.more, model: model) }
-                                .formStyle(.grouped)
+                            SettingsForm { SettingSections(sections: page.more, model: model) }
                                 .animation(.default, value: model.page)
                                 .navigationTitle("More Settings")
                         }
@@ -26,7 +25,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .animation(.default, value: model.page)
         .navigationTitle(model.title == nil ? String(localized: "Settings") : String(localized: "Game Settings"))
         .task { await model.follow() }

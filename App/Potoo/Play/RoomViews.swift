@@ -9,7 +9,7 @@ struct CreateRoomView: View {
     @State private var capacity = 4
 
     var body: some View {
-        Form {
+        SettingsForm {
             RoomAccessPicker(access: $access)
             Section {
                 Stepper(value: $capacity, in: RoomModel.capacities) {
@@ -28,7 +28,6 @@ struct CreateRoomView: View {
                 #endif
             }
         }
-        .formStyle(.grouped)
         .busyScope()
         .navigationTitle("Create Room")
     }
@@ -69,7 +68,7 @@ struct RoomView: View {
     var body: some View {
         Group {
             if let state = model.state, !state.isClosed {
-                List {
+                SettingsForm {
                     members(state)
                     if state.isHost { hostControls(state) }
                     connection(state)
@@ -114,11 +113,11 @@ struct RoomView: View {
                         Text("Host").foregroundStyle(.secondary)
                     }
                 }
-                .swipeActions {
+                .rowActions {
                     if state.isHost, seat.person != state.host {
-                        AsyncButton("Remove", role: .destructive) { await model.remove(seat) }
+                        AsyncButton("Remove", systemImage: "person.badge.minus", role: .destructive) { await model.remove(seat) }
                         if model.isPublic {
-                            AsyncButton("Block") { await model.block(seat) }
+                            AsyncButton("Block", systemImage: "hand.raised") { await model.block(seat) }
                         }
                     }
                 }

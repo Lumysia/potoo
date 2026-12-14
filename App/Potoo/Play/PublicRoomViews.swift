@@ -34,7 +34,7 @@ struct FriendRoomsView: View {
     let play: PlayModel
 
     var body: some View {
-        List {
+        SettingsForm {
             if play.friendRooms.isEmpty {
                 ContentUnavailableView("No Friends’ Rooms", systemImage: "person.2", description: Text("When a friend opens a room for this game, it appears here."))
             } else {
@@ -51,7 +51,7 @@ struct PublicRoomsView: View {
     @State private var listings: [PublicRoomListing]?
 
     var body: some View {
-        List {
+        SettingsForm {
             Section {
                 Button {
                     path.append(.publicConsent(.create))
@@ -72,8 +72,8 @@ struct PublicRoomsView: View {
                                 Text("\(listing.details.openSeats) open")
                             }
                         }
-                        .swipeActions {
-                            Button("Hide", role: .destructive) {
+                        .rowActions {
+                            Button("Hide", systemImage: "eye.slash", role: .destructive) {
                                 Task {
                                     await play.hide(listing)
                                     self.listings = await play.publicRooms()
@@ -106,7 +106,7 @@ struct PublicConsentView: View {
     @State private var capacity = 4
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Label("Strangers see the game, the name you use in this room and when you play.", systemImage: "eye")
                 Label("The host passes along all of this game’s traffic, and everyone connects through relays, so nobody sees anyone’s IP address.", systemImage: "arrow.triangle.branch")
@@ -133,7 +133,6 @@ struct PublicConsentView: View {
                 }
             }
         }
-        .formStyle(.grouped)
         .busyScope()
         .navigationTitle("Public Room")
     }

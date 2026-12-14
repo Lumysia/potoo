@@ -11,7 +11,7 @@ struct NetworkView: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             ForEach(ServerList.allCases, id: \.self) { list in
                 Section {
                     ForEach(model.servers[list] ?? [], id: \.url) { server in
@@ -45,7 +45,6 @@ struct NetworkView: View {
                 Text("Changes take effect the next time Potoo starts.")
             }
         }
-        .formStyle(.grouped)
         .busyScope()
         .navigationTitle("Network")
         .task { await model.reload() }
@@ -81,7 +80,7 @@ private struct AddServerView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SettingsForm {
                 Section {
                     TextField("Address", text: $text, prompt: Text(verbatim: "https://relay.example.net"))
                         .autocorrectionDisabled()
@@ -105,7 +104,6 @@ private struct AddServerView: View {
                     }
                 }
             }
-            .formStyle(.grouped)
             .busyScope()
             .navigationTitle(list.title)
             .toolbar {

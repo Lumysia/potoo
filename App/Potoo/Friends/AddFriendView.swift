@@ -11,7 +11,7 @@ struct AddFriendView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SettingsForm {
                 Section {
                     TextField("Friend Code", text: $code, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX"))
                         .font(.body.monospaced())
@@ -49,7 +49,6 @@ struct AddFriendView: View {
                     }
                 }
             }
-            .formStyle(.grouped)
             .busyScope()
             .navigationTitle("Add Friend")
             .toolbar {

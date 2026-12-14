@@ -120,7 +120,7 @@ private struct NewMomentView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SettingsForm {
                 Section {
                     TextField("What’s Happening?", text: $text, axis: .vertical)
                         .lineLimit(4...12)
@@ -128,7 +128,6 @@ private struct NewMomentView: View {
                     Text("All your friends see this for 30 days. Likes and comments, and who left them, are visible to everyone who can see the post.")
                 }
             }
-            .formStyle(.grouped)
             .navigationTitle("New Moment")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {

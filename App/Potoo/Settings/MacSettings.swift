@@ -21,7 +21,7 @@ struct MacSettings: View {
                 }
             }
         }
-        .frame(minWidth: 520, minHeight: 420)
+        .windowSize()
     }
 }
 #endif
