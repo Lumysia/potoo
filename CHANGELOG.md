@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Players: a device has players, each with their own library, settings, saves, play history and optional online identity; the app opens for one player at a time and switching reopens it, and it can ask who plays at launch. Local players keep saves on the device; an online player's saves sync through a folder of their own. Existing personal data and the old single identity aren't carried over.
 - The app for iPhone, iPad and Mac: one window with the library as its first section, recently played games first, search, an installed-only filter and sorting by name, in English and Simplified Chinese.
 - Interface package: the protocols between the app and the outside world, every module's public surface, shared value types, registries and the data kinds sent through Burrow, with an in-memory fake for each.
 - Game library: games, collections and play choices on the device, synced to the player's other devices through Burrow once they have an online identity.

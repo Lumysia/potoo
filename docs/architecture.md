@@ -131,6 +131,15 @@ The working rules that follow from this (one writer, persist then notify, events
 
 Considered: one app per game on iPhone, nxnative's default. Friends, rooms and saves would exist in every game app, and adding a game would mean reinstalling. Considered: loading games in-process on Mac too. A crash would take friends and the room with it; the child process is the path nxnative's Mac launcher already tests.
 
+### 4.3 Players on a device
+
+A device has players, like a console's users: each has a name and a picture (a registered animal on a registered colour), their own library, settings, saves and play history, and optionally their own online identity. A fresh install has one local player; an identity exists only once the player creates, links or recovers one.
+
+- **Two layers.** The device keeps the player list and who plays now, installed games (the installer's database, chunks and builds), the engine and its caches, build folders and This Mac's host agent. Each player keeps the library, settings, saves and play databases under `Players/<id>/` and a Burrow identity named by their id in the shared Burrow folder. Those four modules' tables are personal records handed to whichever Burrow is connected, so sharing them across identities would send one person's changes to another's. Installs stay one copy per device for every player.
+- **Switching reopens the player's part.** The assembly opens the device once and a player's part (their databases, the installer on the device database, rooms, the build client's Burrow side, This Mac's connection, Burrow) for one player at a time; switching closes it whole and opens the other, and the app layer gets a new model. No module needs a "change identity" path. A running game blocks a switch, as on a console; rooms are left (a hosted one closes); only the open player is online. The device remembers the last player and can ask who plays at launch (off by default).
+- **An identity belongs to one player on a device.** A player's identity name and picture are also the identity's profile, which friends see. Signing out forgets the identity on this device and leaves a local player; removing a player erases their folder after signing out.
+- **Saves follow the identity.** An online player's saves sync through a folder of their own in the iCloud container (a digest of the person id), so two people on one Apple account never share one; a local player's saves stay on the device. How several players' saves sit in the engine (a save root each, or user slots of one shared root as on a console) is still open; until it is settled the app offers no way to add a second player.
+
 ## 5. Data ownership
 
 | Data | Module | Stored | Visible to | Sync |
