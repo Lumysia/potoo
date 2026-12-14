@@ -87,6 +87,7 @@ public actor FakeRoomServer: RoomServer {
 
     public private(set) var configuration: RoomServerConfiguration?
     public private(set) var clients: [any LANStream] = []
+    private var matchedAccounts: Set<String> = []
     private let hub = EventHub<RoomServerLog>()
 
     public init() {}
@@ -99,6 +100,7 @@ public actor FakeRoomServer: RoomServer {
 
     public func stop() async {
         configuration = nil
+        matchedAccounts = []
         hub.send(RoomServerLog(at: Date(), event: "stopped"))
     }
 
@@ -114,6 +116,13 @@ public actor FakeRoomServer: RoomServer {
 
     public nonisolated func responder(for lan: LANPlan) -> any LANResponder {
         FakeResponder(natCheck: Set(lan.natCheck))
+    }
+
+    public func matched() -> Set<String> { matchedAccounts }
+
+    /// Plays games of these accounts finding each other's session.
+    public func match(_ accounts: Set<String>) {
+        if configuration != nil { matchedAccounts = accounts }
     }
 
     public nonisolated func logs() -> AsyncStream<RoomServerLog> {

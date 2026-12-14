@@ -47,7 +47,6 @@ Known leftovers, each with what would close it.
 - `EngineSettings.follow` registers the union of the installed builds' launcher settings (without DM_PSO_*), so the global settings page shows engine rows only after a game is installed; an engine-wide list from the runtime would let them show from the start.
 - Game controller navigation of the interface is unverified on iPadOS and missing on macOS; it waits for a spare test device with a controller to check what the system does, then a small navigator over SwiftUI focus where the system lacks one.
 - The screen tour covers iPhone and iPad only. The Mac app is checked by building it, not by screenshots, because a hosted macOS test opens real windows on the machine it runs on; a Mac tour needs a machine nobody is using, or offscreen rendering through ImageRenderer.
-- Room diagnostics never say "matched" yet: the room server needs to report which players share a game session (nxroomserver has no such call); until then `matched` is false for rooms with a server.
 - The rooms module is tested against an in-memory double of Burrow's live rooms (`Tests/PotooRoomsTests/Switchboard.swift`); a run over Burrow's real network, a relay-to-direct switch included, waits for the app to open Burrow.
 - Invites sent by the rooms module (`conversations.send` with a `RoomInvite` payload) and their edits are untested: BurrowFake's fresh identity has no friend to send to.
 - Hidden public rooms and blocked seats live in memory: a hidden room comes back after the app restarts.

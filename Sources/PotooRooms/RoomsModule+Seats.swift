@@ -103,10 +103,17 @@ extension RoomsModule {
     func tellHeard(in id: PotooInterface.RoomID) async {
         guard let entry = rooms[id], let seat = entry.mySeat else { return }
         let heard = await entry.network.heard
-        guard heard != entry.flows[seat] else { return }
+        let matched = entry.state.isHost && !entry.state.spec.services.isEmpty ? await matchedSeats(in: entry) : entry.matched
+        guard heard != entry.flows[seat] || matched != entry.matched else { return }
         rooms[id]?.flows[seat] = heard
-        try? await entry.link.send(.notice(.heard(seat: seat, from: heard, matched: entry.matched)), to: nil)
+        rooms[id]?.matched = matched
+        try? await entry.link.send(.notice(.heard(seat: seat, from: heard, matched: matched)), to: nil)
         hub.send(.diagnostics(id))
+    }
+
+    private func matchedSeats(in entry: Entry) async -> Set<Int> {
+        let accounts = await parts.server.matched()
+        return Set(entry.state.seats.seats.filter { accounts.contains($0.account) }.map(\.number))
     }
 
     public func diagnostics(of id: PotooInterface.RoomID) async -> RoomDiagnostics? {
@@ -115,7 +122,7 @@ extension RoomsModule {
         if let seat = entry.mySeat { heard[seat] = await entry.network.heard }
         let flows = heard.flatMap { to, from in from.map { RoomDiagnostics.Flow(from: $0.key, to: to, packets: $0.value) } }.sorted { ($0.from, $0.to) < ($1.from, $1.to) }
         let entered = entry.mySeat.map { entry.state.seats.seat($0) != nil } ?? false
-        return RoomDiagnostics(room: id, seatsVersion: entry.state.seats.version, entered: entered, matched: entry.state.spec.services.isEmpty ? nil : entry.matched ?? false, flows: flows)
+        return RoomDiagnostics(room: id, seatsVersion: entry.state.seats.version, entered: entered, matched: entry.state.spec.services.isEmpty ? nil : entry.mySeat.map(entry.matched.contains) ?? false, flows: flows)
     }
 
     public func remove(seat number: Int, from id: PotooInterface.RoomID) async throws(Reason) {

@@ -64,6 +64,10 @@ import Testing
             return diagnostics.entered && diagnostics.silentPairs(among: [1, 2]).isEmpty
         }
         #expect(await guest.rooms.diagnostics(of: room.id)?.silentPairs(among: [1, 2]).isEmpty == true)
+        #expect(await guest.rooms.diagnostics(of: room.id)?.matched == false)
+        await host.server.match(["00000000000000a1", "00000000000000b2"])
+        try await eventually(seconds: 8) { await guest.rooms.diagnostics(of: room.id)?.matched == true }
+        #expect(await host.rooms.diagnostics(of: room.id)?.matched == true)
 
         guestGame.end()
         try await eventually { await host.rooms.state(of: room.id)?.seats.seats.count == 1 }
@@ -139,7 +143,7 @@ import Testing
 
     @Test func framesAndDatagramsRoundTrip() throws {
         let frames: [RoomFrame] = [
-            .notice(.heard(seat: 2, from: [1: 4], matched: true)),
+            .notice(.heard(seat: 2, from: [1: 4], matched: [1, 2])),
             .open(stream: 7, to: LANEndpoint(LANAddress(10, 13, 255, 252), 443), fromPort: 50000),
             .data(stream: 7, fromOpener: false, Data([1, 2, 3])),
             .finish(stream: 7, fromOpener: true),
