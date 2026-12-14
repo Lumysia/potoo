@@ -93,7 +93,8 @@ final class TestHostedRoom: BurrowCore.FriendRoom, PublicRoomHost {
     var datagrams: AsyncStream<RoomPacket> { mailbox.datagrams }
 
     static func roster(_ state: State, host: PeerDevice) -> [RoomMember] {
-        [RoomMember(peer: host, isHost: true)] + state.guests.keys.map { RoomMember(peer: $0, isHost: false) }
+        [RoomMember(peer: host, isHost: true, path: NetworkPath(route: .direct, latency: .milliseconds(12), isSelected: true))]
+            + state.guests.keys.map { RoomMember(peer: $0, isHost: false, path: NetworkPath(route: .relay("https://relay.example.net"), latency: .milliseconds(80), isSelected: true)) }
     }
 
     func admit(_ guest: PeerDevice, by ticket: RoomTicket?) async throws(BurrowError) -> TestJoinedRoom {

@@ -41,6 +41,7 @@ public actor RoomsModule: Rooms {
         var blocked: Set<BurrowCore.PersonID> = []
         var blockedSeats: Set<Int> = []
         var present: Set<PeerDevice> = []
+        var paths: [PeerDevice: BurrowCore.NetworkPath] = [:]
         var flows: [Int: [Int: Int]] = [:]
         var matched: Set<Int> = []
         var seatAnswer: CheckedContinuation<Result<Int, Reason>, Never>?

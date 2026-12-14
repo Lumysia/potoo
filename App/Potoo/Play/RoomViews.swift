@@ -162,10 +162,35 @@ struct RoomView: View {
                 if state.seats.seats.count > 1 {
                     ConnectionRow(title: "Data Flowing Both Ways", isGood: model.silentPairs().isEmpty)
                 }
+                ForEach(diagnostics.links, id: \.seat) { link in
+                    LabeledContent {
+                        LinkRoute(link: link)
+                    } label: {
+                        Text(verbatim: state.seats.seats.first { $0.number == link.seat }?.name ?? "")
+                    }
+                }
             } else {
                 Text("Checking…").foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+private struct LinkRoute: View {
+    let link: RoomDiagnostics.Link
+
+    var body: some View {
+        HStack(spacing: 6) {
+            switch link.route {
+            case .direct: Text("Direct")
+            case .relay: Text("Relay")
+            }
+            if let latency = link.latency {
+                Text(latency, format: .units(allowed: [.milliseconds], width: .abbreviated))
+                    .monospacedDigit()
+            }
+        }
+        .foregroundStyle(.secondary)
     }
 }
 
