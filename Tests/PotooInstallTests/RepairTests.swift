@@ -70,7 +70,7 @@ struct RepairTests {
             }
             try await group.waitForAll()
         }
-        try await eventually { await rig.state().current?.files.count == build.files.count + 1 }
+        _ = try await rig.joined(build)
         #expect(FileManager.default.fileExists(atPath: marker.path))
         #expect(await rig.state().current?.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) } == true)
         await rig.finish()

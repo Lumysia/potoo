@@ -277,11 +277,7 @@ struct GameInstallerTests {
     @Test("deleting removes the files and withdraws this device's intent")
     func delete() async throws {
         let rig = try await Rig.make()
-        let build = try await rig.install()
-        try await eventually {
-            guard await rig.archive(of: build) != nil else { return false }
-            return await rig.state().current?.files.count == build.files.count + 1
-        }
+        let build = try await rig.joined(try await rig.install())
         try await rig.installer.delete(rig.title)
         #expect(await rig.state() == InstallState(title: rig.title))
         #expect(rig.chunkFiles().isEmpty && !FileManager.default.fileExists(atPath: build.folder.path))
