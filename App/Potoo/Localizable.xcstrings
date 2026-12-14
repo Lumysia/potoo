@@ -591,6 +591,16 @@
         }
       }
     },
+    "Chats come back from your friends’ devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聊天记录会从好友的设备上恢复。"
+          }
+        }
+      }
+    },
     "Check that you scanned the code Potoo shows on the new device, then try again.": {
       "localizations": {
         "zh-Hans": {
@@ -1081,6 +1091,16 @@
         }
       }
     },
+    "Friends, chats and rooms need an online identity.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友、聊天和房间需要联机身份。"
+          }
+        }
+      }
+    },
     "Friends, chats and rooms need an online identity. Your games and saves work without one.": {
       "localizations": {
         "zh-Hans": {
@@ -1201,6 +1221,16 @@
         }
       }
     },
+    "Games you add from a build host appear here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从构建主机添加的游戏会显示在这里。"
+          }
+        }
+      }
+    },
     "Get New Link": {
       "localizations": {
         "zh-Hans": {
@@ -1247,6 +1277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "隐藏"
+          }
+        }
+      }
+    },
+    "Hold messages for people who are offline.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为离线的人暂存消息。"
           }
         }
       }
@@ -1461,6 +1501,16 @@
         }
       }
     },
+    "Keep at least one relay.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至少保留一个中继。"
+          }
+        }
+      }
+    },
     "Keeps building while Potoo is closed.": {
       "localizations": {
         "zh-Hans": {
@@ -1657,6 +1707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "动态是你分享给好友的帖子，需要联机身份。"
+          }
+        }
+      }
+    },
+    "Moments need an online identity.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态需要联机身份。"
           }
         }
       }
@@ -1907,6 +1967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "联机身份"
+          }
+        }
+      }
+    },
+    "Only changes this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只影响这台设备。"
           }
         }
       }
