@@ -203,7 +203,12 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - A device-link QR code carries `potoo-link:<short code>:<base64 bytes>`, so the scanning device gets both parts Burrow's `LinkCode` needs.
 - No in-app language switch: iOS and macOS offer a per-app language in system settings.
 - Until the library carries cover art, a game's cover is its monogram on a tint derived from its title id.
-- Screenshots come from `App/screenshots.sh`: headless simulators (never the Simulator app's window), the app launched with `-PotooRoute`, in light, dark, Simplified Chinese, the largest accessibility text size and the double-length pseudolanguage.
+- Screenshots come from `App/screenshots.sh`: a test bundle hosted by the app renders every screen of `PotooScreens/ScreenTour.swift` on fake data, on headless simulators (never the Simulator app's window) and in windows on the Mac, in light, dark, Simplified Chinese and the largest accessibility text size. The app starts nothing of its own while it hosts tests, so a tour on a Mac never opens the real library or Burrow.
+- Every settings-like page (settings, Me, identity, rooms, a game's page, devices) is a `SettingsForm`: Apple's grouped form, inset grouped on iPhone and iPad and the System Settings look on the Mac, so a page looks the same kind of thing everywhere. Content lists (library, chats, downloads) stay plain lists.
+- Presentations are sized by one shared modifier per kind (`sheetSize`, `popoverSize`, `windowSize`): iPhone sheets rest at the system's large detent and iPad sheets use the form size, as Apple recommends; where Apple asks only for a size that suits the content (Mac sheets, popovers, the Mac's Settings window), the presentation takes its scroll content's height up to one cap and scrolls beyond it. A form or list has no height of its own, which is what made a Mac sheet collapse to its toolbar.
+- A row's actions are swipe actions and its context menu at once (`rowActions`), so they reach a pointer, a keyboard and VoiceOver on every platform, not only a swipe.
+- Values people take out of the app (friend code, invite and room links, the link code, the version) copy from a long press or secondary click, as in Apple's Settings (`copyable`); the recovery phrase copies only to this device and leaves the clipboard after a minute (local-only with an expiry on iOS, the concealed type on the Mac, which clipboard managers skip).
+- Setting rows show only their control: where a value comes from and when it takes effect isn't repeated on every row. Reset is in the row's actions, and once a change on the page waits for the next session or a new build, one footer says so.
 
 ## Testing
 
