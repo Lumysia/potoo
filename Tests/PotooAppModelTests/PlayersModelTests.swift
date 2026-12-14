@@ -108,4 +108,20 @@ struct PlayersModelTests {
         #expect(model.players.first?.name == "Noor B")
         #expect(model.players.first?.avatar == picture)
     }
+
+    @Test func switchingFromARoomWaitsForAYesThenLeavesIt() async throws {
+        let stacks = TestStacks(players: [Self.noor, Self.ines])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let app = try #require(model.app)
+        await app.play.play(FakeSamples.lanternValley.title)
+        let room = try #require(await app.play.openRoom(access: .allFriends, capacity: 4))
+        await model.choose(Self.ines.id)
+        #expect(model.awaitingRoomExit?.id == Self.ines.id)
+        #expect(model.active?.id == Self.noor.id)
+        await model.leaveRoomsAndSwitch()
+        #expect(model.active?.id == Self.ines.id)
+        #expect(await app.services.rooms.joined().contains(room) == false)
+    }
 }
+

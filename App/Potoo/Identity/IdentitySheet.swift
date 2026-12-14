@@ -32,6 +32,11 @@ struct IdentitySheet: View {
         } message: {
             Text("Check your connection and try again.")
         }
+        .alert("Already a Player Here", isPresented: Binding(get: { model.conflict != nil }, set: { if !$0 { model.conflict = nil } }), presenting: model.conflict) { _ in
+            Button("OK") {}
+        } message: { player in
+            Text("This online identity belongs to \(player.name) on this device. Switch to \(player.name) to play with it.")
+        }
     }
 }
 
@@ -60,7 +65,7 @@ private struct ChooseIdentityView: View {
             } header: {
                 Text("New to Potoo Online")
             } footer: {
-                Text("Friends, rooms and build hosts need an online identity. Your games and saves on this device work without one. This device becomes your main device, which approves your other devices.")
+                Text("Friends, rooms, build hosts and iCloud saves need an online identity. Your games and saves on this device work without one. This device becomes your main device, which approves your other devices.")
             }
             Section {
                 Button {
@@ -77,6 +82,7 @@ private struct ChooseIdentityView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Online Identity")
+        .onAppear { if name.isEmpty { name = model.player.name } }
     }
 }
 

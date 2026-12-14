@@ -28,6 +28,16 @@ public struct Player: Codable, Hashable, Identifiable, Sendable {
     }
 
     public var isOnline: Bool { person != nil }
+
+    /// The longest name in UTF-8 bytes, as long as a game's user name may be.
+    public static let nameBytes = 32
+
+    /// A name as it is kept: trimmed, and nil when empty or too long for games to show.
+    public static func name(_ text: String) -> String? {
+        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name.utf8.count <= nameBytes else { return nil }
+        return name
+    }
 }
 
 /// A player's picture: one registered animal on one registered colour. The names are stable;

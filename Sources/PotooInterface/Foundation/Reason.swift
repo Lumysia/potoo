@@ -69,6 +69,7 @@ extension Reason {
     public static let noOnlineIdentity = declare("no-online-identity")
     public static let tooManyPlayers = declare("too-many-players")
     public static let lastPlayer = declare("last-player")
+    public static let invalidName = declare("invalid-name")
     public static let identityInUse = declare("identity-in-use")
     public static let gameRunning = declare("game-running")
     public static let keeperHasDevices = declare("keeper-has-devices")

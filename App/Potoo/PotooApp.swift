@@ -57,12 +57,14 @@ struct PlayersRoot: View {
             ProgressView()
         case .choosing:
             PlayerChooser(players: players)
+                .playerSwitching(players)
         case .ready(let app):
             RootView(model: app)
-                .id(app.services.player.id)
+                .id(ObjectIdentifier(app))
                 .task { await app.run() }
                 .onOpenURL { app.open($0) }
                 .environment(players)
+                .playerSwitching(players)
         case .failed(let reason):
             StartFailure(reason: reason)
         }

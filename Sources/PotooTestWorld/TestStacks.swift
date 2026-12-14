@@ -10,14 +10,18 @@ public actor TestStacks: PlayerStacks {
     public nonisolated let players: any Players
     private let world = FakeWorld()
     private let deviceClass: DeviceClass
+    private let make: (@Sendable (Player) async throws(Reason) -> AppServices)?
     private var devices: [PlayerID: FakeDevice] = [:]
     public private(set) var openCount = 0
     public private(set) var closeCount = 0
     public private(set) var erased: [PlayerID] = []
 
-    public init(players: [Player], deviceClass: DeviceClass = .iPhone) {
+    /// `services` builds a player's services instead of the default fake devices, for a
+    /// screen that needs a particular world.
+    public init(players: [Player], deviceClass: DeviceClass = .iPhone, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil) {
         self.players = FakePlayers(players)
         self.deviceClass = deviceClass
+        make = services
     }
 
     /// The fake device a player's part runs on, once they opened.
@@ -26,6 +30,10 @@ public actor TestStacks: PlayerStacks {
     }
 
     public func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
+        openCount += 1
+        if let make {
+            return OpenedPlayer(services: try await make(player)) { [weak self] in await self?.closed() }
+        }
         let device: FakeDevice
         if let existing = devices[player.id] {
             device = existing
@@ -35,7 +43,6 @@ public actor TestStacks: PlayerStacks {
                 : try await FakeDevice.make(world: world, person: PersonID(player.id.rawValue), deviceClass: deviceClass, cloud: FakeSaveCloud(), hosts: [])
             devices[player.id] = device
         }
-        openCount += 1
         let services = await TestWorld.services(on: device, burrow: FakeBurrow.open(needsSetup: player.person == nil), player: player, players: players)
         return OpenedPlayer(services: services) { [weak self] in
             for room in await services.rooms.joined() { await services.rooms.leave(room) }

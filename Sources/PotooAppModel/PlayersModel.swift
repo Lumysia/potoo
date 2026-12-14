@@ -21,6 +21,9 @@ public final class PlayersModel {
     public private(set) var players: [Player] = []
     public private(set) var asksAtLaunch = false
     public var failure: Reason?
+    /// The player chosen while this device is in a room: switching leaves it, so it waits
+    /// for a yes.
+    public var awaitingRoomExit: Player?
 
     private let stacks: any PlayerStacks
     private var opened: OpenedPlayer?
@@ -63,6 +66,26 @@ public final class PlayersModel {
     /// The rooms switching would leave, for the question before it.
     public func roomsSwitchingLeaves() async -> [RoomID] {
         await opened?.services.rooms.joined() ?? []
+    }
+
+    /// Chooses who plays next: at once, or after a yes when switching would leave a room.
+    public func choose(_ player: PlayerID) async {
+        guard active?.id != player else { return }
+        if let reason = await switchBlocker() {
+            failure = reason
+            return
+        }
+        if await roomsSwitchingLeaves().isEmpty {
+            await play(as: player)
+        } else {
+            awaitingRoomExit = players.first { $0.id == player }
+        }
+    }
+
+    public func leaveRoomsAndSwitch() async {
+        guard let player = awaitingRoomExit else { return }
+        awaitingRoomExit = nil
+        await play(as: player.id)
     }
 
     /// Plays as another player: closes the current one's part (leaving rooms) and opens theirs.

@@ -14,6 +14,7 @@ struct ScreenTour {
         let world: TestWorld.World
         let route: AppRoute?
         var playing: TitleID?
+        var asksWhoPlays = false
 
         var description: String { name }
     }
@@ -31,7 +32,16 @@ struct ScreenTour {
         Screen(name: "moments", world: .preview, route: .section(.moments)),
         Screen(name: "me", world: .preview, route: .section(.me)),
         Screen(name: "me-local", world: .empty, route: .section(.me)),
+        Screen(name: "who-plays", world: .preview, route: nil, asksWhoPlays: true),
     ]
+
+    /// The device's players in every screen: the world's own player first, and a local one.
+    nonisolated static func players(online: Bool) -> [Player] {
+        [
+            Player(id: "player-1", name: "Mira", avatar: PlayerAvatar(animal: "hare", color: "orange"), person: online ? FakeScenario.player : nil, added: Date(timeIntervalSince1970: 1)),
+            Player(id: "player-2", name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "teal"), added: Date(timeIntervalSince1970: 2)),
+        ]
+    }
 
     @Test(arguments: screens)
     func capture(_ screen: Screen) async throws {
@@ -39,8 +49,17 @@ struct ScreenTour {
         let folder = URL(fileURLWithPath: environment["POTOO_SCREENS_OUT"] ?? NSTemporaryDirectory()).appendingPathComponent("PotooScreens", isDirectory: true)
         let variant = environment["POTOO_SCREENS_VARIANT"] ?? "light"
         let deviceClass: DeviceClass = UIDevice.current.userInterfaceIdiom == .pad ? .iPad : .iPhone
-        let model = AppModel(services: try await TestWorld.services(screen.world, deviceClass: deviceClass))
-        let running = Task { await model.run() }
+        let world = screen.world
+        let stacks = TestStacks(players: Self.players(online: world != .empty), deviceClass: deviceClass) { player throws(Reason) in
+            var services = try await TestWorld.services(player.id == "player-1" ? world : .empty, deviceClass: deviceClass)
+            services.player = player
+            return services
+        }
+        try await stacks.players.setAsksAtLaunch(screen.asksWhoPlays)
+        let players = PlayersModel(stacks: stacks)
+        await players.start()
+        let model = players.app
+        let running = Task { await model?.run() }
         defer { running.cancel() }
 
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -48,13 +67,13 @@ struct ScreenTour {
         window.overrideUserInterfaceStyle = variant == "dark" ? .dark : .light
         // A trait override reaches presented sheets too; a SwiftUI environment value would stop at them.
         window.traitOverrides.preferredContentSizeCategory = variant == "large-text" ? .accessibilityLarge : .large
-        window.rootViewController = UIHostingController(rootView: RootView(model: model))
+        window.rootViewController = UIHostingController(rootView: PlayersRoot(players: players))
         window.makeKeyAndVisible()
         defer { window.isHidden = true }
 
         try await Task.sleep(for: .milliseconds(600))
-        if let route = screen.route { model.open(route) }
-        if let title = screen.playing { await model.play.play(title) }
+        if let route = screen.route { model?.open(route) }
+        if let title = screen.playing { await model?.play.play(title) }
         try await Task.sleep(for: .seconds(2))
 
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in

@@ -34,6 +34,7 @@ public actor PlayersModule: Players {
     }
 
     public func add(name: String, avatar: PlayerAvatar) async throws(Reason) -> Player {
+        guard let name = Player.name(name) else { throw .invalidName }
         let player = Player(name: name, avatar: avatar)
         try await write { db in
             guard try PlayersTables.all(db).count < Player.limit else { throw Reason.tooManyPlayers }
@@ -44,6 +45,7 @@ public actor PlayersModule: Players {
     }
 
     public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async throws(Reason) {
+        guard let name = Player.name(name) else { throw .invalidName }
         try await update(player) { stored, _ in
             stored.name = name
             stored.avatar = avatar
