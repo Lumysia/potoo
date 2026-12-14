@@ -57,14 +57,6 @@ struct PlayerAvatarView: View {
         Self.colors[avatar.color] ?? .gray
     }
 
-    /// The round picture as a flat image, for places that draw only images, such as a menu.
-    static func image(of avatar: PlayerAvatar, size: CGFloat, scale: CGFloat, pictures: Pictures?) -> Image {
-        let renderer = ImageRenderer(content: PlayerAvatarView(avatar: avatar, size: size).environment(pictures))
-        renderer.scale = scale
-        guard let picture = renderer.cgImage else { return Image(systemName: "person.crop.circle.fill") }
-        return Image(decorative: picture, scale: scale).renderingMode(.original)
-    }
-
     static let colors: [String: Color] = [
         "blue": .blue, "orange": .orange, "green": .green, "pink": .pink, "purple": .purple,
         "teal": .teal, "red": .red, "yellow": .yellow, "indigo": .indigo, "mint": .mint,
