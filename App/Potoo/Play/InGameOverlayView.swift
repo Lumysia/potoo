@@ -1,3 +1,4 @@
+#if os(iOS)
 import PotooAppModel
 import PotooInterface
 import SwiftUI
@@ -87,3 +88,4 @@ struct InGameOverlayView: View {
         Task { await play.closeOverlay() }
     }
 }
+#endif
