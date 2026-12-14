@@ -11,7 +11,7 @@ struct Serve: AsyncParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Build for the host's friends through Burrow, as a person of its own.")
 
     @Option(help: "The host's folder: sources, chunks, build folders, its database and nxnative.json.") var root: String?
-    @Option(help: "The owner's friend code; the host sends them a friend request once.") var owner: String?
+    @Option(help: "The owner's invite link or friend code; the host asks them to be friends until they are.") var owner: String?
     @Option(help: "The host's name as its friends see it.") var name = "\(Serve.machineName) build host"
     @Flag(help: "Serve the folder and owner the Potoo app on this Mac chose with its build host switch, logging into the folder.") var app = false
 
@@ -49,11 +49,7 @@ struct Serve: AsyncParsableCommand {
         let card = HostCard(person: burrow.identity.me.description, friendCode: try await burrow.friends.friendCode().description, name: name)
         try JSONEncoder().encode(card).write(to: root.appending(path: HostCard.fileName), options: .atomic)
         FileHandle.standardError.write(Data("serving as \(card.name), friend code \(card.friendCode)\n".utf8))
-        let ownerCode = try owner.map { text in
-            guard let code = FriendCode(text) else { throw ValidationError("not a friend code: \(text)") }
-            return code
-        }
-        try await BuildHostServer(service: service, burrow: burrow, incoming: incoming).run(owner: ownerCode)
+        try await BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: root.appending(path: "burrow/owner.json")).run(owner: owner)
     }
 }
 

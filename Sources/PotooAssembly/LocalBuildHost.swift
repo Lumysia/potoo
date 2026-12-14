@@ -43,15 +43,15 @@ actor LocalBuildHost: ThisMacHost {
 
     func turnOn(folder: URL) async throws(Reason) {
         guard let burrow else { throw .noOnlineIdentity }
-        let owner: FriendCode
+        let owner: Invite
         do {
-            owner = try await burrow.friends.friendCode()
+            owner = try await burrow.friends.makeInvite(uses: 1, validFor: .seconds(7 * 24 * 3600))
         } catch {
             throw Reason(burrow: error)
         }
         do {
             try FileManager.default.createDirectory(at: LocalHostSettings.appFolder, withIntermediateDirectories: true)
-            try JSONEncoder().encode(LocalHostSettings(root: folder.path, owner: owner.description)).write(to: LocalHostSettings.file, options: .atomic)
+            try JSONEncoder().encode(LocalHostSettings(root: folder.path, owner: owner.link.absoluteString)).write(to: LocalHostSettings.file, options: .atomic)
             try? await Self.agent.unregister()
             try Self.agent.register()
         } catch {

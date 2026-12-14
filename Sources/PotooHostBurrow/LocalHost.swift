@@ -7,7 +7,8 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
 
     /// The host's folder, holding nxnative.json, its sources, chunks and database.
     public var root: String
-    /// The friend code of the person the host belongs to.
+    /// An invite link from the person the host belongs to, which the host answers with its
+    /// friend request.
     public var owner: String
 
     public init(root: String, owner: String) {
