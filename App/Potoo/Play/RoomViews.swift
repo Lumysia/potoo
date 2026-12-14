@@ -104,7 +104,11 @@ struct RoomView: View {
         Section {
             ForEach(state.seats.seats, id: \.number) { seat in
                 HStack {
-                    Label(seat.person.rawValue, systemImage: "person.crop.circle")
+                    Label {
+                        PersonNameText(person: seat.person, fallback: seat.name)
+                    } icon: {
+                        Image(systemName: "person.crop.circle")
+                    }
                     Spacer()
                     if seat.person == state.host {
                         Text("Host").foregroundStyle(.secondary)
