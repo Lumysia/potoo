@@ -293,7 +293,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     }
 
     public func joined() -> [RoomID] {
-        (Array(hosted.keys) + Array(entered.keys)).sorted()
+        (hosted.filter { !$0.value.closed }.map(\.key) + Array(entered.keys)).sorted()
     }
 
     public func state(of room: RoomID) async -> RoomState? {
