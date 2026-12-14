@@ -18,7 +18,7 @@ public enum FolderArchive {
                 guard !entry.isDirectory else { continue }
                 let input = try FileHandle(forReadingFrom: entry.url)
                 defer { try? input.close() }
-                while let block = try input.read(upToCount: 8 << 20), !block.isEmpty {
+                while let block = try input.readBlock(upToCount: 8 << 20), !block.isEmpty {
                     try output.write(contentsOf: block)
                 }
                 let padding = (512 - Int(entry.size % 512)) % 512

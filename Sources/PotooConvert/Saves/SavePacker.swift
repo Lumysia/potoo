@@ -1,5 +1,6 @@
 import Crypto
 import Foundation
+import PotooInterface
 
 public struct SaveFingerprint: Codable, Hashable, Sendable {
     public var hash: String?
@@ -141,7 +142,7 @@ enum SavePacker {
             var left = size
             while left > 0 {
                 let want = Int(min(left, UInt64(EngineSaveFormat.chunk)))
-                guard let part = try? handle.read(upToCount: want), !part.isEmpty else { throw PackError(path: url.path, reason: "ends before its recorded size") }
+                guard let part = try? handle.readBlock(upToCount: want), !part.isEmpty else { throw PackError(path: url.path, reason: "ends before its recorded size") }
                 sha.update(data: part)
                 left -= UInt64(part.count)
             }

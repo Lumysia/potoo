@@ -27,9 +27,11 @@ struct RootView: View {
         .tabViewStyle(.sidebarAdaptable)
         .sheet(isPresented: Binding(get: { model.identity.step != nil }, set: { if !$0 { model.identity.cancel() } })) {
             IdentitySheet(model: model.identity)
+                .sheetSize()
         }
         .sheet(item: Binding(get: { play.panel }, set: { if $0 == nil { play.closePanel() } })) { panel in
             PlayPanelView(panel: panel, play: play)
+                .sheetSize()
         }
         .launchPrompts(play.prompts)
         .failureAlert($play.failure)

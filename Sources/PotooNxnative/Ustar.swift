@@ -10,7 +10,7 @@ enum Ustar {
         defer { try? input.close() }
         do {
             try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-            while let header = try input.read(upToCount: block), header.count == block {
+            while let header = try input.readBlock(upToCount: block), header.count == block {
                 if header.allSatisfy({ $0 == 0 }) { return }
                 try take(header, from: input, into: root)
             }
@@ -54,7 +54,7 @@ enum Ustar {
         defer { try? output.close() }
         var left = size
         while left > 0 {
-            guard let piece = try input.read(upToCount: min(left, copyPiece)), !piece.isEmpty else { throw Reason.damagedFile.with(["archive": "truncated"]) }
+            guard let piece = try input.readBlock(upToCount: min(left, copyPiece)), !piece.isEmpty else { throw Reason.damagedFile.with(["archive": "truncated"]) }
             try output.write(contentsOf: piece)
             left -= piece.count
         }

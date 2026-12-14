@@ -98,6 +98,7 @@ struct DevicesView: View {
         #endif
         .sheet(item: Binding(get: { model.adding.map(AddingStep.init) }, set: { if $0 == nil { Task { await model.cancelAdding() } } })) { step in
             AddDeviceSheet(step: step.value, model: model)
+                .sheetSize()
         }
         .alert("Couldn’t Finish", isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
             Button("OK") {}

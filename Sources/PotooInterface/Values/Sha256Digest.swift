@@ -7,7 +7,8 @@ extension Digest {
         Digest("sha256:" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined())
     }
 
-    /// The SHA-256 of a file's bytes, read in blocks so a file of any size fits in memory.
+    /// The SHA-256 of a file's bytes, read block by block, so a file of any size hashes in the
+    /// memory of one block.
     public static func sha256(ofFile file: URL) throws(Reason) -> Digest {
         guard let handle = try? FileHandle(forReadingFrom: file) else {
             throw Reason.notFound.with(["file": file.lastPathComponent])
@@ -17,7 +18,7 @@ extension Digest {
         while true {
             let block: Data?
             do {
-                block = try handle.read(upToCount: 8 << 20)
+                block = try handle.readBlock(upToCount: 8 << 20)
             } catch {
                 throw Reason.unexpected.with(["operation": "read", "error": String(describing: error)])
             }

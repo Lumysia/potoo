@@ -49,7 +49,7 @@ struct NetworkView: View {
         .busyScope()
         .navigationTitle("Network")
         .task { await model.reload() }
-        .sheet(item: $adding) { list in AddServerView(model: model, list: list) }
+        .sheet(item: $adding) { list in AddServerView(model: model, list: list).sheetSize() }
     }
 }
 
