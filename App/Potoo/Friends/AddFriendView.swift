@@ -50,6 +50,7 @@ struct AddFriendView: View {
             }
             .busyScope()
             .navigationTitle("Add Friend")
+            .failureAlert(model.failure) { model.failure = nil }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

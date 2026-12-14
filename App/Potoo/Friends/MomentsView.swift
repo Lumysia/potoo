@@ -58,11 +58,7 @@ private struct MomentsView: View {
             }
         }
         .sheet(isPresented: $isPosting) { NewMomentView(model: model).sheetSize() }
-        .alert("Couldn’t Finish", isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text("Check your connection and try again.")
-        }
+        .failureAlert(model.failure, covered: isPosting) { model.failure = nil }
     }
 }
 
@@ -129,6 +125,7 @@ private struct NewMomentView: View {
                 }
             }
             .navigationTitle("New Moment")
+            .failureAlert(model.failure) { model.failure = nil }
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

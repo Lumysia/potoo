@@ -28,6 +28,7 @@ public final class PlayersModel {
     private let stacks: any PlayerStacks
     private var opened: OpenedPlayer?
     private var opening = false
+    private var mirroring: Task<Void, Never>?
 
     public init(stacks: any PlayerStacks) {
         self.stacks = stacks
@@ -37,7 +38,10 @@ public final class PlayersModel {
         if case .ready(let app) = phase { app } else { nil }
     }
 
-    public var active: Player? { app?.services.player }
+    public var active: Player? {
+        guard let opened = app?.services.player else { return nil }
+        return players.first { $0.id == opened.id } ?? opened
+    }
 
     /// Opens the player who played last, or asks first when the device is set to.
     public func start(resuming route: AppRoute? = nil) async {
@@ -195,6 +199,8 @@ public final class PlayersModel {
         opening = true
         defer { opening = false }
         let section = app?.section
+        mirroring?.cancel()
+        mirroring = nil
         if let opened {
             self.opened = nil
             phase = .opening
@@ -209,11 +215,33 @@ public final class PlayersModel {
             if let section { app.section = section }
             await refresh()
             phase = .ready(app)
+            if case .ready(let burrow) = opened.services.burrow { mirrorProfile(of: burrow, for: player.id) }
             if let route { app.open(route) }
         } catch {
             phase = .failed(error)
             await refresh()
         }
+    }
+
+    /// A player's name and picture are their identity's profile, which Burrow owns: they are read
+    /// from it when the player opens and again whenever it changes here or on another device.
+    private func mirrorProfile(of burrow: Burrow, for player: PlayerID) {
+        let events = burrow.events()
+        mirroring = Task { [weak self] in
+            await self?.adoptProfile(of: burrow, for: player)
+            for await event in events {
+                guard case .profileChanged(let person) = event, person == burrow.identity.me else { continue }
+                await self?.adoptProfile(of: burrow, for: player)
+            }
+        }
+    }
+
+    private func adoptProfile(of burrow: Burrow, for player: PlayerID) async {
+        let profile = await burrow.identity.myProfile()
+        guard let current = players.first(where: { $0.id == player }) else { return }
+        let avatar = profile.appFields[PlayerAvatar.profileField].flatMap(PlayerAvatar.init(profileValue:)) ?? current.avatar
+        guard !profile.name.isEmpty, (profile.name, avatar) != (current.name, current.avatar) else { return }
+        _ = await attempt { () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: profile.name, avatar: avatar); return true }
     }
 
     private func refresh() async {
@@ -239,5 +267,11 @@ extension PlayerAvatar {
 
     var profileValue: Data {
         Data("\(animal)/\(color)".utf8)
+    }
+
+    init?(profileValue: Data) {
+        let parts = String(decoding: profileValue, as: UTF8.self).split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
+        self.init(animal: String(parts[0]), color: String(parts[1]))
     }
 }
