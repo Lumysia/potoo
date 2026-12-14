@@ -107,6 +107,11 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - A module's local tables are the truth on the device. Personal records it writes go into its own outbox table in the same transaction (`RecordOutbox`, target `PotooBurrow`) and are handed to Burrow's `AppData` in order once Burrow exists, because the library and installs work before the player creates an online identity. Burrow's change streams are only nudges: on each one the module takes a fence (what its outbox held and the last write per key), reads Burrow's values afresh, and adopts a key only if nothing for it was waiting at the fence or written since. A snapshot a stream carries can predate a local write Burrow already took, so trusting it could undo that write.
 - `PotooBurrow` is the one place that maps the app's data kinds to Burrow's (`KindDescriptor(_:)`, `LatestRecords(K.self)`, `RecordSet`, `GrowingSet`, `PerDeviceRecords`, `StatusKind`, `AppData.register(DataKinds.all)`). Modules import the Burrow types they use by name (`import struct BurrowCore.AppData`), since both packages declare `PersonID` and `DeviceID`.
 
+- The player list is its own module (`PotooPlayers`) with one device database, never synced; it keeps an online player's person id unique, so the database refuses two players with one identity even if a caller skips the check.
+- A player's part of the app is opened and closed whole (`PlayerStacks`, `LiveStacks`) rather than giving every module a way to swap its database and Burrow: a switch then cannot leave one module writing the old player's store, and closing is one ordered list (rooms, installer, This Mac, Burrow).
+- The Burrow identity of a player is named by the player's id, so Burrow keeps its folder and keychain namespace apart from other players'; nothing else maps players to identities.
+- The iCloud save folder of an online player is `p_` plus 16 hex digits of a SHA-256 of the person id: the same on every device, unreadable as a person id, and apart from every other person on the same Apple account.
+
 ## Library and install
 
 - Removing a game from the library doesn't delete its installs; the app layer's "remove game" calls both, so a library sync arriving late on a new device never deletes files.
