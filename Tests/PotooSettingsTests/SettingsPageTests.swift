@@ -138,6 +138,30 @@ private func registeredByEveryone() async throws -> SettingsModule {
         #expect(more(page) == ["engine.fake.shader-log"])
     }
 
+    @Test(arguments: [
+        (SettingKind.toggle, SettingValue.bool(false), SettingValue.bool(true)),
+        (SettingKind.choice([SettingOption(value: .string("low"), title: "Low"), SettingOption(value: .string("high"), title: "High")]), SettingValue.string("low"), SettingValue.string("high")),
+        (SettingKind.range(lower: 0.5, upper: 2, step: 0.5), SettingValue.double(1), SettingValue.double(1.5)),
+    ])
+    func everyKindOfRowStaysOnTheMorePageWhenChanged(kind: SettingKind, original: SettingValue, changed: SettingValue) async throws {
+        let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .iPhone)
+        let ids: [SettingID] = ["engine.fake.a", "engine.fake.b", "engine.fake.c"]
+        await settings.register(ids.map {
+            SettingDefinition(id: $0, kind: kind, title: LocalizedText(["en": $0.rawValue]), group: "Performance", defaultValue: Varying(original), delivery: .engine)
+        }, from: "engine.fake", for: nil)
+
+        var page = await SettingsPage.build(from: settings, for: game)
+        try await settings.set("engine.fake.b", to: changed, layer: .person, for: game)
+        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
+        #expect(page.sections.isEmpty)
+        #expect(page.more.flatMap(\.rows).map(\.definition.id) == ids)
+        #expect(page.more.flatMap(\.rows)[1].resolved.value == changed)
+
+        try await settings.set("engine.fake.b", to: nil, layer: .person, for: game)
+        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
+        #expect(page.more.flatMap(\.rows).map(\.definition.id) == ids)
+    }
+
     @Test func aDependentSettingSitsUnderTheSettingItDependsOn() async throws {
         let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac)
         await settings.register([
