@@ -33,8 +33,9 @@ enum RoomNotice: Codable, Equatable {
     case refused(Reason)
     /// The host's seat table and the room's facts, to everyone.
     case table(SeatTable, services: Set<OnlineService>, capacity: Int)
-    /// What one seat has heard from each other seat, and on the host whether the games matched.
-    case heard(seat: Int, from: [Int: Int], matched: Bool?)
+    /// What one seat has heard from each other seat, and from the host the seats whose games
+    /// matched on its room server.
+    case heard(seat: Int, from: [Int: Int], matched: Set<Int>)
 }
 
 /// One room message: a notice, or a piece of a stream between two seats. A stream is named by

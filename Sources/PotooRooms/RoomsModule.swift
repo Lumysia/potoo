@@ -43,7 +43,7 @@ public actor RoomsModule: Rooms {
         var blockedSeats: Set<Int> = []
         var present: Set<PeerDevice> = []
         var flows: [Int: [Int: Int]] = [:]
-        var matched: Bool?
+        var matched: Set<Int> = []
         var seatAnswer: CheckedContinuation<Result<Int, Reason>, Never>?
         var sessions: [SessionID: any EngineSession] = [:]
         var tasks: [Task<Void, Never>] = []

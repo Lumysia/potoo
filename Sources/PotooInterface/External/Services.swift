@@ -38,6 +38,9 @@ public protocol RoomServer: Sendable {
     func connect(port: UInt16) async throws(Reason) -> any LANStream
     /// The NAT check and relay answers for the game on `lan`, made once per session.
     func responder(for lan: LANPlan) -> any LANResponder
+    /// The accounts (`Seat.account`) whose games share a game session on the running server with
+    /// another player; empty when none runs.
+    func matched() async -> Set<String>
     func logs() -> AsyncStream<RoomServerLog>
 }
 
