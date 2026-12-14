@@ -80,6 +80,14 @@ public final class MomentsModel {
         await run { () async throws(BurrowError) in try await self.burrow.moments.delete(moment.id) }
     }
 
+    public func canDelete(_ comment: MomentComment, in moment: Moment) -> Bool {
+        isMine(comment.author) || isMine(moment.author)
+    }
+
+    public func delete(_ comment: MomentComment, in moment: Moment) async {
+        await run { () async throws(BurrowError) in try await self.burrow.moments.deleteComment(comment.id, on: moment.id) }
+    }
+
     public func canSend(text: String, media: MediaSelection) -> Bool {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !media.isEmpty
     }

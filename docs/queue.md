@@ -81,7 +81,6 @@ Known leftovers, each with what would close it.
 - The profile page has no "Invite to My Room": the room screen sends invitations, and the page has no way to name the room the player hosts. The play model exposing the hosted room would close it.
 - A group has no page: members, name, picture, mute and leave have Burrow calls (`groups`) but no screen; the chat title in a group isn't tappable.
 - Messages have no reactions (tapbacks; Burrow has none), can't be forwarded to other chats (only to Saved Messages), and a bubble shows its time only through the headings. A reply's quote doesn't scroll to the message it answers.
-- Moments comments can't be deleted: Burrow has no comment-delete action yet.
 - The game page lists friends' open rooms only. Friends who played the game lately (`FriendActivity`, kept 30 days) are written but no screen reads them yet; it needs a reader that the game page, a friend's row and the friend page share.
 - Linking a new device could start from a nearby device, as Apple's own setup does: the new device would advertise that it waits and the main device would answer with a prompt. Burrow's link has no such start (the code's secret comes from the new device), so it needs a Burrow change first. `potoo://` links could also open Add Device with the link already filled in.
 - The device list can't show what kind of device each is: Burrow's `Device` has a name and colour only. A model or platform field in the device record would give the list the right icon.
@@ -100,3 +99,4 @@ Known leftovers, each with what would close it.
 - The Mac crops a chosen photo to its middle square without letting the person move it; `IKPictureTaker` would offer the system's own cropping panel once it can be tried in a window session.
 - The photo on an iPhone or iPad comes through `UIImagePickerController`; a cropping step in `PhotosPicker` (none in iOS 26) would let both platforms use one picker.
 - A game gets a player's photo only for players whose file is on this device; an online player's photo chosen on another device is fetched when a view first draws it, so a game started before that shows the animal.
+- A comment has no trailing swipe to delete: comments are not rows of the Moments list, so Delete is in the comment menu only.

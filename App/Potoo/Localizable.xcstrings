@@ -5122,6 +5122,26 @@
           }
         }
       }
+    },
+    "Delete this comment?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要删除这条评论吗？"
+          }
+        }
+      }
+    },
+    "Delete Comment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除评论"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

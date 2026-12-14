@@ -61,6 +61,20 @@ struct MomentsModelTests {
         #expect(!(await model.comment("  ", media: MediaSelection(limit: MediaLimits.commentItems), on: moment)))
     }
 
+    @Test func aCommentCanBeWithdrawnByItsAuthorAndTheMomentsAuthor() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let model = app.moments(on: try #require(app.identity.burrow))
+        try await waitUntil { !model.moments.isEmpty }
+        let moment = try #require(model.moments.first)
+        #expect(await model.comment("Oops", media: MediaSelection(limit: MediaLimits.commentItems), on: moment))
+        try await waitUntil { model.moments.first { $0.id == moment.id }?.comments.contains { $0.text == "Oops" } == true }
+        let current = try #require(model.moments.first { $0.id == moment.id })
+        let comment = try #require(current.comments.first { $0.text == "Oops" })
+        #expect(model.canDelete(comment, in: current))
+        await model.delete(comment, in: current)
+        try await waitUntil { model.moments.first { $0.id == moment.id }?.comments.contains { $0.text == "Oops" } == false }
+    }
+
     @Test func aMomentShowsItsNewestCommentsUntilExpanded() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
