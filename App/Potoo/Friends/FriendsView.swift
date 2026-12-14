@@ -152,7 +152,7 @@ private struct FriendRow: View {
             }
             Spacer()
             if let room = model.room(of: person), room.players < room.capacity {
-                Button("Join") { Task { app.play.failure = await app.play.join(room.pass) } }
+                AsyncButton("Join") { app.play.failure = await app.play.join(room.pass) }
                     .buttonStyle(.bordered)
             }
         }
@@ -167,11 +167,12 @@ private struct RequestsView: View {
             HStack {
                 Text(person.displayName)
                 Spacer()
-                Button("Decline") { Task { await model.decline(person) } }
+                AsyncButton("Decline") { await model.decline(person) }
                     .buttonStyle(.bordered)
-                Button("Accept") { Task { await model.accept(person) } }
+                AsyncButton("Accept") { await model.accept(person) }
                     .buttonStyle(.borderedProminent)
             }
+            .busyScope()
         }
         .navigationTitle("Friend Requests")
     }

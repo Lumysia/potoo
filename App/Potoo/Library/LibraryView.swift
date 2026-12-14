@@ -50,7 +50,7 @@ struct LibraryView: View {
                 titleVisibility: .visible,
                 presenting: confirmingInstall
             ) { game in
-                Button("Install") { Task { await model.install(game.id) } }
+                AsyncButton("Install") { await model.install(game.id) }
             } message: { _ in
                 Text("The build host prepares it, then this device downloads it.")
             }

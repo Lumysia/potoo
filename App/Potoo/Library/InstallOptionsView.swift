@@ -16,7 +16,7 @@ struct InstallOptionsView: View {
                 InstallPlanFields(plan: plan)
                 if model.hasChanges {
                     Section {
-                        Button("Prepare This Version") { Task { await model.apply() } }
+                        AsyncButton("Prepare This Version") { await model.apply() }
                     } footer: {
                         Text("Your other devices switch to this choice too. The version installed now stays playable until the new one is ready.")
                     }

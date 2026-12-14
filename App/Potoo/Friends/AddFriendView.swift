@@ -19,8 +19,9 @@ struct AddFriendView: View {
                         #if os(iOS)
                         .textInputAutocapitalization(.characters)
                         #endif
-                        .onSubmit(lookUp)
-                    Button("Find", action: lookUp)
+                        .onSubmit { Task { await lookUp() } }
+                        .disabledWhileBusy()
+                    AsyncButton("Find", action: lookUp)
                         .disabled(code.isEmpty)
                 } footer: {
                     Text("Type the 16-character code a friend gave you. Spaces, dashes and upper or lower case don’t matter.")
@@ -28,8 +29,8 @@ struct AddFriendView: View {
                 if let found {
                     Section {
                         LabeledContent("Name", value: found.profile.name)
-                        Button("Send Friend Request") {
-                            Task { if await model.sendRequest(to: found) { dismiss() } }
+                        AsyncButton("Send Friend Request") {
+                            if await model.sendRequest(to: found) { dismiss() }
                         }
                     } footer: {
                         Text("They become your friend once they accept.")
@@ -49,6 +50,7 @@ struct AddFriendView: View {
                 }
             }
             .formStyle(.grouped)
+            .busyScope()
             .navigationTitle("Add Friend")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -65,7 +67,7 @@ struct AddFriendView: View {
         }
     }
 
-    private func lookUp() {
-        Task { found = await model.lookUp(code: code) }
+    private func lookUp() async {
+        found = await model.lookUp(code: code)
     }
 }

@@ -46,7 +46,7 @@ struct WorkshopView: View {
             titleVisibility: .visible,
             presenting: confirmingCode
         ) { item in
-            Button("Send to Build Host and Prepare") { Task { await model.setEnabled(true, item) } }
+            AsyncButton("Send to Build Host and Prepare") { await model.setEnabled(true, item) }
         } message: { _ in
             Text("This mod changes the game’s code, so its files go to your build host and the game is prepared again. Only use mods from people you trust.")
         }
@@ -71,13 +71,13 @@ struct WorkshopView: View {
                 }
                 .disabled(!item.ready)
             } else {
-                Button("Subscribe") { Task { await model.subscribe(item) } }
+                AsyncButton("Subscribe") { await model.subscribe(item) }
                     .buttonStyle(.bordered)
             }
         }
         .contextMenu {
             if item.subscribed {
-                Button("Unsubscribe", systemImage: "minus.circle", role: .destructive) { Task { await model.unsubscribe(item) } }
+                AsyncButton("Unsubscribe", systemImage: "minus.circle", role: .destructive) { await model.unsubscribe(item) }
             }
         }
     }

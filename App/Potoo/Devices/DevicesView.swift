@@ -22,9 +22,9 @@ struct DevicesView: View {
                         HStack {
                             Text(request.name)
                             Spacer()
-                            Button("Deny") { Task { await model.deny(request) } }
+                            AsyncButton("Deny") { await model.deny(request) }
                                 .buttonStyle(.bordered)
-                            Button("Approve") { Task { await model.approve(request) } }
+                            AsyncButton("Approve") { await model.approve(request) }
                                 .buttonStyle(.borderedProminent)
                         }
                     }
@@ -44,14 +44,14 @@ struct DevicesView: View {
                     }
                     .swipeActions {
                         if model.isMainDevice, !device.isThisDevice {
-                            Button("Remove", role: .destructive) { Task { await model.remove(device) } }
-                            Button("Make Main") { Task { await model.makeMain(device) } }
+                            AsyncButton("Remove", role: .destructive) { await model.remove(device) }
+                            AsyncButton("Make Main") { await model.makeMain(device) }
                         }
                     }
                     .contextMenu {
                         if model.isMainDevice, !device.isThisDevice {
-                            Button("Make Main Device", systemImage: "star") { Task { await model.makeMain(device) } }
-                            Button("Remove", systemImage: "trash", role: .destructive) { Task { await model.remove(device) } }
+                            AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(device) }
+                            AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(device) }
                         }
                     }
                 }
@@ -84,6 +84,7 @@ struct DevicesView: View {
                 Text("A build host is added like a friend, with its friend code; its owner then lets you send it games to prepare.")
             }
         }
+        .busyScope()
         .navigationTitle("Devices and Hosts")
         .task { await model.follow() }
         #if os(iOS)
@@ -129,8 +130,8 @@ private struct AddDeviceSheet: View {
                         Text("The new device shows four words too. Add it only if they’re the same, in the same order.")
                     }
                     Section {
-                        Button("They Match") { Task { await model.confirmWords(match: true) } }
-                        Button("They Don’t Match", role: .destructive) { Task { await model.confirmWords(match: false) } }
+                        AsyncButton("They Match") { await model.confirmWords(match: true) }
+                        AsyncButton("They Don’t Match", role: .destructive) { await model.confirmWords(match: false) }
                     }
                 case .waiting:
                     HStack {
@@ -145,6 +146,7 @@ private struct AddDeviceSheet: View {
                 }
             }
             .formStyle(.grouped)
+            .busyScope()
             .navigationTitle("Add Device")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

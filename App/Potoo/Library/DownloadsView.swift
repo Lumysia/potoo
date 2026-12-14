@@ -98,16 +98,17 @@ private struct DownloadDetail: View {
             }
             Section {
                 if case .failed = task.preparation {
-                    Button("Try Again") { Task { await model.retry(task) } }
+                    AsyncButton("Try Again") { await model.retry(task) }
                 } else {
                     Button("Stop Preparing", role: .destructive) { isConfirmingCancel = true }
                 }
             }
         }
         .formStyle(.grouped)
+        .busyScope()
         .navigationTitle(task.name)
         .confirmationDialog("Stop Preparing This Game?", isPresented: $isConfirmingCancel, titleVisibility: .visible) {
-            Button("Stop Preparing", role: .destructive) { Task { await model.cancel(task) } }
+            AsyncButton("Stop Preparing", role: .destructive) { await model.cancel(task) }
         } message: {
             Text("Only this device stops. What’s already installed stays as it is.")
         }

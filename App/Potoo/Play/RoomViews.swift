@@ -7,7 +7,6 @@ struct CreateRoomView: View {
     @Binding var path: [PlayPanelPage]
     @State private var access = RoomAccess.allFriends
     @State private var capacity = 4
-    @State private var isCreating = false
 
     var body: some View {
         Form {
@@ -18,16 +17,11 @@ struct CreateRoomView: View {
                 }
             }
             Section {
-                Button("Create Room") {
-                    isCreating = true
-                    Task {
-                        if let room = await play.openRoom(access: access, capacity: capacity) {
-                            path.append(.room(room))
-                        }
-                        isCreating = false
+                AsyncButton("Create Room") {
+                    if let room = await play.openRoom(access: access, capacity: capacity) {
+                        path.append(.room(room))
                     }
                 }
-                .disabled(isCreating)
             } footer: {
                 #if os(iOS)
                 Text("Keep Potoo open while you host: the room closes if this device locks or switches apps. A Mac is the steadiest host for long sessions.")
@@ -35,6 +29,7 @@ struct CreateRoomView: View {
             }
         }
         .formStyle(.grouped)
+        .busyScope()
         .navigationTitle("Create Room")
     }
 }
@@ -80,11 +75,11 @@ struct RoomView: View {
                     connection(state)
                     Section {
                         if state.isHost {
-                            Button("Start Game") { Task { await play.startHosting(model.id) } }
+                            AsyncButton("Start Game") { await play.startHosting(model.id) }
                                 .bold()
-                            Button("Close Room", role: .destructive) { Task { await model.leave() } }
+                            AsyncButton("Close Room", role: .destructive) { await model.leave() }
                         } else {
-                            Button("Leave Room", role: .destructive) { Task { await model.leave() } }
+                            AsyncButton("Leave Room", role: .destructive) { await model.leave() }
                         }
                     }
                 }
@@ -94,11 +89,12 @@ struct RoomView: View {
                 ProgressView()
             }
         }
+        .busyScope()
         .navigationTitle(model.state?.spec.gameName ?? String(localized: "Room"))
         .task { await model.follow() }
         .failureAlert($model.failure)
         .confirmationDialog("Get a New Room Link?", isPresented: $isConfirmingNewLink, titleVisibility: .visible) {
-            Button("Get New Link") { Task { await model.renewLink() } }
+            AsyncButton("Get New Link") { await model.renewLink() }
         } message: {
             Text("The old link and every invitation sent so far stop working. People already in the room stay.")
         }
@@ -116,9 +112,9 @@ struct RoomView: View {
                 }
                 .swipeActions {
                     if state.isHost, seat.person != state.host {
-                        Button("Remove", role: .destructive) { Task { await model.remove(seat) } }
+                        AsyncButton("Remove", role: .destructive) { await model.remove(seat) }
                         if model.isPublic {
-                            Button("Block") { Task { await model.block(seat) } }
+                            AsyncButton("Block") { await model.block(seat) }
                         }
                     }
                 }
@@ -127,9 +123,9 @@ struct RoomView: View {
                 HStack {
                     Text("Someone asks to join")
                     Spacer()
-                    Button("Deny") { Task { await model.deny(request) } }
+                    AsyncButton("Deny") { await model.deny(request) }
                         .buttonStyle(.bordered)
-                    Button("Approve") { Task { await model.approve(request) } }
+                    AsyncButton("Approve") { await model.approve(request) }
                         .buttonStyle(.borderedProminent)
                 }
             }

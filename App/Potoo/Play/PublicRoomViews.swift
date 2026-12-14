@@ -21,7 +21,7 @@ struct FriendRoomRows: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 Spacer()
-                Button("Join") { Task { problem = await play.join(room.pass) } }
+                AsyncButton("Join") { problem = await play.join(room.pass) }
                     .buttonStyle(.borderedProminent)
                     .disabled(!play.fits(room) || room.players >= room.capacity)
             }
@@ -121,21 +121,20 @@ struct PublicConsentView: View {
                     Stepper(value: $capacity, in: RoomModel.capacities) {
                         LabeledContent("Player Limit", value: capacity.formatted())
                     }
-                    Button("Agree and Create Room") {
-                        Task {
-                            if let room = await play.openPublicRoom(capacity: capacity) { path.append(.room(room)) }
-                        }
+                    AsyncButton("Agree and Create Room") {
+                        if let room = await play.openPublicRoom(capacity: capacity) { path.append(.room(room)) }
                     }
                 }
             case .join(let listing):
                 Section {
-                    Button("Agree and Ask to Join") { Task { await play.join(listing) } }
+                    AsyncButton("Agree and Ask to Join") { await play.join(listing) }
                 } footer: {
                     Text("The game starts once the host lets you in.")
                 }
             }
         }
         .formStyle(.grouped)
+        .busyScope()
         .navigationTitle("Public Room")
     }
 }

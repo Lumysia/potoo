@@ -55,7 +55,7 @@ private struct MessagesList: View {
         ScrollViewReader { proxy in
             List {
                 if view.hasOlder {
-                    Button("Show Earlier Messages") { Task { try? await view.loadOlder() } }
+                    AsyncButton("Show Earlier Messages") { try? await view.loadOlder() }
                         .frame(maxWidth: .infinity)
                 }
                 BackfillNote(state: view.backfill)
@@ -169,7 +169,7 @@ struct InviteCard: View {
             Text("Invitation to play, until \(invite.expires, format: .dateTime.hour().minute())")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Button("Join") { Task { problem = await play.join(invite.pass) } }
+            AsyncButton("Join") { problem = await play.join(invite.pass) }
                 .buttonStyle(.borderedProminent)
         }
         .padding()

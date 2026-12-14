@@ -21,10 +21,28 @@ public final class IdentityModel {
         case recover
     }
 
+    /// An action under way, from the tap until its result or the next step shows.
+    public enum Work: Hashable, Sendable {
+        case create
+        case link
+        case recover
+        case compareWords
+    }
+
     public private(set) var burrow: Burrow?
     public private(set) var step: Step?
-    public private(set) var isWorking = false
+    public private(set) var working: Work?
     public var failure: BurrowError?
+
+    public var isWorking: Bool { working != nil }
+
+    /// Whether the sheet may close now: never while the recovery phrase shows, and never in the
+    /// middle of creating or recovering, which would leave an identity behind the sheet's back.
+    /// Waiting for another device to link can always be cancelled.
+    public var canCancel: Bool {
+        if case .saveRecoveryPhrase = step { return false }
+        return working == nil || working == .link
+    }
 
     private let setup: (any Setup)?
     private var linking: (any Linking)?
@@ -56,7 +74,7 @@ public final class IdentityModel {
 
     public func create(name: String, deviceName: String) async {
         guard let setup else { return }
-        await work { () async throws(BurrowError) in
+        await work(.create) { () async throws(BurrowError) in
             let identity = try await setup.create(Profile(name: name), deviceName: deviceName)
             burrow = identity.burrow
             step = .saveRecoveryPhrase(identity.recoveryPhrase.words)
@@ -71,8 +89,11 @@ public final class IdentityModel {
         guard let setup else { return }
         let linking = setup.link(deviceName: deviceName)
         self.linking = linking
+        working = .link
+        defer { if working == .link { working = nil } }
         do {
             for try await step in linking.steps {
+                if working == .link { working = nil }
                 switch step {
                 case .showCode(let code): self.step = .showLinkCode(qr: code.bytes, shortCode: code.shortCode)
                 case .compare(let words): self.step = .compareWords(words)
@@ -92,7 +113,9 @@ public final class IdentityModel {
     }
 
     public func confirmWords(match: Bool) async {
+        working = .compareWords
         await linking?.confirm(wordsMatch: match)
+        working = nil
         if !match { cancel() }
     }
 
@@ -106,7 +129,7 @@ public final class IdentityModel {
             failure = .invalid
             return
         }
-        await work { () async throws(BurrowError) in
+        await work(.recover) { () async throws(BurrowError) in
             burrow = try await setup.recover(phrase, deviceName: deviceName)
             complete()
         }
@@ -127,9 +150,9 @@ public final class IdentityModel {
         finish(route)
     }
 
-    private func work(_ action: () async throws(BurrowError) -> Void) async {
-        isWorking = true
-        defer { isWorking = false }
+    private func work(_ kind: Work, _ action: () async throws(BurrowError) -> Void) async {
+        working = kind
+        defer { working = nil }
         if case .failure(let error) = await outcome(action) { failure = error }
     }
 }

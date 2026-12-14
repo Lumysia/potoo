@@ -21,6 +21,7 @@ struct IdentitySheet: View {
                 if model.step.allowsCancel {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { model.cancel() }
+                            .disabled(!model.canCancel)
                     }
                 }
             }
@@ -49,8 +50,11 @@ private struct ChooseIdentityView: View {
             Section {
                 TextField("Your Name", text: $name)
                     .textContentType(.nickname)
-                Button("Create Online Identity") {
+                    .disabled(model.isWorking)
+                Button {
                     Task { await model.create(name: name.trimmingCharacters(in: .whitespacesAndNewlines), deviceName: DeviceName.current) }
+                } label: {
+                    ProgressLabel(isRunning: model.working == .create) { Text("Create Online Identity") }
                 }
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isWorking)
             } header: {
@@ -59,10 +63,14 @@ private struct ChooseIdentityView: View {
                 Text("Friends, rooms and build hosts need an online identity. Your games and saves on this device work without one. This device becomes your main device, which approves your other devices.")
             }
             Section {
-                Button("Use the Identity from Another Device") {
+                Button {
                     Task { await model.link(deviceName: DeviceName.current) }
+                } label: {
+                    ProgressLabel(isRunning: model.working == .link) { Text("Use the Identity from Another Device") }
                 }
+                .disabled(model.isWorking)
                 Button("Recover with Recovery Phrase") { model.showRecovery() }
+                    .disabled(model.isWorking)
             } header: {
                 Text("Already Have One")
             }
@@ -151,9 +159,12 @@ private struct CompareWordsView: View {
                 Text("Your other device shows four words too. Continue only if they’re the same, in the same order.")
             }
             Section {
-                Button("They Match") { Task { await model.confirmWords(match: true) } }
+                Button { Task { await model.confirmWords(match: true) } } label: {
+                    ProgressLabel(isRunning: model.working == .compareWords) { Text("They Match") }
+                }
                 Button("They Don’t Match", role: .destructive) { Task { await model.confirmWords(match: false) } }
             }
+            .disabled(model.isWorking)
         }
         .formStyle(.grouped)
         .navigationTitle("Compare Words")
@@ -193,8 +204,11 @@ private struct RecoverView: View {
                     #if os(iOS)
                     .textInputAutocapitalization(.never)
                     #endif
-                Button("Recover") { Task { await model.recover(phrase: text, deviceName: DeviceName.current) } }
-                    .disabled(text.split(whereSeparator: \.isWhitespace).count != 24 || model.isWorking)
+                    .disabled(model.isWorking)
+                Button { Task { await model.recover(phrase: text, deviceName: DeviceName.current) } } label: {
+                    ProgressLabel(isRunning: model.working == .recover) { Text("Recover") }
+                }
+                .disabled(text.split(whereSeparator: \.isWhitespace).count != 24 || model.isWorking)
             }
         }
         .formStyle(.grouped)

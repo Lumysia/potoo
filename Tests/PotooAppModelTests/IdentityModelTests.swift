@@ -20,6 +20,8 @@ struct IdentityModelTests {
         }
         #expect(words.count == 24)
         #expect(app.identity.isOnline)
+        #expect(app.identity.working == nil)
+        #expect(!app.identity.canCancel)
         app.identity.confirmRecoveryPhraseSaved()
         #expect(app.identity.step == nil)
         #expect(app.isAddingGame)
@@ -41,8 +43,11 @@ struct IdentityModelTests {
         try await waitUntil {
             if case .compareWords = app.identity.step { true } else { false }
         }
+        #expect(app.identity.working == nil)
+        #expect(app.identity.canCancel)
         await app.identity.confirmWords(match: true)
         await linking.value
+        #expect(app.identity.working == nil)
         #expect(app.identity.isOnline)
         #expect(app.identity.step == nil)
     }

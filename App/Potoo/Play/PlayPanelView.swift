@@ -20,8 +20,8 @@ struct PlayPanelView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
-                        Button {
-                            Task { await play.playOffline() }
+                        AsyncButton {
+                            await play.playOffline()
                         } label: {
                             Label("Play Offline", systemImage: "airplane")
                                 .frame(maxWidth: .infinity)
@@ -148,7 +148,8 @@ private struct JoinWithLinkView: View {
                     .textInputAutocapitalization(.never)
                     .keyboardType(.URL)
                     #endif
-                    .onSubmit(join)
+                    .onSubmit { Task { await join() } }
+                    .disabledWhileBusy()
                 PasteButton(payloadType: URL.self) { urls in
                     if let url = urls.first { text = url.absoluteString }
                 }
@@ -165,14 +166,15 @@ private struct JoinWithLinkView: View {
             }
         }
         .formStyle(.grouped)
+        .busyScope()
         .navigationTitle("Join with Link")
     }
 
-    private func join() {
+    private func join() async {
         guard let url = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             problem = .malformed
             return
         }
-        Task { problem = await play.join(link: url) }
+        problem = await play.join(link: url)
     }
 }
