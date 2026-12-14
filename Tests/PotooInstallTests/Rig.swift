@@ -182,6 +182,7 @@ actor Switchboard: BuildServiceClient {
     let gate = Gate()
     private(set) var isOffline = false
     private(set) var isFrozen = false
+    private(set) var hidesCatalogs = false
     private(set) var fetchDelay: Duration = .zero
     private(set) var fetched: [Digest] = []
 
@@ -208,7 +209,12 @@ actor Switchboard: BuildServiceClient {
     }
 
     func hosts() async -> [BuildHost] { await base.hosts() }
-    func catalog(of host: PersonID) async -> HostCatalog? { await base.catalog(of: host) }
+    /// Answers as a client whose hosts' catalogs haven't arrived yet.
+    func hideCatalogs(_ hidden: Bool) {
+        hidesCatalogs = hidden
+    }
+
+    func catalog(of host: PersonID) async -> HostCatalog? { hidesCatalogs ? nil : await base.catalog(of: host) }
 
     func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
         guard !isOffline else { throw .offline }

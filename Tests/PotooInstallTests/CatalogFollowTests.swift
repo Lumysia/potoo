@@ -1,0 +1,46 @@
+import Foundation
+import PotooFakes
+import PotooInterface
+import Testing
+@testable import PotooInstall
+
+@Suite(.timeLimit(.minutes(1))) struct CatalogFollowTests {
+    @Test("a newer engine in the host's catalog updates the installed game, keeping the old build until the new one plays")
+    func newerEngineUpdatesTheGame() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+
+        await rig.host.moveEngine(to: "engine-2")
+        try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.settled(after: first.request) }
+        let state = await rig.state()
+        #expect(state.current?.artifact.engineCommit == "engine-2")
+        #expect(state.fallback?.request == first.request && state.awaitingFirstLaunch)
+
+        let second = try #require(state.current?.request)
+        try await rig.host.publish(to: [Rig.person])
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(await rig.state().current?.request == second)
+        #expect(await rig.state().preparation == nil)
+        await rig.finish()
+    }
+
+    @Test("a choice made before its host's catalog arrived is prepared once the catalog does")
+    func choiceWaitsForTheCatalog() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+
+        await rig.client.hideCatalogs(true)
+        try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(await rig.state().current?.request == first.request)
+
+        await rig.client.hideCatalogs(false)
+        try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.settled(after: first.request) }
+        #expect(await rig.state().current?.artifact.gameBuild == GameBuildID("build-\(Rig.game.versions[1].update!.rawValue)"))
+        await rig.finish()
+    }
+}

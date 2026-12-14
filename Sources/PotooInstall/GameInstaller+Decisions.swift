@@ -68,7 +68,6 @@ extension GameInstaller {
             let replaced = try await transact { db -> BuildRequestID? in
                 let previous = try InstallTables.preparation(title, db)
                 try InstallTables.deletePreparation(title, db)
-                try InstallTables.setCursor(choice, for: title, db)
                 try InstallTables.setCacheClear(title, false, db)
                 var record = try InstallTables.recordOrEmpty(title, db)
                 if record.rolledBack != nil {
@@ -80,7 +79,10 @@ extension GameInstaller {
             do throws(Reason) {
                 guard let choice else { throw .noPlayChoice }
                 let preparation = try await makePreparation(title, choice)
-                try await write { db in try InstallTables.save(preparation, db) }
+                try await write { db in
+                    try InstallTables.setCursor(choice, for: title, db)
+                    try InstallTables.save(preparation, db)
+                }
                 follow(preparation)
             } catch {
                 phases[title] = Phase(owner: nil, preparation: .failed(error))
@@ -113,7 +115,7 @@ extension GameInstaller {
             let choice = await self.library.choice(for: title)
             let wanted = intent?.wanted == true
             var effects = Effects(restore: record.map { !self.isWhole($0) } ?? false, rollback: record?.pendingRollback != nil)
-            if wanted, let choice, choice != cursor {
+            if wanted, let choice, await self.isBehind(choice, cursor: cursor, record: record, preparation: preparation) {
                 effects.cancel = await self.begin(title).cancel
             } else if let preparation, preparation.isRunning, wanted {
                 self.follow(preparation)
@@ -125,16 +127,37 @@ extension GameInstaller {
         await apply(effects ?? Effects(), to: title)
     }
 
-    func choiceChanged(_ title: TitleID) async {
+    /// Starts a new request when the game's play choice or its host's catalog moved past what
+    /// this device last asked for.
+    func recheck(_ title: TitleID) async {
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
             let key = self.ownIntentKey(title)
-            let (intent, cursor) = try await self.transact { db in
-                (try InstallTables.intent(key, db), try InstallTables.cursor(title, db))
+            let (intent, cursor, record, preparation) = try await self.transact { db in
+                (try InstallTables.intent(key, db), try InstallTables.cursor(title, db), try InstallTables.record(title, db), try InstallTables.preparation(title, db))
             }
-            guard intent?.wanted == true, await self.library.choice(for: title) != cursor else { return Effects() }
+            guard intent?.wanted == true, let choice = await self.library.choice(for: title),
+                  await self.isBehind(choice, cursor: cursor, record: record, preparation: preparation)
+            else { return Effects() }
             return await self.begin(title)
         }
         await apply(effects ?? Effects(), to: title)
+    }
+
+    func catalogChanged(_ host: PersonID) async {
+        for title in await knownTitles() where await library.choice(for: title)?.host == host {
+            await recheck(title)
+        }
+    }
+
+    /// Whether the last request no longer answers `choice`: the choice is newer than the cursor,
+    /// or the host's catalog now builds with another engine commit than the newest build or
+    /// preparation was made for.
+    private func isBehind(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async -> Bool {
+        guard choice == cursor else { return true }
+        guard let made = preparation?.request.manifest.engineCommit ?? record?.current?.artifact.engineCommit,
+              let catalog = await client.catalog(of: choice.host)
+        else { return false }
+        return catalog.engineCommit != made
     }
 
     /// Every game this device has, prepares or is asked to have.

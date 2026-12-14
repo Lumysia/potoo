@@ -95,7 +95,14 @@ public actor GameInstaller: Installer {
         listeners.append(Task { [weak self] in
             for await change in changes {
                 guard case .choice(let title) = change else { continue }
-                await self?.choiceChanged(title)
+                await self?.recheck(title)
+            }
+        })
+        let catalogs = client.changes()
+        listeners.append(Task { [weak self] in
+            for await change in catalogs {
+                guard case .catalog(let host) = change else { continue }
+                await self?.catalogChanged(host)
             }
         })
         let pipelines = client.pipelineUpdates()
