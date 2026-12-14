@@ -9,6 +9,7 @@ struct MomentCard: View {
     let view: (MediaViewing) -> Void
     let delete: (Moment) -> Void
     @State private var showsAllComments = false
+    @State private var deleteComment: MomentComment?
     @Environment(PlayersModel.self) private var players
 
     private var ownName: String? { players.active?.name }
@@ -31,6 +32,9 @@ struct MomentCard: View {
         }
         .padding(.vertical, 6)
         .contextMenu { momentActions }
+        .confirmationDialog("Delete this comment?", isPresented: Binding(get: { deleteComment != nil }, set: { if !$0 { deleteComment = nil } }), titleVisibility: .visible, presenting: deleteComment) { comment in
+            Button("Delete Comment", role: .destructive) { Task { await model.delete(comment, in: moment) } }
+        }
     }
 
     @ViewBuilder private var momentActions: some View {
@@ -113,7 +117,7 @@ struct MomentCard: View {
                     .foregroundStyle(.secondary)
                 }
                 ForEach(model.shownComments(of: moment, expanded: showsAllComments)) { comment in
-                    CommentRow(comment: comment, moment: moment, model: model, ownName: ownName, reply: { compose(.reply(moment, comment)) }, view: view)
+                    CommentRow(comment: comment, moment: moment, model: model, ownName: ownName, reply: { compose(.reply(moment, comment)) }, delete: { deleteComment = comment }, view: view)
                 }
             }
             .padding(.top, 2)
@@ -181,6 +185,7 @@ private struct CommentRow: View {
     let model: MomentsModel
     let ownName: String?
     let reply: () -> Void
+    let delete: () -> Void
     let view: (MediaViewing) -> Void
 
     var body: some View {
@@ -217,6 +222,9 @@ private struct CommentRow: View {
                     Button("Reply", systemImage: "arrowshape.turn.up.left", action: reply)
                     if !comment.text.isEmpty {
                         Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(comment.text, sensitive: false) }
+                    }
+                    if model.canDelete(comment, in: moment) {
+                        Button("Delete Comment", systemImage: "trash", role: .destructive, action: delete)
                     }
                 }
                 if !comment.attachments.isEmpty {
