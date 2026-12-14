@@ -171,8 +171,8 @@ extension RoomsModule {
         guard let entry = rooms[id] else { throw .notFound }
         guard entry.state.isHost else { throw .notHost }
         guard number != Self.hostSeat, let seat = entry.state.seats.seat(number), let peer = BurrowLink.peer(of: seat) else { throw .notFound }
-        await entry.hosted?.remove(peer)
         await unseat(number, in: id)
+        afterward("remove", room: id) { await entry.hosted?.remove(peer) }
     }
 
     public func block(seat number: Int, in id: PotooInterface.RoomID) async throws(Reason) {
