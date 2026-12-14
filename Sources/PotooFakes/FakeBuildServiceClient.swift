@@ -93,8 +93,8 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         progress(TransferProgress(downloaded: chunk.size, toDownload: chunk.size))
     }
 
-    public func fetchCover(_ cover: Digest, from host: PersonID, to destination: URL) async throws(Reason) {
-        guard hostActors[host] != nil, let data = await world.file(cover), FakeDigest.of(data) == cover else { throw .notFound }
+    public func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {
+        guard hostActors[host] != nil, let data = await world.file(cover.digest), FakeDigest.of(data) == cover.digest else { throw .notFound }
         do {
             try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: destination)

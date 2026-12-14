@@ -37,6 +37,24 @@ struct BuildServiceTests {
         #expect(catalog.engineCommit == "abc1234")
     }
 
+    @Test func aGameShowsItsNewestPackagesArtAndAnotherTransportGetsItOffered() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        _ = try await fixture.source("Puzzle Game.nsp", "0100000000010000 base 0 en-US=old ja=old-ja")
+        _ = try await fixture.source("Puzzle Game Update.nsp", "0100000000010000 update 131072 en-US=new zh-Hans=new-hans")
+        _ = try await fixture.source("Racer.nsp", "0100000000020000 base 0")
+        let catalog = try await fixture.host.catalog()
+        let covers = catalog.games[0].covers
+        #expect(Set(covers.keys) == ["en-US", "zh-Hans"])
+        #expect(covers["en-US"] == CoverImage(digest: Digest("file:" + Digest.sha256(of: Data("new".utf8)).rawValue), size: 3))
+        #expect(catalog.games[1].covers.isEmpty)
+
+        fixture.transport.setPrefix("burrow:")
+        #expect(try await fixture.host.catalog().games[0].covers.isEmpty)
+        try await fixture.host.describeArt()
+        #expect(try await fixture.host.catalog().games[0].covers["zh-Hans"]?.digest.rawValue.hasPrefix("burrow:") == true)
+    }
+
     @Test func equalManifestsShareOneJob() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

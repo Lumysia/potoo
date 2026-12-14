@@ -12,7 +12,7 @@ public enum FakeSamples {
             HostGame.Version(update: FakeDigest.of("lantern-valley 1.2.0"), label: "1.2.0"),
         ],
         dlc: [HostGame.Content(digest: FakeDigest.of("lantern-valley coast"), name: "Coastal Expansion")],
-        cover: FakeDigest.of("Lantern Valley cover")
+        covers: ["en-US": CoverImage(digest: FakeDigest.of("Lantern Valley cover"), size: 20)]
     )
 
     public static func coverArt(of game: HostGame) -> Data {

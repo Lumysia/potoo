@@ -75,7 +75,8 @@ public struct BuildFolder: Sendable {
     /// Adds a build, replacing one for the same manifest. The catalog keeps only the games,
     /// versions and DLC some build in the folder was made from, under the newest build's engine
     /// commit; builds of an older commit leave, since no device could ask for them any more.
-    /// `source` gives the file of each chunk to clone in; chunks no build names are removed.
+    /// `source` gives the file of each chunk and cover image to clone in; files no build or kept
+    /// game names are removed.
     public func add(_ build: Build, host: String, catalog: HostCatalog, source: (Digest) throws(Reason) -> URL) throws(Reason) {
         var builds = exists ? try read().builds : []
         builds.removeAll { $0.manifest == build.manifest || $0.manifest.engineCommit != build.manifest.engineCommit }
@@ -85,23 +86,25 @@ public struct BuildFolder: Sendable {
         } catch {
             throw Reason(error)
         }
-        for chunk in build.chunks {
-            let target = try self.chunk(chunk.digest)
+        let narrowed = Self.narrow(catalog, to: builds, engineCommit: build.manifest.engineCommit)
+        let covers = narrowed.games.flatMap(\.covers.values).map(\.digest)
+        for digest in build.chunks.map(\.digest) + covers {
+            let target = try self.chunk(digest)
             guard !FileManager.default.fileExists(atPath: target.path) else { continue }
             let staging = chunks.appending(path: ".incoming-\(UUID().uuidString)")
             do {
-                try FileManager.default.copyItem(at: try source(chunk.digest), to: staging)
+                try FileManager.default.copyItem(at: try source(digest), to: staging)
                 try FileManager.default.moveItem(at: staging, to: target)
             } catch {
                 try? FileManager.default.removeItem(at: staging)
                 throw Reason(error)
             }
         }
-        let kept = Set(try builds.flatMap(\.chunks).map { chunk throws(Reason) in try self.chunk(chunk.digest).lastPathComponent })
+        let kept = Set(try (builds.flatMap(\.chunks).map(\.digest) + covers).map { digest throws(Reason) in try self.chunk(digest).lastPathComponent })
         for name in (try? FileManager.default.contentsOfDirectory(atPath: chunks.path)) ?? [] where !kept.contains(name) {
             try? FileManager.default.removeItem(at: chunks.appending(path: name))
         }
-        let index = Index(host: host, catalog: Self.narrow(catalog, to: builds, engineCommit: build.manifest.engineCommit), builds: builds)
+        let index = Index(host: host, catalog: narrowed, builds: builds)
         do {
             try Wire.encode(index).write(to: self.index, options: .atomic)
         } catch {

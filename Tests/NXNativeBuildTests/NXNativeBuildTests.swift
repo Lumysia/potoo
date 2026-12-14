@@ -128,3 +128,19 @@ struct NXNativeBuildTests {
         #expect(arguments.joined(separator: " ").contains("--platform mac-app --romfs separate --shaders separate --pipelines separate"))
     }
 }
+
+struct ControlArtTests {
+    @Test func iconsAreKeyedByTheirLanguagesTagAndAMissingFolderMeansNoArtRead() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "control-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        #expect(NXNativeBuilder.covers(in: folder) == nil)
+        let title = folder.appending(path: "0100ABCD12340000")
+        try FileManager.default.createDirectory(at: title, withIntermediateDirectories: true)
+        for name in ["icon_AmericanEnglish.jpg", "icon_SimplifiedChinese.jpg", "icon_Klingon.jpg", "control.nacp"] {
+            try Data(name.utf8).write(to: title.appending(path: name))
+        }
+        let covers = try #require(NXNativeBuilder.covers(in: folder))
+        #expect(Set(covers.keys) == ["en-US", "zh-Hans"])
+        #expect(covers["zh-Hans"]?.lastPathComponent == "icon_SimplifiedChinese.jpg")
+    }
+}
