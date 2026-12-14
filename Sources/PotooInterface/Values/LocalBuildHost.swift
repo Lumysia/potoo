@@ -33,8 +33,11 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
 public struct HostCard: Codable, Hashable, Sendable {
     public static let fileName = "host-card.json"
 
+    /// The host's Burrow person id.
     public var person: String
+    /// The host's friend code, for people who add it by hand.
     public var friendCode: String
+    /// The host's name as its friends see it.
     public var name: String
 
     public init(person: String, friendCode: String, name: String) {

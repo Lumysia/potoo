@@ -3,7 +3,6 @@ import BurrowCore
 import Foundation
 import PotooAppModel
 import PotooBurrow
-import PotooHostBurrow
 import PotooInterface
 import ServiceManagement
 
