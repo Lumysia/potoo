@@ -12,17 +12,22 @@ struct InGameOverlayView: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Color.black.opacity(0.35)
+            Color.clear
+                .contentShape(.rect)
                 .ignoresSafeArea()
                 .onTapGesture { resume() }
                 .accessibilityHidden(true)
             NavigationStack {
                 menu
-                    .navigationDestination(for: Page.self, destination: page)
+                    .containerBackground(.clear, for: .navigation)
+                    .navigationDestination(for: Page.self) { destination in
+                        page(destination)
+                            .containerBackground(.clear, for: .navigation)
+                    }
             }
+            .scrollContentBackground(.hidden)
             .frame(maxWidth: 420)
-            .clipShape(.rect(cornerRadius: 28))
-            .shadow(radius: 24)
+            .glassEffect(.regular, in: .rect(cornerRadius: 28))
             .padding()
         }
         .busyScope()
@@ -60,7 +65,7 @@ struct InGameOverlayView: View {
                     Label("Resume", systemImage: "play.fill")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.cancelAction)
                 .listRowInsets(EdgeInsets())

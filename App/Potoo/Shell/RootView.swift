@@ -3,6 +3,7 @@ import SwiftUI
 
 struct RootView: View {
     @Bindable var model: AppModel
+    @Environment(PlayersModel.self) private var players
 
     var body: some View {
         @Bindable var play = model.play
@@ -38,10 +39,9 @@ struct RootView: View {
                 .sheetSize()
         }
         #if os(iOS)
-        .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, play: play) }
+        .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, app: model, players: players) }
         #endif
         .launchFeedback(play, inFront: play.panel == nil)
-        .environment(model)
     }
 }
 

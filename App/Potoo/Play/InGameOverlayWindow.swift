@@ -9,14 +9,14 @@ import UIKit
     private(set) var window: UIWindow?
     private weak var beneath: UIWindow?
 
-    func show(_ overlay: InGameOverlayModel?, play: PlayModel) {
+    func show(_ overlay: InGameOverlayModel?, app: AppModel, players: PlayersModel) {
         guard let overlay else {
             hide()
             return
         }
         guard window == nil, let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive }) else { return }
         let beneath = scene.keyWindow
-        let host = OverlayHostingController(rootView: InGameOverlayView(overlay: overlay, play: play), over: beneath?.rootViewController)
+        let host = OverlayHostingController(rootView: OverlayRoot(overlay: overlay, app: app, players: players), over: beneath?.rootViewController)
         host.view.backgroundColor = .clear
         let window = UIWindow(windowScene: scene)
         window.windowLevel = .normal + 1
@@ -33,10 +33,21 @@ import UIKit
     }
 }
 
-private final class OverlayHostingController: UIHostingController<InGameOverlayView> {
+private struct OverlayRoot: View {
+    let overlay: InGameOverlayModel
+    let app: AppModel
+    let players: PlayersModel
+
+    var body: some View {
+        InGameOverlayView(overlay: overlay, play: app.play)
+            .appModels(app, players: players)
+    }
+}
+
+private final class OverlayHostingController: UIHostingController<OverlayRoot> {
     private let orientations: UIInterfaceOrientationMask
 
-    init(rootView: InGameOverlayView, over game: UIViewController?) {
+    init(rootView: OverlayRoot, over game: UIViewController?) {
         orientations = game?.supportedInterfaceOrientations ?? .all
         super.init(rootView: rootView)
     }
