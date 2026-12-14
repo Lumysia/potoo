@@ -32,16 +32,30 @@ public struct NXNativeBuilder: EngineBuilder {
         ])
     }
 
-    public func describe(_ files: [URL], art: URL) async throws(Reason) -> [SourceDescription?] {
+    public func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?] {
         let extractor = try await checkout(config.engineCommit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
-        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", art.path], path: config.path, success: Self.someUnreadable)
+        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", control.path], path: config.path, success: Self.someUnreadable)
         return Self.descriptions(fromContents: listing, count: files.count).enumerated().map { index, description in
             description.map { found in
+                let folder = control.appending(path: "\(index)", directoryHint: .isDirectory)
                 var found = found
-                found.covers = Self.covers(in: art.appending(path: "\(index)", directoryHint: .isDirectory))
+                found.covers = Self.covers(in: folder)
+                found.displayVersion = Self.displayVersion(in: folder)
                 return found
             }
         }
+    }
+
+    /// The display version in a package's `control.nacp`: a NUL-padded UTF-8 field of 16 bytes at 0x3060.
+    static func displayVersion(in folder: URL) -> String? {
+        let field = 0x3060..<0x3070
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        guard let nacp = files.first(where: { $0.lastPathComponent == "control.nacp" }),
+              let data = try? Data(contentsOf: nacp), data.count >= field.upperBound
+        else { return nil }
+        let bytes = data[field].prefix { $0 != 0 }
+        let text = String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? nil : text
     }
 
     /// The icons `nx_extract --control` wrote for one package (`<title id>/icon_<language>.jpg`),

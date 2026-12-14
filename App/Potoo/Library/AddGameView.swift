@@ -108,7 +108,7 @@ struct InstallPlanFields: View {
             Section {
                 Picker("Version", selection: $plan.version) {
                     ForEach(plan.game.versions.reversed(), id: \.self) { version in
-                        Text(version.label).tag(Optional(version))
+                        Text(version.shown).tag(Optional(version))
                     }
                 }
             }

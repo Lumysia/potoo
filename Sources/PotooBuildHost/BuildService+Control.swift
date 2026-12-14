@@ -3,11 +3,11 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
-    /// Reads the art of every game source imported before the host kept art, once, and offers
-    /// every stored image through this host's transport.
-    public func describeArt() async throws(Reason) {
+    /// Reads the control data of every game source imported before the host kept it, once, and
+    /// offers every stored image through this host's transport.
+    public func describeControl() async throws(Reason) {
         let missing = try database.reading { db in
-            try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL AND digest NOT IN (SELECT source FROM art)")
+            try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL AND digest NOT IN (SELECT source FROM control)")
         }
         if !missing.isEmpty { _ = try await describe(missing.map { Digest($0) }) }
         let offered = try offeredImages()
@@ -16,11 +16,11 @@ extension BuildService {
         }
     }
 
-    /// What each source is, keeping its art: every image is stored like a chunk and offered.
+    /// What each source is, keeping its control data: every image is stored like a chunk and offered.
     func describe(_ sources: [Digest]) async throws(Reason) -> [SourceDescription?] {
-        let art = layout.staged.appending(path: "art-\(UUID().uuidString)", directoryHint: .isDirectory)
-        defer { try? FileManager.default.removeItem(at: art) }
-        let found = try await engine.describe(try sources.map { source throws(Reason) in try layout.sources.url(of: source) }, art: art)
+        let control = layout.staged.appending(path: "control-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: control) }
+        let found = try await engine.describe(try sources.map { source throws(Reason) in try layout.sources.url(of: source) }, control: control)
         for (source, description) in zip(sources, found) {
             guard let images = description?.covers else { continue }
             var covers: [String: CoverImage] = [:]
@@ -29,7 +29,7 @@ extension BuildService {
                 try await offer(stored: stored)
                 covers[tag] = CoverImage(digest: stored, size: try layout.chunks.size(of: stored))
             }
-            let row = ArtRow(source: source.rawValue, covers: try Wire.encode(covers))
+            let row = ControlRow(source: source.rawValue, covers: try Wire.encode(covers), displayVersion: description?.displayVersion)
             try database.writing { db in try row.save(db) }
         }
         return found
@@ -43,8 +43,14 @@ extension BuildService {
         }
     }
 
+    /// Each source's display version, for the sources whose control data says one.
+    func displayVersions() throws(Reason) -> [String: String] {
+        let rows = try database.reading { db in try ControlRow.filter(Column("displayVersion") != nil).fetchAll(db) }
+        return Dictionary(rows.compactMap { row in row.displayVersion.map { (row.source, $0) } }, uniquingKeysWith: { first, _ in first })
+    }
+
     private func storedCovers() throws(Reason) -> [String: [String: CoverImage]] {
-        let rows = try database.reading { db in try ArtRow.fetchAll(db) }
+        let rows = try database.reading { db in try ControlRow.fetchAll(db) }
         return Dictionary(rows.compactMap { row in (try? Wire.decode([String: CoverImage].self, from: row.covers)).map { (row.source, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 
