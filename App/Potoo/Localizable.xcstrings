@@ -1001,6 +1001,16 @@
         }
       }
     },
+    "In Progress": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进行中"
+          }
+        }
+      }
+    },
     "In the Room": {
       "localizations": {
         "zh-Hans": {

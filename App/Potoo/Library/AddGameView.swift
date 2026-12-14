@@ -72,7 +72,6 @@ struct InstallPlanView: View {
     @State private var plan: InstallPlan
     let hostName: String?
     let confirm: (InstallPlan) async -> Void
-    @State private var isWorking = false
 
     init(plan: InstallPlan, hostName: String?, confirm: @escaping (InstallPlan) async -> Void) {
         _plan = State(initialValue: plan)
@@ -96,14 +95,7 @@ struct InstallPlanView: View {
         .navigationTitle(plan.game.name)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Install") {
-                    isWorking = true
-                    Task {
-                        await confirm(plan)
-                        isWorking = false
-                    }
-                }
-                .disabled(isWorking)
+                AsyncButton("Install") { await confirm(plan) }
             }
         }
     }

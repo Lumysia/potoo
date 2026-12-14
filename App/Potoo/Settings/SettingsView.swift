@@ -62,7 +62,7 @@ private struct SettingRow: View {
                 }
                 if row.resettable {
                     Spacer()
-                    Button("Reset") { Task { await model.reset(row) } }
+                    AsyncButton("Reset") { await model.reset(row) }
                         .buttonStyle(.borderless)
                         .font(.footnote)
                 }
@@ -72,7 +72,7 @@ private struct SettingRow: View {
         }
         .contextMenu {
             if row.resettable {
-                Button("Reset", systemImage: "arrow.uturn.backward") { Task { await model.reset(row) } }
+                AsyncButton("Reset", systemImage: "arrow.uturn.backward") { await model.reset(row) }
             }
         }
     }

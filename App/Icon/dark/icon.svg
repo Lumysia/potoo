@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<title>Burrow · Peek · dark</title>
+<g id="layer-rim"><defs><linearGradient id="mound" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#FFA364"/><stop offset="1.0000" stop-color="#F55745"/></linearGradient></defs>
+<path fill="url(#mound)" d="M512 257 C733 257 896 423 896 673 C896 774 840 824 740 824 L284 824 C184 824 128 774 128 673 C128 423 291 257 512 257Z" />
+</g>
+<g id="layer-shelter"><defs><linearGradient id="inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#38243E"/><stop offset="1.0000" stop-color="#181528"/></linearGradient></defs>
+<path fill="url(#inside)" d="M512 326 C691 326 830 467 830 675 Q830 759 736 759 H288 Q194 759 194 675 C194 467 333 326 512 326Z" />
+</g>
+<g id="layer-sprout"><g transform="translate(510 301) rotate(-0.0) scale(1 1) translate(-510 -301)" >
+<defs><linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#58A264"/><stop offset="1.0000" stop-color="#387E5F"/></linearGradient></defs>
+<path fill="url(#left)" d="M513 310 C406 327 316 279 291 176 Q287 154 310 153 C432 148 511 192 526 298 Q528 306 513 310Z" />
+
+</g><g transform="translate(510 301) rotate(0.0) scale(1 1) translate(-510 -301)" >
+<defs><linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#D5F67D"/><stop offset="1.0000" stop-color="#84D974"/></linearGradient></defs>
+<path fill="url(#right)" d="M493 311 C467 197 556 97 710 91 Q735 90 732 115 C719 250 627 327 493 311Z" />
+
+</g></g>
+<g id="layer-eyes"><g transform="translate(430 568.0) rotate(-2) scale(1 1.0) translate(-417 -568)" >
+<rect x="355" y="460" width="124" height="213" rx="62" fill="#FFE5AD"/>
+
+</g><g transform="translate(639 560.267) rotate(-2) scale(1 1.0) translate(-626 -568)" >
+<rect x="564" y="460" width="124" height="213" rx="62" fill="#FFE5AD"/>
+
+</g></g>
+
+</svg>

@@ -24,17 +24,17 @@ struct NetworkView: View {
                         }
                         .swipeActions {
                             if model.canRemove(server, from: list) {
-                                Button("Remove", role: .destructive) { Task { await model.remove(server, from: list) } }
+                                AsyncButton("Remove", role: .destructive) { await model.remove(server, from: list) }
                             }
                         }
                         .contextMenu {
                             if model.canRemove(server, from: list) {
-                                Button("Remove", systemImage: "trash", role: .destructive) { Task { await model.remove(server, from: list) } }
+                                AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(server, from: list) }
                             }
                         }
                     }
                     Button("Add Address") { adding = list }
-                    Button("Restore Defaults") { Task { await model.restoreDefaults(list) } }
+                    AsyncButton("Restore Defaults") { await model.restoreDefaults(list) }
                 } header: {
                     Text(list.title)
                 } footer: {
@@ -46,6 +46,7 @@ struct NetworkView: View {
             }
         }
         .formStyle(.grouped)
+        .busyScope()
         .navigationTitle("Network")
         .task { await model.reload() }
         .sheet(item: $adding) { list in AddServerView(model: model, list: list) }
@@ -88,8 +89,9 @@ private struct AddServerView: View {
                         .textInputAutocapitalization(.never)
                         .keyboardType(.URL)
                         #endif
-                    Button("Test Connection") {
-                        if let url { Task { await model.test(url, for: list) } }
+                        .disabledWhileBusy()
+                    AsyncButton("Test Connection") {
+                        if let url { await model.test(url, for: list) }
                     }
                     .disabled(url == nil)
                 } footer: {
@@ -104,14 +106,15 @@ private struct AddServerView: View {
                 }
             }
             .formStyle(.grouped)
+            .busyScope()
             .navigationTitle(list.title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
-                        if let url { Task { if await model.add(url, to: list) { dismiss() } } }
+                    AsyncButton("Add") {
+                        if let url, await model.add(url, to: list) { dismiss() }
                     }
                     .disabled(!isReachable)
                 }

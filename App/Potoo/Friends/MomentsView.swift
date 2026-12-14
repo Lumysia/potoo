@@ -38,7 +38,7 @@ private struct MomentsView: View {
                 MomentRow(moment: moment, model: model)
             }
             if model.burrow.moments.feed.hasOlder, !model.moments.isEmpty {
-                Button("Show Earlier Moments") { Task { await model.loadOlder() } }
+                AsyncButton("Show Earlier Moments") { await model.loadOlder() }
                     .frame(maxWidth: .infinity)
             }
         }
@@ -136,7 +136,7 @@ private struct NewMomentView: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Post") { Task { if await model.post(text) { dismiss() } } }
+                    AsyncButton("Post") { if await model.post(text) { dismiss() } }
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }

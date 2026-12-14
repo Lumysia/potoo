@@ -34,6 +34,7 @@ struct GameDetailView: View {
                 ProgressView()
             }
         }
+        .busyScope()
         .navigationTitle(model.game?.name ?? "")
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
@@ -48,7 +49,7 @@ struct GameDetailView: View {
         .task { await model.follow() }
         .failureAlert($model.failure)
         .confirmationDialog("Stop Preparing This Game?", isPresented: $isConfirmingCancel, titleVisibility: .visible) {
-            Button("Stop Preparing", role: .destructive) { Task { await model.cancel() } }
+            AsyncButton("Stop Preparing", role: .destructive) { await model.cancel() }
         } message: {
             Text("Only this device stops. What’s already installed stays as it is.")
         }
@@ -80,8 +81,8 @@ struct GameDetailView: View {
     private var actions: some View {
         HStack {
             if model.game?.install.launch.isAvailable == true {
-                Button {
-                    Task { await app.play.play(model.title) }
+                AsyncButton {
+                    await app.play.play(model.title)
                 } label: {
                 // Inside a list the icon takes the accent color and vanishes on the blue button, so it is set white here.
                     Label { Text("Play") } icon: { Image(systemName: "play.fill").foregroundStyle(.white) }
@@ -89,11 +90,11 @@ struct GameDetailView: View {
                 .buttonStyle(.borderedProminent)
             }
             if model.canInstall {
-                Button("Install") { Task { await model.install() } }
+                AsyncButton("Install") { await model.install() }
                     .buttonStyle(.borderedProminent)
             }
             if model.canRetry {
-                Button("Try Again") { Task { await model.install() } }
+                AsyncButton("Try Again") { await model.install() }
                     .buttonStyle(.borderedProminent)
             }
             if model.canCancel {
@@ -101,7 +102,7 @@ struct GameDetailView: View {
                     .buttonStyle(.bordered)
             }
             if model.canRollBack {
-                Button("Use Previous Version") { Task { await model.rollBack() } }
+                AsyncButton("Use Previous Version") { await model.rollBack() }
                     .buttonStyle(.bordered)
             }
         }
