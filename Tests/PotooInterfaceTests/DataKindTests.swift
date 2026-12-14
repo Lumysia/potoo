@@ -14,7 +14,7 @@ struct DataKindTests {
     static let progress = BuildProgress(job: "job-1", requests: ["r1"], step: BuildStep(name: "shaders", reused: false, rerunReason: "toolchain"), stepIndex: 2, stepCount: 5, progress: WorkProgress(done: 3, total: nil), elapsed: .milliseconds(1500))
 
     static let samples: [any DataKind] = [
-        HostCatalog(games: [HostGame(title: "0100aaaa00010000", name: "Made-up Game", base: "sha256:01", versions: [HostGame.Version(update: nil, label: "1.0")], dlc: [HostGame.Content(digest: "sha256:03", name: "Extra")])], engine: "nxnative", engineCommit: "abc123", targets: [BuildTarget(platform: .macOS, minimumOS: OSVersion(26))], settings: [setting], published: when),
+        HostCatalog(games: [HostGame(title: "0100aaaa00010000", name: "Made-up Game", base: "sha256:01", versions: [HostGame.Version(update: nil, number: 0, display: "1.0")], dlc: [HostGame.Content(digest: "sha256:03", name: "Extra")])], engine: "nxnative", engineCommit: "abc123", targets: [BuildTarget(platform: .macOS, minimumOS: OSVersion(26))], settings: [setting], published: when),
         BuildRequest(id: "r1", manifest: manifest, device: device, heldChunks: ["file:1"]),
         BuildCancel(request: "r1"),
         BuildAccepted(request: "r1", job: "job-1", steps: [BuildStep(name: "unpack", reused: true)], joinedRunningJob: true),

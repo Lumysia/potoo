@@ -5,11 +5,20 @@ public struct HostGame: Codable, Hashable, Sendable {
     public struct Version: Codable, Hashable, Sendable {
         /// The update's digest; nil for the base game alone.
         public var update: Digest?
-        public var label: String
+        /// The package's version number.
+        public var number: Int64
+        /// The version the game shows players (`1.2.0`); nil when its package names none.
+        public var display: String?
 
-        public init(update: Digest?, label: String) {
+        public init(update: Digest?, number: Int64, display: String? = nil) {
             self.update = update
-            self.label = label
+            self.number = number
+            self.display = display
+        }
+
+        /// The display version with the number after it, `1.2.0 (131072)`, or the number alone.
+        public var label: String {
+            display.map { "\($0) (\(number))" } ?? "\(number)"
         }
     }
 
