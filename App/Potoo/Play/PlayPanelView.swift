@@ -58,18 +58,16 @@ struct PlayPanelView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .overlay {
             if play.launching != nil {
-                HStack(spacing: 12) {
+                VStack(spacing: 16) {
                     ProgressView()
                     Text("Starting the game…")
-                    Spacer()
                     Button("Cancel") { play.cancelLaunch() }
                         .buttonStyle(.bordered)
                 }
-                .padding()
-                .glassEffect(.regular, in: .rect(cornerRadius: 20))
-                .padding()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.background)
             }
         }
         .presentationDetents([.medium, .large])
