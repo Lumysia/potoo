@@ -12,7 +12,7 @@ struct InstallScreensTests {
 
     @Test func aPlanStartsFromTheLatestVersionWithEveryAddOn() {
         let plan = InstallPlan(game: lantern, host: FakeScenario.hostPerson)
-        #expect(plan.version?.display == "1.2.0")
+        #expect(plan.version?.label == "1.2.0")
         #expect(plan.choice().dlc == lantern.dlc.map(\.digest))
         #expect(plan.choice().update == lantern.versions.last?.update)
     }
@@ -21,7 +21,7 @@ struct InstallScreensTests {
         let mods = [ModSelection(entry: "autumn", version: 1, kind: .resourceMod, files: [])]
         let choice = PlayChoice(title: lantern.title, host: FakeScenario.hostPerson, base: lantern.base, update: nil, dlc: [], mods: mods, chosen: Date())
         let plan = try #require(InstallPlan(game: lantern, current: choice))
-        #expect(plan.version?.display == "1.0.0")
+        #expect(plan.version?.label == "1.0.0")
         #expect(plan.addOns.isEmpty)
         #expect(plan.choice().mods == mods)
         #expect(InstallPlan(game: racers, current: choice) == nil)
@@ -49,7 +49,7 @@ struct InstallScreensTests {
         #expect(model.game?.isInstalled == true)
         #expect(model.source?.hostName == "Studio Mac")
         #expect(model.source?.isHostOnline == true)
-        #expect(model.source?.version == FakeSamples.lanternValley.versions.last)
+        #expect(model.source?.version == "1.2.0")
         #expect(!model.canInstall)
         #expect(!model.canCancel)
     }

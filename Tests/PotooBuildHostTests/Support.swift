@@ -89,26 +89,21 @@ final class TestEngine: EngineBuilder {
 
     func plannedSteps(for manifest: BuildManifest) -> [String] { ["unpack", "compile"] }
 
-    func describe(_ files: [URL], control art: URL) async throws(Reason) -> [SourceDescription?] {
+    func describe(_ files: [URL], art: URL) async throws(Reason) -> [SourceDescription?] {
         files.enumerated().map { index, file in
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
             let fields = text.split(separator: " ")
             guard fields.count >= 3, let kind = SourceDescription.Kind(rawValue: String(fields[1])), let version = Int64(fields[2]) else { return nil }
             var covers: [String: URL] = [:]
-            var shown: String?
             for cover in fields.dropFirst(3) {
                 let parts = cover.split(separator: "=")
                 guard parts.count == 2 else { continue }
-                if parts[0] == "shown" {
-                    shown = String(parts[1])
-                    continue
-                }
                 let image = art.appending(path: "\(index)/\(parts[0]).jpg")
                 try? FileManager.default.createDirectory(at: image.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try? Data(parts[1].utf8).write(to: image)
                 covers[String(parts[0])] = image
             }
-            return SourceDescription(title: TitleID(String(fields[0])), kind: kind, version: version, covers: covers, displayVersion: shown)
+            return SourceDescription(title: TitleID(String(fields[0])), kind: kind, version: version, covers: covers)
         }
     }
 

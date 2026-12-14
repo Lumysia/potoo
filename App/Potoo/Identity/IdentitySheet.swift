@@ -189,7 +189,7 @@ private struct RecoverView: View {
         SettingsForm {
             Section {
                 Label("Your identity and your place among your friends come back.", systemImage: "checkmark.circle")
-                Label("Chats come back from your friends’ devices.", systemImage: "arrow.triangle.2.circlepath")
+                Label("Chats and history return as friends’ devices that still have them share them again.", systemImage: "arrow.triangle.2.circlepath")
                 Label("Private settings, favorites and notes kept only on lost devices don’t come back. Saves in iCloud aren’t affected.", systemImage: "xmark.circle")
             } header: {
                 Text("What Recovery Brings Back")

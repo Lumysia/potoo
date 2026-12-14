@@ -12,7 +12,7 @@ import Testing
 @MainActor
 struct LibraryTests {
     let host: PersonID = "host-1"
-    let game = HostGame(title: "0100000000010000", name: "Mountain Trail", base: "sha256:base", versions: [HostGame.Version(update: "sha256:v2", number: 131_072, display: "1.2.0")])
+    let game = HostGame(title: "0100000000010000", name: "Mountain Trail", base: "sha256:base", versions: [HostGame.Version(update: "sha256:v2", label: "1.2.0")])
 
     func choice(update: Digest? = "sha256:v2") -> PlayChoice {
         PlayChoice(title: game.title, host: host, base: game.base, update: update, chosen: Date(timeIntervalSince1970: 1_000))

@@ -42,6 +42,19 @@ struct ArchiveAndCacheTests {
         await rig.finish()
     }
 
+    @Test("an archive replayed after a restart doesn't lay out again the build it already joined")
+    func replayedArchiveKeepsTheBuild() async throws {
+        let rig = try await Rig.make()
+        let build = try await rig.joined(try await rig.install())
+        let marker = build.folder.appending(path: "placed")
+        let placedAt = try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date
+        let reopened = try await rig.reopened(client: rig.client)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(await reopened.state(of: rig.title).current?.files.count == build.files.count)
+        #expect(try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date == placedAt)
+        await rig.finish()
+    }
+
     @Test("the engine's cache for a game is offered as space and cleared on request")
     func cacheIsReclaimable() async throws {
         let rig = try await Rig.make()

@@ -7,7 +7,7 @@ public final class GameDetailModel {
     public struct Source: Hashable, Sendable {
         public var hostName: String
         public var isHostOnline: Bool
-        public var version: HostGame.Version?
+        public var version: String?
         public var addOns: [String]
     }
 
@@ -105,7 +105,7 @@ public final class GameDetailModel {
         return Source(
             hostName: host?.name ?? choice.host.rawValue,
             isHostOnline: host?.status != nil,
-            version: game?.versions.first { $0.update == choice.update },
+            version: game?.versions.first { $0.update == choice.update }?.label,
             addOns: game?.dlc.filter { choice.dlc.contains($0.digest) }.map(\.name) ?? []
         )
     }

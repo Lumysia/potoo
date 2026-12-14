@@ -21,6 +21,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - `Mutex` from the standard library's Synchronization module ([SE-0433](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0433-mutex.md)) for the few synchronous shared structures (registries, hubs): available on Linux and every supported OS, no lock dependency.
 - Every protocol operation throws `Reason` with typed throws, so "one reason from one place" is checked by the compiler; `Reason(error)` maps cancellation and foreign errors at the edges. Every code is declared once in `Reason.swift` (the initializer from a string is private) because codes travel on the wire in build results and play records; what varies goes in `details` through `.with(_:)`.
 - Protocols require `Sendable` and declare async operations, so actors, structs and fakes all conform the same way.
+- Logs go through `Log` (PotooInterface) to one `LogSink` the app sets at startup: `LiveLog` writes each line to the system log and to `Caches/logs/potoo.log` (the previous run kept as `potoo.prev.log`), because an iPhone's system log can't be read without a Mac with root, while a file in the app's container can be copied with `devicectl`. Launches, rooms and startup log one line per step with ids, phases, counts, reasons and milliseconds.
 
 ## Interface package
 
@@ -112,6 +113,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - A player's part of the app is opened and closed whole (`PlayerStacks`, `LiveStacks`) rather than giving every module a way to swap its database and Burrow: a switch then cannot leave one module writing the old player's store, and closing is one ordered list (rooms, installer, This Mac, Burrow).
 - The Burrow identity of a player is named by the player's id, so Burrow keeps its folder and keychain namespace apart from other players'; nothing else maps players to identities.
 - The iCloud save folder of an online player is `p_` plus 16 hex digits of a SHA-256 of the person id: the same on every device, unreadable as a person id, and apart from every other person on the same Apple account.
+- Joining a room waits at most 30 s for Burrow to reach a friend room's host and 120 s for a public room's host to answer, then fails with `room-unreachable`; a cancelled launch ends the wait, and a room that admits the device after the wait ended is left at once. Burrow's join has no limit of its own (its connect and seat waits don't time out), so the limit is Potoo's.
 
 ## Library and install
 
@@ -135,6 +137,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - A pipeline archive the host sends after a build is kept per request until it joined that build: fetched within the space check, recorded as an extra chunk of the build (no switch), then the build is laid out again, but never while a session runs it; that waits for the next cleanup point. The update stream replays after a restart, so joining is idempotent, and an archive for a request that is neither installed nor being prepared is dropped. The laid-out build names such chunks in `InstalledBuild.joined`, since the artifact's engine data was frozen before they existed; nxnative's runtime unpacks a joined pipelines chunk as the build's `pipelines` folder.
 - The engine's cache for a game is offered as reclaimable space (`Reclaimable.Kind.cache`, naming no builds, since clearing it is safe whenever it happens) and cleared when the game is deleted; while a session runs the game the clear waits for the next cleanup point, and preparing the game again drops that wait.
 - A build whose signature ends within three days isn't switched to; an installed one past its expiry can't launch (`signatureExpired`), ahead of asking the runtime.
+- A build client replays a pipeline archive after every restart, so the installer keeps an archive only when the build hasn't joined it yet, and joins waiting archives after startup rather than inside it; laying out a whole build again at each start kept the app on its startup spinner for minutes.
 ## Engine runtime (nxnative)
 
 - One runtime type for both platforms; only how a game starts differs (a child process on Mac, a loaded framework on iOS), so session folders, events, evidence and outcomes are written once.
@@ -162,6 +165,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - The code chunk of a build is an uncompressed, deterministic ustar archive, written by the build service and unpacked by `place`: a standard any host can write, with stable bytes for chunk reuse.
 - On iOS the runtime loads `DmGame.framework` with `dlopen`, puts the game's view controller in a window of its own on the active scene and forwards the scene's lifecycle, so the in-game overlay is simply a window above it. The session ends at the framework's end line, since the process ends with the game; `stop` stays allowed after the end, because after a lost GPU the app still has to end the process.
 - On Mac the in-game overlay is Potoo's own window: taking focus takes keyboard and controller input from the game, so `overlay` sends nothing to the game process.
+- The iPhone and iPad app's App ID carries Extended Virtual Addressing and Increased Memory Limit, and every signing of the app adds both entitlements (signing stays outside the repo). A game's pipeline archive is mapped whole: a tapped app without them gets about 1.9 GB of free address space, so 51's 4.5 GB archive was refused and the first start compiled pipelines on the device, while a `devicectl` launch had about 60 GB and hid that. The earlier choice of no kernel capabilities was wrong for archives.
 
 ## Build service
 
@@ -183,7 +187,6 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - The app's client (`PotooBuildClient`) keeps no store of its own: the host conversations are the record, read in full on connect and followed by Burrow's message events, so a restarted app resumes a request by its id. Chunks are fetched with Burrow's file fetch (resumable, reusing local pieces), and `verify` is Burrow computing the file id of the local file, which also offers it to the person's other devices.
 - A game's covers are its own square icons from the control data, one per language, read when a source is imported (`nx_extract --contents --control`), stored and offered like chunks and keyed in the catalog by BCP-47 tag; the device picks by its preferred languages (same script, then its region, the language's main region, American English, any). The package has no wider art, and the host is the one writer, so the library keeps no copy and games added earlier get art from the next catalog.
 - Build chunks of 32 MiB or more wait for a direct path to their host (Burrow `FetchRoute.directOnly`); after two minutes of that the download offers to go on through the relay, with the remaining size and a rough time at 4 MB/s. A relay is shared and often metered, holepunching usually finds a direct path within seconds, and the player decides once per request. Covers and small chunks take any path.
-- Each catalog version carries its package's version number and the display version from that package's own control data (`HostGame.Version.display`, read in the same `nx_extract --control` pass as the covers and stored per source), so the game page shows `1.2.0 (131072)` without the device reading any package. Hosts that kept control data before the display version re-read every source once at start.
 
 ## App and interface
 
@@ -210,6 +213,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - A row's actions are swipe actions and its context menu at once (`rowActions`), so they reach a pointer, a keyboard and VoiceOver on every platform, not only a swipe.
 - Values people take out of the app (friend code, invite and room links, the link code, the version) copy from a long press or secondary click, as in Apple's Settings (`copyable`); the recovery phrase copies only to this device and leaves the clipboard after a minute (local-only with an expiry on iOS, the concealed type on the Mac, which clipboard managers skip).
 - Setting rows show only their control: where a value comes from and when it takes effect isn't repeated on every row. Reset is in the row's actions, and once a change on the page waits for the next session or a new build, one footer says so.
+- Launch prompts and launch failures are shown by the presentation in front (the Play panel while it is open, the main window otherwise): on the Mac a window queues an alert behind a sheet it already shows, so an alert from the view under the panel waited unseen while the launch waited for its answer.
 
 ## Testing
 

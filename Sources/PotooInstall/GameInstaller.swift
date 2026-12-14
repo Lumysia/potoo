@@ -89,7 +89,7 @@ public actor GameInstaller: Installer {
 
     /// Follows the library, settles every game against the latest play choice, resumes what was
     /// under way and repairs builds whose files went missing. Call once at startup, before any
-    /// session runs.
+    /// session runs; archives waiting to join their builds are laid out after it returns.
     public func start() async {
         let changes = library.changes()
         listeners.append(Task { [weak self] in
@@ -110,7 +110,7 @@ public actor GameInstaller: Installer {
         }
         await collect()
         await clearPendingCaches()
-        await joinArchives()
+        listeners.append(Task { [weak self] in await self?.joinArchives() })
         pumpHeld()
         pumpRecords()
     }

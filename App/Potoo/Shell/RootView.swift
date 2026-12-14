@@ -15,7 +15,6 @@ struct RootView: View {
             Tab("Friends", systemImage: "person.2.fill", value: AppSection.friends) {
                 FriendsSection()
             }
-            .badge(model.friendsBadge)
             Tab("Moments", systemImage: "text.bubble.fill", value: AppSection.moments) {
                 MomentsSection()
             }
@@ -34,8 +33,7 @@ struct RootView: View {
             PlayPanelView(panel: panel, play: play)
                 .sheetSize()
         }
-        .launchPrompts(play.prompts)
-        .failureAlert($play.failure)
+        .launchFeedback(play, inFront: play.panel == nil)
         .environment(model)
     }
 }
