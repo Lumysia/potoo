@@ -1,6 +1,7 @@
 #if os(iOS)
 import Darwin
 import Foundation
+import os
 import PotooInterface
 import UIKit
 
@@ -11,6 +12,9 @@ struct FrameworkStarter: GameStarter {
 
     func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
         await FrameworkImages.shared.idle()
+        if await FrameworkImages.shared.hasEnded {
+            await MemorySettle().wait(reading: { os_proc_available_memory() })
+        }
         let game = try GameFramework(try FrameworkCopy.fresh(of: layout.framework, in: copies))
         let held = FileHandle(fileDescriptor: dup(alive.fileDescriptor), closeOnDealloc: false)
         FrameworkCopy.replaceEnvironment(with: environment)
@@ -32,6 +36,7 @@ struct FrameworkStarter: GameStarter {
     static let shared = FrameworkImages()
 
     private var ending = false
+    private(set) var hasEnded = false
     private var waiting: [CheckedContinuation<Void, Never>] = []
 
     func end(_ game: GameFramework) {
@@ -43,6 +48,7 @@ struct FrameworkStarter: GameStarter {
         game.end { [self] in
             GameWindow.shared.close()
             ending = false
+            hasEnded = true
             let resumed = waiting
             waiting = []
             resumed.forEach { $0.resume() }
