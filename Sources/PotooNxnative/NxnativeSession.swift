@@ -19,6 +19,33 @@ protocol GameStarter: Sendable {
     func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl
 }
 
+/// A session's place in a room: the relay that is its virtual LAN, and the friend list file
+/// the game reads, kept to the latest seat table.
+final class SessionRoom: Sendable {
+    let relay: VlanRelay
+    private let friends: URL
+    private let online: Mutex<OnlineParameters>
+
+    private init(relay: VlanRelay, friends: URL, online: OnlineParameters) {
+        self.relay = relay
+        self.friends = friends
+        self.online = Mutex(online)
+    }
+
+    static func start(_ online: OnlineParameters, friends: URL) throws(Reason) -> SessionRoom {
+        try RoomFriends.write(online, to: friends)
+        return SessionRoom(relay: try VlanRelay.start(online.lan), friends: friends, online: online)
+    }
+
+    func seat(_ table: SeatTable) throws(Reason) {
+        let online = online.withLock { online in
+            online.seats = table
+            return online
+        }
+        try RoomFriends.write(online, to: friends)
+    }
+}
+
 final class NxnativeSession: EngineSession {
     private struct State {
         var history = SessionHistory()
@@ -29,10 +56,16 @@ final class NxnativeSession: EngineSession {
     let id: SessionID
     private let state = Mutex(State())
     private let log = ReplayLog<EngineEvent>()
+    private let room: SessionRoom?
 
-    init(id: SessionID, base: Int) {
+    init(id: SessionID, base: Int, room: SessionRoom? = nil) {
         self.id = id
+        self.room = room
         state.withLock { $0.history = SessionHistory(base: base) }
+    }
+
+    func leaveRoom() {
+        room?.relay.stop()
     }
 
     var history: SessionHistory {
@@ -64,8 +97,9 @@ final class NxnativeSession: EngineSession {
             control.stop()
         case .overlay(let capturesInput):
             control.holdInput(capturesInput)
-        case .seats:
-            throw Reason.unsupported.with(["command": "online"])
+        case .seats(let table):
+            guard let room else { throw Reason.unsupported.with(["command": "seats"]) }
+            try room.seat(table)
         case .setting(let setting, let value):
             guard let env = settings.env(of: setting), await control.live(env, value: nil) else {
                 throw Reason.unsupported.with(["setting": setting.rawValue])
@@ -76,7 +110,7 @@ final class NxnativeSession: EngineSession {
     }
 
     func lan() async -> (any LANPort)? {
-        nil
+        room?.relay
     }
 
     func liveSettings() async -> Set<SettingID> {

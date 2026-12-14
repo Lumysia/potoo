@@ -1,0 +1,48 @@
+import Foundation
+import PotooInterface
+import Testing
+@testable import PotooNxnative
+
+@Suite(.serialized, .timeLimit(.minutes(1))) struct RoomSessionTests {
+    @Test func aRoomSessionPlaysOnTheRelayWithItsSeatsAccountAndFriends() async throws {
+        let game = try FakeGame()
+        defer { game.remove() }
+        let host = Seat(number: 1, person: "host", device: "d1", userSlot: .primary, account: "00000000000000a1", name: "Host")
+        let mine = Seat(number: 2, person: "me", device: "d2", userSlot: .primary, account: "00000000000000b2", name: "Wren")
+        let online = OnlineParameters(seat: 2, seats: SeatTable(room: "room", version: 2, seats: [host, mine]), services: [.nex], lan: VlanRelayTests.plan)
+        var plan = game.plan("start frame go end:quit exit:0")
+        plan.online = online
+        plan.offline = false
+        let session = try await game.runtime.start(plan)
+        let lan = try #require(await session.lan())
+        let friends = game.root.appendingPathComponent("engine/sessions/\(plan.id.rawValue)/friends.tsv")
+        #expect(try String(contentsOf: friends, encoding: .utf8) == "00000000000000a1\t2\t0\tHost\n")
+
+        let joined = Seat(number: 3, person: "third", device: "d3", userSlot: .primary, account: "00000000000000c3", name: "Ash")
+        try await session.send(.seats(SeatTable(room: "room", version: 3, seats: [host, mine, joined])))
+        #expect(try String(contentsOf: friends, encoding: .utf8) == "00000000000000a1\t2\t0\tHost\n00000000000000c3\t2\t0\tAsh\n")
+
+        let stream = session.events()
+        game.go()
+        for await _ in stream {}
+        let environment = try game.launchEnvironment(plan.id)
+        let relay = try #require((lan as? VlanRelay)?.port)
+        for line in ["DM_NETWORK=vlan", "DM_VLAN_IP=10.13.0.2/16", "DM_VLAN_RELAY=127.0.0.1:\(relay)", "DM_ROOM_SERVER=10.13.255.252",
+                     "DM_ROOM_NAT=10.13.255.253", "DM_ROOM_NAT_ALT=10.13.255.254", "DM_NSA_ID=00000000000000b2", "DM_ROOM_NICK=Wren", "DM_ONLINE_FRIENDS=\(friends.path)"] {
+            #expect(environment.contains(line + "\n"), "\(line)")
+        }
+        var datagrams = lan.datagrams().makeAsyncIterator()
+        #expect(await datagrams.next() == nil, "the relay stops with the session")
+    }
+
+    @Test func aSessionOutsideARoomHasNoLAN() async throws {
+        let game = try FakeGame()
+        defer { game.remove() }
+        let session = try await game.runtime.start(game.plan("start go end:quit exit:0"))
+        #expect(await session.lan() == nil)
+        await #expect(throws: Reason.self) { try await session.send(.seats(SeatTable(room: "room", version: 1, seats: []))) }
+        let stream = session.events()
+        game.go()
+        for await _ in stream {}
+    }
+}

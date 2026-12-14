@@ -59,17 +59,25 @@ public actor NxnativeRuntime: EngineRuntime {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
-        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.of(plan, places: places))
+        let room: SessionRoom?
+        do throws(Reason) {
+            room = try plan.online.map { online throws(Reason) in try SessionRoom.start(online, friends: folder.friends) }
+        } catch {
+            try? FileManager.default.removeItem(at: folder.url)
+            throw error
+        }
+        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.of(plan, places: places), relay: room?.relay.port)
         let alive: FileHandle
         do throws(Reason) {
             try prepareFolders(environment)
             alive = try folder.holdAlive()
         } catch {
+            room?.relay.stop()
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
         defer { try? alive.close() }
-        let session = NxnativeSession(id: plan.id, base: facts.commitBase)
+        let session = NxnativeSession(id: plan.id, base: facts.commitBase, room: room)
         let tail = follow(session, in: folder, endsWithEndLine: starter.endsWithEndLine)
         let control: any GameControl
         do throws(Reason) {
@@ -78,6 +86,7 @@ public actor NxnativeRuntime: EngineRuntime {
             }
         } catch {
             tail.stop()
+            room?.relay.stop()
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
@@ -130,7 +139,7 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
-        var capabilities: Set<Capability> = [.localWireless, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .inGameOverlay]
+        var capabilities: Set<Capability> = [.localWireless, .onlineRooms, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .inGameOverlay]
         let switches = (try? LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList))?.rows.map(\.env) ?? []
         if switches.contains("DM_HDR") { capabilities.insert(.hdr) }
         return capabilities
@@ -247,6 +256,7 @@ public actor NxnativeRuntime: EngineRuntime {
         entry.tail.drain()
         entry.tail.stop()
         entry.session.finish(exit: exit, at: exit?.at ?? Date(), recovering: entry.folder.snapshots, hash: saveHash)
+        entry.session.leaveRoom()
     }
 
     func heartbeat(_ folder: SessionFolder) -> Task<Void, Never> {
