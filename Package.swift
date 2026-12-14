@@ -22,6 +22,8 @@ let package = Package(
         .library(name: "PotooBuildHost", targets: ["PotooBuildHost"]),
         .library(name: "NXNativeBuild", targets: ["NXNativeBuild"]),
         .executable(name: "nx2potoo", targets: ["nx2potoo"]),
+        .library(name: "NX2PotooCommands", targets: ["NX2PotooCommands"]),
+        .library(name: "PotooBuildClient", targets: ["PotooBuildClient"]),
         .library(name: "PotooAppModel", targets: ["PotooAppModel"]),
         .library(name: "PotooAssembly", targets: ["PotooAssembly"]),
         .library(name: "PotooTestWorld", targets: ["PotooTestWorld"]),
@@ -75,11 +77,12 @@ let package = Package(
             dependencies: ["PotooBuildHost", "PotooBurrow", "PotooInterface", .product(name: "BurrowCore", package: "burrow")],
             swiftSettings: concurrency
         ),
-        .executableTarget(
-            name: "nx2potoo",
+        .target(
+            name: "NX2PotooCommands",
             dependencies: ["NXNativeBuild", "PotooBuildHost", "PotooHostBurrow", "PotooBuildFolder", "PotooBurrow", "PotooInterface", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "ArgumentParser", package: "swift-argument-parser")],
             swiftSettings: concurrency
         ),
+        .executableTarget(name: "nx2potoo", dependencies: ["NX2PotooCommands"], swiftSettings: concurrency),
         .target(name: "PotooAppModel", dependencies: ["PotooInterface", "PotooSettings", .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
         .target(name: "PotooSystem", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooTestWorld", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),

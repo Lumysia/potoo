@@ -21,6 +21,8 @@ public struct AppServices: Sendable {
     public var system: SystemServices
     public var burrow: Opened
     public var unavailable: Set<AppFeature>
+    /// This Mac as a build host; nil where the app can't run one.
+    public var thisMac: (any ThisMacHost)?
 
     public init(
         library: any GameLibrary,
@@ -35,7 +37,8 @@ public struct AppServices: Sendable {
         media: any Media,
         system: SystemServices,
         burrow: Opened,
-        unavailable: Set<AppFeature> = []
+        unavailable: Set<AppFeature> = [],
+        thisMac: (any ThisMacHost)? = nil
     ) {
         self.library = library
         self.installer = installer
@@ -50,6 +53,7 @@ public struct AppServices: Sendable {
         self.system = system
         self.burrow = burrow
         self.unavailable = unavailable
+        self.thisMac = thisMac
     }
 
     public func isAvailable(_ feature: AppFeature) -> Bool {
