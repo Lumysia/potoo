@@ -41,6 +41,9 @@ struct NetworkView: View {
                     Text(list.footer)
                 }
             }
+            Section {} footer: {
+                Text("Changes take effect the next time Potoo starts.")
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Network")

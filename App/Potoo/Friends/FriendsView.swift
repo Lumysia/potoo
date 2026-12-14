@@ -16,14 +16,8 @@ struct FriendsSection: View {
                 } description: {
                     Text("Friends, chats and rooms need an online identity. Your games and saves work without one.")
                 } actions: {
-                    if app.identity.isAvailable {
-                        Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.friends)) }
-                            .buttonStyle(.borderedProminent)
-                    } else {
-                        Text("Online play with friends arrives in a later version of Potoo.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+                    Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.friends)) }
+                        .buttonStyle(.borderedProminent)
                 }
                 .navigationTitle("Friends")
             }

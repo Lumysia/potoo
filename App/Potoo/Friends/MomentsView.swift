@@ -15,14 +15,8 @@ struct MomentsSection: View {
                 } description: {
                     Text("Moments are posts you share with friends. They need an online identity.")
                 } actions: {
-                    if app.identity.isAvailable {
-                        Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.moments)) }
-                            .buttonStyle(.borderedProminent)
-                    } else {
-                        Text("Online play with friends arrives in a later version of Potoo.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+                    Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.moments)) }
+                        .buttonStyle(.borderedProminent)
                 }
                 .navigationTitle("Moments")
             }

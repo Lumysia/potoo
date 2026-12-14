@@ -36,11 +36,7 @@ struct AddFriendView: View {
                     }
                 }
                 Section {
-                    LabeledContent("Your Friend Code") {
-                        Text(verbatim: model.burrow.identity.me.friendCode.description)
-                            .font(.body.monospaced())
-                            .textSelection(.enabled)
-                    }
+                    FriendCodeRow(title: "Your Friend Code", friends: model.burrow.friends)
                     if let invite {
                         ShareLink(item: invite.link) {
                             Label("Share Invite Link", systemImage: "square.and.arrow.up")

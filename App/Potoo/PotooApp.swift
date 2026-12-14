@@ -6,6 +6,7 @@ import SwiftUI
 @main
 struct PotooApp: App {
     @State private var startup = Startup.starting
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -17,6 +18,9 @@ struct PotooApp: App {
                     RootView(model: model)
                         .task { await model.run() }
                         .onOpenURL { model.open($0) }
+                        .onChange(of: scenePhase) { _, phase in
+                            if phase == .active, let burrow = model.identity.burrow { Task { await burrow.catchUp() } }
+                        }
                 case .failed(let reason):
                     ContentUnavailableView("Potoo Couldn’t Start", systemImage: "exclamationmark.triangle", description: Text(verbatim: reason.description))
                 }

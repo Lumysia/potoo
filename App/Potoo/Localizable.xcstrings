@@ -391,6 +391,16 @@
         }
       }
     },
+    "Changes take effect the next time Potoo starts.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改会在 Potoo 下次启动时生效。"
+          }
+        }
+      }
+    },
     "Chats": {
       "localizations": {
         "zh-Hans": {
@@ -1527,16 +1537,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "联机身份"
-          }
-        }
-      }
-    },
-    "Online play with friends arrives in a later version of Potoo.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "和好友联机将在 Potoo 之后的版本中提供。"
           }
         }
       }

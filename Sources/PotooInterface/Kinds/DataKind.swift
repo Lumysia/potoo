@@ -44,6 +44,10 @@ public struct DataKindDescriptor: Hashable, Sendable {
     public var maximumBytes: Int
     public var retention: Retention
 
+    /// The largest `maximumBytes` Burrow registers (its `Limits.kindBytes`): one value has to fit
+    /// one signed entry. Anything bigger travels as a Burrow file the message points to.
+    public static let largestBytes = 120 * 1024
+
     public init(name: String, version: UInt32, category: DataCategory, maximumBytes: Int = 64 * 1024, retention: Retention = .forever) {
         self.name = name
         self.version = version

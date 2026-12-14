@@ -17,6 +17,23 @@
           }
         }
       }
+    },
+    "NSLocalNetworkUsageDescription": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Potoo looks for your friends’ devices on the same network, so you can chat and play together directly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 会在同一网络中寻找好友的设备，让你们直接聊天、一起玩。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
