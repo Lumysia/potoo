@@ -1,6 +1,8 @@
 import Foundation
+import struct BurrowCore.FileLocation
 import struct BurrowCore.Profile
 @testable import PotooAppModel
+import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
@@ -99,6 +101,56 @@ struct PlayersModelTests {
         try await waitUntil { model.players.first?.name == "Noor from Elsewhere" }
         #expect(model.players.first?.avatar == picture)
         #expect(model.active?.name == "Noor from Elsewhere")
+    }
+
+    @Test func anOnlinePlayersPhotoGoesIntoTheProfileAndAnOldOneIsDeleted() async throws {
+        let stacks = TestStacks(players: [Self.noor])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let app = try #require(model.app)
+        guard case .ready(let burrow) = app.services.burrow else { Issue.record("not online"); return }
+        let first = try #require(await model.choosePhoto(Data("first photo".utf8)))
+        var avatar = Self.noor.avatar
+        avatar.photo = first
+        await model.edit(Self.noor.id, name: "Noor", avatar: avatar)
+        #expect(model.failure == nil)
+        #expect(model.players.first?.avatar.photo == first)
+        #expect(await burrow.identity.myProfile().avatar == first.file)
+
+        let second = try #require(await model.choosePhoto(Data("second photo".utf8)))
+        avatar.photo = second
+        await model.edit(Self.noor.id, name: "Noor", avatar: avatar)
+        #expect(await burrow.identity.myProfile().avatar == second.file)
+        #expect(model.pictures.jpeg(of: first) == nil)
+        #expect(model.pictures.jpeg(of: second) == Data("second photo".utf8))
+
+        avatar.photo = nil
+        await model.edit(Self.noor.id, name: "Noor", avatar: avatar)
+        #expect(await burrow.identity.myProfile().avatar == nil)
+        #expect(model.pictures.jpeg(of: second) == nil)
+        #expect(model.players.first?.avatar.animal == Self.noor.avatar.animal)
+    }
+
+    @Test func aPhotoChosenOnAnotherDeviceIsFetchedHere() async throws {
+        let stacks = TestStacks(players: [Self.noor])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let app = try #require(model.app)
+        guard case .ready(let burrow) = app.services.burrow else { Issue.record("not online"); return }
+        let bytes = Data("from the phone".utf8)
+        try bytes.write(to: stacks.photosFolder.appendingPathComponent("elsewhere.jpg"))
+        let file = try await burrow.files.add(.inPlace(FileLocation(root: AppFolder.pictures.rawValue, path: "elsewhere.jpg")), readers: .messageReaders)
+        try await burrow.identity.updateProfile(Profile(name: "Noor", avatar: file, appFields: [PlayerAvatar.profileField: Self.noor.avatar.profileValue]))
+        let photo = PlayerPhoto(file)
+        try await waitUntil { model.players.first?.avatar.photo == photo }
+        try await waitUntil { model.pictures.jpeg(of: photo) == bytes }
+    }
+
+    @Test func aPhotoThatCantBeReadIsNotKept() async throws {
+        let model = PlayersModel(stacks: TestStacks(players: [Self.ines]))
+        await model.start()
+        #expect(await model.choosePhoto(Data()) == nil)
+        #expect(model.failure == nil)
     }
 
     @Test func signingOutLeavesALocalPlayer() async throws {

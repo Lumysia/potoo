@@ -29,6 +29,21 @@ import Testing
         #expect(await reopened.active().id == added.id)
     }
 
+    @Test func aPhotoStaysWithItsPlayerAndTheAnimalUnderneathComesBack() async throws {
+        let players = try module()
+        let photo = PlayerPhoto(digest: "p1", size: 100)
+        let mira = try await players.add(name: "Mira", avatar: PlayerAvatar(animal: "hare", color: "green", photo: photo))
+        #expect(try await reopenedAvatar(of: mira, players).photo == photo)
+        try await players.edit(mira.id, name: "Mira", avatar: PlayerAvatar(animal: "hare", color: "green"))
+        let removed = try await reopenedAvatar(of: mira, players)
+        #expect(removed == PlayerAvatar(animal: "hare", color: "green"))
+    }
+
+    private func reopenedAvatar(of player: Player, _ players: PlayersModule) async throws -> PlayerAvatar {
+        let found = await players.all().first { $0.id == player.id }
+        return try #require(found).avatar
+    }
+
     @Test func aDeviceHoldsAtMostAConsolesWorthOfPlayers() async throws {
         let players = try module()
         for index in 2...Player.limit {

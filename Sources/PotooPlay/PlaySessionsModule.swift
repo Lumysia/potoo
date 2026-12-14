@@ -27,8 +27,10 @@ public actor PlaySessionsModule: PlaySessions {
         public var player: PlayerID?
         /// Draws the players' pictures for the game; without it the game shows its plain one.
         public var pictures: (any PlayerPictures)?
+        /// The players' photos: a player with one shows it to the game instead of the drawn picture.
+        public var photos: (any PlayerPhotos)?
 
-        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil, pictures: (any PlayerPictures)? = nil) {
+        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil, pictures: (any PlayerPictures)? = nil, photos: (any PlayerPhotos)? = nil) {
             self.library = library
             self.installer = installer
             self.saves = saves
@@ -39,6 +41,7 @@ public actor PlaySessionsModule: PlaySessions {
             self.players = players
             self.player = player
             self.pictures = pictures
+            self.photos = photos
         }
     }
 

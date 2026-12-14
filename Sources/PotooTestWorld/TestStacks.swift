@@ -3,11 +3,15 @@ import PotooAppModel
 import PotooFakes
 import PotooInterface
 import BurrowFake
+import enum BurrowCore.Opened
 
 /// A device's players on fakes: each player opens on a fake device of their own: an online
 /// player on the standard scenario's (games installed, friends), a local one on an empty one. Counts what was opened and closed, so tests see that a switch closes everything.
 public actor TestStacks: PlayerStacks {
     public nonisolated let players: any Players
+    public nonisolated let photos: any PlayerPhotos
+    /// The folder the photos are kept in, which the players' fake Burrow also reads files from.
+    public nonisolated let photosFolder: URL
     private let world = FakeWorld()
     private let deviceClass: DeviceClass
     private let make: (@Sendable (Player) async throws(Reason) -> AppServices)?
@@ -20,6 +24,9 @@ public actor TestStacks: PlayerStacks {
     /// screen that needs a particular world.
     public init(players: [Player], deviceClass: DeviceClass = .iPhone, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil) {
         self.players = FakePlayers(players)
+        let photos = FakePlayerPhotos()
+        self.photos = photos
+        photosFolder = photos.folder
         self.deviceClass = deviceClass
         make = services
     }
@@ -27,6 +34,14 @@ public actor TestStacks: PlayerStacks {
     /// The fake device a player's part runs on, once they opened.
     public func device(of player: PlayerID) -> FakeDevice? {
         devices[player]
+    }
+
+    @MainActor
+    private func burrow(for player: Player) -> Opened {
+        guard player.person != nil else { return FakeBurrow.open(needsSetup: true) }
+        let fake = FakeBurrow()
+        fake.fileRoots = [AppFolder.pictures.rawValue: photosFolder]
+        return .ready(fake.burrow)
     }
 
     public func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
@@ -43,7 +58,7 @@ public actor TestStacks: PlayerStacks {
                 : try await FakeDevice.make(world: world, person: PersonID(player.id.rawValue), deviceClass: deviceClass, cloud: FakeSaveCloud(), hosts: [])
             devices[player.id] = device
         }
-        let services = await TestWorld.services(on: device, burrow: FakeBurrow.open(needsSetup: player.person == nil), player: player, players: players)
+        let services = await TestWorld.services(on: device, burrow: await burrow(for: player), player: player, players: players)
         return OpenedPlayer(services: services) { [weak self] in
             for room in await services.rooms.joined() { await services.rooms.leave(room) }
             await self?.closed()

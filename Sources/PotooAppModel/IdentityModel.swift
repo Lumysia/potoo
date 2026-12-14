@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import PotooBurrow
 import PotooInterface
 import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
@@ -82,7 +83,7 @@ public final class IdentityModel {
     public func create(name: String, deviceName: String) async {
         guard let setup else { return }
         await work(.create) { () async throws(BurrowError) in
-            let identity = try await setup.create(Profile(name: name, appFields: [PlayerAvatar.profileField: player.avatar.profileValue]), deviceName: deviceName)
+            let identity = try await setup.create(Profile(name: name, avatar: player.avatar.photo?.file, appFields: [PlayerAvatar.profileField: player.avatar.profileValue]), deviceName: deviceName)
             guard await claim(identity.burrow) else { return }
             step = .saveRecoveryPhrase(identity.recoveryPhrase.words)
         }

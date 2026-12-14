@@ -58,6 +58,7 @@ struct PlayersRoot: View {
             OpeningView()
         case .choosing:
             PlayerChooser(players: players)
+                .environment(players.pictures)
                 .playerSwitching(players)
         case .ready(let app):
             RootView(model: app)

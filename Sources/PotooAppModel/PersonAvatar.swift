@@ -1,4 +1,5 @@
 import Foundation
+import PotooBurrow
 import PotooInterface
 import struct BurrowCore.Person
 import enum BurrowCore.Presence
@@ -7,8 +8,10 @@ import typealias BurrowCore.PersonID
 extension PlayerAvatar {
     /// The picture a person is drawn with: the one their profile carries, or a stable animal and
     /// colour taken from their key, so every person has a picture and two friends rarely share one.
+    /// Only a friend's photo is used, since only friends can fetch it.
     public init(of person: Person) {
         self = PlayerAvatar(of: person.profile) ?? PlayerAvatar.derived(from: person.id.description)
+        if person.relation == .friend { photo = person.profile.avatar.map(PlayerPhoto.init) }
     }
 
     /// The picture drawn for a key nobody has a profile for.
