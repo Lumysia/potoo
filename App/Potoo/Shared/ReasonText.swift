@@ -1,3 +1,4 @@
+import BurrowCore
 import PotooInterface
 import SwiftUI
 
@@ -48,6 +49,36 @@ extension View {
             Button("OK") {}
         } message: { reason in
             Text(reason.message)
+        }
+    }
+}
+
+extension BurrowError {
+    var message: LocalizedStringResource {
+        switch self {
+        case .notFound: "No one was found with that code. Check the code, and that their device is online with Potoo open."
+        case .unreachable: "They couldn’t be reached. Check both devices’ connections and try again."
+        case .invalid: "That code or link doesn’t look right."
+        case .peerNeedsUpdate, .appNeedsUpdate: "This needs a newer version of Potoo."
+        case .storageFull: "There isn’t enough free space on this device."
+        default: "Check your connection and try again."
+        }
+    }
+}
+
+extension View {
+    /// The alert for a failed action. A sheet shows its own, and the screen under it passes
+    /// `covered: true` while the sheet is up, because an alert attached under a sheet is not
+    /// shown on the Mac until the sheet closes.
+    func failureAlert(_ failure: BurrowError?, covered: Bool = false, clear: @escaping () -> Void) -> some View {
+        alert(
+            "Couldn’t Finish",
+            isPresented: Binding(get: { failure != nil && !covered }, set: { if !$0 { clear() } }),
+            presenting: failure
+        ) { _ in
+            Button("OK") {}
+        } message: { error in
+            Text(error.message)
         }
     }
 }

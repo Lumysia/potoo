@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A failed friend lookup, new moment or device link says why in an alert on top of its sheet (the Mac kept it behind the sheet), friend lookups are logged with their result and time, and an online player takes the name and picture of their identity's profile and follows it when another device changes it.
 - Players: a device has players, each with their own library, settings, saves, play history and optional online identity; the app opens for one player at a time and switching reopens it, and it can ask who plays at launch. Local players keep saves on the device; an online player's saves sync through a folder of their own. Existing personal data and the old single identity aren't carried over.
 - The app for iPhone, iPad and Mac: one window with the library as its first section, recently played games first, search, an installed-only filter and sorting by name, in English and Simplified Chinese.
 - Settings and other settings-like pages use Apple's grouped style on every device; sheets and popovers fit their content; rows stay put while you change them; codes and links copy with a long press or right-click; chats open with their messages, mark them read and badge the Friends tab; shorter text throughout.

@@ -86,11 +86,7 @@ private struct FriendsView: View {
         }
         .task { await model.follow() }
         .sheet(isPresented: $isAddingFriend) { AddFriendView(model: model).sheetSize() }
-        .alert("Couldn’t Finish", isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text("Check the code or link and your connection, then try again.")
-        }
+        .failureAlert(model.failure, covered: isAddingFriend) { model.failure = nil }
     }
 }
 

@@ -119,6 +119,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - Joining a room waits at most 30 s for Burrow to reach a friend room's host and 120 s for a public room's host to answer, then fails with `room-unreachable`; a cancelled launch ends the wait, and a room that admits the device after the wait ended is left at once. Burrow's join has no limit of its own (its connect and seat waits don't time out), so the limit is Potoo's.
 
 - A player's user slot is assigned once, the lowest free one, and never moves: their saves are under it, so moving a player would move saves. The play-sessions module reads the slot and every player's name from the players module at launch, and `LaunchRequest` carries no slot.
+- An online player's name and picture are read from their identity's profile (`myProfile`, refreshed on `profileChanged(me)`), and `PlayersModel.active` reads through the players list: the identity owns them, the players store keeps only a mirror for offline display, and a name typed in identity setup is never overwritten by the default "Player N".
 - The runtime rewrites the engine's user registry (`<DM_SAVE>.users`) before every session from the device's players instead of letting the engine register users: an unregistered slot would fall back to the first user's saves.
 
 ## Library and install
@@ -221,6 +222,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - Values people take out of the app (friend code, invite and room links, the link code, the version) copy from a long press or secondary click, as in Apple's Settings (`copyable`); the recovery phrase copies only to this device and leaves the clipboard after a minute (local-only with an expiry on iOS, the concealed type on the Mac, which clipboard managers skip).
 - Setting rows show only their control: where a value comes from and when it takes effect isn't repeated on every row. Reset is in the row's actions, and once a change on the page waits for the next session or a new build, one footer says so.
 - Launch prompts and launch failures are shown by the presentation in front (the Play panel while it is open, the main window otherwise): on the Mac a window queues an alert behind a sheet it already shows, so an alert from the view under the panel waited unseen while the launch waited for its answer.
+- A failed action's alert is shown by the sheet it came from (`failureAlert(_:covered:clear:)`), and the screen under the sheet passes `covered` while the sheet is up: an alert attached under a sheet is queued invisibly on the Mac until the sheet closes, so "Find" with a bad friend code looked like nothing happened.
 
 ## Testing
 

@@ -94,11 +94,7 @@ struct DevicesView: View {
             AddDeviceSheet(step: step.value, model: model)
                 .sheetSize()
         }
-        .alert("Couldn’t Finish", isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
-            Button("OK") {}
-        } message: {
-            Text("Check that you scanned the code Potoo shows on the new device, then try again.")
-        }
+        .failureAlert(model.failure, covered: model.adding != nil || isScanning) { model.failure = nil }
     }
 }
 
@@ -141,6 +137,7 @@ private struct AddDeviceSheet: View {
             }
             .busyScope()
             .navigationTitle("Add Device")
+            .failureAlert(model.failure) { model.failure = nil }
             .toolbar {
                 if case .added = step {
                     ToolbarItem(placement: .confirmationAction) {

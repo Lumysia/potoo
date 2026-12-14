@@ -601,26 +601,6 @@
         }
       }
     },
-    "Check that you scanned the code Potoo shows on the new device, then try again.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请确认扫描的是新设备上 Potoo 显示的二维码，然后再试一次。"
-          }
-        }
-      }
-    },
-    "Check the code or link and your connection, then try again.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请检查好友码或链接以及网络连接，然后再试一次。"
-          }
-        }
-      }
-    },
     "Check your connection and try again.": {
       "localizations": {
         "zh-Hans": {
@@ -3937,6 +3917,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "扫描 amiibo…"
+          }
+        }
+      }
+    },
+    "No one was found with that code. Check the code, and that their device is online with Potoo open.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有找到这个好友码对应的人。请核对好友码，并确认对方设备在线、已打开 Potoo。"
+          }
+        }
+      }
+    },
+    "They couldn’t be reached. Check both devices’ connections and try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联系不上对方。请检查双方设备的网络后再试。"
+          }
+        }
+      }
+    },
+    "That code or link doesn’t look right.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个好友码或链接看起来不对。"
           }
         }
       }

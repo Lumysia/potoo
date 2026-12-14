@@ -1,5 +1,6 @@
 import Foundation
-import PotooAppModel
+import struct BurrowCore.Profile
+@testable import PotooAppModel
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
@@ -85,6 +86,19 @@ struct PlayersModelTests {
         try await waitUntil { model.active?.person != nil }
         #expect(model.players.first?.person != nil)
         #expect(model.app?.section == .friends)
+    }
+
+    @Test func anOnlinePlayerFollowsTheirIdentitysProfile() async throws {
+        let stacks = TestStacks(players: [Self.noor])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let app = try #require(model.app)
+        guard case .ready(let burrow) = app.services.burrow else { Issue.record("not online"); return }
+        let picture = PlayerAvatar(animal: "tortoise", color: "mint")
+        try await burrow.identity.updateProfile(Profile(name: "Noor from Elsewhere", appFields: [PlayerAvatar.profileField: picture.profileValue]))
+        try await waitUntil { model.players.first?.name == "Noor from Elsewhere" }
+        #expect(model.players.first?.avatar == picture)
+        #expect(model.active?.name == "Noor from Elsewhere")
     }
 
     @Test func signingOutLeavesALocalPlayer() async throws {
