@@ -3783,16 +3783,6 @@
         }
       }
     },
-    "Show Earlier Moments": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "显示更早的动态"
-          }
-        }
-      }
-    },
     "Shows details": {
       "localizations": {
         "zh-Hans": {

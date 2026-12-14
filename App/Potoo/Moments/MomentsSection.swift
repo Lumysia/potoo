@@ -44,9 +44,10 @@ private struct MomentsView: View {
                     .listRowSeparator(.hidden, edges: .top)
             }
             if model.burrow.moments.feed.hasOlder, !model.moments.isEmpty {
-                AsyncButton("Show Earlier Moments") { await model.loadOlder() }
+                ProgressView()
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
+                    .task { await model.loadOlder() }
             }
         }
         .listStyle(.plain)

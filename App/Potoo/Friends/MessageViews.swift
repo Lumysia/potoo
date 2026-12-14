@@ -140,7 +140,7 @@ struct MessageRow: View {
             textContent(message.preview, hasMedia: false)
         } else {
             VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 4) {
-                MediaGrid(attachments: message.attachments) { open(MediaViewing(attachments: message.attachments, index: $0)) }
+                MediaGrid(attachments: message.attachments, store: friends.attachments) { open(MediaViewing(attachments: message.attachments, index: $0)) }
                 if let text = message.text, !text.isEmpty { textContent(text, hasMedia: true) }
             }
         }
