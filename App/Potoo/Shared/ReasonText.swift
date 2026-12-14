@@ -29,7 +29,7 @@ extension Reason {
         case Reason.roomNotAllowed.code: "You can’t join this room."
         case Reason.roomUnreachable.code: "The room’s host can’t be reached."
         case Reason.inviteExpired.code: "This invitation has expired."
-        case Reason.buildMismatch.code: "Your version of the game doesn’t match the room’s."
+        case Reason.buildMismatch.code: RoomCompatibility.Part(rawValue: details["part"] ?? "").map(\.message) ?? RoomCompatibility.Part.gameVersion.message
         case Reason.needsNewerApp.code: "This needs a newer version of Potoo."
         case Reason.unsupported.code, Reason.missingCapability.code: "This device can’t do that."
         case Reason.malformed.code: "That doesn’t look like a valid link."
@@ -79,6 +79,16 @@ extension View {
             Button("OK") {}
         } message: { error in
             Text(error.message)
+        }
+    }
+}
+
+extension RoomCompatibility.Part {
+    var message: LocalizedStringResource {
+        switch self {
+        case .gameVersion: "Your version of the game doesn’t match the room’s."
+        case .gameplayMods: "Your gameplay mods don’t match the room’s."
+        case .roomProtocol: "Your Potoo plays together in a different way than the room’s. Update Potoo on both devices."
         }
     }
 }

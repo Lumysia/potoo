@@ -7,7 +7,7 @@ import Testing
 @testable import PotooRooms
 
 @Suite(.timeLimit(.minutes(1))) struct RoomsModuleTests {
-    static let build = RoomCompatibility(engineCommit: "c0ffee", gameBuild: "lantern-1")
+    static let build = RoomCompatibility(gameBuild: "lantern-1")
     static let spec = RoomSpec(title: "0100000000010000", gameName: "Lantern", compatibility: build, services: [.nex], capacity: 3)
 
     @Test func friendsTakeSeatsAndTheirGamesMeetOnTheVirtualLAN() async throws {
@@ -87,8 +87,8 @@ import Testing
         let room = try await host.rooms.open(spec)
         _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "a1", compatibility: Self.build))
         let pass = try #require(room.pass)
-        let other = RoomCompatibility(engineCommit: "c0ffee", gameBuild: "lantern-2")
-        await #expect(throws: Reason.buildMismatch) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: other)) }
+        let other = RoomCompatibility(gameBuild: "lantern-2")
+        await #expect(throws: Reason.buildMismatch.with(["part": "game-version", "needed": "lantern-1"])) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: other)) }
 
         let seated = try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: Self.build))
         #expect(seated.lan.server == nil)

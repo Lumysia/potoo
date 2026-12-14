@@ -49,7 +49,7 @@ public actor FakePlaySessions: PlaySessions {
         let compatibility = build.compatibility(gameplayMods: try mods.gameplayDigest())
         if case .pass(let pass) = request.room {
             if let rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
-            if pass.compatibility != compatibility { throw Reason.buildMismatch.with(["needed": pass.compatibility.gameBuild.rawValue]) }
+            if let mismatch = compatibility.mismatch(with: pass.compatibility) { throw mismatch }
         }
         let elsewhere = await world.statuses(PlayingStatus.self).contains { $0.person == person && $0.device != device.id && $0.status.title == request.title }
         if elsewhere, !(await decisions.proceed(despite: .playingElsewhere)) { throw .cancelled }

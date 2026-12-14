@@ -1,8 +1,8 @@
 import PotooInterface
 
-private let calls = Log("calls")
+nonisolated private let calls = Log("calls")
 
-func attempt(fileID: String = #fileID, function: String = #function, _ action: () async throws -> Void) async -> Reason? {
+nonisolated(nonsending) func attempt(fileID: String = #fileID, function: String = #function, _ action: () async throws -> Void) async -> Reason? {
     let start = ContinuousClock.now
     do {
         try await action()
@@ -15,7 +15,7 @@ func attempt(fileID: String = #fileID, function: String = #function, _ action: (
     }
 }
 
-func outcome<T, Failure: Error>(fileID: String = #fileID, function: String = #function, _ action: () async throws(Failure) -> T) async -> Result<T, Failure> {
+nonisolated(nonsending) func outcome<T, Failure: Error>(fileID: String = #fileID, function: String = #function, _ action: () async throws(Failure) -> T) async -> Result<T, Failure> {
     let start = ContinuousClock.now
     do throws(Failure) {
         let value = try await action()
@@ -27,7 +27,7 @@ func outcome<T, Failure: Error>(fileID: String = #fileID, function: String = #fu
     }
 }
 
-private func logged(_ fileID: String, _ function: String, _ start: ContinuousClock.Instant, failure: String?) {
+nonisolated private func logged(_ fileID: String, _ function: String, _ start: ContinuousClock.Instant, failure: String?) {
     let caller = fileID.split(separator: "/").last.map { $0.replacing(".swift", with: "") } ?? fileID[...]
     let ms = (ContinuousClock.now - start).milliseconds
     if let failure {

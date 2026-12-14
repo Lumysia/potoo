@@ -10,7 +10,7 @@ struct DataKindTests {
     static let seats = SeatTable(room: "room-1", version: 3, seats: [Seat(number: 1, person: "p1", device: "d1", userSlot: .primary, account: "0123456789abcdef", name: "Wren")])
     static let commit = SaveCommit(slot: .primary, number: 4, digest: "sha256:aa", at: when)
     static let setting = SettingDefinition(id: "mod.e1.variant", kind: .choice([SettingOption(value: .string("night"), title: LocalizedText(["en": "Night", "fr": "Nuit"]))]), title: "Variant", group: "Look", defaultValue: Varying(.string("night"), exceptions: [.iPhone: .string("day")]), delivery: .engine)
-    static let pass = RoomPass(room: "room-1", ticket: Data([9, 8, 7]), title: "0100aaaa00010000", gameName: "Made-up Game", compatibility: RoomCompatibility(engineCommit: "abc123", gameBuild: "b1", gameplayMods: "sha256:mm"))
+    static let pass = RoomPass(room: "room-1", ticket: Data([9, 8, 7]), title: "0100aaaa00010000", gameName: "Made-up Game", compatibility: RoomCompatibility(gameBuild: "b1", gameplayMods: "sha256:mm", roomProtocol: 1))
     static let progress = BuildProgress(job: "job-1", requests: ["r1"], step: BuildStep(name: "shaders", reused: false, rerunReason: "toolchain"), stepIndex: 2, stepCount: 5, progress: WorkProgress(done: 3, total: nil), elapsed: .milliseconds(1500))
 
     static let samples: [any DataKind] = [

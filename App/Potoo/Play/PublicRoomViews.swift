@@ -12,13 +12,13 @@ struct FriendRoomRows: View {
                 VStack(alignment: .leading, spacing: 2) {
                     PersonNameText(person: room.host)
                         .font(.headline)
-                    if play.fits(room) {
+                    if let part = play.mismatch(with: room) {
+                        Text(part.message)
+                    } else {
                         switch room.phase {
                         case .waiting: Text("Waiting to start · \(room.players) of \(room.capacity) players")
                         case .playing: Text("Playing · \(room.players) of \(room.capacity) players")
                         }
-                    } else {
-                        Text("Your version differs from this room’s")
                     }
                 }
                 .font(.subheadline)

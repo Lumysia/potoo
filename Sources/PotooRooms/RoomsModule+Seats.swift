@@ -47,7 +47,7 @@ extension RoomsModule {
         let refuse = { (reason: Reason) async in _ = try? await entry.link.send(.notice(.refused(reason)), to: RoomRecipient.member(guest)) }
         guard !entry.state.isClosed else { return await refuse(.roomClosed) }
         guard !entry.blocked.contains(guest.person) else { return await refuse(.roomNotAllowed) }
-        guard compatibility == entry.state.spec.compatibility else { return await refuse(.buildMismatch) }
+        if let mismatch = compatibility.mismatch(with: entry.state.spec.compatibility) { return await refuse(mismatch) }
         let device = PotooInterface.DeviceID(guest.device.description)
         let taken = Set(entry.state.seats.seats.map(\.number))
         let number = entry.state.seats.seat(of: device)?.number ?? (2...RoomAddresses.highestSeat).first { !taken.contains($0) }!

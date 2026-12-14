@@ -67,15 +67,36 @@ public struct RoomInvite: DataKind {
 
 /// What must be the same on every seat of a room.
 public struct RoomCompatibility: Codable, Hashable, Sendable {
-    public var engineCommit: String
+    /// The game's own version (its main module's build id), the same on every platform.
     public var gameBuild: GameBuildID
     /// A digest over the mods that change gameplay; nil when there are none.
     public var gameplayMods: Digest?
+    /// The room wire version the engine speaks; nil when the engine doesn't state one.
+    public var roomProtocol: Int?
 
-    public init(engineCommit: String, gameBuild: GameBuildID, gameplayMods: Digest? = nil) {
-        self.engineCommit = engineCommit
+    public init(gameBuild: GameBuildID, gameplayMods: Digest? = nil, roomProtocol: Int? = nil) {
         self.gameBuild = gameBuild
         self.gameplayMods = gameplayMods
+        self.roomProtocol = roomProtocol
+    }
+
+    /// The part that keeps two players apart, named for a refusal's details; nil when they fit.
+    public func difference(from other: RoomCompatibility) -> Part? {
+        if gameBuild != other.gameBuild { return .gameVersion }
+        if gameplayMods != other.gameplayMods { return .gameplayMods }
+        if roomProtocol != other.roomProtocol { return .roomProtocol }
+        return nil
+    }
+
+    public enum Part: String, Sendable {
+        case gameVersion = "game-version"
+        case gameplayMods = "gameplay-mods"
+        case roomProtocol = "room-protocol"
+    }
+
+    /// The refusal for joining a room made with `other` from this side.
+    public func mismatch(with other: RoomCompatibility) -> Reason? {
+        difference(from: other).map { Reason.buildMismatch.with(["part": $0.rawValue, "needed": other.gameBuild.rawValue]) }
     }
 }
 

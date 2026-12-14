@@ -1331,6 +1331,26 @@
         }
       }
     },
+    "Your Potoo plays together in a different way than the room’s. Update Potoo on both devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 Potoo 与房间的联机方式不同。请把两台设备上的 Potoo 都更新到最新版本。"
+          }
+        }
+      }
+    },
+    "Your gameplay mods don’t match the room’s.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的玩法模组与房间的不一致。"
+          }
+        }
+      }
+    },
     "iCloud Has a Save This Device Doesn’t Know Yet": {
       "localizations": {
         "zh-Hans": {
@@ -3777,16 +3797,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的其他设备也会一起切换。"
-          }
-        }
-      }
-    },
-    "Your version differs from this room’s": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的版本与这个房间不一致"
           }
         }
       }

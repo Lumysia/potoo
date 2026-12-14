@@ -190,7 +190,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
 
     func ask(_ guest: PersonID, device guestDevice: DeviceID, request: SeatRequest, room: RoomID) async throws(Reason) -> OnlineParameters {
         guard let entry = hosted[room], !entry.closed, entry.kind == .public else { throw .roomClosed }
-        guard request.compatibility == entry.spec.compatibility else { throw Reason.buildMismatch.with(["needed": entry.spec.compatibility.gameBuild.rawValue]) }
+        if let mismatch = request.compatibility.mismatch(with: entry.spec.compatibility) { throw mismatch }
         let joinRequest = JoinRequest(guest: guest, requested: Date())
         let result = await withTaskCancellationHandler {
             await withCheckedContinuation { (answer: CheckedContinuation<Result<OnlineParameters, Reason>, Never>) in
@@ -352,7 +352,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     private func seat(_ guest: PersonID, device guestDevice: DeviceID, request: SeatRequest, room: RoomID) async throws(Reason) -> OnlineParameters {
         guard var entry = hosted[room], !entry.closed else { throw .roomClosed }
         guard !entry.blocked.contains(guest) else { throw .roomNotAllowed }
-        guard request.compatibility == entry.spec.compatibility else { throw Reason.buildMismatch.with(["needed": entry.spec.compatibility.gameBuild.rawValue]) }
+        if let mismatch = request.compatibility.mismatch(with: entry.spec.compatibility) { throw mismatch }
         let number: Int
         if let seat = entry.seats.seat(of: guestDevice) {
             number = seat.number
