@@ -11,6 +11,7 @@ import Testing
      {"env": "DM_FPS_HOLD", "kind": "toggle", "section": "Performance", "label": "Hold frames when late", "default": "on", "on": "on", "off": "off"},
      {"env": "DM_RUMBLE_STRENGTH", "kind": "choice", "section": "Controls", "label": "Rumble strength", "default": "1", "options": [["1", "Normal"]], "needs": "DM_FPS_HOLD=on"},
      {"env": "DM_NETWORK", "kind": "toggle", "section": "Game", "label": "Network", "default": "off", "on": "lan", "off": "off", "level": "basic"},
+     {"env": "DM_PSO_PREBUILD", "kind": "toggle", "section": "Performance", "label": "Pipeline prebuild", "default": "1", "on": "1", "off": "0"},
      {"env": "DM_FUTURE", "kind": "dial", "label": "A kind from a later schema", "default": "x"}
     ]}
     """
@@ -24,7 +25,7 @@ import Testing
 
     @Test func rowsBecomeRegisteredEngineSettings() throws {
         let definitions = try settings().definitions
-        #expect(definitions.map(\.id.rawValue) == ["engine.nxnative.DM_FPS_TARGET", "engine.nxnative.DM_RENDER_SCALE", "engine.nxnative.DM_FPS_HOLD", "engine.nxnative.DM_RUMBLE_STRENGTH"])
+        #expect(definitions.map(\.id.rawValue) == ["engine.nxnative.DM_FPS_TARGET", "engine.nxnative.DM_RENDER_SCALE", "engine.nxnative.DM_FPS_HOLD", "engine.nxnative.DM_RUMBLE_STRENGTH", "engine.nxnative.DM_PSO_PREBUILD"])
         let frameRate = try #require(definitions.first)
         #expect(frameRate.isCommon)
         #expect(frameRate.group == "Game")
@@ -34,6 +35,14 @@ import Testing
         #expect(definitions[1].accepts(.double(0.75)))
         #expect(definitions[2].defaultValue == Varying(.bool(true)))
         #expect(definitions[3].condition == SettingCondition(setting: LauncherSettings.id(of: "DM_FPS_HOLD"), values: [.bool(true)]))
+    }
+
+    @Test func pipelinePrebuildIsOffUnlessThePlayerTurnsItOn() throws {
+        let settings = try settings()
+        let prebuild = try #require(settings.definitions.first { $0.id == LauncherSettings.id(of: "DM_PSO_PREBUILD") })
+        #expect(prebuild.defaultValue == Varying(.bool(false)))
+        #expect(settings.environment([prebuild.id: .bool(false)])["DM_PSO_PREBUILD"] == "0")
+        #expect(settings.environment([prebuild.id: .bool(true)])["DM_PSO_PREBUILD"] == "1")
     }
 
     @Test func anOldAssignmentBecomesTheSettingItStandsFor() throws {

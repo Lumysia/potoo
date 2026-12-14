@@ -25,6 +25,7 @@ struct LauncherSettings: Sendable {
     }
 
     static let prefix = "engine.nxnative."
+    static let potooDefaults = ["DM_PSO_PREBUILD": "0"]
 
     let rows: [Row]
 
@@ -53,7 +54,7 @@ struct LauncherSettings: Sendable {
 
     var definitions: [SettingDefinition] {
         rows.compactMap { row in
-            guard let kind = kind(of: row), let value = value(row.default, of: row) else { return nil }
+            guard let kind = kind(of: row), let value = value(Self.potooDefaults[row.env] ?? row.default, of: row) else { return nil }
             return SettingDefinition(id: Self.id(of: row.env), kind: kind, title: LocalizedText(["en": row.label]), summary: row.note.map { LocalizedText(["en": $0]) }, group: row.section ?? "Game", isCommon: row.level == "basic", condition: condition(of: row), defaultValue: Varying(value), scope: .globalOrGame, effect: .nextSession, delivery: .engine)
         }
     }
