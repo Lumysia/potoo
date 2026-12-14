@@ -32,6 +32,14 @@ extension RoomsModule {
         }
     }
 
+    static func editedInvites(of entry: Entry) -> [(MessageID, MessageContent)] {
+        let state = inviteState(of: entry.state)
+        return entry.invites.compactMap { message, invite in
+            guard invite.state != state, let content = try? content(invite.updating(state)) else { return nil }
+            return (message, content)
+        }
+    }
+
     static func inviteState(of state: RoomState) -> RoomInvite.State {
         if state.isClosed { return .closed }
         if state.seats.seats.count >= state.spec.capacity { return .full }

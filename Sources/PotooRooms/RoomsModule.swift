@@ -290,17 +290,23 @@ public actor RoomsModule: Rooms {
             await close(id)
             return
         }
-        if let joined = entry.room as? any JoinedRoom { await joined.leave() }
         await drop(id)
+        if let joined = entry.room as? any JoinedRoom {
+            afterward("leave", room: id) { await joined.leave() }
+        }
     }
 
     public func close(_ id: PotooInterface.RoomID) async {
-        guard let entry = rooms[id], entry.state.isHost else { return }
+        guard rooms[id]?.state.isHost == true else { return }
         rooms[id]?.state.isClosed = true
-        await editInvites(of: id)
-        await entry.hosted?.close()
+        guard let entry = rooms[id] else { return }
         if !entry.state.spec.services.isEmpty { await server.stop() }
         await drop(id)
+        let invites = Self.editedInvites(of: entry)
+        afterward("close", room: id) { [parts] in
+            for (message, content) in invites { _ = try? await parts?.conversations.edit(message, to: content) }
+            await entry.hosted?.close()
+        }
     }
 
     func drop(_ id: PotooInterface.RoomID) async {
@@ -308,9 +314,17 @@ public actor RoomsModule: Rooms {
         Self.log.note("closed room=\(id.rawValue) host=\(entry.state.isHost)")
         entry.tasks.forEach { $0.cancel() }
         entry.seatAnswer?.resume(returning: .failure(.roomClosed))
-        await entry.network.close()
         hub.send(.closed(id))
+        afterward("disconnect", room: id) { await entry.network.close() }
         await showRoom()
+    }
+
+    func afterward(_ step: String, room id: PotooInterface.RoomID, _ work: @escaping @Sendable () async -> Void) {
+        Task {
+            let started = ContinuousClock.now
+            await work()
+            Self.log.note("\(step) room=\(id.rawValue) phase=delivered ms=\((ContinuousClock.now - started).milliseconds)")
+        }
     }
 
     private func ended(_ id: PotooInterface.RoomID, by end: RoomEnd) async {
