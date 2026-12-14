@@ -17,7 +17,7 @@ import PotooSystem
 
 /// One player's part of the app: their stores, and the services that act for them. Opened for
 /// the player who plays and closed whole before another one's opens.
-nonisolated public struct OpenedApp: Sendable {
+public struct OpenedApp: Sendable {
     public let player: Player
     public let engine: NxnativeRuntime
     public let device: DeviceInfo

@@ -1,7 +1,7 @@
 import BurrowCore
 import Foundation
 
-nonisolated enum BurrowConnection {
+enum BurrowConnection {
     typealias Connect = @Sendable (Burrow) async throws(BurrowError) -> Void
 
     static func connecting(_ opened: Opened, with connect: @escaping Connect) async throws(BurrowError) -> Opened {

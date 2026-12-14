@@ -1,7 +1,7 @@
 import Foundation
 import PotooInterface
 
-nonisolated struct UnbuiltWorkshop: Workshop {
+struct UnbuiltWorkshop: Workshop {
     func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] { [] }
     func items(for title: TitleID?) async -> [WorkshopItem] { [] }
     func publish(_ entry: WorkshopEntry, files: [URL], to audience: Audience) async throws(Reason) -> WorkshopEntry { throw .unsupported }
@@ -16,7 +16,7 @@ nonisolated struct UnbuiltWorkshop: Workshop {
     func changes() -> AsyncStream<WorkshopChange> { AsyncStream { $0.finish() } }
 }
 
-nonisolated struct UnbuiltMedia: Media {
+struct UnbuiltMedia: Media {
     func items(of title: TitleID?) async -> [MediaItem] { [] }
     func collect(from folder: URL, session: SessionID, title: TitleID) async throws(Reason) -> [MediaItem] { [] }
     func share(_ item: MediaID, with person: PersonID) async throws(Reason) { throw .unsupported }
