@@ -10,10 +10,14 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     /// An invite link from the person the host belongs to, which the host answers with its
     /// friend request.
     public var owner: String
+    /// Which build of the app's host program the system was last told to run, so an updated
+    /// app registers its new one.
+    public var program: String?
 
-    public init(root: String, owner: String) {
+    public init(root: String, owner: String, program: String?) {
         self.root = root
         self.owner = owner
+        self.program = program
     }
 
     /// The Potoo app's own folder on this Mac, where it keeps these settings.

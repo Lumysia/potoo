@@ -23,6 +23,10 @@ struct Serve: AsyncParsableCommand {
             let settings = try JSONDecoder().decode(LocalHostSettings.self, from: Data(contentsOf: LocalHostSettings.file))
             rootPath = settings.root
             owner = settings.owner
+            var folder: ObjCBool = false
+            guard FileManager.default.fileExists(atPath: settings.root, isDirectory: &folder), folder.boolValue else {
+                throw ValidationError("the host folder isn't there: \(settings.root)")
+            }
             let logs = URL(filePath: settings.root, directoryHint: .isDirectory).appending(path: "logs")
             try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
             let log = open(logs.appending(path: "serve.log").path, O_WRONLY | O_CREAT | O_APPEND, 0o644)

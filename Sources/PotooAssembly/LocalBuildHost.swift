@@ -25,6 +25,7 @@ actor LocalBuildHost: ThisMacHost {
                 await self?.welcome(introduction.person)
             }
         }
+        await Self.registerUpdatedProgram()
         if let card = Self.card(), let host = BurrowCore.PersonID(card.person) {
             let relation = await MainActor.run { burrow.friends.directory.person(host)?.relation }
             if relation == .requestReceived { await welcome(host) }
@@ -51,7 +52,7 @@ actor LocalBuildHost: ThisMacHost {
         }
         do {
             try FileManager.default.createDirectory(at: LocalHostSettings.appFolder, withIntermediateDirectories: true)
-            try JSONEncoder().encode(LocalHostSettings(root: folder.path, owner: owner.link.absoluteString)).write(to: LocalHostSettings.file, options: .atomic)
+            try Self.save(LocalHostSettings(root: folder.path, owner: owner.link.absoluteString, program: Self.program))
             try? await Self.agent.unregister()
             try Self.agent.register()
         } catch {
@@ -74,6 +75,25 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     private static var agent: SMAppService { SMAppService.agent(plistName: agentPlist) }
+
+    private static var program: String? {
+        let url = Bundle.main.bundleURL.appending(path: "Contents/MacOS/nx2potoo")
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let size = attributes[.size] as? NSNumber, let modified = attributes[.modificationDate] as? Date else { return nil }
+        return "\(size.int64Value)-\(modified.timeIntervalSince1970)"
+    }
+
+    private static func registerUpdatedProgram() async {
+        guard var settings = settings(), agent.status == .enabled, let program, settings.program != program else { return }
+        settings.program = program
+        try? await agent.unregister()
+        try? agent.register()
+        try? save(settings)
+    }
+
+    private static func save(_ settings: LocalHostSettings) throws {
+        try JSONEncoder().encode(settings).write(to: LocalHostSettings.file, options: .atomic)
+    }
 
     private static func settings() -> LocalHostSettings? {
         guard let data = try? Data(contentsOf: LocalHostSettings.file) else { return nil }
