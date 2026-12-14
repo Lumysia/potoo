@@ -57,15 +57,17 @@ private struct HeroPage: View {
                         caption
                             .frame(maxHeight: .infinity, alignment: .bottom)
                         Spacer(minLength: 0)
-                        cover(fraction: 0.5)
+                        if !hasArt { cover(fraction: 0.5) }
                     }
                     .padding(.horizontal, 48)
                     .padding(.bottom, 48)
                 } else {
                     VStack(spacing: 24) {
                         Spacer(minLength: 0)
-                        cover(fraction: 0.34)
-                        Spacer(minLength: 0)
+                        if !hasArt {
+                            cover(fraction: 0.34)
+                            Spacer(minLength: 0)
+                        }
                         caption
                     }
                     .padding(.horizontal, 24)
@@ -75,6 +77,8 @@ private struct HeroPage: View {
             .onGeometryChange(for: Bool.self) { $0.size.width > $0.size.height * 1.2 } action: { isWide = $0 }
             .contextMenu { GameMenu(game: feature.game, primary: actions) }
     }
+
+    private var hasArt: Bool { feature.game.banner != nil }
 
     private func cover(fraction: CGFloat) -> some View {
         GameCover(game: feature.game)
@@ -149,15 +153,28 @@ private struct HeroPage: View {
     }
 }
 
-/// The page's backdrop: the game's cover blurred to fill it, darkened where text sits.
+/// The page's backdrop: the game's wide art filling it, or its cover blurred to fill it while
+/// it has none, darkened where text sits.
 private struct HeroBackdrop: View {
     let game: Game
+    @State private var art: CGImage?
 
     var body: some View {
         CoverBackdrop(game: game)
             .overlay {
+                if let art {
+                    Image(decorative: art, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                        .transition(.opacity)
+                }
+            }
+            .clipped()
+            .overlay {
                 LinearGradient(colors: [.black.opacity(0.35), .clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
             }
+            .animation(.default, value: art == nil)
+            .task(id: game.banner) { art = await GameCover.load(game.banner) }
     }
 }
 

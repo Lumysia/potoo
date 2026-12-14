@@ -159,3 +159,17 @@ struct DisplayVersionTests {
         #expect(NXNativeBuilder.displayVersion(in: folder) == "1.2.0")
     }
 }
+
+struct ShopArtTests {
+    @Test func aTitleIsAskedForByItsUppercaseId() {
+        #expect(ShopArt.bannerURL(of: "01006f8002326000").absoluteString == "https://api.nlib.cc/nx/01006F8002326000/banner")
+    }
+
+    @Test func aJpegIsTheBannerAMissingTitleHasNoneAndAnythingElseIsUnknown() throws {
+        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2])
+        #expect(try ShopArt.banner(from: jpeg, status: 200) == jpeg)
+        #expect(try ShopArt.banner(from: Data(#"{"success":false}"#.utf8), status: 404) == nil)
+        #expect(throws: Reason.unexpected) { try ShopArt.banner(from: Data("<html>".utf8), status: 200) }
+        #expect(throws: Reason.unexpected) { try ShopArt.banner(from: Data(), status: 503) }
+    }
+}

@@ -42,6 +42,7 @@ public actor BuildService {
         try database.writing { db in
             if try SourceRow.fetchOne(db, key: digest.rawValue) == nil { try row.insert(db) }
         }
+        try await findBanners()
         return digest
     }
 
@@ -49,13 +50,14 @@ public actor BuildService {
     public func catalog(settings: [SettingDefinition] = []) throws(Reason) -> HostCatalog {
         let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }
         let art = try covers()
+        let banners = try banners()
         let shown = try displayVersions()
         let games = Dictionary(grouping: sources) { $0.title ?? "" }.sorted { $0.key < $1.key }.compactMap { title, rows -> HostGame? in
             guard let base = rows.last(where: { $0.kind == .base }) else { return nil }
             let updates = rows.filter { $0.kind == .update }.map { HostGame.Version(update: Digest($0.digest), number: $0.version ?? 0, display: shown[$0.digest]) }
             let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: Self.displayName(of: $0.name)) }
             let newest = (rows.filter { $0.kind == .update }.reversed() + [base]).lazy.compactMap { art[$0.digest] }.first { !$0.isEmpty }
-            return HostGame(title: TitleID(title), name: Self.displayName(of: base.name), base: Digest(base.digest), versions: [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest])] + updates, dlc: dlc, covers: newest ?? [:])
+            return HostGame(title: TitleID(title), name: Self.displayName(of: base.name), base: Digest(base.digest), versions: [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest])] + updates, dlc: dlc, covers: newest ?? [:], banner: banners[title])
         }
         return HostCatalog(games: games, engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, settings: settings, published: Date())
     }

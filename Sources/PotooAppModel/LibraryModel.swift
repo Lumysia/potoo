@@ -67,7 +67,8 @@ public final class LibraryModel {
         var games: [Game] = []
         for item in await items {
             let title = item.entry.title
-            games.append(Game(item: item, install: installs[title], records: played[title] ?? [], cover: await services.covers.cover(of: item)))
+            let images = services.covers
+            games.append(Game(item: item, install: installs[title], records: played[title] ?? [], cover: await images.cover(of: item), banner: await images.banner(of: item)))
         }
         self.games = games
         isLoaded = true

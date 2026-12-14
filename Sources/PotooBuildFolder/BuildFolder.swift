@@ -87,8 +87,8 @@ public struct BuildFolder: Sendable {
             throw Reason(error)
         }
         let narrowed = Self.narrow(catalog, to: builds, engineCommit: build.manifest.engineCommit)
-        let covers = narrowed.games.flatMap(\.covers.values).map(\.digest)
-        for digest in build.chunks.map(\.digest) + covers {
+        let images = narrowed.games.flatMap(\.images).map(\.digest)
+        for digest in build.chunks.map(\.digest) + images {
             let target = try self.chunk(digest)
             guard !FileManager.default.fileExists(atPath: target.path) else { continue }
             let staging = chunks.appending(path: ".incoming-\(UUID().uuidString)")
@@ -100,7 +100,7 @@ public struct BuildFolder: Sendable {
                 throw Reason(error)
             }
         }
-        let kept = Set(try (builds.flatMap(\.chunks).map(\.digest) + covers).map { digest throws(Reason) in try self.chunk(digest).lastPathComponent })
+        let kept = Set(try (builds.flatMap(\.chunks).map(\.digest) + images).map { digest throws(Reason) in try self.chunk(digest).lastPathComponent })
         for name in (try? FileManager.default.contentsOfDirectory(atPath: chunks.path)) ?? [] where !kept.contains(name) {
             try? FileManager.default.removeItem(at: chunks.appending(path: name))
         }

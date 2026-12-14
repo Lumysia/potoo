@@ -1,8 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// Each library game's cover on this device. The latest catalog of the game's host says which
-/// image it has; each image is fetched once by digest into the covers folder and read from there.
+/// Each library game's cover and wide art on this device. The latest catalog of the game's host
+/// says which images it has; each is fetched once by digest into the covers folder and read
+/// from there.
 public actor GameCovers {
     private let client: any BuildServiceClient
     private let folder: URL
@@ -20,7 +21,16 @@ public actor GameCovers {
     /// The cover's file, or nil while it is fetched or when no host offers one. A finished fetch
     /// is announced by `changes()`.
     public func cover(of item: LibraryItem) async -> URL? {
-        guard let (cover, host) = await offered(item) else { return nil }
+        await image(of: item) { [languages] game in game.cover(for: languages) }
+    }
+
+    /// The game's wide art (`HostGame.banner`), on the same terms as its cover.
+    public func banner(of item: LibraryItem) async -> URL? {
+        await image(of: item) { $0.banner }
+    }
+
+    private func image(of item: LibraryItem, _ pick: (HostGame) -> CoverImage?) async -> URL? {
+        guard let (cover, host) = await offered(item, pick) else { return nil }
         let file = folder.appendingPathComponent(Self.name(of: cover.digest))
         if FileManager.default.fileExists(atPath: file.path) { return file }
         if !fetching.contains(cover.digest), !failed.contains(cover.digest) {
@@ -34,12 +44,12 @@ public actor GameCovers {
         hub.subscribe()
     }
 
-    private func offered(_ item: LibraryItem) async -> (CoverImage, PersonID)? {
+    private func offered(_ item: LibraryItem, _ pick: (HostGame) -> CoverImage?) async -> (CoverImage, PersonID)? {
         var hosts = [item.entry.host]
         if let chosen = item.choice?.host, chosen != item.entry.host { hosts.append(chosen) }
         for host in hosts {
             let game = await client.catalog(of: host)?.games.first { $0.title == item.entry.title }
-            if let cover = game?.cover(for: languages) { return (cover, host) }
+            if let image = game.flatMap(pick) { return (image, host) }
         }
         return nil
     }

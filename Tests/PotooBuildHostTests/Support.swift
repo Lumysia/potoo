@@ -21,9 +21,15 @@ final class TestEngine: EngineBuilder {
         var failPipelines = false
         var makesPipelines = false
         var pipelineWorkFound: [Bool] = []
+        var banners: [TitleID: Data] = [:]
+        var bannersOffline = false
+        var bannerAsks: [TitleID] = []
     }
 
     var builds: [EngineJob] { state.withLock { $0.builds } }
+    var bannerAsks: [TitleID] { state.withLock { $0.bannerAsks } }
+    func setBanner(_ data: Data, for title: TitleID) { state.withLock { $0.banners[title] = data } }
+    func setBannersOffline(_ offline: Bool) { state.withLock { $0.bannersOffline = offline } }
 
     func setToolchain(_ version: String) { state.withLock { $0.toolchainVersion = version } }
     func hold() { state.withLock { $0.holding = true } }
@@ -112,6 +118,17 @@ final class TestEngine: EngineBuilder {
             }
             return SourceDescription(title: TitleID(String(fields[0])), kind: kind, version: version, covers: covers, displayVersion: shown)
         }
+    }
+
+    func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool {
+        let (data, offline) = state.withLock { state in
+            state.bannerAsks.append(title)
+            return (state.banners[title], state.bannersOffline)
+        }
+        if offline { throw .offline }
+        guard let data else { return false }
+        do { try data.write(to: file) } catch { throw .unexpected }
+        return true
     }
 
     func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput {

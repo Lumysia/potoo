@@ -46,6 +46,10 @@ public struct NXNativeBuilder: EngineBuilder {
         }
     }
 
+    public func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool {
+        try await ShopArt.fetch(title, to: file)
+    }
+
     /// The display version in a package's `control.nacp`: a NUL-padded UTF-8 field of 16 bytes at 0x3060.
     static func displayVersion(in folder: URL) -> String? {
         let field = 0x3060..<0x3070

@@ -10,6 +10,15 @@ struct ControlRow: Codable, FetchableRecord, PersistableRecord {
     var displayVersion: String?
 }
 
+/// A game's wide key art as the engine found it: `stored` names the image in the chunk store,
+/// nil when the engine said there is none.
+struct BannerRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "banner"
+
+    var title: String
+    var stored: String?
+}
+
 struct SourceRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "source"
     var digest: String
@@ -254,6 +263,12 @@ enum HostDatabase {
                 t.primaryKey("source", .text)
                 t.column("covers", .blob).notNull()
                 t.column("displayVersion", .text)
+            }
+        }
+        migrator.registerMigration("buildhost.banner") { db in
+            try db.create(table: "banner") { t in
+                t.primaryKey("title", .text)
+                t.column("stored", .text)
             }
         }
         return migrator

@@ -149,6 +149,10 @@ public protocol EngineBuilder: Sendable {
     /// once it has taken the files.
     func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?]
 
+    /// Writes the game's wide key art (16:9) to `file`; false when there is none to find. Throws
+    /// only when the answer is unknown (no network), so the host asks again later.
+    func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool
+
     /// The steps a build runs, as far as the engine knows them up front.
     func plannedSteps(for manifest: BuildManifest) -> [String]
 
