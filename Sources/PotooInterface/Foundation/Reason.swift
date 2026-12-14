@@ -67,6 +67,11 @@ extension Reason {
     public static let launchFailed = declare("launch-failed")
     public static let playingElsewhere = declare("playing-elsewhere")
     public static let noOnlineIdentity = declare("no-online-identity")
+    public static let tooManyPlayers = declare("too-many-players")
+    public static let lastPlayer = declare("last-player")
+    public static let identityInUse = declare("identity-in-use")
+    public static let gameRunning = declare("game-running")
+    public static let keeperHasDevices = declare("keeper-has-devices")
     public static let cloudUnavailable = declare("cloud-unavailable")
     /// The cloud copy changed after the saves were compared; compare again.
     public static let cloudChanged = declare("cloud-changed")

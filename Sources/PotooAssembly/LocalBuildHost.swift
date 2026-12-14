@@ -31,6 +31,14 @@ actor LocalBuildHost: ThisMacHost {
         }
     }
 
+    /// Stops following the player's Burrow when their part of the app closes; the agent keeps
+    /// serving the owner it has.
+    func disconnect() {
+        follower?.cancel()
+        follower = nil
+        burrow = nil
+    }
+
     func state() async -> ThisMacHostState {
         guard let settings = Self.settings() else { return .off }
         let folder = URL(filePath: settings.root, directoryHint: .isDirectory)

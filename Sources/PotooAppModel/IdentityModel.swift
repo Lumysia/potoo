@@ -33,6 +33,9 @@ public final class IdentityModel {
     public private(set) var step: Step?
     public private(set) var working: Work?
     public var failure: BurrowError?
+    /// The player on this device who already has the identity just linked or recovered; the
+    /// copy made for this player is forgotten again, since one person plays here as one player.
+    public var conflict: Player?
 
     public var isWorking: Bool { working != nil }
 
@@ -45,11 +48,15 @@ public final class IdentityModel {
     }
 
     private let setup: (any Setup)?
+    private let players: any Players
+    public let player: Player
     private var linking: (any Linking)?
     private var resume: AppRoute?
     private var finish: (AppRoute?) -> Void = { _ in }
 
-    public init(opened: Opened) {
+    public init(opened: Opened, players: any Players, player: Player) {
+        self.players = players
+        self.player = player
         switch opened {
         case .ready(let burrow):
             self.burrow = burrow
@@ -75,8 +82,8 @@ public final class IdentityModel {
     public func create(name: String, deviceName: String) async {
         guard let setup else { return }
         await work(.create) { () async throws(BurrowError) in
-            let identity = try await setup.create(Profile(name: name), deviceName: deviceName)
-            burrow = identity.burrow
+            let identity = try await setup.create(Profile(name: name, appFields: [PlayerAvatar.profileField: player.avatar.profileValue]), deviceName: deviceName)
+            guard await claim(identity.burrow) else { return }
             step = .saveRecoveryPhrase(identity.recoveryPhrase.words)
         }
     }
@@ -100,8 +107,7 @@ public final class IdentityModel {
                 case .waitingForKeeper(let keeper): self.step = .waitingForKeeper(keeper)
                 case .linked: break
                 case .ready(let burrow):
-                    self.burrow = burrow
-                    complete()
+                    if await claim(burrow) { complete() } else { cancel() }
                 }
             }
         } catch let error as BurrowError {
@@ -130,8 +136,7 @@ public final class IdentityModel {
             return
         }
         await work(.recover) { () async throws(BurrowError) in
-            burrow = try await setup.recover(phrase, deviceName: deviceName)
-            complete()
+            if await claim(try await setup.recover(phrase, deviceName: deviceName)) { complete() }
         }
     }
 
@@ -141,6 +146,23 @@ public final class IdentityModel {
         self.linking = nil
         step = nil
         resume = nil
+    }
+
+    /// Makes the identity this player's. When another player here already has it, this copy is
+    /// forgotten and the player stays local.
+    private func claim(_ burrow: Burrow) async -> Bool {
+        let person = PersonID(burrow.identity.me.description)
+        do {
+            try await players.setIdentity(person, of: player.id)
+            self.burrow = burrow
+            return true
+        } catch {
+            conflict = await players.all().first { $0.person == person && $0.id != player.id }
+            try? await burrow.identity.forgetThisDevice()
+            await burrow.close()
+            if conflict == nil { failure = .invalid }
+            return false
+        }
     }
 
     private func complete() {

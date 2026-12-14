@@ -111,6 +111,16 @@
         }
       }
     },
+    "A device always keeps at least one player.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每台设备至少要留一个玩家。"
+          }
+        }
+      }
+    },
     "Accept": {
       "localizations": {
         "zh-Hans": {
@@ -297,6 +307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "另一台设备存了更新的进度，iCloud 还在同步过来。可以等它到，或者用这台设备的存档离线玩，下次开局时再从两份里选。"
+          }
+        }
+      }
+    },
+    "Another player on this device already uses this online identity.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上已经有另一个玩家在用这个联机身份。"
           }
         }
       }
@@ -1721,6 +1741,16 @@
         }
       }
     },
+    "Player 1": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家 1"
+          }
+        }
+      }
+    },
     "Player Limit": {
       "localizations": {
         "zh-Hans": {
@@ -1867,6 +1897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "公开房间"
+          }
+        }
+      }
+    },
+    "Quit the game first, then switch players.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先退出游戏，再切换玩家。"
           }
         }
       }
@@ -2601,6 +2641,16 @@
         }
       }
     },
+    "This device already has 8 players, the most it can hold.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备已经有 8 个玩家，到上限了。"
+          }
+        }
+      }
+    },
     "This device and iCloud both have progress the other doesn’t. The save you don’t choose is kept as a backup.": {
       "localizations": {
         "zh-Hans": {
@@ -2657,6 +2707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个邀请已过期。"
+          }
+        }
+      }
+    },
+    "This is your main device and you have other devices. Make another one your main device in Devices and Hosts first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台是你的主设备，你还有其他设备。请先在“设备与主机”里把另一台设为主设备。"
           }
         }
       }
@@ -2987,6 +3047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "谁可以加入"
+          }
+        }
+      }
+    },
+    "Who’s Playing?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "谁来玩？"
           }
         }
       }

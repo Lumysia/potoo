@@ -33,7 +33,7 @@ public actor SavesModule: Saves {
 
     private let database: any DatabaseWriter
     private let device: DeviceID
-    private let cloud: any SaveCloud
+    private let cloud: (any SaveCloud)?
     private let runtime: RuntimeLookup
     private let storage: any AppStorage
     private let settings: (any SettingsStore)?
@@ -45,7 +45,7 @@ public actor SavesModule: Saves {
         listener?.cancel()
     }
 
-    public init(database: any DatabaseWriter, device: DeviceID, cloud: any SaveCloud, runtime: @escaping RuntimeLookup, storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
+    public init(database: any DatabaseWriter, device: DeviceID, cloud: (any SaveCloud)?, runtime: @escaping RuntimeLookup, storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
         self.database = database
         self.device = device
         self.cloud = cloud
@@ -59,8 +59,14 @@ public actor SavesModule: Saves {
         }
     }
 
+    /// The cloud a slot's save syncs with: the player's, for the slot that carries it; nil for
+    /// a player who keeps saves on this device only.
+    private func cloud(for slot: UserSlot) -> (any SaveCloud)? {
+        slot.syncsToCloud ? cloud : nil
+    }
+
     public func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck {
-        guard slot.syncsToCloud else { return .ready(SaveDecision(choice: .offline)) }
+        guard let cloud = cloud(for: slot) else { return .ready(SaveDecision(choice: .offline)) }
         switch await cloud.status() {
         case .available: break
         case .signedOut: return .ask(.cloudUnavailable(.cloudUnavailable))
@@ -81,10 +87,10 @@ public actor SavesModule: Saves {
 
     public func plan(_ title: TitleID, slot: UserSlot, decision: SaveDecision) async throws(Reason) -> SavePlan {
         let engine = try await runtime(title)
-        let syncing = slot.syncsToCloud && decision.choice != .offline
-        let folder = syncing ? try await cloud.folder(of: title) : nil
+        let syncing = decision.choice == .offline ? nil : cloud(for: slot)
+        let folder = try await syncing?.folder(of: title)
         let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: folder ?? storage.folder(.temporary))
-        if syncing, report.cloud?.digest != decision.against { throw .cloudChanged }
+        if syncing != nil, report.cloud?.digest != decision.against { throw .cloudChanged }
         let history = try await lineage(of: title, slot: slot)
         if let folder, decision.choice == .local, let replaced = report.cloud, replaced.digest != report.local?.digest {
             try await keep(.replaced, of: title, slot: slot, digest: replaced.digest, gameBuild: history.version(of: replaced.digest)?.gameBuild, entry: history.version(of: replaced.digest)?.id) { target throws(Reason) in
@@ -242,7 +248,7 @@ public actor SavesModule: Saves {
     /// entries not yet written there.
     func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {
         let own = (try? await database.read { db in try SavesTables.entries(of: title, slot: slot, in: db) }) ?? []
-        let shared = slot.syncsToCloud ? ((try? await cloud.lineage(of: title, slot: slot))?.entries ?? []) : []
+        let shared = (try? await cloud(for: slot)?.lineage(of: title, slot: slot))?.entries ?? []
         let ids = Set(shared.map(\.id))
         return SaveLineage(shared + own.filter { !ids.contains($0.id) })
     }
@@ -281,7 +287,7 @@ public actor SavesModule: Saves {
     }
 
     private func appendWaiting() async {
-        guard case .available = await cloud.status() else { return }
+        guard let cloud, case .available = await cloud.status() else { return }
         let waiting = (try? await database.read { db in try SavesTables.unappended(in: db) }) ?? []
         for entry in waiting where entry.slot.syncsToCloud {
             do throws(Reason) {

@@ -14,15 +14,19 @@ public final class AppModel {
     public let play: PlayModel
     public let identity: IdentityModel
     public let services: AppServices
+    /// Opens this player's part of the app again and then goes to the route; set by whoever
+    /// opened it, so an identity set up here takes effect everywhere.
+    public var reopen: ((AppRoute?) -> Void)?
 
     public init(services: AppServices) {
         self.services = services
         library = LibraryModel(services: services)
         downloads = DownloadsModel(services: services)
         play = PlayModel(services: services)
-        identity = IdentityModel(opened: services.burrow)
+        identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         identity.onFinish { [weak self] route in
-            if let route { self?.open(route) }
+            guard let self else { return }
+            if let reopen { reopen(route) } else if let route { open(route) }
         }
     }
 

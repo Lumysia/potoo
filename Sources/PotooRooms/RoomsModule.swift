@@ -82,6 +82,10 @@ public actor RoomsModule: Rooms {
         hub.subscribe()
     }
 
+    public func joined() -> [PotooInterface.RoomID] {
+        rooms.keys.sorted()
+    }
+
     public func state(of room: PotooInterface.RoomID) -> RoomState? {
         rooms[room]?.state
     }
