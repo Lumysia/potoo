@@ -181,14 +181,22 @@ struct DownloadProgress: Sendable {
 
     /// Takes a chunk's newer progress; reports arrive out of order, so a smaller one is ignored.
     mutating func update(_ digest: Digest, _ progress: TransferProgress) -> Bool {
-        guard let known = chunks[digest], progress.reused + progress.downloaded >= known.reused + known.downloaded else { return false }
+        guard let known = chunks[digest],
+              progress.reused + progress.downloaded > known.reused + known.downloaded
+              || progress.reused + progress.downloaded == known.reused + known.downloaded && progress != known
+        else { return false }
         chunks[digest] = progress
         return true
     }
 
     var total: TransferProgress {
         chunks.values.reduce(TransferProgress(reused: reusedLocally, toDownload: 0)) { sum, part in
-            TransferProgress(reused: sum.reused + part.reused, downloaded: sum.downloaded + part.downloaded, toDownload: sum.toDownload + part.toDownload)
+            TransferProgress(
+                reused: sum.reused + part.reused,
+                downloaded: sum.downloaded + part.downloaded,
+                toDownload: sum.toDownload + part.toDownload,
+                waitingForDirectPathSince: [sum.waitingForDirectPathSince, part.waitingForDirectPathSince].compactMap { $0 }.min()
+            )
         }
     }
 }

@@ -43,6 +43,10 @@ struct BuildClients: BuildServiceClient {
         try await side(of: chunk.digest).fetch(chunk, of: request, to: destination, progress: progress)
     }
 
+    func allowRelay(for request: BuildRequestID) async {
+        await burrow.allowRelay(for: request)
+    }
+
     func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {
         try await side(of: host).fetchCover(cover, from: host, to: destination)
     }

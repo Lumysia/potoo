@@ -59,6 +59,10 @@ public final class DownloadsModel {
         await services.installer.cancel(task.title)
     }
 
+    public func allowRelay(_ task: Task) async {
+        await services.installer.allowRelay(task.title)
+    }
+
     public func retry(_ task: Task) async {
         failure = await attempt { try await self.services.installer.prepare(task.title, on: nil) }
     }

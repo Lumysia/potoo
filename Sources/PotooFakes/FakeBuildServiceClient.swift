@@ -14,6 +14,8 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     private var rescan = false
     private let captureLog = ReplayLog<CaptureRequest>()
     private let pipelineLog = ReplayLog<PipelineUpdate>()
+    private var onlyByRelay = false
+    private var relayAllowed: Set<BuildRequestID> = []
     private let hub = EventHub<BuildClientChange>()
 
     public init(world: FakeWorld, person: PersonID, hosts: [FakeBuildHost]) {
@@ -84,6 +86,12 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         }
         guard let data = await world.file(chunk.digest) else { throw .notFound }
         guard FakeDigest.of(data) == chunk.digest else { throw .damagedFile }
+        if onlyByRelay, !relayAllowed.contains(request) {
+            progress(TransferProgress(toDownload: chunk.size, waitingForDirectPathSince: Date()))
+            while onlyByRelay, !relayAllowed.contains(request) {
+                do { try await Task.sleep(for: .milliseconds(10)) } catch { throw .cancelled }
+            }
+        }
         do {
             try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             try data.write(to: destination)
@@ -91,6 +99,15 @@ public actor FakeBuildServiceClient: BuildServiceClient {
             throw Reason(error)
         }
         progress(TransferProgress(downloaded: chunk.size, toDownload: chunk.size))
+    }
+
+    /// Makes hosts reachable only through a relay, so downloads wait until a request is allowed it.
+    public func reachHostsOnlyByRelay(_ only: Bool) {
+        onlyByRelay = only
+    }
+
+    public func allowRelay(for request: BuildRequestID) async {
+        relayAllowed.insert(request)
     }
 
     public func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {

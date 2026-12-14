@@ -189,6 +189,10 @@ actor Switchboard: BuildServiceClient {
         self.base = base
     }
 
+    func reachHostsOnlyByRelay(_ only: Bool) async {
+        await base.reachHostsOnlyByRelay(only)
+    }
+
     func setOffline(_ offline: Bool) {
         isOffline = offline
     }
@@ -214,6 +218,10 @@ actor Switchboard: BuildServiceClient {
     func cancel(_ request: BuildRequestID) async throws(Reason) {
         await gate.pass(.cancel)
         try await base.cancel(request)
+    }
+
+    func allowRelay(for request: BuildRequestID) async {
+        await base.allowRelay(for: request)
     }
 
     func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {

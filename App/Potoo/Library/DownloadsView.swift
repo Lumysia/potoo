@@ -96,6 +96,9 @@ private struct DownloadDetail: View {
                     EmptyView()
                 }
             }
+            if case .downloading(let transfer) = task.preparation, transfer.waitingForDirectPathSince != nil {
+                RelayOffer(transfer: transfer) { await model.allowRelay(task) }
+            }
             Section {
                 if case .failed = task.preparation {
                     AsyncButton("Try Again") { await model.retry(task) }
@@ -115,6 +118,24 @@ private struct DownloadDetail: View {
     }
 }
 
+private struct RelayOffer: View {
+    let transfer: TransferProgress
+    let allow: () async -> Void
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 15)) { context in
+            if transfer.offersRelay(at: context.date) {
+                let estimate = transfer.relayEstimate
+                Section {
+                    AsyncButton("Download Through Relay") { await allow() }
+                } footer: {
+                    Text("This device reaches the build host only through a relay right now. The remaining \(estimate.bytes.formatted(.byteCount(style: .file))) would take about \(estimate.duration.formatted(.units(allowed: [.hours, .minutes], width: .wide))) that way.")
+                }
+            }
+        }
+    }
+}
+
 struct PreparationSummary: View {
     let preparation: InstallState.Preparation
 
@@ -122,6 +143,8 @@ struct PreparationSummary: View {
         switch preparation {
         case .building: Text("Preparing on Build Host")
         case .downloadable: Text("Ready to Download")
+        case .downloading(let transfer) where transfer.waitingForDirectPathSince != nil:
+            Text("Waiting for a Direct Connection")
         case .downloading(let transfer):
             if let fraction = transfer.fraction {
                 Text("Downloading \(fraction, format: .percent.precision(.fractionLength(0)))")

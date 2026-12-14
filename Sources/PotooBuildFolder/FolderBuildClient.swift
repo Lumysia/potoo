@@ -99,6 +99,8 @@ public actor FolderBuildClient: BuildServiceClient {
         progress(TransferProgress(downloaded: chunk.size, toDownload: chunk.size))
     }
 
+    public func allowRelay(for request: BuildRequestID) async {}
+
     public func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {
         guard let buildFolder = Self.buildFolder(host, in: folder) else { throw .notFound }
         let source = try buildFolder.chunk(cover.digest)

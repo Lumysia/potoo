@@ -132,6 +132,22 @@ struct GameInstallerTests {
         await rig.finish()
     }
 
+    @Test("a download its host reaches only through a relay waits, says since when, and goes on once the player allows the relay")
+    func relayOnlyDownload() async throws {
+        let rig = try await Rig.make()
+        await rig.client.reachHostsOnlyByRelay(true)
+        let installing = Task { try await rig.install() }
+        try await eventually {
+            guard case .downloading(let transfer) = await rig.state().preparation else { return false }
+            return transfer.waitingForDirectPathSince != nil
+        }
+        #expect(await rig.state().current == nil)
+        await rig.installer.allowRelay(rig.title)
+        _ = try await installing.value
+        #expect(await rig.state().current != nil)
+        await rig.finish()
+    }
+
     @Test("an app killed while the host builds resumes the same request when it opens again")
     func resumesAfterRestart() async throws {
         let rig = try await Rig.make()
