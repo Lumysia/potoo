@@ -7,7 +7,6 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var play = model.play
-        @Bindable var search = model.search
         TabView(selection: $model.section) {
             Tab("Home", systemImage: "house.fill", value: AppSection.home) {
                 GameStack(section: .home) {
@@ -28,12 +27,11 @@ struct RootView: View {
             }
             Tab(value: AppSection.search, role: .search) {
                 GameStack(section: .search) {
-                    SearchView(model: search)
+                    SearchView(model: model.search)
                 }
             }
         }
         .tabViewStyle(.tabBarOnly)
-        .searchable(text: $search.text, prompt: Text("Games and Friends"))
         .sheet(isPresented: $model.isShowingMe) {
             MeSheet(identity: model.identity)
                 .sheetSize()

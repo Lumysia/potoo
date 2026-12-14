@@ -24,8 +24,12 @@ public final class HomeModel {
         return Feature.pick(from: library.games, rooms: rooms, limit: Self.featureLimit)
     }
 
+    /// The games played most recently; empty when the carousel already shows every one of them,
+    /// so a small library doesn't show the same game twice.
     public var continuePlaying: [Game] {
-        Array(Feature.recentlyPlayed(library.games).prefix(Self.continuePlayingLimit))
+        let recent = Array(Feature.recentlyPlayed(library.games).prefix(Self.continuePlayingLimit))
+        let featured = Set(features.map(\.id))
+        return recent.allSatisfy { featured.contains($0.id) } ? [] : recent
     }
 
     /// Friends who are playing or have a room open, those whose room the player can join first.
