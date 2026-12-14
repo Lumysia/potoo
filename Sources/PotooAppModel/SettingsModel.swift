@@ -24,7 +24,7 @@ public final class SettingsModel {
     }
 
     public func reload() async {
-        page = await SettingsPage.build(from: services.settings, for: title)
+        page = await SettingsPage.build(from: services.settings, for: title, keepingPlacesOf: page)
     }
 
     public func set(_ row: SettingsPage.Row, to value: SettingValue) async {

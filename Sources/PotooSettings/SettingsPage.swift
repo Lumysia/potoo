@@ -50,8 +50,10 @@ public struct SettingsPage: Hashable, Sendable {
     public var more: [Section]
 
     /// Builds the page for a game, or the global page with nil. `editors` names the custom kinds
-    /// the app has editors for.
-    public static func build(from store: any SettingsStore, for title: TitleID?, editors: Set<String> = []) async -> SettingsPage {
+    /// the app has editors for. Rows already on `previous` keep their place there, so a change
+    /// never moves a row between the page and "More" while it is open; a setting that depends on
+    /// another sits under it, in its list.
+    public static func build(from store: any SettingsStore, for title: TitleID?, editors: Set<String> = [], keepingPlacesOf previous: SettingsPage? = nil) async -> SettingsPage {
         let definitions = await store.definitions(for: title).filter { title == nil || $0.scope != .global }
         var resolved: [SettingID: ResolvedSetting] = [:]
         var changed: Set<SettingID> = []
@@ -62,18 +64,59 @@ public struct SettingsPage: Hashable, Sendable {
                 changed.insert(definition.id)
             }
         }
+        let placesBefore = previous?.places ?? [:]
+        var isShown: [SettingID: Bool] = [:]
         var shown: [Row] = []
         var hidden: [Row] = []
-        for definition in definitions {
+        for definition in dependentsUnderParents(definitions) {
             guard let value = resolved[definition.id], isVisible(definition, given: resolved) else { continue }
             let row = Row(definition: definition, resolved: value, editor: SettingEditor(definition.kind, editors: editors), changedForGame: changed.contains(definition.id), resettable: value.layer > .recommended)
-            if definition.isCommon || (title == nil ? row.resettable : row.changedForGame) {
+            let shows: Bool
+            if let parent = definition.condition?.setting, let parentShows = isShown[parent] {
+                shows = parentShows
+            } else if let place = placesBefore[definition.id] {
+                shows = place
+            } else {
+                shows = definition.isCommon || (title == nil ? row.resettable : row.changedForGame)
+            }
+            isShown[definition.id] = shows
+            if shows {
                 shown.append(row)
             } else {
                 hidden.append(row)
             }
         }
         return SettingsPage(sections: sections(shown), more: sections(hidden))
+    }
+
+    private var places: [SettingID: Bool] {
+        var places: [SettingID: Bool] = [:]
+        for row in sections.flatMap(\.rows) { places[row.definition.id] = true }
+        for row in more.flatMap(\.rows) { places[row.definition.id] = false }
+        return places
+    }
+
+    private static func dependentsUnderParents(_ definitions: [SettingDefinition]) -> [SettingDefinition] {
+        let ids = Set(definitions.map(\.id))
+        var children: [SettingID: [SettingDefinition]] = [:]
+        var roots: [SettingDefinition] = []
+        for definition in definitions {
+            if let parent = definition.condition?.setting, parent != definition.id, ids.contains(parent) {
+                children[parent, default: []].append(definition)
+            } else {
+                roots.append(definition)
+            }
+        }
+        var ordered: [SettingDefinition] = []
+        var placed: Set<SettingID> = []
+        func place(_ definition: SettingDefinition) {
+            guard placed.insert(definition.id).inserted else { return }
+            ordered.append(definition)
+            children[definition.id]?.forEach(place)
+        }
+        roots.forEach(place)
+        definitions.forEach(place)
+        return ordered
     }
 
     private static func isVisible(_ definition: SettingDefinition, given values: [SettingID: ResolvedSetting]) -> Bool {
