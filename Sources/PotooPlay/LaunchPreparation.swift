@@ -21,7 +21,7 @@ struct LaunchPreparation: Sendable {
         let compatibility = build.compatibility(gameplayMods: try mods.gameplayDigest())
         if case .pass(let pass) = request.room {
             if let rooms = parts.rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
-            if pass.compatibility != compatibility { throw Reason.buildMismatch.with(["needed": pass.compatibility.gameBuild.rawValue]) }
+            if let mismatch = compatibility.mismatch(with: pass.compatibility) { throw mismatch }
         }
         if playingElsewhere {
             log.note("ask warning=\(Reason.playingElsewhere.code)")

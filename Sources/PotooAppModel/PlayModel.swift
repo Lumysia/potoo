@@ -91,7 +91,13 @@ public final class PlayModel {
     }
 
     public func fits(_ room: FriendRoom) -> Bool {
-        room.pass.compatibility == compatibility
+        mismatch(with: room) == nil
+    }
+
+    /// What keeps this device out of a friend's room, or nil when it fits.
+    public func mismatch(with room: FriendRoom) -> RoomCompatibility.Part? {
+        guard let compatibility else { return .gameVersion }
+        return compatibility.difference(from: room.pass.compatibility)
     }
 
     private func reloadPanel() async {

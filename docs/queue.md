@@ -2,6 +2,7 @@
 
 Known leftovers, each with what would close it.
 
+- nxnative doesn't state a room protocol version yet, so `ArtifactManifest.roomProtocol` is nil for every build and an engine change to the local-wireless or LAN wire format would go unnoticed. nxnative bumping a number with each such change, and the build service copying it into the artifact, would close it.
 - Module change streams (`changes()` of rooms, library, installer, sessions) and calls modules make to each other aren't logged yet; only the app layer's calls and Burrow's events and steps are. Logging them at the stream and module boundary in one place would close it.
 - The capture flow (a host asks a device for a capture session) has protocol support (`CaptureRequest`, `CaptureResult`, `SessionPlan.Purpose.capture`, `BuildServiceClient.captureRequests`) but no flow test on fakes yet; add one when the engine branch's capture start lands.
 - `FakeWorld` delivers statuses to everyone and stores records under one key per kind without applying merge rules or readers, so fakes can't catch a kind registered with the wrong rule; Burrow's own fake can, once modules run on it.

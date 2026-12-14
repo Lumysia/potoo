@@ -111,8 +111,11 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
     public var signatureExpires: Date?
     /// The engine's own manifest format, opaque to everything but its runtime.
     public var engineData: Data
+    /// The version of the wire format the engine's rooms speak (local wireless, LAN); engines
+    /// that don't state one leave it nil, and builds without one only play with each other.
+    public var roomProtocol: Int?
 
-    public init(engine: EngineID, engineCommit: String, title: TitleID, gameBuild: GameBuildID, buildKey: Digest, chunks: [Chunk], signatureExpires: Date? = nil, engineData: Data = Data()) {
+    public init(engine: EngineID, engineCommit: String, title: TitleID, gameBuild: GameBuildID, buildKey: Digest, chunks: [Chunk], signatureExpires: Date? = nil, engineData: Data = Data(), roomProtocol: Int? = nil) {
         self.engine = engine
         self.engineCommit = engineCommit
         self.title = title
@@ -121,6 +124,7 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
         self.chunks = chunks
         self.signatureExpires = signatureExpires
         self.engineData = engineData
+        self.roomProtocol = roomProtocol
     }
 
     /// The chunks a device needs: those without a variant and those for its GPU family.
@@ -161,7 +165,7 @@ public struct InstalledBuild: Hashable, Sendable {
 
     /// What another seat's build must match to play together with this one.
     public func compatibility(gameplayMods: Digest?) -> RoomCompatibility {
-        RoomCompatibility(engineCommit: artifact.engineCommit, gameBuild: artifact.gameBuild, gameplayMods: gameplayMods)
+        RoomCompatibility(gameBuild: artifact.gameBuild, gameplayMods: gameplayMods, roomProtocol: artifact.roomProtocol)
     }
 }
 
