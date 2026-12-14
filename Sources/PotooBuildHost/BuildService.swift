@@ -143,12 +143,21 @@ public actor BuildService {
         guard let pending = try? database.reading({ db in try OutboxRow.filter(Column("handedOver") == false).order(Column("createdAt"), Column("id")).fetchAll(db) }) else { return }
         for row in pending {
             do {
-                try await transport.deliver(id: row.id, kind: row.kind, payload: row.payload, to: PersonID(row.person))
+                try await transport.deliver(id: row.id, kind: row.kind, payload: row.payload, files: try files(named: row), to: PersonID(row.person))
                 try database.writing { db in try OutboxRow.filter(key: row.id).updateAll(db, Column("handedOver").set(to: true)) }
             } catch {
                 return
             }
         }
+    }
+
+    func files(named row: OutboxRow) throws(Reason) -> [URL] {
+        guard let kind = DataKinds.kind(named: row.kind) as? any FileCarrying.Type else { return [] }
+        var urls: [URL] = []
+        for file in try kind.decoded(from: row.payload, version: kind.descriptor.version).files {
+            if let url = try storedFile(of: file) { urls.append(url) }
+        }
+        return urls
     }
 
     public func steps(of job: BuildJobID) throws(Reason) -> [StepOutcome] {
@@ -185,6 +194,7 @@ public actor BuildService {
     func usableArtifact(for buildKey: Digest) throws(Reason) -> ArtifactManifest? {
         guard let row = try database.reading({ db in try BuildRow.fetchOne(db, key: buildKey.rawValue) }) else { return nil }
         let artifact = try Wire.decode(ArtifactManifest.self, from: row.artifact)
+        guard artifact.chunks.allSatisfy({ transport.recognizes($0.digest) }) else { return nil }
         let wanted = Set(artifact.chunks.map(\.digest.rawValue))
         let rows = try database.reading { db in try ChunkRow.filter(wanted.contains(Column("fileID"))).fetchAll(db) }
         guard rows.count == wanted.count, rows.allSatisfy({ layout.chunks.contains(Digest($0.stored)) }) else { return nil }

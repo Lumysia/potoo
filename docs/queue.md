@@ -52,3 +52,10 @@ Known leftovers, each with what would close it.
 - Host catalogs, held-chunk lists, finished builds, capture requests and workshop entries are capped at Burrow's 120 KiB per value (`DataKindDescriptor.largestBytes`); a big catalog or a game with many chunks needs its list sent as a Burrow file the message points to.
 - A host's block in a public room holds only the stranger's throwaway identity: kicked or blocked, they can ask again under a new one, and only the host's approval keeps them out. Keeping someone out for good needs a mark that survives the throwaway identity, which Burrow's public rooms deliberately don't give.
 - Build folders: Add Game reads them when it opens; a folder dropped in while it is open shows after reopening, since `FolderBuildClient.changes()` has no folder watcher yet.
+- Attaching a chunk to a host message makes Burrow chunk and hash the file again (`Files.add`), and `verify` on a device does the same after a download (BotW's 15 GB data image is the worst). A Burrow `add` that reuses its entry when the location, size and modification time are unchanged would make both free.
+- The client reads every friend's whole conversation on each start to find hosts and their answers; with long chats a cursor per conversation would be cheaper.
+- A request's code mods are fetched again on every host start until the service tells the server it already knows the request.
+- Big chunks should wait for a direct path to the host instead of crossing a relay, offering "Download through relay" after two minutes without one.
+- Chunks over USB: a host Mac pushes chunks into the Potoo container of a cabled or Wi-Fi-paired device (house_arrest, AFC with resume), and the app hands them to Burrow so the fetch completes from the local copy.
+- A host with more than 16 chunks in one build attaches only the first 16 (Burrow's attachment limit); the rest are fetched from linked peers only.
+- The app keeps build folders beside Burrow hosts (`BuildClients` routes by host, and by chunk id form) for the developer import; once devices take games from hosts over Burrow, the folder client and the router go.

@@ -13,8 +13,12 @@ enum BurrowPlace {
             folder: root.appendingPathComponent("Burrow", isDirectory: true),
             secrets: secrets,
             identityName: identityName,
-            fileRoots: Dictionary(uniqueKeysWithValues: AppFolder.allCases.map { ($0.rawValue, storage.folder($0)) })
+            fileRoots: fileRoots(storage: storage)
         )
+    }
+
+    static func fileRoots(storage: LiveStorage) -> [String: URL] {
+        Dictionary(uniqueKeysWithValues: AppFolder.allCases.map { ($0.rawValue, storage.folder($0)) })
     }
 
     static var secrets: SecretStorage {

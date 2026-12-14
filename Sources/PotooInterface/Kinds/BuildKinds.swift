@@ -272,3 +272,25 @@ public struct HostStatus: DataKind {
         self.jobs = jobs
     }
 }
+
+/// A message that names chunk files, which travel beside it so the receiver knows the sender
+/// holds them.
+public protocol FileCarrying: DataKind {
+    /// The files the message names, by the transport's file id.
+    var files: [Digest] { get }
+}
+
+extension BuildChunkReady: FileCarrying {
+    public var files: [Digest] { [chunk.digest] }
+}
+
+extension BuildFinished: FileCarrying {
+    public var files: [Digest] {
+        guard case .built(let artifact) = result else { return [] }
+        return artifact.chunks.map(\.digest)
+    }
+}
+
+extension PipelineReady: FileCarrying {
+    public var files: [Digest] { [chunk.digest] }
+}

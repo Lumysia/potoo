@@ -28,6 +28,11 @@ public enum DataKinds {
         FriendActivity.self,
     ]
 
+    /// The kind in `all` with this name.
+    public static func kind(named name: String) -> (any DataKind.Type)? {
+        all.first { $0.descriptor.name == name }
+    }
+
     /// A registry holding every kind in `all`.
     public static func registry() throws(Reason) -> Registry<DataKindEntry> {
         try Registry(all.map { DataKindEntry($0) })

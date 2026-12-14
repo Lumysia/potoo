@@ -3,8 +3,9 @@ import PotooInterface
 
 /// How a host's messages and status leave it. The real one is Burrow; the command line prints them.
 public protocol HostTransport: Sendable {
-    /// Hands over one message; `id` is stable, so a receiver drops a repeat.
-    func deliver(id: String, kind: String, payload: Data, to person: PersonID) async throws(Reason)
+    /// Hands over one message; `id` is stable, so a receiver drops a repeat. `files` are the
+    /// stored chunk files the message names, which travel with it.
+    func deliver(id: String, kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason)
 
     func publish(_ status: HostStatus) async throws(Reason)
 
@@ -12,6 +13,10 @@ public protocol HostTransport: Sendable {
     /// naming it, and returns the id devices fetch it by: the transport's own file id.
     /// `sha256` is the file's digest as the host stored it.
     func offer(_ file: URL, sha256: Digest) async throws(Reason) -> Digest
+
+    /// Whether `file` is an id this transport gives out, so a build stored under another
+    /// transport is built again rather than sent with ids devices can't fetch.
+    func recognizes(_ file: Digest) -> Bool
 }
 
 /// What this host offers, as its status says.
