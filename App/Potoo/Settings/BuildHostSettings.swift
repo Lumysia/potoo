@@ -32,7 +32,7 @@ struct BuildHostSettings: View {
                     Button("Open System Settings") { SMAppService.openSystemSettingsLoginItems() }
                 }
             } footer: {
-                Text("Your devices can ask this Mac for games. It keeps building and sending them while Potoo is closed.")
+                Text("Keeps building while Potoo is closed.")
             }
         }
         .navigationTitle("Build Host")

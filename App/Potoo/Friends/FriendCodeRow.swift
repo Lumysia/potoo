@@ -11,11 +11,12 @@ struct FriendCodeRow: View {
             if let code {
                 Text(verbatim: code.description)
                     .font(.body.monospaced())
-                    .textSelection(.enabled)
             } else {
                 ProgressView()
             }
         }
+        .copyable(code?.description ?? "", sharing: true)
+        .disabled(code == nil)
         .task { code = try? await friends.friendCode() }
     }
 }

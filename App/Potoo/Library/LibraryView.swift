@@ -50,8 +50,6 @@ struct LibraryView: View {
                 presenting: confirmingInstall
             ) { game in
                 AsyncButton("Install") { await model.install(game.id) }
-            } message: { _ in
-                Text("The build host prepares it, then this device downloads it.")
             }
             .sheet(isPresented: $app.isAddingGame) {
                 AddGameView(model: app.addGame())

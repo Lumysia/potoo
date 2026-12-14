@@ -16,7 +16,7 @@ struct AddGameView: View {
                 if !model.isLoaded {
                     ProgressView()
                 } else if model.shelves.isEmpty {
-                    ContentUnavailableView("No Build Hosts", systemImage: "desktopcomputer", description: Text("A build host prepares games for your devices. Once you add one, its games appear here."))
+                    ContentUnavailableView("No Build Hosts", systemImage: "desktopcomputer", description: Text("Games from your build hosts appear here."))
                 } else {
                     List(model.shelves) { shelf in
                         Section {
@@ -87,8 +87,6 @@ struct InstallPlanView: View {
                     LabeledContent("Build Host", value: hostName)
                 }
                 LabeledContent("Install On", value: String(localized: "This Device"))
-            } footer: {
-                Text("The build host prepares the game, then this device downloads it. You can keep using Potoo meanwhile.")
             }
         }
         .navigationTitle(plan.game.name)

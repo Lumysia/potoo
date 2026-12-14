@@ -31,8 +31,6 @@ struct PlayPanelView: View {
                     .controlSize(.large)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-                } footer: {
-                    Text("Play Offline turns off the internet and local wireless for this game until you quit.")
                 }
                 if !play.friendRooms.isEmpty {
                     Section("Friends’ Rooms") {

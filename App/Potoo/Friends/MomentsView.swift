@@ -125,7 +125,7 @@ private struct NewMomentView: View {
                     TextField("What’s Happening?", text: $text, axis: .vertical)
                         .lineLimit(4...12)
                 } footer: {
-                    Text("All your friends see this for 30 days. Likes and comments, and who left them, are visible to everyone who can see the post.")
+                    Text("Your friends see this, with its likes and comments, for 30 days.")
                 }
             }
             .navigationTitle("New Moment")

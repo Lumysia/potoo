@@ -113,6 +113,7 @@ struct GameDetailView: View {
         Section("Details") {
             if let source = model.source {
                 LabeledContent("Version", value: source.version ?? String(localized: "Original Release"))
+                    .copyable(source.version ?? String(localized: "Original Release"))
                 if !source.addOns.isEmpty {
                     LabeledContent("Add-ons", value: source.addOns.formatted(.list(type: .and)))
                 }

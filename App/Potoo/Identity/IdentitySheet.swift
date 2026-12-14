@@ -60,7 +60,7 @@ private struct ChooseIdentityView: View {
             } header: {
                 Text("New to Potoo Online")
             } footer: {
-                Text("Friends, rooms and build hosts need an online identity. Your games and saves on this device work without one. This device becomes your main device, which approves your other devices.")
+                Text("Friends, rooms and build hosts need an online identity. This device becomes your main device.")
             }
             Section {
                 Button {
@@ -100,8 +100,9 @@ private struct RecoveryPhraseView: View {
                     }
                 }
                 .padding(.vertical, 6)
+                .copyable(words.joined(separator: " "), sensitive: true)
             } footer: {
-                Text("Write these 24 words down in order and keep them offline. They are the only way back to your identity if you lose every device, and Potoo shows them only now.")
+                Text("Write these words down in order and keep them offline. They’re the only way back if you lose every device, and they’re shown only now.")
             }
             Section {
                 Button("I Wrote Them Down in Order") { model.confirmRecoveryPhraseSaved() }
@@ -129,12 +130,12 @@ private struct LinkCodeView: View {
                     }
                     Text(verbatim: shortCode)
                         .font(.title2.monospaced())
-                        .textSelection(.enabled)
+                        .copyable(shortCode)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical)
             } footer: {
-                Text("On a device that already has your identity, open Me, then Devices, then Add Device, and scan this code or type the short code.")
+                Text("On a device that has your identity, open Me › Devices › Add Device and scan this code.")
             }
         }
         .navigationTitle("Link This Device")
@@ -153,7 +154,7 @@ private struct CompareWordsView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical)
             } footer: {
-                Text("Your other device shows four words too. Continue only if they’re the same, in the same order.")
+                Text("Continue only if your other device shows the same words.")
             }
             Section {
                 Button { Task { await model.confirmWords(match: true) } } label: {

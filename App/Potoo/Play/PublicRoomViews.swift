@@ -84,8 +84,6 @@ struct PublicRoomsView: View {
                 } else {
                     ProgressView()
                 }
-            } footer: {
-                Text("Only rooms with your exact version and gameplay mods are listed.")
             }
         }
         .navigationTitle("Public Rooms")
@@ -111,7 +109,7 @@ struct PublicConsentView: View {
                 Label("Strangers see the game, the name you use in this room and when you play.", systemImage: "eye")
                 Label("The host passes along all of this game’s traffic, and everyone connects through relays, so nobody sees anyone’s IP address.", systemImage: "arrow.triangle.branch")
                 Label("You use a one-time identity here. Your friends, devices and online identity stay hidden, and the identity ends with the room.", systemImage: "person.crop.circle.badge.questionmark")
-                Label("The host approves each player and can remove anyone. You can hide a room or a player on this device.", systemImage: "hand.raised")
+                Label("The host approves and removes players.", systemImage: "hand.raised")
             } header: {
                 Text("Playing with Strangers")
             }
@@ -128,8 +126,6 @@ struct PublicConsentView: View {
             case .join(let listing):
                 Section {
                     AsyncButton("Agree and Ask to Join") { await play.join(listing) }
-                } footer: {
-                    Text("The game starts once the host lets you in.")
                 }
             }
         }

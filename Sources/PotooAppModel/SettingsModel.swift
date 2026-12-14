@@ -7,6 +7,9 @@ import PotooSettings
 public final class SettingsModel {
     public let title: TitleID?
     public private(set) var page: SettingsPage?
+    /// The latest point at which the changes made on this page take effect, once one of them
+    /// doesn't apply at once.
+    public private(set) var pendingEffect: SettingEffect?
     public var failure: Reason?
 
     private let services: AppServices
@@ -31,12 +34,22 @@ public final class SettingsModel {
     public func set(_ row: SettingsPage.Row, to value: SettingValue) async {
         guard let layer = Self.layer(toChange: row) else { return }
         failure = await attempt { try await self.services.settings.set(row.definition.id, to: value, layer: layer, for: self.title) }
+        noteEffect(of: row)
         await reload()
     }
 
     public func reset(_ row: SettingsPage.Row) async {
         failure = await attempt { try await self.services.settings.set(row.definition.id, to: nil, layer: row.resolved.layer, for: self.title) }
+        noteEffect(of: row)
         await reload()
+    }
+
+    private func noteEffect(of row: SettingsPage.Row) {
+        guard failure == nil else { return }
+        switch (pendingEffect, row.definition.effect) {
+        case (_, .immediately), (.rebuild, _): break
+        default: pendingEffect = row.definition.effect
+        }
     }
 
     public static func writableLayer(of definition: SettingDefinition) -> SettingLayer? {

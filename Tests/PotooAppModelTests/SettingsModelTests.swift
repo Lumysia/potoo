@@ -26,6 +26,23 @@ struct SettingsModelTests {
         #expect(reset.resolved.value == .bool(false))
     }
 
+    @Test func thePageSaysOnceWhenAChangeWaitsForTheNextSession() async throws {
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
+        let global = SettingsModel(title: nil, services: services)
+        await global.reload()
+        let immediate = try #require(global.page.map { $0.sections + $0.more }?.flatMap(\.rows).first { $0.definition.effect == .immediately })
+        await global.set(immediate, to: .bool(true))
+        #expect(global.pendingEffect == nil)
+
+        let game = SettingsModel(title: FakeSamples.lanternValley.title, services: services)
+        await game.reload()
+        let later = try #require(game.page.map { $0.sections + $0.more }?.flatMap(\.rows).first { $0.definition.effect == .nextSession })
+        #expect(game.pendingEffect == nil)
+        await game.set(later, to: later.resolved.value)
+        #expect(game.failure == nil)
+        #expect(game.pendingEffect == .nextSession)
+    }
+
     @Test func aChoiceForThisKindOfDeviceIsChangedWhereItIs() async throws {
         let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
         let id: SettingID = "app.saves.always-ask"

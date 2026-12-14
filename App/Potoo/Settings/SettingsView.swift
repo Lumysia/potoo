@@ -17,18 +17,35 @@ struct SettingsView: View {
                 if !page.more.isEmpty {
                     Section {
                         NavigationLink("More Settings") {
-                            SettingsForm { SettingSections(sections: page.more, model: model) }
-                                .animation(.default, value: model.page)
-                                .navigationTitle("More Settings")
+                            SettingsForm {
+                                SettingSections(sections: page.more, model: model)
+                                PendingEffect(model: model)
+                            }
+                            .animation(.default, value: model.page)
+                            .navigationTitle("More Settings")
                         }
                     }
                 }
+                PendingEffect(model: model)
             }
         }
         .animation(.default, value: model.page)
         .navigationTitle(model.title == nil ? String(localized: "Settings") : String(localized: "Game Settings"))
         .task { await model.follow() }
         .failureAlert($model.failure)
+    }
+}
+
+private struct PendingEffect: View {
+    let model: SettingsModel
+
+    var body: some View {
+        if let note = model.pendingEffect?.note {
+            Section {
+            } footer: {
+                Text(note)
+            }
+        }
     }
 }
 
@@ -52,29 +69,12 @@ private struct SettingRow: View {
     let model: SettingsModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            editor
-            HStack(spacing: 6) {
-                Text(row.resolved.layer.source(forGame: model.title != nil))
-                if let effect = row.definition.effect.note {
-                    Text(verbatim: "·")
-                    Text(effect)
-                }
+        editor
+            .rowActions {
                 if row.resettable {
-                    Spacer()
-                    AsyncButton("Reset") { await model.reset(row) }
-                        .buttonStyle(.borderless)
-                        .font(.footnote)
+                    AsyncButton("Reset", systemImage: "arrow.uturn.backward") { await model.reset(row) }
                 }
             }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
-        }
-        .contextMenu {
-            if row.resettable {
-                AsyncButton("Reset", systemImage: "arrow.uturn.backward") { await model.reset(row) }
-            }
-        }
     }
 
     private var title: String { row.definition.title.resolved(for: Locale.preferredLanguages) }
@@ -129,25 +129,12 @@ private extension SettingValue {
     }
 }
 
-private extension SettingLayer {
-    func source(forGame: Bool) -> LocalizedStringResource {
-        switch self {
-        case .registered: "Default"
-        case .recommended: "Recommended for this game"
-        case .person: forGame ? "Your choice for this game" : "Your choice"
-        case .deviceClass: "Your choice for this kind of device"
-        case .device: "This device only"
-        case .session: "This session only"
-        }
-    }
-}
-
 private extension SettingEffect {
     var note: LocalizedStringResource? {
         switch self {
         case .immediately: nil
-        case .nextSession: "Takes effect next time you play"
-        case .rebuild: "Takes effect once the game is prepared again"
+        case .nextSession: "Changes take effect next time you play."
+        case .rebuild: "Changes take effect once the game is prepared again."
         }
     }
 }

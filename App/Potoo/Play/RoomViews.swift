@@ -24,7 +24,7 @@ struct CreateRoomView: View {
                 }
             } footer: {
                 #if os(iOS)
-                Text("Keep Potoo open while you host: the room closes if this device locks or switches apps. A Mac is the steadiest host for long sessions.")
+                Text("The room closes if this device locks or leaves Potoo.")
                 #endif
             }
         }
@@ -48,7 +48,7 @@ struct RoomAccessPicker: View {
             Text("Who Can Join")
         } footer: {
             switch access {
-            case .allFriends: Text("All your friends can see this room and join with one tap. You can still invite people by name.")
+            case .allFriends: Text("All your friends can see and join this room.")
             case .inviteOnly: Text("Only people you invite or send the link to can join.")
             }
         }
@@ -150,6 +150,7 @@ struct RoomView: View {
                 ShareLink(item: link) {
                     Label("Share Room Link", systemImage: "square.and.arrow.up")
                 }
+                .copyable(link.absoluteString)
                 Button("Get New Link") { isConfirmingNewLink = true }
             }
         }
