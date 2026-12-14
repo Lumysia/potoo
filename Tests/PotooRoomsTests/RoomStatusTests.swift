@@ -9,15 +9,15 @@ import Testing
 @Suite(.timeLimit(.minutes(1))) struct RoomStatusTests {
     @Test func anAllFriendsRoomIsListedFromOpenThroughPlayToClose() async throws {
         let host = await Device(Switchboard(), name: "Mira")
-        let seen = Mutex<[RoomStatus]>([])
+        let seen = SeenStatuses()
         let data = await MainActor.run { host.burrow.burrow.data }
         try await data.register(DataKinds.all)
         let entries = data.entries(of: RoomsModule.roomStatus)
         let watcher = Task {
-            for await list in entries { seen.withLock { $0 = list.map(\.value) } }
+            for await list in entries { seen.set(list.map(\.value)) }
         }
         defer { watcher.cancel() }
-        let current = { seen.withLock { $0.first } }
+        let current = { seen.first }
 
         let room = try await host.rooms.open(RoomsModuleTests.spec)
         try await eventually { current()?.room == room.id }
@@ -36,5 +36,15 @@ import Testing
 
         await host.rooms.close(room.id)
         try await eventually { current() == nil }
+    }
+}
+
+final class SeenStatuses: Sendable {
+    private let statuses = Mutex<[RoomStatus]>([])
+
+    var first: RoomStatus? { statuses.withLock { $0.first } }
+
+    func set(_ list: [RoomStatus]) {
+        statuses.withLock { $0 = list }
     }
 }
