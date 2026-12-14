@@ -1,4 +1,5 @@
 import PotooAppModel
+import PotooInterface
 import SwiftUI
 import BurrowCore
 
@@ -12,26 +13,39 @@ struct AddFriendView: View {
     var body: some View {
         NavigationStack {
             SettingsForm {
-                Section {
-                    TextField("Friend Code", text: $code, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX"))
-                        .font(.body.monospaced())
-                        .autocorrectionDisabled()
-                        #if os(iOS)
-                        .textInputAutocapitalization(.characters)
-                        #endif
-                        .onSubmit { Task { await lookUp() } }
-                        .disabledWhileBusy()
-                    AsyncButton("Find", action: lookUp)
-                        .disabled(code.isEmpty)
+                Section("Friend Code") {
+                    HStack {
+                        TextField("Friend Code", text: $code, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX"))
+                            .labelsHidden()
+                            .autocorrectionDisabled()
+                            #if os(iOS)
+                            .textInputAutocapitalization(.characters)
+                            #endif
+                            .onSubmit { Task { await lookUp() } }
+                            .disabledWhileBusy()
+                        AsyncButton("Find", action: lookUp)
+                            .buttonStyle(.bordered)
+                            .disabled(code.isEmpty)
+                    }
                 }
                 if let found {
                     Section {
-                        LabeledContent("Name", value: found.profile.name)
+                        FoundPerson(profile: found.profile)
+                    }
+                    Section {
                         AsyncButton("Send Friend Request") {
                             if await model.sendRequest(to: found) { dismiss() }
                         }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .frame(maxWidth: .infinity)
+                        .keyboardShortcut(.defaultAction)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     } footer: {
                         Text("They become your friend once they accept.")
+                            .frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center)
                     }
                 }
                 Section {
@@ -68,5 +82,26 @@ struct AddFriendView: View {
 
     private func lookUp() async {
         found = await model.lookUp(code: code)
+    }
+}
+
+/// The person a friend code found, shown as themselves: their picture and name.
+private struct FoundPerson: View {
+    let profile: Profile
+
+    var body: some View {
+        VStack(spacing: 10) {
+            PlayerAvatarView(avatar: avatar, size: 72)
+            Text(profile.name)
+                .font(.title2.bold())
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var avatar: PlayerAvatar {
+        PlayerAvatar(of: profile) ?? PlayerAvatar(animal: "", color: "")
     }
 }

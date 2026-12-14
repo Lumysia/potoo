@@ -242,7 +242,7 @@ public final class PlayersModel {
     private func adoptProfile(of burrow: Burrow, for player: PlayerID) async {
         let profile = await burrow.identity.myProfile()
         guard let current = players.first(where: { $0.id == player }) else { return }
-        let avatar = profile.appFields[PlayerAvatar.profileField].flatMap(PlayerAvatar.init(profileValue:)) ?? current.avatar
+        let avatar = PlayerAvatar(of: profile) ?? current.avatar
         guard !profile.name.isEmpty, (profile.name, avatar) != (current.name, current.avatar) else { return }
         _ = await attempt { () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: profile.name, avatar: avatar); return true }
     }
@@ -270,6 +270,12 @@ extension PlayerAvatar {
 
     var profileValue: Data {
         Data("\(animal)/\(color)".utf8)
+    }
+
+    /// The picture a person's profile carries, if it carries one.
+    public init?(of profile: Profile) {
+        guard let value = profile.appFields[Self.profileField] else { return nil }
+        self.init(profileValue: value)
     }
 
     init?(profileValue: Data) {
