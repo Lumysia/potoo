@@ -46,22 +46,28 @@ public final class GameDetailModel {
     }
 
     public func follow() async {
+        let library = services.library.changes()
+        let installer = services.installer.changes()
+        let sessions = services.sessions.changes()
+        let client = services.buildClient.changes()
+        let covers = services.covers.changes()
         await reload()
         await withTaskGroup { group in
             group.addTask {
-                for await change in self.services.library.changes() {
+                for await change in library {
                     if change == .items || change == .choice(self.title) { await self.reload() }
                 }
             }
             group.addTask {
-                for await title in self.services.installer.changes() where title == self.title { await self.reload() }
+                for await title in installer where title == self.title { await self.reload() }
             }
             group.addTask {
-                for await change in self.services.sessions.changes() {
+                for await change in sessions {
                     if case .ended(let record) = change, record.title == self.title { await self.reload() }
                 }
             }
-            group.addTask { for await _ in self.services.buildClient.changes() { await self.reload() } }
+            group.addTask { for await _ in client { await self.reload() } }
+            group.addTask { for await _ in covers { await self.reload() } }
         }
     }
 
@@ -74,7 +80,7 @@ public final class GameDetailModel {
         async let install = services.installer.state(of: title)
         async let records = services.sessions.records(of: title)
         async let playTime = services.sessions.playTime(of: title)
-        game = Game(item: item, install: await install, records: await records)
+        game = Game(item: item, install: await install, records: await records, cover: await services.covers.cover(of: item))
         self.playTime = await playTime
         source = await source(of: item)
         isLoaded = true

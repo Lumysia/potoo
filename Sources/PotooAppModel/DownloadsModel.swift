@@ -29,11 +29,14 @@ public final class DownloadsModel {
     }
 
     public func follow() async {
+        let installer = services.installer.changes()
+        let library = services.library.changes()
+        let client = services.buildClient.changes()
         await reload()
         await withTaskGroup { group in
-            group.addTask { for await _ in self.services.installer.changes() { await self.reload() } }
-            group.addTask { for await _ in self.services.library.changes() { await self.reload() } }
-            group.addTask { for await _ in self.services.buildClient.changes() { await self.reload() } }
+            group.addTask { for await _ in installer { await self.reload() } }
+            group.addTask { for await _ in library { await self.reload() } }
+            group.addTask { for await _ in client { await self.reload() } }
         }
     }
 

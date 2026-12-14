@@ -1,3 +1,4 @@
+import ImageIO
 import PotooAppModel
 import PotooInterface
 import SwiftUI
@@ -141,18 +142,38 @@ struct GameMenu: View {
 struct GameCover: View {
     let game: Game
 
+    @State private var image: CGImage?
+
     var body: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        shape
             .fill(tint.gradient)
             .aspectRatio(1, contentMode: .fit)
             .overlay {
-                Text(monogram)
-                    .font(.system(size: 48, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .minimumScaleFactor(0.5)
-                    .padding()
+                if let image {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFill()
+                        .transition(.opacity)
+                } else {
+                    Text(monogram)
+                        .font(.system(size: 48, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .minimumScaleFactor(0.5)
+                        .padding()
+                }
             }
+            .clipShape(shape)
+            .animation(.default, value: image == nil)
+            .task(id: game.cover) { image = await Self.load(game.cover) }
             .accessibilityHidden(true)
+    }
+
+    @concurrent
+    private nonisolated static func load(_ file: URL?) async -> CGImage? {
+        guard let file, let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
     }
 
     private var monogram: String {

@@ -26,8 +26,9 @@ public final class RoomModel {
     public var isPublic: Bool { state?.kind == .public }
 
     public func follow() async {
+        let changes = services.rooms.changes()
         await reload()
-        for await change in services.rooms.changes() {
+        for await change in changes {
             switch change {
             case .state(id), .diagnostics(id), .closed(id): await reload()
             default: break
