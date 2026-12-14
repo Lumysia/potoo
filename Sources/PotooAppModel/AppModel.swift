@@ -103,7 +103,7 @@ public final class AppModel {
     }
 
     public func moments(on burrow: Burrow) -> MomentsModel {
-        MomentsModel(burrow: burrow)
+        MomentsModel(burrow: burrow, mediaFolder: services.system.storage.folder(.attachments))
     }
 
     public func settings(for title: TitleID?) -> SettingsModel {

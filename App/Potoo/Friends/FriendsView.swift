@@ -56,6 +56,11 @@ private struct FriendsView: View {
                         .accessibilityElement(children: .combine)
                     }
                 }
+                if model.showsSavedMessages(titled: ChatTitle.saved.text) {
+                    Section {
+                        SavedMessagesRow(chat: model.savedMessages).tag(Scope.own)
+                    }
+                }
                 if !model.requests.isEmpty {
                     Section {
                         NavigationLink {
@@ -159,7 +164,7 @@ extension FriendSection.Status {
     }
 }
 
-private struct RowTrailing: View {
+struct RowTrailing: View {
     let chat: ChatListItem?
 
     var body: some View {
@@ -351,7 +356,7 @@ private struct RequestsView: View {
 extension ChatTitle {
     var text: String {
         switch self {
-        case .saved: String(localized: "Notes to Self")
+        case .saved: String(localized: "Saved Messages")
         case .person(let name): name.text
         case .group(let name), .leftGroup(let name): name
         case .unknownGroup: String(localized: "Group")

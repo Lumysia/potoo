@@ -1,0 +1,76 @@
+import PotooAppModel
+import SwiftUI
+import BurrowCore
+
+struct MomentsSection: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        NavigationStack {
+            if let burrow = app.identity.burrow {
+                MomentsView(model: app.moments(on: burrow))
+            } else {
+                ContentUnavailableView {
+                    Label("No Moments Yet", systemImage: "text.bubble")
+                } description: {
+                    Text("Moments need an online identity.")
+                } actions: {
+                    Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.moments)) }
+                        .buttonStyle(.borderedProminent)
+                }
+                .navigationTitle("Moments")
+            }
+        }
+    }
+}
+
+private struct MomentsView: View {
+    @State private var model: MomentsModel
+    @State private var composing: MomentComposer.Mode?
+    @State private var viewing: MediaViewing?
+    @State private var deleting: Moment?
+
+    init(model: MomentsModel) {
+        _model = State(initialValue: model)
+    }
+
+    var body: some View {
+        List {
+            ForEach(model.moments) { moment in
+                MomentCard(moment: moment, model: model, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
+                    .listRowSeparator(.hidden, edges: .top)
+            }
+            if model.burrow.moments.feed.hasOlder, !model.moments.isEmpty {
+                AsyncButton("Show Earlier Moments") { await model.loadOlder() }
+                    .frame(maxWidth: .infinity)
+                    .listRowSeparator(.hidden)
+            }
+        }
+        .listStyle(.plain)
+        .overlay {
+            if model.moments.isEmpty {
+                ContentUnavailableView("No Moments Yet", systemImage: "text.bubble", description: Text("What you and your friends post appears here."))
+            }
+        }
+        .navigationTitle("Moments")
+        .toolbar {
+            ToolbarItem {
+                Button {
+                    composing = .post
+                } label: {
+                    Label("New Moment", systemImage: "square.and.pencil")
+                }
+            }
+        }
+        .sheet(item: $composing) { mode in
+            MomentComposer(model: model, mode: mode).sheetSize()
+        }
+        .mediaViewer(item: $viewing, store: model.media)
+        .confirmationDialog("Delete this moment?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { moment in
+            Button("Delete Moment", role: .destructive) { Task { await model.delete(moment) } }
+        } message: { _ in
+            Text("It disappears for your friends too.")
+        }
+        .failureAlert(model.failure, covered: composing != nil) { model.failure = nil }
+    }
+}

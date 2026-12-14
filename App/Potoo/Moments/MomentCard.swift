@@ -1,0 +1,196 @@
+import PotooAppModel
+import SwiftUI
+import BurrowCore
+
+struct MomentCard: View {
+    let moment: Moment
+    let model: MomentsModel
+    let compose: (MomentComposer.Mode) -> Void
+    let view: (MediaViewing) -> Void
+    let delete: (Moment) -> Void
+    @State private var showsAllComments = false
+    @Environment(PlayersModel.self) private var players
+
+    private var ownName: String? { players.active?.name }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            MomentAvatar(person: moment.author, model: model)
+            VStack(alignment: .leading, spacing: 8) {
+                header
+                if !moment.text.isEmpty {
+                    Text(moment.text)
+                        .textSelection(.enabled)
+                }
+                if !moment.attachments.isEmpty {
+                    MediaGrid(attachments: moment.attachments) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
+                }
+                actions
+                comments
+            }
+        }
+        .padding(.vertical, 6)
+        .contextMenu {
+            Button("Comment", systemImage: "bubble.right") { compose(.comment(moment)) }
+            if model.isMine(moment.author) {
+                Button("Delete Moment", systemImage: "trash", role: .destructive) { delete(moment) }
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(model.displayName(of: moment.author, ownName: ownName))
+                    .font(.headline)
+                HStack(spacing: 4) {
+                    Text(moment.postedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                    if let share = model.share(of: moment) {
+                        Text("·")
+                        ShareLabel(share: share)
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if model.isMine(moment.author) {
+                Menu {
+                    Button("Delete Moment", systemImage: "trash", role: .destructive) { delete(moment) }
+                } label: {
+                    Label("More", systemImage: "ellipsis")
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(.secondary)
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+            }
+        }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 20) {
+            Button {
+                Task { await model.toggleLike(moment) }
+            } label: {
+                CountLabel(systemImage: model.isLiked(moment) ? "heart.fill" : "heart", count: moment.likes.count)
+                    .foregroundStyle(model.isLiked(moment) ? Color.red : Color.secondary)
+            }
+            .accessibilityLabel(model.isLiked(moment) ? Text("Unlike") : Text("Like"))
+            .accessibilityValue(Text(moment.likes.count, format: .number))
+            Button {
+                compose(.comment(moment))
+            } label: {
+                CountLabel(systemImage: "bubble.right", count: moment.comments.count)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityLabel(Text("Comment"))
+            .accessibilityValue(Text(moment.comments.count, format: .number))
+            Spacer()
+        }
+        .buttonStyle(.borderless)
+        .padding(.top, 2)
+    }
+
+    @ViewBuilder private var comments: some View {
+        let hidden = model.hiddenCommentCount(of: moment, expanded: showsAllComments)
+        if !moment.comments.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                if hidden > 0 {
+                    Button("View all \(moment.comments.count) comments") {
+                        withAnimation { showsAllComments = true }
+                    }
+                    .buttonStyle(.borderless)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
+                ForEach(model.shownComments(of: moment, expanded: showsAllComments)) { comment in
+                    CommentRow(comment: comment, moment: moment, model: model, ownName: ownName, reply: { compose(.reply(moment, comment)) }, view: view)
+                }
+            }
+            .padding(.top, 2)
+        }
+    }
+}
+
+private struct CountLabel: View {
+    let systemImage: String
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: systemImage)
+            if count > 0 {
+                Text(count, format: .number)
+                    .font(.subheadline)
+                    .monospacedDigit()
+            }
+        }
+        .contentShape(.rect)
+    }
+}
+
+private struct ShareLabel: View {
+    let share: MomentShare
+
+    var body: some View {
+        switch share {
+        case .allFriends:
+            Label("Friends", systemImage: "person.2.fill")
+        case .friends(let count):
+            Label("\(count) friends", systemImage: "person.2.fill")
+        case .group(let name):
+            Label(name, systemImage: "person.3.fill")
+        }
+    }
+}
+
+private struct CommentRow: View {
+    let comment: MomentComment
+    let moment: Moment
+    let model: MomentsModel
+    let ownName: String?
+    let reply: () -> Void
+    let view: (MediaViewing) -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            MomentAvatar(person: comment.author, model: model, size: 28)
+            VStack(alignment: .leading, spacing: 4) {
+                Button(action: reply) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(model.displayName(of: comment.author, ownName: ownName))
+                                .font(.subheadline.weight(.semibold))
+                            if let other = model.repliedTo(comment, in: moment) {
+                                Image(systemName: "arrowshape.turn.up.left.fill")
+                                    .imageScale(.small)
+                                    .foregroundStyle(.secondary)
+                                    .accessibilityLabel(Text("Replying to"))
+                                Text(model.displayName(of: other, ownName: ownName))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 8)
+                            Text(comment.postedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        if !comment.text.isEmpty {
+                            Text(comment.text)
+                                .font(.subheadline)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Replies to this comment"))
+                if !comment.attachments.isEmpty {
+                    MediaGrid(attachments: comment.attachments, compact: true) { view(MediaViewing(attachments: comment.attachments, index: $0)) }
+                }
+            }
+        }
+    }
+}
