@@ -70,14 +70,25 @@ import Glibc
         await #expect(throws: Reason.notFound) { try await relay.connect(from: LANEndpoint(Self.other, 5555), to: LANEndpoint(Self.me, 1)) }
     }
 
-    @Test func theFriendListIsEveryOtherSeatInTheRoom() {
+    @Test func theFriendListIsEveryOtherSeatThenTheFriendsNotSeated() {
+        let guest = LaunchEnvironment.networkAccount(of: "guest")
         let seats = SeatTable(room: "room", version: 2, seats: [
             Seat(number: 1, person: "host", device: "d1", userSlot: .primary, account: "00000000000000a1", name: "Host"),
-            Seat(number: 2, person: "guest", device: "d2", userSlot: .primary, account: "00000000000000b2", name: "Tab\tand a very long name that goes past thirty-two bytes"),
+            Seat(number: 2, person: "guest", device: "d2", userSlot: .primary, account: guest, name: "Tab\tand a very long name that goes past thirty-two bytes"),
         ])
-        let text = RoomFriends.text(OnlineParameters(seat: 1, seats: seats, lan: Self.plan))
-        #expect(text == "00000000000000b2\t2\t0\tTaband a very long name that goe\n")
-        #expect(RoomFriends.nickname("ゆうき😀ゆうき😀ゆうき😀ゆうき😀").utf8.count <= RoomFriends.nicknameBytes)
+        let friends = [
+            SessionFriend(person: "guest", name: "Guest", online: true),
+            SessionFriend(person: "away", name: "Away", online: false),
+            SessionFriend(person: "about", name: "About", online: true),
+        ]
+        let text = FriendList.text(friends: friends, online: OnlineParameters(seat: 1, seats: seats, lan: Self.plan))
+        #expect(text == [
+            "\(guest)\t2\t0\tTaband a very long name that goe\n",
+            "\(LaunchEnvironment.networkAccount(of: "away"))\t0\t0\tAway\n",
+            "\(LaunchEnvironment.networkAccount(of: "about"))\t1\t0\tAbout\n",
+        ].joined())
+        #expect(FriendList.text(friends: friends, online: nil).components(separatedBy: "\n").count == 4)
+        #expect(FriendList.nickname("ゆうき😀ゆうき😀ゆうき😀ゆうき😀").utf8.count <= FriendList.nicknameBytes)
     }
 }
 

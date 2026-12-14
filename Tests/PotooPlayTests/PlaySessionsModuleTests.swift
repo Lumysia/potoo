@@ -1,5 +1,6 @@
 import struct BurrowCore.GrowingSet
 import struct BurrowCore.PeerDevice
+import struct BurrowCore.Profile
 import enum BurrowCore.DeviceKind
 import struct BurrowCore.Identifier
 import BurrowFake
@@ -33,12 +34,15 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let second = try await players.add(name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "teal"))
         let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
             library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
-            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: second.id
+            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: second.id, pictures: FakePlayerPictures()
         ))
         let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         let plan = try #require(await device.engine.session(id)).plan
         #expect(plan.userSlot == UserSlot(rawValue: 2))
-        #expect(plan.users == [.primary: "Mira", UserSlot(rawValue: 2)!: "Ines"])
+        #expect(plan.users == [
+            .primary: SessionUser(name: "Mira", picture: FakePlayerPictures.bytes(of: first.avatar, side: 256)),
+            UserSlot(rawValue: 2)!: SessionUser(name: "Ines", picture: FakePlayerPictures.bytes(of: second.avatar, side: 256)),
+        ])
         await device.engine.session(id)?.end(.exited)
         await sessions.waitUntilSettled(id)
     }
@@ -159,13 +163,54 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
     }
 }
 
+@MainActor @Suite struct FriendsInTheGame {
+    @Test func theGameListsTheIdentitysFriendsAndFollowsThem() async throws {
+        let scenario = try await FakeScenario.standard()
+        let sessions = try module(on: scenario.device, database: try DatabaseQueue())
+        let burrow = FakeBurrow(.fresh("Mira"))
+        try await burrow.burrow.data.register(DataKinds.all)
+        let ines = burrow.requestFriendship(from: Profile(name: "Ines"))
+        try await burrow.burrow.friends.accept(ines)
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let engine = try #require(await scenario.device.engine.session(id))
+        let friend = PotooInterface.PersonID(ines.description)
+        #expect(engine.plan.friends == [SessionFriend(person: friend, name: "Ines", online: false)])
+
+        try burrow.setPresence(.online(nil), of: ines)
+        let online = EngineCommand.friends([SessionFriend(person: friend, name: "Ines", online: true)])
+        try await eventually { await engine.received.contains(online) }
+        await engine.end(.exited)
+        await sessions.waitUntilSettled(id)
+    }
+
+    @Test func aLocalPlayerHasNoFriendList() async throws {
+        let scenario = try await FakeScenario.standard()
+        let sessions = try module(on: scenario.device, database: try DatabaseQueue())
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let engine = try #require(await scenario.device.engine.session(id))
+        #expect(engine.plan.friends.isEmpty)
+        await engine.end(.exited)
+        await sessions.waitUntilSettled(id)
+    }
+}
+
+func eventually(_ condition: () async throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+    for _ in 0..<400 {
+        if try await condition() { return }
+        try await Task.sleep(for: .milliseconds(10))
+    }
+    Issue.record("condition never held", sourceLocation: sourceLocation)
+}
+
 @MainActor @Suite struct PlayTimeAcrossDevices {
     @Test func overlappingTimeOnTwoDevicesCountsOnce() async throws {
         let scenario = try await FakeScenario.standard()
         let sessions = try module(on: scenario.device, database: try DatabaseQueue())
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
 
         let noon = Date(timeIntervalSince1970: 1_800_000_000)
         let kind = GrowingSet<PlayRecord>(PlayRecord.self)
@@ -193,7 +238,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         let synced = try await burrow.burrow.data.elements(in: GrowingSet<PlayRecord>(PlayRecord.self))
         #expect(synced.map(\.session) == [id])
         let activity = try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self))
@@ -211,7 +256,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         let synced = try await burrow.burrow.data.elements(in: GrowingSet<PlayRecord>(PlayRecord.self))
         #expect(Set(synced.map(\.session)) == ["old/1", "old/2"])
         #expect(try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self)).isEmpty)
@@ -224,12 +269,12 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
         let phone = try module(on: scenario.device, database: try DatabaseQueue())
-        await phone.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice))
+        await phone.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         let id = try await phone.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         await scenario.device.engine.session(id)?.becomePlayable()
 
         let tablet = try module(on: scenario.device, database: try DatabaseQueue())
-        await tablet.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(Identifier<DeviceKind>(burrow.me.description))))
+        await tablet.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(Identifier<DeviceKind>(burrow.me.description))), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         let deadline = ContinuousClock.now + .seconds(5)
         while !(await tablet.presence.playingElsewhere(lantern)), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))

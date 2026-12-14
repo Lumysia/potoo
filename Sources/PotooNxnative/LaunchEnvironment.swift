@@ -98,6 +98,7 @@ enum LaunchEnvironment {
         case natCheck = "DM_ROOM_NAT"
         case natCheckSecond = "DM_ROOM_NAT_ALT"
         case roomName = "DM_ROOM_NICK"
+        case picture = "DM_ROOM_PICTURE"
         case onlineFriends = "DM_ONLINE_FRIENDS"
     }
 
@@ -122,7 +123,9 @@ enum LaunchEnvironment {
         switches.merge(saves(plan, places: places, folder: folder)) { $1 }
         switches.merge(overlays(plan.overlays)) { $1 }
         switches[.networkAccount] = plan.onlineIdentity.map(networkAccount)
-        if let online = plan.online, let relay { switches.merge(room(online, relay: relay, friends: folder.friends)) { $1 } }
+        if picture(of: plan) != nil { switches[.picture] = folder.picture.path }
+        if hasFriendList(plan) { switches[.onlineFriends] = folder.friends.path }
+        if let online = plan.online, let relay { switches.merge(room(online, relay: relay)) { $1 } }
         let own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }
@@ -135,18 +138,28 @@ enum LaunchEnvironment {
         SHA256.hash(data: Data("nxnative-network-account:\(person.rawValue)".utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func room(_ online: OnlineParameters, relay: UInt16, friends: URL) -> [Switch: String] {
+    /// A player with an online identity, or anyone in a room, has a friend list the game reads.
+    static func hasFriendList(_ plan: SessionPlan) -> Bool {
+        plan.onlineIdentity != nil || plan.online != nil
+    }
+
+    /// The playing user's picture, for the game's own user picture.
+    static func picture(of plan: SessionPlan) -> Data? {
+        guard case .play = plan.purpose else { return nil }
+        return plan.users[plan.userSlot]?.picture
+    }
+
+    private static func room(_ online: OnlineParameters, relay: UInt16) -> [Switch: String] {
         var switches: [Switch: String] = [
             .network: "vlan",
             .vlanAddress: "\(online.lan.address)/\(online.lan.prefixLength)",
             .vlanRelay: "127.0.0.1:\(relay)",
-            .onlineFriends: friends.path,
         ]
         switches[.roomServer] = online.lan.server?.description
         switches[.natCheck] = online.lan.natCheck.first?.description
         switches[.natCheckSecond] = online.lan.natCheck.dropFirst().first?.description
         switches[.networkAccount] = online.mine?.account
-        switches[.roomName] = online.mine.map { RoomFriends.nickname($0.name) }
+        switches[.roomName] = online.mine.map { FriendList.nickname($0.name) }
         return switches
     }
 

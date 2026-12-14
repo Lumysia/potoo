@@ -1,4 +1,6 @@
 import struct BurrowCore.AppData
+import enum BurrowCore.BurrowEvent
+import class BurrowCore.FriendDirectory
 import struct BurrowCore.GrowingSet
 import struct BurrowCore.PeerDevice
 import Foundation
@@ -23,8 +25,10 @@ public actor PlaySessionsModule: PlaySessions {
         /// plays as the first user and the game sees no other.
         public var players: (any Players)?
         public var player: PlayerID?
+        /// Draws the players' pictures for the game; without it the game shows its plain one.
+        public var pictures: (any PlayerPictures)?
 
-        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil) {
+        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil, pictures: (any PlayerPictures)? = nil) {
             self.library = library
             self.installer = installer
             self.saves = saves
@@ -34,6 +38,7 @@ public actor PlaySessionsModule: PlaySessions {
             self.rooms = rooms
             self.players = players
             self.player = player
+            self.pictures = pictures
         }
     }
 
@@ -52,6 +57,8 @@ public actor PlaySessionsModule: PlaySessions {
     private var burrow: AppData?
     private var identity: PersonID?
     private var inbound: Task<Void, Never>?
+    private var friends: PlayingFriends?
+    private var friendWatcher: Task<Void, Never>?
     let presence = PlayingPresence()
     private let hub = EventHub<SessionChange>()
 
@@ -72,7 +79,7 @@ public actor PlaySessionsModule: PlaySessions {
         defer { starting = false }
         try await settleEvidence(blocking: request.title)
         let elsewhere = await presence.playingElsewhere(request.title)
-        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), onlineIdentity: identity, playingElsewhere: elsewhere)
+        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), onlineIdentity: identity, friends: await currentFriends(), playingElsewhere: elsewhere)
         let plan = launch.plan
         let followed = launch.followed
         let connection: any EngineSession
@@ -176,10 +183,20 @@ public actor PlaySessionsModule: PlaySessions {
     }
 
     /// Starts syncing play records and friend activity through Burrow, hands over what waited,
-    /// takes in the records of the person's other devices, and publishes "playing" as `me`.
-    public func attach(_ data: AppData, as me: PeerDevice) async {
+    /// takes in the records of the person's other devices, publishes "playing" as `me`, and keeps
+    /// a running game's friend list to `directory`, nudged by `events`.
+    public func attach(_ data: AppData, as me: PeerDevice, directory: FriendDirectory, events: @escaping @Sendable () -> AsyncStream<BurrowEvent>) async {
         burrow = data
         identity = PersonID(me.person.description)
+        let friends = PlayingFriends(directory: directory, events: events)
+        self.friends = friends
+        friendWatcher?.cancel()
+        let changes = friends.changes()
+        friendWatcher = Task { [weak self] in
+            for await _ in changes {
+                await self?.sendFriends()
+            }
+        }
         await presence.attach(data, as: me)
         inbound?.cancel()
         let kind = GrowingSet<PlayRecord>(PlayRecord.self)
@@ -191,6 +208,20 @@ public actor PlaySessionsModule: PlaySessions {
         await pump()
         if let current = try? await data.elements(in: kind) {
             await receive(current)
+        }
+    }
+
+    private func currentFriends() async -> [SessionFriend] {
+        await friends?.current() ?? []
+    }
+
+    private func sendFriends() async {
+        guard let running else { return }
+        let friends = await currentFriends()
+        do throws(Reason) {
+            try await running.connection.send(.friends(friends))
+        } catch {
+            LaunchPreparation.log.note("friends session=\(running.summary.id.rawValue) reason=\(error.code)")
         }
     }
 
