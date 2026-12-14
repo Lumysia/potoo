@@ -78,7 +78,7 @@ private struct FriendsView: View {
             }
         } detail: {
             if let selection {
-                ConversationScreen(burrow: model.burrow, scope: selection)
+                ConversationScreen(friends: model, scope: selection)
                     .id(selection)
             } else {
                 ContentUnavailableView("No Chat Selected", systemImage: "bubble.left.and.bubble.right")
