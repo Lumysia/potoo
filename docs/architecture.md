@@ -110,7 +110,7 @@ The working rules that follow from this (one writer, persist then notify, events
 
 | Module | Responsible for | Owns | Offers | Depends on |
 |---|---|---|---|---|
-| Library | Which games the player has, versions and DLC, artwork, favourites and categories, the chosen play setup | Entries, favourites, categories, each game's play choice | Queries, edits, choosing a setup; "play choice changed" | Build client (host catalog), Burrow records |
+| Library | Which games the device has and how each is played (version, DLC, mods), the same for every player; each player's favourites and categories | The device's entries and play choices; the player's collections | Queries, edits, choosing a setup; "play choice changed" | Build client (host catalog), Burrow records |
 | Install | A game on this device from "not prepared" to "playable": request, download, verify, sign, place, keep the old version and roll back, delete | Local install records | Prepare, cancel, delete, verify, roll back; state and progress | Build client, system services |
 | Play sessions | Start and end a session, play time; the only publisher of "playing now" | One record per session | Start, current session, history; "session ended" | Engine runtime, saves, settings, rooms, Burrow short-lived state |
 | Saves | Compare cloud and local before a session, let the player choose on conflict, snapshots and rollback, user-id policy | Sync baselines, snapshot history, policies | Check, choose, roll back, list snapshots by commit; "save committed" | Save cloud, engine runtime |
@@ -133,9 +133,9 @@ Considered: one app per game on iPhone, nxnative's default. Friends, rooms and s
 
 ### 4.3 Players on a device
 
-A device has players, like a console's users: each has a name and a picture (a registered animal on a registered colour), their own library, settings, saves and play history, and optionally their own online identity. A fresh install has one local player; an identity exists only once the player creates, links or recovers one.
+A device has players, like a console's users: each has a name and a picture (a registered animal on a registered colour), their own favourites, settings, saves and play history, and optionally their own online identity. The games are the device's: every player sees the same library and plays every game on it, as every user of a console sees its home menu. A fresh install has one local player; an identity exists only once the player creates, links or recovers one.
 
-- **Two layers.** The device keeps the player list and who plays now, installed games (the installer's database, chunks and builds), the engine and its caches, build folders and This Mac's host agent. Each player keeps the library, settings, saves and play databases under `Players/<id>/` and a Burrow identity named by their id in the shared Burrow folder. Those four modules' tables are personal records handed to whichever Burrow is connected, so sharing them across identities would send one person's changes to another's. Installs stay one copy per device for every player.
+- **Two layers.** The device keeps the player list and who plays now, the library's games and each game's play choice (one install per game, so one choice), installed games (the installer's database, chunks and builds), the engine and its caches, build folders and This Mac's host agent. Each player keeps their collections, settings, saves and play databases under `Players/<id>/` and a Burrow identity named by their id in the shared Burrow folder: identity, friends, chats and presence; play history and the recently-played order built from it; favourites and categories; their user slot's saves; settings, layered as a person's preferences are, so a new player starts from the defaults. Those tables are personal records handed to whichever Burrow is connected, so sharing them across identities would send one person's changes to another's. Hosts are people, reached through the open player's identity; a local player plays every installed game but adds and updates only from This Mac or a build folder.
 - **Switching reopens the player's part.** The assembly opens the device once and a player's part (their databases, the installer on the device database, rooms, the build client's Burrow side, This Mac's connection, Burrow) for one player at a time; switching closes it whole and opens the other, and the app layer gets a new model. No module needs a "change identity" path. A running game blocks a switch, as on a console; rooms are left (a hosted one closes); only the open player is online. The device remembers the last player and can ask who plays at launch (off by default).
 - **An identity belongs to one player on a device.** A player's identity name and picture are also the identity's profile, which friends see. Signing out forgets the identity on this device and leaves a local player; removing a player erases their folder after signing out.
 - **Saves follow the identity.** An online player's saves sync through a folder of their own in the iCloud container (a digest of the person id), so two people on one Apple account never share one; a local player's saves stay on the device. Players are user slots of the device's one save root, as users of a console are: each keeps the slot they got first (the lowest free one), their account saves are under it, a game's device-wide save (an Animal Crossing island) is everyone's, and before each session the runtime lists every player in the engine's user registry so a game's own user picker and local multiplayer offer them. Cloud files named per person and the device save syncing on its own across one Apple account's devices come with the engine's per-person sync; until then only the online player in slot 1 syncs.
@@ -146,8 +146,8 @@ A device has players, like a console's users: each has a name and a picture (a r
 |---|---|---|---|---|
 | Game sources and keys | Build service | Build host | The host only | Never leave the host |
 | Step results and artifacts | Build service | Build host | Allowed people | Devices download by digest |
-| Library entries, favourites, categories | Library | Local database | The player | Burrow personal records, own devices |
-| Play choice (version, DLC, mod set) per game | Library | Local database | The player | Personal records, latest wins per game |
+| Library entries, play choice (version, DLC, mod set) per game | Library | Device database | Every player on this device | Not synced: each device has its own games |
+| Favourites, categories | Library | Player database | The player | Burrow personal records, own devices |
 | Install intent (which device installs which choice) | Install | Local database | The player | Personal records, keyed by device |
 | What this device has installed | Install | Local database and the installs folder (excluded from backup) | This device | Not synced |
 | Session records and play time | Play sessions | Local database | The player | Personal records, one value per device, merged on read |
@@ -235,7 +235,7 @@ sequenceDiagram
   participant BS as Build host
   P->>UI: Sees the host's games under "Add game"
   UI->>LIB: Choose version, DLC, mod set
-  LIB->>LIB: Store the play choice (personal record)
+  LIB->>LIB: Store the play choice (the device's)
   LIB-->>INS: Event: play choice changed
   INS->>BC: Request artifacts for the choice and this device's target
   BC->>BS: Message: submit
@@ -251,7 +251,7 @@ sequenceDiagram
   INS-->>UI: Installed, waiting for first launch
 ```
 
-Three things are stored apart, each with one owner: the **play choice** (library; how this person wants to play the game, synced to all their devices), the **install intent** (install; which device installs which choice, keyed by device, so deleting on one device is never undone by another), and the **concrete request** (install; the choice resolved for this device's platform and chosen host into a fixed build manifest, never changed once sent; a later choice makes a new request). A device only switches to a request whose artifacts are downloaded, verified and signed; a late result for an older choice stays in the cache.
+Three things are stored apart, each with one owner: the **play choice** (library; how the game is played on this device, the same for every player on it), the **install intent** (install; which device installs which choice, keyed by device, so deleting on one device is never undone by another), and the **concrete request** (install; the choice resolved for this device's platform and chosen host into a fixed build manifest, never changed once sent; a later choice makes a new request). A device only switches to a request whose artifacts are downloaded, verified and signed; a late result for an older choice stays in the cache.
 
 The install state (`InstallState`) keeps the installed build and a preparation in progress apart, so a failed update never touches the build that launches. How installs are stored, switched, rolled back and cleaned up is in `docs/decisions.md` under "Library and install".
 

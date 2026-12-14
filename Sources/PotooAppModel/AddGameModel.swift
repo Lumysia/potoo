@@ -32,7 +32,7 @@ public final class AddGameModel {
     }
 
     public func reload() async {
-        let owned = Set(await services.library.items().filter { !$0.entry.removed }.map(\.entry.title))
+        let owned = Set(await services.library.items().map(\.entry.title))
         var shelves: [Shelf] = []
         for host in await services.buildClient.hosts() {
             let catalog = await services.buildClient.catalog(of: host.id)

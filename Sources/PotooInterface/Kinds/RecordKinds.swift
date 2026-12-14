@@ -1,27 +1,5 @@
 import Foundation
 
-/// A game in the person's library. Removing it keeps a record marked removed, so the removal syncs.
-public struct LibraryEntry: RecordKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.library-entry", version: 1, category: .record(.latestPerKey, .own))
-
-    public var title: TitleID
-    public var name: String
-    /// The build host it came from.
-    public var host: PersonID
-    public var added: Date
-    public var removed: Bool
-
-    public init(title: TitleID, name: String, host: PersonID, added: Date, removed: Bool = false) {
-        self.title = title
-        self.name = name
-        self.host = host
-        self.added = added
-        self.removed = removed
-    }
-
-    public var recordKey: String { title.rawValue }
-}
-
 /// A game's membership in one of the person's collections; favourites are the collection `favorites`.
 public struct CollectionMembership: RecordKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.collection-membership", version: 1, category: .record(.addRemoveSet, .own))
@@ -80,32 +58,6 @@ public struct SavePolicy: RecordKind {
     /// Whether `consoleUser` is a usable id: 16 hex digits.
     public var hasValidConsoleUser: Bool {
         consoleUser.map { $0.count == 16 && $0.allSatisfy(\.isHexDigit) } ?? true
-    }
-
-    public var recordKey: String { title.rawValue }
-}
-
-/// How the person wants to play a game, on all their devices: version, DLC and mods in order.
-/// Each device resolves it into a fixed build manifest for itself.
-public struct PlayChoice: RecordKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.play-choice", version: 1, category: .record(.latestPerKey, .own))
-
-    public var title: TitleID
-    public var host: PersonID
-    public var base: Digest
-    public var update: Digest?
-    public var dlc: [Digest]
-    public var mods: [ModSelection]
-    public var chosen: Date
-
-    public init(title: TitleID, host: PersonID, base: Digest, update: Digest? = nil, dlc: [Digest] = [], mods: [ModSelection] = [], chosen: Date) {
-        self.title = title
-        self.host = host
-        self.base = base
-        self.update = update
-        self.dlc = dlc
-        self.mods = mods
-        self.chosen = chosen
     }
 
     public var recordKey: String { title.rawValue }

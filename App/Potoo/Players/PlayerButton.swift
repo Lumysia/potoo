@@ -3,27 +3,30 @@ import PotooInterface
 import SwiftUI
 
 /// The round picture of who plays now, in the toolbar like a console's user icon: it opens a
-/// menu of the device's players to switch to, and adds a new one.
+/// menu of the device's players, each with their picture, to switch to, and adds a new one.
 struct PlayerButton: View {
     @Environment(PlayersModel.self) private var players: PlayersModel?
+    @Environment(\.displayScale) private var displayScale
     @State private var isAdding = false
+
+    private static let menuPictureSize: CGFloat = 28
 
     var body: some View {
         if let players, let active = players.active {
             Menu {
-                Section {
+                Picker(selection: Binding(get: { active.id }, set: { id in Task { await players.choose(id) } })) {
                     ForEach(players.players) { player in
-                        Button {
-                            Task { await players.choose(player.id) }
-                        } label: {
-                            if player.id == active.id {
-                                Label { Text(verbatim: player.name) } icon: { Image(systemName: "checkmark") }
-                            } else {
-                                Text(verbatim: player.name)
-                            }
+                        Label {
+                            Text(verbatim: player.name)
+                        } icon: {
+                            PlayerAvatarView.image(of: player.avatar, size: Self.menuPictureSize, scale: displayScale)
                         }
+                        .tag(player.id)
                     }
+                } label: {
+                    Text("Players")
                 }
+                .pickerStyle(.inline)
                 Button("Add Player…", systemImage: "person.badge.plus") { isAdding = true }
                     .disabled(players.players.count >= Player.limit)
             } label: {

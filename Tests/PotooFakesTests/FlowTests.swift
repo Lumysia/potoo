@@ -22,8 +22,7 @@ struct FlowTests {
         #expect(await scenario.host.buildsRun == 1)
 
         let tablet = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .iPad, cloud: scenario.cloud, hosts: [scenario.host], gpuArchitecture: "apple10")
-        try await tablet.installer.prepare(game.title, on: nil)
-        await tablet.installer.waitUntilIdle(game.title)
+        try await tablet.install(game, like: phone)
         #expect(await tablet.installer.state(of: game.title).awaitingFirstLaunch)
         #expect(await scenario.host.buildsRun == 1, "the same manifest for another device of the same platform builds nothing")
     }
@@ -345,8 +344,7 @@ struct FlowTests {
         await phone.engine.session(second)?.end(.exited)
         await phone.sessions.waitUntilSettled(second)
 
-        try await mac.installer.prepare(game.title, on: nil)
-        await mac.installer.waitUntilIdle(game.title)
+        try await mac.install(game, like: phone)
         #expect(try await mac.saves.check(game.title, slot: .primary, expected: FakeDigest.of(save)) == .ready(SaveDecision(choice: .cloud, against: FakeDigest.of(save))))
         let onMac = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: nil))
         #expect(await mac.engine.localSaveData(of: game.title) == save)
@@ -360,8 +358,7 @@ struct FlowTests {
         let scenario = try await FakeScenario.standard()
         let phone = scenario.device
         let mac = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .mac, cloud: scenario.cloud, hosts: [scenario.host])
-        try await mac.installer.prepare(game.title, on: nil)
-        await mac.installer.waitUntilIdle(game.title)
+        try await mac.install(game, like: phone)
         try await play(phone) { await $0.commitSave(Data("a0".utf8)) }
         try await play(phone) { await $0.commitSave(Data("a0".utf8)) }
         try await play(mac) { _ in }
@@ -430,8 +427,7 @@ struct FlowTests {
         let scenario = try await FakeScenario.standard()
         let phone = scenario.device
         let mac = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .mac, cloud: scenario.cloud, hosts: [scenario.host])
-        try await mac.installer.prepare(game.title, on: nil)
-        await mac.installer.waitUntilIdle(game.title)
+        try await mac.install(game, like: phone)
 
         await scenario.cloud.setStatus(.unavailable(.offline))
         let offline = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .offline))
@@ -492,10 +488,7 @@ struct FlowTests {
 func installedFriend(_ scenario: FakeScenario, deviceClass: DeviceClass = .mac) async throws -> FakeDevice {
     let game = FakeSamples.lanternValley
     let friend = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: deviceClass, cloud: FakeSaveCloud(account: "friend"), hosts: [scenario.host])
-    try await friend.library.add(game, from: FakeScenario.hostPerson)
-    try await friend.library.choose(try #require(await scenario.device.library.choice(for: game.title)))
-    try await friend.installer.prepare(game.title, on: nil)
-    await friend.installer.waitUntilIdle(game.title)
+    try await friend.install(game, like: scenario.device)
     return friend
 }
 

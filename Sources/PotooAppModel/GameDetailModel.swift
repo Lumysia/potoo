@@ -79,7 +79,7 @@ public final class GameDetailModel {
     }
 
     public func reload() async {
-        guard let item = await services.library.item(title), !item.entry.removed else {
+        guard let item = await services.library.item(title) else {
             game = nil
             isLoaded = true
             return

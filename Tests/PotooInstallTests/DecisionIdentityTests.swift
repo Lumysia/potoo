@@ -1,6 +1,7 @@
 import struct BurrowCore.LatestRecords
 import BurrowFake
 import Foundation
+import GRDB
 import PotooBurrow
 import PotooFakes
 import PotooInstall
@@ -93,7 +94,7 @@ struct DecisionIdentityTests {
         await rig.client.freeze()
 
         let latest = Rig.choice(update: Rig.game.versions[1].update, dlc: [Rig.game.dlc[0].digest])
-        try await Library(database: rig.libraryDatabase).choose(latest)
+        try await Library(device: rig.libraryDatabase, player: try DatabaseQueue()).choose(latest)
         let reopened = try await rig.reopened()
         try await rig.host.release()
         try await eventually {

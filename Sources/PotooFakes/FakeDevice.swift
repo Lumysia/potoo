@@ -33,6 +33,16 @@ public struct FakeDevice: Sendable {
         FakePlaySessions(world: world, person: person, device: info, library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: rooms, slot: slot)
     }
 
+    /// Adds a game another device has, with the same host and play choice, and installs it, as
+    /// a player does on each of their devices: every device keeps its own library.
+    public func install(_ game: HostGame, like other: FakeDevice) async throws(Reason) {
+        guard let item = await other.library.item(game.title), let choice = item.choice else { throw .notFound }
+        try await library.add(game, from: item.entry.host)
+        try await library.choose(choice)
+        try await installer.prepare(game.title, on: nil)
+        await installer.waitUntilIdle(game.title)
+    }
+
     public static func make(world: FakeWorld, person: PersonID, deviceClass: DeviceClass = .iPhone, cloud: FakeSaveCloud, hosts: [FakeBuildHost], gpuArchitecture: String = "applegpu_g17p") async throws(Reason) -> FakeDevice {
         let info = DeviceInfo(id: DeviceID("\(person)-\(deviceClass.rawValue)-\(UUID().uuidString.prefix(4).lowercased())"), deviceClass: deviceClass, os: OSVersion(26, 2), gpuArchitecture: gpuArchitecture)
         let storage = FakeStorage()

@@ -84,7 +84,7 @@ public final class LibraryModel {
         let installs = Dictionary(await states.map { ($0.title, $0) }, uniquingKeysWith: { first, _ in first })
         let played = Dictionary(grouping: await records, by: \.title)
         var games: [Game] = []
-        for item in await items where !item.entry.removed {
+        for item in await items {
             let title = item.entry.title
             games.append(Game(item: item, install: installs[title], records: played[title] ?? [], cover: await services.covers.cover(of: item)))
         }
