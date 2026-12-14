@@ -9,7 +9,7 @@ struct ConversationScreen: View {
     @State private var view: ConversationView?
     @State private var draft = ""
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(AppModel.self) private var app
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var burrow: Burrow { friends.burrow }
     private var counterpart: Person? {
@@ -28,7 +28,7 @@ struct ConversationScreen: View {
         .toolbarTitleDisplayMode(.inline)
         .toolbar { ConversationTitle(scope: scope, person: counterpart) }
         #if os(iOS)
-        .toolbar(.hidden, for: .tabBar)
+        .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
         #endif
         .safeAreaBar(edge: .bottom) {
             Composer(draft: $draft, send: send)
