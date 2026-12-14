@@ -1,0 +1,191 @@
+import Foundation
+import PotooInterface
+import Synchronization
+#if canImport(Darwin)
+import Darwin
+#else
+import Glibc
+#endif
+
+/// Sockets on 127.0.0.1, the only place the engine's virtual LAN hook talks to.
+enum Loopback {
+    #if canImport(Darwin)
+    static let datagram = SOCK_DGRAM
+    static let stream = SOCK_STREAM
+    #else
+    static let datagram = Int32(SOCK_DGRAM.rawValue)
+    static let stream = Int32(SOCK_STREAM.rawValue)
+    #endif
+
+    static func address(_ port: UInt16) -> sockaddr_in {
+        var address = sockaddr_in()
+        #if canImport(Darwin)
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        #endif
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_port = port.bigEndian
+        address.sin_addr = in_addr(s_addr: UInt32(0x7F00_0001).bigEndian)
+        return address
+    }
+
+    static func isLoopback(_ address: sockaddr_in) -> Bool {
+        address.sin_addr.s_addr == UInt32(0x7F00_0001).bigEndian
+    }
+
+    static func withAddress<T>(_ address: inout sockaddr_in, _ body: (UnsafeMutablePointer<sockaddr>, socklen_t) -> T) -> T {
+        withUnsafeMutablePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { body($0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
+    }
+
+    /// A socket of `type` bound to `port` on 127.0.0.1 (0 for any), close-on-exec, so a game
+    /// the app starts doesn't inherit it.
+    static func bound(_ type: Int32, port: UInt16, reuse: Bool = false) -> Int32? {
+        let fd = socket(AF_INET, type, 0)
+        guard fd >= 0 else { return nil }
+        var on: Int32 = 1
+        if reuse { setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &on, socklen_t(MemoryLayout<Int32>.size)) }
+        #if canImport(Darwin)
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+        #endif
+        _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
+        var address = address(port)
+        guard withAddress(&address, { bind(fd, $0, $1) }) == 0 else {
+            _ = close(fd)
+            return nil
+        }
+        return fd
+    }
+
+    static func localPort(of fd: Int32) -> UInt16 {
+        var address = sockaddr_in()
+        var length = socklen_t(MemoryLayout<sockaddr_in>.size)
+        let got = withUnsafeMutablePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &length) } }
+        return got == 0 ? UInt16(bigEndian: address.sin_port) : 0
+    }
+
+    static func setNonBlocking(_ fd: Int32, _ on: Bool) {
+        let flags = fcntl(fd, F_GETFL)
+        _ = fcntl(fd, F_SETFL, on ? flags | O_NONBLOCK : flags & ~O_NONBLOCK)
+    }
+
+    static func send(_ bytes: [UInt8], on fd: Int32, to port: UInt16) {
+        var target = address(port)
+        _ = withAddress(&target) { pointer, length in bytes.withUnsafeBytes { sendto(fd, $0.baseAddress, $0.count, 0, pointer, length) } }
+    }
+
+    static func dial(_ fd: Int32, port: UInt16) -> Bool {
+        var target = address(port)
+        return withAddress(&target) { pointer, length in
+            #if canImport(Darwin)
+            Darwin.connect(fd, pointer, length)
+            #else
+            Glibc.connect(fd, pointer, length)
+            #endif
+        } == 0
+    }
+
+    static func close(_ fd: Int32) -> Int32 {
+        #if canImport(Darwin)
+        Darwin.close(fd)
+        #else
+        Glibc.close(fd)
+        #endif
+    }
+
+    static func write(_ fd: Int32, _ base: UnsafeRawPointer, _ count: Int) -> Int {
+        #if canImport(Darwin)
+        Darwin.send(fd, base, count, 0)
+        #else
+        Glibc.send(fd, base, count, Int32(MSG_NOSIGNAL))
+        #endif
+    }
+}
+
+/// A TCP connection on 127.0.0.1 as a LAN stream. Reads arrive through a dispatch source;
+/// writes wait for the socket's buffer, which on loopback the game empties.
+final class LoopbackStream: LANStream, @unchecked Sendable {
+    private let fd: Int32
+    private let queue: DispatchQueue
+    private let source: DispatchSourceRead
+    private let inbox = ChunkInbox()
+    private let closed = Mutex(false)
+
+    init(fd: Int32, queue: DispatchQueue) {
+        self.fd = fd
+        self.queue = queue
+        Loopback.setNonBlocking(fd, true)
+        var on: Int32 = 1
+        setsockopt(fd, Int32(IPPROTO_TCP), TCP_NODELAY, &on, socklen_t(MemoryLayout<Int32>.size))
+        source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
+        source.setEventHandler { [weak self] in self?.readable() }
+        source.resume()
+    }
+
+    deinit {
+        guard !closed.withLock({ $0 }) else { return }
+        source.cancel()
+        _ = Loopback.close(fd)
+    }
+
+    private func readable() {
+        var buffer = [UInt8](repeating: 0, count: 65_536)
+        while true {
+            let size = read(fd, &buffer, buffer.count)
+            if size > 0 {
+                inbox.arrive(Data(buffer[0..<size]))
+                continue
+            }
+            if size < 0, errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR { return }
+            inbox.arrive(nil)
+            source.cancel()
+            return
+        }
+    }
+
+    func receive() async -> Data? {
+        await inbox.receive()
+    }
+
+    func send(_ data: Data) async throws(Reason) {
+        let sent = closed.withLock { closed in !closed && write(data) }
+        guard sent else { throw .sessionEnded }
+    }
+
+    private func write(_ data: Data) -> Bool {
+        data.withUnsafeBytes { raw -> Bool in
+            guard var base = raw.baseAddress else { return true }
+            var left = raw.count
+            while left > 0 {
+                let written = Loopback.write(fd, base, left)
+                if written < 0 {
+                    if errno == EINTR { continue }
+                    if errno == EAGAIN || errno == EWOULDBLOCK {
+                        var waiting = pollfd(fd: fd, events: Int16(POLLOUT), revents: 0)
+                        _ = poll(&waiting, 1, 1000)
+                        continue
+                    }
+                    return false
+                }
+                left -= written
+                base += written
+            }
+            return true
+        }
+    }
+
+    func finish() async {
+        closed.withLock { closed in
+            if !closed { _ = shutdown(fd, Int32(SHUT_WR)) }
+        }
+    }
+
+    func close() async {
+        let wasClosed = closed.withLock { closed in
+            defer { closed = true }
+            return closed
+        }
+        guard !wasClosed else { return }
+        inbox.end()
+        source.cancel()
+        queue.async { [fd] in _ = Loopback.close(fd) }
+    }
+}

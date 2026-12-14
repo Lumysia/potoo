@@ -101,7 +101,8 @@ let package = Package(
         .target(name: "PotooPlay", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .testTarget(name: "PotooPlayTests", dependencies: ["PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooSettingsTests", dependencies: ["PotooSettings", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
-        .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooNxnative"], swiftSettings: concurrency),
+        .target(name: "NxnativeVlanEngine", path: "Tests/NxnativeVlanEngine", exclude: ["vendor"]),
+        .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooNxnative", "NxnativeVlanEngine"], swiftSettings: concurrency),
         .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooTestWorld", "PotooFakes", .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
     ]
 )

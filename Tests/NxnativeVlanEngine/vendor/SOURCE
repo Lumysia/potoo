@@ -1,0 +1,1 @@
+nxnative commit 4660126b33 (Lumysia/nxnative main): dm/host/net_vlan.h, hle_net_vlan.c, unchanged. The engine's side of the virtual LAN, so the runtime's relay is tested against the real thing. Update both with the engine commit Potoo pins.

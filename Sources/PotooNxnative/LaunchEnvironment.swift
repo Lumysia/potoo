@@ -87,11 +87,18 @@ enum LaunchEnvironment {
         case romfsOverlay = "DM_ROMFS_OVERLAY"
         case cheats = "DM_CHEATS"
         case networkAccount = "DM_NSA_ID"
+        case vlanAddress = "DM_VLAN_IP"
+        case vlanRelay = "DM_VLAN_RELAY"
+        case roomServer = "DM_ROOM_SERVER"
+        case natCheck = "DM_ROOM_NAT"
+        case natCheckSecond = "DM_ROOM_NAT_ALT"
+        case roomName = "DM_ROOM_NICK"
+        case onlineFriends = "DM_ONLINE_FRIENDS"
     }
 
     static let owned = Set(Switch.allCases.map(\.rawValue))
 
-    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String) -> [String: String] {
+    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil) -> [String: String] {
         var switches: [Switch: String] = [
             .deviceUID: deviceUID,
             .launcher: "0",
@@ -109,6 +116,7 @@ enum LaunchEnvironment {
         switches.merge(saves(plan, places: places, folder: folder)) { $1 }
         switches.merge(overlays(plan.overlays)) { $1 }
         switches[.networkAccount] = plan.onlineIdentity.map(networkAccount)
+        if let online = plan.online, let relay { switches.merge(room(online, relay: relay, friends: folder.friends)) { $1 } }
         let own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }
@@ -119,6 +127,21 @@ enum LaunchEnvironment {
 
     static func networkAccount(of person: PersonID) -> String {
         SHA256.hash(data: Data("nxnative-network-account:\(person.rawValue)".utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func room(_ online: OnlineParameters, relay: UInt16, friends: URL) -> [Switch: String] {
+        var switches: [Switch: String] = [
+            .network: "vlan",
+            .vlanAddress: "\(online.lan.address)/\(online.lan.prefixLength)",
+            .vlanRelay: "127.0.0.1:\(relay)",
+            .onlineFriends: friends.path,
+        ]
+        switches[.roomServer] = online.lan.server?.description
+        switches[.natCheck] = online.lan.natCheck.first?.description
+        switches[.natCheckSecond] = online.lan.natCheck.dropFirst().first?.description
+        switches[.networkAccount] = online.mine?.account
+        switches[.roomName] = online.mine.map { RoomFriends.nickname($0.name) }
+        return switches
     }
 
     private static func saves(_ plan: SessionPlan, places: NxnativePlaces, folder: SessionFolder) -> [Switch: String] {

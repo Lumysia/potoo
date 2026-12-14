@@ -4,13 +4,7 @@ import Synchronization
 
 /// One end of an in-memory stream; `pair()` makes two ends joined to each other.
 public final class MemoryLANStream: LANStream {
-    private struct State {
-        var buffered: [Data?] = []
-        var readers: [CheckedContinuation<Data?, Never>] = []
-        var ended = false
-    }
-
-    private let inbox = Mutex(State())
+    private let inbox = ChunkInbox()
     private let peer = Mutex<MemoryLANStream?>(nil)
     private let sending = Mutex(true)
 
@@ -25,55 +19,23 @@ public final class MemoryLANStream: LANStream {
     }
 
     public func receive() async -> Data? {
-        await withCheckedContinuation { reader in
-            let ready = inbox.withLock { state -> Data?? in
-                if !state.buffered.isEmpty { return .some(state.buffered.removeFirst()) }
-                if state.ended { return .some(nil) }
-                state.readers.append(reader)
-                return nil
-            }
-            if let ready { reader.resume(returning: ready) }
-        }
+        await inbox.receive()
     }
 
     public func send(_ data: Data) async throws(Reason) {
         guard sending.withLock({ $0 }), let peer = peer.withLock({ $0 }) else { throw .sessionEnded }
-        peer.arrive(data)
+        peer.inbox.arrive(data)
     }
 
     public func finish() async {
         guard sending.withLock({ open in defer { open = false }; return open }) else { return }
-        peer.withLock { $0 }?.arrive(nil)
+        peer.withLock { $0 }?.inbox.arrive(nil)
     }
 
     public func close() async {
         await finish()
-        end()
-        peer.withLock { $0 }?.end()
-    }
-
-    private func arrive(_ data: Data?) {
-        let reader = inbox.withLock { state -> CheckedContinuation<Data?, Never>? in
-            guard !state.ended else { return nil }
-            if data == nil { state.ended = true }
-            guard !state.readers.isEmpty else {
-                state.buffered.append(data)
-                return nil
-            }
-            return state.readers.removeFirst()
-        }
-        reader?.resume(returning: data)
-    }
-
-    private func end() {
-        sending.withLock { $0 = false }
-        let readers = inbox.withLock { state in
-            state.ended = true
-            state.buffered = []
-            defer { state.readers = [] }
-            return state.readers
-        }
-        for reader in readers { reader.resume(returning: nil) }
+        inbox.end()
+        peer.withLock { $0 }?.inbox.end()
     }
 }
 
