@@ -35,6 +35,12 @@ public final class AppModel {
         open(route)
     }
 
+    /// What waits for the player in Friends: unread messages and friend requests.
+    public var friendsBadge: Int {
+        guard let burrow = identity.burrow else { return 0 }
+        return burrow.conversations.list.unreadTotal + burrow.friends.directory.requests.count
+    }
+
     public func open(_ route: AppRoute) {
         guard identity.isOnline || !route.needsOnlineIdentity else {
             identity.begin(resuming: route)

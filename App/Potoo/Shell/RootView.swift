@@ -18,6 +18,7 @@ struct RootView: View {
             Tab("Friends", systemImage: "person.2.fill", value: AppSection.friends) {
                 FriendsSection()
             }
+            .badge(model.friendsBadge)
             Tab("Moments", systemImage: "text.bubble.fill", value: AppSection.moments) {
                 MomentsSection()
             }
