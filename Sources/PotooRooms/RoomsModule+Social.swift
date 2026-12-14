@@ -1,5 +1,6 @@
 import BurrowCore
 import Foundation
+import Observation
 import PotooBurrow
 import PotooInterface
 
@@ -56,29 +57,44 @@ extension RoomsModule {
     public func friendRooms(title: TitleID?) async -> [PotooInterface.FriendRoom] {
         guard let directory = parts?.directory else { return [] }
         watchStatuses()
-        let tickets = await MainActor.run {
-            Dictionary(directory.friends.compactMap { person -> (BurrowCore.PersonID, Data)? in
-                guard case .online(let activity) = person.presence, let ticket = activity?.room else { return nil }
-                return (person.id, ticket.bytes)
-            }, uniquingKeysWith: { first, _ in first })
-        }
+        watchTickets(in: directory)
+        let tickets = await MainActor.run { Self.tickets(in: directory) }
         return statuses.compactMap { entry -> PotooInterface.FriendRoom? in
-            guard let room = entry.value.room, title == nil || entry.value.title == title, let ticket = tickets[entry.peer.person],
-                  let pass = RoomPass(status: entry.value, ticket: ticket) else { return nil }
-            return PotooInterface.FriendRoom(host: Self.person(entry.peer.person), pass: pass, players: room.players, capacity: room.capacity, since: entry.value.since)
+            guard title == nil || entry.value.title == title, let ticket = tickets[entry.peer.person] else { return nil }
+            let room = entry.value
+            return PotooInterface.FriendRoom(host: Self.person(entry.peer.person), pass: RoomPass(status: room, ticket: ticket), phase: room.phase, players: room.players, capacity: room.capacity, since: room.since)
         }
         .sorted { $0.since > $1.since }
     }
 
+    /// The room tickets Burrow puts into friends' presence, by friend.
+    @MainActor
+    static func tickets(in directory: FriendDirectory) -> [BurrowCore.PersonID: Data] {
+        Dictionary(directory.friends.compactMap { person -> (BurrowCore.PersonID, Data)? in
+            guard case .online(let activity) = person.presence, let ticket = activity?.room else { return nil }
+            return (person.id, ticket.bytes)
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
     private func watchStatuses() {
         guard statusWatcher == nil, let parts else { return }
-        let entries = parts.data.entries(of: StatusKind<PlayingStatus>(PlayingStatus.self))
+        let entries = parts.data.entries(of: Self.roomStatus)
         statusWatcher = Task { [weak self] in
             for await list in entries { await self?.seen(list) }
         }
     }
 
-    private func seen(_ list: [StatusEntry<PlayingStatus>]) {
+    /// A friend's room shows once both its status and Burrow's ticket arrived, in either order,
+    /// so a ticket arriving or leaving refreshes the list too.
+    private func watchTickets(in directory: FriendDirectory) {
+        guard ticketWatcher == nil else { return }
+        let changes = Observations { @MainActor in Self.tickets(in: directory) }
+        ticketWatcher = Task { [weak self] in
+            for await _ in changes { self?.hub.send(.friendRooms) }
+        }
+    }
+
+    private func seen(_ list: [StatusEntry<RoomStatus>]) {
         statuses = list.filter { $0.peer.person != parts?.me.person }
         hub.send(.friendRooms)
     }

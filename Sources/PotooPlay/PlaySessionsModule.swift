@@ -286,7 +286,7 @@ public actor PlaySessionsModule: PlaySessions {
                 LaunchPreparation.log.note("session=\(id.rawValue) phase=playable ms=\(Int64(at.timeIntervalSince(beginning) * 1000))")
                 playable = at
                 running?.summary.playable = at
-                await presence.publish(PlayingStatus(title: title, gameName: launch.gameName, since: at, room: await roomStatus(launch.room)))
+                await presence.publish(PlayingStatus(title: title, gameName: launch.gameName, since: at))
                 if await parts.settings.value(of: ActivityKind.startedPlaying.setting, for: nil)?.value != .bool(false) {
                     activity = FriendActivity(id: "play/\(id)", kind: .startedPlaying, title: title, gameName: launch.gameName, at: at)
                 }
@@ -312,11 +312,6 @@ public actor PlaySessionsModule: PlaySessions {
             running = nil
             await presence.publish(nil)
         }
-    }
-
-    private func roomStatus(_ room: RoomID?) async -> PlayingStatus.Room? {
-        guard let room, let rooms = parts.rooms, let state = await rooms.state(of: room) else { return nil }
-        return PlayingStatus.Room(id: room, compatibility: state.spec.compatibility, players: state.seats.seats.count, capacity: state.spec.capacity)
     }
 
     @discardableResult

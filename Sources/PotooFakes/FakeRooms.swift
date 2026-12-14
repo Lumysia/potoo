@@ -22,6 +22,8 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         var blocked: Set<PersonID> = []
         var waiting: [UUID: Waiting] = [:]
         var closed = false
+        var playing = false
+        var opened = Date()
     }
 
     private struct Joined {
@@ -51,7 +53,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         let changes = world.changes()
         let hub = self.hub
         Task {
-            for await change in changes where change == .status(kind: PlayingStatus.descriptor.name) {
+            for await change in changes where change == .status(kind: RoomStatus.descriptor.name) || change == .status(kind: PlayingStatus.descriptor.name) {
                 hub.send(.friendRooms)
             }
         }
@@ -59,11 +61,19 @@ public actor FakeRooms: Rooms, RoomAdmitter {
 
     public func friendRooms(title: TitleID?) async -> [FriendRoom] {
         var rooms: [FriendRoom] = []
-        for (friend, device, status) in await world.statuses(PlayingStatus.self) where friend != person && (title == nil || status.title == title) {
-            guard let room = status.room, let ticket = await world.activityTicket(of: device), let pass = RoomPass(status: status, ticket: ticket) else { continue }
-            rooms.append(FriendRoom(host: friend, pass: pass, players: room.players, capacity: room.capacity, since: status.since))
+        for (friend, device, status) in await world.statuses(RoomStatus.self) where friend != person && (title == nil || status.title == title) {
+            guard let ticket = await world.activityTicket(of: device) else { continue }
+            rooms.append(FriendRoom(host: friend, pass: RoomPass(status: status, ticket: ticket), phase: status.phase, players: status.players, capacity: status.capacity, since: status.since))
         }
         return rooms.sorted { $0.since > $1.since }
+    }
+
+    /// Publishes the all-friends room this device hosts, as the real module does, or withdraws it.
+    private func showRoom() async {
+        let status = hosted.filter { !$0.value.closed && $0.value.kind == .friends(.allFriends) }.max { $0.value.opened < $1.value.opened }.map { id, entry in
+            RoomStatus(room: id, title: entry.spec.title, gameName: entry.spec.gameName, compatibility: entry.spec.compatibility, phase: entry.playing ? .playing : .waiting, players: entry.seats.seats.count, capacity: entry.spec.capacity, since: entry.opened)
+        }
+        try? await world.setStatus(status, of: device.id, person: person)
     }
 
     public func open(_ spec: RoomSpec) async throws(Reason) -> RoomState {
@@ -86,6 +96,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         hosted[room] = entry
         await world.setActivityTicket(access == .allFriends ? entry.ticket : nil, of: device.id)
         hub.send(.state(room))
+        await showRoom()
     }
 
     public func renewTicket(of room: RoomID) async throws(Reason) -> RoomPass {
@@ -242,6 +253,10 @@ public actor FakeRooms: Rooms, RoomAdmitter {
             await self.sessionEnded(in: room)
         }
         bridges[room, default: []] += [incoming, tables, outgoing, ending]
+        if hosted[room] != nil {
+            hosted[room]?.playing = true
+            await showRoom()
+        }
     }
 
     /// The address plan of fake rooms: seat n is 10.13.0.n, and an address outside the seats
@@ -287,6 +302,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         try? await editInvites(of: room)
         await world.closeRoom(room)
         await world.setActivityTicket(nil, of: device.id)
+        await showRoom()
         if await server.isRunning() { await server.stop() }
         bridges.removeValue(forKey: room)?.forEach { $0.cancel() }
         hub.send(.closed(room))
@@ -329,6 +345,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
             try await server.start(RoomServerConfiguration(room: id, title: spec.title, services: spec.services))
         }
         hub.send(.state(id))
+        await showRoom()
         return await state(of: id)!
     }
 
@@ -360,6 +377,10 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         if entered[room] != nil {
             await leave(room)
         }
+        if hosted[room]?.playing == true {
+            hosted[room]?.playing = false
+            await showRoom()
+        }
     }
 
     private func publish(_ room: RoomID) async throws(Reason) {
@@ -367,6 +388,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         await world.publish(entry.seats)
         try await editInvites(of: room)
         hub.send(.state(room))
+        await showRoom()
     }
 
     private func editInvites(of room: RoomID) async throws(Reason) {

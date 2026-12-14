@@ -27,7 +27,7 @@ struct RoomTests {
         #expect(await friend.rooms.friendRooms(title: FakeSamples.harborRacers.title).isEmpty)
         #expect(await scenario.device.rooms.friendRooms(title: nil).isEmpty, "your own room isn't a friend's")
         let pass = offered.pass
-        let status = try #require(await scenario.world.statuses(PlayingStatus.self).first { $0.person == FakeScenario.player })
+        let status = try #require(await scenario.world.statuses(RoomStatus.self).first { $0.person == FakeScenario.player })
         let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(pass)), decisions: FakeLaunchDecisions())
         #expect(await friend.engine.session(joined)?.plan.online?.seat == 2)
 
@@ -121,7 +121,7 @@ struct RoomTests {
         let phone = scenario.device
         #expect(await !phone.installer.state(of: game.title).awaitingFirstLaunch)
         #expect(await phone.installer.state(of: FakeSamples.harborRacers.title).preparation != nil)
-        #expect(await scenario.world.statuses(PlayingStatus.self).contains { $0.person == FakeScenario.friend && $0.status.room != nil })
+        #expect(await scenario.world.statuses(RoomStatus.self).contains { $0.person == FakeScenario.friend })
         #expect(await phone.workshop.items(for: game.title).count == 1)
         try await scenario.host.release()
         await phone.installer.waitUntilIdle(FakeSamples.harborRacers.title)

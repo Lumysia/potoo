@@ -2161,6 +2161,16 @@
         }
       }
     },
+    "Playing · %lld of %lld players": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进行中 · %1$lld/%2$lld 人"
+          }
+        }
+      }
+    },
     "Plays on this device only": {
       "localizations": {
         "zh-Hans": {
@@ -3397,6 +3407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在等这台主机发来游戏列表。"
+          }
+        }
+      }
+    },
+    "Waiting to start · %lld of %lld players": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待开始 · %1$lld/%2$lld 人"
           }
         }
       }

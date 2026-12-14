@@ -1,8 +1,8 @@
 import Foundation
 
 /// What lets a person into a friend room: the room, Burrow's ticket bytes, and what the
-/// person's build must match. It comes from an invite message, from a friend's "playing" status
-/// (with the ticket Burrow adds there for an all-friends room), or from a room link.
+/// person's build must match. It comes from an invite message, from a friend's room status
+/// (with the ticket Burrow adds to their presence for an all-friends room), or from a room link.
 public struct RoomPass: Codable, Hashable, Sendable {
     public var room: RoomID
     public var ticket: Data
@@ -18,10 +18,10 @@ public struct RoomPass: Codable, Hashable, Sendable {
         self.compatibility = compatibility
     }
 
-    /// The pass for a friend's room seen in their status, with the ticket Burrow carries there.
-    public init?(status: PlayingStatus, ticket: Data) {
-        guard let room = status.room else { return nil }
-        self.init(room: room.id, ticket: ticket, title: status.title, gameName: status.gameName, compatibility: room.compatibility)
+    /// The pass for a friend's room seen in their room status, with the ticket Burrow carries in
+    /// their presence.
+    public init(status: RoomStatus, ticket: Data) {
+        self.init(room: status.room, ticket: ticket, title: status.title, gameName: status.gameName, compatibility: status.compatibility)
     }
 
     public static let linkScheme = "potoo"
@@ -79,36 +79,56 @@ public struct RoomCompatibility: Codable, Hashable, Sendable {
     }
 }
 
-/// Status a device publishes while a session plays. What is played and the room it is in are
-/// here; the ticket is not: Burrow adds it to the status of an all-friends room by itself and
-/// leaves it out for invite-only rooms and while the person hides from friends.
+/// Status a device publishes while a session plays: what is played, since when. The room it
+/// plays in has its own status (`RoomStatus`).
 public struct PlayingStatus: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.playing", version: 1, category: .status(.ownAndFriends, expiry: .seconds(60)))
-
-    public struct Room: Codable, Hashable, Sendable {
-        public var id: RoomID
-        public var compatibility: RoomCompatibility
-        public var players: Int
-        public var capacity: Int
-
-        public init(id: RoomID, compatibility: RoomCompatibility, players: Int, capacity: Int) {
-            self.id = id
-            self.compatibility = compatibility
-            self.players = players
-            self.capacity = capacity
-        }
-    }
 
     public var title: TitleID
     public var gameName: String
     public var since: Date
-    public var room: Room?
 
-    public init(title: TitleID, gameName: String, since: Date, room: Room? = nil) {
+    public init(title: TitleID, gameName: String, since: Date) {
         self.title = title
         self.gameName = gameName
         self.since = since
+    }
+}
+
+/// An all-friends room a device hosts, as friends' Play panels list it: published as soon as the
+/// room opens, updated as seats fill and the game starts or stops, withdrawn when it closes, and
+/// gone by itself when the host's app stops refreshing it. The ticket is not here: Burrow adds it
+/// to the host's presence for an all-friends room and leaves it out while the person hides from
+/// friends, so a friend sees the room only when both have arrived.
+public struct RoomStatus: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.room", version: 1, category: .status(.ownAndFriends, expiry: .seconds(60)))
+
+    public enum Phase: String, Codable, Hashable, Sendable {
+        /// Open, and the host's game hasn't started yet.
+        case waiting
+        /// The host's game runs in the room.
+        case playing
+    }
+
+    public var room: RoomID
+    public var title: TitleID
+    public var gameName: String
+    public var compatibility: RoomCompatibility
+    public var phase: Phase
+    public var players: Int
+    public var capacity: Int
+    /// When the room opened.
+    public var since: Date
+
+    public init(room: RoomID, title: TitleID, gameName: String, compatibility: RoomCompatibility, phase: Phase, players: Int, capacity: Int, since: Date) {
         self.room = room
+        self.title = title
+        self.gameName = gameName
+        self.compatibility = compatibility
+        self.phase = phase
+        self.players = players
+        self.capacity = capacity
+        self.since = since
     }
 }
 

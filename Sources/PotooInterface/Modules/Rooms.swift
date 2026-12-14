@@ -181,13 +181,15 @@ public enum RoomChange: Hashable, Sendable {
 public struct FriendRoom: Hashable, Sendable {
     public var host: PersonID
     public var pass: RoomPass
+    public var phase: RoomStatus.Phase
     public var players: Int
     public var capacity: Int
     public var since: Date
 
-    public init(host: PersonID, pass: RoomPass, players: Int, capacity: Int, since: Date) {
+    public init(host: PersonID, pass: RoomPass, phase: RoomStatus.Phase, players: Int, capacity: Int, since: Date) {
         self.host = host
         self.pass = pass
+        self.phase = phase
         self.players = players
         self.capacity = capacity
         self.since = since
