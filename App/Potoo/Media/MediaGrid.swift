@@ -1,10 +1,13 @@
 import PotooAppModel
+import ImageIO
 import SwiftUI
 import BurrowCore
 
 struct MediaGrid: View {
     let attachments: [Attachment]
+    let store: AttachmentStore
     var compact = false
+    var fillsColumn = false
     let open: (Int) -> Void
 
     private var columns: Int {
@@ -22,7 +25,7 @@ struct MediaGrid: View {
             if attachments.count == 1 {
                 tile(0)
                     .aspectRatio(compact ? 1 : 4 / 3, contentMode: .fit)
-                    .frame(maxWidth: compact ? 96 : 280, alignment: .leading)
+                    .frame(maxWidth: compact ? 96 : (fillsColumn ? .infinity : 280), alignment: .leading)
             } else {
                 Grid(horizontalSpacing: spacing, verticalSpacing: spacing) {
                     ForEach(rows, id: \.first) { row in
@@ -32,7 +35,7 @@ struct MediaGrid: View {
                         }
                     }
                 }
-                .frame(maxWidth: compact ? 200 : 300, alignment: .leading)
+                .frame(maxWidth: compact ? 200 : (fillsColumn ? .infinity : 300), alignment: .leading)
             }
         }
         .clipShape(.rect(cornerRadius: compact ? 8 : 12))
@@ -47,7 +50,7 @@ struct MediaGrid: View {
         return Button {
             open(index)
         } label: {
-            MediaTile(attachment: attachment)
+            MediaTile(attachment: attachment, store: store)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(MediaKind(mediaType: attachment.mediaType).label(index: index + 1, of: attachments.count))
@@ -56,11 +59,23 @@ struct MediaGrid: View {
 
 struct MediaTile: View {
     let attachment: Attachment
+    let store: AttachmentStore
+    @State private var full: Image?
+
+    private var isImage: Bool { MediaKind(mediaType: attachment.mediaType) == .image }
+    private var readyFile: URL? {
+        if isImage, case .ready(let url) = store.state(of: attachment) { url } else { nil }
+    }
 
     var body: some View {
         Color.clear
             .overlay {
-                if let preview = attachment.thumbnail, let image = Image(previewData: preview) {
+                if let full {
+                    full
+                        .resizable()
+                        .scaledToFill()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if let preview = attachment.thumbnail, let image = Image(previewData: preview) {
                     image
                         .resizable()
                         .scaledToFill()
@@ -81,6 +96,10 @@ struct MediaTile: View {
             }
             .clipped()
             .contentShape(.rect)
+            .task(id: readyFile) {
+                if isImage, readyFile == nil { store.load(attachment) }
+                if let readyFile { full = await Image.decoded(from: readyFile, maxPixel: 1200) }
+            }
     }
 }
 
@@ -111,5 +130,21 @@ extension Image {
         guard let image = NSImage(data: data) else { return nil }
         self.init(nsImage: image)
         #endif
+    }
+}
+
+extension Image {
+    static func decoded(from url: URL, maxPixel: Int) async -> Image? {
+        await Task.detached(priority: .userInitiated) {
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+            ]
+            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+            return Image(decorative: image, scale: 1)
+        }.value
     }
 }

@@ -23,18 +23,24 @@ struct MomentCard: View {
                         .textSelection(.enabled)
                 }
                 if !moment.attachments.isEmpty {
-                    MediaGrid(attachments: moment.attachments) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
+                    MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
                 }
                 actions
                 comments
             }
         }
         .padding(.vertical, 6)
-        .contextMenu {
-            Button("Comment", systemImage: "bubble.right") { compose(.comment(moment)) }
-            if model.isMine(moment.author) {
-                Button("Delete Moment", systemImage: "trash", role: .destructive) { delete(moment) }
-            }
+        .contextMenu { momentActions }
+    }
+
+    @ViewBuilder private var momentActions: some View {
+        Button("Comment", systemImage: "bubble.right") { compose(.comment(moment)) }
+        if !moment.text.isEmpty {
+            Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(moment.text, sensitive: false) }
+            ShareLink(item: moment.text)
+        }
+        if model.isMine(moment.author) {
+            Button("Delete Moment", systemImage: "trash", role: .destructive) { delete(moment) }
         }
     }
 
@@ -44,7 +50,7 @@ struct MomentCard: View {
                 Text(model.displayName(of: moment.author, ownName: ownName))
                     .font(.headline)
                 HStack(spacing: 4) {
-                    Text(moment.postedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+                    RelativeTime(date: moment.postedAt)
                     if let share = model.share(of: moment) {
                         Text("·")
                         ShareLabel(share: share)
@@ -54,18 +60,19 @@ struct MomentCard: View {
                 .foregroundStyle(.secondary)
             }
             Spacer()
-            if model.isMine(moment.author) {
-                Menu {
-                    Button("Delete Moment", systemImage: "trash", role: .destructive) { delete(moment) }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
-                        .labelStyle(.iconOnly)
-                }
-                .tint(.secondary)
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
+            Menu {
+                momentActions
+            } label: {
+                Label("More", systemImage: "ellipsis")
+                    .labelStyle(.iconOnly)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
             }
+            .tint(.secondary)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .padding(.trailing, -12)
         }
     }
 
@@ -111,6 +118,16 @@ struct MomentCard: View {
             }
             .padding(.top, 2)
         }
+    }
+}
+
+private struct RelativeTime: View {
+    let date: Date
+
+    var body: some View {
+        Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 }
 
@@ -184,11 +201,8 @@ private struct CommentRow: View {
                                     .font(.subheadline)
                                     .foregroundStyle(.secondary)
                             }
-                            Spacer(minLength: 8)
-                            Text(comment.postedAt, format: .relative(presentation: .named, unitsStyle: .abbreviated))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
                         }
+                        RelativeTime(date: comment.postedAt)
                         if !comment.text.isEmpty {
                             Text(comment.text)
                                 .font(.subheadline)
@@ -206,7 +220,7 @@ private struct CommentRow: View {
                     }
                 }
                 if !comment.attachments.isEmpty {
-                    MediaGrid(attachments: comment.attachments, compact: true) { view(MediaViewing(attachments: comment.attachments, index: $0)) }
+                    MediaGrid(attachments: comment.attachments, store: model.media, compact: true) { view(MediaViewing(attachments: comment.attachments, index: $0)) }
                 }
             }
         }

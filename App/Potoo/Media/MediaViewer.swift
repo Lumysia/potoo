@@ -180,7 +180,7 @@ private struct ZoomableImage: View {
                 Loading(preview: preview, fraction: nil)
             }
         }
-        .task(id: url) { image = await Self.load(url) }
+        .task(id: url) { image = await Image.decoded(from: url, maxPixel: 3072) }
     }
 
     private var magnify: some Gesture {
@@ -206,20 +206,6 @@ private struct ZoomableImage: View {
             offset = .zero
             settledOffset = .zero
         }
-    }
-
-    private static func load(_ url: URL) async -> Image? {
-        await Task.detached(priority: .userInitiated) {
-            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-            let options: [CFString: Any] = [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceShouldCacheImmediately: true,
-                kCGImageSourceThumbnailMaxPixelSize: 3072,
-            ]
-            guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
-            return Image(decorative: image, scale: 1)
-        }.value
     }
 }
 
