@@ -10,7 +10,7 @@ struct FriendRoomRows: View {
         ForEach(play.friendRooms, id: \.pass.room) { room in
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: room.host.rawValue)
+                    PersonNameText(person: room.host)
                         .font(.headline)
                     if play.fits(room) {
                         Text("\(room.players) of \(room.capacity) players")
