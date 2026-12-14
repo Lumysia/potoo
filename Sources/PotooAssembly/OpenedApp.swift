@@ -56,7 +56,7 @@ public struct OpenedApp: Sendable {
         let sessions = try PlaySessionsModule(
             database: try Assembly.database("play", in: place.databases),
             device: parts.device,
-            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: parts.workshop, engines: engines, rooms: rooms, players: parts.players, player: player.id)
+            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: parts.workshop, engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures)
         )
         return OpenedApp(
             player: player, engine: parts.engine, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
@@ -84,7 +84,7 @@ public struct OpenedApp: Sendable {
         await settings.attach(data)
         await saves.connect(data)
         let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
-        await sessions.attach(data, as: me)
+        await sessions.attach(data, as: me, directory: burrow.friends.directory, events: burrow.events)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))
         await buildClient.burrow.connect(burrow)
         #if os(macOS)

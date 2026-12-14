@@ -74,17 +74,26 @@ public protocol GameControllers: Sendable {
     func changes() -> AsyncStream<[ControllerInfo]>
 }
 
+/// Draws players' pictures for what shows them outside the app's own screens, as a game's
+/// user picture.
+public protocol PlayerPictures: Sendable {
+    /// The picture as a square JPEG `side` pixels wide, or nil where nothing can draw.
+    func jpeg(of avatar: PlayerAvatar, side: Int) async -> Data?
+}
+
 /// The system services the app layer and modules use, gathered once at startup.
 public struct SystemServices: Sendable {
     public var storage: any AppStorage
     public var notifier: any Notifier
     public var device: any DeviceStatus
     public var controllers: any GameControllers
+    public var pictures: any PlayerPictures
 
-    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers) {
+    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures) {
         self.storage = storage
         self.notifier = notifier
         self.device = device
         self.controllers = controllers
+        self.pictures = pictures
     }
 }

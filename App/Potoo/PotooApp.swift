@@ -39,7 +39,7 @@ struct PotooApp: App {
     private func start() async {
         guard case .starting = startup, !Self.isHostingTests else { return }
         do throws(Reason) {
-            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, firstPlayerName: String(localized: "Player 1")))
+            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer()))
             startup = .ready(players)
             await players.start(resuming: LaunchOptions().route)
         } catch {

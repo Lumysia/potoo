@@ -33,24 +33,25 @@ public enum Assembly {
     public static let unavailable: Set<AppFeature> = [.workshop]
 
     /// Opens the device; each player's part opens through the stacks it returns.
-    /// `firstPlayerName` names the player a new device starts with.
-    public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil, firstPlayerName: String) throws(Reason) -> any PlayerStacks {
+    /// `firstPlayerName` names the player a new device starts with; `pictures` draws players'
+    /// pictures the way the app shows them.
+    public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> any PlayerStacks {
         let log = LiveLog(folder: caches(root: root).appendingPathComponent("logs", isDirectory: true), subsystem: Bundle.main.bundleIdentifier ?? "potoo")
         Log.send(to: log)
         BurrowLog.send(to: BurrowLines(log: log))
-        return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName))
+        return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
     }
 
     /// The active player's stores without starting anything, for a tool run beside the app.
     public static func open(root: URL, deviceClass: DeviceClass, firstPlayerName: String) async throws(Reason) -> OpenedApp {
-        let device = try device(root: root, deviceClass: deviceClass, iCloudContainer: nil, firstPlayerName: firstPlayerName)
+        let device = try device(root: root, deviceClass: deviceClass, iCloudContainer: nil, firstPlayerName: firstPlayerName, pictures: NoPlayerPictures())
         return try OpenedApp.open(await device.players.active(), on: device)
     }
 
-    static func device(root: URL, deviceClass: DeviceClass, iCloudContainer: String?, firstPlayerName: String) throws(Reason) -> DeviceParts {
+    static func device(root: URL, deviceClass: DeviceClass, iCloudContainer: String?, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> DeviceParts {
         let storage = try LiveStorage(root: root)
         let device = try LiveDeviceStatus.info(deviceClass: deviceClass, idFile: root.appendingPathComponent("device-id"))
-        let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers())
+        let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures)
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         let engine = NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root)))
         return DeviceParts(

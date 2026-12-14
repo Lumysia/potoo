@@ -14,9 +14,9 @@ public struct SessionPlan: Hashable, Sendable {
     public var build: InstalledBuild
     /// The slot of the player who plays.
     public var userSlot: UserSlot
-    /// Every player on this device by slot, with their names, so a game's own user picker and
-    /// local multiplayer offer them as a console offers its users.
-    public var users: [UserSlot: String]
+    /// Every player on this device by slot, as a console's users, so a game's own user picker
+    /// and local multiplayer offer them by name and picture.
+    public var users: [UserSlot: SessionUser]
     /// Resolved values of the settings delivered to the engine.
     public var settings: [SettingID: SettingValue]
     public var saves: SavePlan
@@ -26,6 +26,8 @@ public struct SessionPlan: Hashable, Sendable {
     /// The person's Burrow identity, when they have one: the game then sees a linked network
     /// account and Burrow friends even offline. Nil for a local-only profile.
     public var onlineIdentity: PersonID?
+    /// The online identity's friends as the game's friend list; empty for a local-only player.
+    public var friends: [SessionFriend]
     /// Play Offline: the game gets no internet and no local wireless.
     public var offline: Bool
     /// The game's user id policy, from the title's `SavePolicy`.
@@ -36,7 +38,7 @@ public struct SessionPlan: Hashable, Sendable {
     /// title's `SavePolicy`; nil lets `userIDPolicy` decide. The runtime ignores a malformed one.
     public var consoleUser: String?
 
-    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: String] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
+    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: SessionUser] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, friends: [SessionFriend] = [], offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
         self.id = id
         self.purpose = purpose
         self.build = build
@@ -47,9 +49,35 @@ public struct SessionPlan: Hashable, Sendable {
         self.overlays = overlays
         self.online = online
         self.onlineIdentity = onlineIdentity
+        self.friends = friends
         self.offline = offline
         self.userIDPolicy = userIDPolicy
         self.consoleUser = consoleUser
+    }
+}
+
+/// One of the device's players as a game sees them: a console user's name and picture.
+public struct SessionUser: Hashable, Sendable {
+    public var name: String
+    /// The player's picture as a square JPEG, when the app could draw one.
+    public var picture: Data?
+
+    public init(name: String, picture: Data? = nil) {
+        self.name = name
+        self.picture = picture
+    }
+}
+
+/// A friend of the playing identity as the game's friend list shows them.
+public struct SessionFriend: Hashable, Sendable {
+    public var person: PersonID
+    public var name: String
+    public var online: Bool
+
+    public init(person: PersonID, name: String, online: Bool) {
+        self.person = person
+        self.name = name
+        self.online = online
     }
 }
 
@@ -284,6 +312,8 @@ public enum OverlayState: Hashable, Sendable {
 public enum EngineCommand: Hashable, Sendable {
     /// A new version of the room's seat table, so the game's friend list follows who is in.
     case seats(SeatTable)
+    /// The playing identity's friends changed (added, removed, renamed, came online or went).
+    case friends([SessionFriend])
     /// The in-game overlay comes or goes.
     case overlay(OverlayState)
     /// Saves a picture of the next frame, without the overlay or touch controls.

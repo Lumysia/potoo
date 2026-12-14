@@ -1,14 +1,15 @@
 import PotooInterface
 import SwiftUI
 
-/// A player's round picture: their animal on their colour.
+/// A player's picture: their animal on their colour, round in the app and square edge to edge
+/// where something else crops it, as a game does.
 struct PlayerAvatarView: View {
     let avatar: PlayerAvatar
     var size: CGFloat = 32
+    var square = false
 
     var body: some View {
-        Circle()
-            .fill(color.gradient)
+        background
             .frame(width: size, height: size)
             .overlay {
                 Image(systemName: symbol)
@@ -18,6 +19,14 @@ struct PlayerAvatarView: View {
                     .padding(size * 0.24)
             }
             .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var background: some View {
+        if square {
+            Rectangle().fill(color.gradient)
+        } else {
+            Circle().fill(color.gradient)
+        }
     }
 
     private var symbol: String {

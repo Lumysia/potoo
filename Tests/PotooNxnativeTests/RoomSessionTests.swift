@@ -35,6 +35,33 @@ import Testing
         #expect(await datagrams.next() == nil, "the relay stops with the session")
     }
 
+    @Test func anOnlinePlayerOutsideARoomHasTheirPictureAndFriendsWhichFollowChanges() async throws {
+        let game = try FakeGame()
+        defer { game.remove() }
+        var plan = game.plan("start frame go end:quit exit:0")
+        plan.onlineIdentity = "me"
+        plan.users = [.primary: SessionUser(name: "Wren", picture: Data("jpeg bytes".utf8))]
+        plan.friends = [SessionFriend(person: "ash", name: "Ash", online: false)]
+        let session = try await game.runtime.start(plan)
+        let folder = game.root.appendingPathComponent("engine/sessions/\(plan.id.rawValue)")
+        let friends = folder.appendingPathComponent("friends.tsv")
+        let ash = LaunchEnvironment.networkAccount(of: "ash")
+        #expect(try String(contentsOf: friends, encoding: .utf8) == "\(ash)\t0\t0\tAsh\n")
+
+        try await session.send(.friends([SessionFriend(person: "ash", name: "Ash", online: true)]))
+        #expect(try String(contentsOf: friends, encoding: .utf8) == "\(ash)\t1\t0\tAsh\n")
+        await #expect(throws: Reason.self) { try await session.send(.seats(SeatTable(room: "room", version: 1, seats: []))) }
+
+        let stream = session.events()
+        game.go()
+        for await _ in stream {}
+        let environment = try game.launchEnvironment(plan.id)
+        let picture = folder.appendingPathComponent("picture.jpg")
+        for line in ["DM_ONLINE_FRIENDS=\(friends.path)", "DM_ROOM_PICTURE=\(picture.path)", "DM_NSA_ID=\(LaunchEnvironment.networkAccount(of: "me"))"] {
+            #expect(environment.contains(line + "\n"), "\(line)")
+        }
+    }
+
     @Test func aSessionOutsideARoomHasNoLAN() async throws {
         let game = try FakeGame()
         defer { game.remove() }

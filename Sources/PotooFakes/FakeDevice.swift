@@ -25,7 +25,7 @@ public struct FakeDevice: Sendable {
     public let media: FakeMedia
 
     public var system: SystemServices {
-        SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers)
+        SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers, pictures: FakePlayerPictures())
     }
 
     /// Sessions on this device for the player in another user slot, sharing everything else.

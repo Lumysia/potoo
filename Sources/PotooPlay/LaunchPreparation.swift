@@ -10,7 +10,7 @@ struct LaunchPreparation: Sendable {
 
     static let log = Log("launch")
 
-    static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], onlineIdentity: PersonID?, playingElsewhere: Bool) async throws(Reason) -> LaunchPreparation {
+    static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], onlineIdentity: PersonID?, friends: [SessionFriend], playingElsewhere: Bool) async throws(Reason) -> LaunchPreparation {
         let started = ContinuousClock.now
         log.note("prepare title=\(request.title.rawValue) room=\(request.room?.logName ?? "none")")
         if case .unavailable(let reason) = await parts.installer.launchAvailability(of: request.title) { throw reason }
@@ -48,7 +48,7 @@ struct LaunchPreparation: Sendable {
             log.note("room phase=entered room=\(online?.seats.room.rawValue ?? "-") seat=\(online?.seat ?? 0) seats=\(online?.seats.seats.count ?? 0) ms=\((ContinuousClock.now - entering).milliseconds)")
         }
         let policy = await parts.saves.policy(of: request.title)
-        let plan = SessionPlan(build: build, userSlot: users.slot, users: users.names, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
+        let plan = SessionPlan(build: build, userSlot: users.slot, users: users.users, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, friends: friends, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let followed = Followed(
             id: plan.id, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
             gameName: await parts.library.item(request.title)?.entry.name ?? request.title.rawValue,
@@ -138,13 +138,22 @@ extension SaveQuestion {
     }
 }
 
-/// Who plays and who else the game may offer: the player's slot and every player's name.
+/// Who plays and who else the game may offer: the player's slot and every player as the game
+/// sees them, by name and picture.
 struct Users: Sendable {
     var slot: UserSlot
-    var names: [UserSlot: String]
+    var users: [UserSlot: SessionUser]
+
+    /// The side of a console user's picture.
+    static let pictureSide = 256
 
     static func of(_ parts: PlaySessionsModule.Parts) async -> Users {
-        guard let players = await parts.players?.all(), let me = players.first(where: { $0.id == parts.player }) else { return Users(slot: .primary, names: [:]) }
-        return Users(slot: me.slot, names: Dictionary(players.map { ($0.slot, $0.name) }, uniquingKeysWith: { first, _ in first }))
+        guard let players = await parts.players?.all(), let me = players.first(where: { $0.id == parts.player }) else { return Users(slot: .primary, users: [:]) }
+        var users: [UserSlot: SessionUser] = [:]
+        for player in players where users[player.slot] == nil {
+            let picture = await parts.pictures?.jpeg(of: player.avatar, side: pictureSide)
+            users[player.slot] = SessionUser(name: player.name, picture: picture)
+        }
+        return Users(slot: me.slot, users: users)
     }
 }

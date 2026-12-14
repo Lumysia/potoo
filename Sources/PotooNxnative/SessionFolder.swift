@@ -39,6 +39,7 @@ struct SessionFolder: Sendable {
     var snapshots: URL { url.appendingPathComponent("snapshots", isDirectory: true) }
     var processID: URL { url.appendingPathComponent("process.json") }
     var friends: URL { url.appendingPathComponent("friends.tsv") }
+    var picture: URL { url.appendingPathComponent("picture.jpg") }
 
     static func create(_ facts: SessionFacts, in sessions: URL) throws(Reason) -> SessionFolder {
         let folder = SessionFolder(url: sessions.appendingPathComponent(facts.session.rawValue, isDirectory: true))
@@ -54,6 +55,15 @@ struct SessionFolder: Sendable {
             throw Reason(error)
         }
         return folder
+    }
+
+    func write(picture data: Data?) throws(Reason) {
+        guard let data else { return }
+        do {
+            try data.write(to: picture, options: .atomic)
+        } catch {
+            throw Reason(error)
+        }
     }
 
     func readFacts() -> SessionFacts? {

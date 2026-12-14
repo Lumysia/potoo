@@ -62,29 +62,32 @@ public actor NxnativeRuntime: EngineRuntime {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
-        let room: SessionRoom?
+        let friends: SessionFriends?
+        let relay: VlanRelay?
         do throws(Reason) {
-            room = try plan.online.map { online throws(Reason) in try SessionRoom.start(online, friends: folder.friends) }
+            friends = LaunchEnvironment.hasFriendList(plan) ? try SessionFriends(file: folder.friends, friends: plan.friends, online: plan.online) : nil
+            relay = try plan.online.map { online throws(Reason) in try VlanRelay.start(online.lan) }
         } catch {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
-        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.of(plan, places: places), relay: room?.relay.port)
+        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.of(plan, places: places), relay: relay?.port)
         let alive: FileHandle
         do throws(Reason) {
             try prepareFolders(environment)
             if case .play = plan.purpose, let save = environment[LaunchEnvironment.Switch.save.rawValue] {
-                try UsersRegistry.write(plan.users, save: URL(fileURLWithPath: save, isDirectory: true))
+                try UsersRegistry.write(plan.users.mapValues(\.name), save: URL(fileURLWithPath: save, isDirectory: true))
             }
+            try folder.write(picture: LaunchEnvironment.picture(of: plan))
             pruneLogs(of: plan.build.title)
             alive = try folder.holdAlive()
         } catch {
-            room?.relay.stop()
+            relay?.stop()
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
         defer { try? alive.close() }
-        let session = NxnativeSession(id: plan.id, base: facts.commitBase, room: room)
+        let session = NxnativeSession(id: plan.id, base: facts.commitBase, relay: relay, friends: friends)
         let tail = follow(session, in: folder, endsWithEndLine: starter.endsWithEndLine)
         let control: any GameControl
         do throws(Reason) {
@@ -93,7 +96,7 @@ public actor NxnativeRuntime: EngineRuntime {
             }
         } catch {
             tail.stop()
-            room?.relay.stop()
+            relay?.stop()
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
