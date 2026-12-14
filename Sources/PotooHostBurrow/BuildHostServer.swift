@@ -28,7 +28,8 @@ public actor BuildHostServer {
     public func run(owner: FriendCode?) async throws(Reason) {
         let events = burrow.events()
         try await service.resume()
-        if let owner { await befriend(owner) }
+        let befriending = Task { if let owner { await self.befriend(owner) } }
+        defer { befriending.cancel() }
         for friend in await friends() { await catchUp(with: friend) }
         let ticker = Task { [service] in
             while !Task.isCancelled {
@@ -50,12 +51,27 @@ public actor BuildHostServer {
         }
     }
 
-    /// Sends the host's friend request to the person with `code`, once.
+    /// Sends the host's friend request to the person with `code` once, trying again while the
+    /// network can't find them yet.
     func befriend(_ code: FriendCode) async {
-        guard let introduction = try? await burrow.friends.lookUp(code: code) else { return }
-        let relation = await MainActor.run { [burrow] in burrow.friends.directory.person(introduction.person)?.relation }
-        guard relation != .friend, relation != .requestSent else { return }
-        try? await burrow.friends.sendRequest(to: introduction)
+        var delay: Duration = .seconds(5)
+        while !Task.isCancelled {
+            do throws(BurrowError) {
+                let introduction = try await burrow.friends.lookUp(code: code)
+                let relation = await MainActor.run { [burrow] in burrow.friends.directory.person(introduction.person)?.relation }
+                if relation != .friend, relation != .requestSent { try await burrow.friends.sendRequest(to: introduction) }
+                Self.log("owner \(introduction.person.shortCode): \(relation.map { "\($0)" } ?? "request sent")")
+                return
+            } catch {
+                Self.log("owner lookup failed: \(error); again in \(delay)")
+            }
+            try? await Task.sleep(for: delay)
+            delay = min(delay * 2, .seconds(300))
+        }
+    }
+
+    static func log(_ line: String) {
+        FileHandle.standardError.write(Data("\(Date().formatted(.iso8601)) \(line)\n".utf8))
     }
 
     func friends() async -> [BurrowCore.PersonID] {
@@ -93,6 +109,7 @@ public actor BuildHostServer {
         let content = MessageContent.app(AppPayload(kind: KindName(HostCatalog.descriptor.name), version: HostCatalog.descriptor.version, bytes: bytes))
         guard (try? await burrow.conversations.send(Draft(content), to: .pair(friend))) != nil else { return }
         catalogs[friend] = catalog
+        Self.log("catalog with \(catalog.games.count) games sent to \(friend.shortCode)")
     }
 
     static func sameOffer(_ lhs: HostCatalog, _ rhs: HostCatalog) -> Bool {
@@ -105,10 +122,12 @@ public actor BuildHostServer {
         switch payload.kind.rawValue {
         case BuildRequest.descriptor.name:
             guard let request = try? BuildRequest.decoded(from: payload.bytes, version: payload.version) else { return }
+            Self.log("request \(request.id) from \(message.sender.shortCode) for \(request.manifest.title) \(request.manifest.target.platform)")
             do {
                 try await importMods(of: request, from: message.attachments)
                 try await service.receive(request, from: person)
             } catch {
+                Self.log("request \(request.id) refused: \(error)")
                 await refuse(request, of: person, because: Reason(error))
             }
         case BuildCancel.descriptor.name:
