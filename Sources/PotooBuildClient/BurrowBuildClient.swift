@@ -97,19 +97,27 @@ public actor BurrowBuildClient: BuildServiceClient {
         let burrow = try connected()
         let file = try Self.file(of: chunk)
         let job = burrow.files.fetch(file, to: try location(of: destination))
-        try await withTaskCancellationHandler { () async throws(Reason) in
-            for await state in job.progress {
-                progress(TransferProgress(reused: Int64(state.reusedLocally), downloaded: Int64(state.downloaded), toDownload: Int64(state.total) - Int64(state.reusedLocally)))
-                switch state.state {
-                case .done: return
-                case .failed(let error): throw Reason(burrow: error)
-                case .running, .paused, .waitingForSource: continue
-                }
+        do {
+            try await withTaskCancellationHandler {
+                try await Self.follow(job, progress: progress)
+            } onCancel: {
+                Task { await job.pause() }
             }
-            throw Reason.cancelled
-        } onCancel: {
-            Task { await job.pause() }
+        } catch {
+            throw Reason(error)
         }
+    }
+
+    static func follow(_ job: any FileFetch, progress: @Sendable (TransferProgress) -> Void) async throws(Reason) {
+        for await state in job.progress {
+            progress(TransferProgress(reused: Int64(state.reusedLocally), downloaded: Int64(state.downloaded), toDownload: Int64(state.total) - Int64(state.reusedLocally)))
+            switch state.state {
+            case .done: return
+            case .failed(let error): throw Reason(burrow: error)
+            case .running, .paused, .waitingForSource: continue
+            }
+        }
+        throw Reason.cancelled
     }
 
     public func fetchCover(_ cover: Digest, from host: PotooInterface.PersonID, to destination: URL) async throws(Reason) {
