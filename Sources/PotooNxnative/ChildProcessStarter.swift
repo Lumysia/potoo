@@ -12,7 +12,7 @@ import Glibc
 struct ChildProcessStarter: GameStarter {
     let endsWithEndLine = false
 
-    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
+    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
         guard FileManager.default.isExecutableFile(atPath: layout.launcher.path) else { throw Reason.notInstalled.with(["missing": "launcher"]) }
         let child = ChildProcess()
         let process = Process()
@@ -66,7 +66,5 @@ final class ChildProcess: GameControl {
     var processID: Int32? {
         state.withLock { $0.pid }
     }
-
-    func holdInput(_ hold: Bool) {}
 }
 #endif

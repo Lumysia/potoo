@@ -15,6 +15,7 @@ extension Identifier where Tag == CapabilityTag {
     public static let codeMods: Capability = "code-mods"
     public static let hdr: Capability = "hdr"
     public static let inGameOverlay: Capability = "in-game-overlay"
+    public static let screenshots: Capability = "screenshots"
 }
 
 extension Set where Element == Capability {

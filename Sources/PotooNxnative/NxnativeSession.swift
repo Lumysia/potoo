@@ -5,18 +5,24 @@ import Synchronization
 protocol GameControl: Sendable {
     var processID: Int32? { get }
     func stop()
-    func holdInput(_ hold: Bool)
+    /// Puts the overlay over the game or takes it away; a game with no overlay of the app's own over it ignores this.
+    func overlay(_ state: OverlayState) async
     /// Asks whether the running game takes `env` at once (`value` nil), or applies it; false when it can't.
     func live(_ env: String, value: String?) async -> Bool
+    /// Saves a clean picture of the next frame; false when the game can't.
+    func screenshot() async -> Bool
 }
 
 extension GameControl {
+    func overlay(_ state: OverlayState) async {}
     func live(_ env: String, value: String?) async -> Bool { false }
+    func screenshot() async -> Bool { false }
 }
 
 protocol GameStarter: Sendable {
     var endsWithEndLine: Bool { get }
-    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl
+    /// Starts the game; `overlayRequested` runs each time the player asks for the app's overlay from inside it.
+    func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl
 }
 
 /// A session's place in a room: the relay that is its virtual LAN, and the friend list file
@@ -56,6 +62,7 @@ final class NxnativeSession: EngineSession {
     let id: SessionID
     private let state = Mutex(State())
     private let log = ReplayLog<EngineEvent>()
+    private let overlayHub = EventHub<Void>()
     private let room: SessionRoom?
 
     init(id: SessionID, base: Int, room: SessionRoom? = nil) {
@@ -83,6 +90,15 @@ final class NxnativeSession: EngineSession {
         log.stream()
     }
 
+    func overlayRequests() -> AsyncStream<Void> {
+        overlayHub.subscribe()
+    }
+
+    func requestOverlay() {
+        guard !log.isFinished else { return }
+        overlayHub.send(())
+    }
+
     func send(_ command: EngineCommand) async throws(Reason) {
         let (control, settings) = state.withLock { ($0.control, $0.settings) }
         let finished = log.isFinished
@@ -95,8 +111,10 @@ final class NxnativeSession: EngineSession {
         switch command {
         case .stop:
             control.stop()
-        case .overlay(let capturesInput):
-            control.holdInput(capturesInput)
+        case .overlay(let overlay):
+            await control.overlay(overlay)
+        case .screenshot:
+            guard await control.screenshot() else { throw Reason.unsupported.with(["command": "screenshot"]) }
         case .seats(let table):
             guard let room else { throw Reason.unsupported.with(["command": "seats"]) }
             try room.seat(table)

@@ -20,6 +20,7 @@ struct ScreenTour {
         var libraryPath: [LibraryDestination] = []
         var playing: TitleID?
         var asksWhoPlays = false
+        var overlay = false
 
         var description: String { name }
     }
@@ -34,6 +35,7 @@ struct ScreenTour {
         Screen(name: "add-game", world: .standard, route: .addGame),
         Screen(name: "identity", world: .empty, route: .addGame),
         Screen(name: "play-panel", world: .preview, route: nil, playing: FakeSamples.lanternValley.title),
+        Screen(name: "in-game-overlay", world: .preview, route: nil, playing: FakeSamples.lanternValley.title, overlay: true),
         Screen(name: "friends", world: .preview, route: .section(.friends)),
         Screen(name: "moments", world: .preview, route: .section(.moments)),
         Screen(name: "me", world: .preview, route: .section(.me)),
@@ -78,6 +80,10 @@ struct ScreenTour {
         if let route = screen.route { model?.open(route) }
         if !screen.libraryPath.isEmpty { model?.libraryPath = screen.libraryPath }
         if let title = screen.playing { await model?.play.play(title) }
+        if screen.overlay {
+            await model?.play.playOffline()
+            await (model?.services.sessions as? FakePlaySessions)?.requestOverlay()
+        }
         try await Task.sleep(for: .seconds(2))
 
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -137,12 +143,18 @@ private struct TourWindow {
     }
 
     func close() {
+        InGameOverlayWindow.shared.hide()
         window.isHidden = true
     }
 
     func png() throws -> Data {
+        let above = InGameOverlayWindow.shared.window
+        above?.overrideUserInterfaceStyle = window.overrideUserInterfaceStyle
+        above?.traitOverrides.preferredContentSizeCategory = window.traitOverrides.preferredContentSizeCategory
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
-            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            for shown in [window, above].compactMap(\.self) {
+                _ = shown.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
         }
         return try #require(image.pngData())
     }

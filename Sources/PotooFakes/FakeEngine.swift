@@ -19,7 +19,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     public nonisolated let engine: EngineID
     private let device: DeviceID
     private let cloud: FakeSaveCloud?
-    private var capabilitySet: Set<Capability>
+    private(set) var capabilitySet: Set<Capability>
     private var settingDefinitions: [SettingDefinition]
     private var saves: [String: StoredSave] = [:]
     private var replaceable: [String: Digest] = [:]
@@ -35,7 +35,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private(set) var live: Set<SettingID> = []
     private var caches: [TitleID: Int64] = [:]
 
-    public init(engine: EngineID = "fake", device: DeviceID, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay], settings: [SettingDefinition] = FakeSamples.engineSettings) {
+    public init(engine: EngineID = "fake", device: DeviceID, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots], settings: [SettingDefinition] = FakeSamples.engineSettings) {
         self.engine = engine
         self.device = device
         self.cloud = cloud
@@ -295,6 +295,7 @@ public actor FakeEngineSession: EngineSession {
     public nonisolated let plan: SessionPlan
     private let runtime: FakeEngineRuntime
     private let log = ReplayLog<EngineEvent>()
+    private let overlayHub = EventHub<Void>()
     private var playable = false
     private var running = true
     public private(set) var received: [EngineCommand] = []
@@ -316,10 +317,23 @@ public actor FakeEngineSession: EngineSession {
         log.stream()
     }
 
+    public nonisolated func overlayRequests() -> AsyncStream<Void> {
+        overlayHub.subscribe()
+    }
+
+    /// The player presses the game's menu button.
+    public func requestOverlay() {
+        guard running else { return }
+        overlayHub.send(())
+    }
+
     public func send(_ command: EngineCommand) async throws(Reason) {
         guard running else { throw .sessionEnded }
         if case .setting(let setting, _) = command, !(await runtime.live.contains(setting)) {
             throw Reason.unsupported.with(["setting": setting.rawValue])
+        }
+        if command == .screenshot, !(await runtime.capabilitySet.contains(.screenshots)) {
+            throw Reason.unsupported.with(["command": "screenshot"])
         }
         received.append(command)
         if command == .stop {

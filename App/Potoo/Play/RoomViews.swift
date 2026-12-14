@@ -58,11 +58,13 @@ struct RoomAccessPicker: View {
 struct RoomView: View {
     @State private var model: RoomModel
     let play: PlayModel
+    let inGame: Bool
     @State private var isConfirmingNewLink = false
 
-    init(model: RoomModel, play: PlayModel) {
+    init(model: RoomModel, play: PlayModel, inGame: Bool = false) {
         _model = State(initialValue: model)
         self.play = play
+        self.inGame = inGame
     }
 
     var body: some View {
@@ -74,8 +76,10 @@ struct RoomView: View {
                     connection(state)
                     Section {
                         if state.isHost {
-                            AsyncButton("Start Game") { await play.startHosting(model.id) }
-                                .bold()
+                            if !inGame {
+                                AsyncButton("Start Game") { await play.startHosting(model.id) }
+                                    .bold()
+                            }
                             AsyncButton("Close Room", role: .destructive) { await model.leave() }
                         } else {
                             AsyncButton("Leave Room", role: .destructive) { await model.leave() }

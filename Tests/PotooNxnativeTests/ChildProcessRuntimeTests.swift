@@ -151,7 +151,7 @@ extension EngineEvent {
         }
         #expect(events.last?.outcome == .exited)
         try await session.send(.stop)
-        await #expect(throws: Reason.sessionEnded) { try await session.send(.overlay(capturesInput: true)) }
+        await #expect(throws: Reason.sessionEnded) { try await session.send(.overlay(.shown(suspendsGame: true))) }
     }
 
     @Test func aLateSubscriberGetsTheLifecycleReplayed() async throws {
@@ -241,8 +241,8 @@ extension EngineEvent {
     @Test func inProcessGamesEndAtTheirEndLine() async throws {
         struct InProcess: GameStarter {
             let endsWithEndLine = true
-            func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
-                try await ChildProcessStarter().start(layout, environment: environment, alive: alive) { _ in }
+            func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
+                try await ChildProcessStarter().start(layout, environment: environment, alive: alive, overlayRequested: overlayRequested) { _ in }
             }
         }
         let game = try FakeGame()

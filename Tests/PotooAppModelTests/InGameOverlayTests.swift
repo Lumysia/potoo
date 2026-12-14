@@ -1,0 +1,88 @@
+import Foundation
+import PotooAppModel
+import PotooFakes
+import PotooInterface
+import PotooTestWorld
+import Testing
+
+@Suite(.timeLimit(.minutes(1)))
+struct InGameOverlayTests {
+    let lantern = FakeSamples.lanternValley
+    let frameRate: SettingID = "engine.fake.frame-rate"
+
+    @Test func theGamesMenuButtonOpensTheOverlayOverASuspendedGame() async throws {
+        let device = try await FakeScenario.standard().device
+        await device.engine.setLiveSettings([frameRate])
+        let model = PlayModel(services: TestWorld.services(on: device))
+        let following = Task { await model.followOverlay() }
+        defer { following.cancel() }
+        let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        let game = try #require(await device.engine.session(id))
+
+        await game.requestOverlay()
+        try await waitUntil { model.overlay != nil }
+        let overlay = try #require(model.overlay)
+        #expect(overlay.gameName == "Lantern Valley")
+        #expect(overlay.offersScreenshot)
+        #expect(await game.received.last == .overlay(.shown(suspendsGame: true)))
+
+        await model.closeOverlay()
+        #expect(model.overlay == nil)
+        #expect(await game.received.last == .overlay(.hidden))
+    }
+
+    @Test func adjustingASettingKeepsItForTheGameAndAppliesItAtOnce() async throws {
+        let device = try await FakeScenario.standard().device
+        await device.engine.setLiveSettings([frameRate])
+        let services = TestWorld.services(on: device)
+        let model = PlayModel(services: services)
+        let following = Task { await model.followOverlay() }
+        defer { following.cancel() }
+        let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        let game = try #require(await device.engine.session(id))
+        await game.requestOverlay()
+        try await waitUntil { model.overlay != nil }
+
+        let adjustments = try #require(model.overlay?.adjustments)
+        await adjustments.reload()
+        let rows = try #require(adjustments.page).sections.flatMap(\.rows)
+        #expect(rows.map(\.definition.id) == [frameRate])
+        #expect(adjustments.page?.more.isEmpty == true)
+
+        await adjustments.set(try #require(rows.first), to: .int(60))
+        #expect(adjustments.failure == nil)
+        #expect(await services.settings.value(of: frameRate, for: lantern.title)?.value == .int(60))
+        #expect(await game.received.contains(.setting(frameRate, .int(60))))
+        #expect(adjustments.pendingEffect == nil)
+    }
+
+    @Test func aScreenshotIsTakenOfTheGameOnceTheOverlayCloses() async throws {
+        let device = try await FakeScenario.standard().device
+        let model = PlayModel(services: TestWorld.services(on: device))
+        let following = Task { await model.followOverlay() }
+        defer { following.cancel() }
+        let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        let game = try #require(await device.engine.session(id))
+        await game.requestOverlay()
+        try await waitUntil { model.overlay != nil }
+        #expect(model.overlay?.adjustments == nil)
+
+        await model.takeScreenshot()
+        #expect(model.overlay == nil)
+        #expect(Array(await game.received.suffix(2)) == [.screenshot, .overlay(.hidden)])
+    }
+
+    @Test func quittingEndsTheSessionAndTheOverlayWithIt() async throws {
+        let device = try await FakeScenario.standard().device
+        let model = PlayModel(services: TestWorld.services(on: device))
+        let following = Task { await model.followOverlay() }
+        defer { following.cancel() }
+        let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        await device.engine.session(id)?.requestOverlay()
+        try await waitUntil { model.overlay != nil }
+
+        await model.overlay?.quit()
+        try await waitUntil { model.overlay == nil }
+        #expect(await device.sessions.current() == nil)
+    }
+}

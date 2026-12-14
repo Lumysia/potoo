@@ -69,7 +69,8 @@ public final class AppModel {
     public func run() async {
         async let library: Void = library.follow()
         async let downloads: Void = downloads.follow()
-        _ = await (library, downloads)
+        async let overlay: Void = play.followOverlay()
+        _ = await (library, downloads, overlay)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {

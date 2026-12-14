@@ -47,6 +47,4 @@ struct AdoptedGame: GameControl {
     func stop() {
         if let pid { kill(pid, SIGTERM) }
     }
-
-    func holdInput(_ hold: Bool) {}
 }

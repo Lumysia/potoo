@@ -15,7 +15,6 @@ private final class LiveGame: GameControl {
     }
 
     func stop() {}
-    func holdInput(_ hold: Bool) {}
 
     func live(_ env: String, value: String?) async -> Bool {
         guard takes.contains(env) else { return false }
