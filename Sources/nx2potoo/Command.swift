@@ -117,13 +117,19 @@ struct Export: AsyncParsableCommand {
     @OptionGroup var build: BuildOptions
     @Option(help: "The build folder to add the build to; made if missing.") var to: String
     @Option(help: "The host's name, as devices show it.") var name = "nx2potoo"
+    @Flag(inversion: .prefixedNo, help: "Wait for the pipeline archive for --gpu and add it; without, the build goes alone and its archive job stays queued on the host.") var pipelines = true
 
     func run() async throws {
         let transport = ExportTransport()
         let host = try options.host(transport: transport)
         let manifest = try build.manifest(root: options.root)
         let request = BuildRequest(manifest: manifest, device: build.device(0))
-        try await host.serve([request])
+        let serving = Task { try await host.serve([request]) }
+        if !pipelines {
+            await transport.wait(for: BuildFinished.self) { $0.request == request.id }
+            await host.stop()
+        }
+        try await serving.value
         guard let finished = await transport.message(BuildFinished.self, where: { $0.request == request.id }) else {
             throw Reason.cancelled
         }
