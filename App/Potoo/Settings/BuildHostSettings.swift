@@ -34,6 +34,15 @@ struct BuildHostSettings: View {
             } footer: {
                 Text("Keeps building while Potoo is closed.")
             }
+            if case .on = model.state {
+                Section {
+                    Toggle("Make Pipeline Archives", isOn: Binding(get: { model.makesPipelineArchives }, set: { on in
+                        Task { await model.setMakesPipelineArchives(on) }
+                    }))
+                } footer: {
+                    Text("Compiling takes a long time for big games. With it off, each device builds its own pipelines the first time it plays.")
+                }
+            }
         }
         .navigationTitle("Build Host")
         .task { await model.reload() }

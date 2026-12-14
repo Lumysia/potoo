@@ -14,15 +14,18 @@ struct Serve: AsyncParsableCommand {
     @Option(help: "The owner's invite link or friend code; the host asks them to be friends until they are.") var owner: String?
     @Option(help: "The host's name as its friends see it.") var name = "\(Serve.machineName) build host"
     @Option(help: "How the host reaches Burrow's servers: system (the Mac's proxy settings), none, or an http:// or socks5:// proxy.") var proxy = "system"
+    @Flag(help: "Compile pipeline archives for the devices the host builds for, in the background after their builds; off, devices get none.") var pipelineArchives = false
     @Flag(help: "Serve the folder and owner the Potoo app on this Mac chose with its build host switch, logging into the folder.") var app = false
 
     func run() async throws {
         var owner = owner
+        var pipelineArchives = pipelineArchives
         let rootPath: String
         if app {
             let settings = try JSONDecoder().decode(LocalHostSettings.self, from: Data(contentsOf: LocalHostSettings.file))
             rootPath = settings.root
             owner = settings.owner
+            pipelineArchives = settings.pipelineArchives
             var folder: ObjCBool = false
             guard FileManager.default.fileExists(atPath: settings.root, isDirectory: &folder), folder.boolValue else {
                 throw ValidationError("the host folder isn't there: \(settings.root)")
@@ -56,7 +59,7 @@ struct Serve: AsyncParsableCommand {
             try await burrow.network.update(network)
         }
         try await burrow.data.register(DataKinds.all)
-        let service = try HostOptions.host(root: rootPath, transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder))
+        let service = try HostOptions.host(root: rootPath, transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder), pipelineArchives: pipelineArchives)
         try await service.describeControl()
         let card = HostCard(person: burrow.identity.me.description, friendCode: try await burrow.friends.friendCode().description, name: name)
         try JSONEncoder().encode(card).write(to: root.appending(path: HostCard.fileName), options: .atomic)

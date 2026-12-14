@@ -5,6 +5,7 @@ import PotooInterface
 @Observable
 public final class ThisMacHostModel {
     public private(set) var state: ThisMacHostState = .off
+    public private(set) var makesPipelineArchives = false
     public var failure: Reason?
     private let host: any ThisMacHost
 
@@ -18,6 +19,12 @@ public final class ThisMacHostModel {
 
     public func reload() async {
         state = await host.state()
+        makesPipelineArchives = await host.makesPipelineArchives()
+    }
+
+    public func setMakesPipelineArchives(_ on: Bool) async {
+        failure = await attempt { try await self.host.setMakesPipelineArchives(on) }
+        await reload()
     }
 
     public func turnOn(folder: URL) async {

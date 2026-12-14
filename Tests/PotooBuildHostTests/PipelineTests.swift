@@ -29,6 +29,21 @@ struct PipelineTests {
         #expect(kinds.firstIndex(of: PipelineReady.descriptor.name)! > kinds.firstIndex(of: BuildFinished.descriptor.name)!)
     }
 
+    @Test func aHostWithArchivesOffMakesNoneAndQueuesNothing() async throws {
+        let fixture = try HostFixture(pipelineArchives: false)
+        defer { fixture.cleanUp() }
+        fixture.engine.makePipelines()
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        try await fixture.host.receive(request, from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        #expect(fixture.transport.messages(BuildFinished.self).map(\.request) == [request.id])
+        #expect(fixture.engine.pipelinesStarted.isEmpty)
+        #expect(fixture.transport.messages(PipelineReady.self).isEmpty)
+        #expect(fixture.transport.messages(PipelineFailed.self).isEmpty)
+        #expect(try await fixture.host.jobs().map(\.state) == ["built"])
+    }
+
     @Test func aBuildRunsBeforeAnArchiveAndTheArchiveResumes() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

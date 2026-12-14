@@ -25,16 +25,16 @@ struct HostOptions: ParsableArguments {
     @Option(help: "The host's folder: sources, chunks, build folders, its database and nxnative.json.")
     var root: String
 
-    func host(transport: any HostTransport = PrintTransport()) throws -> BuildService {
-        try Self.host(root: root, transport: transport)
+    func host(transport: any HostTransport = PrintTransport(), pipelineArchives: Bool = false) throws -> BuildService {
+        try Self.host(root: root, transport: transport, pipelineArchives: pipelineArchives)
     }
 
-    static func host(root: String, transport: any HostTransport) throws -> BuildService {
+    static func host(root: String, transport: any HostTransport, pipelineArchives: Bool = false) throws -> BuildService {
         let root = URL(filePath: root, directoryHint: .isDirectory)
         let config = try NXNativeConfig.load(from: root)
         let builder = NXNativeBuilder(config: config, root: root)
         let offer = HostOffer(engine: NXNativeBuilder.id, engineCommit: config.engineCommit, targets: Platform.allCases.map { BuildTarget(platform: $0, minimumOS: OSVersion(26)) })
-        return try BuildService(layout: HostLayout(root: root), engine: builder, transport: transport, offer: offer)
+        return try BuildService(layout: HostLayout(root: root), engine: builder, transport: transport, offer: offer, pipelineArchives: pipelineArchives)
     }
 }
 
@@ -127,11 +127,11 @@ struct Export: AsyncParsableCommand {
     @OptionGroup var build: BuildOptions
     @Option(help: "The build folder to add the build to; made if missing.") var to: String
     @Option(help: "The host's name, as devices show it.") var name = "nx2potoo"
-    @Flag(inversion: .prefixedNo, help: "Wait for the pipeline archive for --gpu and add it; without, the build goes alone and its archive job stays queued on the host.") var pipelines = true
+    @Flag(inversion: .prefixedNo, help: "Wait for the pipeline archive for --gpu and add it; without, the build goes alone and no archive is made.") var pipelines = true
 
     func run() async throws {
         let transport = ExportTransport()
-        let host = try options.host(transport: transport)
+        let host = try options.host(transport: transport, pipelineArchives: pipelines)
         let manifest = try build.manifest(root: options.root)
         let request = BuildRequest(manifest: manifest, device: build.device(0))
         let serving = Task { try await serve(host, [request]) }

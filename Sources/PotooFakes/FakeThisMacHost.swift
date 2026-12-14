@@ -5,6 +5,7 @@ import PotooInterface
 public actor FakeThisMacHost: ThisMacHost {
     public private(set) var current: ThisMacHostState = .off
     public var refusal: Reason?
+    public private(set) var archives = false
 
     public init() {}
 
@@ -23,5 +24,13 @@ public actor FakeThisMacHost: ThisMacHost {
 
     public func turnOff() async throws(Reason) {
         current = .off
+    }
+
+    public func makesPipelineArchives() async -> Bool {
+        archives
+    }
+
+    public func setMakesPipelineArchives(_ on: Bool) async throws(Reason) {
+        archives = on
     }
 }

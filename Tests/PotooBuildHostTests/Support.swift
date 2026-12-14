@@ -200,9 +200,9 @@ struct HostFixture {
     let transport = RecordingTransport()
     let host: BuildService
 
-    init() throws {
+    init(pipelineArchives: Bool = true) throws {
         root = FileManager.default.temporaryDirectory.appending(path: "build-host-\(UUID().uuidString)")
-        host = try BuildService(layout: HostLayout(root: root), engine: engine, transport: transport, offer: HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: []))
+        host = try BuildService(layout: HostLayout(root: root), engine: engine, transport: transport, offer: HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: []), pipelineArchives: pipelineArchives)
     }
 
     func source(_ name: String, _ contents: String) async throws -> Digest {

@@ -67,6 +67,24 @@ actor LocalBuildHost: ThisMacHost {
         }
     }
 
+    func makesPipelineArchives() async -> Bool {
+        Self.settings()?.pipelineArchives ?? false
+    }
+
+    func setMakesPipelineArchives(_ on: Bool) async throws(Reason) {
+        guard var settings = Self.settings() else { return }
+        settings.pipelineArchives = on
+        do {
+            try Self.save(settings)
+            if Self.agent.status == .enabled {
+                try? await Self.agent.unregister()
+                try Self.agent.register()
+            }
+        } catch {
+            throw Reason.unexpected.with(["operation": "set-pipeline-archives", "error": String(describing: error)])
+        }
+    }
+
     func turnOff() async throws(Reason) {
         do {
             try await Self.agent.unregister()

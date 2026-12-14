@@ -5,9 +5,10 @@ import PotooInterface
 extension BuildService {
     /// Makes sure the device that asked for `artifact` gets a pipeline archive for its GPU: at
     /// once when one exists for the same shader libraries and architecture, else from a job queued
-    /// behind every build, shared by everyone who needs the same archive.
+    /// behind every build, shared by everyone who needs the same archive. A host whose owner has
+    /// archives off answers none and queues nothing.
     func planPipelines(for request: BuildRequestID, person: PersonID, device: DeviceInfo, artifact: ArtifactManifest, manifest: BuildManifest) async {
-        guard engine.makesPipelines(artifact) else { return }
+        guard pipelineArchives, engine.makesPipelines(artifact) else { return }
         let queued: Bool
         do {
             let key = try await pipelineKey(for: artifact, manifest: manifest, architecture: device.gpuArchitecture)
