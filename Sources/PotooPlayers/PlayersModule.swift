@@ -1,0 +1,111 @@
+import Foundation
+import GRDB
+import PotooInterface
+
+/// The players on this device and which one plays now, in the device's own database. A device
+/// always has at least one player: the first open makes a local one named `firstName`.
+public actor PlayersModule: Players {
+    private let database: any DatabaseWriter
+    private let hub = EventHub<PlayersChange>()
+
+    public init(database: any DatabaseWriter, firstName: String) throws(Reason) {
+        self.database = database
+        do {
+            try PlayersTables.migrator().migrate(database)
+            try database.write { db in
+                guard try PlayersTables.all(db).isEmpty else { return }
+                let first = Player(name: firstName, avatar: PlayerAvatar.next(after: []))
+                try PlayersTables.insert(first, db)
+                try PlayersTables.setActive(first.id, db)
+            }
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    public func all() async -> [Player] {
+        (try? await database.read(PlayersTables.all)) ?? []
+    }
+
+    public func active() async -> Player {
+        let stored = try? await database.read { db in (try PlayersTables.activeID(db), try PlayersTables.all(db)) }
+        guard let (id, players) = stored, let first = players.first else { preconditionFailure("a device always has a player") }
+        return players.first { $0.id == id } ?? first
+    }
+
+    public func add(name: String, avatar: PlayerAvatar) async throws(Reason) -> Player {
+        let player = Player(name: name, avatar: avatar)
+        try await write { db in
+            guard try PlayersTables.all(db).count < Player.limit else { throw Reason.tooManyPlayers }
+            try PlayersTables.insert(player, db)
+        }
+        hub.send(.players)
+        return player
+    }
+
+    public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async throws(Reason) {
+        try await update(player) { stored, _ in
+            stored.name = name
+            stored.avatar = avatar
+        }
+        hub.send(.players)
+    }
+
+    public func setIdentity(_ person: PersonID?, of player: PlayerID) async throws(Reason) {
+        try await update(player) { stored, players throws(Reason) in
+            if let person, players.contains(where: { $0.person == person && $0.id != player }) { throw .identityInUse }
+            stored.person = person
+        }
+        hub.send(.players)
+    }
+
+    public func remove(_ player: PlayerID) async throws(Reason) {
+        let newActive = try await write { db -> PlayerID? in
+            let players = try PlayersTables.all(db)
+            guard players.contains(where: { $0.id == player }) else { throw Reason.notFound }
+            guard players.count > 1 else { throw Reason.lastPlayer }
+            try PlayersTables.delete(player, db)
+            guard try PlayersTables.activeID(db) == player, let next = players.first(where: { $0.id != player }) else { return nil }
+            try PlayersTables.setActive(next.id, db)
+            return next.id
+        }
+        if let newActive { hub.send(.active(newActive)) }
+        hub.send(.players)
+    }
+
+    public func activate(_ player: PlayerID) async throws(Reason) {
+        try await write { db in
+            guard try PlayersTables.all(db).contains(where: { $0.id == player }) else { throw Reason.notFound }
+            try PlayersTables.setActive(player, db)
+        }
+        hub.send(.active(player))
+    }
+
+    public func asksAtLaunch() async -> Bool {
+        (try? await database.read(PlayersTables.asksAtLaunch)) ?? false
+    }
+
+    public func setAsksAtLaunch(_ asks: Bool) async throws(Reason) {
+        try await write { db in try PlayersTables.setAsksAtLaunch(asks, db) }
+        hub.send(.players)
+    }
+
+    public nonisolated func changes() -> AsyncStream<PlayersChange> { hub.subscribe() }
+
+    private func update(_ player: PlayerID, _ change: @escaping @Sendable (inout Player, [Player]) throws(Reason) -> Void) async throws(Reason) {
+        try await write { db in
+            let players = try PlayersTables.all(db)
+            guard var stored = players.first(where: { $0.id == player }) else { throw Reason.notFound }
+            try change(&stored, players)
+            try PlayersTables.save(stored, db)
+        }
+    }
+
+    private func write<T: Sendable>(_ body: @Sendable (Database) throws -> T) async throws(Reason) -> T {
+        do {
+            return try await database.write(body)
+        } catch {
+            throw Reason(error)
+        }
+    }
+}
