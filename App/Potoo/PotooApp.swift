@@ -30,6 +30,7 @@ struct PotooApp: App {
         Settings {
             if case .ready(let players) = startup, let app = players.app {
                 MacSettings(app: app)
+                    .appModels(app, players: players)
             }
         }
         #endif
@@ -63,7 +64,7 @@ struct PlayersRoot: View {
                 .id(ObjectIdentifier(app))
                 .task { await app.run() }
                 .onOpenURL { app.open($0) }
-                .environment(players)
+                .appModels(app, players: players)
                 .playerSwitching(players)
         case .failed(let reason):
             StartFailure(reason: reason)
