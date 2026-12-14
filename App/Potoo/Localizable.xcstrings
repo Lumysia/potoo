@@ -171,6 +171,16 @@
         }
       }
     },
+    "Edit Picture and Name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑头像和名字"
+          }
+        }
+      }
+    },
     "Everyone who can see this moment sees your comment, including people who aren’t your friends.": {
       "localizations": {
         "zh-Hans": {
@@ -201,12 +211,62 @@
         }
       }
     },
+    "Find your games and friends by name.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按名字找你的游戏和好友。"
+          }
+        }
+      }
+    },
+    "Friends Playing Now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友正在玩"
+          }
+        }
+      }
+    },
+    "Games and Friends": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏和好友"
+          }
+        }
+      }
+    },
+    "Getting Ready": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备"
+          }
+        }
+      }
+    },
     "Group Name": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "群名称"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主页"
           }
         }
       }
@@ -241,12 +301,32 @@
         }
       }
     },
+    "%@ is playing, %lld of %lld seats taken": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 正在玩，已坐 %2$lld/%3$lld 人"
+          }
+        }
+      }
+    },
     "It disappears for your friends too.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "好友那边也会一并消失。"
+          }
+        }
+      }
+    },
+    "Join %@’s Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入 %@ 的房间"
           }
         }
       }
@@ -383,6 +463,16 @@
         }
       }
     },
+    "Me: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我：%@"
+          }
+        }
+      }
+    },
     "Members": {
       "localizations": {
         "zh-Hans": {
@@ -429,6 +519,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "新建群聊"
+          }
+        }
+      }
+    },
+    "New on This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刚装到这台设备"
+          }
+        }
+      }
+    },
+    "New Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新版本"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一个"
           }
         }
       }
@@ -483,6 +603,16 @@
         }
       }
     },
+    "Page %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 页，共 %2$lld 页"
+          }
+        }
+      }
+    },
     "Person Not Found": {
       "localizations": {
         "zh-Hans": {
@@ -513,22 +643,22 @@
         }
       }
     },
-    "Players": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "玩家"
-          }
-        }
-      }
-    },
     "Playing": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在玩"
+          }
+        }
+      }
+    },
+    "Previous": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一个"
           }
         }
       }
@@ -603,6 +733,26 @@
         }
       }
     },
+    "Room Open": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "房间已开"
+          }
+        }
+      }
+    },
+    "Room open for %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的房间开着"
+          }
+        }
+      }
+    },
     "Safety Code": {
       "localizations": {
         "zh-Hans": {
@@ -619,6 +769,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "收藏消息"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索"
+          }
+        }
+      }
+    },
+    "Search Potoo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索 Potoo"
+          }
+        }
+      }
+    },
+    "Shows your player, online identity and the other players.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示你的玩家资料、在线身份和其他玩家。"
+          }
+        }
+      }
+    },
+    "Starts with its new version next time": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下次启动就是新版本"
           }
         }
       }
@@ -699,6 +889,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %1$lld 个视频，共 %2$lld 个"
+          }
+        }
+      }
+    },
+    "View": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看"
           }
         }
       }
@@ -1243,16 +1443,6 @@
         }
       }
     },
-    "Changes this player’s name and picture.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "修改这个玩家的名字和头像。"
-          }
-        }
-      }
-    },
     "Chats": {
       "localizations": {
         "zh-Hans": {
@@ -1659,16 +1849,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存着更早消息的设备上线后，这些消息就会补回来。"
-          }
-        }
-      }
-    },
-    "Edit": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "编辑"
           }
         }
       }
@@ -3023,16 +3203,6 @@
         }
       }
     },
-    "Player: %@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "玩家：%@"
-          }
-        }
-      }
-    },
     "Players %lld of %lld": {
       "localizations": {
         "zh-Hans": {
@@ -3789,16 +3959,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "切换"
-          }
-        }
-      }
-    },
-    "Switches to another player.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "切换到另一个玩家。"
           }
         }
       }

@@ -65,7 +65,7 @@ struct PlayersRoot: View {
                 .task { await app.run() }
                 .onOpenURL { app.open($0) }
                 .appModels(app, players: players)
-                .playerSwitching(players)
+                .playerSwitching(players, isInFront: !app.isShowingMe)
         case .failed(let reason):
             StartFailure(reason: reason)
         }

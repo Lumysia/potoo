@@ -19,38 +19,6 @@ struct GameCard: View {
     }
 }
 
-struct FeaturedGame: View {
-    let game: Game
-    let primary: GameActions
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        // At accessibility sizes the title needs the full width, so the details go under the cover.
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
-        layout {
-            CoverButton(game: game, primary: primary)
-                .frame(width: 140)
-            details
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contextMenu { GameMenu(game: game, primary: primary) }
-    }
-
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Continue Playing")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-            TitleLink(game: game, font: .title2.bold())
-            GameStatus(game: game)
-        }
-    }
-}
-
 struct GameActions {
     var play: (TitleID) -> Void
     var install: (TitleID) -> Void
@@ -67,7 +35,7 @@ struct GameActions {
     }
 }
 
-private struct CoverButton: View {
+struct CoverButton: View {
     let game: Game
     let primary: GameActions
 
@@ -147,7 +115,7 @@ struct GameCover: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         shape
-            .fill(tint.gradient)
+            .fill(game.tint.gradient)
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let image {
@@ -171,7 +139,7 @@ struct GameCover: View {
     }
 
     @concurrent
-    private nonisolated static func load(_ file: URL?) async -> CGImage? {
+    nonisolated static func load(_ file: URL?) async -> CGImage? {
         guard let file, let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
         return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
     }
@@ -179,9 +147,37 @@ struct GameCover: View {
     private var monogram: String {
         game.name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined()
     }
+}
 
-    private var tint: Color {
-        let hash = game.id.rawValue.unicodeScalars.reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1.value)) &* 0x100_0000_01b3 }
+/// A game's cover stretched and blurred to fill a backdrop, or its tint while it has none.
+struct CoverBackdrop: View {
+    let game: Game
+
+    @State private var image: CGImage?
+
+    var body: some View {
+        Rectangle()
+            .fill(game.tint.gradient)
+            .overlay {
+                if let image {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                        .blur(radius: 48, opaque: true)
+                        .transition(.opacity)
+                }
+            }
+            .clipped()
+            .animation(.default, value: image == nil)
+            .task(id: game.cover) { image = await GameCover.load(game.cover) }
+            .accessibilityHidden(true)
+    }
+}
+
+extension Game {
+    /// A colour of the game's own, taken from its title id, for while it has no cover.
+    var tint: Color {
+        let hash = id.rawValue.unicodeScalars.reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1.value)) &* 0x100_0000_01b3 }
         return Color(hue: Double(hash % 360) / 360, saturation: 0.55, brightness: 0.75)
     }
 }

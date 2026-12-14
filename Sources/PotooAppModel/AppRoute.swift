@@ -2,10 +2,11 @@ import Foundation
 import PotooInterface
 
 public enum AppSection: String, Hashable, Sendable, CaseIterable {
-    case library
+    case home
     case friends
     case moments
-    case me
+    case library
+    case search
 }
 
 public enum LibraryDestination: Hashable, Sendable {
@@ -17,6 +18,7 @@ public enum LibraryDestination: Hashable, Sendable {
 
 public enum AppRoute: Hashable, Sendable {
     case section(AppSection)
+    case me
     case game(TitleID)
     case downloads
     case addGame
@@ -38,6 +40,7 @@ public enum AppRoute: Hashable, Sendable {
         case ("chat", 1): self = .chat(PersonID(path[0]))
         case ("downloads", 0): self = .downloads
         case ("add-game", 0): self = .addGame
+        case ("me", 0): self = .me
         case (_, 0):
             guard let section = AppSection(rawValue: host) else { throw .malformed }
             self = .section(section)
@@ -48,6 +51,7 @@ public enum AppRoute: Hashable, Sendable {
     public var url: URL {
         switch self {
         case .section(let section): Self.link(section.rawValue)
+        case .me: Self.link("me")
         case .game(let title): Self.link("game", title.rawValue)
         case .downloads: Self.link("downloads")
         case .addGame: Self.link("add-game")
@@ -61,7 +65,7 @@ public enum AppRoute: Hashable, Sendable {
     public var needsOnlineIdentity: Bool {
         switch self {
         case .addGame, .join, .friend, .chat: true
-        case .section, .game, .downloads, .play: false
+        case .section, .me, .game, .downloads, .play: false
         }
     }
 
