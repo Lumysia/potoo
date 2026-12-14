@@ -1,0 +1,35 @@
+import Foundation
+import PotooInterface
+import struct BurrowCore.Person
+import enum BurrowCore.Presence
+import typealias BurrowCore.PersonID
+
+extension PlayerAvatar {
+    /// The picture a person is drawn with: the one their profile carries, or a stable animal and
+    /// colour taken from their key, so every person has a picture and two friends rarely share one.
+    public init(of person: Person) {
+        self = PlayerAvatar(of: person.profile) ?? PlayerAvatar.derived(from: person.id.description)
+    }
+
+    /// The picture drawn for a key nobody has a profile for.
+    public static func derived(of person: BurrowCore.PersonID) -> PlayerAvatar { derived(from: person.description) }
+
+    static func derived(from key: String) -> PlayerAvatar {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in key.utf8 {
+            hash = (hash ^ UInt64(byte)) &* 0x100_0000_01b3
+        }
+        let animals = PlayerAvatar.animals
+        let colors = PlayerAvatar.colors
+        let pair = Int(hash % UInt64(animals.count * colors.count))
+        return PlayerAvatar(animal: animals[pair % animals.count], color: colors[pair / animals.count])
+    }
+}
+
+extension Person {
+    /// The game a friend is playing, from their presence.
+    public var playingGame: String? {
+        guard case .online(let activity?) = presence else { return nil }
+        return try? PlayingStatus.decoded(from: activity.payload, version: PlayingStatus.descriptor.version).gameName
+    }
+}

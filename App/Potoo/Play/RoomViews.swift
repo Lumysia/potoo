@@ -60,6 +60,8 @@ struct RoomView: View {
     let play: PlayModel
     let inGame: Bool
     @State private var isConfirmingNewLink = false
+    @State private var profile: PotooInterface.PersonID?
+    @Environment(AppModel.self) private var app
 
     init(model: RoomModel, play: PlayModel, inGame: Bool = false) {
         _model = State(initialValue: model)
@@ -96,6 +98,7 @@ struct RoomView: View {
         .navigationTitle(model.state?.spec.gameName ?? String(localized: "Room"))
         .task { await model.follow() }
         .failureAlert($model.failure)
+        .friendProfile($profile)
         .confirmationDialog("Get a New Room Link?", isPresented: $isConfirmingNewLink, titleVisibility: .visible) {
             AsyncButton("Get New Link") { await model.renewLink() }
         } message: {
@@ -107,11 +110,17 @@ struct RoomView: View {
         Section {
             ForEach(state.seats.seats, id: \.number) { seat in
                 HStack {
-                    Label {
-                        PersonNameText(person: seat.person, fallback: seat.name)
-                    } icon: {
-                        Image(systemName: "person.crop.circle")
+                    Button {
+                        profile = seat.person
+                    } label: {
+                        Label {
+                            PersonNameText(person: seat.person, fallback: seat.name)
+                        } icon: {
+                            PersonIconView(person: seat.person)
+                        }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(inGame || !PersonIconView.isKnown(seat.person, in: app))
                     Spacer()
                     if seat.person == state.host {
                         Text("Host").foregroundStyle(.secondary)

@@ -9,41 +9,39 @@ struct ConversationScreen: View {
     @State private var view: ConversationView?
     @State private var draft = ""
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var burrow: Burrow { friends.burrow }
+    private var counterpart: Person? {
+        if case .pair(let id) = scope { burrow.friends.directory.person(id) } else { nil }
+    }
 
     var body: some View {
         Group {
             if let view {
-                MessagesList(view: view, me: burrow.identity.me)
-                    .navigationTitle(view.title.text)
+                MessagesList(view: view, me: burrow.identity.me, isGroup: isGroup)
             } else {
                 ProgressView()
             }
         }
+        .navigationTitle(burrow.conversations.list.title(of: scope).text)
         .toolbarTitleDisplayMode(.inline)
-        .safeAreaInset(edge: .bottom) {
-            HStack(alignment: .bottom) {
-                TextField("Message", text: $draft, axis: .vertical)
-                    .lineLimit(1...5)
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit(send)
-                Button(action: send) {
-                    Label("Send", systemImage: "arrow.up.circle.fill")
-                        .labelStyle(.iconOnly)
-                        .font(.title2)
-                }
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .keyboardShortcut(.return, modifiers: .command)
-            }
-            .padding()
-            .background(.bar)
+        .toolbar { ConversationTitle(scope: scope, person: counterpart) }
+        #if os(iOS)
+        .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
+        #endif
+        .safeAreaBar(edge: .bottom) {
+            Composer(draft: $draft, send: send)
         }
         .task { view = await friends.open(scope) }
         .task(id: scenePhase == .active ? view?.unread.map(\.id) : nil) {
             guard scenePhase == .active, let view else { return }
             await friends.markRead(in: view)
         }
+    }
+
+    private var isGroup: Bool {
+        if case .group = scope { true } else { false }
     }
 
     private func send() {
@@ -54,27 +52,110 @@ struct ConversationScreen: View {
     }
 }
 
+private struct ConversationTitle: ToolbarContent {
+    let scope: Scope
+    let person: Person?
+    @Environment(AppModel.self) private var app
+
+    var body: some ToolbarContent {
+        if let person {
+            #if os(macOS)
+            ToolbarItem {
+                Button {
+                    app.open(.friend(PotooInterface.PersonID(person.id.description)))
+                } label: {
+                    Label("Profile", systemImage: "person.crop.circle")
+                }
+            }
+            #else
+            ToolbarItem(placement: .principal) {
+                Button {
+                    app.open(.friend(PotooInterface.PersonID(person.id.description)))
+                } label: {
+                    VStack(spacing: 2) {
+                        PersonAvatarView(person: person, size: 30)
+                        Text(verbatim: person.displayName)
+                            .font(.caption2)
+                            .foregroundStyle(.primary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("\(person.displayName), Profile"))
+            }
+            .sharedBackgroundVisibility(.hidden)
+            #endif
+        }
+    }
+}
+
+private struct Composer: View {
+    @Binding var draft: String
+    let send: () -> Void
+
+    private var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField("Message", text: $draft, axis: .vertical)
+                    .lineLimit(1...5)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
+                    .onSubmit(send)
+                if canSend {
+                    Button(action: send) {
+                        Label("Send", systemImage: "arrow.up")
+                            .labelStyle(.iconOnly)
+                            .font(.body.weight(.semibold))
+                            .frame(width: 22, height: 22)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .buttonBorderShape(.circle)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.smooth(duration: 0.2), value: canSend)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
+    }
+}
+
 private struct MessagesList: View {
     let view: ConversationView
     let me: BurrowCore.PersonID
+    let isGroup: Bool
 
     var body: some View {
+        let rows = ConversationLayout.rows(for: view.messages, me: me, isGroup: isGroup)
         ScrollViewReader { proxy in
-            List {
-                if view.hasOlder {
-                    AsyncButton("Show Earlier Messages") { try? await view.loadOlder() }
-                        .frame(maxWidth: .infinity)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if view.hasOlder {
+                        AsyncButton("Show Earlier Messages") { try? await view.loadOlder() }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                    }
+                    BackfillNote(state: view.backfill)
+                    ForEach(rows) { row in
+                        switch row {
+                        case .timestamp(let date):
+                            TimestampHeading(date: date)
+                        case .bubble(let bubble):
+                            MessageRow(bubble: bubble, view: view)
+                                .padding(.top, bubble.startsRun ? 8 : 2)
+                        }
+                    }
                 }
-                BackfillNote(state: view.backfill)
-                ForEach(view.messages) { message in
-                    MessageRow(message: message, sender: view.senderName(of: message), isMine: message.sender == me)
-                        .listRowSeparator(.hidden)
-                        .id(message.id)
-                }
+                .padding(.horizontal)
             }
-            .listStyle(.plain)
-            .onChange(of: view.messages.last?.id, initial: true) { _, last in
-                if let last { proxy.scrollTo(last, anchor: .bottom) }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: rows.last?.id) { _, last in
+                if let last { withAnimation { proxy.scrollTo(last, anchor: .bottom) } }
             }
         }
     }
@@ -107,80 +188,5 @@ private struct BackfillNote: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-    }
-}
-
-private struct MessageRow: View {
-    let message: Message
-    let sender: PersonName
-    let isMine: Bool
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        HStack {
-            if isMine { Spacer(minLength: 40) }
-            VStack(alignment: isMine ? .trailing : .leading, spacing: 4) {
-                if !isMine, case .friend(let name) = sender {
-                    Text(name).font(.caption).foregroundStyle(.secondary)
-                }
-                content
-                if isMine, let status = message.status {
-                    StatusText(status: status)
-                }
-            }
-            if !isMine { Spacer(minLength: 40) }
-        }
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        if case .app(let payload) = message.content, payload.kind.rawValue == RoomInvite.descriptor.name,
-           let invite = try? RoomInvite.decoded(from: payload.bytes, version: payload.version) {
-            InviteCard(invite: invite, play: app.play)
-        } else {
-            Text(message.preview)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(isMine ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.secondary), in: .rect(cornerRadius: 18))
-                .foregroundStyle(isMine ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-        }
-    }
-}
-
-private struct StatusText: View {
-    let status: MessageStatus
-
-    var body: some View {
-        Group {
-            switch status {
-            case .sending: Text("Sending")
-            case .held: Text("Held for Delivery")
-            case .delivered: Text("Delivered")
-            case .read: Text("Read")
-            }
-        }
-        .font(.caption2)
-        .foregroundStyle(.secondary)
-    }
-}
-
-struct InviteCard: View {
-    let invite: RoomInvite
-    let play: PlayModel
-    @State private var problem: Reason?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(invite.pass.gameName, systemImage: "gamecontroller.fill")
-                .font(.headline)
-            Text("Invitation to play, until \(invite.expires, format: .dateTime.hour().minute())")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            AsyncButton("Join") { problem = await play.join(invite.pass) }
-                .buttonStyle(.borderedProminent)
-        }
-        .padding()
-        .background(.fill.tertiary, in: .rect(cornerRadius: 18))
-        .failureAlert($problem)
     }
 }

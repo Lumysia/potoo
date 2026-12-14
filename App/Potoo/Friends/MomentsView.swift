@@ -1,4 +1,5 @@
 import PotooAppModel
+import PotooInterface
 import SwiftUI
 import BurrowCore
 
@@ -66,46 +67,72 @@ private struct MomentRow: View {
     let moment: Moment
     let model: MomentsModel
     @State private var comment = ""
+    @Environment(AppModel.self) private var app
+    @Environment(PlayersModel.self) private var players
+
+    private var author: Person? { model.burrow.friends.directory.person(moment.author) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(model.name(of: moment).text)
-                    .font(.headline)
-                Spacer()
-                Text(moment.postedAt, format: .relative(presentation: .named))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Text(moment.text)
-            HStack {
-                Button {
-                    Task { await model.toggleLike(moment) }
-                } label: {
-                    Label {
-                        Text(moment.likes.count, format: .number)
-                    } icon: {
-                        Image(systemName: model.isLiked(moment) ? "heart.fill" : "heart")
+        HStack(alignment: .top, spacing: 12) {
+            avatar
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text(model.name(of: moment).text)
+                        .font(.headline)
+                    Spacer()
+                    Text(moment.postedAt, format: .relative(presentation: .named))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Text(moment.text)
+                HStack {
+                    Button {
+                        Task { await model.toggleLike(moment) }
+                    } label: {
+                        Label {
+                            Text(moment.likes.count, format: .number)
+                        } icon: {
+                            Image(systemName: model.isLiked(moment) ? "heart.fill" : "heart")
+                        }
                     }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel(model.isLiked(moment) ? Text("Unlike") : Text("Like"))
+                    Spacer()
                 }
-                .buttonStyle(.borderless)
-                .accessibilityLabel(model.isLiked(moment) ? Text("Unlike") : Text("Like"))
-                Spacer()
-            }
-            ForEach(moment.comments) { comment in
-                Text("\(model.burrow.friends.directory.name(of: comment.author).text): \(comment.text)")
+                ForEach(moment.comments) { comment in
+                    Text("\(model.burrow.friends.directory.name(of: comment.author).text): \(comment.text)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                TextField("Add a Comment", text: $comment)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .onSubmit {
+                        let text = comment
+                        comment = ""
+                        Task { await model.comment(text, on: moment) }
+                    }
             }
-            TextField("Add a Comment", text: $comment)
-                .font(.subheadline)
-                .onSubmit {
-                    let text = comment
-                    comment = ""
-                    Task { await model.comment(text, on: moment) }
-                }
         }
         .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private var avatar: some View {
+        if let author {
+            Button {
+                app.open(.friend(PotooInterface.PersonID(author.id.description)))
+            } label: {
+                PersonAvatarView(person: author, size: 40)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("\(author.displayName), Profile"))
+        } else if let mine = players.active, moment.author == model.burrow.identity.me {
+            PlayerAvatarView(avatar: mine.avatar, size: 40)
+                .clipShape(.circle)
+        } else {
+            PlayerAvatarView(avatar: PlayerAvatar.derived(of: moment.author), size: 40)
+                .clipShape(.circle)
+        }
     }
 }
 

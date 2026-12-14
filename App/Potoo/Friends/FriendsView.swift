@@ -27,16 +27,18 @@ struct FriendsSection: View {
 
 private struct FriendsView: View {
     @State private var model: FriendsModel
-    @State private var selection: Scope?
     @State private var isAddingFriend = false
+    @State private var isAddingGroup = false
+    @Environment(AppModel.self) private var app
 
     init(model: FriendsModel) {
         _model = State(initialValue: model)
     }
 
     var body: some View {
+        @Bindable var app = app
         NavigationSplitView {
-            List(selection: $selection) {
+            List(selection: $app.chat) {
                 if model.isOffline {
                     Section {
                         Label {
@@ -64,6 +66,16 @@ private struct FriendsView: View {
                         }
                     }
                 }
+                if !model.blocked.isEmpty {
+                    Section {
+                        NavigationLink {
+                            BlockedView(model: model)
+                        } label: {
+                            Label("Blocked", systemImage: "hand.raised")
+                                .badge(model.blocked.count)
+                        }
+                    }
+                }
                 if !model.sentRequests.isEmpty {
                     Section("Sent Requests") {
                         ForEach(model.sentRequests) { person in
@@ -71,22 +83,32 @@ private struct FriendsView: View {
                         }
                     }
                 }
-                if !model.chats.isEmpty {
+                if !model.otherChats.isEmpty {
                     Section("Chats") {
-                        ForEach(model.chats) { chat in
-                            ChatRow(chat: chat).tag(chat.id)
+                        ForEach(model.otherChats) { chat in
+                            ChatRow(chat: chat, person: model.person(in: chat.id)).tag(chat.id)
                         }
                     }
                 }
-                Section("Friends") {
-                    ForEach(model.friends) { person in
-                        FriendRow(person: person, model: model).tag(Scope.pair(person.id))
+                ForEach(model.sections) { section in
+                    Section(section.status.title) {
+                        ForEach(section.rows) { row in
+                            FriendRowView(row: row).tag(row.scope)
+                        }
                     }
                 }
             }
             .navigationTitle("Friends")
             .searchable(text: $model.searchText)
             .toolbar {
+                ToolbarItem {
+                    Button {
+                        isAddingGroup = true
+                    } label: {
+                        Label("New Group", systemImage: "person.3")
+                    }
+                    .disabled(model.groupCandidates.isEmpty)
+                }
                 ToolbarItem {
                     Button {
                         isAddingFriend = true
@@ -96,12 +118,21 @@ private struct FriendsView: View {
                 }
             }
             .overlay {
-                if model.friends.isEmpty, model.chats.isEmpty, !model.searchText.isEmpty {
+                if !model.hasAnyone, !model.searchText.isEmpty {
                     ContentUnavailableView.search(text: model.searchText)
+                } else if !model.hasAnyone, model.requests.isEmpty, model.sentRequests.isEmpty {
+                    ContentUnavailableView {
+                        Label("No Friends Yet", systemImage: "person.2")
+                    } description: {
+                        Text("Add a friend with their friend code to chat and play together.")
+                    } actions: {
+                        Button("Add Friend") { isAddingFriend = true }
+                            .buttonStyle(.borderedProminent)
+                    }
                 }
             }
         } detail: {
-            if let selection {
+            if let selection = app.chat {
                 ConversationScreen(friends: model, scope: selection)
                     .id(selection)
             } else {
@@ -110,71 +141,139 @@ private struct FriendsView: View {
         }
         .task { await model.follow() }
         .sheet(isPresented: $isAddingFriend) { AddFriendView(model: model).sheetSize() }
-        .failureAlert(model.failure, covered: isAddingFriend) { model.failure = nil }
+        .sheet(isPresented: $isAddingGroup) {
+            NewGroupView(model: model) { app.chat = $0 }
+                .sheetSize()
+        }
+        .failureAlert(model.failure, covered: isAddingFriend || isAddingGroup) { model.failure = nil }
+    }
+}
+
+extension FriendSection.Status {
+    var title: LocalizedStringKey {
+        switch self {
+        case .playing: "Playing"
+        case .online: "Online"
+        case .offline: "Offline"
+        }
+    }
+}
+
+private struct RowTrailing: View {
+    let chat: ChatListItem?
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 4) {
+            if let last = chat?.last {
+                Text(last.sentAt, format: .relative(presentation: .numeric, unitsStyle: .narrow))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if let chat {
+                if chat.unread > 0 {
+                    Text(chat.unread, format: .number)
+                        .font(.caption.bold())
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(chat.isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint), in: .capsule)
+                        .foregroundStyle(.white)
+                } else if chat.isMuted {
+                    Image(systemName: "bell.slash.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel(Text("Muted"))
+                }
+            }
+        }
     }
 }
 
 private struct ChatRow: View {
     let chat: ChatListItem
+    let person: Person?
 
     var body: some View {
-        HStack(alignment: .top) {
+        HStack(spacing: 12) {
+            ChatAvatarView(chat: chat, person: person)
             VStack(alignment: .leading, spacing: 2) {
                 Text(chat.title.text)
                     .font(.headline)
                 if let last = chat.last {
-                    Text(last.preview)
+                    Text(Self.preview(of: chat, last))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                 }
             }
             Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
-                if let last = chat.last {
-                    Text(last.sentAt, format: .relative(presentation: .numeric, unitsStyle: .narrow))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                if chat.unread > 0 {
-                    Text(chat.unread, format: .number)
-                        .font(.caption.bold())
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(.tint, in: .capsule)
-                        .foregroundStyle(.white)
-                }
-            }
+            RowTrailing(chat: chat)
         }
         .accessibilityElement(children: .combine)
     }
+
+    private static func preview(of chat: ChatListItem, _ last: Message) -> String {
+        if case .friend(let name) = chat.lastSender { "\(name): \(last.preview)" } else { last.preview }
+    }
 }
 
-private struct FriendRow: View {
-    let person: Person
-    let model: FriendsModel
+private struct FriendRowView: View {
+    let row: FriendRow
     @Environment(AppModel.self) private var app
 
+    private var profile: AppRoute { .friend(PotooInterface.PersonID(row.person.id.description)) }
+
     var body: some View {
-        HStack {
-            Image(systemName: "circle.fill")
-                .font(.system(size: 8))
-                .foregroundStyle(person.presence.isOnline ? .green : .secondary.opacity(0.4))
-                .accessibilityLabel(person.presence.isOnline ? Text("Online") : Text("Offline"))
+        HStack(spacing: 12) {
+            Button {
+                app.open(profile)
+            } label: {
+                PersonAvatarView(person: row.person, size: 44, showsPresence: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("\(row.person.displayName), Profile"))
             VStack(alignment: .leading, spacing: 2) {
-                Text(person.displayName)
+                Text(verbatim: row.person.displayName)
                     .font(.headline)
-                if let game = model.playing(person) {
-                    Text("Playing \(game)")
+                if let game = row.person.playingGame {
+                    Label("Playing \(game)", systemImage: "gamecontroller.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.green)
+                }
+                if let last = row.chat?.last {
+                    Text(last.preview)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(row.person.playingGame == nil ? 2 : 1)
+                } else if row.person.playingGame == nil {
+                    PresenceText(presence: row.person.presence)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
             Spacer()
-            if let room = model.room(of: person), room.players < room.capacity {
+            if row.canJoin, let room = row.room {
                 AsyncButton("Join") { app.play.failure = await app.play.join(room.pass) }
                     .buttonStyle(.bordered)
             }
+            RowTrailing(chat: row.chat)
+        }
+        .rowActions {
+            Button("Profile", systemImage: "person.crop.circle") { app.open(profile) }
+        }
+    }
+}
+
+struct PresenceText: View {
+    let presence: Presence
+
+    var body: some View {
+        switch presence {
+        case .online:
+            Text("Online")
+        case .offline(let lastSeen?):
+            Text("Last seen \(lastSeen, format: .relative(presentation: .named, unitsStyle: .wide))")
+        case .offline(nil):
+            Text("Offline")
         }
     }
 }
@@ -184,19 +283,48 @@ private struct SentRequestRow: View {
     let lastTried: Date?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(person.displayName)
-                .font(.headline)
-            Text("Request sent, waiting")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            if let lastTried {
-                Text("Last tried at \(lastTried.formatted(date: .omitted, time: .standard))")
-                    .font(.caption)
+        HStack(spacing: 12) {
+            PersonAvatarView(person: person, size: 40)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(person.displayName)
+                    .font(.headline)
+                Text("Request sent, waiting")
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
+                if let lastTried {
+                    Text("Last tried at \(lastTried.formatted(date: .omitted, time: .standard))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct BlockedView: View {
+    let model: FriendsModel
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        List(model.blocked) { person in
+            Button {
+                app.open(.friend(PotooInterface.PersonID(person.id.description)))
+            } label: {
+                HStack(spacing: 12) {
+                    PersonAvatarView(person: person, size: 40)
+                    Text(person.displayName)
+                        .foregroundStyle(.primary)
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .navigationTitle("Blocked")
+        .overlay {
+            if model.blocked.isEmpty {
+                ContentUnavailableView("No Blocked People", systemImage: "hand.raised")
+            }
+        }
     }
 }
 
@@ -205,7 +333,8 @@ private struct RequestsView: View {
 
     var body: some View {
         List(model.requests) { person in
-            HStack {
+            HStack(spacing: 12) {
+                PersonAvatarView(person: person, size: 40)
                 Text(person.displayName)
                 Spacer()
                 AsyncButton("Decline") { await model.decline(person) }

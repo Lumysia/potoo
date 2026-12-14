@@ -34,6 +34,7 @@ struct RootView: View {
             IdentitySheet(model: model.identity)
                 .sheetSize()
         }
+        .friendProfile($model.friendProfile)
         .sheet(item: Binding(get: { play.panel }, set: { if $0 == nil { play.closePanel() } })) { panel in
             PlayPanelView(panel: panel, play: play)
                 .sheetSize()

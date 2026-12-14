@@ -1,0 +1,111 @@
+import Foundation
+import Observation
+import PotooInterface
+import class BurrowCore.Burrow
+import enum BurrowCore.BurrowError
+import struct BurrowCore.Moment
+import struct BurrowCore.Person
+import enum BurrowCore.Relation
+import enum BurrowCore.Scope
+import enum BurrowCore.IdentityStatus
+
+/// One person's page: who they are, what they are doing, how to reach them and what the player can
+/// change about them. It reads the person from Burrow's directory, so every change shows at once.
+@Observable
+public final class FriendProfileModel {
+    public let burrow: Burrow
+    public let id: PotooInterface.PersonID
+    public private(set) var room: FriendRoom?
+    public private(set) var safetyWords: [String]?
+    public var failure: BurrowError?
+
+    private let services: AppServices
+
+    public init(id: PotooInterface.PersonID, burrow: Burrow, services: AppServices) {
+        self.id = id
+        self.burrow = burrow
+        self.services = services
+    }
+
+    public var person: Person? {
+        burrow.friends.directory.people.values.first { $0.id.description == id.rawValue }
+    }
+
+    public var avatar: PlayerAvatar? { person.map { PlayerAvatar(of: $0) } }
+    public var isFriend: Bool { person?.relation == .friend }
+    public var isBlocked: Bool { person?.relation == .blocked }
+    public var scope: Scope? { person.map { .pair($0.id) } }
+    public var canJoin: Bool { room.map { $0.players < $0.capacity } ?? false }
+
+    /// The person's own name, shown under a nickname the player gave them.
+    public var profileName: String? {
+        guard let person, person.nickname != nil else { return nil }
+        return person.profile.name
+    }
+
+    public var identityNeedsAttention: Bool {
+        guard let person else { return false }
+        return person.identity != .trusted
+    }
+
+    /// What this person posted, newest first.
+    public var moments: [Moment] {
+        guard let person else { return [] }
+        return burrow.moments.feed.moments.filter { $0.author == person.id }
+    }
+
+    public func follow() async {
+        await reloadRoom()
+        for await change in services.rooms.changes() where change == .friendRooms {
+            await reloadRoom()
+        }
+    }
+
+    public func setNickname(_ text: String) async {
+        guard let person else { return }
+        let nickname = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = nickname.isEmpty || nickname == person.profile.name ? nil : nickname
+        guard value != person.nickname else { return }
+        await perform { () async throws(BurrowError) in try await self.burrow.friends.setNickname(value, for: person.id) }
+    }
+
+    public func setMuted(_ muted: Bool) async {
+        guard let person else { return }
+        await perform { () async throws(BurrowError) in try await self.burrow.friends.setMuted(muted, person.id) }
+    }
+
+    public func setBlocked(_ blocked: Bool) async {
+        guard let person else { return }
+        await perform { () async throws(BurrowError) in try await self.burrow.friends.setBlocked(blocked, person.id) }
+    }
+
+    public func remove() async -> Bool {
+        guard let person else { return false }
+        return await perform { () async throws(BurrowError) in try await self.burrow.friends.remove(person.id) } != nil
+    }
+
+    public func loadSafetyCode() async {
+        guard let person else { return }
+        let code = await perform { () async throws(BurrowError) in try await self.burrow.identity.safetyCode(with: person.id) }
+        safetyWords = code?.words
+    }
+
+    public func confirmIdentity() async {
+        guard let person else { return }
+        await perform { () async throws(BurrowError) in try await self.burrow.identity.confirmIdentity(of: person.id) }
+    }
+
+    private func reloadRoom() async {
+        room = await services.rooms.friendRooms(title: nil).first { $0.host == id }
+    }
+
+    @discardableResult
+    private func perform<T>(function: String = #function, _ action: () async throws(BurrowError) -> T) async -> T? {
+        switch await outcome(function: function, action) {
+        case .success(let value): return value
+        case .failure(let error):
+            failure = error
+            return nil
+        }
+    }
+}
