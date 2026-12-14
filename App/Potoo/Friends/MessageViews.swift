@@ -86,34 +86,38 @@ struct MessageRow: View {
            let invite = try? RoomInvite.decoded(from: payload.bytes, version: payload.version) {
             InviteCard(invite: invite, play: app.play)
         } else if message.attachments.isEmpty || message.text == nil {
-            bubbleText(message.preview)
+            textContent(message.preview, hasMedia: false)
         } else {
             VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 4) {
                 MediaGrid(attachments: message.attachments) { open(MediaViewing(attachments: message.attachments, index: $0)) }
-                if let text = message.text, !text.isEmpty { bubbleText(text) }
+                if let text = message.text, !text.isEmpty { textContent(text, hasMedia: true) }
             }
         }
     }
 
-    private func bubbleText(_ text: String) -> some View {
-        Text(text)
+    @ViewBuilder
+    private func textContent(_ text: String, hasMedia: Bool) -> some View {
+        let link = message.text == nil ? nil : MessageLinks.link(in: text)
+        if let link, MessageLinks.isOnlyLink(text) {
+            LinkPreviewView(url: link) { bubbleText(text, tail: bubble.endsRun && !hasMedia) }
+        } else {
+            VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 4) {
+                bubbleText(text, tail: bubble.endsRun && !hasMedia && link == nil)
+                if let link { LinkPreviewView(url: link) { EmptyView() } }
+            }
+        }
+    }
+
+    private func bubbleText(_ text: String, tail: Bool) -> some View {
+        Text(verbatim: text)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(bubble.isMine ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.secondary), in: shape)
+            .padding(bubble.isMine ? .trailing : .leading, BubbleShape.tailWidth)
+            .background(bubble.isMine ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.secondary), in: BubbleShape(isMine: bubble.isMine, hasTail: tail))
             .foregroundStyle(bubble.isMine ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             #if os(macOS)
             .textSelection(.enabled)
             #endif
-    }
-
-    private var shape: UnevenRoundedRectangle {
-        let round: CGFloat = 18
-        let tight: CGFloat = 5
-        let top = bubble.startsRun ? round : tight
-        if bubble.isMine {
-            return UnevenRoundedRectangle(topLeadingRadius: round, bottomLeadingRadius: round, bottomTrailingRadius: tight, topTrailingRadius: top)
-        }
-        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: tight, bottomTrailingRadius: round, topTrailingRadius: round)
     }
 }
 
