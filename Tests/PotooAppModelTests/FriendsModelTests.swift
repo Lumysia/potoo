@@ -21,7 +21,7 @@ struct FriendsModelTests {
         #expect(model.chats.allSatisfy { FriendsModel.name(in: $0.title)?.localizedStandardContains("mir") == true })
     }
 
-    @Test func aChatOnScreenMarksWhatOthersSaidReadAndClearsItsCount() async throws {
+    @Test func aChatOpensWithItsMessagesAndMarksWhatOthersSaidRead() async throws {
         let fake = FakeBurrow()
         let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
         let burrow = try #require(app.identity.burrow)
@@ -32,8 +32,8 @@ struct FriendsModelTests {
         let mine = try await burrow.conversations.send(Draft(.text("On my way")), to: scope)
         #expect(burrow.conversations.list.items.first { $0.id == scope }?.unread == 1)
 
-        let shown = await burrow.conversations.open(scope)
-        try await shown.loadOlder()
+        let shown = await model.open(scope)
+        #expect(shown.messages.contains { $0.id == theirs.id })
         await model.markRead(in: shown)
 
         let view = await burrow.conversations.open(scope)

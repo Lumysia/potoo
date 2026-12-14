@@ -39,7 +39,7 @@ struct ConversationScreen: View {
             .padding()
             .background(.bar)
         }
-        .task { view = await burrow.conversations.open(scope) }
+        .task { view = await friends.open(scope) }
         .task(id: scenePhase == .active ? view?.unread.map(\.id) : nil) {
             guard scenePhase == .active, let view else { return }
             await friends.markRead(in: view)
