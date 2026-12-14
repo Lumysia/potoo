@@ -32,6 +32,11 @@ struct IdentitySheet: View {
         } message: {
             Text("Check your connection and try again.")
         }
+        .alert("Already Used Here", isPresented: Binding(get: { model.conflict != nil }, set: { if !$0 { model.conflict = nil } }), presenting: model.conflict) { _ in
+            Button("OK") {}
+        } message: { player in
+            Text("\(player.name) already plays with this identity on this device. Switch to \(player.name) to use it.")
+        }
     }
 }
 
@@ -76,6 +81,7 @@ private struct ChooseIdentityView: View {
             }
         }
         .navigationTitle("Online Identity")
+        .onAppear { if name.isEmpty { name = model.player.name } }
     }
 }
 

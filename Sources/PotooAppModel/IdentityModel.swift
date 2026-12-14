@@ -107,7 +107,7 @@ public final class IdentityModel {
                 case .waitingForKeeper(let keeper): self.step = .waitingForKeeper(keeper)
                 case .linked: break
                 case .ready(let burrow):
-                    if await claim(burrow) { complete() } else { cancel() }
+                    if await claim(burrow) { complete() } else { self.step = .choose }
                 }
             }
         } catch let error as BurrowError {

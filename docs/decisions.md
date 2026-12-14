@@ -115,6 +115,9 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - The iCloud save folder of an online player is `p_` plus 16 hex digits of a SHA-256 of the person id: the same on every device, unreadable as a person id, and apart from every other person on the same Apple account.
 - Joining a room waits at most 30 s for Burrow to reach a friend room's host and 120 s for a public room's host to answer, then fails with `room-unreachable`; a cancelled launch ends the wait, and a room that admits the device after the wait ended is left at once. Burrow's join has no limit of its own (its connect and seat waits don't time out), so the limit is Potoo's.
 
+- A player's user slot is assigned once, the lowest free one, and never moves: their saves are under it, so moving a player would move saves. The play-sessions module reads the slot and every player's name from the players module at launch, and `LaunchRequest` carries no slot.
+- The runtime rewrites the engine's user registry (`<DM_SAVE>.users`) before every session from the device's players instead of letting the engine register users: an unregistered slot would fall back to the first user's saves.
+
 ## Library and install
 
 - Removing a game from the library doesn't delete its installs; the app layer's "remove game" calls both, so a library sync arriving late on a new device never deletes files.

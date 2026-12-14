@@ -123,10 +123,11 @@ struct SaveSafetyTests {
         let scenario = try await FakeScenario.standard()
         let phone = scenario.device
         let second = try #require(UserSlot(rawValue: 2))
-        let id = try await phone.sessions.start(LaunchRequest(title: game.title, userSlot: second), decisions: FakeLaunchDecisions())
+        let family = phone.sessions(as: second, world: scenario.world)
+        let id = try await family.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
         await phone.engine.session(id)?.commitSave(Data("family".utf8))
         await phone.engine.session(id)?.end(.exited)
-        await phone.sessions.waitUntilSettled(id)
+        await family.waitUntilSettled(id)
         #expect(try await scenario.cloud.lineage(of: game.title, slot: second).entries.isEmpty)
     }
 

@@ -25,6 +25,24 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 }
 
 @Suite struct PlaySessionsModuleTests {
+    @Test func aPlayerPlaysInTheirOwnSlotAndTheGameSeesEveryPlayer() async throws {
+        let scenario = try await FakeScenario.standard()
+        let device = scenario.device
+        let first = Player(name: "Mira", avatar: PlayerAvatar(animal: "hare", color: "orange"))
+        let players = FakePlayers([first])
+        let second = try await players.add(name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "teal"))
+        let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
+            library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
+            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: second.id
+        ))
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let plan = try #require(await device.engine.session(id)).plan
+        #expect(plan.userSlot == UserSlot(rawValue: 2))
+        #expect(plan.users == [.primary: "Mira", UserSlot(rawValue: 2)!: "Ines"])
+        await device.engine.session(id)?.end(.exited)
+        await sessions.waitUntilSettled(id)
+    }
+
     @Test func aSessionIsRecordedOnceWithItsLastSave() async throws {
         let scenario = try await FakeScenario.standard()
         let sessions = try module(on: scenario.device, database: try DatabaseQueue())

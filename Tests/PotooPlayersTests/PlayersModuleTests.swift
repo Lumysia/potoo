@@ -73,4 +73,13 @@ import Testing
         #expect(await reopened.active().avatar == PlayerAvatar(animal: "fish", color: "teal"))
         #expect(await reopened.asksAtLaunch())
     }
+
+    @Test func namesAreTrimmedAndKeptShortEnoughForGames() async throws {
+        let players = try module()
+        let added = try await players.add(name: "  Robin  ", avatar: PlayerAvatar(animal: "bird", color: "red"))
+        #expect(added.name == "Robin")
+        await #expect(throws: Reason.invalidName) { _ = try await players.add(name: "   ", avatar: added.avatar) }
+        await #expect(throws: Reason.invalidName) { try await players.edit(added.id, name: String(repeating: "鸟", count: 11), avatar: added.avatar) }
+        try await players.edit(added.id, name: String(repeating: "鸟", count: 10), avatar: added.avatar)
+    }
 }

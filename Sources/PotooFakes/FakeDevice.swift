@@ -28,6 +28,11 @@ public struct FakeDevice: Sendable {
         SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers)
     }
 
+    /// Sessions on this device for the player in another user slot, sharing everything else.
+    public func sessions(as slot: UserSlot, world: FakeWorld) -> FakePlaySessions {
+        FakePlaySessions(world: world, person: person, device: info, library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: rooms, slot: slot)
+    }
+
     public static func make(world: FakeWorld, person: PersonID, deviceClass: DeviceClass = .iPhone, cloud: FakeSaveCloud, hosts: [FakeBuildHost], gpuArchitecture: String = "applegpu_g17p") async throws(Reason) -> FakeDevice {
         let info = DeviceInfo(id: DeviceID("\(person)-\(deviceClass.rawValue)-\(UUID().uuidString.prefix(4).lowercased())"), deviceClass: deviceClass, os: OSVersion(26, 2), gpuArchitecture: gpuArchitecture)
         let storage = FakeStorage()

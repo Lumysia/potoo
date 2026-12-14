@@ -20,9 +20,12 @@ public actor FakePlaySessions: PlaySessions {
     private var starting = false
     private var watchers: [SessionID: Task<Void, Never>] = [:]
     private let hub = EventHub<SessionChange>()
+    /// The user slot of the player whose sessions these are.
+    private let slot: UserSlot
 
-    public init(world: FakeWorld, person: PersonID, device: DeviceInfo, library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?) {
+    public init(world: FakeWorld, person: PersonID, device: DeviceInfo, library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, slot: UserSlot = .primary) {
         self.world = world
+        self.slot = slot
         self.person = person
         self.device = device
         self.library = library
@@ -51,7 +54,7 @@ public actor FakePlaySessions: PlaySessions {
         let elsewhere = await world.statuses(PlayingStatus.self).contains { $0.person == person && $0.device != device.id && $0.status.title == request.title }
         if elsewhere, !(await decisions.proceed(despite: .playingElsewhere)) { throw .cancelled }
 
-        let expected = await records(of: request.title).first { $0.lastSave?.slot == request.userSlot }?.lastSave?.digest
+        let expected = await records(of: request.title).first { $0.lastSave?.slot == slot }?.lastSave?.digest
         let firstLaunch = install.awaitingFirstLaunch
         let savePlan = try await planSaves(request, expected: expected, decisions: decisions)
         let resolved = await settings.resolve(for: request.title, delivery: .engine, session: [:])
@@ -60,13 +63,13 @@ public actor FakePlaySessions: PlaySessions {
         var online: OnlineParameters?
         var room: RoomID?
         if let entry = request.room, let rooms {
-            let seat = SeatRequest(userSlot: request.userSlot, account: await runtime.onlineAccount(for: entry.playsUnder(person)), compatibility: compatibility)
+            let seat = SeatRequest(userSlot: slot, account: await runtime.onlineAccount(for: entry.playsUnder(person)), compatibility: compatibility)
             online = try await rooms.enter(entry, as: seat)
             room = online?.seats.room
         }
 
         let policy = await saves.policy(of: request.title)
-        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
+        let plan = SessionPlan(build: build, userSlot: slot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let session: any EngineSession
         do throws(Reason) {
             session = try await runtime.start(plan)
@@ -91,7 +94,7 @@ public actor FakePlaySessions: PlaySessions {
         while true {
             attempts += 1
             let decision: SaveDecision
-            switch try await saves.check(request.title, slot: request.userSlot, expected: expected) {
+            switch try await saves.check(request.title, slot: slot, expected: expected) {
             case .ready(let ready):
                 decision = ready
             case .ask(let question):
@@ -99,7 +102,7 @@ public actor FakePlaySessions: PlaySessions {
                 decision = question.decision(answer)
             }
             do throws(Reason) {
-                return try await saves.plan(request.title, slot: request.userSlot, decision: decision)
+                return try await saves.plan(request.title, slot: slot, decision: decision)
             } catch where error.code == Reason.cloudChanged.code && attempts < 2 {
                 continue
             }

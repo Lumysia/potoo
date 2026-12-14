@@ -8,7 +8,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct PlayersModelTests {
     static let ines = Player(id: "ines", name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "blue"), added: Date(timeIntervalSince1970: 1))
-    static let noor = Player(id: "noor", name: "Noor", avatar: PlayerAvatar(animal: "hare", color: "green"), person: FakeScenario.player, added: Date(timeIntervalSince1970: 2))
+    static let noor = Player(id: "noor", name: "Noor", avatar: PlayerAvatar(animal: "hare", color: "green"), person: FakeScenario.player, slot: UserSlot(rawValue: 2)!, added: Date(timeIntervalSince1970: 2))
 
     @Test func opensThePlayerWhoPlayedLast() async throws {
         let stacks = TestStacks(players: [Self.ines, Self.noor])
@@ -108,4 +108,20 @@ struct PlayersModelTests {
         #expect(model.players.first?.name == "Noor B")
         #expect(model.players.first?.avatar == picture)
     }
+
+    @Test func switchingFromARoomWaitsForAYesThenLeavesIt() async throws {
+        let stacks = TestStacks(players: [Self.noor, Self.ines])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let app = try #require(model.app)
+        await app.play.play(FakeSamples.lanternValley.title)
+        let room = try #require(await app.play.openRoom(access: .allFriends, capacity: 4))
+        await model.choose(Self.ines.id)
+        #expect(model.awaitingRoomExit?.id == Self.ines.id)
+        #expect(model.active?.id == Self.noor.id)
+        await model.leaveRoomsAndSwitch()
+        #expect(model.active?.id == Self.ines.id)
+        #expect(await app.services.rooms.joined().contains(room) == false)
+    }
 }
+

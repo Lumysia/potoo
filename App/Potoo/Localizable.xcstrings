@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ already plays with this identity on this device. Switch to %@ to use it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 已经在这台设备上用这个身份了。切换到 %2$@ 就能用它。"
+          }
+        }
+      }
+    },
     "%@ Both devices’ progress is kept, and you choose which to continue next time.": {
       "localizations": {
         "zh-Hans": {
@@ -17,6 +27,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@”已成为你的设备。"
+          }
+        }
+      }
+    },
+    "%@ stays here as a local player, and saves on this device stop syncing.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 会作为本地玩家留在这里，这台设备上的存档不再同步。"
           }
         }
       }
@@ -97,6 +117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "每台设备至少要留一个玩家。"
+          }
+        }
+      }
+    },
+    "A room you host closes for everyone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你开的房间会对所有人关闭。"
           }
         }
       }
@@ -187,6 +217,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "只有新设备显示的词完全相同时才添加。"
+          }
+        }
+      }
+    },
+    "Add Player": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加玩家"
+          }
+        }
+      }
+    },
+    "Add Player…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加玩家…"
           }
         }
       }
@@ -291,6 +341,26 @@
         }
       }
     },
+    "Already Used Here": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有玩家在用"
+          }
+        }
+      }
+    },
+    "Animal": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动物"
+          }
+        }
+      }
+    },
     "Another device saved newer progress and iCloud is still bringing it here. Wait for it, or play offline with this device’s save and choose between the two next time.": {
       "localizations": {
         "zh-Hans": {
@@ -307,6 +377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "这台设备上已经有另一个玩家在用这个联机身份。"
+          }
+        }
+      }
+    },
+    "Ant": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蚂蚁"
           }
         }
       }
@@ -331,12 +411,42 @@
         }
       }
     },
+    "Ask Who’s Playing When Potoo Opens": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 Potoo 时询问谁来玩"
+          }
+        }
+      }
+    },
+    "Bird": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鸟"
+          }
+        }
+      }
+    },
     "Block": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "屏蔽"
+          }
+        }
+      }
+    },
+    "Blue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蓝色"
           }
         }
       }
@@ -401,6 +511,16 @@
         }
       }
     },
+    "Cat": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "猫"
+          }
+        }
+      }
+    },
     "Changes take effect next time you play.": {
       "localizations": {
         "zh-Hans": {
@@ -427,6 +547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "更改会在 Potoo 下次启动时生效。"
+          }
+        }
+      }
+    },
+    "Changes this player’s name and picture.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改这个玩家的名字和头像。"
           }
         }
       }
@@ -517,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "用于扫描的二维码"
+          }
+        }
+      }
+    },
+    "Color": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颜色"
           }
         }
       }
@@ -741,6 +881,16 @@
         }
       }
     },
+    "Dog": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "狗"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "zh-Hans": {
@@ -811,6 +961,36 @@
         }
       }
     },
+    "Edit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑"
+          }
+        }
+      }
+    },
+    "Edit Player": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑玩家"
+          }
+        }
+      }
+    },
+    "Edit Player…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑玩家…"
+          }
+        }
+      }
+    },
     "Every game on this host is already in your library.": {
       "localizations": {
         "zh-Hans": {
@@ -837,6 +1017,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "已完成"
+          }
+        }
+      }
+    },
+    "Fish": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鱼"
+          }
+        }
+      }
+    },
+    "For friends, rooms and iCloud saves.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于好友、房间和 iCloud 存档。"
           }
         }
       }
@@ -1001,6 +1201,16 @@
         }
       }
     },
+    "Green": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "绿色"
+          }
+        }
+      }
+    },
     "Group": {
       "localizations": {
         "zh-Hans": {
@@ -1097,6 +1307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "已进入房间"
+          }
+        }
+      }
+    },
+    "Indigo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "靛蓝色"
           }
         }
       }
@@ -1241,6 +1461,16 @@
         }
       }
     },
+    "Ladybug": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "瓢虫"
+          }
+        }
+      }
+    },
     "Last Played": {
       "localizations": {
         "zh-Hans": {
@@ -1251,12 +1481,32 @@
         }
       }
     },
+    "Leave and Switch to %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离开并切换到 %@"
+          }
+        }
+      }
+    },
     "Leave Room": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "离开房间"
+          }
+        }
+      }
+    },
+    "Leave the Room?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离开房间？"
           }
         }
       }
@@ -1287,6 +1537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "连接这台设备"
+          }
+        }
+      }
+    },
+    "Lizard": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜥蜴"
           }
         }
       }
@@ -1347,6 +1607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "消息已撤回"
+          }
+        }
+      }
+    },
+    "Mint": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "薄荷绿"
           }
         }
       }
@@ -1661,6 +1931,16 @@
         }
       }
     },
+    "Orange": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "橙色"
+          }
+        }
+      }
+    },
     "Original Release": {
       "localizations": {
         "zh-Hans": {
@@ -1677,6 +1957,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "粘贴好友分享的链接，直接进入他们的房间。"
+          }
+        }
+      }
+    },
+    "Picture": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "头像"
+          }
+        }
+      }
+    },
+    "Pink": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粉色"
           }
         }
       }
@@ -1801,6 +2101,16 @@
         }
       }
     },
+    "Player: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家：%@"
+          }
+        }
+      }
+    },
     "Players %lld of %lld": {
       "localizations": {
         "zh-Hans": {
@@ -1811,22 +2121,22 @@
         }
       }
     },
+    "Players on This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上的玩家"
+          }
+        }
+      }
+    },
     "Playing %@": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在玩 %@"
-          }
-        }
-      }
-    },
-    "Playing on This Device": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在这台设备上游玩"
           }
         }
       }
@@ -1847,6 +2157,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "和陌生人一起玩"
+          }
+        }
+      }
+    },
+    "Plays on this device only": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只在这台设备上玩"
+          }
+        }
+      }
+    },
+    "Plays online": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联机玩家"
           }
         }
       }
@@ -1951,12 +2281,32 @@
         }
       }
     },
+    "Purple": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紫色"
+          }
+        }
+      }
+    },
     "Quit the game first, then switch players.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "先退出游戏，再切换玩家。"
+          }
+        }
+      }
+    },
+    "Rabbit": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兔子"
           }
         }
       }
@@ -2041,6 +2391,16 @@
         }
       }
     },
+    "Red": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "红色"
+          }
+        }
+      }
+    },
     "Relay": {
       "localizations": {
         "zh-Hans": {
@@ -2081,12 +2441,32 @@
         }
       }
     },
+    "Remove %@?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除“%@”？"
+          }
+        }
+      }
+    },
     "Remove from This Device": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "从这台设备移除"
+          }
+        }
+      }
+    },
+    "Remove Player": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除玩家"
           }
         }
       }
@@ -2281,6 +2661,36 @@
         }
       }
     },
+    "Sign Out": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出"
+          }
+        }
+      }
+    },
+    "Sign Out on This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台设备上退出"
+          }
+        }
+      }
+    },
+    "Sign Out on This Device?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要在这台设备上退出吗？"
+          }
+        }
+      }
+    },
     "Some earlier messages can’t be brought back.": {
       "localizations": {
         "zh-Hans": {
@@ -2441,6 +2851,36 @@
         }
       }
     },
+    "Switch": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换"
+          }
+        }
+      }
+    },
+    "Switches to another player.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换到另一个玩家。"
+          }
+        }
+      }
+    },
+    "Teal": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青色"
+          }
+        }
+      }
+    },
     "Test Connection": {
       "localizations": {
         "zh-Hans": {
@@ -2547,6 +2987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "联系不上房主。"
+          }
+        }
+      }
+    },
+    "Their saves, games and settings on this device are deleted.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个玩家在这台设备上的存档、游戏和设置会被删除。"
           }
         }
       }
@@ -2757,6 +3207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "这一步已用时"
+          }
+        }
+      }
+    },
+    "Tortoise": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乌龟"
           }
         }
       }
@@ -3051,6 +3511,16 @@
         }
       }
     },
+    "Yellow": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黄色"
+          }
+        }
+      }
+    },
     "Yes": {
       "localizations": {
         "zh-Hans": {
@@ -3127,16 +3597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "好友能看到这条动态及其赞和评论，保留 30 天。"
-          }
-        }
-      }
-    },
-    "Your games, settings and iCloud saves work as they are. Create an online identity to add friends, play together and use build hosts.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的游戏、设置和 iCloud 存档照常使用。创建联机身份后，就能加好友、一起玩和使用构建主机。"
           }
         }
       }

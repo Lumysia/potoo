@@ -19,8 +19,12 @@ public actor PlaySessionsModule: PlaySessions {
         public var overlays: any LaunchOverlays
         public var engines: EngineRegistry
         public var rooms: (any Rooms)?
+        /// The device's players and the one whose sessions these are; without them a session
+        /// plays as the first user and the game sees no other.
+        public var players: (any Players)?
+        public var player: PlayerID?
 
-        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?) {
+        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil) {
             self.library = library
             self.installer = installer
             self.saves = saves
@@ -28,6 +32,8 @@ public actor PlaySessionsModule: PlaySessions {
             self.overlays = overlays
             self.engines = engines
             self.rooms = rooms
+            self.players = players
+            self.player = player
         }
     }
 

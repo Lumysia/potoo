@@ -10,6 +10,9 @@ struct RootView: View {
             Tab("Library", systemImage: "square.grid.2x2.fill", value: AppSection.library) {
                 NavigationStack(path: $model.libraryPath) {
                     LibraryView(model: model.library)
+                        .toolbar {
+                            ToolbarItem(placement: .playerButton) { PlayerButton() }
+                        }
                 }
             }
             Tab("Friends", systemImage: "person.2.fill", value: AppSection.friends) {
@@ -35,5 +38,15 @@ struct RootView: View {
         }
         .launchFeedback(play, inFront: play.panel == nil)
         .environment(model)
+    }
+}
+
+private extension ToolbarItemPlacement {
+    static var playerButton: ToolbarItemPlacement {
+        #if os(macOS)
+        .navigation
+        #else
+        .topBarLeading
+        #endif
     }
 }

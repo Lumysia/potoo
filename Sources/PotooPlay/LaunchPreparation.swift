@@ -27,15 +27,16 @@ struct LaunchPreparation: Sendable {
             log.note("ask warning=\(Reason.playingElsewhere.code)")
             guard await decisions.proceed(despite: .playingElsewhere) else { throw .cancelled }
         }
+        let users = await Users.of(parts)
 
-        let expected = history.first { $0.lastSave?.slot == request.userSlot }?.lastSave?.digest
-        let saves = try await Self.savePlan(for: request, expected: expected, saves: parts.saves, decisions: decisions)
+        let expected = history.first { $0.lastSave?.slot == users.slot }?.lastSave?.digest
+        let saves = try await Self.savePlan(for: request, slot: users.slot, expected: expected, saves: parts.saves, decisions: decisions)
         let settings = await parts.settings.resolve(for: request.title, delivery: .engine, session: [:])
         let overlays = try await parts.overlays.overlays(for: request.title, build: build.artifact.gameBuild)
 
         var online: OnlineParameters?
         if let entry = request.room, let rooms = parts.rooms {
-            let seat = SeatRequest(userSlot: request.userSlot, account: await runtime.onlineAccount(for: entry.playsUnder(onlineIdentity)), compatibility: compatibility)
+            let seat = SeatRequest(userSlot: users.slot, account: await runtime.onlineAccount(for: entry.playsUnder(onlineIdentity)), compatibility: compatibility)
             let entering = ContinuousClock.now
             log.note("room phase=entering kind=\(entry.logName)")
             do throws(Reason) {
@@ -47,7 +48,7 @@ struct LaunchPreparation: Sendable {
             log.note("room phase=entered room=\(online?.seats.room.rawValue ?? "-") seat=\(online?.seat ?? 0) seats=\(online?.seats.seats.count ?? 0) ms=\((ContinuousClock.now - entering).milliseconds)")
         }
         let policy = await parts.saves.policy(of: request.title)
-        let plan = SessionPlan(build: build, userSlot: request.userSlot, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
+        let plan = SessionPlan(build: build, userSlot: users.slot, users: users.names, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let followed = Followed(
             id: plan.id, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
             gameName: await parts.library.item(request.title)?.entry.name ?? request.title.rawValue,
@@ -59,12 +60,12 @@ struct LaunchPreparation: Sendable {
 
     /// Asks the saves module, lets the player answer, and plans; when the cloud changed between
     /// the question and the plan, asks once more against the new copy.
-    private static func savePlan(for request: LaunchRequest, expected: Digest?, saves: any Saves, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
+    private static func savePlan(for request: LaunchRequest, slot: UserSlot, expected: Digest?, saves: any Saves, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
         var attempts = 0
         while true {
             attempts += 1
             let decision: SaveDecision
-            switch try await saves.check(request.title, slot: request.userSlot, expected: expected) {
+            switch try await saves.check(request.title, slot: slot, expected: expected) {
             case .ready(let ready):
                 decision = ready
             case .ask(let question):
@@ -76,7 +77,7 @@ struct LaunchPreparation: Sendable {
                 decision = question.decision(answer)
             }
             do throws(Reason) {
-                return try await saves.plan(request.title, slot: request.userSlot, decision: decision)
+                return try await saves.plan(request.title, slot: slot, decision: decision)
             } catch where error == .cloudChanged && attempts < 2 {
                 continue
             }
@@ -134,5 +135,16 @@ extension SaveQuestion {
         case .cloudUnknown: "cloud-unknown"
         case .cloudUnavailable(let reason): "cloud-unavailable(\(reason.code))"
         }
+    }
+}
+
+/// Who plays and who else the game may offer: the player's slot and every player's name.
+struct Users: Sendable {
+    var slot: UserSlot
+    var names: [UserSlot: String]
+
+    static func of(_ parts: PlaySessionsModule.Parts) async -> Users {
+        guard let players = await parts.players?.all(), let me = players.first(where: { $0.id == parts.player }) else { return Users(slot: .primary, names: [:]) }
+        return Users(slot: me.slot, names: Dictionary(players.map { ($0.slot, $0.name) }, uniquingKeysWith: { first, _ in first }))
     }
 }

@@ -71,6 +71,9 @@ public actor NxnativeRuntime: EngineRuntime {
         let alive: FileHandle
         do throws(Reason) {
             try prepareFolders(environment)
+            if case .play = plan.purpose, let save = environment[LaunchEnvironment.Switch.save.rawValue] {
+                try UsersRegistry.write(plan.users, save: URL(fileURLWithPath: save, isDirectory: true))
+            }
             pruneLogs(of: plan.build.title)
             alive = try folder.holdAlive()
         } catch {
