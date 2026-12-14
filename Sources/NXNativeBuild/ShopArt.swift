@@ -7,6 +7,8 @@ import PotooInterface
 /// A game's wide key art: the 1920×1080 banner of its Nintendo eShop listing, served per title
 /// id by api.nlib.cc, so the host needs no copy of a whole shop database.
 enum ShopArt {
+    static let timeout: TimeInterval = 15
+
     static func bannerURL(of title: TitleID) -> URL {
         URL(string: "https://api.nlib.cc/nx/\(title.rawValue.uppercased())/banner")!
     }
@@ -15,7 +17,7 @@ enum ShopArt {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await URLSession.shared.data(from: bannerURL(of: title))
+            (data, response) = try await URLSession.shared.data(for: URLRequest(url: bannerURL(of: title), timeoutInterval: timeout))
         } catch {
             throw .offline
         }
