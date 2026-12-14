@@ -5,38 +5,39 @@ public struct RoomServerConfiguration: Hashable, Sendable {
     public var room: RoomID
     public var title: TitleID
     public var services: Set<OnlineService>
-    public var seats: SeatTable
 
-    public init(room: RoomID, title: TitleID, services: Set<OnlineService>, seats: SeatTable) {
+    public init(room: RoomID, title: TitleID, services: Set<OnlineService>) {
         self.room = room
         self.title = title
         self.services = services
-        self.seats = seats
     }
 }
 
 /// A diagnostic line from the room server: ids, counts and errors, never contents or keys.
 public struct RoomServerLog: Hashable, Sendable {
     public var at: Date
-    public var seat: Int?
     public var event: String
 
-    public init(at: Date, seat: Int? = nil, event: String) {
+    public init(at: Date, event: String) {
         self.at = at
-        self.seat = seat
         self.event = event
     }
 }
 
-/// The game's official online service, played on the host's device for one room at a time.
-/// Only one instance can run per process; on iOS it starts before the game.
+/// The game's official online services, played on the host's device for one room at a time,
+/// and the answers every member's device gives its own game (`responder`). Only one server can
+/// run per process; on iOS it starts before the game. The server trusts whoever reaches it:
+/// only room members can.
 public protocol RoomServer: Sendable {
-    /// Starts for a room; fails with `.busy` while another room's server runs.
+    /// Starts for a room; fails with `busy` while another room's server runs.
     func start(_ configuration: RoomServerConfiguration) async throws(Reason)
-    /// Hands the server a new seat table version.
-    func update(_ seats: SeatTable) async throws(Reason)
     func stop() async
     func isRunning() async -> Bool
+    /// A connection to the running server, for a game's stream to the server's address;
+    /// `roomServerNotRunning` without one, `notFound` for a port it doesn't serve.
+    func connect(port: UInt16) async throws(Reason) -> any LANStream
+    /// The NAT check and relay answers for the game on `lan`, made once per session.
+    func responder(for lan: LANPlan) -> any LANResponder
     func logs() -> AsyncStream<RoomServerLog>
 }
 

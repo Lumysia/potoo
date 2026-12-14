@@ -21,6 +21,7 @@ extension Reason {
         case Reason.roomClosed.code: "This room has closed."
         case Reason.roomFull.code: "This room is full."
         case Reason.roomNotAllowed.code: "You can’t join this room."
+        case Reason.roomUnreachable.code: "The room’s host can’t be reached."
         case Reason.inviteExpired.code: "This invitation has expired."
         case Reason.buildMismatch.code: "Your version of the game doesn’t match the room’s."
         case Reason.needsNewerApp.code: "This needs a newer version of Potoo."

@@ -303,25 +303,25 @@ struct FlowTests {
         let friendSession = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(invite.pass)), decisions: FakeLaunchDecisions())
         let seats = try #require(await host.rooms.state(of: room.id)?.seats)
         #expect(seats.seats.map(\.person) == [FakeScenario.player, FakeScenario.friend])
-        #expect(seats.seats.allSatisfy { !$0.accounts.isEmpty }, "every seat lists the accounts its engine gave")
-        #expect(await host.roomServer.configuration?.seats == seats)
+        #expect(seats.seats.map(\.account) == [await host.engine.onlineAccount(for: FakeScenario.player), await friend.engine.onlineAccount(for: FakeScenario.friend)], "every seat lists the account its engine gave")
         #expect(await friend.engine.session(friendSession)?.plan.online?.seat == 2)
 
-        let hostEngine = try #require(await host.engine.session(hostSession))
-        let friendEngine = try #require(await friend.engine.session(friendSession))
-        await hostEngine.emit(Packet(from: 0, to: nil, payload: Data("hello".utf8)))
-        await friendEngine.emit(Packet(from: 0, to: 1, payload: Data("hi".utf8)))
-        try await eventually { await friendEngine.receivedPackets.map(\.payload) == [Data("hello".utf8)] }
-        try await eventually { await hostEngine.receivedPackets.map(\.payload) == [Data("hi".utf8)] }
+        let hostGame = try #require(await host.engine.session(hostSession)?.port)
+        let friendGame = try #require(await friend.engine.session(friendSession)?.port)
+        await hostGame.send(Data("hello".utf8), from: 9000, to: LANEndpoint(hostGame.plan.broadcast, 9000))
+        await friendGame.send(Data("hi".utf8), from: 9000, to: LANEndpoint(hostGame.plan.address, 9000))
+        try await eventually { await friendGame.received.map(\.payload) == [Data("hello".utf8)] }
+        try await eventually { await hostGame.received.map(\.payload) == [Data("hi".utf8)] }
+        #expect(await hostGame.received.first?.from == LANEndpoint(friendGame.plan.address, 9000))
         let diagnostics = try #require(await host.rooms.diagnostics(of: room.id))
         #expect(diagnostics.silentPairs(among: [1, 2]).isEmpty)
         #expect(diagnostics.matched == true)
         let edited = try #require(await scenario.world.messages(RoomInvite.self, for: FakeScenario.friend).last?.content)
         #expect(edited.state == .open(players: 2, capacity: 4))
 
-        await friendEngine.end(.exited)
+        await friend.engine.session(friendSession)?.end(.exited)
         try await eventually { await host.rooms.state(of: room.id)?.seats.seats.count == 1 }
-        await hostEngine.end(.exited)
+        await host.engine.session(hostSession)?.end(.exited)
         await host.rooms.close(room.id)
         #expect(await friend.rooms.availability(of: invite.pass) == .unavailable(.roomClosed))
         #expect(!(await host.roomServer.isRunning()))

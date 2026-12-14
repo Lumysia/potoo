@@ -74,7 +74,7 @@ struct RoomTests {
         #expect(room.seats.seats[0].person != FakeScenario.player, "a public room runs under a temporary identity")
 
         let listing = try #require(await stranger.rooms.publicRooms(title: game.title, gameBuild: build.artifact.gameBuild).first)
-        let request = SeatRequest(userSlot: .primary, accounts: [], compatibility: listing.details.compatibility)
+        let request = SeatRequest(userSlot: .primary, account: "account-guest", compatibility: listing.details.compatibility)
         await #expect(throws: Reason.publicConsentRequired) { try await stranger.rooms.enter(.publicRoom(listing, consented: false), as: request) }
 
         let withdrawn = Task { await attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) } }
@@ -106,7 +106,7 @@ struct RoomTests {
         let friend = try await installedFriend(scenario)
         let (room, _) = try await openRoom(scenario)
         let pass = try #require(await scenario.device.rooms.state(of: room.id)?.pass)
-        let request = SeatRequest(userSlot: .primary, accounts: [], compatibility: pass.compatibility)
+        let request = SeatRequest(userSlot: .primary, account: "account-guest", compatibility: pass.compatibility)
         _ = try await friend.rooms.enter(.pass(pass), as: request)
         try await scenario.device.rooms.remove(seat: 2, from: room.id)
         #expect(await scenario.device.rooms.state(of: room.id)?.seats.seats.count == 1)

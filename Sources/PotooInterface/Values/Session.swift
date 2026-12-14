@@ -163,31 +163,27 @@ extension Identifier where Tag == OnlineServiceTag {
     public static let npln: OnlineService = "npln"
 }
 
-/// A player's account inside a game's online service.
-public struct OnlineAccount: Codable, Hashable, Sendable {
-    public var service: OnlineService
-    public var id: String
-
-    public init(service: OnlineService, id: String) {
-        self.service = service
-        self.id = id
-    }
-}
-
 /// One seat in a room: the only source of who is who for the game, the room server and matchmaking.
 public struct Seat: Codable, Hashable, Sendable {
     public var number: Int
+    /// The identity the seat plays under: the person in a friend room, a temporary one in a
+    /// public room.
     public var person: PersonID
     public var device: DeviceID
     public var userSlot: UserSlot
-    public var accounts: [OnlineAccount]
+    /// The account the game signs in with on this seat (`EngineRuntime.onlineAccount`), which
+    /// every other seat's game lists as a friend in the room.
+    public var account: String
+    /// The name the other seats' games show for this seat.
+    public var name: String
 
-    public init(number: Int, person: PersonID, device: DeviceID, userSlot: UserSlot, accounts: [OnlineAccount]) {
+    public init(number: Int, person: PersonID, device: DeviceID, userSlot: UserSlot, account: String, name: String) {
         self.number = number
         self.person = person
         self.device = device
         self.userSlot = userSlot
-        self.accounts = accounts
+        self.account = account
+        self.name = name
     }
 }
 
@@ -206,6 +202,10 @@ public struct SeatTable: Codable, Hashable, Sendable {
     public func seat(of device: DeviceID) -> Seat? {
         seats.first { $0.device == device }
     }
+
+    public func seat(_ number: Int) -> Seat? {
+        seats.first { $0.number == number }
+    }
 }
 
 /// What a session needs to play in a room.
@@ -214,29 +214,18 @@ public struct OnlineParameters: Codable, Hashable, Sendable {
     public var seats: SeatTable
     /// Services the host's room server plays; empty for local-wireless games.
     public var services: Set<OnlineService>
-    /// The certificate members trust for the room server, when it runs.
-    public var certificate: Data?
+    /// The session's place on the room's virtual LAN.
+    public var lan: LANPlan
 
-    public init(seat: Int, seats: SeatTable, services: Set<OnlineService> = [], certificate: Data? = nil) {
+    public init(seat: Int, seats: SeatTable, services: Set<OnlineService> = [], lan: LANPlan) {
         self.seat = seat
         self.seats = seats
         self.services = services
-        self.certificate = certificate
+        self.lan = lan
     }
-}
 
-/// A game packet on the room's virtual network.
-public struct Packet: Codable, Hashable, Sendable {
-    public var from: Int
-    /// The destination seat; nil reaches every other seat.
-    public var to: Int?
-    public var payload: Data
-
-    public init(from: Int, to: Int?, payload: Data) {
-        self.from = from
-        self.to = to
-        self.payload = payload
-    }
+    /// This session's own seat.
+    public var mine: Seat? { seats.seat(seat) }
 }
 
 /// How a session ended.
@@ -266,13 +255,12 @@ public enum EngineEvent: Hashable, Sendable {
     /// The first frame: the session is confirmed playable.
     case playable(Date)
     case saveCommitted(SaveCommit)
-    case packet(Packet)
     case ended(SessionOutcome, Date)
 }
 
 /// What goes into a running session.
 public enum EngineCommand: Hashable, Sendable {
-    case packet(Packet)
+    /// A new version of the room's seat table, so the game's friend list follows who is in.
     case seats(SeatTable)
     /// The in-game overlay takes input (true) or gives it back (false).
     case overlay(capturesInput: Bool)

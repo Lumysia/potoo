@@ -156,8 +156,8 @@ public actor NxnativeRuntime: EngineRuntime {
         try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, slot: slot, cloudFolder: cloudFolder, to: folder) }
     }
 
-    public func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount] {
-        throw Reason.unsupported.with(["pending": "online-accounts"])
+    public nonisolated func onlineAccount(for identity: PersonID) -> String {
+        LaunchEnvironment.networkAccount(of: identity)
     }
 
     public func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason) {

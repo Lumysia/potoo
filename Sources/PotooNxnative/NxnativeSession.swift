@@ -28,9 +28,7 @@ final class NxnativeSession: EngineSession {
 
     let id: SessionID
     private let state = Mutex(State())
-    private let log = ReplayLog<EngineEvent> { event in
-        if case .packet = event { false } else { true }
-    }
+    private let log = ReplayLog<EngineEvent>()
 
     init(id: SessionID, base: Int) {
         self.id = id
@@ -66,7 +64,7 @@ final class NxnativeSession: EngineSession {
             control.stop()
         case .overlay(let capturesInput):
             control.holdInput(capturesInput)
-        case .packet, .seats:
+        case .seats:
             throw Reason.unsupported.with(["command": "online"])
         case .setting(let setting, let value):
             guard let env = settings.env(of: setting), await control.live(env, value: nil) else {
@@ -75,6 +73,10 @@ final class NxnativeSession: EngineSession {
             guard let text = settings.text(value, of: env) else { throw Reason.malformed.with(["setting": setting.rawValue]) }
             guard await control.live(env, value: text) else { throw Reason.unsupported.with(["setting": setting.rawValue]) }
         }
+    }
+
+    func lan() async -> (any LANPort)? {
+        nil
     }
 
     func liveSettings() async -> Set<SettingID> {

@@ -39,7 +39,7 @@ public actor FakeWorld {
         var seats: SeatTable?
         var closed = false
         var flows: [[Int]: Int] = [:]
-        let traffic = EventHub<Packet>(keepingNewest: 1024)
+        let traffic = EventHub<RoomTraffic>(keepingNewest: 1024)
     }
 
     private var friends: [PersonID: Set<PersonID>] = [:]
@@ -201,21 +201,28 @@ public actor FakeWorld {
         hub.send(.room(room))
     }
 
-    func traffic(of room: RoomID) -> AsyncStream<Packet>? {
+    func traffic(of room: RoomID) -> AsyncStream<RoomTraffic>? {
         rooms[room]?.traffic.subscribe()
     }
 
-    func carry(_ packet: Packet, in room: RoomID) {
+    func carry(_ traffic: RoomTraffic, in room: RoomID) {
         guard let entry = rooms[room], !entry.closed else { return }
-        for seat in (entry.seats?.seats ?? []).map(\.number) where seat != packet.from && (packet.to == nil || packet.to == seat) {
-            rooms[room]?.flows[[packet.from, seat], default: 0] += 1
+        for seat in (entry.seats?.seats ?? []).map(\.number) where seat != traffic.from && (traffic.to == nil || traffic.to == seat) {
+            rooms[room]?.flows[[traffic.from, seat], default: 0] += 1
         }
-        entry.traffic.send(packet)
+        entry.traffic.send(traffic)
     }
 
     func flows(of room: RoomID) -> [RoomDiagnostics.Flow] {
         (rooms[room]?.flows ?? [:]).map { RoomDiagnostics.Flow(from: $0.key[0], to: $0.key[1], packets: $0.value) }.sorted { ($0.from, $0.to) < ($1.from, $1.to) }
     }
+}
+
+/// A datagram between seats of a room; `to` nil reaches every other seat.
+struct RoomTraffic: Sendable {
+    var from: Int
+    var to: Int?
+    var datagram: LANDatagram
 }
 
 /// The host side of a room, which decides who gets a seat.

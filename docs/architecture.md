@@ -199,7 +199,7 @@ Engine-specific names (environment variables, settings storage, save formats, ch
 - RoomServerKit is compiled into the app and runs only on the host's device, only for games that need an official online service (NEX or NPLN), and stops when the room closes.
 - Each member's device redirects the game's service domains to the host, trusts the room certificate and answers NAT checks and STUN; the rooms module passes this to the engine through the session plan's online parameters.
 - One room server per process, so a device hosts at most one such room at a time; on iOS it starts before the game.
-- **The seat table is the only source of identity.** Each seat names the person, device, user slot and in-game online accounts (two per player for NPLN, one id for NEX). The host writes it, members read it, and it is versioned. Game login, in-game friend lists and room-server matchmaking all read the same version. Considered: each device deriving seats from the member list; any difference in derivation breaks matchmaking.
+- **The seat table is the only source of identity.** Each seat names the person, device, user slot, the online account the game signs in with and the name other games show. The host writes it, members read it, and it is versioned. Game login, in-game friend lists and room-server matchmaking all read the same version. Considered: each device deriving seats from the member list; any difference in derivation breaks matchmaking.
 - A path change (relay to direct) never changes seats.
 
 Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms module owns seats and the virtual LAN; the room server only plays the game's official service.
@@ -335,8 +335,8 @@ sequenceDiagram
   RH->>RH: Check friend, ticket, build; assign a seat
   RH-->>RG: Seat table v2 (to every member)
   SES->>ENG: Start with room parameters
-  RG->>ENG: Packets from other seats, new seat tables
-  ENG-->>RG: Packets from this game
+  RG->>ENG: LAN traffic from other seats, new seat tables
+  ENG-->>RG: LAN traffic from this game
   RH->>BUR: Edit the invite when full or closed
 ```
 

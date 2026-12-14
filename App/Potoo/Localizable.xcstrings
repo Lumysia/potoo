@@ -2491,6 +2491,16 @@
         }
       }
     },
+    "The room’s host can’t be reached.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联系不上房主。"
+          }
+        }
+      }
+    },
     "There isn’t enough free space on this device.": {
       "localizations": {
         "zh-Hans": {

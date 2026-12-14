@@ -60,7 +60,7 @@ public actor FakePlaySessions: PlaySessions {
         var online: OnlineParameters?
         var room: RoomID?
         if let entry = request.room, let rooms {
-            let seat = SeatRequest(userSlot: request.userSlot, accounts: try await runtime.onlineAccounts(of: request.title, slot: request.userSlot), compatibility: compatibility)
+            let seat = SeatRequest(userSlot: request.userSlot, account: await runtime.onlineAccount(for: entry.playsUnder(person)), compatibility: compatibility)
             online = try await rooms.enter(entry, as: seat)
             room = online?.seats.room
         }
@@ -214,8 +214,6 @@ public actor FakePlaySessions: PlaySessions {
                     lastSave = commit
                     if !unrecorded { unrecorded = await !record(commit, plan: plan) }
                 }
-            case .packet:
-                break
             case .ended(let outcome, let at):
                 started.finish()
                 if firstLaunch, playable == nil, outcome.failedToRun { await installer.firstLaunchEnded(plan.build.title, request: plan.build.request, playable: false) }

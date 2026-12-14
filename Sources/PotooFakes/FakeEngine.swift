@@ -103,8 +103,8 @@ public actor FakeEngineRuntime: EngineRuntime {
         }
     }
 
-    public func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount] {
-        [OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-a"), OnlineAccount(service: .npln, id: "\(device)-\(slot.rawValue)-b")]
+    public func onlineAccount(for identity: PersonID) -> String {
+        "account-\(identity.rawValue)"
     }
 
     public func adoptDeviceIdentity(_ identity: String) async throws(Reason) {
@@ -294,17 +294,22 @@ public actor FakeEngineSession: EngineSession {
     public nonisolated let id: SessionID
     public nonisolated let plan: SessionPlan
     private let runtime: FakeEngineRuntime
-    private let log = ReplayLog<EngineEvent> { event in
-        if case .packet = event { false } else { true }
-    }
+    private let log = ReplayLog<EngineEvent>()
     private var playable = false
     private var running = true
     public private(set) var received: [EngineCommand] = []
+    /// The game's side of its room's virtual LAN, when it plays in a room.
+    public nonisolated let port: FakeLANPort?
 
     init(plan: SessionPlan, runtime: FakeEngineRuntime) {
         self.id = plan.id
         self.plan = plan
         self.runtime = runtime
+        port = plan.online.map { FakeLANPort(plan: $0.lan) }
+    }
+
+    public func lan() -> (any LANPort)? {
+        port
     }
 
     public nonisolated func events() -> AsyncStream<EngineEvent> {
@@ -328,10 +333,6 @@ public actor FakeEngineSession: EngineSession {
         running ? await runtime.live : []
     }
 
-    public var receivedPackets: [Packet] {
-        received.compactMap { if case .packet(let packet) = $0 { packet } else { nil } }
-    }
-
     func begin(at date: Date) async {
         await emit(.started(date))
     }
@@ -350,20 +351,17 @@ public actor FakeEngineSession: EngineSession {
         return await runtime.commit(data, plan: plan, playable: playable, log: log)
     }
 
-    public func emit(_ packet: Packet) async {
-        guard running else { return }
-        log.append(.packet(packet))
-    }
-
     public func end(_ outcome: SessionOutcome) async {
         guard running else { return }
         running = false
+        await port?.end()
         await runtime.end(plan, outcome, log: log)
     }
 
     /// The system kills the game: no "ended", only the evidence left behind.
-    public func kill() {
+    public func kill() async {
         running = false
+        await port?.end()
         log.finish()
     }
 
