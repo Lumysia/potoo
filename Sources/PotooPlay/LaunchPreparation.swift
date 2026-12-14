@@ -28,7 +28,7 @@ struct LaunchPreparation: Sendable {
 
         var online: OnlineParameters?
         if let entry = request.room, let rooms = parts.rooms {
-            let seat = SeatRequest(userSlot: request.userSlot, accounts: try await runtime.onlineAccounts(of: request.title, slot: request.userSlot), compatibility: compatibility)
+            let seat = SeatRequest(userSlot: request.userSlot, account: await runtime.onlineAccount(for: entry.playsUnder(onlineIdentity)), compatibility: compatibility)
             online = try await rooms.enter(entry, as: seat)
         }
         let policy = await parts.saves.policy(of: request.title)

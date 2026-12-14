@@ -9,6 +9,16 @@ public enum RoomEntry: Hashable, Sendable {
     /// A public room from a listing. `consented` records that the player read and accepted
     /// what playing with strangers reveals; without it the join is refused.
     case publicRoom(PublicRoomListing, consented: Bool)
+
+    /// The identity a seat entered this way plays under: the person's own in a room with
+    /// friends, and in a public room a new one each time, so strangers' games can't link the
+    /// person to anything else.
+    public func playsUnder(_ person: PersonID?) -> PersonID {
+        switch self {
+        case .hosting, .pass: person ?? .random()
+        case .publicRoom: .random()
+        }
+    }
 }
 
 /// One request to start a game. Every entry point (library, invite card, notification,

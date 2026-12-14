@@ -39,9 +39,10 @@ public protocol EngineRuntime: Sendable {
     /// the cloud's replaces is kept as a snapshot too.
     func exportLocalSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason)
 
-    /// The game's online accounts for a user slot (two for NPLN, an id for NEX), which go into
-    /// the seat table so the game, the room server and matchmaking all see the same ones.
-    func onlineAccounts(of title: TitleID, slot: UserSlot) async throws(Reason) -> [OnlineAccount]
+    /// The account the engine's games sign in with online under `identity`: the same for one
+    /// identity on every device, so friends' games know each other from room to room. It goes into
+    /// the seat table, so the game, the room server and the other seats all see this one.
+    func onlineAccount(for identity: PersonID) async -> String
 
     /// Copies the save of one commit of a slot into `folder`, also while a session runs, so a
     /// later commit landing meanwhile can't be filed under this one. `notFound` once the engine
@@ -97,14 +98,17 @@ public protocol EngineRuntime: Sendable {
 public protocol EngineSession: Sendable {
     var id: SessionID { get }
 
-    /// A new stream of the session's events. It first replays every event so far but packets, in
+    /// A new stream of the session's events. It first replays every event so far, in
     /// order (started, playable, each save commit, ended), then continues live, so a subscriber that
     /// came late misses no commit; consumers deduplicate commits by session, slot and number.
     /// The stream finishes after `ended`, or without it when the process died (the system killed
     /// the game); such a session is settled later from `EngineRuntime.unsettledSessions()`.
     func events() -> AsyncStream<EngineEvent>
 
-    /// Sends a packet, a seat table, an overlay change, a setting change or a stop request into
+    /// The session's side of its room's virtual LAN; nil when it plays in no room.
+    func lan() async -> (any LANPort)?
+
+    /// Sends a seat table, an overlay change, a setting change or a stop request into
     /// the session. A setting the session can't change live is refused with `unsupported`.
     func send(_ command: EngineCommand) async throws(Reason)
 

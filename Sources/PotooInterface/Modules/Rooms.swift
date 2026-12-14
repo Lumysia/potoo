@@ -60,13 +60,17 @@ public struct JoinRequest: Hashable, Sendable {
 /// What a device asks for when it takes a seat.
 public struct SeatRequest: Hashable, Sendable {
     public var userSlot: UserSlot
-    /// From the engine runtime, so every seat lists the accounts the game really uses.
-    public var accounts: [OnlineAccount]
+    /// From the engine runtime (`EngineRuntime.onlineAccount`), so every seat lists the account
+    /// the game really signs in with.
+    public var account: String
+    /// The name other players' games show; nil lets the host name the seat.
+    public var name: String?
     public var compatibility: RoomCompatibility
 
-    public init(userSlot: UserSlot, accounts: [OnlineAccount], compatibility: RoomCompatibility) {
+    public init(userSlot: UserSlot, account: String, name: String? = nil, compatibility: RoomCompatibility) {
         self.userSlot = userSlot
-        self.accounts = accounts
+        self.account = account
+        self.name = name
         self.compatibility = compatibility
     }
 }

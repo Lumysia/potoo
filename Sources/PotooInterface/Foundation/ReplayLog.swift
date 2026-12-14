@@ -4,7 +4,6 @@ import Synchronization
 /// An ordered log that every new stream first replays, then follows live, so a subscriber
 /// that arrives late (or reconnects) misses nothing it is meant to see.
 ///
-/// Elements for which `replays` is false (packets, say) go only to streams already listening.
 /// An element that `supersedes` an earlier kept one replaces it, so a late stream gets only the
 /// latest progress, not every step of it. After `finish()`, streams end once they have caught up.
 ///
@@ -21,21 +20,17 @@ public final class ReplayLog<Element: Sendable>: Sendable {
 
     private let log = Mutex(Log())
     private let subscribers = Mutex<[UUID: AsyncStream<Element>.Continuation]>([:])
-    private let replays: @Sendable (Element) -> Bool
     private let supersedes: @Sendable (Element, Element) -> Bool
 
-    public init(replaying replays: @escaping @Sendable (Element) -> Bool = { _ in true }, supersedes: @escaping @Sendable (_ new: Element, _ old: Element) -> Bool = { _, _ in false }) {
-        self.replays = replays
+    public init(supersedes: @escaping @Sendable (_ new: Element, _ old: Element) -> Bool = { _, _ in false }) {
         self.supersedes = supersedes
     }
 
     public func append(_ element: Element) {
         log.withLock { log in
             guard !log.finished else { return }
-            if replays(element) {
-                log.elements.removeAll { supersedes(element, $0) }
-                log.elements.append(element)
-            }
+            log.elements.removeAll { supersedes(element, $0) }
+            log.elements.append(element)
             for continuation in subscribers.withLock({ Array($0.values) }) {
                 continuation.yield(element)
             }

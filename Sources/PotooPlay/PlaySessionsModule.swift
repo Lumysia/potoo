@@ -287,8 +287,6 @@ public actor PlaySessionsModule: PlaySessions {
                 await keep(held, of: launch, in: &saves)
             case .saveCommitted(let commit):
                 if playable == nil { saves.held.append(commit) } else { await keep([commit], of: launch, in: &saves) }
-            case .packet:
-                break
             case .ended(let outcome, let at):
                 started.finish()
                 if launch.firstLaunch, playable == nil, outcome.failedToRun, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: false) }

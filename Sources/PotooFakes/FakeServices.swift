@@ -78,9 +78,15 @@ public actor FakeSaveCloud: SaveCloud {
     }
 }
 
-/// A room server that only records what it was asked to do.
+/// A room server that records what it was asked to do. Its game port takes streams the test
+/// reads from `clients`; its responder answers a NAT check by echoing the request from the
+/// server it was sent to.
 public actor FakeRoomServer: RoomServer {
+    public static let gamePort: UInt16 = 443
+    public static let natCheckPort: UInt16 = 10025
+
     public private(set) var configuration: RoomServerConfiguration?
+    public private(set) var clients: [any LANStream] = []
     private let hub = EventHub<RoomServerLog>()
 
     public init() {}
@@ -91,12 +97,6 @@ public actor FakeRoomServer: RoomServer {
         hub.send(RoomServerLog(at: Date(), event: "started"))
     }
 
-    public func update(_ seats: SeatTable) async throws(Reason) {
-        guard configuration != nil else { throw .roomServerNotRunning }
-        configuration?.seats = seats
-        hub.send(RoomServerLog(at: Date(), event: "seats v\(seats.version)"))
-    }
-
     public func stop() async {
         configuration = nil
         hub.send(RoomServerLog(at: Date(), event: "stopped"))
@@ -104,9 +104,32 @@ public actor FakeRoomServer: RoomServer {
 
     public func isRunning() async -> Bool { configuration != nil }
 
+    public func connect(port: UInt16) throws(Reason) -> any LANStream {
+        guard configuration != nil else { throw .roomServerNotRunning }
+        guard port == Self.gamePort else { throw .notFound }
+        let (server, client) = MemoryLANStream.pair()
+        clients.append(server)
+        return client
+    }
+
+    public nonisolated func responder(for lan: LANPlan) -> any LANResponder {
+        FakeResponder(natCheck: Set(lan.natCheck))
+    }
+
     public nonisolated func logs() -> AsyncStream<RoomServerLog> {
         hub.subscribe()
     }
+}
+
+struct FakeResponder: LANResponder {
+    let natCheck: Set<LANAddress>
+
+    func fromGame(_ datagram: LANDatagram) -> [LANRoute]? {
+        guard natCheck.contains(datagram.to.address), datagram.to.port == FakeRoomServer.natCheckPort else { return nil }
+        return [.game(LANDatagram(from: datagram.to, to: datagram.from, payload: datagram.payload))]
+    }
+
+    func fromRoom(_ datagram: LANDatagram) -> [LANRoute]? { nil }
 }
 
 /// App folders under a fresh temporary directory, with a settable amount of free space.

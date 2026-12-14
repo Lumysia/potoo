@@ -210,13 +210,14 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     public func attach(_ session: any EngineSession, to room: RoomID) async throws(Reason) {
         guard let mine = hosted[room] != nil ? 1 : joined[room]?.parameters.seat else { throw .notFound }
         guard let traffic = await world.traffic(of: room) else { throw .roomClosed }
+        guard let port = await session.lan() else { throw .unsupported }
         let events = session.events()
         let changes = world.changes()
         let world = self.world
         let incoming = Task {
-            for await packet in traffic where packet.from != mine && (packet.to == nil || packet.to == mine) {
-                guard !self.isBlocked(seat: packet.from, in: room) else { continue }
-                try? await session.send(.packet(packet))
+            for await carried in traffic where carried.from != mine && (carried.to == nil || carried.to == mine) {
+                guard !self.isBlocked(seat: carried.from, in: room) else { continue }
+                await port.deliver(carried.datagram)
             }
         }
         let tables = Task {
@@ -228,17 +229,24 @@ public actor FakeRooms: Rooms, RoomAdmitter {
             }
         }
         let outgoing = Task {
-            for await event in events {
-                if case .packet(let packet) = event {
-                    await world.carry(Packet(from: mine, to: packet.to, payload: packet.payload), in: room)
-                }
+            for await datagram in port.datagrams() {
+                let to = Self.lan.seat(of: datagram.to.address)
+                await world.carry(RoomTraffic(from: mine, to: to, datagram: datagram), in: room)
             }
+        }
+        let ending = Task {
+            for await _ in events {}
             incoming.cancel()
             tables.cancel()
+            outgoing.cancel()
             await self.sessionEnded(in: room)
         }
-        bridges[room, default: []] += [incoming, tables, outgoing]
+        bridges[room, default: []] += [incoming, tables, outgoing, ending]
     }
+
+    /// The address plan of fake rooms: seat n is 10.13.0.n, and an address outside the seats
+    /// reaches every seat.
+    static let lan = FakeAddressPlan()
 
     public func leave(_ room: RoomID) async {
         if hosted[room] != nil {
@@ -307,14 +315,14 @@ public actor FakeRooms: Rooms, RoomAdmitter {
 
     private func host(_ spec: RoomSpec, kind: RoomState.Kind, identity: PersonID) async throws(Reason) -> RoomState {
         let id = RoomID.random()
-        let seats = SeatTable(room: id, version: 1, seats: [Seat(number: 1, person: identity, device: device.id, userSlot: .primary, accounts: [])])
+        let seats = SeatTable(room: id, version: 1, seats: [Seat(number: 1, person: identity, device: device.id, userSlot: .primary, account: "account-\(identity.rawValue)", name: "Host")])
         let entry = Hosted(spec: spec, kind: kind, seats: seats, ticket: Data(UUID().uuidString.utf8))
         hosted[id] = entry
         await world.openRoom(id, host: identity, admitter: self, ticket: entry.ticket)
         await world.publish(seats)
         if kind == .friends(.allFriends) { await world.setActivityTicket(entry.ticket, of: device.id) }
         if !spec.services.isEmpty {
-            try await server.start(RoomServerConfiguration(room: id, title: spec.title, services: spec.services, seats: seats))
+            try await server.start(RoomServerConfiguration(room: id, title: spec.title, services: spec.services))
         }
         hub.send(.state(id))
         return await state(of: id)!
@@ -332,12 +340,12 @@ public actor FakeRooms: Rooms, RoomAdmitter {
             number = (entry.seats.seats.map(\.number).max() ?? 0) + 1
         }
         entry.seats.seats.removeAll { $0.number == number }
-        entry.seats.seats.append(Seat(number: number, person: guest, device: guestDevice, userSlot: request.userSlot, accounts: request.accounts))
+        entry.seats.seats.append(Seat(number: number, person: guest, device: guestDevice, userSlot: request.userSlot, account: request.account, name: request.name ?? "Player \(number)"))
         entry.seats.seats.sort { $0.number < $1.number }
         entry.seats.version += 1
         hosted[room] = entry
         try await publish(room)
-        return OnlineParameters(seat: number, seats: entry.seats, services: entry.spec.services)
+        return OnlineParameters(seat: number, seats: entry.seats, services: entry.spec.services, lan: Self.lan.plan(seat: number, server: !entry.spec.services.isEmpty))
     }
 
     private func isBlocked(seat: Int, in room: RoomID) -> Bool {
@@ -353,9 +361,6 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     private func publish(_ room: RoomID) async throws(Reason) {
         guard let entry = hosted[room] else { return }
         await world.publish(entry.seats)
-        if await server.isRunning() {
-            try await server.update(entry.seats)
-        }
         try await editInvites(of: room)
         hub.send(.state(room))
     }
@@ -377,5 +382,19 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         if room.closed { return .closed }
         if room.seats.seats.count >= room.spec.capacity { return .full }
         return .open(players: room.seats.seats.count, capacity: room.spec.capacity)
+    }
+}
+
+struct FakeAddressPlan: Sendable {
+    let network = LANAddress(10, 13, 0, 0)
+
+    func address(of seat: Int) -> LANAddress { LANAddress(network.value | UInt32(seat)) }
+
+    func seat(of address: LANAddress) -> Int? {
+        address.value & 0xFFFF_0000 == network.value && address.value & 0xFFFF < 0xFF00 ? Int(address.value & 0xFFFF) : nil
+    }
+
+    func plan(seat: Int, server: Bool) -> LANPlan {
+        LANPlan(address: address(of: seat), prefixLength: 16, server: server ? LANAddress(10, 13, 255, 252) : nil, natCheck: [LANAddress(10, 13, 255, 253), LANAddress(10, 13, 255, 254)])
     }
 }

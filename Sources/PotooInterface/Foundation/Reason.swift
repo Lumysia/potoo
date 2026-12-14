@@ -80,6 +80,7 @@ extension Reason {
     public static let notHost = declare("not-host")
     public static let publicConsentRequired = declare("public-consent-required")
     public static let roomServerNotRunning = declare("room-server-not-running")
+    public static let roomUnreachable = declare("room-unreachable")
 
     public static let settingLayerNotAllowed = declare("setting-layer-not-allowed")
     public static let settingGlobalOnly = declare("setting-global-only")

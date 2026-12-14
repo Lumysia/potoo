@@ -49,21 +49,6 @@ struct MechanismTests {
         #expect(await Array(log.stream()) == [1, -2, 2])
     }
 
-    @Test func lateStreamsReplayLifecycleButNotPackets() async {
-        let log = ReplayLog<EngineEvent> { if case .packet = $0 { false } else { true } }
-        let at = Date(timeIntervalSince1970: 1)
-        let early = log.stream()
-        log.append(.started(at))
-        log.append(.packet(Packet(from: 1, to: nil, payload: Data([1]))))
-        log.append(.playable(at))
-        let late = log.stream()
-        log.append(.ended(.exited, at))
-        log.finish()
-        #expect(await Array(early) == [.started(at), .packet(Packet(from: 1, to: nil, payload: Data([1]))), .playable(at), .ended(.exited, at)])
-        #expect(await Array(late) == [.started(at), .playable(at), .ended(.exited, at)])
-        #expect(await Array(log.stream()) == [.started(at), .playable(at), .ended(.exited, at)])
-    }
-
     @Test func cancellingAReaderWhileEventsArriveNeverDeadlocks() async {
         let rounds = Task.detached {
             for round in 0..<2000 {
