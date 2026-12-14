@@ -32,7 +32,6 @@ struct BuildServiceTests {
         #expect(game.name == "Puzzle Game")
         #expect(game.base == base)
         #expect(game.versions == [HostGame.Version(update: nil, number: 0, display: "1.0.0"), HostGame.Version(update: update, number: 131_072)])
-        #expect(game.versions.map(\.label) == ["1.0.0 (0)", "131072"])
         #expect(game.dlc == [HostGame.Content(digest: dlc, name: "Puzzle Game [Puzzle Pack]")])
         #expect(catalog.games[1].base == other)
         #expect(catalog.engineCommit == "abc1234")

@@ -16,10 +16,6 @@ public struct HostGame: Codable, Hashable, Sendable {
             self.display = display
         }
 
-        /// The display version with the number after it, `1.2.0 (131072)`, or the number alone.
-        public var label: String {
-            display.map { "\($0) (\(number))" } ?? "\(number)"
-        }
     }
 
     public struct Content: Codable, Hashable, Sendable {
