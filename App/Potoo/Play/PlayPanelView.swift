@@ -161,7 +161,7 @@ private struct JoinWithLinkView: View {
                 }
             }
             Section {
-                Button("Join This Room", action: join)
+                AsyncButton("Join This Room", action: join)
                     .disabled(text.isEmpty)
             }
         }
