@@ -1,3 +1,4 @@
+import Foundation
 import PotooAppModel
 import PotooFakes
 import PotooInterface
@@ -26,7 +27,7 @@ public enum TestWorld {
         }
     }
 
-    public static func services(on device: FakeDevice, burrow: Opened = FakeBurrow.open()) -> AppServices {
+    public static func services(on device: FakeDevice, burrow: Opened = FakeBurrow.open(), player: Player = TestWorld.player, players: (any Players)? = nil) -> AppServices {
         AppServices(
             library: device.library,
             installer: device.installer,
@@ -39,7 +40,12 @@ public enum TestWorld {
             settings: device.settings,
             media: device.media,
             system: device.system,
-            burrow: burrow
+            burrow: burrow,
+            player: player,
+            players: players ?? FakePlayers([player])
         )
     }
+
+    /// The player a test world's device opens with.
+    public static let player = Player(id: "player-1", name: "Player 1", avatar: PlayerAvatar(animal: "cat", color: "blue"), added: Date(timeIntervalSince1970: 0))
 }

@@ -2,21 +2,31 @@
 import Foundation
 import PotooInterface
 
-/// The save cloud on Apple devices: the app's iCloud container, one folder per game under
-/// Documents. The engine's own sync reads and writes the save files; this type only finds the
-/// folder, brings its files down, keeps this device's lineage file and reports changes.
+/// One person's save cloud on Apple devices: in the app's iCloud container, a folder of their
+/// own under Documents, so two people signed in to one Apple account never share a save, and
+/// one folder per game inside it. The engine's own sync reads and writes the save files; this
+/// type only finds the folder, brings its files down, keeps this device's lineage file and
+/// reports changes.
 public actor ICloudSaveCloud: SaveCloud {
     static let accountMarker = ".potoo-account"
 
     private let container: String?
     private let device: DeviceID
+    private let space: String
     private let hub = EventHub<TitleID>()
     private var watch: CloudWatch?
 
     /// `container` is the iCloud container identifier; nil takes the app's first one.
-    public init(container: String?, device: DeviceID) {
+    public init(container: String?, device: DeviceID, person: PersonID) {
         self.container = container
         self.device = device
+        space = Self.space(of: person)
+    }
+
+    /// The folder name of a person's saves: a digest of their id, the same on every device.
+    static func space(of person: PersonID) -> String {
+        let digest = Digest.sha256(of: Data("potoo-saves:\(person.rawValue)".utf8)).rawValue
+        return "p_" + digest.drop { $0 != ":" }.dropFirst().prefix(16)
     }
 
     public func status() async -> SaveCloudStatus {
@@ -29,7 +39,7 @@ public actor ICloudSaveCloud: SaveCloud {
     }
 
     public func folder(of title: TitleID) async throws(Reason) -> URL {
-        let folder = try await documents().appendingPathComponent(title.rawValue, isDirectory: true)
+        let folder = try await saves().appendingPathComponent(title.rawValue, isDirectory: true)
         try Self.coordinated(writing: folder) { url in
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         }
@@ -87,9 +97,9 @@ public actor ICloudSaveCloud: SaveCloud {
     }
 
     private func startWatching() async {
-        guard watch == nil, let documents = try? await documents() else { return }
+        guard watch == nil, let saves = try? await saves() else { return }
         let hub = hub
-        watch = await CloudWatch(documents: documents) { title in hub.send(title) }
+        watch = await CloudWatch(saves: saves) { title in hub.send(title) }
     }
 
     private func documents() async throws(Reason) -> URL {
@@ -97,6 +107,10 @@ public actor ICloudSaveCloud: SaveCloud {
         let root = await Task.detached { FileManager.default.url(forUbiquityContainerIdentifier: container) }.value
         guard let root else { throw Reason.cloudUnavailable.with(["step": "container"]) }
         return root.appendingPathComponent("Documents", isDirectory: true)
+    }
+
+    private func saves() async throws(Reason) -> URL {
+        try await documents().appendingPathComponent(space, isDirectory: true)
     }
 
     /// An id every device signed in to the same iCloud account reads alike: a marker file the
@@ -147,17 +161,17 @@ public actor ICloudSaveCloud: SaveCloud {
     }
 }
 
-/// Watches the container's Documents for changes iCloud brings in and names the game folders
+/// Watches a person's saves folder for changes iCloud brings in and names the game folders
 /// they touched. NSMetadataQuery needs the main run loop.
 @MainActor
 final class CloudWatch {
     private let query = NSMetadataQuery()
     private var observers: [NSObjectProtocol] = []
 
-    init(documents: URL, changed: @escaping @Sendable (TitleID) -> Void) {
+    init(saves: URL, changed: @escaping @Sendable (TitleID) -> Void) {
         query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
         query.predicate = NSPredicate(value: true)
-        let root = documents.standardizedFileURL.pathComponents
+        let root = saves.standardizedFileURL.pathComponents
         let report: @Sendable (Notification) -> Void = { note in
             let keys = [NSMetadataQueryUpdateAddedItemsKey, NSMetadataQueryUpdateChangedItemsKey, NSMetadataQueryUpdateRemovedItemsKey]
             let items = keys.flatMap { (note.userInfo?[$0] as? [NSMetadataItem]) ?? [] }

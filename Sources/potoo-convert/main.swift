@@ -78,7 +78,7 @@ case "write":
     do {
         let snapshot = URL(fileURLWithPath: rest[0], isDirectory: true)
         let root = rootPath.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Assembly.defaultRoot
-        let app = try Assembly.open(root: root, deviceClass: deviceClass)
+        let app = try await Assembly.open(root: root, deviceClass: deviceClass, firstPlayerName: "Player 1")
         let plan = try Converter.plan(snapshotAt: snapshot)
         let installed = Dictionary(await app.installer.states().compactMap { state in state.current.map { (state.title, $0) } }, uniquingKeysWith: { first, _ in first })
         let builds = installed.mapValues(\.artifact.gameBuild)

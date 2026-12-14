@@ -236,6 +236,8 @@ public protocol Rooms: Sendable {
     /// and a member stops receiving their traffic.
     func block(seat: Int, in room: RoomID) async throws(Reason)
     func close(_ room: RoomID) async
+    /// The rooms this device is in now, hosted or joined, open or closing.
+    func joined() async -> [RoomID]
     func state(of room: RoomID) async -> RoomState?
     func diagnostics(of room: RoomID) async -> RoomDiagnostics?
     func changes() -> AsyncStream<RoomChange>
