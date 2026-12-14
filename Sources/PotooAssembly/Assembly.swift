@@ -45,8 +45,8 @@ public struct OpenedApp: Sendable {
     func connect(_ burrow: Burrow) async throws(BurrowError) {
         let data = burrow.data
         try await data.register(DataKinds.all)
-        library.connect(data)
-        installer.connect(data)
+        await library.connect(data)
+        await installer.connect(data)
         await settings.attach(data)
         await saves.connect(data)
         await sessions.attach(data, as: PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice))
