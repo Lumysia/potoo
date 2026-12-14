@@ -64,6 +64,7 @@ struct MediaTile: View {
                     image
                         .resizable()
                         .scaledToFill()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     Rectangle().fill(.fill.tertiary)
                         .overlay { Image(systemName: MediaKind(mediaType: attachment.mediaType).symbol).foregroundStyle(.secondary) }

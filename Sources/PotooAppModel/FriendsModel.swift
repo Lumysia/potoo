@@ -4,7 +4,12 @@ import PotooInterface
 import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
 import struct BurrowCore.ChatListItem
+import struct BurrowCore.Attachment
+import struct BurrowCore.AttachmentDraft
 import struct BurrowCore.Draft
+import enum BurrowCore.MessageContent
+import struct BurrowCore.Message
+import struct BurrowCore.MessageID
 import enum BurrowCore.ChatTitle
 import class BurrowCore.ConversationView
 import struct BurrowCore.FriendCode
@@ -149,13 +154,43 @@ public final class FriendsModel {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !media.isEmpty
     }
 
-    public func send(_ text: String, media: MediaSelection, to scope: Scope) async -> Bool {
+    public func send(_ text: String, media: MediaSelection, to scope: Scope, replying target: MessageID? = nil) async -> Bool {
         guard canSend(text: text, media: media) else { return false }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let draft = Draft(.text(text), attachments: media.attachmentDrafts)
+        let draft = Draft(.text(text), attachments: media.attachmentDrafts, replyTo: target)
         let sent = await perform { () async throws(BurrowError) in try await self.burrow.conversations.send(draft, to: scope) } != nil
         if sent { media.discardFiles() }
         return sent
+    }
+
+    public func edit(_ message: Message, to text: String) async -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return false }
+        guard message.content != .text(text) else { return true }
+        return await perform { () async throws(BurrowError) in try await self.burrow.conversations.edit(message.id, to: .text(text)) }.map { true } ?? false
+    }
+
+    public func unsend(_ message: Message) async {
+        _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.retract(message.id) }
+    }
+
+    public func deleteForMe(_ message: Message) async {
+        _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.deleteForMe(message.id) }
+    }
+
+    /// Puts a copy of the message in Saved Messages; photos and videos go along once their files are on this device.
+    public func saveToSavedMessages(_ message: Message) async {
+        let drafts = message.attachments.compactMap { attachment in
+            localFile(of: attachment).map { AttachmentDraft(source: .copy($0), name: attachment.name, mediaType: attachment.mediaType, thumbnail: attachment.thumbnail) }
+        }
+        let draft = Draft(message.content, attachments: drafts)
+        _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.send(draft, to: .own) }
+    }
+
+    /// The files of a message's photos and videos, when every one is on this device: what Share hands over.
+    public func files(of message: Message) -> [URL]? {
+        let urls = message.attachments.compactMap(localFile(of:))
+        return urls.isEmpty || urls.count != message.attachments.count ? nil : urls
     }
 
     public func person(in scope: Scope) -> Person? {
@@ -193,6 +228,10 @@ public final class FriendsModel {
     private func matches(_ text: String) -> Bool {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return query.isEmpty || text.localizedStandardContains(query)
+    }
+
+    private func localFile(of attachment: Attachment) -> URL? {
+        if case .ready(let url) = attachments.state(of: attachment) { url } else { nil }
     }
 
     private func perform<T>(function: String = #function, _ action: () async throws(BurrowError) -> T) async -> T? {

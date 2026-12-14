@@ -41,13 +41,26 @@ struct TimestampHeading: View {
 struct MessageRow: View {
     let bubble: Bubble
     let view: ConversationView
+    let friends: FriendsModel
+    @Binding var mode: ComposerMode
     let open: (MediaViewing) -> Void
     @Environment(AppModel.self) private var app
+    @State private var confirmsDelete = false
 
     private var message: Message { bubble.message }
     private var sender: PersonName { view.senderName(of: message) }
 
     var body: some View {
+        if message.content == .retracted {
+            UnsentLine(sender: bubble.isMine ? nil : sender)
+                .contextMenu { deleteButton }
+                .confirmationDialog("Delete this message from your devices?", isPresented: $confirmsDelete, titleVisibility: .visible) { deleteConfirmation }
+        } else {
+            row
+        }
+    }
+
+    private var row: some View {
         HStack(alignment: .bottom, spacing: 6) {
             if bubble.isMine {
                 Spacer(minLength: 56)
@@ -61,7 +74,11 @@ struct MessageRow: View {
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 12)
                 }
-                content
+                VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 2) {
+                    if let quoted = message.replyTo { QuotedMessage(quoted: view.messages.first { $0.id == quoted }, view: view, isMine: bubble.isMine) }
+                    content
+                }
+                .contextMenu { menu }
                 if bubble.showsStatus, let status = message.status {
                     StatusText(status: status)
                         .padding(.horizontal, 4)
@@ -69,6 +86,40 @@ struct MessageRow: View {
             }
             if !bubble.isMine { Spacer(minLength: 56) }
         }
+        .confirmationDialog("Delete this message from your devices?", isPresented: $confirmsDelete, titleVisibility: .visible) { deleteConfirmation }
+    }
+
+    @ViewBuilder
+    private var menu: some View {
+        let actions = MessageActions(message, me: app.identity.burrow?.identity.me ?? message.sender)
+        if actions.canReply {
+            Button { mode = .reply(message) } label: { Label("Reply", systemImage: "arrowshape.turn.up.left") }
+        }
+        if let text = actions.copyText {
+            Button { Pasteboard.copy(text, sensitive: false) } label: { Label("Copy", systemImage: "doc.on.doc") }
+        }
+        if actions.canEdit {
+            Button { mode = .edit(message) } label: { Label("Edit", systemImage: "pencil") }
+        }
+        if actions.canSave {
+            Button { Task { await friends.saveToSavedMessages(message) } } label: { Label("Save to Saved Messages", systemImage: "bookmark") }
+        }
+        if actions.hasAttachments, let files = friends.files(of: message) {
+            ShareLink(items: files) { Label("Share", systemImage: "square.and.arrow.up") }
+        }
+        if actions.canUnsend {
+            Button(role: .destructive) { Task { await friends.unsend(message) } } label: { Label("Undo Send", systemImage: "arrow.uturn.backward.circle") }
+        }
+        deleteButton
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive) { confirmsDelete = true } label: { Label("Delete for Me", systemImage: "trash") }
+    }
+
+    @ViewBuilder
+    private var deleteConfirmation: some View {
+        Button("Delete for Me", role: .destructive) { Task { await friends.deleteForMe(message) } }
     }
 
     @ViewBuilder
@@ -118,6 +169,50 @@ struct MessageRow: View {
             #if os(macOS)
             .textSelection(.enabled)
             #endif
+    }
+}
+
+/// A withdrawn message, written the way Messages writes it: a quiet line, not a bubble.
+private struct UnsentLine: View {
+    let sender: PersonName?
+
+    var body: some View {
+        Group {
+            if case .friend(let name)? = sender {
+                Text("\(name) unsent a message")
+            } else {
+                Text("You unsent a message")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+    }
+}
+
+/// The message a reply answers, small and quiet above the reply, as Messages shows it.
+struct QuotedMessage: View {
+    let quoted: Message?
+    let view: ConversationView
+    let isMine: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            if let quoted {
+                if case .friend(let name) = view.senderName(of: quoted) {
+                    Text(verbatim: name).font(.caption.weight(.semibold))
+                }
+                Text(verbatim: quoted.preview).font(.caption).lineLimit(2)
+            } else {
+                Text("Earlier message").font(.caption)
+            }
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.fill.tertiary, in: .rect(cornerRadius: 14))
+        .accessibilityElement(children: .combine)
     }
 }
 
