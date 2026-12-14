@@ -17,8 +17,9 @@ public final class SettingsModel {
     }
 
     public func follow() async {
+        let changes = services.settings.changes()
         await reload()
-        for await _ in services.settings.changes() {
+        for await _ in changes {
             await reload()
         }
     }

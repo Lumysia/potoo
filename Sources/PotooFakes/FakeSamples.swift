@@ -12,11 +12,32 @@ public enum FakeSamples {
             HostGame.Version(update: FakeDigest.of("lantern-valley 1.2.0"), label: "1.2.0"),
         ],
         dlc: [HostGame.Content(digest: FakeDigest.of("lantern-valley coast"), name: "Coastal Expansion")],
-        covers: ["en-US": CoverImage(digest: FakeDigest.of("Lantern Valley cover"), size: 20)]
+        covers: ["en-US": CoverImage(digest: FakeDigest.of(coverArt(named: "Lantern Valley")), size: Int64(coverArt(named: "Lantern Valley").count))]
     )
 
     public static func coverArt(of game: HostGame) -> Data {
-        Data("\(game.name) cover".utf8)
+        coverArt(named: game.name)
+    }
+
+    static func coverArt(named name: String) -> Data {
+        let side = 64
+        let seed = name.unicodeScalars.reduce(UInt32(2_166_136_261)) { ($0 ^ $1.value) &* 16_777_619 }
+        let tint = (UInt8(truncatingIfNeeded: seed), UInt8(truncatingIfNeeded: seed >> 8), UInt8(truncatingIfNeeded: seed >> 16))
+        var pixels = Data(capacity: side * side * 3)
+        for row in 0..<side {
+            for column in 0..<side {
+                let dx = column - side / 2, dy = row - side * 3 / 5
+                let lit = dx * dx + dy * dy < side * side / 25
+                let shade = UInt8(40 + row * 2)
+                let (r, g, b): (UInt8, UInt8, UInt8) = lit ? (255, 214, 120) : (tint.0 / 3 &+ shade / 2, tint.1 / 4, tint.2 / 3 &+ shade)
+                pixels.append(contentsOf: [b, g, r])
+            }
+        }
+        func little(_ value: Int, _ bytes: Int) -> [UInt8] { (0..<bytes).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) } }
+        let header = [UInt8(ascii: "B"), UInt8(ascii: "M")] + little(54 + pixels.count, 4) + little(0, 4) + little(54, 4)
+            + little(40, 4) + little(side, 4) + little(side, 4) + little(1, 2) + little(24, 2) + little(0, 4) + little(pixels.count, 4)
+            + little(2835, 4) + little(2835, 4) + little(0, 4) + little(0, 4)
+        return Data(header) + pixels
     }
 
     public static let harborRacers = HostGame(

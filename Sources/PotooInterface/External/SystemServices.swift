@@ -8,6 +8,8 @@ public enum AppFolder: String, Hashable, Sendable, CaseIterable {
     case media
     /// Save snapshots, the player's way back; only the saves module's own retention removes them.
     case snapshots
+    /// Game covers fetched from build hosts, named by digest; one that goes missing is fetched again.
+    case covers
     /// Cleared freely: capture sessions, scratch files.
     case temporary
 }

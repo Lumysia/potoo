@@ -17,11 +17,13 @@ public final class WorkshopModel {
     }
 
     public func follow() async {
+        let workshop = services.workshop.changes()
+        let library = services.library.changes()
         await reload()
         await withTaskGroup { group in
-            group.addTask { for await _ in self.services.workshop.changes() { await self.reload() } }
+            group.addTask { for await _ in workshop { await self.reload() } }
             group.addTask {
-                for await change in self.services.library.changes() where change == .choice(self.title) { await self.reload() }
+                for await change in library where change == .choice(self.title) { await self.reload() }
             }
         }
     }

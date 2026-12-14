@@ -50,12 +50,23 @@ public final class LibraryModel {
     private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     public func follow() async {
+        let library = services.library.changes()
+        let installer = services.installer.changes()
+        let covers = services.covers.changes()
+        let catalogs = services.buildClient.changes()
+        let sessions = services.sessions.changes()
         await reload()
         await withTaskGroup { group in
-            group.addTask { for await _ in self.services.library.changes() { await self.reload() } }
-            group.addTask { for await _ in self.services.installer.changes() { await self.reload() } }
+            group.addTask { for await _ in library { await self.reload() } }
+            group.addTask { for await _ in installer { await self.reload() } }
+            group.addTask { for await _ in covers { await self.reload() } }
             group.addTask {
-                for await change in self.services.sessions.changes() {
+                for await change in catalogs {
+                    if case .catalog = change { await self.reload() }
+                }
+            }
+            group.addTask {
+                for await change in sessions {
                     if case .ended = change { await self.reload() }
                 }
             }
@@ -72,9 +83,12 @@ public final class LibraryModel {
         async let records = services.sessions.records(of: nil)
         let installs = Dictionary(await states.map { ($0.title, $0) }, uniquingKeysWith: { first, _ in first })
         let played = Dictionary(grouping: await records, by: \.title)
-        games = await items.filter { !$0.entry.removed }.map { item in
-            Game(item: item, install: installs[item.entry.title], records: played[item.entry.title] ?? [])
+        var games: [Game] = []
+        for item in await items where !item.entry.removed {
+            let title = item.entry.title
+            games.append(Game(item: item, install: installs[title], records: played[title] ?? [], cover: await services.covers.cover(of: item)))
         }
+        self.games = games
         isLoaded = true
     }
 }

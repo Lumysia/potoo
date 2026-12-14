@@ -22,10 +22,12 @@ public final class AddGameModel {
     }
 
     public func follow() async {
+        let client = services.buildClient.changes()
+        let library = services.library.changes()
         await reload()
         await withTaskGroup { group in
-            group.addTask { for await _ in self.services.buildClient.changes() { await self.reload() } }
-            group.addTask { for await _ in self.services.library.changes() { await self.reload() } }
+            group.addTask { for await _ in client { await self.reload() } }
+            group.addTask { for await _ in library { await self.reload() } }
         }
     }
 

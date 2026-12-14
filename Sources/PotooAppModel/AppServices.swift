@@ -11,6 +11,7 @@ public struct AppServices: Sendable {
     public var library: any GameLibrary
     public var installer: any Installer
     public var buildClient: any BuildServiceClient
+    public var covers: GameCovers
     public var sessions: any PlaySessions
     public var saves: any Saves
     public var rooms: any Rooms
@@ -43,6 +44,7 @@ public struct AppServices: Sendable {
         self.library = library
         self.installer = installer
         self.buildClient = buildClient
+        covers = GameCovers(client: buildClient, folder: system.storage.folder(.covers))
         self.sessions = sessions
         self.saves = saves
         self.rooms = rooms
