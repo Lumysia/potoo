@@ -1,0 +1,119 @@
+import BurrowCore
+import Foundation
+import PotooBurrow
+import PotooInterface
+
+extension RoomsModule {
+    public func invite(_ person: PotooInterface.PersonID, to id: PotooInterface.RoomID) async throws(Reason) -> RoomInvite {
+        guard let entry = rooms[id], entry.state.isHost, let pass = entry.state.pass else { throw .notHost }
+        guard let friend = BurrowCore.PersonID(person.rawValue) else { throw .notFound }
+        let invite = RoomInvite(pass: pass, expires: Date().addingTimeInterval(Self.inviteLife), state: Self.inviteState(of: entry.state))
+        let message: MessageID
+        do {
+            message = try await parts.conversations.send(Draft(try Self.content(invite)), to: .pair(friend))
+        } catch {
+            throw Reason(error)
+        }
+        rooms[id]?.invites[message] = invite
+        return invite
+    }
+
+    /// The host edits every invite it sent as the room fills or closes, so each copy shows the
+    /// room as it is.
+    func editInvites(of id: PotooInterface.RoomID) async {
+        guard let entry = rooms[id] else { return }
+        for (message, var invite) in entry.invites {
+            let state = Self.inviteState(of: entry.state)
+            guard invite.state != state, let content = try? Self.content(invite.updating(state)) else { continue }
+            invite.state = state
+            guard (try? await parts.conversations.edit(message, to: content)) != nil else { continue }
+            rooms[id]?.invites[message] = invite
+        }
+    }
+
+    static func inviteState(of state: RoomState) -> RoomInvite.State {
+        if state.isClosed { return .closed }
+        if state.seats.seats.count >= state.spec.capacity { return .full }
+        return .open(players: state.seats.seats.count, capacity: state.spec.capacity)
+    }
+
+    static func content(_ invite: RoomInvite) throws(Reason) -> MessageContent {
+        .app(AppPayload(kind: KindName(RoomInvite.descriptor.name), version: UInt32(RoomInvite.descriptor.version), bytes: try Wire.encode(invite)))
+    }
+
+    public func availability(of pass: RoomPass) async -> Availability {
+        if let state = rooms[pass.room]?.state, state.isHost {
+            switch Self.inviteState(of: state) {
+            case .closed: return .unavailable(.roomClosed)
+            case .full: return .unavailable(.roomFull)
+            case .open: return state.pass?.ticket == pass.ticket ? .available : .unavailable(.roomNotAllowed)
+            }
+        }
+        return .available
+    }
+
+    public func friendRooms(title: TitleID?) async -> [PotooInterface.FriendRoom] {
+        watchStatuses()
+        let directory = parts.directory
+        let tickets = await MainActor.run {
+            Dictionary(directory.friends.compactMap { person -> (BurrowCore.PersonID, Data)? in
+                guard case .online(let activity) = person.presence, let ticket = activity?.room else { return nil }
+                return (person.id, ticket.bytes)
+            }, uniquingKeysWith: { first, _ in first })
+        }
+        return statuses.compactMap { entry -> PotooInterface.FriendRoom? in
+            guard let room = entry.value.room, title == nil || entry.value.title == title, let ticket = tickets[entry.peer.person],
+                  let pass = RoomPass(status: entry.value, ticket: ticket) else { return nil }
+            return PotooInterface.FriendRoom(host: Self.person(entry.peer.person), pass: pass, players: room.players, capacity: room.capacity, since: entry.value.since)
+        }
+        .sorted { $0.since > $1.since }
+    }
+
+    private func watchStatuses() {
+        guard statusWatcher == nil else { return }
+        let entries = parts.data.entries(of: StatusKind<PlayingStatus>(PlayingStatus.self))
+        statusWatcher = Task { [weak self] in
+            for await list in entries { await self?.seen(list) }
+        }
+    }
+
+    private func seen(_ list: [StatusEntry<PlayingStatus>]) {
+        statuses = list.filter { $0.peer.person != parts.me.person }
+        hub.send(.friendRooms)
+    }
+
+    public func publicRooms(title: TitleID, gameBuild: GameBuildID) async -> [PublicRoomListing] {
+        let topic = PublicRoomDetails.topic(title: title, gameBuild: gameBuild)
+        if listingWatchers[topic] == nil {
+            let rooms = parts.live.publicRooms(in: [Self.topic(title, gameBuild)])
+            listingWatchers[topic] = Task { [weak self] in
+                for await list in rooms { await self?.listed(list, under: topic) }
+            }
+        }
+        for _ in 0..<30 where listings[topic] == nil {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return (listings[topic] ?? []).compactMap { room in
+            guard !hidden.contains(room.id.description), let details = try? Wire.decode(PublicRoomDetails.self, from: room.details) else { return nil }
+            return PublicRoomListing(id: room.id.description, details: details)
+        }
+    }
+
+    private func listed(_ list: [PublicRoom], under topic: String) {
+        listings[topic] = list
+        hub.send(.publicRooms)
+    }
+
+    public func hide(_ listing: PublicRoomListing) async {
+        hidden.insert(listing.id)
+        hub.send(.publicRooms)
+    }
+}
+
+extension RoomInvite {
+    func updating(_ state: State) -> RoomInvite {
+        var invite = self
+        invite.state = state
+        return invite
+    }
+}
