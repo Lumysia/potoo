@@ -1,5 +1,6 @@
 import Foundation
 import PotooInterface
+import PotooLoopback
 #if canImport(Darwin)
 import Darwin
 #else

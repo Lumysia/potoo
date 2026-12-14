@@ -8,16 +8,16 @@ import Glibc
 #endif
 
 /// Sockets on 127.0.0.1, the only place the engine's virtual LAN hook talks to.
-enum Loopback {
+public enum Loopback {
     #if canImport(Darwin)
-    static let datagram = SOCK_DGRAM
-    static let stream = SOCK_STREAM
+    public static let datagram = SOCK_DGRAM
+    public static let stream = SOCK_STREAM
     #else
-    static let datagram = Int32(SOCK_DGRAM.rawValue)
-    static let stream = Int32(SOCK_STREAM.rawValue)
+    public static let datagram = Int32(SOCK_DGRAM.rawValue)
+    public static let stream = Int32(SOCK_STREAM.rawValue)
     #endif
 
-    static func address(_ port: UInt16) -> sockaddr_in {
+    public static func address(_ port: UInt16) -> sockaddr_in {
         var address = sockaddr_in()
         #if canImport(Darwin)
         address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
@@ -28,17 +28,17 @@ enum Loopback {
         return address
     }
 
-    static func isLoopback(_ address: sockaddr_in) -> Bool {
+    public static func isLoopback(_ address: sockaddr_in) -> Bool {
         address.sin_addr.s_addr == UInt32(0x7F00_0001).bigEndian
     }
 
-    static func withAddress<T>(_ address: inout sockaddr_in, _ body: (UnsafeMutablePointer<sockaddr>, socklen_t) -> T) -> T {
+    public static func withAddress<T>(_ address: inout sockaddr_in, _ body: (UnsafeMutablePointer<sockaddr>, socklen_t) -> T) -> T {
         withUnsafeMutablePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { body($0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
     }
 
     /// A socket of `type` bound to `port` on 127.0.0.1 (0 for any), close-on-exec, so a game
     /// the app starts doesn't inherit it.
-    static func bound(_ type: Int32, port: UInt16, reuse: Bool = false) -> Int32? {
+    public static func bound(_ type: Int32, port: UInt16, reuse: Bool = false) -> Int32? {
         let fd = socket(AF_INET, type, 0)
         guard fd >= 0 else { return nil }
         var on: Int32 = 1
@@ -55,24 +55,24 @@ enum Loopback {
         return fd
     }
 
-    static func localPort(of fd: Int32) -> UInt16 {
+    public static func localPort(of fd: Int32) -> UInt16 {
         var address = sockaddr_in()
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)
         let got = withUnsafeMutablePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &length) } }
         return got == 0 ? UInt16(bigEndian: address.sin_port) : 0
     }
 
-    static func setNonBlocking(_ fd: Int32, _ on: Bool) {
+    public static func setNonBlocking(_ fd: Int32, _ on: Bool) {
         let flags = fcntl(fd, F_GETFL)
         _ = fcntl(fd, F_SETFL, on ? flags | O_NONBLOCK : flags & ~O_NONBLOCK)
     }
 
-    static func send(_ bytes: [UInt8], on fd: Int32, to port: UInt16) {
+    public static func send(_ bytes: [UInt8], on fd: Int32, to port: UInt16) {
         var target = address(port)
         _ = withAddress(&target) { pointer, length in bytes.withUnsafeBytes { sendto(fd, $0.baseAddress, $0.count, 0, pointer, length) } }
     }
 
-    static func dial(_ fd: Int32, port: UInt16) -> Bool {
+    public static func dial(_ fd: Int32, port: UInt16) -> Bool {
         var target = address(port)
         return withAddress(&target) { pointer, length in
             #if canImport(Darwin)
@@ -83,7 +83,17 @@ enum Loopback {
         } == 0
     }
 
-    static func close(_ fd: Int32) -> Int32 {
+    /// A stream to a TCP listener on 127.0.0.1, or nil when nothing listens on `port`.
+    public static func connect(to port: UInt16, queue: DispatchQueue) -> LoopbackStream? {
+        guard let fd = bound(stream, port: 0) else { return nil }
+        guard dial(fd, port: port) else {
+            _ = close(fd)
+            return nil
+        }
+        return LoopbackStream(fd: fd, queue: queue)
+    }
+
+    public static func close(_ fd: Int32) -> Int32 {
         #if canImport(Darwin)
         Darwin.close(fd)
         #else
@@ -91,7 +101,7 @@ enum Loopback {
         #endif
     }
 
-    static func write(_ fd: Int32, _ base: UnsafeRawPointer, _ count: Int) -> Int {
+    public static func write(_ fd: Int32, _ base: UnsafeRawPointer, _ count: Int) -> Int {
         #if canImport(Darwin)
         Darwin.send(fd, base, count, 0)
         #else
@@ -102,14 +112,14 @@ enum Loopback {
 
 /// A TCP connection on 127.0.0.1 as a LAN stream. Reads arrive through a dispatch source;
 /// writes wait for the socket's buffer, which on loopback the game empties.
-final class LoopbackStream: LANStream, @unchecked Sendable {
+public final class LoopbackStream: LANStream, @unchecked Sendable {
     private let fd: Int32
     private let queue: DispatchQueue
     private let source: DispatchSourceRead
     private let inbox = ChunkInbox()
     private let closed = Mutex(false)
 
-    init(fd: Int32, queue: DispatchQueue) {
+    public init(fd: Int32, queue: DispatchQueue) {
         self.fd = fd
         self.queue = queue
         Loopback.setNonBlocking(fd, true)
@@ -141,11 +151,11 @@ final class LoopbackStream: LANStream, @unchecked Sendable {
         }
     }
 
-    func receive() async -> Data? {
+    public func receive() async -> Data? {
         await inbox.receive()
     }
 
-    func send(_ data: Data) async throws(Reason) {
+    public func send(_ data: Data) async throws(Reason) {
         let sent = closed.withLock { closed in !closed && write(data) }
         guard sent else { throw .sessionEnded }
     }
@@ -172,13 +182,13 @@ final class LoopbackStream: LANStream, @unchecked Sendable {
         }
     }
 
-    func finish() async {
+    public func finish() async {
         closed.withLock { closed in
             if !closed { _ = shutdown(fd, Int32(SHUT_WR)) }
         }
     }
 
-    func close() async {
+    public func close() async {
         let wasClosed = closed.withLock { closed in
             defer { closed = true }
             return closed
