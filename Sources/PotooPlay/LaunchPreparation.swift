@@ -144,16 +144,20 @@ struct Users: Sendable {
     var slot: UserSlot
     var users: [UserSlot: SessionUser]
 
-    /// The side of a console user's picture.
-    static let pictureSide = 256
+    static let pictureSide = PlayerPhoto.side
 
     static func of(_ parts: PlaySessionsModule.Parts) async -> Users {
         guard let players = await parts.players?.all(), let me = players.first(where: { $0.id == parts.player }) else { return Users(slot: .primary, users: [:]) }
         var users: [UserSlot: SessionUser] = [:]
         for player in players where users[player.slot] == nil {
-            let picture = await parts.pictures?.jpeg(of: player.avatar, side: pictureSide)
+            let picture = await Self.picture(of: player, parts)
             users[player.slot] = SessionUser(name: player.name, picture: picture)
         }
         return Users(slot: me.slot, users: users)
+    }
+
+    private static func picture(of player: Player, _ parts: PlaySessionsModule.Parts) async -> Data? {
+        if let photo = player.avatar.photo, let jpeg = parts.photos?.jpeg(of: photo) { return jpeg }
+        return await parts.pictures?.jpeg(of: player.avatar, side: pictureSide)
     }
 }

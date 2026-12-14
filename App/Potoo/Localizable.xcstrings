@@ -101,6 +101,26 @@
         }
       }
     },
+    "Choose another photo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选取另一张照片。"
+          }
+        }
+      }
+    },
+    "Choose Photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选取照片"
+          }
+        }
+      }
+    },
     "Comment": {
       "localizations": {
         "zh-Hans": {
@@ -117,6 +137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "评论 %@ 的动态"
+          }
+        }
+      }
+    },
+    "Couldn’t Use This Photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法使用这张照片"
           }
         }
       }
@@ -689,6 +719,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除好友"
+          }
+        }
+      }
+    },
+    "Remove Photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除照片"
           }
         }
       }

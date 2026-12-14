@@ -13,6 +13,9 @@ public enum AppFolder: String, Hashable, Sendable, CaseIterable {
     /// Photos, videos and files of moments and chats fetched from friends, named by file id; old
     /// ones are removed, and one that goes missing is fetched again.
     case attachments
+    /// Photos people use as their pictures, named by digest: a player's own are kept only here,
+    /// a friend's are fetched again when missing.
+    case pictures
     /// Cleared freely: capture sessions, scratch files.
     case temporary
 }
@@ -84,6 +87,18 @@ public protocol PlayerPictures: Sendable {
     func jpeg(of avatar: PlayerAvatar, side: Int) async -> Data?
 }
 
+/// The photos on this device: each a square JPEG `PlayerPhoto.side` wide, in the pictures folder
+/// under its `fileName`, whether chosen here or fetched from a friend.
+public protocol PlayerPhotos: Sendable {
+    /// The square JPEG a picked image becomes, `PlayerPhoto.side` pixels wide and cut from its
+    /// middle, or nil where the image can't be read or nothing can cut it.
+    func prepare(_ image: Data) async -> Data?
+    func keep(_ jpeg: Data, as photo: PlayerPhoto) throws(Reason)
+    /// The photo's bytes, or nil while its file isn't here.
+    func jpeg(of photo: PlayerPhoto) -> Data?
+    func remove(_ photo: PlayerPhoto)
+}
+
 /// The system services the app layer and modules use, gathered once at startup.
 public struct SystemServices: Sendable {
     public var storage: any AppStorage
@@ -91,12 +106,14 @@ public struct SystemServices: Sendable {
     public var device: any DeviceStatus
     public var controllers: any GameControllers
     public var pictures: any PlayerPictures
+    public var photos: any PlayerPhotos
 
-    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures) {
+    public init(storage: any AppStorage, notifier: any Notifier, device: any DeviceStatus, controllers: any GameControllers, pictures: any PlayerPictures, photos: any PlayerPhotos) {
         self.storage = storage
         self.notifier = notifier
         self.device = device
         self.controllers = controllers
         self.pictures = pictures
+        self.photos = photos
     }
 }

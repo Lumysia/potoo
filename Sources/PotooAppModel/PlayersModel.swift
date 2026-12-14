@@ -1,9 +1,12 @@
 import Foundation
 import Observation
+import PotooBurrow
 import PotooInterface
 import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
 import enum BurrowCore.BurrowEvent
+import struct BurrowCore.FileLocation
+import struct BurrowCore.FileRef
 import struct BurrowCore.Profile
 
 /// The players on this device and the app of the one who plays. Switching closes the current
@@ -27,6 +30,9 @@ public final class PlayersModel {
     /// for a yes.
     public var awaitingRoomExit: Player?
 
+    /// The photos people use as their pictures, for every screen that draws one.
+    public let pictures: Pictures
+
     private let stacks: any PlayerStacks
     private var opened: OpenedPlayer?
     private var opening = false
@@ -34,6 +40,7 @@ public final class PlayersModel {
 
     public init(stacks: any PlayerStacks) {
         self.stacks = stacks
+        pictures = Pictures(photos: stacks.photos)
     }
 
     public var app: AppModel? {
@@ -117,15 +124,34 @@ public final class PlayersModel {
     /// Renames a player or changes their picture. An online player's name and picture are also
     /// their identity's profile, which friends see, so the change goes there too.
     public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async {
+        let previous = players.first { $0.id == player }?.avatar.photo
         if active?.id == player, let app, case .ready(let burrow) = app.services.burrow {
             do {
-                try await burrow.identity.updateProfile(Profile(name: name, appFields: [PlayerAvatar.profileField: avatar.profileValue]))
+                try await burrow.identity.updateProfile(Profile(name: name, avatar: try await offer(avatar.photo, on: burrow), appFields: [PlayerAvatar.profileField: avatar.profileValue]))
             } catch {
                 failure = Reason.unexpected.with(["burrow": String(describing: error)])
                 return
             }
         }
-        _ = await attempt { () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: name, avatar: avatar); return true }
+        guard await attempt({ () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: name, avatar: avatar); return true }) != nil else { return }
+        if let previous { pictures.release(previous, usedBy: players) }
+    }
+
+    /// Makes a photo of a picked image for the player being edited, or nil when it can't be read.
+    public func choosePhoto(_ image: Data) async -> PlayerPhoto? {
+        await pictures.keep(image)
+    }
+
+    /// Deletes a chosen photo the editor left without saving.
+    public func discardPhoto(_ photo: PlayerPhoto) {
+        pictures.release(photo, usedBy: players)
+    }
+
+    /// Offers a photo to friends and the person's other devices, and returns the reference that
+    /// goes in the profile.
+    private func offer(_ photo: PlayerPhoto?, on burrow: Burrow) async throws(BurrowError) -> FileRef? {
+        guard let photo else { return nil }
+        return try await burrow.files.add(.inPlace(FileLocation(root: AppFolder.pictures.rawValue, path: photo.fileName)), readers: .messageReaders)
     }
 
     public func setAsksAtLaunch(_ asks: Bool) async {
@@ -184,6 +210,7 @@ public final class PlayersModel {
             return true
         }) != nil else { return }
         await refresh()
+        if let photo = target.avatar.photo { pictures.release(photo, usedBy: players) }
     }
 
     private func forget(_ burrow: Burrow) async throws(Reason) {
@@ -206,6 +233,7 @@ public final class PlayersModel {
         if let opened {
             self.opened = nil
             phase = .opening
+            pictures.burrow = nil
             await opened.close()
         }
         do throws(Reason) {
@@ -217,7 +245,10 @@ public final class PlayersModel {
             if let section { app.section = section }
             await refresh()
             phase = .ready(app)
-            if case .ready(let burrow) = opened.services.burrow { mirrorProfile(of: burrow, for: player.id) }
+            if case .ready(let burrow) = opened.services.burrow {
+                pictures.burrow = burrow
+                mirrorProfile(of: burrow, for: player.id)
+            }
             if let route { app.open(route) }
         } catch {
             phase = .failed(error)
@@ -230,6 +261,7 @@ public final class PlayersModel {
     private func mirrorProfile(of burrow: Burrow, for player: PlayerID) {
         let events = burrow.events()
         mirroring = Task { [weak self] in
+            await self?.offerPhoto(of: player, on: burrow)
             await self?.adoptProfile(of: burrow, for: player)
             for await event in events {
                 Self.events.note(event.logName)
@@ -239,12 +271,20 @@ public final class PlayersModel {
         }
     }
 
+    private func offerPhoto(of player: PlayerID, on burrow: Burrow) async {
+        guard let photo = players.first(where: { $0.id == player })?.avatar.photo else { return }
+        _ = try? await offer(photo, on: burrow)
+    }
+
     private func adoptProfile(of burrow: Burrow, for player: PlayerID) async {
         let profile = await burrow.identity.myProfile()
         guard let current = players.first(where: { $0.id == player }) else { return }
-        let avatar = PlayerAvatar(of: profile) ?? current.avatar
+        var avatar = PlayerAvatar(of: profile) ?? current.avatar
+        avatar.photo = profile.avatar.map(PlayerPhoto.init)
+        if let photo = avatar.photo { pictures.fetch(photo) }
         guard !profile.name.isEmpty, (profile.name, avatar) != (current.name, current.avatar) else { return }
-        _ = await attempt { () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: profile.name, avatar: avatar); return true }
+        guard await attempt({ () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: profile.name, avatar: avatar); return true }) != nil else { return }
+        if let previous = current.avatar.photo { pictures.release(previous, usedBy: players) }
     }
 
     private func refresh() async {

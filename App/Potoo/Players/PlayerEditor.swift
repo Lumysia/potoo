@@ -10,6 +10,8 @@ struct PlayerEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var avatar: PlayerAvatar
+    @State private var chosenPhotos: [PlayerPhoto] = []
+    @State private var isPhotoRejected = false
     @State private var isConfirmingRemoval = false
 
     init(players: PlayersModel, editing: Player?) {
@@ -38,6 +40,12 @@ struct PlayerEditor: View {
                             .submitLabel(.done)
                     }
                 }
+                Section {
+                    PhotoChooser { image in await choosePhoto(image) }
+                    if avatar.photo != nil {
+                        Button("Remove Photo", role: .destructive) { avatar.photo = nil }
+                    }
+                }
                 Section("Animal") {
                     AvatarAnimalPicker(avatar: $avatar)
                 }
@@ -63,6 +71,11 @@ struct PlayerEditor: View {
                         .disabled(keptName == nil)
                 }
             }
+            .alert("Couldn’t Use This Photo", isPresented: $isPhotoRejected) {
+                Button("OK") {}
+            } message: {
+                Text("Choose another photo.")
+            }
             .confirmationDialog("Remove \(editing?.name ?? "")?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
                 AsyncButton("Remove Player", role: .destructive) {
                     guard let editing else { return }
@@ -75,6 +88,18 @@ struct PlayerEditor: View {
         }
         .busyScope()
         .sheetSize()
+        .onDisappear {
+            for photo in chosenPhotos { players.discardPhoto(photo) }
+        }
+    }
+
+    private func choosePhoto(_ image: Data) async {
+        guard let photo = await players.choosePhoto(image) else {
+            isPhotoRejected = true
+            return
+        }
+        chosenPhotos.append(photo)
+        avatar.photo = photo
     }
 
     private func save() async {
@@ -96,7 +121,7 @@ private struct AvatarAnimalPicker: View {
             ForEach(PlayerAvatar.animals, id: \.self) { animal in
                 let isChosen = animal == avatar.animal
                 Button {
-                    avatar = PlayerAvatar(animal: animal, color: avatar.color)
+                    avatar.animal = animal
                 } label: {
                     Image(systemName: "\(animal).fill")
                         .resizable()
@@ -127,7 +152,7 @@ private struct AvatarColorPicker: View {
             ForEach(PlayerAvatar.colors, id: \.self) { color in
                 let isChosen = color == avatar.color
                 Button {
-                    avatar = PlayerAvatar(animal: avatar.animal, color: color)
+                    avatar.color = color
                 } label: {
                     Circle()
                         .fill((PlayerAvatarView.colors[color] ?? .gray).gradient)

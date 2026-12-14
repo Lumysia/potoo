@@ -47,6 +47,28 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         await sessions.waitUntilSettled(id)
     }
 
+    @Test func aPlayerWithAPhotoShowsItToTheGameAndOneWhosePhotoIsMissingShowsTheirAnimal() async throws {
+        let scenario = try await FakeScenario.standard()
+        let device = scenario.device
+        let photos = FakePlayerPhotos()
+        let jpeg = Data("a small square".utf8)
+        let kept = PlayerPhoto(digest: "kept", size: jpeg.count)
+        try photos.keep(jpeg, as: kept)
+        let first = Player(name: "Mira", avatar: PlayerAvatar(animal: "hare", color: "orange", photo: kept))
+        let players = FakePlayers([first])
+        let second = try await players.add(name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "teal", photo: PlayerPhoto(digest: "missing", size: 3)))
+        let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
+            library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
+            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: first.id, pictures: FakePlayerPictures(), photos: photos
+        ))
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let plan = try #require(await device.engine.session(id)).plan
+        #expect(plan.users[.primary]?.picture == jpeg)
+        #expect(plan.users[UserSlot(rawValue: 2)!]?.picture == FakePlayerPictures.bytes(of: second.avatar, side: 256))
+        await device.engine.session(id)?.end(.exited)
+        await sessions.waitUntilSettled(id)
+    }
+
     @Test func aSessionIsRecordedOnceWithItsLastSave() async throws {
         let scenario = try await FakeScenario.standard()
         let sessions = try module(on: scenario.device, database: try DatabaseQueue())

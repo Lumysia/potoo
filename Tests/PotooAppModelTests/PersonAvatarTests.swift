@@ -2,13 +2,14 @@ import BurrowCore
 import BurrowFake
 import Foundation
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct PersonAvatarTests {
-    private func person(_ profile: Profile = Profile(name: "Ines")) -> Person {
-        Person(id: FakeScenario.fresh("x").me, profile: profile, relation: .friend)
+    private func person(_ profile: Profile = Profile(name: "Ines"), relation: Relation = .friend) -> Person {
+        Person(id: FakeScenario.fresh("x").me, profile: profile, relation: relation)
     }
 
     @Test func aProfilePictureIsUsedAsItIs() {
@@ -29,5 +30,16 @@ struct PersonAvatarTests {
         #expect(drawn.count > 50)
         #expect(Set(drawn.map(\.animal)).count == PlayerAvatar.animals.count)
         #expect(Set(drawn.map(\.color)).count == PlayerAvatar.colors.count)
+    }
+
+    @Test func aFriendsPhotoIsTheirPictureButAStrangersIsNot() throws {
+        let file = FileRef(of: Data("a photo".utf8))
+        let profile = Profile(name: "Ines", avatar: file, appFields: ["potoo.avatar": Data("hare/teal".utf8)])
+        let friend = PlayerAvatar(of: person(profile))
+        #expect(friend.photo == PlayerPhoto(file))
+        #expect(friend.photo?.file == file)
+        #expect(friend.animal == "hare" && friend.color == "teal")
+        #expect(PlayerAvatar(of: person(profile, relation: .requestReceived)).photo == nil)
+        #expect(PlayerAvatar(of: person()).photo == nil)
     }
 }

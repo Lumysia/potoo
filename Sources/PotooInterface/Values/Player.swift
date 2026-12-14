@@ -51,25 +51,45 @@ public struct Player: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// A player's picture: one registered animal on one registered colour. The names are stable;
-/// the interface draws each one and ignores a name it doesn't know.
+/// A player's picture: one registered animal on one registered colour, or a photo over them.
+/// The names are stable; the interface draws each one and ignores a name it doesn't know. The
+/// animal and colour stay while there is a photo, so removing the photo gives them back.
 public struct PlayerAvatar: Codable, Hashable, Sendable {
     public static let animals = ["cat", "dog", "hare", "tortoise", "bird", "fish", "lizard", "ladybug", "ant"]
     public static let colors = ["blue", "orange", "green", "pink", "purple", "teal", "red", "yellow", "indigo", "mint"]
 
     public var animal: String
     public var color: String
+    public var photo: PlayerPhoto?
 
-    public init(animal: String, color: String) {
+    public init(animal: String, color: String, photo: PlayerPhoto? = nil) {
         self.animal = animal
         self.color = color
+        self.photo = photo
     }
 
     /// The picture a new player gets: the first animal and colour pair nobody on this device
     /// has yet.
     public static func next(after taken: [PlayerAvatar]) -> PlayerAvatar {
-        let used = Set(taken)
         let pairs = (0..<(animals.count * colors.count)).map { PlayerAvatar(animal: animals[$0 % animals.count], color: colors[$0 % colors.count]) }
-        return pairs.first { !used.contains($0) } ?? pairs[0]
+        return pairs.first { pair in !taken.contains { $0.animal == pair.animal && $0.color == pair.color } } ?? pairs[0]
     }
+}
+
+/// A photo as a person's picture: a small square JPEG, named by the digest of its file in Burrow,
+/// so the same photo has the same name on every device and for every friend.
+public struct PlayerPhoto: Codable, Hashable, Sendable {
+    /// The side of every photo in pixels, as large as the picture a game takes for a user.
+    public static let side = 256
+
+    public var digest: Digest
+    public var size: Int
+
+    public init(digest: Digest, size: Int) {
+        self.digest = digest
+        self.size = size
+    }
+
+    /// The photo's file name in `AppFolder.pictures`.
+    public var fileName: String { "\(digest.rawValue).jpg" }
 }

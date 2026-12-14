@@ -5,6 +5,8 @@ import PotooInterface
 /// another one plays, so nothing of one player's runs while another's is open.
 nonisolated public protocol PlayerStacks: Sendable {
     var players: any Players { get }
+    /// The photos on this device, every player's.
+    var photos: any PlayerPhotos { get }
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer
     /// Removes what a player left on this device. Their identity, if any, is forgotten first.
     func erase(_ player: PlayerID) async throws(Reason)

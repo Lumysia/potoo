@@ -53,7 +53,7 @@ public enum Assembly {
     static func device(root: URL, deviceClass: DeviceClass, iCloudContainer: String?, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> DeviceParts {
         let storage = try LiveStorage(root: root)
         let device = try LiveDeviceStatus.info(deviceClass: deviceClass, idFile: root.appendingPathComponent("device-id"))
-        let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures)
+        let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage))
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let engine = NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root)))
@@ -107,10 +107,12 @@ public enum Assembly {
 struct LiveStacks: PlayerStacks {
     let device: DeviceParts
     nonisolated let players: any Players
+    nonisolated let photos: any PlayerPhotos
 
     init(device: DeviceParts) {
         self.device = device
         players = device.players
+        photos = device.system.photos
     }
 
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
