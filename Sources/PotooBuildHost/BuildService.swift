@@ -52,8 +52,13 @@ public actor BuildService {
         return HostCatalog(games: games, engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, settings: settings, published: Date())
     }
 
+    /// A package's file name without its extension and the bracketed tags dump tools add (title
+    /// id, version, region, update label); other bracketed words, like a DLC's name, stay.
     static func displayName(of fileName: String) -> String {
-        (fileName as NSString).deletingPathExtension
+        let stem = (fileName as NSString).deletingPathExtension
+        let untagged = stem.replacingOccurrences(of: #"\[(?:[0-9A-Fa-f]{16}|v\d+|[A-Z]{2,3}|UPD[^\]]*)\]"#, with: " ", options: .regularExpression)
+        let name = untagged.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        return name.isEmpty ? stem : name
     }
 
     public func receive(_ request: BuildRequest, from person: PersonID) async throws(Reason) {
