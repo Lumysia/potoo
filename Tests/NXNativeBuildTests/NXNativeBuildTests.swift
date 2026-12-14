@@ -109,13 +109,22 @@ struct NXNativeBuildTests {
         let parts = try output.parts()
         #expect(parts.map(\.path) == ["Game.app", "shaders/b-0123.img", "data/aoc/2.img", "data/romfs.img"])
         #expect(parts.map(\.role) == [.code, .shaderLibrary, .dlc, .gameData])
-        #expect(throws: Reason.self) { try output.pipelines(for: "applegpu_g16s") }
+        #expect(throws: Reason.self) { try output.pipelines(for: "applegpu_g17g") }
+        for file in ["Game.pipelines/applegpu_g17g.mtl4a", "Game.pipelines/prebuilt.tsv"] {
+            let url = out.appending(path: file)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(file.utf8).write(to: url)
+        }
+        let pipelines = try output.pipelines(for: "applegpu_g17g")
+        #expect(pipelines.path == "pipelines")
+        #expect(pipelines.variant == "applegpu_g17g")
+        #expect(try output.parts().map(\.path) == parts.map(\.path))
 
         let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", engineCommit: "abcdef1", python: "/py", keys: "/keys"), root: root)
         let manifest = BuildManifest(title: "0100000000010000", engine: NXNativeBuilder.id, engineCommit: "abcdef1", target: BuildTarget(platform: .macOS, minimumOS: OSVersion(26)), base: "sha256:00")
         let job = EngineJob(manifest: manifest, buildKey: "sha256:11", workFolder: root, outputFolder: out, packageFolder: root, codeMods: [])
         let arguments = try builder.arguments(for: job, gpu: "none")
         #expect(arguments.contains(out.appending(path: "Game.app").path))
-        #expect(arguments.joined(separator: " ").contains("--platform mac-app --romfs separate --shaders separate"))
+        #expect(arguments.joined(separator: " ").contains("--platform mac-app --romfs separate --shaders separate --pipelines separate"))
     }
 }

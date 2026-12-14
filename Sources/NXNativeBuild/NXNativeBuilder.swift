@@ -104,6 +104,7 @@ public struct NXNativeBuilder: EngineBuilder {
 
     public func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart {
         let target = PlatformBuild(job.manifest.target.platform)
+        if target.needsPrewarmHost { await makePrewarmHost(for: job, events: events) }
         let run = try await runScript(for: job, gpu: architecture, target: target, events: events)
         do {
             return try BuildOutput(folder: job.outputFolder, layout: target.layout, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives")).pipelines(for: architecture)
@@ -116,6 +117,21 @@ public struct NXNativeBuilder: EngineBuilder {
         try NxnativeArtifact(entries: parts.map {
             NxnativeArtifact.Entry(path: $0.part.path, chunk: $0.chunk.digest, form: $0.part.isArchive ? .archive : .file, variant: $0.part.variant)
         }).engineData()
+    }
+
+    /// An iOS archive carries the pipelines of the game's prewarm lists only when the engine checkout
+    /// has the game's Mac host to capture them with; without it the device compiles them at its first
+    /// start. A game without a profile of its own has no such host, and goes on without them.
+    private func makePrewarmHost(for job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async {
+        let started = ContinuousClock.now
+        let game = job.manifest.title.rawValue
+        events(.stepStarted(name: "prewarm host", index: 0, count: 0))
+        var made = false
+        if let checkout = try? await checkout(job.manifest.engineCommit) {
+            let log = job.workFolder.appending(path: "prewarm-host.log")
+            made = (try? await Tool.execute("/usr/bin/make", ["-s", "-C", checkout.appending(path: "dm/host").path, "GAME=\(game)", "gen/\(game)/dmhost"], path: config.path, log: log)) != nil
+        }
+        events(.stepEnded(StepOutcome(name: "prewarm host", ok: true, warning: !made, summary: made ? "the game's Mac host" : "no Mac host of this game: the device compiles the prewarm pipelines", elapsed: ContinuousClock.now - started)))
     }
 
     private func runScript(for job: EngineJob, gpu: String, target: PlatformBuild, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> NSPScript.Result {
@@ -173,20 +189,23 @@ struct PlatformBuild {
     var outputInside: String?
     /// Whether the host signs the code with the team's certificate (iOS loads only code its app's team signed).
     var teamSigned: Bool
+    /// Whether the archive needs the game's Mac host made first (a Mac app's build makes its own).
+    var needsPrewarmHost: Bool
 
     init(_ platform: Platform) {
         switch platform {
         case .iOS:
-            self.init(arguments: ["--platform", "ios-framework"], layout: BuildOutput.framework, outputInside: nil, teamSigned: true)
+            self.init(arguments: ["--platform", "ios-framework"], layout: BuildOutput.framework, outputInside: nil, teamSigned: true, needsPrewarmHost: true)
         case .macOS:
-            self.init(arguments: ["--platform", "mac-app", "--romfs", "separate", "--shaders", "separate"], layout: BuildOutput.macApp, outputInside: BuildOutput.macApp.code, teamSigned: false)
+            self.init(arguments: ["--platform", "mac-app", "--romfs", "separate", "--shaders", "separate", "--pipelines", "separate"], layout: BuildOutput.macApp, outputInside: BuildOutput.macApp.code, teamSigned: false, needsPrewarmHost: false)
         }
     }
 
-    private init(arguments: [String], layout: BuildOutput.Layout, outputInside: String?, teamSigned: Bool) {
+    private init(arguments: [String], layout: BuildOutput.Layout, outputInside: String?, teamSigned: Bool, needsPrewarmHost: Bool) {
         self.arguments = arguments
         self.layout = layout
         self.outputInside = outputInside
         self.teamSigned = teamSigned
+        self.needsPrewarmHost = needsPrewarmHost
     }
 }

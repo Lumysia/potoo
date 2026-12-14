@@ -65,6 +65,7 @@ struct Build: AsyncParsableCommand {
     @Option(help: "Digests of code mods, in the order they apply.") var codeMod: [String] = []
     @Option(help: "How many devices ask for the same build at once.") var requests = 1
     @Flag(help: "Build the Mac app instead of the iOS framework.") var mac = false
+    @Option(help: "The asking devices' GPU architecture (MTLDevice.architecture), which their pipeline archive is made for.") var gpu = "applegpu_g17p"
 
     func run() async throws {
         let host = try options.host()
@@ -80,7 +81,7 @@ struct Build: AsyncParsableCommand {
         defer { signals.forEach { $0.cancel() } }
         try await host.resume()
         for index in 0..<requests {
-            let device = DeviceInfo(id: DeviceID("cli-device-\(index + 1)"), deviceClass: mac ? .mac : .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p")
+            let device = DeviceInfo(id: DeviceID("cli-device-\(index + 1)"), deviceClass: mac ? .mac : .iPhone, os: OSVersion(26), gpuArchitecture: gpu)
             try await host.receive(BuildRequest(manifest: manifest, device: device), from: PersonID("cli"))
         }
         await host.waitUntilIdle()

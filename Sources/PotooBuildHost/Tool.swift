@@ -30,4 +30,32 @@ public enum Tool {
             throw Reason.unexpected.with(["tool": program, "error": String(describing: error)])
         }
     }
+
+    /// Runs a command whose output only matters when it fails, writing both streams to `log`.
+    public static func execute(_ program: String, _ arguments: [String], in folder: URL? = nil, path: String, log: URL) async throws(Reason) {
+        let descriptor: FileDescriptor
+        do {
+            descriptor = try FileDescriptor.open(FilePath(log.path), .writeOnly, options: [.create, .truncate], permissions: [.ownerReadWrite, .groupRead, .otherRead])
+        } catch {
+            throw Reason.unexpected.with(["tool": program, "log": log.path, "error": String(describing: error)])
+        }
+        defer { try? descriptor.close() }
+        do {
+            let result = try await Subprocess.run(
+                .path(FilePath(program)),
+                arguments: Arguments(arguments),
+                environment: .custom(["PATH": path, "HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8"]),
+                workingDirectory: folder.map { FilePath($0.path) },
+                output: .fileDescriptor(descriptor, closeAfterSpawningProcess: false),
+                error: .fileDescriptor(descriptor, closeAfterSpawningProcess: false)
+            )
+            guard case .exited(0) = result.terminationStatus else {
+                throw Reason.unexpected.with(["tool": program, "status": "\(result.terminationStatus)", "log": log.path])
+            }
+        } catch let reason as Reason {
+            throw reason
+        } catch {
+            throw Reason.unexpected.with(["tool": program, "error": String(describing: error)])
+        }
+    }
 }

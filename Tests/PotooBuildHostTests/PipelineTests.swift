@@ -45,6 +45,22 @@ struct PipelineTests {
         #expect(fixture.engine.pipelinesStarted.count == 3)
     }
 
+    @Test func anEngineUpdateMakesTheArchiveAgainFromTheKeptWork() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.makePipelines()
+        let base = try await fixture.source("game.nsp", "base")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: base)), from: "alice")
+        await fixture.host.waitUntilIdle()
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: base, engineCommit: "def5678")), from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        #expect(fixture.engine.builds.count == 2)
+        #expect(fixture.engine.pipelinesStarted == ["applegpu_g17p", "applegpu_g17p"])
+        #expect(fixture.engine.pipelineWorkFound == [false, true])
+        #expect(fixture.transport.messages(PipelineReady.self).count == 2)
+    }
+
     @Test func aFailedArchiveTellsEveryoneWaiting() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
