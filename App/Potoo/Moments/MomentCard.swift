@@ -73,7 +73,6 @@ struct MomentCard: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .padding(.trailing, -12)
-            }
         }
     }
 
