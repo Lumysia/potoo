@@ -1,0 +1,54 @@
+import Foundation
+import PotooAppModel
+import PotooFakes
+import PotooInterface
+import BurrowFake
+
+/// A device's players on fakes: each player opens on a fake device of their own: an online
+/// player on the standard scenario's (games installed, friends), a local one on an empty one. Counts what was opened and closed, so tests see that a switch closes everything.
+public actor TestStacks: PlayerStacks {
+    public nonisolated let players: any Players
+    private let world = FakeWorld()
+    private let deviceClass: DeviceClass
+    private var devices: [PlayerID: FakeDevice] = [:]
+    public private(set) var openCount = 0
+    public private(set) var closeCount = 0
+    public private(set) var erased: [PlayerID] = []
+
+    public init(players: [Player], deviceClass: DeviceClass = .iPhone) {
+        self.players = FakePlayers(players)
+        self.deviceClass = deviceClass
+    }
+
+    /// The fake device a player's part runs on, once they opened.
+    public func device(of player: PlayerID) -> FakeDevice? {
+        devices[player]
+    }
+
+    public func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
+        let device: FakeDevice
+        if let existing = devices[player.id] {
+            device = existing
+        } else {
+            device = player.isOnline
+                ? try await FakeScenario.standard(deviceClass: deviceClass).device
+                : try await FakeDevice.make(world: world, person: PersonID(player.id.rawValue), deviceClass: deviceClass, cloud: FakeSaveCloud(), hosts: [])
+            devices[player.id] = device
+        }
+        openCount += 1
+        let services = await TestWorld.services(on: device, burrow: FakeBurrow.open(needsSetup: player.person == nil), player: player, players: players)
+        return OpenedPlayer(services: services) { [weak self] in
+            for room in await services.rooms.joined() { await services.rooms.leave(room) }
+            await self?.closed()
+        }
+    }
+
+    public func erase(_ player: PlayerID) async throws(Reason) {
+        erased.append(player)
+        devices[player] = nil
+    }
+
+    private func closed() {
+        closeCount += 1
+    }
+}

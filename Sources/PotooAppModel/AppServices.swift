@@ -20,6 +20,9 @@ public struct AppServices: Sendable {
     public var media: any Media
     public var system: SystemServices
     public var burrow: Opened
+    /// Who plays now; the services above are theirs.
+    public var player: Player
+    public var players: any Players
     public var unavailable: Set<AppFeature>
     /// This Mac as a build host; nil where the app can't run one.
     public var thisMac: (any ThisMacHost)?
@@ -37,6 +40,8 @@ public struct AppServices: Sendable {
         media: any Media,
         system: SystemServices,
         burrow: Opened,
+        player: Player,
+        players: any Players,
         unavailable: Set<AppFeature> = [],
         thisMac: (any ThisMacHost)? = nil
     ) {
@@ -52,6 +57,8 @@ public struct AppServices: Sendable {
         self.media = media
         self.system = system
         self.burrow = burrow
+        self.player = player
+        self.players = players
         self.unavailable = unavailable
         self.thisMac = thisMac
     }

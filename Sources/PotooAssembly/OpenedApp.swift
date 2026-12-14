@@ -1,0 +1,153 @@
+#if canImport(Darwin)
+import BurrowCore
+import Foundation
+import PotooAppModel
+import PotooBuildClient
+import PotooICloud
+import PotooInstall
+import PotooInterface
+import PotooLibrary
+import PotooNxnative
+import PotooPlay
+import PotooRoomServer
+import PotooRooms
+import PotooSaves
+import PotooSettings
+import PotooSystem
+
+/// One player's part of the app: their stores, and the services that act for them. Opened for
+/// the player who plays and closed whole before another one's opens.
+public struct OpenedApp: Sendable {
+    public let player: Player
+    public let engine: NxnativeRuntime
+    public let device: DeviceInfo
+    public let library: Library
+    public let installer: GameInstaller
+    public let saves: SavesModule
+    public let sessions: PlaySessionsModule
+    public let settings: SettingsModule
+    let parts: DeviceParts
+    let buildClient: BuildClients
+    #if os(macOS)
+    let thisMac = LocalBuildHost()
+    #endif
+    let rooms: RoomsModule
+    let connected = ConnectedBurrow()
+
+    static func open(_ player: Player, on parts: DeviceParts) throws(Reason) -> OpenedApp {
+        let place = PlayerPlace(root: parts.root, player: player.id)
+        let engines = parts.engines
+        let client = BuildClients(burrow: BurrowBuildClient(roots: BurrowPlace.fileRoots(storage: parts.storage)), folders: parts.folders)
+        let library = try Library(database: try Assembly.database("library", in: place.databases))
+        let settings = try SettingsModule(database: try Assembly.database("settings", in: place.databases), deviceClass: parts.deviceClass)
+        let installer = try GameInstaller(database: parts.installs, device: parts.device, library: library, client: client, engines: engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop)
+        let saves = try SavesModule(
+            database: try Assembly.database("saves", in: place.databases),
+            device: parts.device.id,
+            cloud: player.person.map { ICloudSaveCloud(container: parts.iCloudContainer, device: parts.device.id, person: $0) },
+            runtime: { title throws(Reason) in
+                guard let build = await installer.state(of: title).current else { throw .notInstalled }
+                return try engines.runtime(for: build)
+            },
+            storage: parts.storage,
+            settings: settings
+        )
+        let rooms = RoomsModule(server: EmbeddedRoomServer())
+        let sessions = try PlaySessionsModule(
+            database: try Assembly.database("play", in: place.databases),
+            device: parts.device,
+            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: parts.workshop, engines: engines, rooms: rooms)
+        )
+        return OpenedApp(
+            player: player, engine: parts.engine, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
+            settings: settings, parts: parts, buildClient: client, rooms: rooms
+        )
+    }
+
+    /// Registers the settings the running app offers: each module's own and every installed
+    /// build's, for a tool that opens the stores without starting the app.
+    public func registerSettings() async {
+        await registerModuleSettings()
+        await EngineSettings.register(installer: installer, engines: parts.engines, settings: settings)
+    }
+
+    func registerModuleSettings() async {
+        await settings.register(SavesModule.settings, from: "saves", for: nil)
+    }
+
+    func connect(_ burrow: Burrow) async throws(BurrowError) {
+        let data = burrow.data
+        try await data.register(DataKinds.all)
+        await connected.hold(burrow)
+        await library.connect(data)
+        await installer.connect(data)
+        await settings.attach(data)
+        await saves.connect(data)
+        let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
+        await sessions.attach(data, as: me)
+        await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me))
+        await buildClient.burrow.connect(burrow)
+        #if os(macOS)
+        await thisMac.connect(burrow)
+        #endif
+    }
+
+    /// Ends everything this player's part runs: rooms are left (a hosted one closes for its
+    /// guests), the installer's work stops where it can resume, and Burrow closes.
+    func close(following: Task<Void, Never>) async {
+        for room in await rooms.joined() {
+            await rooms.leave(room)
+        }
+        following.cancel()
+        await installer.stop()
+        #if os(macOS)
+        await thisMac.disconnect()
+        #endif
+        await connected.close()
+    }
+
+    var thisMacHost: (any ThisMacHost)? {
+        #if os(macOS)
+        thisMac
+        #else
+        nil
+        #endif
+    }
+
+    func services(burrow: Opened, players: any Players) -> AppServices {
+        AppServices(
+            library: library,
+            installer: installer,
+            buildClient: buildClient,
+            sessions: sessions,
+            saves: saves,
+            rooms: rooms,
+            workshop: parts.workshop,
+            workshopKinds: parts.workshopKinds,
+            settings: settings,
+            media: UnbuiltMedia(),
+            system: parts.system,
+            burrow: burrow,
+            player: player,
+            players: players,
+            unavailable: Assembly.unavailable,
+            thisMac: thisMacHost
+        )
+    }
+}
+
+/// The Burrow a player's part connected, whenever that happened: at open, or later when the
+/// player set up an identity. Closing the part closes it.
+actor ConnectedBurrow {
+    private var burrow: Burrow?
+
+    func hold(_ burrow: Burrow) {
+        self.burrow = burrow
+    }
+
+    func close() async {
+        await burrow?.close()
+        burrow = nil
+    }
+}
+#endif

@@ -1,0 +1,199 @@
+import Foundation
+import Observation
+import PotooInterface
+import class BurrowCore.Burrow
+import enum BurrowCore.BurrowError
+
+/// The players on this device and the app of the one who plays. Switching closes the current
+/// player's part of the app and opens the other's, as a console asks who plays before a game.
+@Observable
+public final class PlayersModel {
+    public enum Phase {
+        case opening
+        /// The app asks who plays before opening anyone's part.
+        case choosing
+        case ready(AppModel)
+        case failed(Reason)
+    }
+
+    public private(set) var phase = Phase.opening
+    public private(set) var players: [Player] = []
+    public private(set) var asksAtLaunch = false
+    public var failure: Reason?
+
+    private let stacks: any PlayerStacks
+    private var opened: OpenedPlayer?
+    private var opening = false
+
+    public init(stacks: any PlayerStacks) {
+        self.stacks = stacks
+    }
+
+    public var app: AppModel? {
+        if case .ready(let app) = phase { app } else { nil }
+    }
+
+    public var active: Player? { app?.services.player }
+
+    /// Opens the player who played last, or asks first when the device is set to.
+    public func start(resuming route: AppRoute? = nil) async {
+        await refresh()
+        if asksAtLaunch, players.count > 1 {
+            phase = .choosing
+            return
+        }
+        await open(await stacks.players.active(), resuming: route)
+    }
+
+    /// Follows changes to the players made anywhere in the app.
+    public func follow() async {
+        for await _ in stacks.players.changes() {
+            await refresh()
+        }
+    }
+
+    /// Why switching isn't possible now: a game is running, as on a console where the game is
+    /// closed before another user plays.
+    public func switchBlocker() async -> Reason? {
+        guard let services = opened?.services else { return nil }
+        return await services.sessions.current() == nil ? nil : .gameRunning
+    }
+
+    /// The rooms switching would leave, for the question before it.
+    public func roomsSwitchingLeaves() async -> [RoomID] {
+        await opened?.services.rooms.joined() ?? []
+    }
+
+    /// Plays as another player: closes the current one's part (leaving rooms) and opens theirs.
+    public func play(as player: PlayerID) async {
+        if let reason = await switchBlocker() {
+            failure = reason
+            return
+        }
+        guard let target = players.first(where: { $0.id == player }) else { return }
+        guard active?.id != player else { return }
+        await open(target, resuming: nil)
+    }
+
+    public func add(name: String, avatar: PlayerAvatar) async -> Player? {
+        await attempt { () async throws(Reason) in try await stacks.players.add(name: name, avatar: avatar) }
+    }
+
+    /// The picture the next new player gets.
+    public var nextAvatar: PlayerAvatar {
+        PlayerAvatar.next(after: players.map(\.avatar))
+    }
+
+    public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async {
+        _ = await attempt { () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: name, avatar: avatar); return true }
+    }
+
+    public func setAsksAtLaunch(_ asks: Bool) async {
+        _ = await attempt { () async throws(Reason) -> Bool in try await stacks.players.setAsksAtLaunch(asks); return true }
+    }
+
+    /// Opens the active player's part again, after something that decides how it opens changed
+    /// (an identity set up or signed out), and then goes where the person was headed.
+    public func reopen(resuming route: AppRoute?) async {
+        guard let active = active else { return }
+        await open(players.first { $0.id == active.id } ?? active, resuming: route)
+    }
+
+    /// Signs the active player out of their online identity on this device: it stays theirs
+    /// elsewhere, and here they play as a local player from now on.
+    public func signOut() async {
+        guard let app, case .ready(let burrow) = app.services.burrow else { return }
+        let player = app.services.player.id
+        do throws(Reason) {
+            try await forget(burrow)
+            try await stacks.players.setIdentity(nil, of: player)
+        } catch {
+            failure = error
+            return
+        }
+        await refresh()
+        await reopen(resuming: nil)
+    }
+
+    /// Removes a player and everything they had on this device; an online player is signed out
+    /// here first. The last player stays.
+    public func remove(_ player: PlayerID) async {
+        guard players.count > 1, let target = players.first(where: { $0.id == player }) else {
+            failure = .lastPlayer
+            return
+        }
+        if let reason = await switchBlocker() {
+            failure = reason
+            return
+        }
+        let returning = active?.id == player ? players.first { $0.id != player } : active
+        if target.isOnline {
+            if active?.id != player { await open(target, resuming: nil) }
+            guard active?.id == player, case .ready(let burrow)? = app?.services.burrow else { return }
+            do throws(Reason) {
+                try await forget(burrow)
+            } catch {
+                failure = error
+                return
+            }
+        }
+        if let returning { await open(returning, resuming: nil) }
+        guard await attempt({ () async throws(Reason) -> Bool in
+            try await stacks.players.remove(player)
+            try await stacks.erase(player)
+            return true
+        }) != nil else { return }
+        await refresh()
+    }
+
+    private func forget(_ burrow: Burrow) async throws(Reason) {
+        do {
+            try await burrow.identity.forgetThisDevice()
+        } catch .notAllowed {
+            throw .keeperHasDevices
+        } catch {
+            throw Reason.unexpected.with(["burrow": String(describing: error)])
+        }
+    }
+
+    private func open(_ player: Player, resuming route: AppRoute?) async {
+        guard !opening else { return }
+        opening = true
+        defer { opening = false }
+        let section = app?.section
+        if let opened {
+            self.opened = nil
+            phase = .opening
+            await opened.close()
+        }
+        do throws(Reason) {
+            try await stacks.players.activate(player.id)
+            let opened = try await stacks.open(await stacks.players.active())
+            self.opened = opened
+            let app = AppModel(services: opened.services)
+            app.reopen = { [weak self] route in Task { await self?.reopen(resuming: route) } }
+            if let section { app.section = section }
+            phase = .ready(app)
+            if let route { app.open(route) }
+        } catch {
+            phase = .failed(error)
+        }
+        await refresh()
+    }
+
+    private func refresh() async {
+        players = await stacks.players.all()
+        asksAtLaunch = await stacks.players.asksAtLaunch()
+    }
+
+    private func attempt<T>(_ action: () async throws(Reason) -> T) async -> T? {
+        do {
+            let result = try await action()
+            await refresh()
+            return result
+        } catch {
+            failure = error
+            return nil
+        }
+    }
+}

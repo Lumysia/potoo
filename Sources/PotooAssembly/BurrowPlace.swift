@@ -6,13 +6,11 @@ import PotooSystem
 import Security
 
 enum BurrowPlace {
-    static let identityName = "potoo"
-
-    static func configuration(root: URL, storage: LiveStorage) -> BurrowConfiguration {
+    static func configuration(_ place: PlayerPlace, storage: LiveStorage) -> BurrowConfiguration {
         BurrowConfiguration(
-            folder: root.appendingPathComponent("Burrow", isDirectory: true),
+            folder: place.burrowFolder,
             secrets: secrets,
-            identityName: identityName,
+            identityName: place.identityName,
             fileRoots: fileRoots(storage: storage)
         )
     }

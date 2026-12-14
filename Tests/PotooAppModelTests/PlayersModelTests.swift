@@ -1,0 +1,100 @@
+import Foundation
+import PotooAppModel
+import PotooFakes
+import PotooInterface
+import PotooTestWorld
+import Testing
+
+@Suite(.timeLimit(.minutes(1)))
+struct PlayersModelTests {
+    static let ines = Player(id: "ines", name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "blue"), added: Date(timeIntervalSince1970: 1))
+    static let noor = Player(id: "noor", name: "Noor", avatar: PlayerAvatar(animal: "hare", color: "green"), person: FakeScenario.player, added: Date(timeIntervalSince1970: 2))
+
+    @Test func opensThePlayerWhoPlayedLast() async throws {
+        let stacks = TestStacks(players: [Self.ines, Self.noor])
+        try await stacks.players.activate(Self.noor.id)
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        #expect(model.active?.id == Self.noor.id)
+        #expect(model.players.map(\.id) == [Self.ines.id, Self.noor.id])
+        #expect(await stacks.openCount == 1)
+    }
+
+    @Test func asksWhoPlaysWhenTheDeviceIsSetTo() async throws {
+        let stacks = TestStacks(players: [Self.ines, Self.noor])
+        try await stacks.players.setAsksAtLaunch(true)
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        guard case .choosing = model.phase else {
+            Issue.record("expected the question, got \(model.phase)")
+            return
+        }
+        #expect(await stacks.openCount == 0)
+        await model.play(as: Self.noor.id)
+        #expect(model.active?.id == Self.noor.id)
+    }
+
+    @Test func switchingClosesOnePlayerAndOpensTheOtherKeepingTheSection() async throws {
+        let stacks = TestStacks(players: [Self.ines, Self.noor])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        model.app?.section = .me
+        await model.play(as: Self.noor.id)
+        #expect(model.active?.id == Self.noor.id)
+        #expect(model.app?.identity.isOnline == true)
+        #expect(model.app?.section == .me)
+        #expect(await stacks.closeCount == 1)
+        #expect(await stacks.players.active().id == Self.noor.id)
+    }
+
+    @Test func aRunningGameKeepsThePlayer() async throws {
+        let stacks = TestStacks(players: [Self.noor, Self.ines])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let device = try #require(await stacks.device(of: Self.noor.id))
+        _ = try await device.sessions.start(LaunchRequest(title: FakeSamples.lanternValley.title), decisions: FakeLaunchDecisions())
+        #expect(await model.switchBlocker() == .gameRunning)
+        await model.play(as: Self.ines.id)
+        #expect(model.failure == .gameRunning)
+        #expect(model.active?.id == Self.noor.id)
+        #expect(await stacks.closeCount == 0)
+    }
+
+    @Test func removingAPlayerErasesThemAndTheLastOneStays() async throws {
+        let stacks = TestStacks(players: [Self.ines, Self.noor])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        await model.remove(Self.ines.id)
+        #expect(model.players.map(\.id) == [Self.noor.id])
+        #expect(model.active?.id == Self.noor.id)
+        #expect(await stacks.erased == [Self.ines.id])
+        await model.remove(Self.noor.id)
+        #expect(model.failure == .lastPlayer)
+        #expect(model.players.count == 1)
+    }
+
+    @Test func settingUpAnIdentityMakesItThePlayersAndReopens() async throws {
+        let stacks = TestStacks(players: [Self.ines])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let app = try #require(model.app)
+        app.open(.section(.friends))
+        await app.identity.create(name: "Ines", deviceName: "Test Phone")
+        app.identity.confirmRecoveryPhraseSaved()
+        try await waitUntilAsync { await stacks.openCount == 2 }
+        try await waitUntil { model.active?.person != nil }
+        #expect(model.players.first?.person != nil)
+        #expect(model.app?.section == .friends)
+    }
+
+    @Test func signingOutLeavesALocalPlayer() async throws {
+        let stacks = TestStacks(players: [Self.noor])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        #expect(model.app?.identity.isOnline == true)
+        await model.signOut()
+        #expect(model.failure == nil)
+        #expect(model.players.first?.person == nil)
+        #expect(model.app?.identity.isOnline == false)
+    }
+}
