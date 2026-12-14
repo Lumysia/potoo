@@ -13,7 +13,7 @@ import PotooSystem
 
 /// What a device opens once and every player shares: the players themselves, installed games,
 /// the engine and its caches, build folders and the system's services.
-struct DeviceParts: Sendable {
+nonisolated struct DeviceParts: Sendable {
     let root: URL
     let deviceClass: DeviceClass
     let iCloudContainer: String?
@@ -92,7 +92,7 @@ public enum Assembly {
 }
 
 /// The device's stacks: one player's part open at a time.
-struct LiveStacks: PlayerStacks {
+nonisolated struct LiveStacks: PlayerStacks {
     let device: DeviceParts
 
     var players: any Players { device.players }
