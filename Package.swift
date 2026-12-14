@@ -23,6 +23,7 @@ let package = Package(
         .library(name: "NXNativeBuild", targets: ["NXNativeBuild"]),
         .executable(name: "nx2potoo", targets: ["nx2potoo"]),
         .library(name: "NX2PotooCommands", targets: ["NX2PotooCommands"]),
+        .library(name: "PotooBuildClient", targets: ["PotooBuildClient"]),
         .library(name: "PotooAppModel", targets: ["PotooAppModel"]),
         .library(name: "PotooAssembly", targets: ["PotooAssembly"]),
         .library(name: "PotooTestWorld", targets: ["PotooTestWorld"]),
