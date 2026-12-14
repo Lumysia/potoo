@@ -35,7 +35,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private(set) var live: Set<SettingID> = []
     private var caches: [TitleID: Int64] = [:]
 
-    public init(engine: EngineID = "fake", device: DeviceID, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots], settings: [SettingDefinition] = FakeSamples.engineSettings) {
+    public init(engine: EngineID = "fake", device: DeviceID, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots, .amiibo], settings: [SettingDefinition] = FakeSamples.engineSettings) {
         self.engine = engine
         self.device = device
         self.cloud = cloud
@@ -334,6 +334,9 @@ public actor FakeEngineSession: EngineSession {
         }
         if command == .screenshot, !(await runtime.capabilitySet.contains(.screenshots)) {
             throw Reason.unsupported.with(["command": "screenshot"])
+        }
+        if case .scanAmiibo = command, !(await runtime.capabilitySet.contains(.amiibo)) {
+            throw Reason.unsupported.with(["command": "scan-amiibo"])
         }
         received.append(command)
         if command == .stop {

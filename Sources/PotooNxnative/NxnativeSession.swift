@@ -11,12 +11,21 @@ protocol GameControl: Sendable {
     func live(_ env: String, value: String?) async -> Bool
     /// Saves a clean picture of the next frame; false when the game can't.
     func screenshot() async -> Bool
+    /// Puts the amiibo dump at `path` on the game's reader; nil when the game can't.
+    func scanAmiibo(_ path: String) async -> AmiiboScan?
+}
+
+enum AmiiboScan: Sendable {
+    case placed
+    case notADump
+    case readerBusy
 }
 
 extension GameControl {
     func overlay(_ state: OverlayState) async {}
     func live(_ env: String, value: String?) async -> Bool { false }
     func screenshot() async -> Bool { false }
+    func scanAmiibo(_ path: String) async -> AmiiboScan? { nil }
 }
 
 protocol GameStarter: Sendable {
@@ -115,6 +124,13 @@ final class NxnativeSession: EngineSession {
             await control.overlay(overlay)
         case .screenshot:
             guard await control.screenshot() else { throw Reason.unsupported.with(["command": "screenshot"]) }
+        case .scanAmiibo(let file):
+            switch await control.scanAmiibo(file.path) {
+            case .placed: break
+            case .notADump: throw Reason.malformed.with(["amiibo": file.lastPathComponent])
+            case .readerBusy: throw Reason.busy
+            case nil: throw Reason.unsupported.with(["command": "scan-amiibo"])
+            }
         case .seats(let table):
             guard let room else { throw Reason.unsupported.with(["command": "seats"]) }
             try room.seat(table)

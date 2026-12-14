@@ -15,6 +15,7 @@ public final class InGameOverlayModel: Identifiable {
 
     public var id: SessionID { session.id }
     public var offersScreenshot: Bool { session.capabilities.contains(.screenshots) }
+    public var offersAmiibo: Bool { session.capabilities.contains(.amiibo) }
 
     init(session: ActiveSession, gameName: String, live: Set<SettingID>, services: AppServices) {
         self.session = session
@@ -25,6 +26,11 @@ public final class InGameOverlayModel: Identifiable {
 
     func takeScreenshot() async -> Bool {
         failure = await attempt { try await self.services.sessions.takeScreenshot() }
+        return failure == nil
+    }
+
+    func scanAmiibo(_ file: URL) async -> Bool {
+        failure = await attempt { try await self.services.sessions.scanAmiibo(file) }
         return failure == nil
     }
 

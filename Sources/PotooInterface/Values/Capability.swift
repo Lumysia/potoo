@@ -16,6 +16,8 @@ extension Identifier where Tag == CapabilityTag {
     public static let hdr: Capability = "hdr"
     public static let inGameOverlay: Capability = "in-game-overlay"
     public static let screenshots: Capability = "screenshots"
+    /// The game reads amiibo, and the engine can put one from a dump file on its reader.
+    public static let amiibo: Capability = "amiibo"
 }
 
 extension Set where Element == Capability {

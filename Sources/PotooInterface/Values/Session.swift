@@ -288,6 +288,8 @@ public enum EngineCommand: Hashable, Sendable {
     case overlay(OverlayState)
     /// Saves a picture of the next frame, without the overlay or touch controls.
     case screenshot
+    /// Puts the amiibo in a dump file on the game's reader, as holding a figure to it does.
+    case scanAmiibo(URL)
     /// Changes one engine setting in the running game; only the ones `liveSettings()` names.
     case setting(SettingID, SettingValue)
     case stop

@@ -136,6 +136,11 @@ public actor FakePlaySessions: PlaySessions {
         try await activeSession.send(.screenshot)
     }
 
+    public func scanAmiibo(_ file: URL) async throws(Reason) {
+        guard let activeSession else { throw .sessionEnded }
+        try await activeSession.send(.scanAmiibo(file))
+    }
+
     public func stop() async {
         try? await activeSession?.send(.stop)
     }

@@ -49,6 +49,27 @@ import Testing
         #expect(await iterator.next() != nil)
     }
 
+    @Test func anAmiiboScanSaysWhyItDidntGoOnTheReader() async throws {
+        struct Reader: GameControl {
+            let processID: Int32? = nil
+            let answer: AmiiboScan
+            func stop() {}
+            func scanAmiibo(_ path: String) async -> AmiiboScan? { answer }
+        }
+        let dump = URL(fileURLWithPath: "/tmp/figure.bin")
+        for (answer, expected) in [(AmiiboScan.notADump, Reason.malformed.with(["amiibo": "figure.bin"])), (.readerBusy, .busy)] {
+            let session = NxnativeSession(id: SessionID.random(), base: 0)
+            session.attach(Reader(answer: answer))
+            await #expect(throws: expected) { try await session.send(.scanAmiibo(dump)) }
+        }
+        let placed = NxnativeSession(id: SessionID.random(), base: 0)
+        placed.attach(Reader(answer: .placed))
+        try await placed.send(.scanAmiibo(dump))
+        let mac = NxnativeSession(id: SessionID.random(), base: 0)
+        mac.attach(AdoptedGame(pid: nil))
+        await #expect(throws: Reason.unsupported.with(["command": "scan-amiibo"])) { try await mac.send(.scanAmiibo(dump)) }
+    }
+
     @Test func aGameThatCantTakeScreenshotsSaysSo() async throws {
         let session = NxnativeSession(id: SessionID.random(), base: 0)
         session.attach(AdoptedGame(pid: nil))

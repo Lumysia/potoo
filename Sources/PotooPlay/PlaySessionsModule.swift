@@ -121,6 +121,11 @@ public actor PlaySessionsModule: PlaySessions {
         try await running.connection.send(.screenshot)
     }
 
+    public func scanAmiibo(_ file: URL) async throws(Reason) {
+        guard let running else { throw .sessionEnded }
+        try await running.connection.send(.scanAmiibo(file))
+    }
+
     public func stop() async {
         try? await running?.connection.send(.stop)
     }

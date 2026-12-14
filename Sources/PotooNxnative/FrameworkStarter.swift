@@ -68,6 +68,10 @@ struct FrameworkControl: GameControl {
     func screenshot() async -> Bool {
         await MainActor.run { game.screenshot() }
     }
+
+    func scanAmiibo(_ path: String) async -> AmiiboScan? {
+        game.scanAmiibo(path)
+    }
 }
 
 struct GameFramework: @unchecked Sendable {
@@ -77,6 +81,7 @@ struct GameFramework: @unchecked Sendable {
     private typealias Number = @convention(c) (Int32) -> Void
     private typealias Plain = @convention(c) () -> Void
     private typealias Live = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>?) -> Bool
+    private typealias Scan = @convention(c) (UnsafePointer<CChar>) -> Int32
     private typealias Handler = @convention(c) (UnsafeMutableRawPointer?) -> Void
     private typealias SetHandler = @convention(c) (Handler?, UnsafeMutableRawPointer?) -> Void
 
@@ -90,6 +95,7 @@ struct GameFramework: @unchecked Sendable {
     private let menuCall: SetHandler
     private let liveCall: Live?
     private let screenshotCall: Plain?
+    private let amiiboCall: Scan?
 
     init(_ framework: URL) throws(Reason) {
         let binary = framework.appendingPathComponent("DmGame").path
@@ -109,6 +115,7 @@ struct GameFramework: @unchecked Sendable {
         menuCall = try symbol("dm_game_set_menu_handler", as: SetHandler.self)
         liveCall = dlsym(image, "dm_setting_live").map { unsafeBitCast($0, to: Live.self) }
         screenshotCall = dlsym(image, "front_screenshot_take").map { unsafeBitCast($0, to: Plain.self) }
+        amiiboCall = dlsym(image, "dm_amiibo_scan").map { unsafeBitCast($0, to: Scan.self) }
     }
 
     @MainActor func start() -> String? {
@@ -144,6 +151,15 @@ struct GameFramework: @unchecked Sendable {
         guard let screenshotCall else { return false }
         screenshotCall()
         return true
+    }
+
+    func scanAmiibo(_ path: String) -> AmiiboScan? {
+        guard let amiiboCall else { return nil }
+        return switch path.withCString(amiiboCall) {
+        case 1: .placed
+        case -1: .readerBusy
+        default: .notADump
+        }
     }
 
     /// dm_setting_live touches the game's views, so it runs on the main thread; a framework without it changes nothing live.

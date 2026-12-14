@@ -15,6 +15,8 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     static let minimumOS = OSVersion(26)
+    /// A game's settings list has this row only when the game reads amiibo and its engine can scan them for the app.
+    static let amiiboSwitch = "DM_AMIIBO_RANDOM_UID"
     static let keptLogs = 4
 
     public nonisolated let engine: EngineID = .nxnative
@@ -148,6 +150,7 @@ public actor NxnativeRuntime: EngineRuntime {
         if device.deviceClass != .mac { capabilities.insert(.screenshots) }
         let switches = (try? LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList))?.rows.map(\.env) ?? []
         if switches.contains("DM_HDR") { capabilities.insert(.hdr) }
+        if device.deviceClass != .mac, switches.contains(Self.amiiboSwitch) { capabilities.insert(.amiibo) }
         return capabilities
     }
 

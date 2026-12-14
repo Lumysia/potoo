@@ -167,6 +167,12 @@ public final class PlayModel {
         await services.sessions.showOverlay(false)
     }
 
+    /// Holds an amiibo to the game's reader and goes back to the game, which reads it once it runs.
+    public func scanAmiibo(_ file: URL) async {
+        guard let overlay, await overlay.scanAmiibo(file) else { return }
+        await closeOverlay()
+    }
+
     /// Takes a picture of the game as it goes on, so the overlay closes first.
     public func takeScreenshot() async {
         guard let overlay, await overlay.takeScreenshot() else { return }
