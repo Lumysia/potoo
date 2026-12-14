@@ -58,6 +58,7 @@ struct FolderBuildClientTests {
 
         let hosts = await client.hosts()
         #expect(hosts.map(\.name) == ["Desk"])
+        #expect(hosts.map(\.origin) == [.buildFolder])
         let host = try #require(hosts.first)
         let catalog = try #require(await client.catalog(of: host.id))
         #expect(catalog.games.map(\.name) == ["Tiles"])

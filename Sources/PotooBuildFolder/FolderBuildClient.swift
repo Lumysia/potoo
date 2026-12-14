@@ -41,7 +41,7 @@ public actor FolderBuildClient: BuildServiceClient {
             guard let index = try? buildFolder.read() else { return nil }
             let catalog = index.catalog
             let status = HostStatus(engine: catalog.engine, engineCommit: catalog.engineCommit, targets: catalog.targets, freeBytes: 0)
-            return BuildHost(id: Self.host(of: buildFolder), name: index.host, status: status)
+            return BuildHost(id: Self.host(of: buildFolder), name: index.host, status: status, origin: .buildFolder)
         }
     }
 

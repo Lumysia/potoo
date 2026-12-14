@@ -5,16 +5,25 @@ import PotooInterface
 @Observable
 public final class GameDetailModel {
     public struct Source: Hashable, Sendable {
-        public var hostName: String
-        public var isHostOnline: Bool
         public var version: HostGame.Version?
         public var addOns: [String]
+    }
+
+    /// A friend's room for this game and what keeps this device out of it, if anything.
+    public struct FriendRoomEntry: Hashable, Sendable {
+        public var room: FriendRoom
+        public var mismatch: RoomCompatibility.Part?
+        public var unavailable: Reason?
+        public var isJoinable: Bool { mismatch == nil && unavailable == nil && room.players < room.capacity }
     }
 
     public let title: TitleID
     public private(set) var game: Game?
     public private(set) var source: Source?
     public private(set) var playTime = Duration.zero
+    /// Whether this game can be played with others from this device, so the page offers it.
+    public private(set) var playsTogether = false
+    public private(set) var friendRooms: [FriendRoomEntry] = []
     public private(set) var isLoaded = false
     public var failure: Reason?
 
@@ -41,16 +50,13 @@ public final class GameDetailModel {
         if case .failed = game?.install.preparation { true } else { false }
     }
 
-    public var canRollBack: Bool {
-        game?.install.fallback != nil && game?.install.awaitingFirstLaunch == true
-    }
-
     public func follow() async {
         let library = services.library.changes()
         let installer = services.installer.changes()
         let sessions = services.sessions.changes()
         let client = services.buildClient.changes()
         let covers = services.covers.changes()
+        let rooms = services.rooms.changes()
         await reload()
         await withTaskGroup { group in
             group.addTask {
@@ -68,6 +74,7 @@ public final class GameDetailModel {
             }
             group.addTask { for await _ in client { await self.reload() } }
             group.addTask { for await _ in covers { await self.reload() } }
+            group.addTask { for await change in rooms where change == .friendRooms { await self.reloadFriendRooms() } }
         }
     }
 
@@ -83,6 +90,7 @@ public final class GameDetailModel {
         game = Game(item: item, install: await install, records: await records, cover: await services.covers.cover(of: item))
         self.playTime = await playTime
         source = await source(of: item)
+        await reloadFriendRooms()
         isLoaded = true
     }
 
@@ -94,19 +102,32 @@ public final class GameDetailModel {
         await services.installer.cancel(title)
     }
 
-    public func rollBack() async {
-        failure = await attempt { try await self.services.installer.rollBack(self.title) }
-    }
-
     private func source(of item: LibraryItem) async -> Source? {
         guard let choice = item.choice else { return nil }
-        let host = await services.buildClient.hosts().first { $0.id == choice.host }
         let game = await services.buildClient.catalog(of: choice.host)?.games.first { $0.title == title }
         return Source(
-            hostName: host?.name ?? choice.host.rawValue,
-            isHostOnline: host?.status != nil,
             version: game?.versions.first { $0.update == choice.update },
             addOns: game?.dlc.filter { choice.dlc.contains($0.digest) }.map(\.name) ?? []
         )
+    }
+
+    private func reloadFriendRooms() async {
+        guard game?.install.launch.isAvailable == true, case .choose(let options) = await services.sessions.play(title) else {
+            playsTogether = false
+            friendRooms = []
+            return
+        }
+        playsTogether = true
+        guard options.together.isAvailable, let compatibility = try? await services.roomCompatibility(of: title) else {
+            friendRooms = []
+            return
+        }
+        var entries: [FriendRoomEntry] = []
+        for room in await services.rooms.friendRooms(title: title) {
+            var unavailable: Reason?
+            if case .unavailable(let reason) = await services.rooms.availability(of: room.pass) { unavailable = reason }
+            entries.append(FriendRoomEntry(room: room, mismatch: compatibility.difference(from: room.pass.compatibility), unavailable: unavailable))
+        }
+        friendRooms = entries
     }
 }

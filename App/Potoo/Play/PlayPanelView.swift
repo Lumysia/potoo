@@ -5,7 +5,13 @@ import SwiftUI
 struct PlayPanelView: View {
     let panel: PlayModel.Panel
     let play: PlayModel
-    @State private var path: [PlayPanelPage] = []
+    @State private var path: [PlayPanelPage]
+
+    init(panel: PlayModel.Panel, play: PlayModel) {
+        self.panel = panel
+        self.play = play
+        _path = State(initialValue: panel.startsTogether ? [.together] : [])
+    }
 
     var body: some View {
         NavigationStack(path: $path) {

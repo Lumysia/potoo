@@ -411,16 +411,6 @@
         }
       }
     },
-    "Add a build host with its friend code.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用好友码添加构建主机。"
-          }
-        }
-      }
-    },
     "Add a Comment": {
       "localizations": {
         "zh-Hans": {
@@ -577,6 +567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "所有好友都能看到并加入这个房间。"
+          }
+        }
+      }
+    },
+    "Allow Potoo to use the camera in Settings to scan the code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请在“设置”中允许 Potoo 使用相机，才能扫描二维码。"
           }
         }
       }
@@ -747,6 +747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建主机"
+          }
+        }
+      }
+    },
+    "Camera Isn’t Available": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法使用相机"
           }
         }
       }
@@ -987,6 +997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "拷贝"
+          }
+        }
+      }
+    },
+    "Copy Link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝链接"
           }
         }
       }
@@ -1481,6 +1501,16 @@
         }
       }
     },
+    "Goes back to the version you played before this update. It’s offered until the new version has started once.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到更新前玩的版本。新版本启动过一次之前都可以回退。"
+          }
+        }
+      }
+    },
     "Green": {
       "localizations": {
         "zh-Hans": {
@@ -1551,12 +1581,102 @@
         }
       }
     },
+    "Last seen %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次在线 %@"
+          }
+        }
+      }
+    },
     "Last tried at %@": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "上次尝试于 %@"
+          }
+        }
+      }
+    },
+    "Link from Clipboard": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自剪贴板的链接"
+          }
+        }
+      }
+    },
+    "On a device that has your identity, open Me › Devices › Add Device and scan this code, or paste its link there.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在已有你身份的设备上打开“我”›“设备”›“添加设备”，扫描这个二维码，或者在那里粘贴它的链接。"
+          }
+        }
+      }
+    },
+    "On the new device, choose “Use the Identity from Another Device”. It shows a code to scan and a link to copy.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在新设备上选择“使用另一台设备上的身份”，它会显示一个二维码和一条可以拷贝的链接。"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开设置"
+          }
+        }
+      }
+    },
+    "Play with Friends": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "和好友一起玩"
+          }
+        }
+      }
+    },
+    "Point the camera at the code on the new device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把相机对准新设备上的二维码。"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名"
+          }
+        }
+      }
+    },
+    "Rename Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名设备"
           }
         }
       }
@@ -1571,12 +1691,42 @@
         }
       }
     },
+    "Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储"
+          }
+        }
+      }
+    },
+    "Scan Code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描二维码"
+          }
+        }
+      }
+    },
     "Sent Requests": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "已发送的请求"
+          }
+        }
+      }
+    },
+    "Share Link": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享链接"
           }
         }
       }
@@ -2237,16 +2387,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "好"
-          }
-        }
-      }
-    },
-    "On a device that has your identity, open Me › Devices › Add Device and scan this code.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在已有你身份的设备上打开“我”›“设备”›“添加设备”，扫描这个码。"
           }
         }
       }

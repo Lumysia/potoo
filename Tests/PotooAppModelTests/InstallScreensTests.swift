@@ -43,15 +43,46 @@ struct InstallScreensTests {
         try await waitUntilAsync { await installer.state(of: lantern.title).current != nil }
     }
 
-    @Test func theDetailNamesWhereTheGameComesFrom() async throws {
+    @Test func theDetailNamesTheVersionTheGameComesFrom() async throws {
         let model = GameDetailModel(title: lantern.title, services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         await model.reload()
         #expect(model.game?.isInstalled == true)
-        #expect(model.source?.hostName == "Studio Mac")
-        #expect(model.source?.isHostOnline == true)
         #expect(model.source?.version == FakeSamples.lanternValley.versions.last)
         #expect(!model.canInstall)
         #expect(!model.canCancel)
+    }
+
+    @Test func aGamePlayedWithOthersShowsItsFriendsRoomsOnItsPage() async throws {
+        let world = try await FakeScenario.preview()
+        let model = GameDetailModel(title: lantern.title, services: TestWorld.services(on: world.device))
+        let following = Task { await model.follow() }
+        defer { following.cancel() }
+        try await waitUntil { !model.friendRooms.isEmpty }
+        #expect(model.playsTogether)
+        let entry = try #require(model.friendRooms.first)
+        #expect(entry.room.host == FakeScenario.friend)
+        #expect(entry.isJoinable)
+    }
+
+    @Test func aGameNotOnThisDeviceOffersNoPlayTogether() async throws {
+        let model = GameDetailModel(title: racers.title, services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        await model.reload()
+        #expect(!model.playsTogether)
+        #expect(model.friendRooms.isEmpty)
+    }
+
+    @Test func playTogetherOpensThePanelOnItsTogetherPage() async throws {
+        let play = PlayModel(services: try await TestWorld.services(.standard, deviceClass: .iPhone))
+        await play.playTogether(lantern.title)
+        #expect(play.panel?.startsTogether == true)
+        await play.play(lantern.title)
+        #expect(play.panel?.startsTogether == false)
+    }
+
+    @Test func rollingBackIsOfferedOnlyWhileANewVersionAwaitsItsFirstStart() async throws {
+        let model = InstallOptionsModel(title: lantern.title, services: try await TestWorld.services(.standard, deviceClass: .iPhone))
+        await model.load()
+        #expect(!model.canRollBack)
     }
 
     @Test func aBuildInProgressShowsInDownloadsAndCanBeCancelled() async throws {

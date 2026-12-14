@@ -186,8 +186,10 @@ struct GameCover: View {
     }
 }
 
+/// Where a game stands. The game's own page leaves out what its Details already say (when it was last played) and the ready state its Play button shows.
 struct GameStatus: View {
     let game: Game
+    var isHeader = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -198,9 +200,9 @@ struct GameStatus: View {
                     Text("Not on This Device")
                 } else if game.install.blocked != nil {
                     Text("Can’t Play on This Device")
-                } else if let lastPlayed = game.lastPlayed {
+                } else if !isHeader, let lastPlayed = game.lastPlayed {
                     Text("Played \(lastPlayed, format: .relative(presentation: .named))")
-                } else {
+                } else if !isHeader {
                     Text("Ready to Play")
                 }
             }

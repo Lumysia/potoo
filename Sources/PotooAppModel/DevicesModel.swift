@@ -18,6 +18,7 @@ public final class DevicesModel {
 
     public let burrow: Burrow
     public private(set) var requests: [DeviceRequest] = []
+    /// The people who build for this device; exported build folders are a way to install, not a host.
     public private(set) var hosts: [BuildHost] = []
     public private(set) var adding: Adding?
     public var failure: BurrowError?
@@ -35,7 +36,7 @@ public final class DevicesModel {
     public static let limit = 12
 
     public func follow() async {
-        hosts = await services.buildClient.hosts()
+        await reloadHosts()
         await withTaskGroup { group in
             group.addTask {
                 for await event in self.burrow.events() {
@@ -48,8 +49,9 @@ public final class DevicesModel {
         }
     }
 
-    public func add(scanned payload: String) async {
-        guard let code = LinkPayload.code(from: payload) else {
+    /// Starts adding the device that shows this link, scanned from its code or pasted.
+    public func add(link payload: String) async {
+        guard let code = LinkPayload.code(from: payload.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             failure = .invalid
             return
         }
@@ -111,8 +113,14 @@ public final class DevicesModel {
         if !requests.contains(where: { $0.id == request.id }) { requests.append(request) }
     }
 
+    public func rename(_ device: Device, to name: String) async {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, name != device.name else { return }
+        await run { () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: name, color: device.color) }
+    }
+
     private func reloadHosts() async {
-        hosts = await services.buildClient.hosts()
+        hosts = await services.buildClient.hosts().filter { $0.origin == .person }
     }
 
     private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async {

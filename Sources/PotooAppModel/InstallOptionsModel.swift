@@ -20,6 +20,11 @@ public final class InstallOptionsModel {
 
     public var hasChanges: Bool { plan != nil && plan != chosen }
 
+    /// A new version waits for its first start and the one before it is still kept.
+    public var canRollBack: Bool {
+        install?.fallback != nil && install?.awaitingFirstLaunch == true
+    }
+
     public func load() async {
         guard let item = await services.library.item(title) else { return }
         install = await services.installer.state(of: title)
@@ -36,6 +41,11 @@ public final class InstallOptionsModel {
         guard let plan, hasChanges else { return }
         failure = await attempt { try await self.services.library.choose(plan.choice()) }
         if failure == nil { chosen = plan }
+    }
+
+    public func rollBack() async {
+        failure = await attempt { try await self.services.installer.rollBack(self.title) }
+        install = await services.installer.state(of: title)
     }
 
     public func verify() async {

@@ -69,3 +69,12 @@ public struct AppServices: Sendable {
         !unavailable.contains(feature)
     }
 }
+
+extension AppServices {
+    /// What decides whether this device's installed build can play in a room for the game with others.
+    public func roomCompatibility(of title: TitleID) async throws(Reason) -> RoomCompatibility {
+        guard let build = await installer.state(of: title).current else { throw .notInstalled }
+        let mods = await library.choice(for: title)?.mods ?? []
+        return build.compatibility(gameplayMods: try mods.gameplayDigest())
+    }
+}
