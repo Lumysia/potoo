@@ -39,7 +39,7 @@ public actor FakeBuildHost {
     /// Sends the catalog to the people allowed to use the host and goes online. A game's cover
     /// is the bytes of its name followed by " cover", so samples can name its digest.
     public func publish(to people: [PersonID]) async throws(Reason) {
-        for game in catalog.games where game.cover != nil {
+        for game in catalog.games where !game.covers.isEmpty {
             _ = await world.put(FakeSamples.coverArt(of: game))
         }
         try await world.send(catalog, from: id, to: people)

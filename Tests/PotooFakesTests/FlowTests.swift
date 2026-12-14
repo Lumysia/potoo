@@ -117,7 +117,8 @@ struct FlowTests {
         let scenario = try await FakeScenario.standard()
         let phone = scenario.device
         let entry = try #require(await phone.library.item(game.title)?.entry)
-        let cover = try #require(entry.cover)
+        let offered = try #require(await phone.client.catalog(of: entry.host)?.games.first { $0.title == entry.title })
+        let cover = try #require(offered.cover(for: ["en-CA"]))
         let file = phone.storage.folder(.media).appendingPathComponent("cover")
         try await phone.client.fetchCover(cover, from: entry.host, to: file)
         #expect(try Data(contentsOf: file) == FakeSamples.coverArt(of: game))

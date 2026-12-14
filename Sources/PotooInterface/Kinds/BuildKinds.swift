@@ -28,16 +28,59 @@ public struct HostGame: Codable, Hashable, Sendable {
     public var base: Digest
     public var versions: [Version]
     public var dlc: [Content]
-    /// The game's cover image, fetched from the host with `BuildServiceClient.fetchCover`.
-    public var cover: Digest?
+    /// The game's own square art, one image per language it carries, keyed by BCP-47 language
+    /// tag; fetched from the host with `BuildServiceClient.fetchCover`.
+    public var covers: [String: CoverImage]
 
-    public init(title: TitleID, name: String, base: Digest, versions: [Version], dlc: [Content] = [], cover: Digest? = nil) {
+    public init(title: TitleID, name: String, base: Digest, versions: [Version], dlc: [Content] = [], covers: [String: CoverImage] = [:]) {
         self.title = title
         self.name = name
         self.base = base
         self.versions = versions
         self.dlc = dlc
-        self.cover = cover
+        self.covers = covers
+    }
+
+    /// The cover to show to someone who reads `languages` (most preferred first). For the first
+    /// of them the game has in the same script, its region's image, else the image of the
+    /// language's main region, else any of that language; with none of them, American English,
+    /// else any.
+    public func cover(for languages: [String]) -> CoverImage? {
+        let offered = covers.keys.sorted().map { ($0, LanguageTag($0)) }
+        for wanted in languages.map(LanguageTag.init) {
+            let same = offered.filter { $0.1.language == wanted.language && $0.1.script == wanted.script }
+            let home = LanguageTag(wanted.language).region
+            if let tag = same.first(where: { $0.1.region == wanted.region }) ?? same.first(where: { $0.1.region == home }) ?? same.first {
+                return covers[tag.0]
+            }
+        }
+        return covers["en-US"] ?? offered.first.flatMap { covers[$0.0] }
+    }
+}
+
+/// A BCP-47 tag with its likely script and region filled in (`zh-TW` is `zh-Hant-TW`).
+struct LanguageTag {
+    let language: String
+    let script: String?
+    let region: String?
+
+    init(_ tag: String) {
+        let full = Locale.Language(identifier: tag).maximalIdentifier
+        let parts = Locale.Language(identifier: full)
+        language = parts.languageCode?.identifier ?? tag.lowercased()
+        script = parts.script?.identifier
+        region = parts.region?.identifier
+    }
+}
+
+/// One image a host offers, fetched by its digest.
+public struct CoverImage: Codable, Hashable, Sendable {
+    public var digest: Digest
+    public var size: Int64
+
+    public init(digest: Digest, size: Int64) {
+        self.digest = digest
+        self.size = size
     }
 }
 

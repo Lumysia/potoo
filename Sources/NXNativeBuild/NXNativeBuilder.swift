@@ -32,11 +32,37 @@ public struct NXNativeBuilder: EngineBuilder {
         ])
     }
 
-    public func describe(_ files: [URL]) async throws(Reason) -> [SourceDescription?] {
+    public func describe(_ files: [URL], art: URL) async throws(Reason) -> [SourceDescription?] {
         let extractor = try await checkout(config.engineCommit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
-        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path), path: config.path, success: Self.someUnreadable)
-        return Self.descriptions(fromContents: listing, count: files.count)
+        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", art.path], path: config.path, success: Self.someUnreadable)
+        return Self.descriptions(fromContents: listing, count: files.count).enumerated().map { index, description in
+            description.map { found in
+                var found = found
+                found.covers = Self.covers(in: art.appending(path: "\(index)", directoryHint: .isDirectory))
+                return found
+            }
+        }
     }
+
+    /// The icons `nx_extract --control` wrote for one package (`<title id>/icon_<language>.jpg`),
+    /// by the BCP-47 tag of each language the engine names.
+    static func covers(in folder: URL) -> [String: URL]? {
+        guard FileManager.default.fileExists(atPath: folder.path) else { return nil }
+        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
+        return Dictionary(files.compactMap { file -> (String, URL)? in
+            let name = file.deletingPathExtension().lastPathComponent
+            guard file.pathExtension == "jpg", name.hasPrefix("icon_"), let tag = languageTags[String(name.dropFirst("icon_".count))] else { return nil }
+            return (tag, file)
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The control data's language names and the BCP-47 tags devices match against.
+    static let languageTags = [
+        "AmericanEnglish": "en-US", "BritishEnglish": "en-GB", "Japanese": "ja", "French": "fr", "German": "de",
+        "LatinAmericanSpanish": "es-419", "Spanish": "es", "Italian": "it", "Dutch": "nl", "CanadianFrench": "fr-CA",
+        "Portuguese": "pt-PT", "Russian": "ru", "Korean": "ko", "TraditionalChinese": "zh-Hant", "SimplifiedChinese": "zh-Hans",
+        "BrazilianPortuguese": "pt-BR", "Polish": "pl", "Thai": "th",
+    ]
 
     /// Reads `nx_extract --contents`: a `package <n>` line per file, then a
     /// `content <type> <title id> <version>` line per content meta in it.

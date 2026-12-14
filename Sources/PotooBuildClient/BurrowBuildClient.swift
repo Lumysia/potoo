@@ -120,8 +120,11 @@ public actor BurrowBuildClient: BuildServiceClient {
         throw Reason.cancelled
     }
 
-    public func fetchCover(_ cover: Digest, from host: PotooInterface.PersonID, to destination: URL) async throws(Reason) {
-        throw .notFound
+    public func fetchCover(_ cover: CoverImage, from host: PotooInterface.PersonID, to destination: URL) async throws(Reason) {
+        let burrow = try connected()
+        guard let id = FileID(cover.digest.rawValue), cover.size >= 0 else { throw Reason.malformed.with(["cover": cover.digest.rawValue]) }
+        let job = burrow.files.fetch(FileRef(id: id, size: UInt64(cover.size)), to: try location(of: destination))
+        try await Self.follow(job) { _ in }
     }
 
     public func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {

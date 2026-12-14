@@ -122,11 +122,15 @@ public struct SourceDescription: Codable, Hashable, Sendable {
     public var title: TitleID
     public var kind: Kind
     public var version: Int64
+    /// The package's own square art, one image file per language by BCP-47 tag; nil when the
+    /// engine can't read art, so the host asks again once it can.
+    public var covers: [String: URL]?
 
-    public init(title: TitleID, kind: Kind, version: Int64) {
+    public init(title: TitleID, kind: Kind, version: Int64, covers: [String: URL]? = nil) {
         self.title = title
         self.kind = kind
         self.version = version
+        self.covers = covers
     }
 }
 
@@ -137,8 +141,9 @@ public protocol EngineBuilder: Sendable {
     /// The toolchain a build of `manifest` would use if it started now.
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain
 
-    /// What each file is; nil for a file that is no game package (a code mod).
-    func describe(_ files: [URL]) async throws(Reason) -> [SourceDescription?]
+    /// What each file is; nil for a file that is no game package (a code mod). The packages'
+    /// art is written under `art`, which the caller removes once it has taken the files.
+    func describe(_ files: [URL], art: URL) async throws(Reason) -> [SourceDescription?]
 
     /// The steps a build runs, as far as the engine knows them up front.
     func plannedSteps(for manifest: BuildManifest) -> [String]

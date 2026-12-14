@@ -99,8 +99,17 @@ public actor FolderBuildClient: BuildServiceClient {
         progress(TransferProgress(downloaded: chunk.size, toDownload: chunk.size))
     }
 
-    public func fetchCover(_ cover: Digest, from host: PersonID, to destination: URL) async throws(Reason) {
-        throw .notFound
+    public func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {
+        guard let buildFolder = Self.buildFolder(host, in: folder) else { throw .notFound }
+        let source = try buildFolder.chunk(cover.digest)
+        guard FileManager.default.fileExists(atPath: source.path) else { throw Reason.notFound.with(["cover": cover.digest.rawValue]) }
+        do {
+            try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if FileManager.default.fileExists(atPath: destination.path) { try FileManager.default.removeItem(at: destination) }
+            try FileManager.default.copyItem(at: source, to: destination)
+        } catch {
+            throw Reason(error)
+        }
     }
 
     public func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {
