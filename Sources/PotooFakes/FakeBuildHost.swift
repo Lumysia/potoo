@@ -47,6 +47,11 @@ public actor FakeBuildHost {
     }
 
     /// Holds new jobs until `release()`, to watch a build in progress.
+    /// Builds with another engine commit from now on; `publish(to:)` tells the host's people.
+    public func moveEngine(to commit: String) {
+        catalog.engineCommit = commit
+    }
+
     public func hold(_ holds: Bool) {
         holdsJobs = holds
     }
