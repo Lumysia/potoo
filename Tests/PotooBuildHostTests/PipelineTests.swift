@@ -88,6 +88,9 @@ struct PipelineTests {
         #expect(failed.request == request.id)
         #expect(failed.reason == .buildFailed)
         #expect(fixture.transport.messages(BuildFinished.self).count == 1)
+        let job = try #require(try await fixture.host.jobs().first { $0.state == "failed" })
+        #expect(job.failure?.step == "pipelines")
+        #expect(job.failure?.logTail == ["metal-tt failed"])
 
         let again = fixture.request(request.manifest, device: "tablet")
         try await fixture.host.receive(again, from: "alice")
