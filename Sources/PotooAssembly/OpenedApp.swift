@@ -85,7 +85,7 @@ public struct OpenedApp: Sendable {
         await saves.connect(data)
         let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
         await sessions.attach(data, as: me)
-        await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me))
+        await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))
         await buildClient.burrow.connect(burrow)
         #if os(macOS)
         await thisMac.connect(burrow)

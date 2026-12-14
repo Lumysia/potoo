@@ -1,6 +1,5 @@
 import BurrowCore
 import Foundation
-import Observation
 import PotooBurrow
 import PotooInterface
 
@@ -57,7 +56,7 @@ extension RoomsModule {
     public func friendRooms(title: TitleID?) async -> [PotooInterface.FriendRoom] {
         guard let directory = parts?.directory else { return [] }
         watchStatuses()
-        watchTickets(in: directory)
+        watchTickets()
         let tickets = await MainActor.run { Self.tickets(in: directory) }
         return statuses.compactMap { entry -> PotooInterface.FriendRoom? in
             guard title == nil || entry.value.title == title, let ticket = tickets[entry.peer.person] else { return nil }
@@ -85,12 +84,15 @@ extension RoomsModule {
     }
 
     /// A friend's room shows once both its status and Burrow's ticket arrived, in either order,
-    /// so a ticket arriving or leaving refreshes the list too.
-    private func watchTickets(in directory: FriendDirectory) {
-        guard ticketWatcher == nil else { return }
-        let changes = Observations { @MainActor in Self.tickets(in: directory) }
+    /// so a change of a friend's presence, which carries the ticket, refreshes the list too.
+    private func watchTickets() {
+        guard ticketWatcher == nil, let parts else { return }
+        let events = parts.events()
         ticketWatcher = Task { [weak self] in
-            for await _ in changes { self?.hub.send(.friendRooms) }
+            for await event in events {
+                guard case .presenceChanged = event else { continue }
+                self?.hub.send(.friendRooms)
+            }
         }
     }
 

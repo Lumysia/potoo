@@ -14,13 +14,16 @@ public actor RoomsModule: Rooms {
         public var directory: FriendDirectory
         /// This device as Burrow knows it.
         public var me: PeerDevice
+        /// Burrow's events, one stream per call.
+        public var events: @Sendable () -> AsyncStream<BurrowEvent>
 
-        public init(live: any Live, conversations: any Conversations, data: AppData, directory: FriendDirectory, me: PeerDevice) {
+        public init(live: any Live, conversations: any Conversations, data: AppData, directory: FriendDirectory, me: PeerDevice, events: @escaping @Sendable () -> AsyncStream<BurrowEvent>) {
             self.live = live
             self.conversations = conversations
             self.data = data
             self.directory = directory
             self.me = me
+            self.events = events
         }
     }
 
