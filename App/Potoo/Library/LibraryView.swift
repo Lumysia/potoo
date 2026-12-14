@@ -24,8 +24,7 @@ struct LibraryView: View {
                         .symbolEffect(.pulse, isActive: app.downloads.isActive)
                         .popover(isPresented: $app.isShowingDownloads) {
                             DownloadsView(model: app.downloads)
-                                .frame(minWidth: 320, minHeight: 360)
-                                .presentationCompactAdaptation(.sheet)
+                                .popoverSize()
                         }
                     }
                 }
@@ -51,8 +50,6 @@ struct LibraryView: View {
                 presenting: confirmingInstall
             ) { game in
                 AsyncButton("Install") { await model.install(game.id) }
-            } message: { _ in
-                Text("The build host prepares it, then this device downloads it.")
             }
             .sheet(isPresented: $app.isAddingGame) {
                 AddGameView(model: app.addGame())

@@ -15,7 +15,7 @@ struct DevicesView: View {
     }
 
     var body: some View {
-        List {
+        SettingsForm {
             if !model.requests.isEmpty {
                 Section("Waiting for Approval") {
                     ForEach(model.requests) { request in
@@ -42,16 +42,10 @@ struct DevicesView: View {
                             Text("Main Device").foregroundStyle(.secondary)
                         }
                     }
-                    .swipeActions {
+                    .rowActions {
                         if model.isMainDevice, !device.isThisDevice {
-                            AsyncButton("Remove", role: .destructive) { await model.remove(device) }
-                            AsyncButton("Make Main") { await model.makeMain(device) }
-                        }
-                    }
-                    .contextMenu {
-                        if model.isMainDevice, !device.isThisDevice {
-                            AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(device) }
                             AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(device) }
+                            AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(device) }
                         }
                     }
                 }
@@ -63,7 +57,7 @@ struct DevicesView: View {
             } header: {
                 Text("Your Devices")
             } footer: {
-                Text("Up to \(DevicesModel.limit) devices. Your main device approves new ones and can remove them; a removed device stops getting new messages, but what it already has stays on it.")
+                Text("Up to \(DevicesModel.limit) devices. Your main device approves and removes them.")
             }
             Section {
                 ForEach(model.hosts, id: \.id) { host in
@@ -81,7 +75,7 @@ struct DevicesView: View {
             } header: {
                 Text("Build Hosts")
             } footer: {
-                Text("A build host is added like a friend, with its friend code; its owner then lets you send it games to prepare.")
+                Text("Add a build host with its friend code.")
             }
         }
         .busyScope()
@@ -119,7 +113,7 @@ private struct AddDeviceSheet: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SettingsForm {
                 switch step {
                 case .compare(let words):
                     Section {
@@ -128,7 +122,7 @@ private struct AddDeviceSheet: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical)
                     } footer: {
-                        Text("The new device shows four words too. Add it only if they’re the same, in the same order.")
+                        Text("Add it only if the new device shows the same words.")
                     }
                     Section {
                         AsyncButton("They Match") { await model.confirmWords(match: true) }
@@ -146,7 +140,6 @@ private struct AddDeviceSheet: View {
                     }
                 }
             }
-            .formStyle(.grouped)
             .busyScope()
             .navigationTitle("Add Device")
             .toolbar {

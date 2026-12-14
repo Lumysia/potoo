@@ -46,7 +46,7 @@ private struct ChooseIdentityView: View {
     @State private var name = ""
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 TextField("Your Name", text: $name)
                     .textContentType(.nickname)
@@ -60,7 +60,7 @@ private struct ChooseIdentityView: View {
             } header: {
                 Text("New to Potoo Online")
             } footer: {
-                Text("Friends, rooms and build hosts need an online identity. Your games and saves on this device work without one. This device becomes your main device, which approves your other devices.")
+                Text("Friends, rooms and build hosts need an online identity. This device becomes your main device.")
             }
             Section {
                 Button {
@@ -75,7 +75,6 @@ private struct ChooseIdentityView: View {
                 Text("Already Have One")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Online Identity")
     }
 }
@@ -86,7 +85,7 @@ private struct RecoveryPhraseView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: typeSize.isAccessibilitySize ? 1 : 3), alignment: .leading, spacing: 10) {
                     ForEach(Array(words.enumerated()), id: \.offset) { index, word in
@@ -101,14 +100,14 @@ private struct RecoveryPhraseView: View {
                     }
                 }
                 .padding(.vertical, 6)
+                .copyable(words.joined(separator: " "), sensitive: true)
             } footer: {
-                Text("Write these 24 words down in order and keep them offline. They are the only way back to your identity if you lose every device, and Potoo shows them only now.")
+                Text("Write these words down in order and keep them offline. They’re the only way back if you lose every device, and they’re shown only now.")
             }
             Section {
                 Button("I Wrote Them Down in Order") { model.confirmRecoveryPhraseSaved() }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Recovery Phrase")
     }
 }
@@ -118,7 +117,7 @@ private struct LinkCodeView: View {
     let shortCode: String
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 VStack(spacing: 16) {
                     if let image = QRCode.image(for: Data(LinkPayload.text(qr: qr, shortCode: shortCode).utf8)) {
@@ -131,15 +130,14 @@ private struct LinkCodeView: View {
                     }
                     Text(verbatim: shortCode)
                         .font(.title2.monospaced())
-                        .textSelection(.enabled)
+                        .copyable(shortCode)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical)
             } footer: {
-                Text("On a device that already has your identity, open Me, then Devices, then Add Device, and scan this code or type the short code.")
+                Text("On a device that has your identity, open Me › Devices › Add Device and scan this code.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Link This Device")
     }
 }
@@ -149,14 +147,14 @@ private struct CompareWordsView: View {
     let model: IdentityModel
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Text(verbatim: words.joined(separator: "  "))
                     .font(.title3.monospaced())
                     .frame(maxWidth: .infinity)
                     .padding(.vertical)
             } footer: {
-                Text("Your other device shows four words too. Continue only if they’re the same, in the same order.")
+                Text("Continue only if your other device shows the same words.")
             }
             Section {
                 Button { Task { await model.confirmWords(match: true) } } label: {
@@ -166,7 +164,6 @@ private struct CompareWordsView: View {
             }
             .disabled(model.isWorking)
         }
-        .formStyle(.grouped)
         .navigationTitle("Compare Words")
     }
 }
@@ -189,7 +186,7 @@ private struct RecoverView: View {
     @State private var text = ""
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Label("Your identity and your place among your friends come back.", systemImage: "checkmark.circle")
                 Label("Chats and history return as friends’ devices that still have them share them again.", systemImage: "arrow.triangle.2.circlepath")
@@ -211,7 +208,6 @@ private struct RecoverView: View {
                 .disabled(text.split(whereSeparator: \.isWhitespace).count != 24 || model.isWorking)
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Recover")
     }
 }

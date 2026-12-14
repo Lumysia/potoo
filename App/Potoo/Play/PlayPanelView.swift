@@ -9,7 +9,7 @@ struct PlayPanelView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
+            SettingsForm {
                 Section {
                     EqualWidthStack {
                         Button {
@@ -31,8 +31,6 @@ struct PlayPanelView: View {
                     .controlSize(.large)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
-                } footer: {
-                    Text("Play Offline turns off the internet and local wireless for this game until you quit.")
                 }
                 if !play.friendRooms.isEmpty {
                     Section("Friends’ Rooms") {
@@ -60,18 +58,16 @@ struct PlayPanelView: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom) {
+        .overlay {
             if play.launching != nil {
-                HStack(spacing: 12) {
+                VStack(spacing: 16) {
                     ProgressView()
                     Text("Starting the game…")
-                    Spacer()
                     Button("Cancel") { play.cancelLaunch() }
                         .buttonStyle(.bordered)
                 }
-                .padding()
-                .glassEffect(.regular, in: .rect(cornerRadius: 20))
-                .padding()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.background)
             }
         }
         .presentationDetents([.medium, .large])
@@ -95,7 +91,7 @@ private struct PlayTogetherView: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        List {
+        SettingsForm {
             if !app.services.isAvailable(.rooms) {
                 Section {
                     Text("Playing together arrives in a later version of Potoo.")
@@ -139,7 +135,7 @@ private struct JoinWithLinkView: View {
     @State private var problem: Reason?
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 TextField("Room Link", text: $text, prompt: Text(verbatim: "potoo://join/…"))
                     .textContentType(.URL)
@@ -165,7 +161,6 @@ private struct JoinWithLinkView: View {
                     .disabled(text.isEmpty)
             }
         }
-        .formStyle(.grouped)
         .busyScope()
         .navigationTitle("Join with Link")
     }

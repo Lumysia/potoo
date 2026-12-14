@@ -11,14 +11,14 @@ struct InstallOptionsView: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             if let plan = Binding($model.plan) {
                 InstallPlanFields(plan: plan)
                 if model.hasChanges {
                     Section {
                         AsyncButton("Prepare This Version") { await model.apply() }
                     } footer: {
-                        Text("Your other devices switch to this choice too. The version installed now stays playable until the new one is ready.")
+                        Text("Your other devices switch too.")
                     }
                 }
             }
@@ -38,11 +38,10 @@ struct InstallOptionsView: View {
                     .disabled(model.isVerifying)
                     Button("Remove from This Device", role: .destructive) { isConfirmingRemoval = true }
                 } footer: {
-                    Text("Removing frees space on this device only. Your saves and subscriptions stay.")
+                    Text("Only this device. Your saves stay.")
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Version and Storage")
         .task { await model.load() }
         .failureAlert($model.failure)

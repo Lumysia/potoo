@@ -16,22 +16,24 @@ struct AddGameView: View {
                 if !model.isLoaded {
                     ProgressView()
                 } else if model.shelves.isEmpty {
-                    ContentUnavailableView("No Build Hosts", systemImage: "desktopcomputer", description: Text("A build host prepares games for your devices. Once you add one, its games appear here."))
+                    ContentUnavailableView("No Build Hosts", systemImage: "desktopcomputer", description: Text("Games from your build hosts appear here."))
                 } else {
-                    List(model.shelves) { shelf in
-                        Section {
-                            if !shelf.hasCatalog {
-                                Text("Waiting for this host to share its games.")
-                                    .foregroundStyle(.secondary)
-                            } else if shelf.games.isEmpty {
-                                Text("Every game on this host is already in your library.")
-                                    .foregroundStyle(.secondary)
+                    SettingsForm {
+                        ForEach(model.shelves) { shelf in
+                            Section {
+                                if !shelf.hasCatalog {
+                                    Text("Waiting for this host to share its games.")
+                                        .foregroundStyle(.secondary)
+                                } else if shelf.games.isEmpty {
+                                    Text("Every game on this host is already in your library.")
+                                        .foregroundStyle(.secondary)
+                                }
+                                ForEach(shelf.games, id: \.title) { game in
+                                    NavigationLink(game.name, value: InstallPlan(game: game, host: shelf.host.id))
+                                }
+                            } header: {
+                                HostHeader(host: shelf.host)
                             }
-                            ForEach(shelf.games, id: \.title) { game in
-                                NavigationLink(game.name, value: InstallPlan(game: game, host: shelf.host.id))
-                            }
-                        } header: {
-                            HostHeader(host: shelf.host)
                         }
                     }
                 }
@@ -80,18 +82,15 @@ struct InstallPlanView: View {
     }
 
     var body: some View {
-        Form {
+        SettingsForm {
             InstallPlanFields(plan: $plan)
             Section {
                 if let hostName {
                     LabeledContent("Build Host", value: hostName)
                 }
                 LabeledContent("Install On", value: String(localized: "This Device"))
-            } footer: {
-                Text("The build host prepares the game, then this device downloads it. You can keep using Potoo meanwhile.")
             }
         }
-        .formStyle(.grouped)
         .navigationTitle(plan.game.name)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

@@ -14,7 +14,7 @@ struct GameDetailView: View {
     var body: some View {
         Group {
             if let game = model.game {
-                List {
+                SettingsForm {
                     header(game)
                     details(game)
                     Section {
@@ -40,8 +40,8 @@ struct GameDetailView: View {
         .toolbar {
             if model.game != nil {
                 ToolbarItem {
-                    NavigationLink(value: LibraryDestination.gameSettings(model.title)) {
-                        Label("Game Settings", systemImage: "gearshape")
+                    Button("Game Settings", systemImage: "gearshape") {
+                        app.libraryPath.append(.gameSettings(model.title))
                     }
                 }
             }
@@ -113,6 +113,7 @@ struct GameDetailView: View {
         Section("Details") {
             if let source = model.source {
                 LabeledContent("Version", value: source.version ?? String(localized: "Original Release"))
+                    .copyable(source.version ?? String(localized: "Original Release"))
                 if !source.addOns.isEmpty {
                     LabeledContent("Add-ons", value: source.addOns.formatted(.list(type: .and)))
                 }

@@ -11,7 +11,7 @@ struct AddFriendView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
+            SettingsForm {
                 Section {
                     TextField("Friend Code", text: $code, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX"))
                         .font(.body.monospaced())
@@ -23,8 +23,6 @@ struct AddFriendView: View {
                         .disabledWhileBusy()
                     AsyncButton("Find", action: lookUp)
                         .disabled(code.isEmpty)
-                } footer: {
-                    Text("Type the 16-character code a friend gave you. Spaces, dashes and upper or lower case don’t matter.")
                 }
                 if let found {
                     Section {
@@ -42,6 +40,7 @@ struct AddFriendView: View {
                         ShareLink(item: invite.link) {
                             Label("Share Invite Link", systemImage: "square.and.arrow.up")
                         }
+                        .copyable(invite.link.absoluteString)
                     }
                 } footer: {
                     if let invite {
@@ -49,7 +48,6 @@ struct AddFriendView: View {
                     }
                 }
             }
-            .formStyle(.grouped)
             .busyScope()
             .navigationTitle("Add Friend")
             .toolbar {

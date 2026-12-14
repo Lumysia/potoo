@@ -4,8 +4,12 @@ import PotooInterface
 import PotooTestWorld
 import SwiftUI
 import Testing
-import UIKit
 @testable import Potoo
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 @MainActor
 struct ScreenTour {
@@ -13,6 +17,7 @@ struct ScreenTour {
         let name: String
         let world: TestWorld.World
         let route: AppRoute?
+        var libraryPath: [LibraryDestination] = []
         var playing: TitleID?
 
         var description: String { name }
@@ -23,6 +28,7 @@ struct ScreenTour {
         Screen(name: "library-empty", world: .empty, route: .section(.library)),
         Screen(name: "game", world: .preview, route: .game(FakeSamples.lanternValley.title)),
         Screen(name: "game-building", world: .preview, route: .game(FakeSamples.harborRacers.title)),
+        Screen(name: "game-settings", world: .preview, route: .section(.library), libraryPath: [.game(FakeSamples.lanternValley.title), .gameSettings(FakeSamples.lanternValley.title)]),
         Screen(name: "downloads", world: .preview, route: .downloads),
         Screen(name: "add-game", world: .standard, route: .addGame),
         Screen(name: "identity", world: .empty, route: .addGame),
@@ -38,30 +44,84 @@ struct ScreenTour {
         let environment = ProcessInfo.processInfo.environment
         let folder = URL(fileURLWithPath: environment["POTOO_SCREENS_OUT"] ?? NSTemporaryDirectory()).appendingPathComponent("PotooScreens", isDirectory: true)
         let variant = environment["POTOO_SCREENS_VARIANT"] ?? "light"
-        let deviceClass: DeviceClass = UIDevice.current.userInterfaceIdiom == .pad ? .iPad : .iPhone
-        let model = AppModel(services: try await TestWorld.services(screen.world, deviceClass: deviceClass))
+        let model = AppModel(services: try await TestWorld.services(screen.world, deviceClass: .current))
         let running = Task { await model.run() }
         defer { running.cancel() }
 
-        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-        let window = UIWindow(windowScene: scene)
-        window.overrideUserInterfaceStyle = variant == "dark" ? .dark : .light
-        // A trait override reaches presented sheets too; a SwiftUI environment value would stop at them.
-        window.traitOverrides.preferredContentSizeCategory = variant == "large-text" ? .accessibilityLarge : .large
-        window.rootViewController = UIHostingController(rootView: RootView(model: model))
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
+        let window = try TourWindow(showing: RootView(model: model), variant: variant)
+        defer { window.close() }
 
         try await Task.sleep(for: .milliseconds(600))
         if let route = screen.route { model.open(route) }
+        if !screen.libraryPath.isEmpty { model.libraryPath = screen.libraryPath }
         if let title = screen.playing { await model.play.play(title) }
         try await Task.sleep(for: .seconds(2))
 
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try window.png().write(to: folder.appendingPathComponent("\(TourWindow.device).\(variant).\(screen.name).png"))
+    }
+}
+
+#if os(macOS)
+@MainActor
+private struct TourWindow {
+    static let device = "Mac"
+    let window: NSWindow
+
+    init(showing view: some View, variant: String) throws {
+        window = NSWindow(contentRect: NSRect(x: 80, y: 80, width: 1100, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: variant == "dark" ? .darkAqua : .aqua)
+        window.contentViewController = NSHostingController(rootView: view)
+        window.setContentSize(NSSize(width: 1100, height: 760))
+        window.orderFrontRegardless()
+    }
+
+    func close() {
+        window.close()
+    }
+
+    func png() throws -> Data {
+        let origin = window.frame.origin
+        let windows = NSApp.orderedWindows.reversed().filter { $0.isVisible && ($0 === window || window.frame.intersects($0.frame)) }
+        let image = NSImage(size: window.frame.size)
+        image.lockFocus()
+        for shown in windows {
+            guard let view = shown.contentView?.superview ?? shown.contentView,
+                  let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            rep.draw(in: NSRect(origin: NSPoint(x: shown.frame.minX - origin.x, y: shown.frame.minY - origin.y), size: shown.frame.size))
+        }
+        image.unlockFocus()
+        let tiff = try #require(image.tiffRepresentation)
+        return try #require(NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]))
+    }
+}
+#else
+@MainActor
+private struct TourWindow {
+    static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+    let window: UIWindow
+
+    init(showing view: some View, variant: String) throws {
+        let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        window = UIWindow(windowScene: scene)
+        window.overrideUserInterfaceStyle = variant == "dark" ? .dark : .light
+        // A trait override reaches presented sheets too; a SwiftUI environment value would stop at them.
+        window.traitOverrides.preferredContentSizeCategory = variant == "large-text" ? .accessibilityLarge : .large
+        window.rootViewController = UIHostingController(rootView: view)
+        window.makeKeyAndVisible()
+    }
+
+    func close() {
+        window.isHidden = true
+    }
+
+    func png() throws -> Data {
         let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
             _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let device = UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
-        try #require(image.pngData()).write(to: folder.appendingPathComponent("\(device).\(variant).\(screen.name).png"))
+        return try #require(image.pngData())
     }
 }
+#endif

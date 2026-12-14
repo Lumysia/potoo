@@ -91,26 +91,6 @@
         }
       }
     },
-    "A build host is added like a friend, with its friend code; its owner then lets you send it games to prepare.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建主机和好友一样用好友码添加，主机的主人授权后，你就能把游戏交给它准备。"
-          }
-        }
-      }
-    },
-    "A build host prepares games for your devices. Once you add one, its games appear here.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建主机为你的设备准备游戏。添加一台之后，它上面的游戏会显示在这里。"
-          }
-        }
-      }
-    },
     "A device always keeps at least one player.": {
       "localizations": {
         "zh-Hans": {
@@ -137,6 +117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加"
+          }
+        }
+      }
+    },
+    "Add a build host with its friend code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用好友码添加构建主机。"
           }
         }
       }
@@ -187,6 +177,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加游戏"
+          }
+        }
+      }
+    },
+    "Add it only if the new device shows the same words.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有新设备显示的词完全相同时才添加。"
           }
         }
       }
@@ -261,22 +261,12 @@
         }
       }
     },
-    "All your friends can see this room and join with one tap. You can still invite people by name.": {
+    "All your friends can see and join this room.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "所有好友都能看到这个房间，点一下就能加入。你也可以点名邀请。"
-          }
-        }
-      }
-    },
-    "All your friends see this for 30 days. Likes and comments, and who left them, are visible to everyone who can see the post.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "所有好友都能看到这条动态，30 天后过期。赞和评论以及是谁留下的，对所有能看到这条动态的人可见。"
+            "value": "所有好友都能看到并加入这个房间。"
           }
         }
       }
@@ -407,6 +397,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法在这台设备上玩"
+          }
+        }
+      }
+    },
+    "Changes take effect next time you play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改动会在下次开始游戏时生效。"
+          }
+        }
+      }
+    },
+    "Changes take effect once the game is prepared again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改动会在游戏重新准备好后生效。"
           }
         }
       }
@@ -551,12 +561,32 @@
         }
       }
     },
+    "Continue only if your other device shows the same words.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有另一台设备显示的词完全相同时才继续。"
+          }
+        }
+      }
+    },
     "Continue Playing": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "继续玩"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝"
           }
         }
       }
@@ -851,12 +881,12 @@
         }
       }
     },
-    "Friends, rooms and build hosts need an online identity. Your games and saves on this device work without one. This device becomes your main device, which approves your other devices.": {
+    "Friends, rooms and build hosts need an online identity. This device becomes your main device.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "好友、房间和构建主机需要联机身份。没有它，这台设备上的游戏和存档也照常能用。这台设备会成为你的主设备，负责批准你的其他设备。"
+            "value": "好友、房间和构建主机需要联机身份。这台设备会成为你的主设备。"
           }
         }
       }
@@ -917,6 +947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "游戏"
+          }
+        }
+      }
+    },
+    "Games from your build hosts appear here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机上的游戏会显示在这里。"
           }
         }
       }
@@ -1191,12 +1231,12 @@
         }
       }
     },
-    "Keep Potoo open while you host: the room closes if this device locks or switches apps. A Mac is the steadiest host for long sessions.": {
+    "Keeps building while Potoo is closed.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "当房主时请让 Potoo 保持在前台：这台设备锁屏或切换 App，房间就会关闭。长时间联机用 Mac 开房最稳定。"
+            "value": "Potoo 关闭时也会继续构建。"
           }
         }
       }
@@ -1561,12 +1601,12 @@
         }
       }
     },
-    "On a device that already has your identity, open Me, then Devices, then Add Device, and scan this code or type the short code.": {
+    "On a device that has your identity, open Me › Devices › Add Device and scan this code.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在已经有你身份的设备上，打开“我”>“设备”>“添加设备”，扫描这个二维码或输入短码。"
+            "value": "在已有你身份的设备上打开“我”›“设备”›“添加设备”，扫描这个码。"
           }
         }
       }
@@ -1601,22 +1641,22 @@
         }
       }
     },
-    "Only rooms with your exact version and gameplay mods are listed.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只列出版本和玩法 Mod 与你完全一致的房间。"
-          }
-        }
-      }
-    },
     "Only this device stops. What’s already installed stays as it is.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "只停止这台设备上的准备，已经装好的内容不受影响。"
+          }
+        }
+      }
+    },
+    "Only this device. Your saves stay.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只影响这台设备，存档会保留。"
           }
         }
       }
@@ -1697,16 +1737,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "离线玩"
-          }
-        }
-      }
-    },
-    "Play Offline turns off the internet and local wireless for this game until you quit.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "离线玩会在你退出游戏前关闭这款游戏的互联网和本地无线连接。"
           }
         }
       }
@@ -1971,16 +2001,6 @@
         }
       }
     },
-    "Recommended for this game": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本游戏推荐"
-          }
-        }
-      }
-    },
     "Recover": {
       "localizations": {
         "zh-Hans": {
@@ -2067,16 +2087,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "要从这台设备移除这款游戏吗？"
-          }
-        }
-      }
-    },
-    "Removing frees space on this device only. Your saves and subscriptions stay.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除只释放这台设备上的空间，存档和订阅都会保留。"
           }
         }
       }
@@ -2421,26 +2431,6 @@
         }
       }
     },
-    "Takes effect next time you play": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下次开始游戏时生效"
-          }
-        }
-      }
-    },
-    "Takes effect once the game is prepared again": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "重新准备游戏后生效"
-          }
-        }
-      }
-    },
     "Test Connection": {
       "localizations": {
         "zh-Hans": {
@@ -2471,26 +2461,6 @@
         }
       }
     },
-    "The build host prepares it, then this device downloads it.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建主机先准备好，这台设备再下载。"
-          }
-        }
-      }
-    },
-    "The build host prepares the game, then this device downloads it. You can keep using Potoo meanwhile.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建主机先准备好游戏，这台设备再下载。等待期间可以照常使用 Potoo。"
-          }
-        }
-      }
-    },
     "The game couldn’t start.": {
       "localizations": {
         "zh-Hans": {
@@ -2501,22 +2471,12 @@
         }
       }
     },
-    "The game starts once the host lets you in.": {
+    "The host approves and removes players.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "房主同意后游戏就会开始。"
-          }
-        }
-      }
-    },
-    "The host approves each player and can remove anyone. You can hide a room or a player on this device.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "房主逐个批准玩家，也可以移出任何人。你可以在这台设备上屏蔽某个房间或某位玩家。"
+            "value": "由房主批准和移出玩家。"
           }
         }
       }
@@ -2541,16 +2501,6 @@
         }
       }
     },
-    "The new device shows four words too. Add it only if they’re the same, in the same order.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新设备上也会显示四个词。只有完全相同、顺序一致时才添加。"
-          }
-        }
-      }
-    },
     "The new version didn’t start, so the earlier one is back.": {
       "localizations": {
         "zh-Hans": {
@@ -2567,6 +2517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "旧链接和已经发出的邀请都会立即失效，已在房间里的人不受影响。"
+          }
+        }
+      }
+    },
+    "The room closes if this device locks or leaves Potoo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备锁屏或离开 Potoo，房间就会关闭。"
           }
         }
       }
@@ -2681,16 +2641,6 @@
         }
       }
     },
-    "This device only": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅限这台设备"
-          }
-        }
-      }
-    },
     "This device reaches the build host only through a relay right now. The remaining %@ would take about %@ that way.": {
       "localizations": {
         "zh-Hans": {
@@ -2791,16 +2741,6 @@
         }
       }
     },
-    "This session only": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仅限这一局"
-          }
-        }
-      }
-    },
     "Time on This Step": {
       "localizations": {
         "zh-Hans": {
@@ -2817,16 +2757,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "重试"
-          }
-        }
-      }
-    },
-    "Type the 16-character code a friend gave you. Spaces, dashes and upper or lower case don’t matter.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "输入好友给你的 16 位好友码，空格、横线和大小写都不影响。"
           }
         }
       }
@@ -2851,12 +2781,12 @@
         }
       }
     },
-    "Up to %lld devices. Your main device approves new ones and can remove them; a removed device stops getting new messages, but what it already has stays on it.": {
+    "Up to %lld devices. Your main device approves and removes them.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最多 %lld 台设备。主设备负责批准新设备，也可以移除设备；被移除的设备不再收到新消息，但已经存在上面的内容无法远程抹去。"
+            "value": "最多 %lld 台设备，由主设备批准和移除。"
           }
         }
       }
@@ -3101,12 +3031,12 @@
         }
       }
     },
-    "Write these 24 words down in order and keep them offline. They are the only way back to your identity if you lose every device, and Potoo shows them only now.": {
+    "Write these words down in order and keep them offline. They’re the only way back if you lose every device, and they’re shown only now.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "请按顺序抄下这 24 个词，离线保管。所有设备都丢失时，只有它们能找回你的身份，而且只在此刻显示这一次。"
+            "value": "按顺序抄下这些词并离线保管。所有设备都丢失时只能靠它们找回，而且只显示这一次。"
           }
         }
       }
@@ -3161,36 +3091,6 @@
         }
       }
     },
-    "Your choice": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的选择"
-          }
-        }
-      }
-    },
-    "Your choice for this game": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你为本游戏的选择"
-          }
-        }
-      }
-    },
-    "Your choice for this kind of device": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你为此类设备的选择"
-          }
-        }
-      }
-    },
     "Your Devices": {
       "localizations": {
         "zh-Hans": {
@@ -3207,6 +3107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的好友码"
+          }
+        }
+      }
+    },
+    "Your friends see this, with its likes and comments, for 30 days.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友能看到这条动态及其赞和评论，保留 30 天。"
           }
         }
       }
@@ -3261,22 +3171,12 @@
         }
       }
     },
-    "Your other device shows four words too. Continue only if they’re the same, in the same order.": {
+    "Your other devices switch too.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的另一台设备上也会显示四个词。只有完全相同、顺序一致时才继续。"
-          }
-        }
-      }
-    },
-    "Your other devices switch to this choice too. The version installed now stays playable until the new one is ready.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的其他设备也会改用这个选择。新版本准备好之前，现在装着的版本照常能玩。"
+            "value": "你的其他设备也会一起切换。"
           }
         }
       }
@@ -3377,16 +3277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开系统设置"
-          }
-        }
-      }
-    },
-    "Your devices can ask this Mac for games. It keeps building and sending them while Potoo is closed.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的设备可以向这台 Mac 要游戏。Potoo 关闭时，它也会继续构建和发送。"
           }
         }
       }

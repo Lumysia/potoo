@@ -36,7 +36,7 @@ struct PotooApp: App {
     }
 
     private func start() async {
-        guard case .starting = startup else { return }
+        guard case .starting = startup, !Self.isHostingTests else { return }
         do throws(Reason) {
             let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, firstPlayerName: String(localized: "Player 1")))
             startup = .ready(players)
@@ -74,6 +74,12 @@ private struct StartFailure: View {
 
     var body: some View {
         ContentUnavailableView("Potoo Couldn’t Start", systemImage: "exclamationmark.triangle", description: Text(verbatim: reason.description))
+    }
+}
+
+extension PotooApp {
+    static var isHostingTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 }
 

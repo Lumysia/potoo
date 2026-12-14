@@ -34,7 +34,7 @@ struct FriendRoomsView: View {
     let play: PlayModel
 
     var body: some View {
-        List {
+        SettingsForm {
             if play.friendRooms.isEmpty {
                 ContentUnavailableView("No Friends’ Rooms", systemImage: "person.2", description: Text("When a friend opens a room for this game, it appears here."))
             } else {
@@ -51,7 +51,7 @@ struct PublicRoomsView: View {
     @State private var listings: [PublicRoomListing]?
 
     var body: some View {
-        List {
+        SettingsForm {
             Section {
                 Button {
                     path.append(.publicConsent(.create))
@@ -72,8 +72,8 @@ struct PublicRoomsView: View {
                                 Text("\(listing.details.openSeats) open")
                             }
                         }
-                        .swipeActions {
-                            Button("Hide", role: .destructive) {
+                        .rowActions {
+                            Button("Hide", systemImage: "eye.slash", role: .destructive) {
                                 Task {
                                     await play.hide(listing)
                                     self.listings = await play.publicRooms()
@@ -84,8 +84,6 @@ struct PublicRoomsView: View {
                 } else {
                     ProgressView()
                 }
-            } footer: {
-                Text("Only rooms with your exact version and gameplay mods are listed.")
             }
         }
         .navigationTitle("Public Rooms")
@@ -106,12 +104,12 @@ struct PublicConsentView: View {
     @State private var capacity = 4
 
     var body: some View {
-        Form {
+        SettingsForm {
             Section {
                 Label("Strangers see the game, the name you use in this room and when you play.", systemImage: "eye")
                 Label("The host passes along all of this game’s traffic, and everyone connects through relays, so nobody sees anyone’s IP address.", systemImage: "arrow.triangle.branch")
                 Label("You use a one-time identity here. Your friends, devices and online identity stay hidden, and the identity ends with the room.", systemImage: "person.crop.circle.badge.questionmark")
-                Label("The host approves each player and can remove anyone. You can hide a room or a player on this device.", systemImage: "hand.raised")
+                Label("The host approves and removes players.", systemImage: "hand.raised")
             } header: {
                 Text("Playing with Strangers")
             }
@@ -128,12 +126,9 @@ struct PublicConsentView: View {
             case .join(let listing):
                 Section {
                     AsyncButton("Agree and Ask to Join") { await play.join(listing) }
-                } footer: {
-                    Text("The game starts once the host lets you in.")
                 }
             }
         }
-        .formStyle(.grouped)
         .busyScope()
         .navigationTitle("Public Room")
     }
