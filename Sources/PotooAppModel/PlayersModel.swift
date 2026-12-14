@@ -3,6 +3,7 @@ import Observation
 import PotooInterface
 import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
+import struct BurrowCore.Profile
 
 /// The players on this device and the app of the one who plays. Switching closes the current
 /// player's part of the app and opens the other's, as a console asks who plays before a game.
@@ -84,7 +85,17 @@ public final class PlayersModel {
         PlayerAvatar.next(after: players.map(\.avatar))
     }
 
+    /// Renames a player or changes their picture. An online player's name and picture are also
+    /// their identity's profile, which friends see, so the change goes there too.
     public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async {
+        if active?.id == player, let app, case .ready(let burrow) = app.services.burrow {
+            do {
+                try await burrow.identity.updateProfile(Profile(name: name, appFields: [PlayerAvatar.profileField: avatar.profileValue]))
+            } catch {
+                failure = Reason.unexpected.with(["burrow": String(describing: error)])
+                return
+            }
+        }
         _ = await attempt { () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: name, avatar: avatar); return true }
     }
 
@@ -195,5 +206,14 @@ public final class PlayersModel {
             failure = error
             return nil
         }
+    }
+}
+
+extension PlayerAvatar {
+    /// The field of an identity's profile that carries the picture, so friends draw it too.
+    static let profileField = "potoo.avatar"
+
+    var profileValue: Data {
+        Data("\(animal)/\(color)".utf8)
     }
 }
