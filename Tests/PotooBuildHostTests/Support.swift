@@ -164,7 +164,7 @@ final class RecordingTransport: HostTransport {
     func publish(_ status: HostStatus) async throws(Reason) {}
 
     func offer(_ file: URL, sha256: Digest) async throws(Reason) -> Digest {
-        #expect(try ContentStore.sha256(of: file) == sha256)
+        #expect(try Digest.sha256(ofFile: file) == sha256)
         return Digest("file:" + sha256.rawValue)
     }
 

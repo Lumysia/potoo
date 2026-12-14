@@ -51,3 +51,4 @@ Known leftovers, each with what would close it.
 - Hidden public rooms and blocked seats live in memory: a hidden room comes back after the app restarts.
 - Host catalogs, held-chunk lists, finished builds, capture requests and workshop entries are capped at Burrow's 120 KiB per value (`DataKindDescriptor.largestBytes`); a big catalog or a game with many chunks needs its list sent as a Burrow file the message points to.
 - A host's block in a public room holds only the stranger's throwaway identity: kicked or blocked, they can ask again under a new one, and only the host's approval keeps them out. Keeping someone out for good needs a mark that survives the throwaway identity, which Burrow's public rooms deliberately don't give.
+- Build folders: Add Game reads them when it opens; a folder dropped in while it is open shows after reopening, since `FolderBuildClient.changes()` has no folder watcher yet.

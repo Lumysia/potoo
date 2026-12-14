@@ -1,12 +1,4 @@
-import Crypto
 import Foundation
-
-extension Digest {
-    /// The SHA-256 of the bytes, in the same form as file digests.
-    public static func sha256(of data: Data) -> Digest {
-        Digest("sha256:" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined())
-    }
-}
 
 extension Collection<ModSelection> {
     /// What a room compares so everyone plays with the same gameplay mods: a digest of each mod's

@@ -1,4 +1,3 @@
-import struct Crypto.SHA256
 import Foundation
 import PotooInterface
 
@@ -33,7 +32,7 @@ public struct ContentStore: Sendable {
         let incoming = folder.appending(path: ".incoming-\(UUID().uuidString)")
         try FileCloner.clone(file, to: incoming)
         do {
-            let digest = try Self.sha256(of: incoming)
+            let digest = try Digest.sha256(ofFile: incoming)
             let stored = try url(of: digest)
             if FileManager.default.fileExists(atPath: stored.path) {
                 try FileCloner.remove(incoming)
@@ -68,25 +67,6 @@ public struct ContentStore: Sendable {
         guard let identity = CloneIdentity.of(stored), let name = try? Self.fileName(of: digest) else { return }
         try? FileManager.default.createDirectory(at: clones, withIntermediateDirectories: true)
         try? Data(name.utf8).write(to: clones.appending(path: identity.key))
-    }
-
-    public static func sha256(of file: URL) throws(Reason) -> Digest {
-        guard let handle = try? FileHandle(forReadingFrom: file) else {
-            throw Reason.notFound.with(["file": file.lastPathComponent])
-        }
-        defer { try? handle.close() }
-        var hasher = SHA256()
-        while true {
-            let block: Data?
-            do {
-                block = try handle.read(upToCount: 8 << 20)
-            } catch {
-                throw Reason.unexpected.with(["operation": "read", "error": String(describing: error)])
-            }
-            guard let block, !block.isEmpty else { break }
-            hasher.update(data: block)
-        }
-        return Digest("sha256:" + hasher.finalize().map { String(format: "%02x", $0) }.joined())
     }
 
     public static func size(of file: URL) throws(Reason) -> Int64 {

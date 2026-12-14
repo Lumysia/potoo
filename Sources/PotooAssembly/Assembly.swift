@@ -5,6 +5,7 @@ import Foundation
 import GRDB
 import PotooBurrow
 import PotooAppModel
+import PotooBuildFolder
 import PotooICloud
 import PotooInstall
 import PotooInterface
@@ -76,7 +77,7 @@ public struct OpenedApp: Sendable {
 }
 
 public enum Assembly {
-    public static let unavailable: Set<AppFeature> = [.buildHosts, .workshop]
+    public static let unavailable: Set<AppFeature> = [.workshop]
 
     public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil) async throws(Reason) -> AppServices {
         let app = try open(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer)
@@ -102,7 +103,7 @@ public enum Assembly {
         let workshopKinds = try Registry(WorkshopKind.standard)
         let workshop = UnbuiltWorkshop()
         let rooms = RoomsModule(server: EmbeddedRoomServer())
-        let client = UnbuiltBuildClient()
+        let client = try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json"))
 
         let library = try Library(database: try database("library", in: databases))
         let settings = try SettingsModule(database: try database("settings", in: databases), deviceClass: deviceClass)
@@ -127,6 +128,16 @@ public enum Assembly {
             engine: engine, device: device, library: library, installer: installer, saves: saves, sessions: sessions, settings: settings,
             engines: engines, storage: storage, system: system, buildClient: client, rooms: rooms, workshop: workshop, workshopKinds: workshopKinds
         )
+    }
+
+    /// Where build folders a host exported are put for this app: the Files app's Potoo folder on
+    /// iPhone and iPad, beside the app's data on the Mac.
+    public static func buildFolders(root: URL) -> URL {
+        #if os(iOS)
+        URL.documentsDirectory.appendingPathComponent("Builds", isDirectory: true)
+        #else
+        root.appendingPathComponent("Builds", isDirectory: true)
+        #endif
     }
 
     public static var defaultRoot: URL {
