@@ -34,7 +34,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     public func hosts() async -> [BuildHost] {
         let statuses = await world.statuses(HostStatus.self)
         return hostActors.values.map { host in
-            BuildHost(id: host.id, name: host.name, status: statuses.first { $0.person == host.id }?.status)
+            BuildHost(id: host.id, name: host.name, status: statuses.first { $0.person == host.id }?.status, origin: host.origin)
         }.sorted { $0.id < $1.id }
     }
 

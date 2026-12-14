@@ -122,11 +122,13 @@ private struct LinkCodeView: View {
     let qr: Data
     let shortCode: String
 
+    private var link: String { LinkPayload.text(qr: qr, shortCode: shortCode) }
+
     var body: some View {
         SettingsForm {
             Section {
                 VStack(spacing: 16) {
-                    if let image = QRCode.image(for: Data(LinkPayload.text(qr: qr, shortCode: shortCode).utf8)) {
+                    if let image = QRCode.image(for: Data(link.utf8)) {
                         image
                             .interpolation(.none)
                             .resizable()
@@ -141,7 +143,13 @@ private struct LinkCodeView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical)
             } footer: {
-                Text("On a device that has your identity, open Me › Devices › Add Device and scan this code.")
+                Text("On a device that has your identity, open Me › Devices › Add Device and scan this code, or paste its link there.")
+            }
+            Section {
+                Button("Copy Link", systemImage: "doc.on.doc") { Pasteboard.copy(link, sensitive: false) }
+                ShareLink(item: link) {
+                    Label("Share Link", systemImage: "square.and.arrow.up")
+                }
             }
         }
         .navigationTitle("Link This Device")

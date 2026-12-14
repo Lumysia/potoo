@@ -8,7 +8,9 @@ import VisionKit
 
 struct DevicesView: View {
     @State private var model: DevicesModel
-    @State private var isScanning = false
+    @State private var isAddingDevice = false
+    @State private var renaming: Device?
+    @State private var draftName = ""
 
     init(model: DevicesModel) {
         _model = State(initialValue: model)
@@ -32,85 +34,109 @@ struct DevicesView: View {
             }
             Section {
                 ForEach(model.devices) { device in
-                    HStack {
-                        Text(device.name)
-                        Spacer()
-                        if device.isThisDevice {
-                            Text("This Device").foregroundStyle(.secondary)
-                        }
-                        if device.isKeeper {
-                            Text("Main Device").foregroundStyle(.secondary)
-                        }
+                    Button {
+                        rename(device)
+                    } label: {
+                        DeviceRow(device: device)
                     }
+                    .foregroundStyle(.primary)
                     .rowActions {
+                        Button("Rename", systemImage: "pencil") { rename(device) }
                         if model.isMainDevice, !device.isThisDevice {
                             AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(device) }
                             AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(device) }
                         }
                     }
                 }
-                #if os(iOS)
-                if DataScannerViewController.isSupported, model.devices.count < DevicesModel.limit {
-                    Button("Add Device") { isScanning = true }
+                if model.devices.count < DevicesModel.limit {
+                    Button("Add Device") { isAddingDevice = true }
                 }
-                #endif
             } header: {
                 Text("Your Devices")
             } footer: {
                 Text("Up to \(DevicesModel.limit) devices. Your main device approves and removes them.")
             }
-            Section {
-                ForEach(model.hosts, id: \.id) { host in
-                    HStack {
-                        Label(host.name, systemImage: "desktopcomputer")
-                        Spacer()
-                        if let status = host.status {
-                            Text("\(status.queued) waiting")
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Text("Offline").foregroundStyle(.secondary)
+            if !model.hosts.isEmpty {
+                Section("Build Hosts") {
+                    ForEach(model.hosts, id: \.id) { host in
+                        LabeledContent {
+                            if let status = host.status {
+                                if status.queued > 0 {
+                                    Text("\(status.queued) waiting")
+                                } else {
+                                    Text("Online")
+                                }
+                            } else {
+                                Text("Offline")
+                            }
+                        } label: {
+                            Label(host.name, systemImage: "desktopcomputer")
                         }
                     }
                 }
-            } header: {
-                Text("Build Hosts")
-            } footer: {
-                Text("Add a build host with its friend code.")
             }
         }
         .busyScope()
         .navigationTitle("Devices and Hosts")
         .task { await model.follow() }
-        #if os(iOS)
-        .sheet(isPresented: $isScanning) {
-            CodeScanner { payload in
-                isScanning = false
-                Task { await model.add(scanned: payload) }
-            }
-            .ignoresSafeArea()
-        }
-        #endif
-        .sheet(item: Binding(get: { model.adding.map(AddingStep.init) }, set: { if $0 == nil { Task { await model.cancelAdding() } } })) { step in
-            AddDeviceSheet(step: step.value, model: model)
+        .sheet(isPresented: $isAddingDevice, onDismiss: { Task { await model.cancelAdding() } }) {
+            AddDeviceSheet(model: model)
                 .sheetSize()
         }
-        .failureAlert(model.failure, covered: model.adding != nil || isScanning) { model.failure = nil }
+        .alert("Rename Device", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { device in
+            TextField("Name", text: $draftName)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") { Task { await model.rename(device, to: draftName) } }
+        }
+        .failureAlert(model.failure, covered: isAddingDevice) { model.failure = nil }
+    }
+
+    private func rename(_ device: Device) {
+        draftName = device.name
+        renaming = device
     }
 }
 
-private struct AddingStep: Identifiable {
-    let value: DevicesModel.Adding
-    var id: Int { 0 }
+private struct DeviceRow: View {
+    let device: Device
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: device.name)
+            if let status {
+                Text(verbatim: status)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var status: String? {
+        var parts: [String] = []
+        if device.isThisDevice { parts.append(String(localized: "This Device")) }
+        if device.isKeeper { parts.append(String(localized: "Main Device")) }
+        if !device.isThisDevice, let seen = device.lastSeen {
+            parts.append(String(localized: "Last seen \(seen.formatted(.relative(presentation: .named)))"))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+private enum AddDevicePage: Hashable {
+    case scan
 }
 
 private struct AddDeviceSheet: View {
-    let step: DevicesModel.Adding
     let model: DevicesModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var path: [AddDevicePage] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             SettingsForm {
-                switch step {
+                switch model.adding {
+                case nil:
+                    methods
                 case .compare(let words):
                     Section {
                         Text(verbatim: words.joined(separator: "  "))
@@ -139,21 +165,87 @@ private struct AddDeviceSheet: View {
             .navigationTitle("Add Device")
             .failureAlert(model.failure) { model.failure = nil }
             .toolbar {
-                if case .added = step {
+                if case .added = model.adding {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { model.finishAdding() }
+                        Button("Done") {
+                            model.finishAdding()
+                            dismiss()
+                        }
                     }
                 } else {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { Task { await model.cancelAdding() } }
+                        Button("Cancel") { dismiss() }
                     }
                 }
             }
+            #if os(iOS)
+            .navigationDestination(for: AddDevicePage.self) { _ in
+                ScanCodeView { payload in
+                    path = []
+                    Task { await model.add(link: payload) }
+                }
+            }
+            #endif
+        }
+    }
+
+    @ViewBuilder
+    private var methods: some View {
+        Section {
+            #if os(iOS)
+            if DataScannerViewController.isSupported {
+                NavigationLink(value: AddDevicePage.scan) {
+                    Label("Scan Code", systemImage: "qrcode.viewfinder")
+                }
+            }
+            #endif
+            LabeledContent {
+                PasteButton(payloadType: String.self) { texts in
+                    Task { await model.add(link: texts.joined()) }
+                }
+            } label: {
+                Label("Link from Clipboard", systemImage: "link")
+            }
+        } footer: {
+            Text("On the new device, choose “Use the Identity from Another Device”. It shows a code to scan and a link to copy.")
         }
     }
 }
 
 #if os(iOS)
+private struct ScanCodeView: View {
+    let found: (String) -> Void
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Group {
+            if DataScannerViewController.isAvailable {
+                CodeScanner(found: found)
+                    .ignoresSafeArea()
+                    .overlay(alignment: .bottom) {
+                        Text("Point the camera at the code on the new device.")
+                            .padding(.horizontal, 20)
+                            .padding(.vertical, 12)
+                            .glassEffect(.regular, in: .capsule)
+                            .padding()
+                    }
+            } else {
+                ContentUnavailableView {
+                    Label("Camera Isn’t Available", systemImage: "camera.fill")
+                } description: {
+                    Text("Allow Potoo to use the camera in Settings to scan the code.")
+                } actions: {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Scan Code")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 private struct CodeScanner: UIViewControllerRepresentable {
     let found: (String) -> Void
 

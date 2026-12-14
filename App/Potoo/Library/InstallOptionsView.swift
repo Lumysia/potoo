@@ -22,6 +22,13 @@ struct InstallOptionsView: View {
                     }
                 }
             }
+            if model.canRollBack {
+                Section {
+                    AsyncButton("Use Previous Version") { await model.rollBack() }
+                } footer: {
+                    Text("Goes back to the version you played before this update. It’s offered until the new version has started once.")
+                }
+            }
             if model.install?.current != nil {
                 Section {
                     Button {

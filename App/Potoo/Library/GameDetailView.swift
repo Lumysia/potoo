@@ -5,7 +5,9 @@ import SwiftUI
 struct GameDetailView: View {
     @State private var model: GameDetailModel
     @State private var isConfirmingCancel = false
+    @State private var showsTitle = false
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(model: GameDetailModel) {
         _model = State(initialValue: model)
@@ -16,6 +18,7 @@ struct GameDetailView: View {
             if let game = model.game {
                 SettingsForm {
                     header(game)
+                    friends
                     details(game)
                     Section {
                         if app.services.isAvailable(.workshop) {
@@ -28,6 +31,9 @@ struct GameDetailView: View {
                         }
                     }
                 }
+                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 72 } action: { _, scrolledPast in
+                    showsTitle = scrolledPast
+                }
             } else if model.isLoaded {
                 ContentUnavailableView("Game Not in Library", systemImage: "questionmark.square.dashed")
             } else {
@@ -35,7 +41,7 @@ struct GameDetailView: View {
             }
         }
         .busyScope()
-        .navigationTitle(model.game?.name ?? "")
+        .navigationTitle(showsTitle ? model.game?.name ?? "" : "")
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             if model.game != nil {
@@ -56,25 +62,30 @@ struct GameDetailView: View {
     }
 
     private func header(_ game: Game) -> some View {
-        Section {
-            HStack(alignment: .top, spacing: 16) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+        return Section {
+            layout {
                 GameCover(game: game)
-                    .frame(width: 96)
-                VStack(alignment: .leading, spacing: 6) {
+                    .frame(width: typeSize.isAccessibilitySize ? 160 : 112)
+                VStack(alignment: .leading, spacing: 4) {
                     Text(game.name)
                         .font(.title2.bold())
-                    GameStatus(game: game)
+                        .lineLimit(4)
+                    GameStatus(game: game, isHeader: true)
                     if case .failed(let reason) = game.install.preparation {
                         Text(reason.message)
                             .font(.footnote)
                             .foregroundStyle(.red)
                     }
                     actions
-                        .padding(.top, 4)
+                        .padding(.top, 8)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, 4)
         }
+        .listRowBackground(Color.clear)
     }
 
     @ViewBuilder
@@ -86,6 +97,7 @@ struct GameDetailView: View {
                 } label: {
                 // Inside a list the icon takes the accent color and vanishes on the blue button, so it is set white here.
                     Label { Text("Play") } icon: { Image(systemName: "play.fill").foregroundStyle(.white) }
+                        .padding(.horizontal, 8)
                 }
                 .buttonStyle(.borderedProminent)
             }
@@ -101,12 +113,25 @@ struct GameDetailView: View {
                 Button("Stop", role: .cancel) { isConfirmingCancel = true }
                     .buttonStyle(.bordered)
             }
-            if model.canRollBack {
-                AsyncButton("Use Previous Version") { await model.rollBack() }
-                    .buttonStyle(.bordered)
+        }
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+    }
+
+    @ViewBuilder
+    private var friends: some View {
+        if model.playsTogether {
+            Section("Play with Friends") {
+                Button {
+                    Task { await app.play.playTogether(model.title) }
+                } label: {
+                    Label("Play Together", systemImage: "person.2")
+                }
+                ForEach(model.friendRooms, id: \.room.pass.room) { entry in
+                    FriendRoomRow(entry: entry) { model.failure = await app.play.join(entry.room.pass) }
+                }
             }
         }
-        .controlSize(.regular)
     }
 
     private func details(_ game: Game) -> some View {
@@ -118,14 +143,6 @@ struct GameDetailView: View {
                 if !source.addOns.isEmpty {
                     LabeledContent("Add-ons", value: source.addOns.formatted(.list(type: .and)))
                 }
-                LabeledContent("Build Host") {
-                    HStack {
-                        Text(source.hostName)
-                        if !source.isHostOnline {
-                            Text("Offline").foregroundStyle(.secondary)
-                        }
-                    }
-                }
             }
             if model.playTime >= .seconds(60) {
                 LabeledContent("Play Time", value: model.playTime.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
@@ -134,6 +151,41 @@ struct GameDetailView: View {
                 LabeledContent("Last Played") {
                     Text(lastPlayed, format: .relative(presentation: .named))
                 }
+            }
+        }
+    }
+}
+
+private struct FriendRoomRow: View {
+    let entry: GameDetailModel.FriendRoomEntry
+    let join: () async -> Void
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                PersonNameText(person: entry.room.host)
+                    .font(.headline)
+                detail
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            AsyncButton("Join", action: join)
+                .buttonStyle(.borderedProminent)
+                .disabled(!entry.isJoinable)
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let reason = entry.unavailable {
+            Text(reason.message)
+        } else if let part = entry.mismatch {
+            Text(part.message)
+        } else {
+            switch entry.room.phase {
+            case .waiting: Text("Waiting to start · \(entry.room.players) of \(entry.room.capacity) players")
+            case .playing: Text("Playing · \(entry.room.players) of \(entry.room.capacity) players")
             }
         }
     }

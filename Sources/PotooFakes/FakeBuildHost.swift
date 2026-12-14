@@ -12,6 +12,7 @@ public actor FakeBuildHost {
 
     public nonisolated let id: PersonID
     public nonisolated let name: String
+    public nonisolated let origin: BuildHost.Origin
     private let world: FakeWorld
     private var catalog: HostCatalog
     private let steps: [String]
@@ -25,9 +26,10 @@ public actor FakeBuildHost {
     private var waiting: [Digest] = []
     private var queuedBuilds = 0
 
-    public init(id: PersonID, name: String, world: FakeWorld, catalog: HostCatalog, steps: [String] = ["unpack", "rewrite", "shaders", "link", "sign"]) {
+    public init(id: PersonID, name: String, world: FakeWorld, catalog: HostCatalog, origin: BuildHost.Origin = .person, steps: [String] = ["unpack", "rewrite", "shaders", "link", "sign"]) {
         self.id = id
         self.name = name
+        self.origin = origin
         self.world = world
         self.catalog = catalog
         self.steps = steps

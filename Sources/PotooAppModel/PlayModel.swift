@@ -9,6 +9,8 @@ public final class PlayModel {
         public var title: TitleID
         public var name: String
         public var options: PlayOptions
+        /// Opens on the Play Together page instead of the two choices.
+        public var startsTogether = false
     }
 
     public private(set) var panel: Panel?
@@ -42,6 +44,16 @@ public final class PlayModel {
             let name = await services.library.item(title)?.entry.name ?? title.rawValue
             panel = Panel(title: title, name: name, options: options)
         }
+    }
+
+    /// Opens the Play panel on Play Together; a game that can't play with others just starts.
+    public func playTogether(_ title: TitleID) async {
+        guard case .choose(let options) = await action(for: title) else {
+            await play(title)
+            return
+        }
+        let name = await services.library.item(title)?.entry.name ?? title.rawValue
+        panel = Panel(title: title, name: name, options: options, startsTogether: true)
     }
 
     public func playOffline() async {
@@ -127,9 +139,8 @@ public final class PlayModel {
 
     private func spec(capacity: Int, access: RoomAccess = .allFriends) async throws(Reason) -> RoomSpec {
         guard let panel else { throw .notFound }
-        guard let build = await services.installer.state(of: panel.title).current else { throw .notInstalled }
-        let mods = await services.library.choice(for: panel.title)?.mods ?? []
-        return RoomSpec(title: panel.title, gameName: panel.name, compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()), services: panel.options.services, capacity: capacity, access: access)
+        let compatibility = try await services.roomCompatibility(of: panel.title)
+        return RoomSpec(title: panel.title, gameName: panel.name, compatibility: compatibility, services: panel.options.services, capacity: capacity, access: access)
     }
 
     public func startHosting(_ room: RoomID) async {

@@ -2,15 +2,24 @@ import Foundation
 
 /// A build host as this device sees it.
 public struct BuildHost: Hashable, Sendable {
+    public enum Origin: Hashable, Sendable {
+        /// A person in Burrow who builds for this one, added by friend code or as one of their own devices.
+        case person
+        /// Finished builds exported into a folder; no one builds anything for this device.
+        case buildFolder
+    }
+
     public var id: PersonID
     public var name: String
     /// The host's latest status; nil while it is offline.
     public var status: HostStatus?
+    public var origin: Origin
 
-    public init(id: PersonID, name: String, status: HostStatus? = nil) {
+    public init(id: PersonID, name: String, status: HostStatus? = nil, origin: Origin = .person) {
         self.id = id
         self.name = name
         self.status = status
+        self.origin = origin
     }
 }
 
