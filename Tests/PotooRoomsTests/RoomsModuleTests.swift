@@ -141,6 +141,13 @@ import Testing
         await host.rooms.close(room.id)
     }
 
+    @Test func roomsWaitForABurrow() async {
+        let rooms = RoomsModule(server: FakeRoomServer())
+        await #expect(throws: Reason.noOnlineIdentity) { try await rooms.open(Self.spec) }
+        #expect(await rooms.friendRooms(title: nil).isEmpty)
+        #expect(await !rooms.server.isRunning())
+    }
+
     @Test func framesAndDatagramsRoundTrip() throws {
         let frames: [RoomFrame] = [
             .notice(.heard(seat: 2, from: [1: 4], matched: [1, 2])),
@@ -163,10 +170,11 @@ struct Device {
     let server = FakeRoomServer()
     let rooms: RoomsModule
 
-    @MainActor init(_ board: Switchboard, name: String) {
+    @MainActor init(_ board: Switchboard, name: String) async {
         burrow = FakeBurrow(.fresh(name))
         me = PeerDevice(person: burrow.me, device: burrow.thisDevice)
-        rooms = RoomsModule(.init(live: board.live(for: me), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: me, server: server))
+        rooms = RoomsModule(server: server)
+        await rooms.connect(.init(live: board.live(for: me), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: me))
     }
 }
 

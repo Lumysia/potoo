@@ -8,9 +8,10 @@ extension RoomsModule {
         guard let entry = rooms[id], entry.state.isHost, let pass = entry.state.pass else { throw .notHost }
         guard let friend = BurrowCore.PersonID(person.rawValue) else { throw .notFound }
         let invite = RoomInvite(pass: pass, expires: Date().addingTimeInterval(Self.inviteLife), state: Self.inviteState(of: entry.state))
+        let conversations = try connected().conversations
         let message: MessageID
         do {
-            message = try await parts.conversations.send(Draft(try Self.content(invite)), to: .pair(friend))
+            message = try await conversations.send(Draft(try Self.content(invite)), to: .pair(friend))
         } catch {
             throw Reason(error)
         }
@@ -26,7 +27,7 @@ extension RoomsModule {
             let state = Self.inviteState(of: entry.state)
             guard invite.state != state, let content = try? Self.content(invite.updating(state)) else { continue }
             invite.state = state
-            guard (try? await parts.conversations.edit(message, to: content)) != nil else { continue }
+            guard let parts, (try? await parts.conversations.edit(message, to: content)) != nil else { continue }
             rooms[id]?.invites[message] = invite
         }
     }
@@ -53,8 +54,8 @@ extension RoomsModule {
     }
 
     public func friendRooms(title: TitleID?) async -> [PotooInterface.FriendRoom] {
+        guard let directory = parts?.directory else { return [] }
         watchStatuses()
-        let directory = parts.directory
         let tickets = await MainActor.run {
             Dictionary(directory.friends.compactMap { person -> (BurrowCore.PersonID, Data)? in
                 guard case .online(let activity) = person.presence, let ticket = activity?.room else { return nil }
@@ -70,7 +71,7 @@ extension RoomsModule {
     }
 
     private func watchStatuses() {
-        guard statusWatcher == nil else { return }
+        guard statusWatcher == nil, let parts else { return }
         let entries = parts.data.entries(of: StatusKind<PlayingStatus>(PlayingStatus.self))
         statusWatcher = Task { [weak self] in
             for await list in entries { await self?.seen(list) }
@@ -78,12 +79,13 @@ extension RoomsModule {
     }
 
     private func seen(_ list: [StatusEntry<PlayingStatus>]) {
-        statuses = list.filter { $0.peer.person != parts.me.person }
+        statuses = list.filter { $0.peer.person != parts?.me.person }
         hub.send(.friendRooms)
     }
 
     public func publicRooms(title: TitleID, gameBuild: GameBuildID) async -> [PublicRoomListing] {
         let topic = PublicRoomDetails.topic(title: title, gameBuild: gameBuild)
+        guard let parts else { return [] }
         if listingWatchers[topic] == nil {
             let rooms = parts.live.publicRooms(in: [Self.topic(title, gameBuild)])
             listingWatchers[topic] = Task { [weak self] in

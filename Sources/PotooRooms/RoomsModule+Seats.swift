@@ -112,7 +112,7 @@ extension RoomsModule {
     }
 
     private func matchedSeats(in entry: Entry) async -> Set<Int> {
-        let accounts = await parts.server.matched()
+        let accounts = await server.matched()
         return Set(entry.state.seats.seats.filter { accounts.contains($0.account) }.map(\.number))
     }
 
