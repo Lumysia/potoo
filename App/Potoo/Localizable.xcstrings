@@ -3930,6 +3930,16 @@
           }
         }
       }
+    },
+    "Scan Amiibo…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描 amiibo…"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

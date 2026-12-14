@@ -72,6 +72,23 @@ struct InGameOverlayTests {
         #expect(Array(await game.received.suffix(2)) == [.screenshot, .overlay(.hidden)])
     }
 
+    @Test func anAmiiboGoesOnTheReaderAndTheGameResumesToReadIt() async throws {
+        let device = try await FakeScenario.standard().device
+        let model = PlayModel(services: TestWorld.services(on: device))
+        let following = Task { await model.followOverlay() }
+        defer { following.cancel() }
+        let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        let game = try #require(await device.engine.session(id))
+        await game.requestOverlay()
+        try await waitUntil { model.overlay != nil }
+        #expect(model.overlay?.offersAmiibo == true)
+
+        let dump = URL(fileURLWithPath: "/tmp/figure.bin")
+        await model.scanAmiibo(dump)
+        #expect(model.overlay == nil)
+        #expect(Array(await game.received.suffix(2)) == [.scanAmiibo(dump), .overlay(.hidden)])
+    }
+
     @Test func quittingEndsTheSessionAndTheOverlayWithIt() async throws {
         let device = try await FakeScenario.standard().device
         let model = PlayModel(services: TestWorld.services(on: device))

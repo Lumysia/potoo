@@ -180,6 +180,10 @@ public protocol PlaySessions: Sendable {
     /// Saves a picture of the game's next frame, without the overlay or touch controls, to the
     /// device's photos. `unsupported` when the running build can't.
     func takeScreenshot() async throws(Reason)
+    /// Holds the amiibo in a dump file to the running game's reader. `malformed` when the file
+    /// is no amiibo dump, `busy` while the game is still reading the last one, `unsupported`
+    /// when the build can't.
+    func scanAmiibo(_ file: URL) async throws(Reason)
     /// Settled sessions from every device of the person, newest first.
     func records(of title: TitleID?) async -> [PlayRecord]
     /// Play time across devices, with overlapping time counted once.
