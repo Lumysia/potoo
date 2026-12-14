@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+
+<defs><linearGradient id="mound" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#F3F3F3"/><stop offset="1.0000" stop-color="#909090"/></linearGradient></defs>
+<path fill="url(#mound)" d="M512 257 C733 257 896 423 896 673 C896 774 840 824 740 824 L284 824 C184 824 128 774 128 673 C128 423 291 257 512 257Z" />
+
+</svg>

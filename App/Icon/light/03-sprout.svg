@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+
+<g transform="translate(510 301) rotate(-0.0) scale(1 1) translate(-510 -301)" >
+<defs><linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#267758"/><stop offset="1.0000" stop-color="#134E48"/></linearGradient></defs>
+<path fill="url(#left)" d="M513 310 C406 327 316 279 291 176 Q287 154 310 153 C432 148 511 192 526 298 Q528 306 513 310Z" />
+
+</g><g transform="translate(510 301) rotate(0.0) scale(1 1) translate(-510 -301)" >
+<defs><linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#DAF987"/><stop offset="1.0000" stop-color="#8EE67A"/></linearGradient></defs>
+<path fill="url(#right)" d="M493 311 C467 197 556 97 710 91 Q735 90 732 115 C719 250 627 327 493 311Z" />
+
+</g>
+</svg>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+
+<defs><linearGradient id="inside" x1="0" y1="0" x2="0" y2="1"><stop offset="0.0000" stop-color="#45223D"/><stop offset="1.0000" stop-color="#23182F"/></linearGradient></defs>
+<path fill="url(#inside)" d="M512 326 C691 326 830 467 830 675 Q830 759 736 759 H288 Q194 759 194 675 C194 467 333 326 512 326Z" />
+
+</svg>
