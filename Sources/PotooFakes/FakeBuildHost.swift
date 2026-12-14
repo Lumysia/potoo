@@ -38,11 +38,12 @@ public actor FakeBuildHost {
     /// How many builds actually ran (a merged or cached request runs none).
     public var buildsRun: Int { queuedBuilds }
 
-    /// Sends the catalog to the people allowed to use the host and goes online. A game's cover
-    /// is the bytes of its name followed by " cover", so samples can name its digest.
+    /// Sends the catalog to the people allowed to use the host and goes online. A game's images
+    /// are drawn from its name, so samples can name their digests.
     public func publish(to people: [PersonID]) async throws(Reason) {
-        for game in catalog.games where !game.covers.isEmpty {
-            _ = await world.put(FakeSamples.coverArt(of: game))
+        for game in catalog.games {
+            if !game.covers.isEmpty { _ = await world.put(FakeSamples.coverArt(of: game)) }
+            if game.banner != nil { _ = await world.put(FakeSamples.bannerArt(of: game)) }
         }
         try await world.send(catalog, from: id, to: people)
         try await publishStatus()

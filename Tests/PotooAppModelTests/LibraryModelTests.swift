@@ -54,6 +54,17 @@ struct LibraryModelTests {
         #expect(try Data(contentsOf: cover) == FakeSamples.coverArt(of: FakeSamples.lanternValley))
         #expect(model.games.first { $0.id == FakeSamples.harborRacers.title }?.cover == nil)
     }
+
+    @Test func aGameGetsItsHostsWideArtOnceFetched() async throws {
+        let world = try await FakeScenario.standard()
+        let model = LibraryModel(services: TestWorld.services(on: world.device))
+        let following = Task { await model.follow() }
+        defer { following.cancel() }
+        try await waitUntil { model.games.first { $0.id == FakeSamples.lanternValley.title }?.banner != nil }
+        let banner = try #require(model.games.first { $0.id == FakeSamples.lanternValley.title }?.banner)
+        #expect(try Data(contentsOf: banner) == FakeSamples.bannerArt(of: FakeSamples.lanternValley))
+        #expect(model.games.first { $0.id == FakeSamples.harborRacers.title }?.banner == nil)
+    }
 }
 
 func waitUntil(_ condition: @MainActor () -> Bool) async throws {

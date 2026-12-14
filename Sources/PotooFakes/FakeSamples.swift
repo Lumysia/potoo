@@ -12,21 +12,38 @@ public enum FakeSamples {
             HostGame.Version(update: FakeDigest.of("lantern-valley 1.2.0"), number: 131_072, display: "1.2.0"),
         ],
         dlc: [HostGame.Content(digest: FakeDigest.of("lantern-valley coast"), name: "Coastal Expansion")],
-        covers: ["en-US": CoverImage(digest: FakeDigest.of(coverArt(named: "Lantern Valley")), size: Int64(coverArt(named: "Lantern Valley").count))]
+        covers: ["en-US": image(of: coverArt(named: "Lantern Valley"))],
+        banner: image(of: bannerArt(named: "Lantern Valley"))
     )
 
     public static func coverArt(of game: HostGame) -> Data {
         coverArt(named: game.name)
     }
 
+    public static func bannerArt(of game: HostGame) -> Data {
+        bannerArt(named: game.name)
+    }
+
+    static func image(of data: Data) -> CoverImage {
+        CoverImage(digest: FakeDigest.of(data), size: Int64(data.count))
+    }
+
     static func coverArt(named name: String) -> Data {
-        let side = 64
+        art(named: name, width: 64, height: 64)
+    }
+
+    static func bannerArt(named name: String) -> Data {
+        art(named: name, width: 128, height: 72)
+    }
+
+    private static func art(named name: String, width: Int, height: Int) -> Data {
         let seed = name.unicodeScalars.reduce(UInt32(2_166_136_261)) { ($0 ^ $1.value) &* 16_777_619 }
         let tint = (UInt8(truncatingIfNeeded: seed), UInt8(truncatingIfNeeded: seed >> 8), UInt8(truncatingIfNeeded: seed >> 16))
-        var pixels = Data(capacity: side * side * 3)
-        for row in 0..<side {
-            for column in 0..<side {
-                let dx = column - side / 2, dy = row - side * 3 / 5
+        let side = min(width, height)
+        var pixels = Data(capacity: width * height * 3)
+        for row in 0..<height {
+            for column in 0..<width {
+                let dx = column - width / 2, dy = row - height * 3 / 5
                 let lit = dx * dx + dy * dy < side * side / 25
                 let shade = UInt8(40 + row * 2)
                 let (r, g, b): (UInt8, UInt8, UInt8) = lit ? (255, 214, 120) : (tint.0 / 3 &+ shade / 2, tint.1 / 4, tint.2 / 3 &+ shade)
@@ -35,7 +52,7 @@ public enum FakeSamples {
         }
         func little(_ value: Int, _ bytes: Int) -> [UInt8] { (0..<bytes).map { UInt8(truncatingIfNeeded: value >> (8 * $0)) } }
         let header = [UInt8(ascii: "B"), UInt8(ascii: "M")] + little(54 + pixels.count, 4) + little(0, 4) + little(54, 4)
-            + little(40, 4) + little(side, 4) + little(side, 4) + little(1, 2) + little(24, 2) + little(0, 4) + little(pixels.count, 4)
+            + little(40, 4) + little(width, 4) + little(height, 4) + little(1, 2) + little(24, 2) + little(0, 4) + little(pixels.count, 4)
             + little(2835, 4) + little(2835, 4) + little(0, 4) + little(0, 4)
         return Data(header) + pixels
     }

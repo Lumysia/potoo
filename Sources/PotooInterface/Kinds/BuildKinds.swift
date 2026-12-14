@@ -36,14 +36,23 @@ public struct HostGame: Codable, Hashable, Sendable {
     /// The game's own square art, one image per language it carries, keyed by BCP-47 language
     /// tag; fetched from the host with `BuildServiceClient.fetchCover`.
     public var covers: [String: CoverImage]
+    /// The game's wide key art (16:9) from its shop listing, when the host found one; fetched
+    /// like a cover.
+    public var banner: CoverImage?
 
-    public init(title: TitleID, name: String, base: Digest, versions: [Version], dlc: [Content] = [], covers: [String: CoverImage] = [:]) {
+    public init(title: TitleID, name: String, base: Digest, versions: [Version], dlc: [Content] = [], covers: [String: CoverImage] = [:], banner: CoverImage? = nil) {
         self.title = title
         self.name = name
         self.base = base
         self.versions = versions
         self.dlc = dlc
         self.covers = covers
+        self.banner = banner
+    }
+
+    /// Every image the host offers for the game.
+    public var images: [CoverImage] {
+        Array(covers.values) + [banner].compactMap(\.self)
     }
 
     /// The cover to show to someone who reads `languages` (most preferred first). For the first

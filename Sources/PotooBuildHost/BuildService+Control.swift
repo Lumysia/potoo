@@ -10,9 +10,38 @@ extension BuildService {
             try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL AND digest NOT IN (SELECT source FROM control)")
         }
         if !missing.isEmpty { _ = try await describe(missing.map { Digest($0) }) }
+        try await findBanners()
         let offered = try offeredImages()
-        for image in Set(try storedCovers().values.flatMap(\.values).map(\.digest)) where offered[image] == nil {
+        let stored = try storedCovers().values.flatMap(\.values).map(\.digest) + storedBanners().values
+        for image in Set(stored) where offered[image] == nil {
             try await offer(stored: image)
+        }
+    }
+
+    /// Asks the engine for the wide art of every game that has no answer yet, storing and
+    /// offering what it finds. A game whose answer is unknown (no network) is asked again next time.
+    func findBanners() async throws(Reason) {
+        let titles = try database.reading { db in
+            try String.fetchAll(db, sql: "SELECT DISTINCT title FROM source WHERE kind = 'base' AND title NOT IN (SELECT title FROM banner) ORDER BY title")
+        }
+        guard !titles.isEmpty else { return }
+        let folder = layout.staged.appending(path: "banners-\(UUID().uuidString)", directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            throw Reason(error)
+        }
+        for title in titles {
+            let file = folder.appending(path: title)
+            guard let found = try? await engine.banner(of: TitleID(title), to: file) else { continue }
+            var row = BannerRow(title: title, stored: nil)
+            if found {
+                let stored = try layout.chunks.add(file)
+                try await offer(stored: stored)
+                row.stored = stored.rawValue
+            }
+            try database.writing { db in try row.save(db) }
         }
     }
 
@@ -43,6 +72,17 @@ extension BuildService {
         }
     }
 
+    /// Each game's wide art under the id this host's transport fetches it by.
+    func banners() throws(Reason) -> [String: CoverImage] {
+        let offered = try offeredImages()
+        var banners: [String: CoverImage] = [:]
+        for (title, stored) in try storedBanners() {
+            guard let fileID = offered[stored] else { continue }
+            banners[title] = CoverImage(digest: fileID, size: try layout.chunks.size(of: stored))
+        }
+        return banners
+    }
+
     /// Each source's display version, for the sources whose control data says one.
     func displayVersions() throws(Reason) -> [String: String] {
         let rows = try database.reading { db in try ControlRow.filter(Column("displayVersion") != nil).fetchAll(db) }
@@ -52,6 +92,11 @@ extension BuildService {
     private func storedCovers() throws(Reason) -> [String: [String: CoverImage]] {
         let rows = try database.reading { db in try ControlRow.fetchAll(db) }
         return Dictionary(rows.compactMap { row in (try? Wire.decode([String: CoverImage].self, from: row.covers)).map { (row.source, $0) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    private func storedBanners() throws(Reason) -> [String: Digest] {
+        let rows = try database.reading { db in try BannerRow.filter(Column("stored") != nil).fetchAll(db) }
+        return Dictionary(rows.compactMap { row in row.stored.map { (row.title, Digest($0)) } }, uniquingKeysWith: { first, _ in first })
     }
 
     private func offeredImages() throws(Reason) -> [Digest: Digest] {
