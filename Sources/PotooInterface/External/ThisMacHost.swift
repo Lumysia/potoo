@@ -16,4 +16,8 @@ public protocol ThisMacHost: Sendable {
     /// Starts serving `folder`, the host's folder with its games and engine setup.
     func turnOn(folder: URL) async throws(Reason)
     func turnOff() async throws(Reason)
+    /// Whether the host compiles pipeline archives for the devices it builds for; off until the person turns it on.
+    func makesPipelineArchives() async -> Bool
+    /// Turns pipeline archives on or off; the host restarts to take it.
+    func setMakesPipelineArchives(_ on: Bool) async throws(Reason)
 }

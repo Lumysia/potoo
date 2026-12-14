@@ -24,5 +24,7 @@ The core words of the interface in each language. A new term goes here before it
 | The 16-character code | Friend Code | 好友码 | |
 | Posts to friends | Moments | 动态 | |
 | A machine that prepares games | Build Host | 构建主机 | |
+| What a GPU needs to draw a game quickly | Pipeline | 管线 | |
+| A build host's ready-made pipelines | Pipeline Archive | 管线归档 | |
 | A game's saved progress | Save Data | 存档 | Nintendo |
 | The identity for friends and rooms | Online Identity | 联机身份 | |

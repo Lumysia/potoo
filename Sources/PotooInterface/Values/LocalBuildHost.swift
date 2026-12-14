@@ -13,11 +13,15 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     /// Which build of the app's host program the system was last told to run, so an updated
     /// app registers its new one.
     public var program: String?
+    /// Whether the host compiles pipeline archives for the devices it builds for. Off unless the
+    /// owner turns it on.
+    public var pipelineArchives: Bool
 
-    public init(root: String, owner: String, program: String?) {
+    public init(root: String, owner: String, program: String?, pipelineArchives: Bool = false) {
         self.root = root
         self.owner = owner
         self.program = program
+        self.pipelineArchives = pipelineArchives
     }
 
     /// The Potoo app's own folder on this Mac, where it keeps these settings.

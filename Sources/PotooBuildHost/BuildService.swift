@@ -10,6 +10,7 @@ public actor BuildService {
     let engine: any EngineBuilder
     let transport: any HostTransport
     let offer: HostOffer
+    let pipelineArchives: Bool
     let database: DatabaseQueue
     var running: (job: BuildJobID, kind: JobKind, task: Task<Void, Never>)?
     var interrupted: BuildJobID?
@@ -20,12 +21,16 @@ public actor BuildService {
     var lastStatus = ContinuousClock.now - .seconds(10)
     var worker: Task<Void, Never>?
 
-    public init(layout: HostLayout, engine: any EngineBuilder, transport: any HostTransport, offer: HostOffer) throws(Reason) {
+    /// `pipelineArchives` is the host owner's choice to compile pipeline archives for the devices it
+    /// builds for; off, a device that asks gets none and no archive job runs, and the games play
+    /// without one.
+    public init(layout: HostLayout, engine: any EngineBuilder, transport: any HostTransport, offer: HostOffer, pipelineArchives: Bool = false) throws(Reason) {
         try FileManager.default.createDirectory(at: layout.root, withIntermediateDirectories: true, reason: "host-root")
         self.layout = layout
         self.engine = engine
         self.transport = transport
         self.offer = offer
+        self.pipelineArchives = pipelineArchives
         self.database = try HostDatabase.open(at: layout.database)
     }
 
@@ -224,7 +229,7 @@ public actor BuildService {
 
     private func drain() async {
         while !stopping, let job = try? database.reading({ db -> JobRow? in
-            for kind in JobKind.allCases {
+            for kind in JobKind.allCases where kind != .pipelines || self.pipelineArchives {
                 if let row = try JobRow.filter(Column("state") == JobState.queued.rawValue && Column("kind") == kind.rawValue).order(Column("createdAt")).fetchOne(db) { return row }
             }
             return nil
