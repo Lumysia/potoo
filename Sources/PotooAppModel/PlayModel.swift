@@ -120,7 +120,7 @@ public final class PlayModel {
         guard let panel else { throw .notFound }
         guard let build = await services.installer.state(of: panel.title).current else { throw .notInstalled }
         let mods = await services.library.choice(for: panel.title)?.mods ?? []
-        return RoomSpec(title: panel.title, gameName: panel.name, compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()), capacity: capacity, access: access)
+        return RoomSpec(title: panel.title, gameName: panel.name, compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()), services: panel.options.services, capacity: capacity, access: access)
     }
 
     public func startHosting(_ room: RoomID) async {

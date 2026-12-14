@@ -40,7 +40,7 @@ Known leftovers, each with what would close it.
 - Adding a game from files on a Mac (import into a local build host) needs an import operation from the build service; Add Game lists host catalogs only.
 - Installing on another of the person's devices has no receipts in the interface yet, so Downloads lists only this device's tasks.
 - Install confirmation can't show a download size before the host has built; it shows version, add-ons and host.
-- `RoomSpec.services` is left empty when opening a room; it should come from the build's capabilities.
+- The room server runs for every game that plays online rooms (`OnlineService.official`), so a game that only plays on the virtual LAN shows "matched" as not met. A build that says which services its game calls (or a matched stage that waits for a seat's game to reach the server) would fix it.
 - "Hide from friends" needs a Burrow getter for the current state before it can be a toggle under Me.
 - Publishing your own workshop entry has no screen yet.
 - Setting groups are registrant strings (`SettingDefinition.group`), so section headers aren't localized.

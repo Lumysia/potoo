@@ -161,6 +161,9 @@ public typealias OnlineService = Identifier<OnlineServiceTag>
 extension Identifier where Tag == OnlineServiceTag {
     public static let nex: OnlineService = "nex"
     public static let npln: OnlineService = "npln"
+    /// Every service the room server plays. A game that plays online rooms gets all of them: they
+    /// share one listener, and no build says which ones its game calls.
+    public static let official: Set<OnlineService> = [.nex, .npln]
 }
 
 /// One seat in a room: the only source of who is who for the game, the room server and matchmaking.

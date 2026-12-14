@@ -52,7 +52,8 @@ public enum PlayAction: Hashable, Sendable {
     public static func decide(_ title: TitleID, launch: Availability, capabilities: Set<Capability>, onlineIdentity: PersonID?) -> PlayAction {
         if case .unavailable(let reason) = launch { return .unavailable(reason) }
         guard !capabilities.isDisjoint(with: [.onlineRooms, .localWireless]) else { return .start(LaunchRequest(title: title)) }
-        return .choose(PlayOptions(offline: LaunchRequest(title: title, offline: true), together: onlineIdentity == nil ? .unavailable(.noOnlineIdentity) : .available))
+        let services = capabilities.contains(.onlineRooms) ? OnlineService.official : []
+        return .choose(PlayOptions(offline: LaunchRequest(title: title, offline: true), together: onlineIdentity == nil ? .unavailable(.noOnlineIdentity) : .available, services: services))
     }
 }
 
@@ -62,10 +63,13 @@ public struct PlayOptions: Hashable, Sendable {
     public var offline: LaunchRequest
     /// Whether rooms can be opened or joined; without an online identity the panel offers to create one.
     public var together: Availability
+    /// The official services a room for this game plays on its host.
+    public var services: Set<OnlineService>
 
-    public init(offline: LaunchRequest, together: Availability) {
+    public init(offline: LaunchRequest, together: Availability, services: Set<OnlineService> = []) {
         self.offline = offline
         self.together = together
+        self.services = services
     }
 }
 
