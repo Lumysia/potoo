@@ -451,12 +451,12 @@
         }
       }
     },
-    "Chats and history return as friends’ devices that still have them share them again.": {
+    "Chats come back from your friends’ devices.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "聊天和历史记录会在仍保存着它们的好友设备重新同步后回来。"
+            "value": "聊天记录会从好友的设备上恢复。"
           }
         }
       }
@@ -881,12 +881,12 @@
         }
       }
     },
-    "Friends, chats and rooms need an online identity. Your games and saves work without one.": {
+    "Friends, chats and rooms need an online identity.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "好友、聊天和房间需要联机身份。没有它，你的游戏和存档也照常能用。"
+            "value": "好友、聊天和房间需要联机身份。"
           }
         }
       }
@@ -981,12 +981,12 @@
         }
       }
     },
-    "Games you add from a build host appear here, ready to install on this device.": {
+    "Games you add from a build host appear here.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "从构建主机添加的游戏会显示在这里，可以装到这台设备上。"
+            "value": "从构建主机添加的游戏会显示在这里。"
           }
         }
       }
@@ -1037,6 +1037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "隐藏"
+          }
+        }
+      }
+    },
+    "Hold messages for people who are offline.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为离线的人暂存消息。"
           }
         }
       }
@@ -1241,6 +1251,16 @@
         }
       }
     },
+    "Keep at least one relay.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至少保留一个中继。"
+          }
+        }
+      }
+    },
     "Keeps building while Potoo is closed.": {
       "localizations": {
         "zh-Hans": {
@@ -1381,12 +1401,12 @@
         }
       }
     },
-    "Moments are posts you share with friends. They need an online identity.": {
+    "Moments need an online identity.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "动态是你分享给好友的帖子，需要联机身份。"
+            "value": "动态需要联机身份。"
           }
         }
       }
@@ -1641,6 +1661,16 @@
         }
       }
     },
+    "Only changes this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只影响这台设备。"
+          }
+        }
+      }
+    },
     "Only people you invite or send the link to can join.": {
       "localizations": {
         "zh-Hans": {
@@ -1881,16 +1911,6 @@
         }
       }
     },
-    "Potoo tests an address before adding it. This only changes this device.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo 会先测试地址再添加。这只影响这台设备。"
-          }
-        }
-      }
-    },
     "Prepare the Game Again with This Mod?": {
       "localizations": {
         "zh-Hans": {
@@ -2047,16 +2067,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "中继"
-          }
-        }
-      }
-    },
-    "Relays connect your devices and friends when a direct path isn’t possible. Keep at least one.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法直连时，中继负责连接你的设备和好友。至少保留一个。"
           }
         }
       }
@@ -2977,16 +2987,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "好友为这款游戏开房后，房间会显示在这里。"
-          }
-        }
-      }
-    },
-    "Where offline messages and public room notices are left for others to pick up.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "离线消息和公开房间公告存放在这里，供他人取用。"
           }
         }
       }
