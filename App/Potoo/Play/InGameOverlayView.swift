@@ -11,27 +11,17 @@ struct InGameOverlayView: View {
     @State private var isPickingAmiibo = false
 
     var body: some View {
-        ZStack(alignment: .leading) {
-            Color.clear
-                .contentShape(.rect)
-                .ignoresSafeArea()
-                .onTapGesture { resume() }
-                .accessibilityHidden(true)
-            NavigationStack {
-                menu
-                    .containerBackground(.clear, for: .navigation)
-                    .navigationDestination(for: Page.self) { destination in
-                        page(destination)
-                            .containerBackground(.clear, for: .navigation)
-                    }
+        Color.clear
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
+            .sheet(isPresented: Binding(get: { true }, set: { if !$0 { resume() } })) {
+                NavigationStack {
+                    menu
+                        .navigationDestination(for: Page.self) { page($0) }
+                }
+                .busyScope()
+                .failureAlert($overlay.failure)
             }
-            .scrollContentBackground(.hidden)
-            .frame(maxWidth: 420)
-            .glassEffect(.regular, in: .rect(cornerRadius: 28))
-            .padding()
-        }
-        .busyScope()
-        .failureAlert($overlay.failure)
     }
 
     private enum Page: Hashable {
@@ -58,22 +48,19 @@ struct InGameOverlayView: View {
                 if overlay.offersScreenshot {
                     AsyncButton("Take Screenshot", systemImage: "camera") { await play.takeScreenshot() }
                 }
-                Button("Quit Game", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { isConfirmingQuit = true }
             }
             Section {
-                Button(action: resume) {
-                    Label("Resume", systemImage: "play.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.glassProminent)
-                .controlSize(.large)
-                .keyboardShortcut(.cancelAction)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
+                Button("Quit Game", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { isConfirmingQuit = true }
             }
         }
         .navigationTitle(overlay.gameName)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", action: resume)
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
         .fileImporter(isPresented: $isPickingAmiibo, allowedContentTypes: [UTType(filenameExtension: "bin") ?? .data]) { result in
             guard case .success(let file) = result else { return }
             Task {

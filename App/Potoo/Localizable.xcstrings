@@ -4913,16 +4913,6 @@
         }
       }
     },
-    "Resume": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "继续游戏"
-          }
-        }
-      }
-    },
     "Quit %@?": {
       "localizations": {
         "zh-Hans": {
