@@ -18,6 +18,8 @@ public final class AttachmentStore {
         case failed(BurrowError)
     }
 
+    nonisolated static let keptDays: TimeInterval = 32
+
     private let burrow: Burrow
     private let folder: URL
     private var states: [FileID: State] = [:]
@@ -25,6 +27,7 @@ public final class AttachmentStore {
     public init(burrow: Burrow, folder: URL) {
         self.burrow = burrow
         self.folder = folder
+        Self.prune(folder: folder, olderThan: Date().addingTimeInterval(-Self.keptDays * 86_400))
     }
 
     public func state(of attachment: Attachment) -> State {

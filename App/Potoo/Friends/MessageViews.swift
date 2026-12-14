@@ -41,6 +41,7 @@ struct TimestampHeading: View {
 struct MessageRow: View {
     let bubble: Bubble
     let view: ConversationView
+    let open: (MediaViewing) -> Void
     @Environment(AppModel.self) private var app
 
     private var message: Message { bubble.message }
@@ -84,16 +85,25 @@ struct MessageRow: View {
         if case .app(let payload) = message.content, payload.kind.rawValue == RoomInvite.descriptor.name,
            let invite = try? RoomInvite.decoded(from: payload.bytes, version: payload.version) {
             InviteCard(invite: invite, play: app.play)
+        } else if message.attachments.isEmpty || message.text == nil {
+            bubbleText(message.preview)
         } else {
-            Text(message.preview)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(bubble.isMine ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.secondary), in: shape)
-                .foregroundStyle(bubble.isMine ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                #if os(macOS)
-                .textSelection(.enabled)
-                #endif
+            VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 4) {
+                MediaGrid(attachments: message.attachments) { open(MediaViewing(attachments: message.attachments, index: $0)) }
+                if let text = message.text, !text.isEmpty { bubbleText(text) }
+            }
         }
+    }
+
+    private func bubbleText(_ text: String) -> some View {
+        Text(text)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(bubble.isMine ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.secondary), in: shape)
+            .foregroundStyle(bubble.isMine ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            #if os(macOS)
+            .textSelection(.enabled)
+            #endif
     }
 
     private var shape: UnevenRoundedRectangle {

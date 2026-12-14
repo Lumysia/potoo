@@ -88,3 +88,8 @@ Known leftovers, each with what would close it.
 - Delete `LibraryMerge` (its call in `Assembly.device`, `PlayerPlace.libraries`, its tests) once every device that had a library per player has launched a build with it.
 - A person's games no longer appear on their other devices (each device keeps its own library); offer what their other devices have, from those devices' install intents, as a list to add from.
 - The install module's outbox (install intents) lives in the device database and is handed to whichever player's Burrow is connected next, so an intent queued while one online player was open can land in another's records.
+- A photo or video in a comment by someone who isn't a friend of the other readers reaches them only through the moment's author, whose device has the file once it fetched it; Potoo fetches a file only when someone opens it, so those readers see "Waiting for the sender to be online" until the author has opened it. The author's device could fetch the files of comments on its own moments when they arrive.
+- Files in the attachments folder are removed by age (32 days), not by last use; one that is opened again later is fetched again, and the player's own come back from Burrow's copy.
+- A moment or message doesn't carry the pixel size of its pictures, so the grid crops tiles to squares (a lone picture to 4:3) and the real shape shows only in the viewer once the file is fetched.
+- The picker sends a photo or video as it is, in full size; a smaller copy for slow connections is an option once someone asks for it.
+- The screenshot tour has no moment with media or comment sheet yet.

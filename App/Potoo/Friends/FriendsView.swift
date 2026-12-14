@@ -365,12 +365,26 @@ extension ChatTitle {
 }
 
 extension Message {
+    var text: String? {
+        if case .text(let text) = content { text } else { nil }
+    }
+
     var preview: String {
         switch content {
-        case .text(let text): text
+        case .text(let text): text.isEmpty ? attachmentSummary : text
         case .retracted: String(localized: "Message withdrawn")
         case .app(let payload):
             payload.kind.rawValue == RoomInvite.descriptor.name ? String(localized: "Invitation to play") : String(localized: "Something this version of Potoo can’t show")
+        }
+    }
+
+    private var attachmentSummary: String {
+        guard let first = attachments.first else { return "" }
+        if attachments.count > 1 { return String(localized: "\(attachments.count) attachments") }
+        switch MediaKind(mediaType: first.mediaType) {
+        case .image: return String(localized: "Photo")
+        case .video: return String(localized: "Video")
+        case .other: return String(localized: "File")
         }
     }
 }

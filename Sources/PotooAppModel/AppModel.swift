@@ -23,6 +23,7 @@ public final class AppModel {
     /// Opens this player's part of the app again and then goes to the route; set by whoever
     /// opened it, so an identity set up here takes effect everywhere.
     public var reopen: ((AppRoute?) -> Void)?
+    @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
 
     public init(services: AppServices) {
         self.services = services
@@ -95,7 +96,7 @@ public final class AppModel {
     }
 
     public func friends(on burrow: Burrow) -> FriendsModel {
-        FriendsModel(burrow: burrow, services: services)
+        FriendsModel(burrow: burrow, services: services, attachments: attachments(on: burrow))
     }
 
     public func profile(of person: PotooInterface.PersonID, on burrow: Burrow) -> FriendProfileModel {
@@ -103,7 +104,15 @@ public final class AppModel {
     }
 
     public func moments(on burrow: Burrow) -> MomentsModel {
-        MomentsModel(burrow: burrow, mediaFolder: services.system.storage.folder(.attachments))
+        MomentsModel(burrow: burrow, media: attachments(on: burrow))
+    }
+
+    public func attachments(on burrow: Burrow) -> AttachmentStore {
+        let key = ObjectIdentifier(burrow)
+        if let known = attachmentStores[key] { return known }
+        let store = AttachmentStore(burrow: burrow, folder: services.system.storage.folder(.attachments))
+        attachmentStores[key] = store
+        return store
     }
 
     public func settings(for title: TitleID?) -> SettingsModel {

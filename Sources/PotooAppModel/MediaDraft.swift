@@ -1,8 +1,10 @@
 import Foundation
+import struct BurrowCore.AttachmentDraft
 import enum BurrowCore.Limits
 
 public enum MediaLimits {
     public static let momentItems = 9
+    public static let messageItems = 9
     public static let commentItems = BurrowCore.Limits.commentAttachments
     public static let fileBytes: Int64 = 256 * 1024 * 1024
     public static let previewBytes = 6 * 1024
@@ -81,5 +83,13 @@ public struct MediaSelection: Equatable, Sendable {
 
     public mutating func removeAll() {
         items = []
+    }
+
+    public var attachmentDrafts: [AttachmentDraft] {
+        items.map { AttachmentDraft(source: .copy($0.url), name: $0.name, mediaType: $0.mediaType, thumbnail: $0.preview) }
+    }
+
+    public func discardFiles() {
+        for item in items { try? FileManager.default.removeItem(at: item.url) }
     }
 }

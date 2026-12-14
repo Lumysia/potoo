@@ -47,6 +47,32 @@ struct FriendsModelTests {
         #expect(model.showsSavedMessages(titled: "Saved Messages"))
     }
 
+    @Test func aPhotoOrVideoCanBeSentAloneOrWithTextAndItsFileIsLetGo() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        var selection = MediaSelection(limit: MediaLimits.messageItems)
+        let photo = try MomentsModelTests.draft("lake.jpg", "image/jpeg")
+        #expect(selection.add([photo]).isEmpty)
+        #expect(!model.canSend(text: " ", media: MediaSelection(limit: 1)))
+        #expect(model.canSend(text: " ", media: selection))
+
+        #expect(await model.send("  ", media: selection, to: .own))
+        try await waitUntil { model.savedMessages?.last?.attachments.count == 1 }
+        let saved = try #require(model.savedMessages?.last)
+        #expect(saved.attachments.first?.name == "lake.jpg" && saved.content == .text(""))
+        #expect(!FileManager.default.fileExists(atPath: photo.url.path))
+
+        let friend = try #require(burrow.friends.directory.friends.first).id
+        let clip = try MomentsModelTests.draft("run.mov", "video/quicktime")
+        var withText = MediaSelection(limit: 1)
+        _ = withText.add([clip])
+        #expect(await model.send("Look at this", media: withText, to: .pair(friend)))
+        try await waitUntil { model.sections.flatMap(\.rows).contains { $0.chat?.last?.attachments.first?.name == "run.mov" } }
+        #expect(!(await model.send("", media: MediaSelection(limit: 1), to: .own)))
+    }
+
     @Test func searchNarrowsFriendsAndOtherChatsByName() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.friends(on: try #require(app.identity.burrow))

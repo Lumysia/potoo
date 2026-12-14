@@ -4,6 +4,7 @@ import PotooInterface
 import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
 import struct BurrowCore.ChatListItem
+import struct BurrowCore.Draft
 import enum BurrowCore.ChatTitle
 import class BurrowCore.ConversationView
 import struct BurrowCore.FriendCode
@@ -25,9 +26,12 @@ public final class FriendsModel {
 
     private let services: AppServices
 
-    public init(burrow: Burrow, services: AppServices) {
+    public let attachments: AttachmentStore
+
+    public init(burrow: Burrow, services: AppServices, attachments: AttachmentStore) {
         self.burrow = burrow
         self.services = services
+        self.attachments = attachments
     }
 
     /// One row per friend, with the chat they share when there is one, grouped by what they are
@@ -139,6 +143,18 @@ public final class FriendsModel {
         let people = members.sorted().map { GroupMember(person: $0, role: .member) }
         let group = await perform { () async throws(BurrowError) in try await self.burrow.groups.create(name: name, members: people) }
         return group.map { Scope.group($0) }
+    }
+
+    public func canSend(text: String, media: MediaSelection) -> Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !media.isEmpty
+    }
+
+    public func send(_ text: String, media: MediaSelection, to scope: Scope) async -> Bool {
+        guard canSend(text: text, media: media) else { return false }
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let draft = Draft(.text(text), attachments: media.attachmentDrafts)
+        defer { media.discardFiles() }
+        return await perform { () async throws(BurrowError) in try await self.burrow.conversations.send(draft, to: scope) } != nil
     }
 
     public func person(in scope: Scope) -> Person? {

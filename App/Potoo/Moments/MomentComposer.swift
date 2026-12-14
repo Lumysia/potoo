@@ -23,10 +23,7 @@ struct MomentComposer: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(PlayersModel.self) private var players
     @State private var text = ""
-    @State private var selection: MediaSelection
-    @State private var picked: [PhotosPickerItem] = []
-    @State private var isImporting = false
-    @State private var problems: [MediaProblem] = []
+    @State private var picker: MediaPicker
     @State private var isConfirmingDiscard = false
     @FocusState private var isFocused: Bool
 
@@ -34,13 +31,13 @@ struct MomentComposer: View {
         self.model = model
         self.mode = mode
         if case .post = mode {
-            _selection = State(initialValue: MediaSelection(limit: MediaLimits.momentItems))
+            _picker = State(initialValue: MediaPicker(limit: MediaLimits.momentItems))
         } else {
-            _selection = State(initialValue: MediaSelection(limit: MediaLimits.commentItems))
+            _picker = State(initialValue: MediaPicker(limit: MediaLimits.commentItems))
         }
     }
 
-    private var hasContent: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !selection.isEmpty }
+    private var hasContent: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !picker.selection.isEmpty }
 
     var body: some View {
         NavigationStack {
@@ -56,7 +53,7 @@ struct MomentComposer: View {
                     footer
                 }
                 Section {
-                    MediaStrip(selection: $selection, picked: $picked, isImporting: isImporting, problems: problems)
+                    MediaSection(picker: picker)
                 }
             }
             .navigationTitle(title)
@@ -68,7 +65,7 @@ struct MomentComposer: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton(sendTitle) { if await send() { dismiss() } }
-                        .disabled(!model.canSend(text: text, media: selection) || isImporting)
+                        .disabled(!model.canSend(text: text, media: picker.selection) || picker.isImporting)
                 }
             }
             .confirmationDialog("Discard what you wrote?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
@@ -79,32 +76,19 @@ struct MomentComposer: View {
         }
         .defaultFocus($isFocused, true)
         .task { isFocused = true }
-        .onChange(of: picked) { _, items in
-            guard !items.isEmpty else { return }
-            Task { await importMedia(items) }
-        }
     }
 
     private func close() {
-        MediaImport.discard(selection.items)
+        picker.discard()
         dismiss()
     }
 
     private func send() async -> Bool {
         switch mode {
-        case .post: await model.post(text, media: selection)
-        case .comment(let moment): await model.comment(text, media: selection, on: moment)
-        case .reply(let moment, let comment): await model.comment(text, media: selection, on: moment, replyingTo: comment)
+        case .post: await model.post(text, media: picker.selection)
+        case .comment(let moment): await model.comment(text, media: picker.selection, on: moment)
+        case .reply(let moment, let comment): await model.comment(text, media: picker.selection, on: moment, replyingTo: comment)
         }
-    }
-
-    private func importMedia(_ items: [PhotosPickerItem]) async {
-        isImporting = true
-        let drafts = await MediaImport.drafts(from: items)
-        problems = selection.add(drafts)
-        MediaImport.discard(drafts.filter { draft in !selection.items.contains { $0.id == draft.id } })
-        picked = []
-        isImporting = false
     }
 
     private var title: LocalizedStringKey {
@@ -177,90 +161,33 @@ private struct ComposerContext: View {
     }
 }
 
-private struct MediaStrip: View {
-    @Binding var selection: MediaSelection
-    @Binding var picked: [PhotosPickerItem]
-    let isImporting: Bool
-    let problems: [MediaProblem]
+private struct MediaSection: View {
+    let picker: MediaPicker
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                PhotosPicker(selection: $picked, maxSelectionCount: max(1, selection.remaining), matching: .any(of: [.images, .videos]), preferredItemEncoding: .current) {
+                MediaPickerButton(picker: picker) {
                     Label("Add Photos or Videos", systemImage: "photo.on.rectangle.angled")
                 }
-                .disabled(selection.remaining == 0 || isImporting)
                 Spacer()
-                if isImporting {
+                if picker.isImporting {
                     ProgressView().controlSize(.small)
-                } else if !selection.isEmpty {
-                    Text("\(selection.items.count) of \(selection.limit)")
+                } else if !picker.selection.isEmpty {
+                    Text("\(picker.selection.items.count) of \(picker.selection.limit)")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
             }
-            if !selection.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        ForEach(selection.items) { item in
-                            Thumbnail(item: item) { selection.remove(item.id); MediaImport.discard([item]) }
-                        }
-                    }
-                }
-                .scrollIndicators(.hidden)
+            if !picker.selection.isEmpty {
+                PickedMediaStrip(picker: picker)
             }
-            ForEach(problems, id: \.self) { problem in
+            ForEach(picker.problems, id: \.self) { problem in
                 Label(problem.message, systemImage: "exclamationmark.triangle")
                     .font(.footnote)
                     .foregroundStyle(.orange)
             }
-        }
-    }
-}
-
-private struct Thumbnail: View {
-    let item: MediaDraft
-    let remove: () -> Void
-
-    var body: some View {
-        Color.clear
-            .frame(width: 72, height: 72)
-            .overlay {
-                if let image = Image(previewData: item.preview) {
-                    image.resizable().scaledToFill()
-                } else {
-                    Rectangle().fill(.fill.tertiary)
-                        .overlay { Image(systemName: item.kind.symbol).foregroundStyle(.secondary) }
-                }
-            }
-            .overlay {
-                if item.kind == .video {
-                    Image(systemName: "play.circle.fill")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .black.opacity(0.5))
-                }
-            }
-            .clipShape(.rect(cornerRadius: 8))
-            .overlay(alignment: .topTrailing) {
-                Button(action: remove) {
-                    Label("Remove", systemImage: "xmark.circle.fill")
-                        .labelStyle(.iconOnly)
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .black.opacity(0.6))
-                }
-                .buttonStyle(.borderless)
-                .padding(3)
-            }
-            .accessibilityElement(children: .contain)
-    }
-}
-
-private extension MediaProblem {
-    var message: LocalizedStringResource {
-        switch self {
-        case .tooMany(let limit): "Only \(limit) can be added."
-        case .tooBig(let name, let limit): "\(name) is bigger than \(limit.formatted(.byteCount(style: .file)))."
         }
     }
 }
