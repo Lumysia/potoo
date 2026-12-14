@@ -57,7 +57,7 @@ struct Serve: AsyncParsableCommand {
         }
         try await burrow.data.register(DataKinds.all)
         let service = try HostOptions.host(root: rootPath, transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder))
-        try await service.describeArt()
+        try await service.describeControl()
         let card = HostCard(person: burrow.identity.me.description, friendCode: try await burrow.friends.friendCode().description, name: name)
         try JSONEncoder().encode(card).write(to: root.appending(path: HostCard.fileName), options: .atomic)
         FileHandle.standardError.write(Data("serving as \(card.name), friend code \(card.friendCode)\n".utf8))

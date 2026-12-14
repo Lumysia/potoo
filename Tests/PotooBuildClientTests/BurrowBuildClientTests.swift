@@ -24,7 +24,7 @@ struct BurrowBuildClientTests {
     }
 
     func catalog(published: Date = Date()) -> HostCatalog {
-        HostCatalog(games: [HostGame(title: "0100000000010000", name: "Puzzle Game", base: "base", versions: [HostGame.Version(update: nil, label: "v0")])], engine: "nxnative", engineCommit: "abc1234", targets: [], published: published)
+        HostCatalog(games: [HostGame(title: "0100000000010000", name: "Puzzle Game", base: "base", versions: [HostGame.Version(update: nil, number: 0)])], engine: "nxnative", engineCommit: "abc1234", targets: [], published: published)
     }
 
     func request() -> BuildRequest {

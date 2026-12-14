@@ -8,8 +8,8 @@ public enum FakeSamples {
         name: "Lantern Valley",
         base: FakeDigest.of("lantern-valley base"),
         versions: [
-            HostGame.Version(update: nil, label: "1.0.0"),
-            HostGame.Version(update: FakeDigest.of("lantern-valley 1.2.0"), label: "1.2.0"),
+            HostGame.Version(update: nil, number: 0, display: "1.0.0"),
+            HostGame.Version(update: FakeDigest.of("lantern-valley 1.2.0"), number: 131_072, display: "1.2.0"),
         ],
         dlc: [HostGame.Content(digest: FakeDigest.of("lantern-valley coast"), name: "Coastal Expansion")],
         covers: ["en-US": CoverImage(digest: FakeDigest.of(coverArt(named: "Lantern Valley")), size: Int64(coverArt(named: "Lantern Valley").count))]
@@ -44,7 +44,7 @@ public enum FakeSamples {
         title: "0100f00d00020000",
         name: "Harbor Racers",
         base: FakeDigest.of("harbor-racers base"),
-        versions: [HostGame.Version(update: FakeDigest.of("harbor-racers 2.0.1"), label: "2.0.1")]
+        versions: [HostGame.Version(update: FakeDigest.of("harbor-racers 2.0.1"), number: 196_608, display: "2.0.1")]
     )
 
     public static let engineSettings: [SettingDefinition] = [

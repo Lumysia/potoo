@@ -27,7 +27,7 @@ struct FolderBuildClientTests {
     private func catalog() -> HostCatalog {
         HostCatalog(
             games: [
-                HostGame(title: "0100000000001000", name: "Tiles", base: "sha256:base", versions: [HostGame.Version(update: "sha256:v1", label: "v1"), HostGame.Version(update: "sha256:v2", label: "v2")]),
+                HostGame(title: "0100000000001000", name: "Tiles", base: "sha256:base", versions: [HostGame.Version(update: "sha256:v1", number: 65_536), HostGame.Version(update: "sha256:v2", number: 131_072)]),
                 HostGame(title: "0100000000002000", name: "Not exported", base: "sha256:other", versions: []),
             ],
             engine: "nxnative", engineCommit: "c0", targets: [BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), BuildTarget(platform: .macOS, minimumOS: OSVersion(26))], published: Date()
@@ -61,7 +61,7 @@ struct FolderBuildClientTests {
         let host = try #require(hosts.first)
         let catalog = try #require(await client.catalog(of: host.id))
         #expect(catalog.games.map(\.name) == ["Tiles"])
-        #expect(catalog.games.first?.versions.map(\.label) == ["v2"])
+        #expect(catalog.games.first?.versions.map(\.number) == [131_072])
         #expect(catalog.engineCommit == "c1")
         #expect(catalog.targets == [BuildTarget(platform: .iOS, minimumOS: OSVersion(26))])
 
