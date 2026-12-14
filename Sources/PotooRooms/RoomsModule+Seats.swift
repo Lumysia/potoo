@@ -87,6 +87,7 @@ extension RoomsModule {
             await editInvites(of: id)
         }
         for session in entry.sessions.values { try? await session.send(.seats(table)) }
+        logRoutes(in: id)
         hub.send(.state(id))
         if entry.state.isHost { await showRoom() }
     }
@@ -96,7 +97,7 @@ extension RoomsModule {
         let paths = Dictionary(members.compactMap { member in member.path.map { (member.peer, $0) } }, uniquingKeysWith: { $1 })
         if paths != entry.paths {
             rooms[id]?.paths = paths
-            if let updated = rooms[id] { logRoutes(from: entry, to: updated) }
+            logRoutes(in: id)
             hub.send(.diagnostics(id))
         }
         if members.count != entry.memberCount {
@@ -112,16 +113,37 @@ extension RoomsModule {
         }
     }
 
-    private func logRoutes(from old: Entry, to new: Entry) {
-        let before = Dictionary(Self.links(old).map { ($0.seat, $0.route) }, uniquingKeysWith: { $1 })
-        for link in Self.links(new) where before[link.seat] != link.route {
-            Self.log.note("path room=\(new.state.id.rawValue) seat=\(link.seat) route=\(link.route) latency-ms=\(link.latency.map { String($0.milliseconds) } ?? "-")")
+    private func logRoutes(in id: PotooInterface.RoomID) {
+        guard let entry = rooms[id] else { return }
+        for link in Self.links(entry) where entry.loggedRoutes[link.seat] != link.route {
+            let first = entry.loggedRoutes[link.seat] == nil
+            rooms[id]?.loggedRoutes[link.seat] = link.route
+            Self.log.note("path room=\(id.rawValue) seat=\(link.seat) route=\(link.route) latency-ms=\(link.latency.map { String($0.milliseconds) } ?? "-")\(first ? " first" : "")")
+        }
+    }
+
+    private func logQuiet(_ heard: [Int: Int], in id: PotooInterface.RoomID) {
+        guard let entry = rooms[id], !entry.sessions.isEmpty else { return }
+        let now = ContinuousClock.now
+        for (seat, packets) in heard {
+            guard let last = entry.lastHeard[seat] else {
+                rooms[id]?.lastHeard[seat] = (packets, now, false)
+                continue
+            }
+            if packets != last.packets {
+                if last.quiet { Self.log.note("heard again room=\(id.rawValue) seat=\(seat) after-ms=\((now - last.at).milliseconds) packets=\(packets)") }
+                rooms[id]?.lastHeard[seat] = (packets, now, false)
+            } else if !last.quiet, now - last.at >= Self.quietAfter {
+                Self.log.note("quiet room=\(id.rawValue) seat=\(seat) ms=\((now - last.at).milliseconds) packets=\(packets)")
+                rooms[id]?.lastHeard[seat]?.quiet = true
+            }
         }
     }
 
     func tellHeard(in id: PotooInterface.RoomID) async {
         guard let entry = rooms[id], let seat = entry.mySeat else { return }
         let heard = await entry.network.heard
+        logQuiet(heard, in: id)
         let matched = entry.state.isHost && !entry.state.spec.services.isEmpty ? await matchedSeats(in: entry) : entry.matched
         guard heard != entry.flows[seat] || matched != entry.matched else { return }
         rooms[id]?.flows[seat] = heard

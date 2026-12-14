@@ -33,6 +33,7 @@ public actor RoomsModule: Rooms {
     static let approvalWait: Duration = .seconds(120)
     static let inviteLife: TimeInterval = 24 * 3600
     static let heardInterval: Duration = .seconds(2)
+    static let quietAfter: Duration = .seconds(3)
 
     struct Entry {
         var state: RoomState
@@ -50,6 +51,8 @@ public actor RoomsModule: Rooms {
         var memberCount = 0
         var opened = Date()
         var flows: [Int: [Int: Int]] = [:]
+        var loggedRoutes: [Int: RoomDiagnostics.Link.Route] = [:]
+        var lastHeard: [Int: (packets: Int, at: ContinuousClock.Instant, quiet: Bool)] = [:]
         var matched: Set<Int> = []
         var seatAnswer: CheckedContinuation<Result<Int, Reason>, Never>?
         var sessions: [SessionID: any EngineSession] = [:]
