@@ -176,6 +176,10 @@ struct Jobs: AsyncParsableCommand {
             print("job \(job.id.rawValue) \(job.state) wall \(wall) cpu \(cpu) peak \(memory) from \(job.clonedFrom ?? "empty folder")")
             print("  manifest \(job.manifestDigest.rawValue)")
             if let key = job.buildKey { print("  build key \(key.rawValue)") }
+            if let failure = job.failure {
+                print("  failed at \(failure.step): \(failure.reason)")
+                for line in failure.logTail.suffix(8) { print("    \(line)") }
+            }
             for step in try await host.steps(of: job.id) {
                 print(String(format: "  %8.1f s  %@%@  %@: %@", step.elapsed.seconds, step.ok ? "" : "FAILED ", step.warning ? "warning " : "", step.name, step.summary))
             }

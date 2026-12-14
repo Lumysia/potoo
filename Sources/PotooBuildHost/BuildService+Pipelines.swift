@@ -88,7 +88,8 @@ extension BuildService {
             let failure = error as? EngineFailure
             let reason = failure?.reason ?? (error as? Reason) ?? Reason(error)
             try? answerPipelineWaiters(of: job) { PipelineFailed(request: $0, reason: reason) }
-            try? finish(job, state: reason == .cancelled ? .cancelled : .failed, failure: try? Wire.encode(reason), started: started, usageBefore: usageBefore)
+            let result = BuildFinished.Result.failed(step: failure?.step ?? "pipelines", logTail: failure?.logTail ?? [], reason: reason)
+            try? finish(job, state: reason == .cancelled ? .cancelled : .failed, failure: try? Wire.encode(result), started: started, usageBefore: usageBefore)
         }
         if interrupted == job { interrupted = nil }
         progress = nil

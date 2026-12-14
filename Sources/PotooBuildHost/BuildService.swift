@@ -254,6 +254,8 @@ public struct JobSummary: Sendable {
     public var wall: Duration?
     public var cpu: Duration?
     public var peakMemory: Int64?
+    /// Where a failed job stopped and the last lines the engine printed, so a failure needs no other log.
+    public var failure: (step: String, logTail: [String], reason: Reason)?
 
     init(_ row: JobRow) {
         id = BuildJobID(row.id)
@@ -264,5 +266,8 @@ public struct JobSummary: Sendable {
         wall = row.wallSeconds.map { .milliseconds(Int64($0 * 1000)) }
         cpu = row.cpuSeconds.map { .milliseconds(Int64($0 * 1000)) }
         peakMemory = row.peakMemory
+        if let data = row.failure, case .failed(let step, let logTail, let reason)? = try? Wire.decode(BuildFinished.Result.self, from: data) {
+            failure = (step, logTail, reason)
+        }
     }
 }
