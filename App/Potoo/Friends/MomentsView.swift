@@ -13,7 +13,7 @@ struct MomentsSection: View {
                 ContentUnavailableView {
                     Label("No Moments Yet", systemImage: "text.bubble")
                 } description: {
-                    Text("Moments are posts you share with friends. They need an online identity.")
+                    Text("Moments need an online identity.")
                 } actions: {
                     Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.moments)) }
                         .buttonStyle(.borderedProminent)

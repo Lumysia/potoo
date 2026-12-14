@@ -14,7 +14,7 @@ struct FriendsSection: View {
                 ContentUnavailableView {
                     Label("No Friends Yet", systemImage: "person.2")
                 } description: {
-                    Text("Friends, chats and rooms need an online identity. Your games and saves work without one.")
+                    Text("Friends, chats and rooms need an online identity.")
                 } actions: {
                     Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.friends)) }
                         .buttonStyle(.borderedProminent)
