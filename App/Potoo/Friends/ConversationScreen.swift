@@ -8,6 +8,8 @@ struct ConversationScreen: View {
     let scope: Scope
     @State private var view: ConversationView?
     @State private var draft = ""
+    @State private var picker = MediaPicker(limit: MediaLimits.messageItems)
+    @State private var viewing: MediaViewing?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -19,7 +21,7 @@ struct ConversationScreen: View {
     var body: some View {
         Group {
             if let view {
-                MessagesList(view: view, me: burrow.identity.me, isGroup: isGroup)
+                MessagesList(view: view, me: burrow.identity.me, isGroup: isGroup) { viewing = $0 }
             } else {
                 ProgressView()
             }
@@ -31,8 +33,9 @@ struct ConversationScreen: View {
         .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
         #endif
         .safeAreaBar(edge: .bottom) {
-            Composer(draft: $draft, send: send)
+            Composer(draft: $draft, picker: picker, canSend: friends.canSend(text: draft, media: picker.selection), send: send)
         }
+        .mediaViewer(item: $viewing, store: friends.attachments)
         .task { view = await friends.open(scope) }
         .task(id: scenePhase == .active ? view?.unread.map(\.id) : nil) {
             guard scenePhase == .active, let view else { return }
@@ -45,10 +48,11 @@ struct ConversationScreen: View {
     }
 
     private func send() {
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
+        let (text, media) = (draft, picker.selection)
+        guard friends.canSend(text: text, media: media) else { return }
         draft = ""
-        Task { _ = try? await burrow.conversations.send(Draft(.text(text)), to: scope) }
+        picker.finish()
+        Task { _ = await friends.send(text, media: media, to: scope) }
     }
 }
 
@@ -90,31 +94,35 @@ private struct ConversationTitle: ToolbarContent {
 
 private struct Composer: View {
     @Binding var draft: String
+    let picker: MediaPicker
+    let canSend: Bool
     let send: () -> Void
-
-    private var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
-            HStack(alignment: .bottom, spacing: 8) {
-                TextField("Message", text: $draft, axis: .vertical)
-                    .lineLimit(1...5)
-                    .textFieldStyle(.plain)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
-                    .onSubmit(send)
-                if canSend {
-                    Button(action: send) {
-                        Label("Send", systemImage: "arrow.up")
+            VStack(alignment: .leading, spacing: 8) {
+                if !picker.selection.isEmpty || picker.isImporting {
+                    HStack {
+                        PickedMediaStrip(picker: picker, size: 56)
+                        if picker.isImporting { ProgressView().controlSize(.small) }
+                    }
+                }
+                ForEach(picker.problems, id: \.self) { problem in
+                    Label(problem.message, systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                }
+                HStack(alignment: .bottom, spacing: 8) {
+                    MediaPickerButton(picker: picker) {
+                        Label("Add Photos or Videos", systemImage: "plus")
                             .labelStyle(.iconOnly)
                             .font(.body.weight(.semibold))
-                            .frame(width: 22, height: 22)
+                            .frame(width: 36, height: 36)
+                            .glassEffect(.regular.interactive(), in: .circle)
                     }
-                    .buttonStyle(.glassProminent)
-                    .buttonBorderShape(.circle)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .transition(.scale.combined(with: .opacity))
+                    .buttonStyle(.plain)
+                    field
+                    if canSend { sendButton }
                 }
             }
             .animation(.smooth(duration: 0.2), value: canSend)
@@ -122,12 +130,36 @@ private struct Composer: View {
         .padding(.horizontal)
         .padding(.vertical, 8)
     }
+
+    private var field: some View {
+        TextField("Message", text: $draft, axis: .vertical)
+            .lineLimit(1...5)
+            .textFieldStyle(.plain)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
+            .onSubmit(send)
+    }
+
+    private var sendButton: some View {
+        Button(action: send) {
+            Label("Send", systemImage: "arrow.up")
+                .labelStyle(.iconOnly)
+                .font(.body.weight(.semibold))
+                .frame(width: 22, height: 22)
+        }
+        .buttonStyle(.glassProminent)
+        .buttonBorderShape(.circle)
+        .keyboardShortcut(.return, modifiers: .command)
+        .transition(.scale.combined(with: .opacity))
+    }
 }
 
 private struct MessagesList: View {
     let view: ConversationView
     let me: BurrowCore.PersonID
     let isGroup: Bool
+    let open: (MediaViewing) -> Void
 
     var body: some View {
         let rows = ConversationLayout.rows(for: view.messages, me: me, isGroup: isGroup)
@@ -145,7 +177,7 @@ private struct MessagesList: View {
                         case .timestamp(let date):
                             TimestampHeading(date: date)
                         case .bubble(let bubble):
-                            MessageRow(bubble: bubble, view: view)
+                            MessageRow(bubble: bubble, view: view, open: open)
                                 .padding(.top, bubble.startsRun ? 8 : 2)
                         }
                     }

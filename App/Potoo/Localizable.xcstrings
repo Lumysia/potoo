@@ -181,6 +181,16 @@
         }
       }
     },
+    "File": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件"
+          }
+        }
+      }
+    },
     "File %lld of %lld": {
       "localizations": {
         "zh-Hans": {
@@ -247,6 +257,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "上次在线 %@"
+          }
+        }
+      }
+    },
+    "%lld attachments": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachment"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld attachments"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 个附件"
+                }
+              }
+            }
           }
         }
       }
@@ -449,6 +493,16 @@
         }
       }
     },
+    "Photo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片"
+          }
+        }
+      }
+    },
     "Photo %lld of %lld": {
       "localizations": {
         "zh-Hans": {
@@ -625,6 +679,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消屏蔽"
+          }
+        }
+      }
+    },
+    "Video": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频"
           }
         }
       }

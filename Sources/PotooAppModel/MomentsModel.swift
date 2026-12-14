@@ -3,7 +3,6 @@ import Observation
 import PotooInterface
 import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
-import struct BurrowCore.AttachmentDraft
 import struct BurrowCore.Moment
 import enum BurrowCore.MomentAudience
 import struct BurrowCore.MomentComment
@@ -25,10 +24,9 @@ public final class MomentsModel {
     public let media: AttachmentStore
     public var failure: BurrowError?
 
-    public init(burrow: Burrow, mediaFolder: URL) {
+    public init(burrow: Burrow, media: AttachmentStore) {
         self.burrow = burrow
-        media = AttachmentStore(burrow: burrow, folder: mediaFolder)
-        AttachmentStore.prune(folder: mediaFolder, olderThan: Date().addingTimeInterval(-32 * 86_400))
+        self.media = media
     }
 
     public var moments: [Moment] { burrow.moments.feed.moments }
@@ -90,7 +88,7 @@ public final class MomentsModel {
         guard canSend(text: text, media: selection) else { return false }
         failure = nil
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let drafts = Self.attachments(of: selection)
+        let drafts = selection.attachmentDrafts
         await run { () async throws(BurrowError) in try await self.burrow.moments.comment(text, attachments: drafts, replyTo: reply?.id, on: moment.id) }
         return finished(selection)
     }
@@ -100,7 +98,7 @@ public final class MomentsModel {
         failure = nil
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let everyone = MomentAudience.friends(Set(burrow.friends.directory.friends.map(\.id)))
-        let drafts = Self.attachments(of: selection)
+        let drafts = selection.attachmentDrafts
         await run { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, to: everyone) }
         return finished(selection)
     }
@@ -109,13 +107,9 @@ public final class MomentsModel {
         await run { () async throws(BurrowError) in try await self.burrow.moments.feed.loadOlder() }
     }
 
-    private static func attachments(of selection: MediaSelection) -> [AttachmentDraft] {
-        selection.items.map { AttachmentDraft(source: .copy($0.url), name: $0.name, mediaType: $0.mediaType, thumbnail: $0.preview) }
-    }
-
     private func finished(_ selection: MediaSelection) -> Bool {
         guard failure == nil else { return false }
-        for item in selection.items { try? FileManager.default.removeItem(at: item.url) }
+        selection.discardFiles()
         return true
     }
 
