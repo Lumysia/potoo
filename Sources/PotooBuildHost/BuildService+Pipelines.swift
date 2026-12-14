@@ -36,11 +36,14 @@ extension BuildService {
         await flush()
     }
 
-    /// What decides an archive: the shader libraries it is made from, the GPU, the lowest OS and the toolchain.
+    /// What decides an archive: the shader libraries it is made from, the engine commit (whose rules
+    /// and tables say which pipelines the build's code asks for, and how it checks a bundled archive),
+    /// the GPU, the lowest OS and the toolchain. An engine update that changes none of what the archive
+    /// is compiled from costs a short run, since the build folder keeps the engine's own archive work.
     func pipelineKey(for artifact: ArtifactManifest, manifest: BuildManifest, architecture: String) async throws(Reason) -> Digest {
         let libraries = artifact.chunks.filter { $0.role == .shaderLibrary }.map(\.digest).sorted()
         let toolchain = try await engine.toolchain(for: manifest)
-        return .sha256(of: try Wire.encode(PipelineKeyParts(libraries: libraries, architecture: architecture, minimumOS: manifest.target.minimumOS, toolchain: toolchain.components)))
+        return .sha256(of: try Wire.encode(PipelineKeyParts(libraries: libraries, engineCommit: manifest.engineCommit, architecture: architecture, minimumOS: manifest.target.minimumOS, toolchain: toolchain.components)))
     }
 
     func runPipelines(_ row: JobRow) async {
@@ -76,6 +79,7 @@ extension BuildService {
             try database.writing { db in try PipelineRow(key: row.manifestDigest, chunk: try Wire.encode(chunk)).save(db) }
             try answerPipelineWaiters(of: job) { PipelineReady(request: $0, chunk: chunk) }
             try finish(job, state: .built, failure: nil, started: started, usageBefore: usageBefore)
+            try keepAsSnapshot(work, of: buildKey, in: folder)
             try FileCloner.remove(folder)
         } catch let failure as EngineFailure where failure.reason == .cancelled && interrupted == job {
             try? update(job) { $0.state = .queued }
@@ -88,6 +92,16 @@ extension BuildService {
         if interrupted == job { interrupted = nil }
         progress = nil
         await publishStatus(force: true)
+    }
+
+    /// The archive job's folder is the build's folder plus the engine's archive work, so it replaces
+    /// the build's snapshot: later builds cloned from it, and their archive jobs, reuse that work.
+    private func keepAsSnapshot(_ work: URL, of buildKey: Digest, in folder: URL) throws(Reason) {
+        let snapshot = layout.snapshot(named: try ContentStore.fileName(of: buildKey))
+        if FileManager.default.fileExists(atPath: snapshot.path) {
+            try FileCloner.move(snapshot, to: folder.appending(path: "replaced"))
+        }
+        try FileCloner.move(work, to: snapshot)
     }
 
     /// The kept folder of a failed or cancelled archive job with the same key, whose finished batches the engine reuses.
@@ -111,6 +125,7 @@ extension BuildService {
 
 private struct PipelineKeyParts: Encodable {
     var libraries: [Digest]
+    var engineCommit: String
     var architecture: String
     var minimumOS: OSVersion
     var toolchain: [String: String]

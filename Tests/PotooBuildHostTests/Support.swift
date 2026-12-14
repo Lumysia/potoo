@@ -19,6 +19,7 @@ final class TestEngine: EngineBuilder {
         var holdingPipelines = false
         var failPipelines = false
         var makesPipelines = false
+        var pipelineWorkFound: [Bool] = []
     }
 
     var builds: [EngineJob] { state.withLock { $0.builds } }
@@ -38,6 +39,7 @@ final class TestEngine: EngineBuilder {
 
     var isHeld: Bool { state.withLock { $0.gate != nil } }
     var pipelinesStarted: [String] { state.withLock { $0.pipelineRuns } }
+    var pipelineWorkFound: [Bool] { state.withLock { $0.pipelineWorkFound } }
     var isPipelineHeld: Bool { state.withLock { $0.pipelineGate != nil } }
     func holdPipelines() { state.withLock { $0.holdingPipelines = true } }
     func makePipelines() { state.withLock { $0.makesPipelines = true } }
@@ -57,7 +59,8 @@ final class TestEngine: EngineBuilder {
     }
 
     func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart {
-        state.withLock { $0.pipelineRuns.append(architecture) }
+        let kept = job.workFolder.appending(path: "archive-work-\(architecture)")
+        state.withLock { $0.pipelineRuns.append(architecture); $0.pipelineWorkFound.append(FileManager.default.fileExists(atPath: kept.path)) }
         #expect(FileManager.default.fileExists(atPath: job.workFolder.appending(path: "unpacked").path))
         events(.stepStarted(name: "pipelines", index: 0, count: 1))
         if state.withLock({ $0.holdingPipelines }) {
@@ -72,6 +75,7 @@ final class TestEngine: EngineBuilder {
             _ = FileManager.default.createFile(atPath: job.workFolder.appending(path: "batches").path, contents: Data("half done".utf8))
             throw EngineFailure(step: "pipelines", logTail: ["metal-tt failed"], reason: .buildFailed)
         }
+        _ = FileManager.default.createFile(atPath: kept.path, contents: Data("batches".utf8))
         try? FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: true)
         let archive = job.outputFolder.appending(path: "\(architecture).mtl4a")
         _ = FileManager.default.createFile(atPath: archive.path, contents: Data("pipelines for \(architecture)".utf8))
@@ -188,8 +192,8 @@ struct HostFixture {
         return try await host.importSource(file)
     }
 
-    func manifest(base: Digest, update: Digest? = nil, codeMods: [Digest] = []) -> BuildManifest {
-        BuildManifest(title: "0100000000010000", engine: "test-engine", engineCommit: "abc1234", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: base, update: update, codeMods: codeMods)
+    func manifest(base: Digest, update: Digest? = nil, codeMods: [Digest] = [], engineCommit: String = "abc1234") -> BuildManifest {
+        BuildManifest(title: "0100000000010000", engine: "test-engine", engineCommit: engineCommit, target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: base, update: update, codeMods: codeMods)
     }
 
     func request(_ manifest: BuildManifest, device: String = "phone", architecture: String = "applegpu_g17p") -> BuildRequest {

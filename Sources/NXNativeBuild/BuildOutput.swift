@@ -17,8 +17,8 @@ struct BuildOutput {
 
     /// `--platform ios-framework -o <folder>` (nxnative docs/frontends.md, "A game framework on iOS").
     static let framework = Layout(code: "DmGame.framework", infoPlist: "DmGame.framework/Info.plist", shaders: "shaders", data: "data", pipelines: "pipelines")
-    /// `--platform mac-app --romfs separate --shaders separate -o <folder>/Game.app` ("A Mac app without its game files").
-    static let macApp = Layout(code: "Game.app", infoPlist: "Game.app/Contents/Info.plist", shaders: "Game.shaders", data: "Game.data", pipelines: nil)
+    /// `--platform mac-app --romfs separate --shaders separate --pipelines separate -o <folder>/Game.app` ("A Mac app without its game files").
+    static let macApp = Layout(code: "Game.app", infoPlist: "Game.app/Contents/Info.plist", shaders: "Game.shaders", data: "Game.data", pipelines: "Game.pipelines")
     static let layouts = [framework, macApp]
     static let nvnShaderLibraries = "shaders/b-"
 
