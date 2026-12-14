@@ -74,9 +74,11 @@ public actor PlaySessionsModule: PlaySessions {
             connection = try await followed.runtime.start(plan)
             if let room = followed.room, let rooms = parts.rooms { try await rooms.attach(connection, to: room) }
         } catch {
+            LaunchPreparation.log.problem("start session=\(plan.id.rawValue) reason=\(error.code)")
             if let room = followed.room { await parts.rooms?.leave(room) }
             throw error
         }
+        LaunchPreparation.log.note("start session=\(plan.id.rawValue) phase=engine-started")
         follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room))
         if let started = startedSignals.removeValue(forKey: plan.id) {
             for await _ in started { break }
@@ -270,10 +272,12 @@ public actor PlaySessionsModule: PlaySessions {
         for await event in connection.events() {
             switch event {
             case .started(let at):
+                LaunchPreparation.log.note("session=\(id.rawValue) phase=started")
                 beginning = at
                 hub.send(.started(id))
                 started.finish()
             case .playable(let at):
+                LaunchPreparation.log.note("session=\(id.rawValue) phase=playable ms=\(Int64(at.timeIntervalSince(beginning) * 1000))")
                 playable = at
                 running?.summary.playable = at
                 await presence.publish(PlayingStatus(title: title, gameName: launch.gameName, since: at, room: await roomStatus(launch.room)))
@@ -288,6 +292,7 @@ public actor PlaySessionsModule: PlaySessions {
             case .saveCommitted(let commit):
                 if playable == nil { saves.held.append(commit) } else { await keep([commit], of: launch, in: &saves) }
             case .ended(let outcome, let at):
+                LaunchPreparation.log.note("session=\(id.rawValue) phase=ended outcome=\(outcome.logName)")
                 started.finish()
                 if launch.firstLaunch, playable == nil, outcome.failedToRun, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: false) }
                 let record = PlayRecord(session: id, title: title, device: device.id, gameBuild: launch.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: saves.last)
@@ -329,5 +334,17 @@ public actor PlaySessionsModule: PlaySessions {
         await pump()
         hub.send(.ended(record))
         return true
+    }
+}
+
+extension SessionOutcome {
+    var logName: String {
+        switch self {
+        case .exited: "exited"
+        case .crashed(let reason): "crashed(\(reason?.code ?? "-"))"
+        case .gpuReclaimed: "gpu-reclaimed"
+        case .launchFailed(let reason): "launch-failed(\(reason.code))"
+        case .killed: "killed"
+        }
     }
 }

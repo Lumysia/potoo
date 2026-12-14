@@ -95,7 +95,12 @@ extension RoomsModule {
         let paths = Dictionary(members.compactMap { member in member.path.map { (member.peer, $0) } }, uniquingKeysWith: { $1 })
         if paths != entry.paths {
             rooms[id]?.paths = paths
+            if let updated = rooms[id] { logRoutes(from: entry, to: updated) }
             hub.send(.diagnostics(id))
+        }
+        if members.count != entry.memberCount {
+            rooms[id]?.memberCount = members.count
+            Self.log.note("members room=\(id.rawValue) count=\(members.count) away=\(members.count(where: \.isAway))")
         }
         guard entry.state.isHost else { return }
         let now = Set(members.filter { !$0.isHost }.map(\.peer))
@@ -103,6 +108,13 @@ extension RoomsModule {
         rooms[id]?.present = now
         for peer in gone {
             if let number = entry.state.seats.seat(of: PotooInterface.DeviceID(peer.device.description))?.number { await unseat(number, in: id) }
+        }
+    }
+
+    private func logRoutes(from old: Entry, to new: Entry) {
+        let before = Dictionary(Self.links(old).map { ($0.seat, $0.route) }, uniquingKeysWith: { $1 })
+        for link in Self.links(new) where before[link.seat] != link.route {
+            Self.log.note("path room=\(new.state.id.rawValue) seat=\(link.seat) route=\(link.route) latency-ms=\(link.latency.map { String($0.milliseconds) } ?? "-")")
         }
     }
 

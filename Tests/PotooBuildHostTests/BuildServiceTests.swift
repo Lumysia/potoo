@@ -20,7 +20,7 @@ struct BuildServiceTests {
     @Test func theCatalogGroupsPackagesByGame() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let base = try await fixture.source("Puzzle Game[0100000000010000][v0].nsp", "0100000000010000 base 0 shown=1.0.0")
+        let base = try await fixture.source("Puzzle Game[0100000000010000][v0].nsp", "0100000000010000 base 0")
         let update = try await fixture.source("Puzzle Game Update.nsp", "0100000000010000 update 131072")
         let dlc = try await fixture.source("Puzzle Game [Puzzle Pack] [0100000000011001][v65536][US].nsp", "0100000000010000 dlc 0")
         let other = try await fixture.source("Racer.xci", "0100000000020000 base 0")
@@ -31,7 +31,7 @@ struct BuildServiceTests {
         let game = catalog.games[0]
         #expect(game.name == "Puzzle Game")
         #expect(game.base == base)
-        #expect(game.versions == [HostGame.Version(update: nil, number: 0, display: "1.0.0"), HostGame.Version(update: update, number: 131_072)])
+        #expect(game.versions == [HostGame.Version(update: nil, label: "v0"), HostGame.Version(update: update, label: "v131072")])
         #expect(game.dlc == [HostGame.Content(digest: dlc, name: "Puzzle Game [Puzzle Pack]")])
         #expect(catalog.games[1].base == other)
         #expect(catalog.engineCommit == "abc1234")
@@ -51,7 +51,7 @@ struct BuildServiceTests {
 
         fixture.transport.setPrefix("burrow:")
         #expect(try await fixture.host.catalog().games[0].covers.isEmpty)
-        try await fixture.host.describeControl()
+        try await fixture.host.describeArt()
         #expect(try await fixture.host.catalog().games[0].covers["zh-Hans"]?.digest.rawValue.hasPrefix("burrow:") == true)
     }
 

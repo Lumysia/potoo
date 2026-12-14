@@ -54,7 +54,7 @@ struct PlayersRoot: View {
     var body: some View {
         switch players.phase {
         case .opening:
-            ProgressView()
+            OpeningView()
         case .choosing:
             PlayerChooser(players: players)
         case .ready(let app):
@@ -65,6 +65,28 @@ struct PlayersRoot: View {
                 .environment(players)
         case .failed(let reason):
             StartFailure(reason: reason)
+        }
+    }
+}
+
+/// The spinner while a player's part opens; when it takes unusually long, it says so.
+private struct OpeningView: View {
+    static let patience: Duration = .seconds(15)
+    @State private var slow = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+            if slow {
+                Text("Potoo is taking longer than usual to open. It keeps trying; you can leave it open.")
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal)
+            }
+        }
+        .task {
+            try? await Task.sleep(for: Self.patience)
+            slow = true
         }
     }
 }

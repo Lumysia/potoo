@@ -70,6 +70,7 @@ struct PlayPanelView: View {
                 .background(.background)
             }
         }
+        .launchFeedback(play, inFront: true)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }

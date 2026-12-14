@@ -80,7 +80,7 @@ struct LibraryView: View {
             ContentUnavailableView {
                 Label("No Games Yet", systemImage: "gamecontroller")
             } description: {
-                Text("Games you add from a build host appear here.")
+                Text("Games you add from a build host appear here, ready to install on this device.")
             } actions: {
                 if app.services.isAvailable(.buildHosts) {
                     Button("Add Game") { app.open(.addGame) }

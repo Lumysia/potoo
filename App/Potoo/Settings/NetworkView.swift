@@ -65,8 +65,8 @@ extension ServerList: @retroactive Identifiable {
 
     var footer: LocalizedStringResource {
         switch self {
-        case .relays: "Keep at least one relay."
-        case .nostrRelays: "Hold messages for people who are offline."
+        case .relays: "Relays connect your devices and friends when a direct path isn’t possible. Keep at least one."
+        case .nostrRelays: "Where offline messages and public room notices are left for others to pick up."
         case .pkarrRelays: "Where your devices publish how to reach them."
         }
     }
@@ -100,7 +100,7 @@ private struct AddServerView: View {
                     case .unreachable(let why):
                         Text("Couldn’t reach it: \(why)").foregroundStyle(.red)
                     case nil:
-                        Text("Only changes this device.")
+                        Text("Potoo tests an address before adding it. This only changes this device.")
                     }
                 }
             }

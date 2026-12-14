@@ -26,6 +26,8 @@ public actor RoomsModule: Rooms {
 
     static let hostSeat = 1
     static let seatWait: Duration = .seconds(30)
+    static let joinWait: Duration = .seconds(30)
+    static let approvalWait: Duration = .seconds(120)
     static let inviteLife: TimeInterval = 24 * 3600
     static let heardInterval: Duration = .seconds(2)
 
@@ -42,6 +44,7 @@ public actor RoomsModule: Rooms {
         var blockedSeats: Set<Int> = []
         var present: Set<PeerDevice> = []
         var paths: [PeerDevice: BurrowCore.NetworkPath] = [:]
+        var memberCount = 0
         var flows: [Int: [Int: Int]] = [:]
         var matched: Set<Int> = []
         var seatAnswer: CheckedContinuation<Result<Int, Reason>, Never>?
@@ -136,6 +139,7 @@ public actor RoomsModule: Rooms {
             })
         }
         rooms[id] = entry
+        Self.log.note("open room=\(id.rawValue) kind=\(kind.logName) services=\(spec.services.count) capacity=\(spec.capacity)")
         hub.send(.state(id))
         return state
     }
@@ -174,24 +178,15 @@ public actor RoomsModule: Rooms {
             return try parameters(in: id)
         case .pass(let pass):
             let live = try connected().live
-            let joined: any JoinedRoom
-            do {
-                joined = try await live.join(RoomTicket(bytes: pass.ticket))
-            } catch {
-                throw Reason(error)
-            }
+            let ticket = RoomTicket(bytes: pass.ticket)
+            let joined = try await Self.join(pass.room.rawValue, within: Self.joinWait) { () async throws(BurrowError) in try await live.join(ticket) }
             let spec = RoomSpec(title: pass.title, gameName: pass.gameName, compatibility: pass.compatibility, capacity: 0)
             return try await take(joined, spec: spec, kind: .friends(.allFriends), as: request)
         case .publicRoom(let listing, let consented):
             guard consented else { throw .publicConsentRequired }
             guard let room = listings.values.joined().first(where: { $0.id.description == listing.id }) else { throw .roomClosed }
             let live = try connected().live
-            let joined: any JoinedRoom
-            do {
-                joined = try await live.join(room)
-            } catch {
-                throw Reason(error)
-            }
+            let joined = try await Self.join(listing.id, within: Self.approvalWait) { () async throws(BurrowError) in try await live.join(room) }
             let spec = RoomSpec(title: listing.details.title, gameName: listing.details.gameName, compatibility: listing.details.compatibility, capacity: 0)
             return try await take(joined, spec: spec, kind: .public, as: request)
         }
@@ -212,6 +207,8 @@ public actor RoomsModule: Rooms {
             await self?.ended(id, by: end)
         }]
         rooms[id] = entry
+        let asked = ContinuousClock.now
+        Self.log.note("seat room=\(id.rawValue) phase=asking")
         let answer = await withCheckedContinuation { (answer: CheckedContinuation<Result<Int, Reason>, Never>) in
             rooms[id]?.seatAnswer = answer
             Task {
@@ -226,11 +223,13 @@ public actor RoomsModule: Rooms {
         }
         switch answer {
         case .success(let seat):
+            Self.log.note("seat room=\(id.rawValue) phase=seated seat=\(seat) ms=\((ContinuousClock.now - asked).milliseconds)")
             rooms[id]?.mySeat = seat
             await rooms[id]?.network.seated(seat, host: Self.hostSeat)
             hub.send(.state(id))
             return try parameters(in: id)
         case .failure(let reason):
+            Self.log.problem("seat room=\(id.rawValue) phase=failed reason=\(reason.code) ms=\((ContinuousClock.now - asked).milliseconds)")
             await drop(id)
             throw reason
         }
@@ -254,6 +253,7 @@ public actor RoomsModule: Rooms {
         let plan = RoomAddresses.plan(seat: seat, server: !entry.state.spec.services.isEmpty)
         await entry.network.attach(port, plan: plan, responder: server.responder(for: plan))
         rooms[id]?.sessions[session.id] = session
+        Self.log.note("attach room=\(id.rawValue) session=\(session.id.rawValue) seat=\(seat)")
         let events = session.events()
         rooms[id]?.tasks.append(Task { [weak self] in
             for await _ in events {}
@@ -289,6 +289,7 @@ public actor RoomsModule: Rooms {
 
     func drop(_ id: PotooInterface.RoomID) async {
         guard let entry = rooms.removeValue(forKey: id) else { return }
+        Self.log.note("closed room=\(id.rawValue) host=\(entry.state.isHost)")
         entry.tasks.forEach { $0.cancel() }
         entry.seatAnswer?.resume(returning: .failure(.roomClosed))
         await entry.network.close()
@@ -297,6 +298,7 @@ public actor RoomsModule: Rooms {
 
     private func ended(_ id: PotooInterface.RoomID, by end: RoomEnd) async {
         guard rooms[id] != nil else { return }
+        Self.log.note("ended room=\(id.rawValue) by=\(end)")
         answer(.failure(end == .removed ? .roomNotAllowed : end == .unreachable ? .roomUnreachable : .roomClosed), in: id)
         await drop(id)
     }

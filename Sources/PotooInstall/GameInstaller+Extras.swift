@@ -4,10 +4,18 @@ import PotooInterface
 
 extension GameInstaller {
     /// Keeps an archive the host sent for one of this device's requests until it joined that
-    /// build; the stream replays after a restart, and keeping it twice changes nothing.
+    /// build. The stream replays after a restart, so an archive the build already joined is
+    /// not kept again.
     func archiveArrived(_ chunk: Chunk, for request: BuildRequestID) async {
         guard chunk.variant == nil || chunk.variant == device.gpuArchitecture else { return }
-        try? await write { db in try InstallTables.storeArchive(chunk, for: request, db) }
+        let kept = try? await transact { db -> Bool in
+            let joined = try InstallTables.records(db).contains { record in
+                [record.current, record.fallback].contains { $0?.request == request && $0?.extras.contains(chunk) == true }
+            }
+            if !joined { try InstallTables.storeArchive(chunk, for: request, db) }
+            return !joined
+        }
+        guard kept == true else { return }
         await joinArchives()
     }
 

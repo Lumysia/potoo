@@ -35,7 +35,8 @@ public enum Assembly {
     /// Opens the device; each player's part opens through the stacks it returns.
     /// `firstPlayerName` names the player a new device starts with.
     public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil, firstPlayerName: String) throws(Reason) -> any PlayerStacks {
-        LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName))
+        Log.send(to: LiveLog(folder: caches(root: root).appendingPathComponent("logs", isDirectory: true), subsystem: Bundle.main.bundleIdentifier ?? "potoo"))
+        return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName))
     }
 
     /// The active player's stores without starting anything, for a tool run beside the app.
@@ -49,7 +50,7 @@ public enum Assembly {
         let device = try LiveDeviceStatus.info(deviceClass: deviceClass, idFile: root.appendingPathComponent("device-id"))
         let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers())
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
-        let engine = NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: root.appendingPathComponent("Caches", isDirectory: true)))
+        let engine = NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root)))
         return DeviceParts(
             root: root,
             deviceClass: deviceClass,
@@ -75,6 +76,10 @@ public enum Assembly {
         #else
         root.appendingPathComponent("Builds", isDirectory: true)
         #endif
+    }
+
+    static func caches(root: URL) -> URL {
+        root.appendingPathComponent("Caches", isDirectory: true)
     }
 
     public static var defaultRoot: URL {
@@ -107,19 +112,31 @@ struct LiveStacks: PlayerStacks {
 
     @MainActor
     private func opening(_ player: Player) async throws(Reason) -> OpenedPlayer {
+        let log = Log("startup")
+        var step = ContinuousClock.now
+        let done = { (name: String) in
+            log.note("step=\(name) ms=\((ContinuousClock.now - step).milliseconds)")
+            step = .now
+        }
         let app = try OpenedApp.open(player, on: device)
+        done("stores")
         await app.registerModuleSettings()
+        done("settings")
         await app.installer.start()
+        done("installer")
         await app.sessions.settleUnfinished()
+        done("sessions")
         let following = EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)
         let opened: Opened
         do {
             let place = PlayerPlace(root: device.root, player: player.id)
             opened = try await BurrowConnection.connecting(try await Burrow.open(BurrowPlace.configuration(place, storage: device.storage)), with: app.connect)
         } catch {
+            log.problem("step=burrow reason=\(Reason(error).code) ms=\((ContinuousClock.now - step).milliseconds)")
             await app.close(following: following)
             throw Reason(error)
         }
+        done("burrow")
         return OpenedPlayer(services: app.services(burrow: opened, players: device.players)) {
             await app.close(following: following)
         }

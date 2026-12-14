@@ -3,11 +3,19 @@ import PotooInterface
 import SwiftUI
 
 extension View {
-    func launchPrompts(_ prompts: LaunchPrompts) -> some View {
-        alert(
-            prompts.current.map { Text($0.title) } ?? Text(verbatim: ""),
-            isPresented: Binding(get: { prompts.current != nil }, set: { if !$0 { prompts.dismiss() } }),
-            presenting: prompts.current
+    /// A launch's questions and its failure, shown by the presentation in front: on the Mac a
+    /// window queues an alert behind a sheet it already shows, so only the front one may ask.
+    func launchFeedback(_ play: PlayModel, inFront: Bool) -> some View {
+        launchPrompts(play.prompts, inFront: inFront)
+            .failureAlert(Binding(get: { inFront ? play.failure : nil }, set: { play.failure = $0 }))
+    }
+
+    private func launchPrompts(_ prompts: LaunchPrompts, inFront: Bool) -> some View {
+        let current = inFront ? prompts.current : nil
+        return alert(
+            current.map { Text($0.title) } ?? Text(verbatim: ""),
+            isPresented: Binding(get: { current != nil }, set: { if !$0 { prompts.dismiss() } }),
+            presenting: current
         ) { prompt in
             switch prompt {
             case .save(let question):

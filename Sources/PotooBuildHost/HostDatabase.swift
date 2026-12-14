@@ -2,12 +2,11 @@ import Foundation
 import GRDB
 import PotooInterface
 
-struct ControlRow: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "control"
+struct ArtRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "art"
 
     var source: String
     var covers: Data
-    var displayVersion: String?
 }
 
 struct SourceRow: Codable, FetchableRecord, PersistableRecord {
@@ -246,14 +245,6 @@ enum HostDatabase {
             try db.create(table: "art") { t in
                 t.primaryKey("source", .text)
                 t.column("covers", .blob).notNull()
-            }
-        }
-        migrator.registerMigration("buildhost.control") { db in
-            try db.drop(table: "art")
-            try db.create(table: "control") { t in
-                t.primaryKey("source", .text)
-                t.column("covers", .blob).notNull()
-                t.column("displayVersion", .text)
             }
         }
         return migrator
