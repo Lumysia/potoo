@@ -44,7 +44,7 @@ public struct HostGame: Codable, Hashable, Sendable {
 /// Message from a build host to each person allowed to use it: what it can build.
 /// A newer catalog replaces the older one.
 public struct HostCatalog: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.host-catalog", version: 1, category: .message, maximumBytes: 1024 * 1024)
+    public static let descriptor = DataKindDescriptor(name: "potoo.host-catalog", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes)
 
     public var games: [HostGame]
     public var engine: EngineID
@@ -142,7 +142,7 @@ public struct BuildChunkReady: DataKind {
 
 /// Message from a host when a request's build ends.
 public struct BuildFinished: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.build-finished", version: 1, category: .message, maximumBytes: 256 * 1024, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-finished", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes, retention: .days(30))
 
     public enum Result: Codable, Hashable, Sendable {
         case built(ArtifactManifest)
@@ -191,7 +191,7 @@ public struct PipelineFailed: DataKind {
 
 /// Message from a device to a host: the chunks it keeps, which the host must not clean up.
 public struct HeldChunks: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.held-chunks", version: 1, category: .message, maximumBytes: 256 * 1024)
+    public static let descriptor = DataKindDescriptor(name: "potoo.held-chunks", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes)
 
     public var device: DeviceID
     public var chunks: [Digest]
@@ -205,7 +205,7 @@ public struct HeldChunks: DataKind {
 /// Message from a host asking the requesting device to run a capture session with a temporary
 /// build, because the host can't capture this game itself.
 public struct CaptureRequest: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.capture-request", version: 1, category: .message, maximumBytes: 256 * 1024, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.capture-request", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes, retention: .days(30))
 
     public var id: CaptureID
     public var request: BuildRequestID

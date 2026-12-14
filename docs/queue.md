@@ -49,3 +49,4 @@ Known leftovers, each with what would close it.
 - The rooms module is tested against an in-memory double of Burrow's live rooms (`Tests/PotooRoomsTests/Switchboard.swift`); a run over Burrow's real network, a relay-to-direct switch included, waits for the assembly to build `RoomsModule` on the opened Burrow.
 - Invites sent by the rooms module (`conversations.send` with a `RoomInvite` payload) and their edits are untested: BurrowFake's fresh identity has no friend to send to.
 - Hidden public rooms and blocked seats live in memory: a hidden room comes back after the app restarts.
+- Host catalogs, held-chunk lists, finished builds, capture requests and workshop entries are capped at Burrow's 120 KiB per value (`DataKindDescriptor.largestBytes`); a big catalog or a game with many chunks needs its list sent as a Burrow file the message points to.

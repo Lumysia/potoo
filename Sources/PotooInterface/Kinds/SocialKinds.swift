@@ -145,7 +145,7 @@ public struct PublicRoomDetails: Codable, Hashable, Sendable {
 /// Message publishing one version of a workshop entry to the author's chosen circle.
 /// A newer version of the same entry replaces the older; a withdrawn entry stops spreading.
 public struct WorkshopEntry: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.workshop-entry", version: 1, category: .message, maximumBytes: 256 * 1024)
+    public static let descriptor = DataKindDescriptor(name: "potoo.workshop-entry", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes)
 
     public var id: WorkshopEntryID
     public var version: Int
