@@ -3,12 +3,14 @@ import Observation
 import PotooInterface
 import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
+import enum BurrowCore.BurrowEvent
 import struct BurrowCore.Profile
 
 /// The players on this device and the app of the one who plays. Switching closes the current
 /// player's part of the app and opens the other's, as a console asks who plays before a game.
 @Observable
 public final class PlayersModel {
+    private static let events = Log("burrow.events")
     public enum Phase {
         case opening
         /// The app asks who plays before opening anyone's part.
@@ -230,6 +232,7 @@ public final class PlayersModel {
         mirroring = Task { [weak self] in
             await self?.adoptProfile(of: burrow, for: player)
             for await event in events {
+                Self.events.note(event.logName)
                 guard case .profileChanged(let person) = event, person == burrow.identity.me else { continue }
                 await self?.adoptProfile(of: burrow, for: player)
             }
@@ -249,12 +252,12 @@ public final class PlayersModel {
         asksAtLaunch = await stacks.players.asksAtLaunch()
     }
 
-    private func attempt<T>(_ action: () async throws(Reason) -> T) async -> T? {
-        do {
-            let result = try await action()
+    private func attempt<T>(function: String = #function, _ action: () async throws(Reason) -> T) async -> T? {
+        switch await outcome(function: function, action) {
+        case .success(let result):
             await refresh()
             return result
-        } catch {
+        case .failure(let error):
             failure = error
             return nil
         }
@@ -273,5 +276,11 @@ extension PlayerAvatar {
         let parts = String(decoding: profileValue, as: UTF8.self).split(separator: "/", omittingEmptySubsequences: false)
         guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
         self.init(animal: String(parts[0]), color: String(parts[1]))
+    }
+}
+
+extension BurrowEvent {
+    var logName: String {
+        Mirror(reflecting: self).children.first?.label ?? "\(self)"
     }
 }

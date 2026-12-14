@@ -20,7 +20,6 @@ public final class FriendsModel {
     public var failure: BurrowError?
 
     private let services: AppServices
-    private let log = Log("friends")
 
     public init(burrow: Burrow, services: AppServices) {
         self.burrow = burrow
@@ -36,6 +35,12 @@ public final class FriendsModel {
     }
 
     public var requests: [Person] { burrow.friends.directory.requests }
+
+    public var sentRequests: [Person] { burrow.friends.directory.sentRequests }
+
+    /// When this device last tried to deliver what it still owes the person, such as a sent
+    /// request; `nil` once one of their devices answered.
+    public func lastTried(_ person: Person) -> Date? { burrow.friends.directory.lastTried[person.id] }
 
     public static func name(in title: ChatTitle) -> String? {
         switch title {
@@ -81,15 +86,14 @@ public final class FriendsModel {
 
     public func lookUp(code text: String) async -> Introduction? {
         guard let code = FriendCode(text) else {
-            log.problem("lookup by code: not a friend code")
             failure = .invalid
             return nil
         }
-        return await lookedUp(by: "code") { () async throws(BurrowError) in try await self.burrow.friends.lookUp(code: code) }
+        return await perform { () async throws(BurrowError) in try await self.burrow.friends.lookUp(code: code) }
     }
 
     public func lookUp(link: URL) async -> Introduction? {
-        await lookedUp(by: "link") { () async throws(BurrowError) in try await self.burrow.friends.lookUp(invite: link) }
+        await perform { () async throws(BurrowError) in try await self.burrow.friends.lookUp(invite: link) }
     }
 
     public func sendRequest(to introduction: Introduction) async -> Bool {
@@ -113,21 +117,8 @@ public final class FriendsModel {
         return query.isEmpty || text.localizedStandardContains(query)
     }
 
-    private func lookedUp(by way: String, _ action: () async throws(BurrowError) -> Introduction) async -> Introduction? {
-        let clock = ContinuousClock()
-        let start = clock.now
-        let found = await perform(action)
-        let ms = (clock.now - start).milliseconds
-        if found == nil {
-            log.problem("lookup by \(way) failed: \(failure.map { "\($0)" } ?? "none") in \(ms) ms")
-        } else {
-            log.note("lookup by \(way) found someone in \(ms) ms")
-        }
-        return found
-    }
-
-    private func perform<T>(_ action: () async throws(BurrowError) -> T) async -> T? {
-        switch await outcome(action) {
+    private func perform<T>(function: String = #function, _ action: () async throws(BurrowError) -> T) async -> T? {
+        switch await outcome(function: function, action) {
         case .success(let value): return value
         case .failure(let error):
             failure = error

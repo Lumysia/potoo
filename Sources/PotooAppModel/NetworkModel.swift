@@ -46,8 +46,8 @@ public final class NetworkModel {
         await run { () async throws(BurrowError) in try await self.burrow.network.restoreDefaults(list) }
     }
 
-    private func run(_ action: () async throws(BurrowError) -> Void) async {
-        if case .failure(let error) = await outcome(action) { failure = error }
+    private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async {
+        if case .failure(let error) = await outcome(function: function, action) { failure = error }
         await reload()
     }
 }
