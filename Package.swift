@@ -28,7 +28,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
-        .package(url: "https://github.com/Lumysia/burrow.git", revision: "f610330ed2869c72a6a783825e7665f7d50f8faa"),
+        .package(url: "https://github.com/Lumysia/burrow.git", revision: "b25bde61c5089513af9ee78f192179c81b55deed"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
@@ -90,6 +90,8 @@ let package = Package(
             dependencies: ["PotooLibrary", "PotooFakes", .product(name: "BurrowFake", package: "burrow")],
             swiftSettings: concurrency
         ),
+        .target(name: "PotooRooms", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow")], swiftSettings: concurrency),
+        .testTarget(name: "PotooRoomsTests", dependencies: ["PotooRooms", "PotooFakes", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .target(name: "PotooSettings", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .target(name: "PotooConvert", dependencies: ["PotooInterface", .product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
         .executableTarget(name: "potoo-convert", dependencies: ["PotooConvert", "PotooAssembly", "PotooInterface"], swiftSettings: concurrency),

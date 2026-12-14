@@ -46,13 +46,11 @@ public struct JoinRequest: Hashable, Sendable {
     public var id: UUID
     /// The temporary identity the guest uses in this room only.
     public var guest: PersonID
-    public var compatibility: RoomCompatibility
     public var requested: Date
 
-    public init(id: UUID = UUID(), guest: PersonID, compatibility: RoomCompatibility, requested: Date) {
+    public init(id: UUID = UUID(), guest: PersonID, requested: Date) {
         self.id = id
         self.guest = guest
-        self.compatibility = compatibility
         self.requested = requested
     }
 }

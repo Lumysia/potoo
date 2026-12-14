@@ -180,7 +180,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     func ask(_ guest: PersonID, device guestDevice: DeviceID, request: SeatRequest, room: RoomID) async throws(Reason) -> OnlineParameters {
         guard let entry = hosted[room], !entry.closed, entry.kind == .public else { throw .roomClosed }
         guard request.compatibility == entry.spec.compatibility else { throw Reason.buildMismatch.with(["needed": entry.spec.compatibility.gameBuild.rawValue]) }
-        let joinRequest = JoinRequest(guest: guest, compatibility: request.compatibility, requested: Date())
+        let joinRequest = JoinRequest(guest: guest, requested: Date())
         let result = await withTaskCancellationHandler {
             await withCheckedContinuation { (answer: CheckedContinuation<Result<OnlineParameters, Reason>, Never>) in
                 guard hosted[room] != nil, !Task.isCancelled else { return answer.resume(returning: .failure(.cancelled)) }

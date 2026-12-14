@@ -1,0 +1,197 @@
+import BurrowCore
+import BurrowFake
+import Foundation
+import PotooFakes
+import PotooInterface
+import Testing
+@testable import PotooRooms
+
+@Suite(.timeLimit(.minutes(1))) struct RoomsModuleTests {
+    static let build = RoomCompatibility(engineCommit: "c0ffee", gameBuild: "lantern-1")
+    static let spec = RoomSpec(title: "0100000000010000", gameName: "Lantern", compatibility: build, services: [.nex], capacity: 3)
+
+    @Test func friendsTakeSeatsAndTheirGamesMeetOnTheVirtualLAN() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira")
+        let guest = await Device(board, name: "Ines")
+        let room = try await host.rooms.open(Self.spec)
+        #expect(await host.server.isRunning())
+        let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: Self.build))
+        let pass = try #require(room.pass)
+        let guestOnline = try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: Self.build))
+        #expect(hostOnline.seat == 1)
+        #expect(guestOnline.seat == 2)
+        #expect(guestOnline.lan.address == LANAddress(10, 13, 0, 2))
+        #expect(guestOnline.lan.server == LANAddress(10, 13, 255, 252))
+        #expect(guestOnline.seats.seats.map(\.account) == ["00000000000000a1", "00000000000000b2"])
+        try await eventually { await host.rooms.state(of: room.id)?.seats.version == guestOnline.seats.version }
+
+        let hostGame = TestSession(hostOnline)
+        let guestGame = TestSession(guestOnline)
+        try await host.rooms.attach(hostGame, to: room.id)
+        try await guest.rooms.attach(guestGame, to: room.id)
+
+        await hostGame.port.send(Data("hello".utf8), from: 9000, to: LANEndpoint(hostOnline.lan.broadcast, 9000))
+        await guestGame.port.send(Data("hi".utf8), from: 9001, to: LANEndpoint(hostOnline.lan.address, 9000))
+        try await eventually { await guestGame.port.received.map(\.payload) == [Data("hello".utf8)] }
+        try await eventually { await hostGame.port.received.map(\.payload) == [Data("hi".utf8)] }
+        #expect(await guestGame.port.received.first?.from == LANEndpoint(LANAddress(10, 13, 0, 1), 9000))
+        #expect(await hostGame.port.received.first?.from == LANEndpoint(LANAddress(10, 13, 0, 2), 9001))
+
+        await guestGame.port.send(Data("nat".utf8), from: 9002, to: LANEndpoint(LANAddress(10, 13, 255, 253), FakeRoomServer.natCheckPort))
+        try await eventually { await guestGame.port.received.contains { $0.payload == Data("nat".utf8) } }
+
+        let toServer = await guestGame.port.open(from: 50000, to: LANEndpoint(LANAddress(10, 13, 255, 252), FakeRoomServer.gamePort))
+        try await toServer.send(Data("login".utf8))
+        try await eventually { await host.server.clients.count == 1 }
+        let server = try #require(await host.server.clients.first)
+        #expect(await server.receive() == Data("login".utf8))
+        try await server.send(Data("ticket".utf8))
+        #expect(await toServer.receive() == Data("ticket".utf8))
+
+        await hostGame.port.listen(on: 7000)
+        let toHost = await guestGame.port.open(from: 50001, to: LANEndpoint(hostOnline.lan.address, 7000))
+        try await toHost.send(Data("knock".utf8))
+        try await eventually { await hostGame.port.accepted.count == 1 }
+        let accepted = try #require(await hostGame.port.accepted.first)
+        #expect(accepted.from == LANEndpoint(guestOnline.lan.address, 50001))
+        #expect(await accepted.stream.receive() == Data("knock".utf8))
+        await toHost.finish()
+        #expect(await accepted.stream.receive() == nil)
+
+        try await eventually(seconds: 8) {
+            guard let diagnostics = await host.rooms.diagnostics(of: room.id) else { return false }
+            return diagnostics.entered && diagnostics.silentPairs(among: [1, 2]).isEmpty
+        }
+        #expect(await guest.rooms.diagnostics(of: room.id)?.silentPairs(among: [1, 2]).isEmpty == true)
+
+        guestGame.end()
+        try await eventually { await host.rooms.state(of: room.id)?.seats.seats.count == 1 }
+        #expect(await guest.rooms.state(of: room.id) == nil)
+        await host.rooms.close(room.id)
+        #expect(await !host.server.isRunning())
+    }
+
+    @Test func theHostRefusesAMismatchAndCanKickAndBlock() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira")
+        let guest = await Device(board, name: "Ines")
+        var spec = Self.spec
+        spec.services = []
+        let room = try await host.rooms.open(spec)
+        _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "a1", compatibility: Self.build))
+        let pass = try #require(room.pass)
+        let other = RoomCompatibility(engineCommit: "c0ffee", gameBuild: "lantern-2")
+        await #expect(throws: Reason.buildMismatch) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: other)) }
+
+        let seated = try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: Self.build))
+        #expect(seated.lan.server == nil)
+        #expect(await host.rooms.diagnostics(of: room.id)?.matched == nil)
+        try await host.rooms.block(seat: seated.seat, in: room.id)
+        try await eventually { await guest.rooms.state(of: room.id) == nil }
+        #expect(await host.rooms.state(of: room.id)?.seats.seats.count == 1)
+        await #expect(throws: Reason.roomNotAllowed) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: Self.build)) }
+
+        let renewed = try await host.rooms.renewTicket(of: room.id)
+        #expect(renewed.ticket != pass.ticket)
+        #expect(await host.rooms.availability(of: pass) == .unavailable(.roomNotAllowed))
+        await host.rooms.close(room.id)
+        #expect(await host.rooms.availability(of: renewed) == .available)
+    }
+
+    @Test func strangersMeetInAPublicRoomUnderTemporaryIdentitiesOnlyAfterTheHostSaysYes() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira")
+        let guest = await Device(board, name: "Ines")
+        let late = await Device(board, name: "Oren")
+        await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(Self.spec, consented: false) }
+        let room = try await host.rooms.openPublic(Self.spec, consented: true)
+        #expect(room.pass == nil)
+        let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "a1", compatibility: Self.build))
+
+        let listing = try #require(await guest.rooms.publicRooms(title: Self.spec.title, gameBuild: Self.build.gameBuild).first)
+        #expect(listing.details.gameName == "Lantern")
+        let joining = Task { try await guest.rooms.enter(.publicRoom(listing, consented: true), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: Self.build)) }
+        try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
+        let request = try #require(await host.rooms.state(of: room.id)?.requests.first)
+        try await host.rooms.approve(request, in: room.id)
+        let guestOnline = try await joining.value
+        #expect(guestOnline.seat == 2)
+
+        let people = Set(guestOnline.seats.seats.map(\.person.rawValue))
+        let devices = Set(guestOnline.seats.seats.map(\.device.rawValue))
+        for real in [host.me, guest.me] {
+            #expect(!people.contains(real.person.description), "no seat names a real person")
+            #expect(!devices.contains(real.device.description), "no seat names a real device")
+        }
+        #expect(hostOnline.seats.seats.first?.person == room.host)
+
+        let lateListing = try #require(await late.rooms.publicRooms(title: Self.spec.title, gameBuild: Self.build.gameBuild).first)
+        let refused = Task { try await late.rooms.enter(.publicRoom(lateListing, consented: true), as: SeatRequest(userSlot: .primary, account: "c3", compatibility: Self.build)) }
+        try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
+        try await host.rooms.deny(try #require(await host.rooms.state(of: room.id)?.requests.first), in: room.id)
+        await #expect(throws: Reason.roomNotAllowed) { try await refused.value }
+
+        await late.rooms.hide(lateListing)
+        #expect(await late.rooms.publicRooms(title: Self.spec.title, gameBuild: Self.build.gameBuild).isEmpty)
+        await host.rooms.close(room.id)
+    }
+
+    @Test func framesAndDatagramsRoundTrip() throws {
+        let frames: [RoomFrame] = [
+            .notice(.heard(seat: 2, from: [1: 4], matched: true)),
+            .open(stream: 7, to: LANEndpoint(LANAddress(10, 13, 255, 252), 443), fromPort: 50000),
+            .data(stream: 7, fromOpener: false, Data([1, 2, 3])),
+            .finish(stream: 7, fromOpener: true),
+            .close(stream: 9, fromOpener: false),
+        ]
+        for frame in frames { #expect(RoomFrame(try frame.bytes) == frame) }
+        let datagram = RoomDatagram(toPort: 9000, fromPort: 9001, broadcast: true, payload: Data("x".utf8))
+        #expect(RoomDatagram(datagram.bytes) == datagram)
+        #expect(RoomAddresses.seat(of: RoomAddresses.address(of: 3)) == 3)
+        #expect(RoomAddresses.seat(of: RoomAddresses.server) == nil)
+    }
+}
+
+struct Device {
+    let burrow: FakeBurrow
+    let me: PeerDevice
+    let server = FakeRoomServer()
+    let rooms: RoomsModule
+
+    @MainActor init(_ board: Switchboard, name: String) {
+        burrow = FakeBurrow(.fresh(name))
+        me = PeerDevice(person: burrow.me, device: burrow.thisDevice)
+        rooms = RoomsModule(.init(live: board.live(for: me), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: me, server: server))
+    }
+}
+
+final class TestSession: EngineSession {
+    let id = SessionID.random()
+    let port: FakeLANPort
+    private let log = ReplayLog<EngineEvent>()
+
+    init(_ online: OnlineParameters) {
+        port = FakeLANPort(plan: online.lan)
+        log.append(.started(Date()))
+    }
+
+    func events() -> AsyncStream<EngineEvent> { log.stream() }
+    func lan() async -> (any LANPort)? { port }
+    func send(_ command: EngineCommand) async throws(Reason) {}
+    func liveSettings() async -> Set<SettingID> { [] }
+
+    func end() {
+        log.append(.ended(.exited, Date()))
+        log.finish()
+    }
+}
+
+func eventually(seconds: Double = 3, _ condition: () async -> Bool) async throws {
+    let deadline = Date().addingTimeInterval(seconds)
+    while Date() < deadline {
+        if await condition() { return }
+        try await Task.sleep(for: .milliseconds(20))
+    }
+    Issue.record("condition not met in \(seconds) s")
+}

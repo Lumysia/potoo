@@ -1,12 +1,12 @@
 {
-  "originHash" : "1586e0ac8f87a44f6cf7d9e56ec737396e93ceeaa8c4f29fee69350ace15c677",
+  "originHash" : "ea765b68c1e456425754098eb555727c1016a065604c55f162df82ce89a7a250",
   "pins" : [
     {
       "identity" : "burrow",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Lumysia/burrow.git",
       "state" : {
-        "revision" : "f610330ed2869c72a6a783825e7665f7d50f8faa"
+        "revision" : "b25bde61c5089513af9ee78f192179c81b55deed"
       }
     },
     {
