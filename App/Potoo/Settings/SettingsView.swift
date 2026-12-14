@@ -19,6 +19,7 @@ struct SettingsView: View {
                         NavigationLink("More Settings") {
                             Form { SettingSections(sections: page.more, model: model) }
                                 .formStyle(.grouped)
+                                .animation(.default, value: model.page)
                                 .navigationTitle("More Settings")
                         }
                     }
@@ -26,6 +27,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .animation(.default, value: model.page)
         .navigationTitle(model.title == nil ? String(localized: "Settings") : String(localized: "Game Settings"))
         .task { await model.follow() }
         .failureAlert($model.failure)

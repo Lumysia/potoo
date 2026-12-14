@@ -104,6 +104,52 @@ private func registeredByEveryone() async throws -> SettingsModule {
         #expect(rows.contains { $0.definition.id == "mod.brighter-lanterns.palette" && $0.editor == .custom("palette-editor") })
     }
 
+    @Test func rowsStayWhereTheyAreWhileThePageIsOpen() async throws {
+        let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .iPhone)
+        let toggle = { (id: SettingID, on: Bool, condition: SettingCondition?) in
+            SettingDefinition(id: id, kind: .toggle, title: LocalizedText(["en": id.rawValue]), group: "Performance", condition: condition, defaultValue: Varying(.bool(on)), delivery: .engine)
+        }
+        await settings.register([
+            toggle("engine.fake.pipelines", false, nil),
+            toggle("engine.fake.prebuild", true, SettingCondition(setting: "engine.fake.pipelines", values: [.bool(true)])),
+            toggle("engine.fake.shader-log", false, nil),
+        ], from: "engine.fake", for: nil)
+        let more = { (page: SettingsPage) in page.more.flatMap(\.rows).map(\.definition.id) }
+        let shown = { (page: SettingsPage) in page.sections.flatMap(\.rows).map(\.definition.id) }
+
+        var page = await SettingsPage.build(from: settings, for: game)
+        #expect(more(page) == ["engine.fake.pipelines", "engine.fake.shader-log"])
+
+        try await settings.set("engine.fake.pipelines", to: .bool(true), layer: .person, for: game)
+        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
+        #expect(shown(page).isEmpty)
+        #expect(more(page) == ["engine.fake.pipelines", "engine.fake.prebuild", "engine.fake.shader-log"])
+
+        try await settings.set("engine.fake.prebuild", to: .bool(false), layer: .person, for: game)
+        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
+        #expect(more(page) == ["engine.fake.pipelines", "engine.fake.prebuild", "engine.fake.shader-log"])
+
+        page = await SettingsPage.build(from: settings, for: game)
+        #expect(shown(page) == ["engine.fake.pipelines", "engine.fake.prebuild"])
+
+        try await settings.set("engine.fake.pipelines", to: nil, layer: .person, for: game)
+        page = await SettingsPage.build(from: settings, for: game, keepingPlacesOf: page)
+        #expect(shown(page) == ["engine.fake.pipelines"])
+        #expect(more(page) == ["engine.fake.shader-log"])
+    }
+
+    @Test func aDependentSettingSitsUnderTheSettingItDependsOn() async throws {
+        let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac)
+        await settings.register([
+            SettingDefinition(id: "engine.fake.prebuild", kind: .toggle, title: "Prebuild", group: "Performance", condition: SettingCondition(setting: "engine.fake.pipelines", values: [.bool(true)]), defaultValue: Varying(.bool(true)), delivery: .engine),
+            SettingDefinition(id: "engine.fake.vsync", kind: .toggle, title: "V-Sync", group: "Performance", isCommon: true, defaultValue: Varying(.bool(true)), delivery: .engine),
+            SettingDefinition(id: "engine.fake.pipelines", kind: .toggle, title: "Pipelines", group: "Performance", isCommon: true, defaultValue: Varying(.bool(true)), delivery: .engine),
+        ], from: "engine.fake", for: nil)
+        let page = await SettingsPage.build(from: settings, for: nil)
+        #expect(page.sections.flatMap(\.rows).map(\.definition.id) == ["engine.fake.vsync", "engine.fake.pipelines", "engine.fake.prebuild"])
+        #expect(page.more.isEmpty)
+    }
+
     @Test func theSameBuilderDrawsTheFakeStore() async throws {
         let world = FakeWorld()
         let fake = FakeSettings(world: world, person: "person-a", deviceClass: .iPhone)

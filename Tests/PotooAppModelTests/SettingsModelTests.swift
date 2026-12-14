@@ -7,15 +7,17 @@ import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct SettingsModelTests {
-    @Test func changingASettingMarksItAndResettingClearsIt() async throws {
+    @Test func changingASettingMarksItInPlaceAndResettingClearsIt() async throws {
         let model = SettingsModel(title: nil, services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         await model.reload()
         let page = try #require(model.page)
         let row = try #require((page.sections + page.more).flatMap(\.rows).first { $0.definition.id == "app.saves.always-ask" })
         #expect(!row.resettable)
+        let wasInMore = page.more.flatMap(\.rows).contains { $0.definition.id == row.definition.id }
 
         await model.set(row, to: .bool(true))
-        let changed = try #require(model.page?.sections.flatMap(\.rows).first { $0.definition.id == row.definition.id })
+        let list = wasInMore ? model.page?.more : model.page?.sections
+        let changed = try #require(list?.flatMap(\.rows).first { $0.definition.id == row.definition.id })
         #expect(changed.resolved.value == .bool(true))
         #expect(changed.resettable)
 
