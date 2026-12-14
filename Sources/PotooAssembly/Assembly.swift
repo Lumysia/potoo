@@ -92,7 +92,6 @@ public enum Assembly {
 }
 
 /// The device's stacks: one player's part open at a time.
-@MainActor
 struct LiveStacks: PlayerStacks {
     let device: DeviceParts
     nonisolated let players: any Players
@@ -103,6 +102,11 @@ struct LiveStacks: PlayerStacks {
     }
 
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
+        try await opening(player)
+    }
+
+    @MainActor
+    private func opening(_ player: Player) async throws(Reason) -> OpenedPlayer {
         let app = try OpenedApp.open(player, on: device)
         await app.registerModuleSettings()
         await app.installer.start()
