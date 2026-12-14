@@ -136,15 +136,20 @@ private struct AddDeviceSheet: View {
                 case .added(let name):
                     Section {
                         Label("\(name) is now one of your devices.", systemImage: "checkmark.circle.fill")
-                        Button("Done") { model.finishAdding() }
                     }
                 }
             }
             .busyScope()
             .navigationTitle("Add Device")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { Task { await model.cancelAdding() } }
+                if case .added = step {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { model.finishAdding() }
+                    }
+                } else {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { Task { await model.cancelAdding() } }
+                    }
                 }
             }
         }

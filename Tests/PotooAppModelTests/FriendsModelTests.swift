@@ -31,6 +31,8 @@ struct FriendsModelTests {
         let theirs = fake.receive(.text("Ready when you are"), from: friend)
         let mine = try await burrow.conversations.send(Draft(.text("On my way")), to: scope)
         #expect(burrow.conversations.list.items.first { $0.id == scope }?.unread == 1)
+        let waiting = { burrow.conversations.list.unreadTotal + burrow.friends.directory.requests.count }
+        #expect(app.friendsBadge == waiting() && waiting() > 0)
 
         let shown = await model.open(scope)
         #expect(shown.messages.contains { $0.id == theirs.id })
@@ -42,6 +44,7 @@ struct FriendsModelTests {
         #expect(view.messages.contains { $0.id == mine })
         #expect(burrow.conversations.list.items.first { $0.id == scope }?.unread == 0)
         #expect(model.failure == nil)
+        #expect(app.friendsBadge == waiting())
     }
 
     @Test func aMistypedFriendCodeIsRefusedBeforeAnyLookup() async throws {
