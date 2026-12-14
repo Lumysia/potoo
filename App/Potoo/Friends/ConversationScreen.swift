@@ -4,10 +4,13 @@ import SwiftUI
 import BurrowCore
 
 struct ConversationScreen: View {
-    let burrow: Burrow
+    let friends: FriendsModel
     let scope: Scope
     @State private var view: ConversationView?
     @State private var draft = ""
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var burrow: Burrow { friends.burrow }
 
     var body: some View {
         Group {
@@ -36,7 +39,11 @@ struct ConversationScreen: View {
             .padding()
             .background(.bar)
         }
-        .task { view = await burrow.conversations.open(scope) }
+        .task { view = await friends.open(scope) }
+        .task(id: scenePhase == .active ? view?.unread.map(\.id) : nil) {
+            guard scenePhase == .active, let view else { return }
+            await friends.markRead(in: view)
+        }
     }
 
     private func send() {

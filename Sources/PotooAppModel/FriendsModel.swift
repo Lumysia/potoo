@@ -5,10 +5,12 @@ import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
 import struct BurrowCore.ChatListItem
 import enum BurrowCore.ChatTitle
+import class BurrowCore.ConversationView
 import struct BurrowCore.FriendCode
 import struct BurrowCore.Introduction
 import struct BurrowCore.Person
 import enum BurrowCore.Presence
+import enum BurrowCore.Scope
 
 @Observable
 public final class FriendsModel {
@@ -56,6 +58,24 @@ public final class FriendsModel {
         for await change in services.rooms.changes() where change == .friendRooms {
             await reloadRooms()
         }
+    }
+
+    /// Opens a chat with its latest page of messages already loaded, as a chat is shown.
+    public func open(_ scope: Scope) async -> ConversationView {
+        let view = await burrow.conversations.open(scope)
+        if view.messages.isEmpty {
+            _ = await perform { () async throws(BurrowError) in try await view.loadOlder() }
+        }
+        return view
+    }
+
+    /// Marks what others said in a chat that is on screen as read, which also clears its unread
+    /// count and sends read receipts where the person allows them.
+    public func markRead(in view: ConversationView) async {
+        let me = burrow.identity.me
+        let unread = view.unread.filter { $0.sender != me }.map(\.id)
+        guard !unread.isEmpty else { return }
+        _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.markRead(unread) }
     }
 
     public func lookUp(code text: String) async -> Introduction? {
