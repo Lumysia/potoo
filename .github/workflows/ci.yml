@@ -24,8 +24,11 @@ jobs:
     outputs:
       package: ${{ steps.filter.outputs.package }}
       app: ${{ steps.filter.outputs.app }}
+      swift: ${{ steps.swift.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+      - id: swift
+        run: echo "version=$(cat .swift-version)" >> "$GITHUB_OUTPUT"
       - uses: dorny/paths-filter@v4
         id: filter
         with:
@@ -36,11 +39,13 @@ jobs:
               - 'Sources/**'
               - 'Tests/**'
               - '.github/workflows/ci.yml'
+              - '.swift-version'
             app:
               - 'App/**'
               - 'Sources/PotooAppModel/**'
               - 'Sources/PotooAssembly/**'
               - '.github/workflows/ci.yml'
+              - '.swift-version'
 
   linux:
     name: package build and tests (Linux)
@@ -48,7 +53,7 @@ jobs:
     if: needs.changes.outputs.package == 'true'
     runs-on: ubuntu-24.04
     container:
-      image: swift:6.4-noble
+      image: swift:${{ needs.changes.outputs.swift }}-noble
       options: --cap-add=SYS_PTRACE
     timeout-minutes: 20
     steps:
@@ -57,7 +62,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .build
-          key: linux-${{ hashFiles('Package.resolved') }}
+          key: linux-${{ needs.changes.outputs.swift }}-${{ hashFiles('Package.resolved') }}
       - run: swift build --build-tests
       - run: swift test --skip-build --event-stream-output-path test-events.jsonl --event-stream-version 0
         timeout-minutes: 10
@@ -78,6 +83,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.package == 'true' && github.event_name != 'pull_request'
     runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -101,6 +108,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true' || (needs.changes.outputs.package == 'true' && github.event_name != 'pull_request')
     runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
     timeout-minutes: 30
     defaults:
       run:

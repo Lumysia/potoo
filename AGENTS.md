@@ -20,7 +20,7 @@ Later targets (modules, engine runtimes, the build service `nx2potoo`) are added
 
 ## Checks
 
-- `swift build` and `swift test` from the repo root. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
+- `swift build` and `swift test` from the repo root, with the Swift that `.swift-version` names (swiftly picks it up), the same compiler Xcode's CI job uses. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
 - Apple-only targets build on macOS (Xcode 26 or later). Minimum OS everywhere: iOS 26, iPadOS 26, macOS 26.
 - The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. `App/screenshots.sh <folder>` screenshots every screen in `App/PotooScreens/ScreenTour.swift` on the devices in `App/tour-devices.txt` (headless simulators, and windows on the Mac) in light, dark, Chinese and the largest text size; look at them after UI work.
 - PR titles are Conventional Commit subjects (checked by `.github/workflows/pr-title.yml`).
