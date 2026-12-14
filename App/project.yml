@@ -85,7 +85,7 @@ targets:
         SKIP_INSTALL: YES
   PotooScreens:
     type: bundle.unit-test
-    platform: iOS
+    supportedDestinations: [iOS, macOS]
     sources:
       - path: PotooScreens
         type: syncedFolder
@@ -97,7 +97,9 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.lumysia.potoo.screens
         GENERATE_INFOPLIST_FILE: YES
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Potoo.app/Potoo
+        "TEST_HOST[sdk=iphone*]": $(BUILT_PRODUCTS_DIR)/Potoo.app/Potoo
+        "TEST_HOST[sdk=macosx*]": $(BUILT_PRODUCTS_DIR)/Potoo.app/Contents/MacOS/Potoo
+        "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
         BUNDLE_LOADER: $(TEST_HOST)
 schemes:
   Potoo:
