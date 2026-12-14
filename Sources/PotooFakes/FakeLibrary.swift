@@ -1,12 +1,15 @@
 import Foundation
 import PotooInterface
 
-/// The library on one device, kept as the person's records in the fake world, so every device
-/// of the same person sees the same games and choices.
+/// The library on one device: its games and play choices kept here for every player of the
+/// device, and the person's collections kept as their records in the fake world, so each of
+/// their devices sees the same favourites.
 public actor FakeGameLibrary: GameLibrary {
     private let world: FakeWorld
     private let person: PersonID
     private let hub = EventHub<LibraryChange>()
+    private var entries: [TitleID: LibraryEntry] = [:]
+    private var choices: [TitleID: PlayChoice] = [:]
 
     public init(world: FakeWorld, person: PersonID) {
         self.world = world
@@ -14,24 +17,19 @@ public actor FakeGameLibrary: GameLibrary {
         let changes = world.changes()
         Task { [hub] in
             for await change in changes {
-                guard case .record(person, let kind, let key) = change else { continue }
-                switch kind {
-                case PlayChoice.descriptor.name: hub.send(.choice(TitleID(key)))
-                case LibraryEntry.descriptor.name, CollectionMembership.descriptor.name: hub.send(.items)
-                default: break
-                }
+                guard case .record(person, CollectionMembership.descriptor.name, _) = change else { continue }
+                hub.send(.items)
             }
         }
     }
 
     public func items() async -> [LibraryItem] {
         let memberships = await world.records(CollectionMembership.self, of: person)
-        let choices = await world.records(PlayChoice.self, of: person)
-        return await world.records(LibraryEntry.self, of: person).filter { !$0.removed }.map { entry in
+        return entries.values.sorted { $0.title.rawValue < $1.title.rawValue }.map { entry in
             LibraryItem(
                 entry: entry,
                 collections: Set(memberships.filter { $0.title == entry.title }.map(\.collection)),
-                choice: choices.first { $0.title == entry.title }
+                choice: choices[entry.title]
             )
         }
     }
@@ -41,16 +39,18 @@ public actor FakeGameLibrary: GameLibrary {
     }
 
     public func add(_ game: HostGame, from host: PersonID) async throws(Reason) {
-        try await world.write(LibraryEntry(title: game.title, name: game.name, host: host, added: Date()), for: person)
+        entries[game.title] = LibraryEntry(title: game.title, name: game.name, host: host, added: Date())
+        hub.send(.items)
     }
 
     public func remove(_ title: TitleID) async throws(Reason) {
-        guard var entry = await item(title)?.entry else { throw .notFound }
-        entry.removed = true
-        try await world.write(entry, for: person)
+        guard entries.removeValue(forKey: title) != nil else { throw .notFound }
+        choices[title] = nil
+        hub.send(.items)
     }
 
     public func setMember(_ title: TitleID, of collection: String, _ isMember: Bool) async throws(Reason) {
+        guard entries[title] != nil else { throw .notFound }
         let membership = CollectionMembership(collection: collection, title: title)
         if isMember {
             try await world.write(membership, for: person)
@@ -60,12 +60,13 @@ public actor FakeGameLibrary: GameLibrary {
     }
 
     public func choice(for title: TitleID) async -> PlayChoice? {
-        await world.records(PlayChoice.self, of: person).first { $0.title == title }
+        choices[title]
     }
 
     public func choose(_ choice: PlayChoice) async throws(Reason) {
-        guard await item(choice.title) != nil else { throw .notFound }
-        try await world.write(choice, for: person)
+        guard entries[choice.title] != nil else { throw .notFound }
+        choices[choice.title] = choice
+        hub.send(.choice(choice.title))
     }
 
     public nonisolated func changes() -> AsyncStream<LibraryChange> {

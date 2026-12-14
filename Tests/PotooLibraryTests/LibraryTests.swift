@@ -1,5 +1,4 @@
 import struct BurrowCore.AppData
-import struct BurrowCore.LatestRecords
 import struct BurrowCore.RecordSet
 import BurrowFake
 import Foundation
@@ -24,66 +23,46 @@ struct LibraryTests {
         return data
     }
 
-    @Test func worksWithoutBurrowAndHandsOverLater() async throws {
-        let database = try DatabaseQueue()
-        let library = try Library(database: database)
-        try await library.add(game, from: host)
-        try await library.choose(choice())
-        try await library.setMember(game.title, of: CollectionMembership.favorites, true)
-        let item = try #require(await library.item(game.title))
-        #expect(item.isFavorite)
+    @Test func everyPlayerSeesTheDevicesGamesAndKeepsTheirOwnCollections() async throws {
+        let device = try DatabaseQueue()
+        let first = try Library(device: device, player: try DatabaseQueue())
+        try await first.add(game, from: host)
+        try await first.choose(choice())
+        try await first.setMember(game.title, of: CollectionMembership.favorites, true)
+
+        let second = try Library(device: device, player: try DatabaseQueue())
+        let item = try #require(await second.item(game.title))
         #expect(item.choice == choice())
-
-        let data = try await burrowData()
-        await library.connect(data)
-        try await eventually { try await data.values(in: LatestRecords<String, PlayChoice>(PlayChoice.self))[game.title.rawValue] == choice() }
-        #expect(try await data.values(in: LatestRecords<String, LibraryEntry>(LibraryEntry.self))[game.title.rawValue]?.name == game.name)
-        #expect(try await data.elements(in: RecordSet<CollectionMembership>(CollectionMembership.self)) == [CollectionMembership(collection: CollectionMembership.favorites, title: game.title)])
-        try await eventually { try await database.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM library_outbox") } == 0 }
+        #expect(!item.isFavorite)
+        #expect(await first.item(game.title)?.isFavorite == true)
     }
 
-    @Test func anotherDevicesChoiceArrivesAsAChoiceChange() async throws {
-        let library = try Library(database: try DatabaseQueue())
-        let data = try await burrowData()
-        await library.connect(data)
+    @Test func collectionsWorkWithoutBurrowAndAreHandedOverLater() async throws {
+        let player = try DatabaseQueue()
+        let library = try Library(device: try DatabaseQueue(), player: player)
         try await library.add(game, from: host)
-        let changes = library.changes()
-        let other = choice(update: nil)
-        try await data.set(other, for: game.title.rawValue, in: LatestRecords<String, PlayChoice>(PlayChoice.self))
-        try await eventually { await library.choice(for: game.title) == other }
-        var iterator = changes.makeAsyncIterator()
-        var seen: [LibraryChange] = []
-        while let change = await iterator.next() {
-            seen.append(change)
-            if change == .choice(game.title) { break }
-        }
-        #expect(seen.contains(.choice(game.title)))
-    }
+        try await library.setMember(game.title, of: CollectionMembership.favorites, true)
 
-    @Test func pendingLocalWriteIsNotOverwrittenByOlderBurrowState() async throws {
-        let database = try DatabaseQueue()
-        let library = try Library(database: database)
-        try await library.add(game, from: host)
-        try await library.choose(choice())
         let data = try await burrowData()
-        try await data.set(choice(update: nil), for: game.title.rawValue, in: LatestRecords<String, PlayChoice>(PlayChoice.self))
         await library.connect(data)
-        try await eventually { try await database.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM library_outbox") } == 0 }
-        try await eventually { await library.choice(for: game.title) == choice() }
-        #expect(try await data.values(in: LatestRecords<String, PlayChoice>(PlayChoice.self))[game.title.rawValue] == choice())
+        try await eventually { try await data.elements(in: RecordSet<CollectionMembership>(CollectionMembership.self)) == [CollectionMembership(collection: CollectionMembership.favorites, title: game.title)] }
+        try await eventually { try await player.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM library_outbox") } == 0 }
     }
 
     @Test func removedGamesLeaveTheListAndRefuseChoices() async throws {
-        let library = try Library(database: try DatabaseQueue())
+        let library = try Library(device: try DatabaseQueue(), player: try DatabaseQueue())
         try await library.add(game, from: host)
+        try await library.choose(choice())
         try await library.remove(game.title)
         #expect(await library.items().isEmpty)
+        #expect(await library.choice(for: game.title) == nil)
         await #expect(throws: Reason.notFound) { try await library.choose(choice()) }
         await #expect(throws: Reason.notFound) { try await library.remove(game.title) }
+        await #expect(throws: Reason.notFound) { try await library.setMember(game.title, of: "racing", true) }
     }
 
     @Test func membershipRemovalSyncs() async throws {
-        let library = try Library(database: try DatabaseQueue())
+        let library = try Library(device: try DatabaseQueue(), player: try DatabaseQueue())
         let data = try await burrowData()
         await library.connect(data)
         try await library.add(game, from: host)

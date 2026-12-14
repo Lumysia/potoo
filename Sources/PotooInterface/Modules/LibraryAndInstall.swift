@@ -21,8 +21,9 @@ public enum LibraryChange: Hashable, Sendable {
     case choice(TitleID)
 }
 
-/// The games a person has, their collections, and how they want to play each one.
-/// Synced to the person's devices as personal records.
+/// The games on this device and how each one is played, the same for every player on it, as a
+/// console's home menu is; and the open player's collections, which sync to their own devices
+/// as personal records.
 public protocol GameLibrary: Sendable {
     func items() async -> [LibraryItem]
     func item(_ title: TitleID) async -> LibraryItem?
@@ -31,8 +32,7 @@ public protocol GameLibrary: Sendable {
     func remove(_ title: TitleID) async throws(Reason)
     func setMember(_ title: TitleID, of collection: String, _ isMember: Bool) async throws(Reason)
     func choice(for title: TitleID) async -> PlayChoice?
-    /// Stores how the person wants to play a game; installs on every device that wants the
-    /// game follow it with a new build.
+    /// Stores how the game is played on this device; its install follows with a new build.
     func choose(_ choice: PlayChoice) async throws(Reason)
     func changes() -> AsyncStream<LibraryChange>
 }

@@ -35,7 +35,7 @@ struct Rig {
         let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)])
         let client = Switchboard(FakeBuildServiceClient(world: world, person: person, hosts: [host]))
         let libraryDatabase = try DatabaseQueue()
-        let library = try Library(database: libraryDatabase)
+        let library = try Library(device: libraryDatabase, player: try DatabaseQueue())
         try await library.add(game, from: host.id)
         try await library.choose(choice())
         let storage = FakeStorage(availableBytes: availableBytes)

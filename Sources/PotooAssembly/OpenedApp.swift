@@ -38,7 +38,7 @@ public struct OpenedApp: Sendable {
         let place = PlayerPlace(root: parts.root, player: player.id)
         let engines = parts.engines
         let client = BuildClients(burrow: BurrowBuildClient(roots: BurrowPlace.fileRoots(storage: parts.storage)), folders: parts.folders)
-        let library = try Library(database: try Assembly.database("library", in: place.databases))
+        let library = try Library(device: parts.library, player: try Assembly.database("library", in: place.databases))
         let settings = try SettingsModule(database: try Assembly.database("settings", in: place.databases), deviceClass: parts.deviceClass)
         let installer = try GameInstaller(database: parts.installs, device: parts.device, library: library, client: client, engines: engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop)
         let saves = try SavesModule(

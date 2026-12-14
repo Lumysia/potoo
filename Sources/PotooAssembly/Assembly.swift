@@ -7,12 +7,13 @@ import PotooAppModel
 import PotooBuildFolder
 import PotooInstall
 import PotooInterface
+import PotooLibrary
 import PotooNxnative
 import PotooPlayers
 import PotooSystem
 
-/// What a device opens once and every player shares: the players themselves, installed games,
-/// the engine and its caches, build folders and the system's services.
+/// What a device opens once and every player shares: the players themselves, the library and
+/// installed games, the engine and its caches, build folders and the system's services.
 struct DeviceParts: Sendable {
     let root: URL
     let deviceClass: DeviceClass
@@ -23,6 +24,7 @@ struct DeviceParts: Sendable {
     let storage: LiveStorage
     let system: SystemServices
     let folders: FolderBuildClient
+    let library: DatabaseQueue
     let installs: DatabaseQueue
     let workshop: any Workshop
     let workshopKinds: Registry<WorkshopKind>
@@ -53,6 +55,7 @@ public enum Assembly {
         let device = try LiveDeviceStatus.info(deviceClass: deviceClass, idFile: root.appendingPathComponent("device-id"))
         let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures)
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
+        try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let engine = NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root)))
         return DeviceParts(
             root: root,
@@ -64,6 +67,7 @@ public enum Assembly {
             storage: storage,
             system: system,
             folders: try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json")),
+            library: try database("library", in: databases),
             installs: try database("install", in: databases),
             workshop: UnbuiltWorkshop(),
             workshopKinds: try Registry(WorkshopKind.standard),

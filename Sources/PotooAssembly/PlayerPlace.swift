@@ -11,6 +11,12 @@ nonisolated struct PlayerPlace: Sendable {
         root.appendingPathComponent("Players", isDirectory: true)
     }
 
+    /// Every player folder's library database, for the one-time move to the device's library.
+    static func libraries(in root: URL) -> [URL] {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: players(in: root), includingPropertiesForKeys: nil)) ?? []
+        return folders.map { PlayerPlace(root: root, player: PlayerID($0.lastPathComponent)).databases.appendingPathComponent("library.sqlite") }
+    }
+
     var folder: URL {
         Self.players(in: root).appendingPathComponent(player.rawValue, isDirectory: true)
     }
