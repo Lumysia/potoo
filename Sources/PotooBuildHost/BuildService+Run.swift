@@ -16,7 +16,8 @@ extension BuildService {
             if let built = try usableArtifact(for: key) {
                 artifact = built
             } else {
-                let engineJob = try await timed("stage the sources and the build folder", job: job) { () async throws(Reason) in try prepare(job, manifest: manifest, buildKey: key) }
+                let staged = try await timed("stage the sources and the build folder", job: job, summary: { "host: started from \($0.startedFrom)" }) { () async throws(Reason) in try prepare(job, manifest: manifest, buildKey: key) }
+                let engineJob = staged.job
                 let output = try await build(engineJob, job: job) { events async throws(EngineFailure) in
                     try await self.engine.build(engineJob, events: events)
                 }
@@ -61,13 +62,19 @@ extension BuildService {
         return (packageFolder, codeMods)
     }
 
-    private func prepare(_ job: BuildJobID, manifest: BuildManifest, buildKey: Digest) throws(Reason) -> EngineJob {
+    struct StagedJob {
+        var job: EngineJob
+        var startedFrom: String
+    }
+
+    private func prepare(_ job: BuildJobID, manifest: BuildManifest, buildKey: Digest) throws(Reason) -> StagedJob {
         let (packageFolder, codeMods) = try stagedInputs(for: manifest)
         let folder = layout.job(job)
         let work = folder.appending(path: "work")
         let output = folder.appending(path: "out")
         try FileCloner.remove(output)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, reason: "job")
+        var startedFrom = "the folder this job already had"
         if !FileManager.default.fileExists(atPath: work.path) {
             let source = try nearestWorkFolder(for: manifest, manifestDigest: try BuildKeys.manifestDigest(manifest), excluding: job)
             if let source {
@@ -77,21 +84,47 @@ extension BuildService {
                 try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true, reason: "work")
             }
             try update(job) { $0.clonedFrom = source?.name }
+            startedFrom = source?.why ?? "an empty folder: no earlier build of this game on this host"
         }
-        return EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: packageFolder, codeMods: codeMods)
+        return StagedJob(job: EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: packageFolder, codeMods: codeMods), startedFrom: startedFrom)
     }
 
-    /// The folder to start from: an earlier attempt at the same manifest, else the finished build
-    /// sharing the most sources with it (preferring the same platform, then engine commit, then the newest).
-    private func nearestWorkFolder(for manifest: BuildManifest, manifestDigest: Digest, excluding job: BuildJobID) throws(Reason) -> (folder: URL, name: String, ownedByFailedJob: Bool)? {
+    struct WorkStart {
+        var folder: URL
+        var name: String
+        var ownedByFailedJob: Bool
+        var why: String
+    }
+
+    /// The folder to start from, so the engine's own keys reuse the most of what an earlier run made:
+    /// an earlier attempt at the same manifest, else a failed or cancelled attempt at the same game
+    /// files and platform under another engine commit or options (the engine's per-shader cache does
+    /// not depend on the commit, and an hour of finished shaders must not be redone), else the
+    /// finished build sharing the most sources with it (preferring the same platform, then engine
+    /// commit, then the newest).
+    private func nearestWorkFolder(for manifest: BuildManifest, manifestDigest: Digest, excluding job: BuildJobID) throws(Reason) -> WorkStart? {
+        let failedStates = [JobState.failed.rawValue, JobState.cancelled.rawValue]
         let attempts = try database.reading { db in
-            try JobRow.filter(Column("manifestDigest") == manifestDigest.rawValue && Column("id") != job.rawValue && [JobState.failed.rawValue, JobState.cancelled.rawValue].contains(Column("state"))).order(Column("createdAt").desc).fetchAll(db)
+            try JobRow.filter(Column("manifestDigest") == manifestDigest.rawValue && Column("id") != job.rawValue && failedStates.contains(Column("state"))).order(Column("createdAt").desc).fetchAll(db)
         }
         for attempt in attempts {
             let folder = layout.job(BuildJobID(attempt.id)).appending(path: "work")
-            if FileManager.default.fileExists(atPath: folder.path) { return (folder, "job \(attempt.id)", true) }
+            if FileManager.default.fileExists(atPath: folder.path) {
+                return WorkStart(folder: folder, name: "job \(attempt.id)", ownedByFailedJob: true, why: "the earlier attempt at this build (job \(Self.short(attempt.id)))")
+            }
         }
         let wanted = BuildKeys.sources(of: manifest)
+        let others = try database.reading { db in
+            try JobRow.filter(Column("kind") == JobKind.build.rawValue && Column("manifestDigest") != manifestDigest.rawValue && Column("id") != job.rawValue && failedStates.contains(Column("state"))).order(Column("createdAt").desc).fetchAll(db)
+        }
+        for attempt in others {
+            guard let earlier = try? Wire.decode(BuildManifest.self, from: attempt.manifest),
+                  earlier.title == manifest.title, earlier.engine == manifest.engine, earlier.target.platform == manifest.target.platform, BuildKeys.sources(of: earlier) == wanted else { continue }
+            let folder = layout.job(BuildJobID(attempt.id)).appending(path: "work")
+            if FileManager.default.fileExists(atPath: folder.path) {
+                return WorkStart(folder: folder, name: "job \(attempt.id)", ownedByFailedJob: true, why: "the \(attempt.state) attempt at engine \(earlier.engineCommit) (job \(Self.short(attempt.id))): same game files and platform, so what it finished is reused")
+            }
+        }
         let builds = try database.reading { db in try BuildRow.filter(Column("title") == manifest.title.rawValue && Column("engine") == manifest.engine.rawValue).fetchAll(db) }
         let ranked = builds.compactMap { build -> (BuildRow, Int)? in
             let sources = Set((try? JSONDecoder().decode([Digest].self, from: Data(build.sources.utf8))) ?? [])
@@ -103,7 +136,13 @@ extension BuildService {
                 < (b.1, b.0.platform == manifest.target.platform.rawValue ? 1 : 0, b.0.engineCommit == manifest.engineCommit ? 1 : 0, b.0.finishedAt.timeIntervalSince1970)
         }
         guard let best = ranked?.0 else { return nil }
-        return (layout.snapshot(named: best.snapshot), "build \(best.buildKey)", false)
+        let samePlatform = best.platform == manifest.target.platform.rawValue
+        let kept = samePlatform ? "what it finished is reused" : "its extracted files are reused, its \(best.platform) shaders and pipelines are not"
+        return WorkStart(folder: layout.snapshot(named: best.snapshot), name: "build \(best.buildKey)", ownedByFailedJob: false, why: "the finished \(best.platform) build at engine \(best.engineCommit) (\(Self.short(best.buildKey))), the one sharing the most game files: \(kept)")
+    }
+
+    static func short(_ id: String) -> String {
+        String(id.split(separator: ":").last?.prefix(8) ?? "")
     }
 
     func build<Output: Sendable>(_ engineJob: EngineJob, job: BuildJobID, _ body: (@escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> Output) async throws(EngineFailure) -> Output {
@@ -137,7 +176,7 @@ extension BuildService {
             progress?.elapsed = ContinuousClock.now - cursor.started
             await publishStatus(force: false)
         case let .stepEnded(outcome):
-            let row = StepRow(job: job.rawValue, idx: cursor.index, name: outcome.name, startedAt: cursor.startedAt, elapsedSeconds: outcome.elapsed.seconds, ok: outcome.ok, warning: outcome.warning, reused: outcome.reused, summary: outcome.summary)
+            let row = StepRow(job: job.rawValue, idx: cursor.index, name: outcome.name, startedAt: cursor.startedAt, elapsedSeconds: outcome.elapsed.seconds, ok: outcome.ok, warning: outcome.warning, reused: outcome.reused, summary: cursor.summary(outcome.summary))
             try? database.writing { db in try row.insert(db) }
             cursor.end()
         case let .partReady(part):
@@ -148,8 +187,8 @@ extension BuildService {
                 for request in waiting { try Self.queue(BuildChunkReady(request: BuildRequestID(request.id), chunk: chunk), to: PersonID(request.person), in: db) }
             }
             await flush()
-        case .note:
-            break
+        case let .note(text):
+            cursor.keep(text)
         }
     }
 
@@ -231,14 +270,14 @@ extension BuildService {
 
 extension BuildService {
     /// Runs one of the host's own steps and logs its time beside the engine's.
-    func timed<T>(_ name: String, job: BuildJobID, _ body: () async throws(Reason) -> T) async throws(Reason) -> T {
+    func timed<T>(_ name: String, job: BuildJobID, summary: (T) -> String = { _ in "host" }, _ body: () async throws(Reason) -> T) async throws(Reason) -> T {
         let startedAt = Date()
         let started = ContinuousClock.now
         let result = try await body()
         let elapsed = (ContinuousClock.now - started).seconds
         try? database.writing { db in
             let index = try StepRow.filter(Column("job") == job.rawValue).fetchCount(db)
-            try StepRow(job: job.rawValue, idx: index, name: name, startedAt: startedAt, elapsedSeconds: elapsed, ok: true, warning: false, reused: nil, summary: "host").insert(db)
+            try StepRow(job: job.rawValue, idx: index, name: name, startedAt: startedAt, elapsedSeconds: elapsed, ok: true, warning: false, reused: nil, summary: summary(result)).insert(db)
         }
         return result
     }
@@ -251,11 +290,26 @@ struct AnsweredRequest {
 }
 
 struct StepCursor {
+    static let notesPerStep = 4
+
     var index = 0
     var startedAt = Date()
     var started = ContinuousClock.now
+    var notes: [String] = []
+
+    /// Keeps what the engine said while the step ran about a result it could not reuse or a
+    /// problem it went on from, so the step's row says why, not only how long.
+    mutating func keep(_ text: String) {
+        guard text.hasPrefix("[NOTE] ") || text.hasPrefix("[RED] "), notes.count < Self.notesPerStep else { return }
+        notes.append(String(text.prefix(300)))
+    }
+
+    func summary(_ engine: String) -> String {
+        ([engine] + notes).filter { !$0.isEmpty }.joined(separator: "; ")
+    }
 
     mutating func begin() {
+        notes = []
         startedAt = Date()
         started = ContinuousClock.now
     }

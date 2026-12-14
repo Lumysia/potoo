@@ -169,8 +169,8 @@ struct BuildServiceTests {
         #expect(jobs[0].buildKey != jobs[1].buildKey)
         #expect(jobs[1].clonedFrom?.hasPrefix("build ") == true)
         let steps = try await fixture.host.steps(of: jobs[1].id)
-        #expect(steps.first { $0.summary != "host" }?.reused == true)
-        #expect(steps.filter { $0.summary == "host" }.map(\.name) == ["read the toolchain", "stage the sources and the build folder", "store the chunks"])
+        #expect(steps.first { !$0.summary.hasPrefix("host") }?.reused == true)
+        #expect(steps.filter { $0.summary.hasPrefix("host") }.map(\.name) == ["read the toolchain", "stage the sources and the build folder", "store the chunks"])
     }
 
     @Test func sourcesAreStagedByContentSoAChangedModReusesTheRest() async throws {
@@ -194,7 +194,7 @@ struct BuildServiceTests {
         #expect(date == Date(timeIntervalSince1970: 946_684_800))
         #expect(builds[1].codeMods.map(\.lastPathComponent) == [try ContentStore.fileName(of: mod)])
         let steps = try await fixture.host.steps(of: try await fixture.host.jobs()[1].id)
-        #expect(steps.first { $0.summary != "host" }?.reused == true)
+        #expect(steps.first { !$0.summary.hasPrefix("host") }?.reused == true)
     }
 
     @Test func cancellingStopsAJobOnlyWhenNobodyElseWaits() async throws {
@@ -242,7 +242,53 @@ struct BuildServiceTests {
         let jobs = try await fixture.host.jobs()
         #expect(jobs.map(\.state) == ["failed", "built"])
         #expect(jobs[1].clonedFrom == "job \(jobs[0].id.rawValue)")
-        #expect(try await fixture.host.steps(of: jobs[1].id).first { $0.summary != "host" }?.reused == true)
+        #expect(try await fixture.host.steps(of: jobs[1].id).first { !$0.summary.hasPrefix("host") }?.reused == true)
+    }
+
+    @Test func aFailedAttemptAtAnotherEngineCommitIsTheStartingPointForTheSameGame() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let base = try await fixture.source("game.nsp", "base")
+        fixture.engine.failNext(at: "compile")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: base, engineCommit: "abc1234")), from: "alice")
+        await fixture.host.waitUntilIdle()
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: base, engineCommit: "def5678")), from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        let jobs = try await fixture.host.jobs()
+        #expect(jobs.map(\.state) == ["failed", "built"])
+        #expect(jobs[1].clonedFrom == "job \(jobs[0].id.rawValue)")
+        let steps = try await fixture.host.steps(of: jobs[1].id)
+        let staging = try #require(steps.first { $0.name == "stage the sources and the build folder" })
+        #expect(staging.summary.contains("failed attempt at engine abc1234"))
+        #expect(steps.first { !$0.summary.hasPrefix("host") }?.reused == true)
+    }
+
+    @Test func aFailedAttemptOfAnotherGameFileSetIsNotTheStartingPoint() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.failNext(at: "compile")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("one.nsp", "one"))), from: "alice")
+        await fixture.host.waitUntilIdle()
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("two.nsp", "two"), engineCommit: "def5678")), from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        let jobs = try await fixture.host.jobs()
+        #expect(jobs[1].clonedFrom == nil)
+        let staging = try #require(try await fixture.host.steps(of: jobs[1].id).first { $0.name == "stage the sources and the build folder" })
+        #expect(staging.summary.contains("an empty folder"))
+    }
+
+    @Test func theStepSaysWhatTheEngineNotedWhileItRan() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.noteNext("[NOTE] cached shader libraries cannot be reused (a -> b): the translation chain changed")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base"))), from: "alice")
+        await fixture.host.waitUntilIdle()
+        let job = try #require(try await fixture.host.jobs().first)
+        let steps = try await fixture.host.steps(of: job.id)
+        #expect(steps.first { $0.name == "compile" }?.summary == "compiled; [NOTE] cached shader libraries cannot be reused (a -> b): the translation chain changed")
+        #expect(steps.first { $0.name == "unpack" }?.summary == "unpacked")
     }
 
     @Test func aStoppedHostRunsTheInterruptedJobAgainWhenItStarts() async throws {
