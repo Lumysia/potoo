@@ -1,5 +1,6 @@
 import Crypto
 import Foundation
+import PotooInterface
 
 public struct CloudSaveFile: Codable, Hashable, Sendable {
     public enum State: Codable, Hashable, Sendable {
@@ -85,18 +86,18 @@ enum CloudArchive {
 
 private struct ByteReader {
     let handle: FileHandle
-    var atEnd: Bool { ((try? handle.read(upToCount: 1)) ?? Data()).isEmpty }
+    var atEnd: Bool { ((try? handle.readBlock(upToCount: 1)) ?? Data()).isEmpty }
 
     mutating func take(_ count: Int) -> Data? {
         guard count > 0 else { return Data() }
-        guard let data = try? handle.read(upToCount: count), data.count == count else { return nil }
+        guard let data = try? handle.readBlock(upToCount: count), data.count == count else { return nil }
         return data
     }
 
     mutating func feed(_ count: Int, into sha: inout SHA256) -> Bool {
         var left = count
         while left > 0 {
-            guard let part = try? handle.read(upToCount: min(left, EngineSaveFormat.chunk)), !part.isEmpty else { return false }
+            guard let part = try? handle.readBlock(upToCount: min(left, EngineSaveFormat.chunk)), !part.isEmpty else { return false }
             sha.update(data: part)
             left -= part.count
         }

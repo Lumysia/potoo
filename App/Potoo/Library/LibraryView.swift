@@ -56,6 +56,7 @@ struct LibraryView: View {
             }
             .sheet(isPresented: $app.isAddingGame) {
                 AddGameView(model: app.addGame())
+                    .sheetSize()
             }
             .navigationDestination(for: LibraryDestination.self) { destination in
                 switch destination {

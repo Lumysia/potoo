@@ -57,7 +57,7 @@ private struct MomentsView: View {
                 }
             }
         }
-        .sheet(isPresented: $isPosting) { NewMomentView(model: model) }
+        .sheet(isPresented: $isPosting) { NewMomentView(model: model).sheetSize() }
         .alert("Couldn’t Finish", isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
             Button("OK") {}
         } message: {
