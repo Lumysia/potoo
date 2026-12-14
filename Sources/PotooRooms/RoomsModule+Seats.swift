@@ -91,7 +91,13 @@ extension RoomsModule {
     }
 
     func members(_ members: [RoomMember], in id: PotooInterface.RoomID) async {
-        guard let entry = rooms[id], entry.state.isHost else { return }
+        guard let entry = rooms[id] else { return }
+        let paths = Dictionary(members.compactMap { member in member.path.map { (member.peer, $0) } }, uniquingKeysWith: { $1 })
+        if paths != entry.paths {
+            rooms[id]?.paths = paths
+            hub.send(.diagnostics(id))
+        }
+        guard entry.state.isHost else { return }
         let now = Set(members.filter { !$0.isHost }.map(\.peer))
         let gone = entry.present.subtracting(now)
         rooms[id]?.present = now
@@ -122,7 +128,30 @@ extension RoomsModule {
         if let seat = entry.mySeat { heard[seat] = await entry.network.heard }
         let flows = heard.flatMap { to, from in from.map { RoomDiagnostics.Flow(from: $0.key, to: to, packets: $0.value) } }.sorted { ($0.from, $0.to) < ($1.from, $1.to) }
         let entered = entry.mySeat.map { entry.state.seats.seat($0) != nil } ?? false
-        return RoomDiagnostics(room: id, seatsVersion: entry.state.seats.version, entered: entered, matched: entry.state.spec.services.isEmpty ? nil : entry.mySeat.map(entry.matched.contains) ?? false, flows: flows)
+        let links = Self.links(entry)
+        return RoomDiagnostics(room: id, seatsVersion: entry.state.seats.version, entered: entered, matched: entry.state.spec.services.isEmpty ? nil : entry.mySeat.map(entry.matched.contains) ?? false, flows: flows, links: links)
+    }
+
+    /// Each other seat's path as this device knows it. A guest reaches everyone through the host,
+    /// and Burrow tells it that path as its own seat's, so it counts as the link to the host's
+    /// seat unless the host's own entry carries one.
+    static func links(_ entry: Entry) -> [RoomDiagnostics.Link] {
+        let seats = entry.state.seats
+        let hostSeat = seats.seats.first { $0.person == entry.state.host }?.number
+        var links: [Int: RoomDiagnostics.Link] = [:]
+        for (peer, path) in entry.paths {
+            guard let seat = seats.seat(of: PotooInterface.DeviceID(peer.device.description))?.number, seat == entry.mySeat, !entry.state.isHost, let hostSeat else { continue }
+            links[hostSeat] = link(hostSeat, path)
+        }
+        for (peer, path) in entry.paths {
+            guard let seat = seats.seat(of: PotooInterface.DeviceID(peer.device.description))?.number, seat != entry.mySeat else { continue }
+            links[seat] = link(seat, path)
+        }
+        return links.values.sorted { $0.seat < $1.seat }
+    }
+
+    private static func link(_ seat: Int, _ path: BurrowCore.NetworkPath) -> RoomDiagnostics.Link {
+        RoomDiagnostics.Link(seat: seat, route: path.route == .direct ? .direct : .relay, latency: path.latency)
     }
 
     public func remove(seat number: Int, from id: PotooInterface.RoomID) async throws(Reason) {

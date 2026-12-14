@@ -43,7 +43,7 @@ Known leftovers, each with what would close it.
 - "Hide from friends" needs a Burrow getter for the current state before it can be a toggle under Me.
 - Publishing your own workshop entry has no screen yet.
 - Setting groups are registrant strings (`SettingDefinition.group`), so section headers aren't localized.
-- `EngineSettings.follow` registers the union of the installed builds' launcher settings (without DM_PSO_*), so the global settings page shows engine rows only after a game is installed; an engine-wide list from the runtime would let them show from the start.
+- `EngineSettings.follow` registers the union of the installed builds' launcher settings, so the global settings page shows engine rows only after a game is installed; an engine-wide list from the runtime would let them show from the start.
 - Game controller navigation of the interface is unverified on iPadOS and missing on macOS; it waits for a spare test device with a controller to check what the system does, then a small navigator over SwiftUI focus where the system lacks one.
 - The screen tour covers iPhone and iPad only. The Mac app is checked by building it, not by screenshots, because a hosted macOS test opens real windows on the machine it runs on; a Mac tour needs a machine nobody is using, or offscreen rendering through ImageRenderer.
 - The rooms module's package tests run on an in-memory double of Burrow's live rooms (`Tests/PotooRoomsTests/Switchboard.swift`). Two app assemblies on one Mac have run it over Burrow's real network (Clubhouse Games over NEX, Pokémon Scarlet over NPLN, public room deny, approve and kick, host block), on a direct path; a relay-to-direct switch, a dropped and replaced connection, and two separate devices are still to run.

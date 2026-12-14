@@ -17,7 +17,7 @@ enum EngineSettings {
         var seen: Set<SettingID> = []
         for build in await installer.states().compactMap(\.current) {
             guard let runtime = try? engines.runtime(for: build), let definitions = try? await runtime.settings(of: build) else { continue }
-            for definition in definitions where !seen.contains(definition.id) && !definition.id.rawValue.contains("DM_PSO_") {
+            for definition in definitions where !seen.contains(definition.id) {
                 seen.insert(definition.id)
                 shared.append(definition)
             }

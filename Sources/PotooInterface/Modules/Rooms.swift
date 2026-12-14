@@ -121,20 +121,41 @@ public struct RoomDiagnostics: Hashable, Sendable {
         }
     }
 
+    /// How this device reaches another seat now: straight to its device, or through a relay.
+    public struct Link: Hashable, Sendable {
+        public enum Route: Hashable, Sendable {
+            case direct
+            case relay
+        }
+
+        public var seat: Int
+        public var route: Route
+        public var latency: Duration?
+
+        public init(seat: Int, route: Route, latency: Duration? = nil) {
+            self.seat = seat
+            self.route = route
+            self.latency = latency
+        }
+    }
+
     public var room: RoomID
     public var seatsVersion: Int
     public var entered: Bool
     /// Nil for games without a room server.
     public var matched: Bool?
     public var flows: [Flow]
+    /// One per other seat this device has a path to, by seat number.
+    public var links: [Link]
     public var errors: [String]
 
-    public init(room: RoomID, seatsVersion: Int, entered: Bool, matched: Bool? = nil, flows: [Flow] = [], errors: [String] = []) {
+    public init(room: RoomID, seatsVersion: Int, entered: Bool, matched: Bool? = nil, flows: [Flow] = [], links: [Link] = [], errors: [String] = []) {
         self.room = room
         self.seatsVersion = seatsVersion
         self.entered = entered
         self.matched = matched
         self.flows = flows
+        self.links = links
         self.errors = errors
     }
 
