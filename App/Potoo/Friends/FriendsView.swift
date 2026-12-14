@@ -20,6 +20,7 @@ struct FriendsSection: View {
                         .buttonStyle(.borderedProminent)
                 }
                 .navigationTitle("Friends")
+                .meButton()
             }
         }
     }
@@ -122,6 +123,7 @@ private struct FriendsView: View {
                     }
                 }
             }
+            .meButton()
             .overlay {
                 if !model.hasAnyone, !model.searchText.isEmpty {
                     ContentUnavailableView.search(text: model.searchText)

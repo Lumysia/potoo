@@ -26,6 +26,8 @@ struct ScreenTour {
     }
 
     nonisolated static let screens: [Screen] = [
+        Screen(name: "home", world: .preview, route: .section(.home)),
+        Screen(name: "home-empty", world: .empty, route: .section(.home)),
         Screen(name: "library", world: .preview, route: .section(.library)),
         Screen(name: "library-empty", world: .empty, route: .section(.library)),
         Screen(name: "game", world: .preview, route: .game(FakeSamples.lanternValley.title)),
@@ -38,8 +40,9 @@ struct ScreenTour {
         Screen(name: "in-game-overlay", world: .preview, route: nil, playing: FakeSamples.lanternValley.title, overlay: true),
         Screen(name: "friends", world: .preview, route: .section(.friends)),
         Screen(name: "moments", world: .preview, route: .section(.moments)),
-        Screen(name: "me", world: .preview, route: .section(.me)),
-        Screen(name: "me-local", world: .empty, route: .section(.me)),
+        Screen(name: "search", world: .preview, route: .section(.search)),
+        Screen(name: "me", world: .preview, route: .me),
+        Screen(name: "me-local", world: .empty, route: .me),
         Screen(name: "who-plays", world: .preview, route: nil, asksWhoPlays: true),
     ]
 
@@ -78,7 +81,7 @@ struct ScreenTour {
 
         try await Task.sleep(for: .milliseconds(600))
         if let route = screen.route { model?.open(route) }
-        if !screen.libraryPath.isEmpty { model?.libraryPath = screen.libraryPath }
+        if !screen.libraryPath.isEmpty { model?.paths[.library] = screen.libraryPath }
         if let title = screen.playing { await model?.play.play(title) }
         if screen.overlay {
             await model?.play.playOffline()

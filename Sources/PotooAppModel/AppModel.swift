@@ -7,8 +7,10 @@ import typealias BurrowCore.PersonID
 
 @Observable
 public final class AppModel {
-    public var section = AppSection.library
-    public var libraryPath: [LibraryDestination] = []
+    public var section = AppSection.home
+    /// Each section's own stack of game pages, so a game opened from Home stays in Home.
+    public var paths: [AppSection: [LibraryDestination]] = [:]
+    public var isShowingMe = false
     public var isShowingDownloads = false
     public var isAddingGame = false
     /// The person whose page is open over the app, if any.
@@ -19,6 +21,7 @@ public final class AppModel {
     public let downloads: DownloadsModel
     public let play: PlayModel
     public let identity: IdentityModel
+    public let search: SearchModel
     public let services: AppServices
     /// Opens this player's part of the app again and then goes to the route; set by whoever
     /// opened it, so an identity set up here takes effect everywhere.
@@ -31,6 +34,7 @@ public final class AppModel {
         downloads = DownloadsModel(services: services)
         play = PlayModel(services: services)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
+        search = SearchModel(library: library, identity: identity)
         identity.onFinish { [weak self] route in
             guard let self else { return }
             if let reopen { reopen(route) } else if let route { open(route) }
@@ -57,9 +61,11 @@ public final class AppModel {
         switch route {
         case .section(let section):
             self.section = section
+        case .me:
+            isShowingMe = true
         case .game(let title):
             section = .library
-            libraryPath = [.game(title)]
+            paths[.library] = [.game(title)]
         case .downloads:
             section = .library
             isShowingDownloads = true
@@ -80,6 +86,11 @@ public final class AppModel {
         }
     }
 
+    /// Opens a page on top of the section shown now.
+    public func push(_ destination: LibraryDestination) {
+        paths[section, default: []].append(destination)
+    }
+
     public func run() async {
         async let library: Void = library.follow()
         async let downloads: Void = downloads.follow()
@@ -93,6 +104,10 @@ public final class AppModel {
 
     public func installOptions(of title: TitleID) -> InstallOptionsModel {
         InstallOptionsModel(title: title, services: services)
+    }
+
+    public func home(on burrow: Burrow?) -> HomeModel {
+        HomeModel(library: library, friends: burrow.map { friends(on: $0) })
     }
 
     public func friends(on burrow: Burrow) -> FriendsModel {

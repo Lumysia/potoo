@@ -7,19 +7,22 @@ struct MomentsSection: View {
 
     var body: some View {
         NavigationStack {
-            if let burrow = app.identity.burrow {
-                MomentsView(model: app.moments(on: burrow))
-            } else {
-                ContentUnavailableView {
-                    Label("No Moments Yet", systemImage: "text.bubble")
-                } description: {
-                    Text("Moments need an online identity.")
-                } actions: {
-                    Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.moments)) }
-                        .buttonStyle(.borderedProminent)
+            Group {
+                if let burrow = app.identity.burrow {
+                    MomentsView(model: app.moments(on: burrow))
+                } else {
+                    ContentUnavailableView {
+                        Label("No Moments Yet", systemImage: "text.bubble")
+                    } description: {
+                        Text("Moments need an online identity.")
+                    } actions: {
+                        Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.moments)) }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .navigationTitle("Moments")
                 }
-                .navigationTitle("Moments")
             }
+            .meButton()
         }
     }
 }

@@ -39,11 +39,11 @@ struct PlayersModelTests {
         let stacks = TestStacks(players: [Self.ines, Self.noor])
         let model = PlayersModel(stacks: stacks)
         await model.start()
-        model.app?.section = .me
+        model.app?.section = .moments
         await model.play(as: Self.noor.id)
         #expect(model.active?.id == Self.noor.id)
         #expect(model.app?.identity.isOnline == true)
-        #expect(model.app?.section == .me)
+        #expect(model.app?.section == .moments)
         #expect(await stacks.closeCount == 1)
         #expect(await stacks.players.active().id == Self.noor.id)
     }

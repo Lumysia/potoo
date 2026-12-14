@@ -75,33 +75,36 @@ struct MeView: View {
     }
 }
 
+/// The player's own picture, large and centred as Apple's account pages show it; it opens the
+/// editor for their picture and name.
 private struct PlayerHeader: View {
     let player: Player
     let edit: () -> Void
-    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Section {
-            Button(action: edit) {
-                PlayerRowLayout(stacked: textSize.isAccessibilitySize, spacing: 16) {
-                    PlayerAvatarView(avatar: player.avatar, size: 64)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: player.name)
-                            .font(.title2.bold())
-                            .foregroundStyle(.primary)
-                        Text(player.isOnline ? "Plays online" : "Plays on this device only")
-                            .foregroundStyle(.secondary)
-                    }
-                    if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
-                    Text("Edit")
-                        .foregroundStyle(.tint)
+            VStack(spacing: 8) {
+                Button(action: edit) {
+                    PlayerAvatarView(avatar: player.avatar, size: 96)
+                        .overlay(alignment: .bottomTrailing) {
+                            Image(systemName: "pencil")
+                                .font(.subheadline.weight(.semibold))
+                                .padding(8)
+                                .glassEffect(.regular.interactive(), in: .circle)
+                        }
                 }
-                .contentShape(.rect)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Edit Picture and Name"))
+                Text(verbatim: player.name)
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+                Text(player.isOnline ? "Plays online" : "Plays on this device only")
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityHint(Text("Changes this player’s name and picture."))
+            .frame(maxWidth: .infinity)
         }
+        .listRowBackground(Color.clear)
     }
 }
 
@@ -158,6 +161,24 @@ private struct PlayerRowLayout<Content: View>: View {
     var body: some View {
         let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing)) : AnyLayout(HStackLayout(spacing: spacing))
         layout { content }
+    }
+}
+
+/// Me over whatever section is shown, as the player's picture in the toolbar opens it.
+struct MeSheet: View {
+    let identity: IdentityModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            MeView(identity: identity)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+        }
+        .identitySheet(identity)
     }
 }
 

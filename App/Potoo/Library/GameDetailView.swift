@@ -47,7 +47,7 @@ struct GameDetailView: View {
             if model.game != nil {
                 ToolbarItem {
                     Button("Game Settings", systemImage: "gearshape") {
-                        app.libraryPath.append(.gameSettings(model.title))
+                        app.push(.gameSettings(model.title))
                     }
                 }
             }

@@ -94,3 +94,4 @@ Known leftovers, each with what would close it.
 - The picker sends a photo or video as it is, in full size; a smaller copy for slow connections is an option once someone asks for it.
 - The screenshot tour has no moment with media or comment sheet yet.
 - Link previews are fetched by the device that reads the message, which shows the link's host that device's address; the sender fetching once and sending the title, picture and address inside the message (Burrow caps a message's attachments) would keep readers' addresses private and work offline.
+- Home shows no Moments yet: a row of friends' recent Moments could sit under Friends Playing Now, read from the same feed as the Moments tab and drawn with its `MomentCard`.

@@ -7,40 +7,32 @@ import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct LibraryModelTests {
-    @Test func anEmptyLibraryLoadsWithNothingFeatured() async throws {
+    @Test func anEmptyLibraryLoads() async throws {
         let model = LibraryModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         await model.reload()
         #expect(model.isLoaded)
         #expect(model.games.isEmpty)
-        #expect(model.featured == nil)
+        #expect(model.shown.isEmpty)
     }
 
-    @Test func theLastPlayedGameIsFeaturedAndTheRestFollow() async throws {
+    @Test func theLastPlayedGameComesFirst() async throws {
         let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()
-        #expect(model.featured?.id == FakeSamples.lanternValley.title)
-        #expect(model.grid.map(\.id) == [FakeSamples.harborRacers.title])
+        #expect(model.shown.map(\.id) == [FakeSamples.lanternValley.title, FakeSamples.harborRacers.title])
     }
 
-    @Test func filteringShowsOnlyMatchesAndNoFeature() async throws {
+    @Test func theInstalledFilterShowsOnlyInstalledGames() async throws {
         let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()
-
         model.filter = .installed
-        #expect(model.featured == nil)
-        #expect(model.grid.map(\.id) == [FakeSamples.lanternValley.title])
-
-        model.filter = .all
-        model.searchText = "  harbor "
-        #expect(model.grid.map(\.id) == [FakeSamples.harborRacers.title])
+        #expect(model.shown.map(\.id) == [FakeSamples.lanternValley.title])
     }
 
-    @Test func orderingByNameDropsTheFeature() async throws {
+    @Test func gamesCanBeOrderedByName() async throws {
         let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()
         model.order = .name
-        #expect(model.featured == nil)
-        #expect(model.grid.map(\.name) == ["Harbor Racers", "Lantern Valley"])
+        #expect(model.shown.map(\.name) == ["Harbor Racers", "Lantern Valley"])
     }
 
     @Test func aGameAddedElsewhereShowsUpWithoutAReload() async throws {

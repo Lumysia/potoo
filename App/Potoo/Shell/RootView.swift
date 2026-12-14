@@ -7,13 +7,11 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var play = model.play
+        @Bindable var search = model.search
         TabView(selection: $model.section) {
-            Tab("Library", systemImage: "square.grid.2x2.fill", value: AppSection.library) {
-                NavigationStack(path: $model.libraryPath) {
-                    LibraryView(model: model.library)
-                        .toolbar {
-                            ToolbarItem(placement: .playerButton) { PlayerButton() }
-                        }
+            Tab("Home", systemImage: "house.fill", value: AppSection.home) {
+                GameStack(section: .home) {
+                    HomeSection()
                 }
             }
             Tab("Friends", systemImage: "person.2.fill", value: AppSection.friends) {
@@ -23,17 +21,24 @@ struct RootView: View {
             Tab("Moments", systemImage: "text.bubble.fill", value: AppSection.moments) {
                 MomentsSection()
             }
-            Tab("Me", systemImage: "person.crop.circle", value: AppSection.me) {
-                NavigationStack {
-                    MeView(identity: model.identity)
+            Tab("Library", systemImage: "square.grid.2x2.fill", value: AppSection.library) {
+                GameStack(section: .library) {
+                    LibraryView(model: model.library)
+                }
+            }
+            Tab(value: AppSection.search, role: .search) {
+                GameStack(section: .search) {
+                    SearchView(model: search)
                 }
             }
         }
-        .tabViewStyle(.sidebarAdaptable)
-        .sheet(isPresented: Binding(get: { model.identity.step != nil }, set: { if !$0 { model.identity.cancel() } })) {
-            IdentitySheet(model: model.identity)
+        .tabViewStyle(.tabBarOnly)
+        .searchable(text: $search.text, prompt: Text("Games and Friends"))
+        .sheet(isPresented: $model.isShowingMe) {
+            MeSheet(identity: model.identity)
                 .sheetSize()
         }
+        .identitySheet(model.identity, isInFront: !model.isShowingMe)
         .friendProfile($model.friendProfile)
         .sheet(item: Binding(get: { play.panel }, set: { if $0 == nil { play.closePanel() } })) { panel in
             PlayPanelView(panel: panel, play: play)
@@ -43,15 +48,5 @@ struct RootView: View {
         .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, app: model, players: players) }
         #endif
         .launchFeedback(play, inFront: play.panel == nil)
-    }
-}
-
-private extension ToolbarItemPlacement {
-    static var playerButton: ToolbarItemPlacement {
-        #if os(macOS)
-        .navigation
-        #else
-        .topBarLeading
-        #endif
     }
 }

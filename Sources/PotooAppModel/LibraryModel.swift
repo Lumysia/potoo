@@ -18,8 +18,6 @@ public final class LibraryModel {
     public private(set) var isLoaded = false
     public var filter = Filter.all
     public var order = Order.recent
-    public var searchText = ""
-    public var failure: Reason?
 
     private let services: AppServices
 
@@ -27,27 +25,9 @@ public final class LibraryModel {
         self.services = services
     }
 
-    public var isFiltering: Bool { filter != .all || !query.isEmpty }
-
     public var shown: [Game] {
-        games.filter { game in
-            (filter == .all || game.isInstalled) && (query.isEmpty || game.name.localizedStandardContains(query))
-        }
-        .sorted(by: order.areInIncreasingOrder)
+        games.filter { filter == .all || $0.isInstalled }.sorted(by: order.areInIncreasingOrder)
     }
-
-    public var featured: Game? {
-        guard !isFiltering, order == .recent, let first = shown.first, first.lastPlayed != nil else { return nil }
-        return first
-    }
-
-    public var grid: [Game] {
-        let shown = shown
-        guard let featured else { return shown }
-        return shown.filter { $0.id != featured.id }
-    }
-
-    private var query: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     public func follow() async {
         let library = services.library.changes()
@@ -73,8 +53,9 @@ public final class LibraryModel {
         }
     }
 
-    public func install(_ title: TitleID) async {
-        failure = await attempt { try await self.services.installer.prepare(title, on: nil) }
+    /// Starts preparing a game on this device; returns why it couldn't start.
+    public func install(_ title: TitleID) async -> Reason? {
+        await attempt { try await self.services.installer.prepare(title, on: nil) }
     }
 
     public func reload() async {
