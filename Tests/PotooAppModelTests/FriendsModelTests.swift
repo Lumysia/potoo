@@ -9,16 +9,35 @@ import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct FriendsModelTests {
-    @Test func friendsAndChatsFilterByName() async throws {
+    @Test func friendsAreOneListGroupedByWhatTheyAreDoingWithTheirChat() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let burrow = try #require(app.identity.burrow)
         let model = app.friends(on: burrow)
-        try await waitUntil { !model.friends.isEmpty }
-        #expect(model.friends.map(\.displayName).sorted() == ["Juno", "Mira", "Tom"])
-        #expect(model.requests.map(\.displayName) == ["Kai"])
+        try await waitUntil { !model.sections.isEmpty }
+        #expect(model.sections.map(\.status) == [.online, .offline])
+        let names = model.sections.flatMap(\.rows).map(\.person.displayName)
+        #expect(Set(names) == ["Juno", "Mira", "Tom"])
+        #expect(names.count == 3)
+        let mira = try #require(model.sections.flatMap(\.rows).first { $0.person.displayName == "Mira" })
+        #expect(mira.chat?.unread == 1)
+        #expect(model.sections.first?.rows.first?.person.displayName == "Mira")
+        #expect(model.otherChats.allSatisfy { chat in
+            if case .pair(let person) = chat.id { return !burrow.friends.directory.friends.map(\.id).contains(person) }
+            return true
+        })
+        #expect(model.otherChats.contains { $0.title == .group("Friday Game Night") })
+    }
+
+    @Test func searchNarrowsFriendsAndOtherChatsByName() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let model = app.friends(on: try #require(app.identity.burrow))
+        try await waitUntil { !model.sections.isEmpty }
         model.searchText = "mir"
-        #expect(model.friends.map(\.displayName) == ["Mira"])
-        #expect(model.chats.allSatisfy { FriendsModel.name(in: $0.title)?.localizedStandardContains("mir") == true })
+        #expect(model.sections.flatMap(\.rows).map(\.person.displayName) == ["Mira"])
+        #expect(model.otherChats.allSatisfy { FriendsModel.name(in: $0.title)?.localizedStandardContains("mir") == true })
+        model.searchText = "zzz"
+        #expect(!model.hasAnyone)
+        #expect(model.requests.map(\.displayName) == ["Kai"])
     }
 
     @Test func losingTheNetworkShowsTheDeviceOfflineUntilItIsBack() async throws {
@@ -65,5 +84,23 @@ struct FriendsModelTests {
         let model = app.friends(on: try #require(app.identity.burrow))
         #expect(await model.lookUp(code: "not a code") == nil)
         #expect(model.failure == .invalid)
+    }
+}
+
+extension FriendsModelTests {
+    @Test func aGroupIsMadeOfPickedFriendsAndOpensItsChat() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        let picked = Set(model.groupCandidates.prefix(2).map(\.id))
+        #expect(await model.createGroup(named: "  ", with: picked) == nil)
+        #expect(await model.createGroup(named: "Lobby", with: []) == nil)
+        let scope = try #require(await model.createGroup(named: " Lobby ", with: picked))
+        guard case .group(let id) = scope else { Issue.record("not a group"); return }
+        let group = try #require(burrow.friends.directory.groups[id])
+        #expect(group.name == "Lobby")
+        #expect(Set(group.members.map(\.person)).isSuperset(of: picked))
+        #expect(model.otherChats.contains { $0.id == scope })
+        #expect(model.failure == nil)
     }
 }

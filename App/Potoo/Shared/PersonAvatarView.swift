@@ -1,0 +1,83 @@
+import BurrowCore
+import PotooAppModel
+import PotooInterface
+import SwiftUI
+
+/// A person's picture, the one their profile carries or the animal drawn from their key, with a
+/// green dot at its corner while they are online.
+struct PersonAvatarView: View {
+    let person: Person
+    var size: CGFloat = 40
+    var showsPresence = false
+
+    var body: some View {
+        PlayerAvatarView(avatar: PlayerAvatar(of: person), size: size)
+            .clipShape(.circle)
+            .overlay(alignment: .bottomTrailing) {
+                if showsPresence, person.presence.isOnline {
+                    Circle()
+                        .fill(.green)
+                        .frame(width: size * 0.3, height: size * 0.3)
+                        .overlay(Circle().stroke(.background, lineWidth: max(1.5, size * 0.05)))
+                        .offset(x: size * 0.02, y: size * 0.02)
+                }
+            }
+    }
+}
+
+/// The picture of a chat that is not with a friend: the person's own, or a symbol for a group.
+struct ChatAvatarView: View {
+    let chat: ChatListItem
+    let person: Person?
+    var size: CGFloat = 44
+
+    var body: some View {
+        if let person {
+            PersonAvatarView(person: person, size: size)
+        } else {
+            Circle()
+                .fill(.fill.secondary)
+                .frame(width: size, height: size)
+                .overlay {
+                    Image(systemName: symbol)
+                        .font(.system(size: size * 0.42))
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var symbol: String {
+        switch chat.title {
+        case .saved: "note.text"
+        case .group, .leftGroup, .unknownGroup: "person.3.fill"
+        case .person: "person.fill"
+        }
+    }
+}
+
+/// The small picture beside a person in a room: their own when the directory knows them, a
+/// plain symbol for a stranger.
+struct PersonIconView: View {
+    let person: PotooInterface.PersonID
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let known = Self.known(person, in: app) {
+            PersonAvatarView(person: known, size: 28)
+        } else {
+            Image(systemName: "person.crop.circle")
+                .font(.system(size: 28))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    static func known(_ person: PotooInterface.PersonID, in app: AppModel) -> Person? {
+        guard let id = BurrowCore.PersonID(person.rawValue) else { return nil }
+        return app.identity.burrow?.friends.directory.person(id)
+    }
+
+    static func isKnown(_ person: PotooInterface.PersonID, in app: AppModel) -> Bool {
+        known(person, in: app) != nil
+    }
+}

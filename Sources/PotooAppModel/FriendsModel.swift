@@ -8,7 +8,9 @@ import enum BurrowCore.ChatTitle
 import class BurrowCore.ConversationView
 import struct BurrowCore.FriendCode
 import struct BurrowCore.Introduction
+import struct BurrowCore.GroupMember
 import struct BurrowCore.Person
+import typealias BurrowCore.PersonID
 import enum BurrowCore.Presence
 import enum BurrowCore.Scope
 
@@ -28,15 +30,36 @@ public final class FriendsModel {
         self.services = services
     }
 
-    public var chats: [ChatListItem] {
-        burrow.conversations.list.items.filter { matches(Self.name(in: $0.title) ?? "") }
+    /// One row per friend, with the chat they share when there is one, grouped by what they are
+    /// doing; empty groups are left out.
+    public var sections: [FriendSection] {
+        let chats = Dictionary(uniqueKeysWithValues: burrow.conversations.list.items.map { ($0.id, $0) })
+        let rows = friends.map { FriendRow(person: $0, chat: chats[.pair($0.id)], room: room(of: $0)) }
+        return FriendSection.Status.allCases.compactMap { status in
+            let inSection = rows.filter { $0.status == status }.sorted(by: FriendRow.listOrder)
+            return inSection.isEmpty ? nil : FriendSection(status: status, rows: inSection)
+        }
     }
 
-    public var friends: [Person] {
+    /// Chats that are not with a friend: groups, notes to yourself and people who are no longer
+    /// friends.
+    public var otherChats: [ChatListItem] {
+        let friendIDs = Set(burrow.friends.directory.friends.map(\.id))
+        return burrow.conversations.list.items.filter { chat in
+            if case .pair(let person) = chat.id, friendIDs.contains(person) { return false }
+            return matches(Self.name(in: chat.title) ?? "")
+        }
+    }
+
+    public var hasAnyone: Bool { !sections.isEmpty || !otherChats.isEmpty }
+
+    private var friends: [Person] {
         burrow.friends.directory.friends.filter { matches($0.displayName) }
     }
 
     public var requests: [Person] { burrow.friends.directory.requests }
+
+    public var blocked: [Person] { burrow.friends.directory.blocked }
 
     public var sentRequests: [Person] { burrow.friends.directory.sentRequests }
 
@@ -50,11 +73,6 @@ public final class FriendsModel {
         case .person(.friend(let name)), .person(.known(let name)), .group(let name), .leftGroup(let name): name
         case .person(.stranger(let shortCode)): shortCode
         }
-    }
-
-    public func playing(_ person: Person) -> String? {
-        guard case .online(let activity?) = person.presence else { return nil }
-        return try? PlayingStatus.decoded(from: activity.payload, version: PlayingStatus.descriptor.version).gameName
     }
 
     public func room(of person: Person) -> FriendRoom? {
@@ -99,6 +117,24 @@ public final class FriendsModel {
         _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.markRead(unread) }
     }
 
+    /// Every friend, whatever the search says: who a new group can be made of.
+    public var groupCandidates: [Person] {
+        burrow.friends.directory.friends.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    /// Makes a group of the friends picked and returns its chat; the player is its admin.
+    public func createGroup(named name: String, with members: Set<BurrowCore.PersonID>) async -> Scope? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !members.isEmpty else { return nil }
+        let people = members.sorted().map { GroupMember(person: $0, role: .member) }
+        let group = await perform { () async throws(BurrowError) in try await self.burrow.groups.create(name: name, members: people) }
+        return group.map { Scope.group($0) }
+    }
+
+    public func person(in scope: Scope) -> Person? {
+        if case .pair(let id) = scope { burrow.friends.directory.person(id) } else { nil }
+    }
+
     public func lookUp(code text: String) async -> Introduction? {
         guard let code = FriendCode(text) else {
             failure = .invalid
@@ -140,4 +176,34 @@ public final class FriendsModel {
             return nil
         }
     }
+}
+
+public struct FriendRow: Identifiable, Hashable, Sendable {
+    public let person: Person
+    public let chat: ChatListItem?
+    public let room: FriendRoom?
+
+    public var id: BurrowCore.PersonID { person.id }
+    public var scope: Scope { .pair(person.id) }
+    public var status: FriendSection.Status {
+        if person.playingGame != nil { .playing } else if person.presence.isOnline { .online } else { .offline }
+    }
+    public var canJoin: Bool { room.map { $0.players < $0.capacity } ?? false }
+
+    static func listOrder(_ lhs: FriendRow, _ rhs: FriendRow) -> Bool {
+        let (left, right) = (lhs.chat?.last?.sentAt, rhs.chat?.last?.sentAt)
+        if left != right { return (left ?? .distantPast) > (right ?? .distantPast) }
+        return lhs.person.displayName.localizedStandardCompare(rhs.person.displayName) == .orderedAscending
+    }
+}
+
+public struct FriendSection: Identifiable, Hashable, Sendable {
+    public enum Status: Int, CaseIterable, Hashable, Sendable {
+        case playing, online, offline
+    }
+
+    public let status: Status
+    public let rows: [FriendRow]
+
+    public var id: Status { status }
 }

@@ -2,6 +2,8 @@ import Foundation
 import Observation
 import PotooInterface
 import class BurrowCore.Burrow
+import enum BurrowCore.Scope
+import typealias BurrowCore.PersonID
 
 @Observable
 public final class AppModel {
@@ -9,6 +11,10 @@ public final class AppModel {
     public var libraryPath: [LibraryDestination] = []
     public var isShowingDownloads = false
     public var isAddingGame = false
+    /// The person whose page is open over the app, if any.
+    public var friendProfile: PotooInterface.PersonID?
+    /// The chat open in Friends, if any.
+    public var chat: Scope?
     public let library: LibraryModel
     public let downloads: DownloadsModel
     public let play: PlayModel
@@ -63,6 +69,13 @@ public final class AppModel {
             Task { await play.play(title) }
         case .join(let pass):
             Task { play.failure = await play.join(pass) }
+        case .friend(let person):
+            friendProfile = person
+        case .chat(let person):
+            guard let id = BurrowCore.PersonID(person.rawValue) else { return }
+            friendProfile = nil
+            section = .friends
+            chat = .pair(id)
         }
     }
 
@@ -83,6 +96,10 @@ public final class AppModel {
 
     public func friends(on burrow: Burrow) -> FriendsModel {
         FriendsModel(burrow: burrow, services: services)
+    }
+
+    public func profile(of person: PotooInterface.PersonID, on burrow: Burrow) -> FriendProfileModel {
+        FriendProfileModel(id: person, burrow: burrow, services: services)
     }
 
     public func moments(on burrow: Burrow) -> MomentsModel {

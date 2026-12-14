@@ -26,13 +26,22 @@ struct PlayerEditor: View {
             SettingsForm {
                 Section {
                     PlayerAvatarView(avatar: avatar, size: 96)
+                        .clipShape(.circle)
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
-                    TextField("Name", text: $name)
-                        .submitLabel(.done)
+                        .listRowSeparator(.hidden)
                 }
-                Section("Picture") {
+                Section {
+                    LabeledContent("Name") {
+                        TextField("Name", text: $name)
+                            .multilineTextAlignment(.trailing)
+                            .submitLabel(.done)
+                    }
+                }
+                Section("Animal") {
                     AvatarAnimalPicker(avatar: $avatar)
+                }
+                Section("Color") {
                     AvatarColorPicker(avatar: $avatar)
                 }
                 if editing != nil, players.players.count > 1 {
@@ -83,21 +92,27 @@ private struct AvatarAnimalPicker: View {
     @Binding var avatar: PlayerAvatar
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 52), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
             ForEach(PlayerAvatar.animals, id: \.self) { animal in
-                let choice = PlayerAvatar(animal: animal, color: avatar.color)
+                let isChosen = animal == avatar.animal
                 Button {
-                    avatar = choice
+                    avatar = PlayerAvatar(animal: animal, color: avatar.color)
                 } label: {
-                    PlayerAvatarView(avatar: choice, size: 48)
-                        .padding(3)
+                    Image(systemName: "\(animal).fill")
+                        .resizable()
+                        .scaledToFit()
+                        .padding(16)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 64)
+                        .foregroundStyle(isChosen ? AnyShapeStyle(.white) : AnyShapeStyle(PlayerAvatarView.colors[avatar.color] ?? .gray))
+                        .background(isChosen ? AnyShapeStyle((PlayerAvatarView.colors[avatar.color] ?? .gray).gradient) : AnyShapeStyle(.fill.tertiary), in: .rect(cornerRadius: 16))
                         .overlay {
-                            Circle().strokeBorder(Color.accentColor, lineWidth: animal == avatar.animal ? 3 : 0)
+                            RoundedRectangle(cornerRadius: 16).strokeBorder(.primary, lineWidth: isChosen ? 2.5 : 0)
                         }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(AnimalName.name(animal)))
-                .accessibilityAddTraits(animal == avatar.animal ? .isSelected : [])
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
             }
         }
         .padding(.vertical, 6)
@@ -108,22 +123,31 @@ private struct AvatarColorPicker: View {
     @Binding var avatar: PlayerAvatar
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 36), spacing: 10)], spacing: 10) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 5), spacing: 12) {
             ForEach(PlayerAvatar.colors, id: \.self) { color in
+                let isChosen = color == avatar.color
                 Button {
                     avatar = PlayerAvatar(animal: avatar.animal, color: color)
                 } label: {
                     Circle()
                         .fill((PlayerAvatarView.colors[color] ?? .gray).gradient)
-                        .frame(width: 30, height: 30)
-                        .padding(3)
+                        .frame(width: 40, height: 40)
                         .overlay {
-                            Circle().strokeBorder(Color.primary, lineWidth: color == avatar.color ? 2 : 0)
+                            if isChosen {
+                                Image(systemName: "checkmark")
+                                    .font(.body.weight(.bold))
+                                    .foregroundStyle(.white)
+                            }
                         }
+                        .padding(4)
+                        .overlay {
+                            Circle().strokeBorder(.primary, lineWidth: isChosen ? 2.5 : 0)
+                        }
+                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text(ColorName.name(color)))
-                .accessibilityAddTraits(color == avatar.color ? .isSelected : [])
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
             }
         }
         .padding(.vertical, 6)

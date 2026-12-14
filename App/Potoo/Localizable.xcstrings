@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Add a friend with their friend code to chat and play together.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用好友码添加好友，就能聊天、一起玩。"
+          }
+        }
+      }
+    },
     "%@ already plays with this identity on this device. Switch to %@ to use it.": {
       "localizations": {
         "zh-Hans": {
@@ -21,12 +31,72 @@
         }
       }
     },
+    "A muted friend’s messages arrive without notifications.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静音好友的消息到达时不会通知你。"
+          }
+        }
+      }
+    },
+    "Block %@?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏蔽 %@？"
+          }
+        }
+      }
+    },
+    "Blocked": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已屏蔽"
+          }
+        }
+      }
+    },
     "%@ Both devices’ progress is kept, and you choose which to continue next time.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ 两台设备的进度都会保留，下次开局时再选从哪份继续。"
+          }
+        }
+      }
+    },
+    "Create": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建"
+          }
+        }
+      }
+    },
+    "Group Name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群名称"
+          }
+        }
+      }
+    },
+    "If this person sees the same words on their device, nobody stands between you.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果对方在自己的设备上看到同样的词，就说明你们之间没有第三者。"
           }
         }
       }
@@ -41,12 +111,192 @@
         }
       }
     },
+    "Last seen %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近在线 %@"
+          }
+        }
+      }
+    },
+    "Members": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成员"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "静音"
+          }
+        }
+      }
+    },
+    "Muted": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已静音"
+          }
+        }
+      }
+    },
+    "New Group": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建群聊"
+          }
+        }
+      }
+    },
+    "Nickname": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昵称"
+          }
+        }
+      }
+    },
+    "No Blocked People": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有屏蔽的人"
+          }
+        }
+      }
+    },
+    "Only you see a nickname.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "昵称只有你看得到。"
+          }
+        }
+      }
+    },
+    "Person Not Found": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到这个人"
+          }
+        }
+      }
+    },
+    "Playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在玩"
+          }
+        }
+      }
+    },
+    "%@, Profile": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@，个人页"
+          }
+        }
+      }
+    },
+    "Profile": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "个人页"
+          }
+        }
+      }
+    },
+    "Remove Friend": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除好友"
+          }
+        }
+      }
+    },
+    "Safety Code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全码"
+          }
+        }
+      }
+    },
     "%@ stays here as a local player, and saves on this device stop syncing.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ 会作为本地玩家留在这里，这台设备上的存档不再同步。"
+          }
+        }
+      }
+    },
+    "The Words Match": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "词一致"
+          }
+        }
+      }
+    },
+    "They stop being your friend and can’t send you messages or friend requests.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方不再是你的好友，也无法再给你发消息或好友请求。"
+          }
+        }
+      }
+    },
+    "This person’s identity changed. Compare the safety code with them before you trust it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个人的身份变了。信任之前，先和对方核对安全码。"
+          }
+        }
+      }
+    },
+    "Unblock": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消屏蔽"
           }
         }
       }
@@ -3707,6 +3957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你无法加入这个房间。"
+          }
+        }
+      }
+    },
+    "You stop seeing each other’s status and rooms. You can add them again later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你们将互相看不到状态和房间。以后可以再次添加。"
           }
         }
       }
