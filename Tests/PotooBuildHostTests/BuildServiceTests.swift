@@ -258,6 +258,23 @@ struct BuildServiceTests {
         #expect(reason.code == Reason.notFound.code)
     }
 
+    @Test func aPersonWhoCantBeReachedDoesntHoldUpOthers() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        fixture.transport.setUnreachable(["gone"])
+        try await fixture.host.receive(fixture.request(manifest, device: "old"), from: "gone")
+        await fixture.host.waitUntilIdle()
+        let later = fixture.request(manifest, device: "phone")
+        try await fixture.host.receive(later, from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        #expect(fixture.transport.messages(BuildFinished.self).map(\.request) == [later.id])
+        fixture.transport.setUnreachable([])
+        await fixture.host.flush()
+        #expect(fixture.transport.messages(BuildFinished.self).count == 2)
+    }
+
     @Test func messagesWaitInTheOutboxUntilTheTransportTakesThem() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

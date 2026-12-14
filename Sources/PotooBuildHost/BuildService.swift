@@ -143,15 +143,17 @@ public actor BuildService {
         startWorker()
     }
 
-    /// Hands every queued message to the transport, oldest first; what fails stays queued.
+    /// Hands every queued message to the transport, oldest first for each person; when one
+    /// fails, that person's later messages wait with it and everyone else's still go.
     public func flush() async {
         guard let pending = try? database.reading({ db in try OutboxRow.filter(Column("handedOver") == false).order(Column("createdAt"), Column("id")).fetchAll(db) }) else { return }
-        for row in pending {
+        var waiting: Set<String> = []
+        for row in pending where !waiting.contains(row.person) {
             do {
                 try await transport.deliver(id: row.id, kind: row.kind, payload: row.payload, files: try files(named: row), to: PersonID(row.person))
                 try database.writing { db in try OutboxRow.filter(key: row.id).updateAll(db, Column("handedOver").set(to: true)) }
             } catch {
-                return
+                waiting.insert(row.person)
             }
         }
     }
