@@ -79,11 +79,12 @@ struct MeView: View {
 private struct PlayerHeader: View {
     let player: Player
     let edit: () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Section {
             Button(action: edit) {
-                HStack(spacing: 16) {
+                PlayerRowLayout(stacked: textSize.isAccessibilitySize, spacing: 16) {
                     PlayerAvatarView(avatar: player.avatar, size: 64)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: player.name)
@@ -92,7 +93,7 @@ private struct PlayerHeader: View {
                         Text(player.isOnline ? "Plays online" : "Plays on this device only")
                             .foregroundStyle(.secondary)
                     }
-                    Spacer(minLength: 0)
+                    if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
                     Text("Edit")
                         .foregroundStyle(.tint)
                 }
@@ -110,6 +111,7 @@ private struct PlayersSection: View {
     let active: Player
     @Binding var editing: Player?
     @Binding var isAdding: Bool
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Section {
@@ -117,7 +119,7 @@ private struct PlayersSection: View {
                 AsyncButton {
                     await players.choose(player.id)
                 } label: {
-                    HStack(spacing: 12) {
+                    PlayerRowLayout(stacked: textSize.isAccessibilitySize, spacing: 12) {
                         PlayerAvatarView(avatar: player.avatar, size: 36)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: player.name)
@@ -126,7 +128,7 @@ private struct PlayersSection: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        Spacer(minLength: 0)
+                        if !textSize.isAccessibilitySize { Spacer(minLength: 0) }
                         Text("Switch")
                             .foregroundStyle(.tint)
                     }
@@ -144,6 +146,19 @@ private struct PlayersSection: View {
         } header: {
             Text("Players on This Device")
         }
+    }
+}
+
+/// A player's picture, name and action side by side, or one under another when text is too
+/// large for a row.
+private struct PlayerRowLayout<Content: View>: View {
+    let stacked: Bool
+    let spacing: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: spacing)) : AnyLayout(HStackLayout(spacing: spacing))
+        layout { content }
     }
 }
 
