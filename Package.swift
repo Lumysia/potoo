@@ -32,7 +32,7 @@ let package = Package(
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
-        .package(url: "https://github.com/Lumysia/nxroomserver.git", exact: "0.4.0"),
+        .package(url: "https://github.com/Lumysia/nxroomserver.git", exact: "0.4.1"),
     ],
     targets: [
         .target(name: "PotooInterface", dependencies: [.product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
