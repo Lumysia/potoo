@@ -13,6 +13,7 @@ struct Serve: AsyncParsableCommand {
     @Option(help: "The host's folder: sources, chunks, build folders, its database and nxnative.json.") var root: String?
     @Option(help: "The owner's invite link or friend code; the host asks them to be friends until they are.") var owner: String?
     @Option(help: "The host's name as its friends see it.") var name = "\(Serve.machineName) build host"
+    @Option(help: "How the host reaches Burrow's servers: system (the Mac's proxy settings), none, or an http:// or socks5:// proxy.") var proxy = "system"
     @Flag(help: "Serve the folder and owner the Potoo app on this Mac chose with its build host switch, logging into the folder.") var app = false
 
     func run() async throws {
@@ -37,12 +38,18 @@ struct Serve: AsyncParsableCommand {
             folder: root.appending(path: "burrow"),
             secrets: .files,
             identityName: "nx2potoo",
+            network: NetworkOptions(proxy: try Self.proxy(proxy)),
             fileRoots: [BurrowHostTransport.chunkRoot: layout.chunks.folder, BuildHostServer.incomingRoot: incoming]
         )
         let burrow: Burrow
         switch try await Burrow.open(configuration) {
         case .ready(let opened): burrow = opened
         case .needsSetup(let setup): burrow = try await setup.create(Profile(name: name), deviceName: ProcessInfo.processInfo.hostName).burrow
+        }
+        var network = await burrow.network.settings().options
+        if network.proxy != configuration.network.proxy {
+            network.proxy = configuration.network.proxy
+            try await burrow.network.update(network)
         }
         try await burrow.data.register(DataKinds.all)
         let service = try HostOptions.host(root: rootPath, transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder))
@@ -60,5 +67,19 @@ extension Serve {
         #else
         ProcessInfo.processInfo.hostName
         #endif
+    }
+
+    static func proxy(_ text: String) throws -> Proxy {
+        switch text {
+        case "system": return .system
+        case "none": return .none
+        default:
+            guard let url = URL(string: text) else { throw ValidationError("not a proxy: \(text)") }
+            switch url.scheme {
+            case "http": return .http(url)
+            case "socks5": return .socks5(url)
+            default: throw ValidationError("not a proxy: \(text)")
+            }
+        }
     }
 }
