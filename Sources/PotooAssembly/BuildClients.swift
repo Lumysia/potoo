@@ -5,7 +5,7 @@ import PotooInterface
 
 /// Burrow hosts and build folders side by side: a host is in exactly one of them, a request goes
 /// where its host is, and a chunk belongs to the side whose ids its digest has.
-struct BuildClients: BuildServiceClient {
+nonisolated struct BuildClients: BuildServiceClient {
     let burrow: BurrowBuildClient
     let folders: FolderBuildClient
 

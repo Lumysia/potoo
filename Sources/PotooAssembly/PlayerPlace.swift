@@ -3,7 +3,7 @@ import PotooInterface
 
 /// Where a device keeps its data: the device's own stores at the root, and each player's beside
 /// them under `Players`, so removing a player is removing one folder.
-struct PlayerPlace: Sendable {
+nonisolated struct PlayerPlace: Sendable {
     let root: URL
     let player: PlayerID
 
