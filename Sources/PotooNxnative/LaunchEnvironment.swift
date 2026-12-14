@@ -103,6 +103,8 @@ enum LaunchEnvironment {
     }
 
     static let owned = Set(Switch.allCases.map(\.rawValue))
+    /// Every engine switch starts with it.
+    static let prefix = "DM_"
 
     static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil) -> [String: String] {
         var switches: [Switch: String] = [
@@ -131,7 +133,7 @@ enum LaunchEnvironment {
     }
 
     static func childEnvironment(_ launch: [String: String], inheriting parent: [String: String]) -> [String: String] {
-        parent.filter { !$0.key.hasPrefix("DM_") }.merging(launch) { $1 }
+        parent.filter { !$0.key.hasPrefix(prefix) }.merging(launch) { $1 }
     }
 
     static func networkAccount(of person: PersonID) -> String {

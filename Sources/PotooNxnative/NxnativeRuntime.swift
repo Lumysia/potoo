@@ -29,7 +29,7 @@ public actor NxnativeRuntime: EngineRuntime {
 
     public init(places: NxnativePlaces) {
         #if os(iOS)
-        self.init(places: places, starter: FrameworkStarter(), heartbeat: .seconds(60))
+        self.init(places: places, starter: FrameworkStarter(copies: places.caches.appendingPathComponent("frameworks", isDirectory: true)), heartbeat: .seconds(60))
         #else
         self.init(places: places, starter: ChildProcessStarter(), heartbeat: .seconds(60))
         #endif

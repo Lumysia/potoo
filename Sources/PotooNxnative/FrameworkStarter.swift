@@ -6,11 +6,14 @@ import UIKit
 
 struct FrameworkStarter: GameStarter {
     let endsWithEndLine = true
+    /// Where each session's own copy of the game's framework goes.
+    let copies: URL
 
     func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
-        let game = try GameFramework(layout.framework)
+        await FrameworkImages.shared.idle()
+        let game = try GameFramework(try FrameworkCopy.fresh(of: layout.framework, in: copies))
         let held = FileHandle(fileDescriptor: dup(alive.fileDescriptor), closeOnDealloc: false)
-        for (key, value) in environment { setenv(key, value, 1) }
+        FrameworkCopy.replaceEnvironment(with: environment)
         let started: Result<FrameworkFocus, Reason> = await MainActor.run {
             game.onMenu(overlayRequested)
             if let failure = game.start() { return .failure(Reason.launchFailed.with(["framework": failure])) }
@@ -23,12 +26,48 @@ struct FrameworkStarter: GameStarter {
     }
 }
 
+/// Ends games on the main thread, one at a time: a start waits until the image of the game
+/// before it is dormant, since that image puts its environment back as it goes.
+@MainActor final class FrameworkImages {
+    static let shared = FrameworkImages()
+
+    private var ending = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    func end(_ game: GameFramework) {
+        guard game.canEnd else {
+            game.stop()
+            return
+        }
+        ending = true
+        game.end { [self] in
+            GameWindow.shared.close()
+            ending = false
+            let resumed = waiting
+            waiting = []
+            resumed.forEach { $0.resume() }
+        }
+    }
+
+    func idle() async {
+        guard ending else { return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+}
+
 @MainActor final class FrameworkFocus: Sendable {
     private let game: GameFramework
     private var state = GameFocus()
+    private var ended = false
 
     init(game: GameFramework) {
         self.game = game
+    }
+
+    func end() {
+        guard !ended else { return }
+        ended = true
+        FrameworkImages.shared.end(game)
     }
 
     func scene(_ event: GameFocus.Event) {
@@ -54,7 +93,8 @@ struct FrameworkControl: GameControl {
     let processID: Int32? = nil
 
     func stop() {
-        game.stop()
+        let focus = focus
+        Task { @MainActor in focus.end() }
     }
 
     func overlay(_ state: OverlayState) async {
@@ -85,13 +125,14 @@ struct GameFramework: @unchecked Sendable {
     private typealias Handler = @convention(c) (UnsafeMutableRawPointer?) -> Void
     private typealias SetHandler = @convention(c) (Handler?, UnsafeMutableRawPointer?) -> Void
 
-    static let api: Int32 = 1
+    static let apis: ClosedRange<Int32> = 1...2
 
     private let startCall: Start
     private let viewCall: View
     private let focusCall: Number
     private let holdCall: Number
     private let stopCall: Plain
+    private let endCall: SetHandler?
     private let menuCall: SetHandler
     private let liveCall: Live?
     private let screenshotCall: Plain?
@@ -106,12 +147,13 @@ struct GameFramework: @unchecked Sendable {
             guard let address = dlsym(image, name) else { throw Reason.needsNewerApp.with(["framework-symbol": name]) }
             return unsafeBitCast(address, to: type)
         }
-        guard try symbol("dm_game_api", as: Api.self)() == Self.api else { throw Reason.needsNewerApp.with(["framework": "api"]) }
+        guard Self.apis.contains(try symbol("dm_game_api", as: Api.self)()) else { throw Reason.needsNewerApp.with(["framework": "api"]) }
         startCall = try symbol("dm_game_start", as: Start.self)
         viewCall = try symbol("dm_game_view_controller", as: View.self)
         focusCall = try symbol("dm_game_focus", as: Number.self)
         holdCall = try symbol("dm_game_hold_input", as: Number.self)
         stopCall = try symbol("dm_game_stop", as: Plain.self)
+        endCall = dlsym(image, "dm_game_end").map { unsafeBitCast($0, to: SetHandler.self) }
         menuCall = try symbol("dm_game_set_menu_handler", as: SetHandler.self)
         liveCall = dlsym(image, "dm_setting_live").map { unsafeBitCast($0, to: Live.self) }
         screenshotCall = dlsym(image, "front_screenshot_take").map { unsafeBitCast($0, to: Plain.self) }
@@ -143,8 +185,24 @@ struct GameFramework: @unchecked Sendable {
         holdCall(hold ? 1 : 0)
     }
 
+    /// Ends the game and the process with it.
     func stop() {
         stopCall()
+    }
+
+    /// Whether the game can end and leave the process running; an older framework can't.
+    var canEnd: Bool { endCall != nil }
+
+    /// Ends the game as a quit does and leaves its image dormant; `done` runs on the main
+    /// thread once it is. Should the end fail, the framework ends the process instead.
+    @MainActor func end(_ done: @escaping @MainActor () -> Void) {
+        guard let endCall else { return }
+        let context = Unmanaged.passRetained(MainThreadCall(done)).toOpaque()
+        endCall({ context in
+            guard let context else { return }
+            let call = Unmanaged<MainThreadCall>.fromOpaque(context).takeRetainedValue()
+            MainActor.assumeIsolated { call.run() }
+        }, context)
     }
 
     @MainActor func screenshot() -> Bool {
@@ -169,6 +227,14 @@ struct GameFramework: @unchecked Sendable {
             guard let value else { return liveCall(name, nil) }
             return value.withCString { liveCall(name, $0) }
         }
+    }
+}
+
+private final class MainThreadCall: @unchecked Sendable {
+    let run: @MainActor () -> Void
+
+    init(_ run: @escaping @MainActor () -> Void) {
+        self.run = run
     }
 }
 
@@ -203,6 +269,15 @@ private final class MenuOpened: Sendable {
         observers = lifecycle.map { name, event in
             center.addObserver(forName: name, object: scene, queue: .main) { _ in MainActor.assumeIsolated { focus(event) } }
         }
+    }
+
+    /// Takes the ended game's window away; the app's own windows are what remains.
+    func close() {
+        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+        observers = []
+        window?.isHidden = true
+        window?.rootViewController = nil
+        window = nil
     }
 }
 #endif
