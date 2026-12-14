@@ -1,6 +1,9 @@
 #if canImport(Darwin)
+import BurrowAssembly
+import BurrowCore
 import Foundation
 import GRDB
+import PotooBurrow
 import PotooAppModel
 import PotooICloud
 import PotooInstall
@@ -13,13 +16,20 @@ import PotooSettings
 import PotooSystem
 
 public struct OpenedApp: Sendable {
-    public var services: AppServices
-    public var engine: NxnativeRuntime
-    public var device: DeviceInfo
-    let installer: GameInstaller
-    let sessions: PlaySessionsModule
+    public let engine: NxnativeRuntime
+    public let device: DeviceInfo
+    public let library: Library
+    public let installer: GameInstaller
+    public let saves: SavesModule
+    public let sessions: PlaySessionsModule
+    public let settings: SettingsModule
     let engines: EngineRegistry
-    let settings: SettingsModule
+    let storage: LiveStorage
+    let system: SystemServices
+    let buildClient: any BuildServiceClient
+    let rooms: any Rooms
+    let workshop: any Workshop
+    let workshopKinds: Registry<WorkshopKind>
 
     /// Registers the settings the running app offers: each module's own and every installed
     /// build's, for a tool that opens the stores without starting the app.
@@ -31,10 +41,38 @@ public struct OpenedApp: Sendable {
     func registerModuleSettings() async {
         await settings.register(SavesModule.settings, from: "saves", for: nil)
     }
+
+    func connect(_ burrow: Burrow) async throws(BurrowError) {
+        let data = burrow.data
+        try await data.register(DataKinds.all)
+        library.connect(data)
+        installer.connect(data)
+        await settings.attach(data)
+        await saves.connect(data)
+        await sessions.attach(data, as: PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice))
+    }
+
+    func services(burrow: Opened) -> AppServices {
+        AppServices(
+            library: library,
+            installer: installer,
+            buildClient: buildClient,
+            sessions: sessions,
+            saves: saves,
+            rooms: rooms,
+            workshop: workshop,
+            workshopKinds: workshopKinds,
+            settings: settings,
+            media: UnbuiltMedia(),
+            system: system,
+            burrow: burrow,
+            unavailable: Assembly.unavailable
+        )
+    }
 }
 
 public enum Assembly {
-    public static let unavailable: Set<AppFeature> = [.online, .buildHosts, .rooms, .workshop]
+    public static let unavailable: Set<AppFeature> = [.buildHosts, .rooms, .workshop]
 
     public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil) async throws(Reason) -> AppServices {
         let app = try open(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer)
@@ -42,7 +80,12 @@ public enum Assembly {
         await app.installer.start()
         await app.sessions.settleUnfinished()
         _ = EngineSettings.follow(installer: app.installer, engines: app.engines, settings: app.settings)
-        return app.services
+        do {
+            let opened = try await Burrow.open(BurrowPlace.configuration(root: root, storage: app.storage))
+            return app.services(burrow: try await BurrowConnection.connecting(opened, with: app.connect))
+        } catch {
+            throw Reason(error)
+        }
     }
 
     public static func open(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil) throws(Reason) -> OpenedApp {
@@ -76,22 +119,10 @@ public enum Assembly {
             device: device,
             parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: nil)
         )
-        let services = AppServices(
-            library: library,
-            installer: installer,
-            buildClient: client,
-            sessions: sessions,
-            saves: saves,
-            rooms: rooms,
-            workshop: workshop,
-            workshopKinds: workshopKinds,
-            settings: settings,
-            media: UnbuiltMedia(),
-            system: system,
-            burrow: nil,
-            unavailable: unavailable
+        return OpenedApp(
+            engine: engine, device: device, library: library, installer: installer, saves: saves, sessions: sessions, settings: settings,
+            engines: engines, storage: storage, system: system, buildClient: client, rooms: rooms, workshop: workshop, workshopKinds: workshopKinds
         )
-        return OpenedApp(services: services, engine: engine, device: device, installer: installer, sessions: sessions, engines: engines, settings: settings)
     }
 
     public static var defaultRoot: URL {

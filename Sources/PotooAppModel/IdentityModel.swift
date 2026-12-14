@@ -31,7 +31,7 @@ public final class IdentityModel {
     private var resume: AppRoute?
     private var finish: (AppRoute?) -> Void = { _ in }
 
-    public init(opened: Opened?) {
+    public init(opened: Opened) {
         switch opened {
         case .ready(let burrow):
             self.burrow = burrow
@@ -39,13 +39,8 @@ public final class IdentityModel {
         case .needsSetup(let setup):
             burrow = nil
             self.setup = setup
-        case nil:
-            burrow = nil
-            setup = nil
         }
     }
-
-    public var isAvailable: Bool { burrow != nil || setup != nil }
 
     public var isOnline: Bool { burrow != nil }
 
@@ -54,7 +49,6 @@ public final class IdentityModel {
     }
 
     public func begin(resuming route: AppRoute? = nil) {
-        guard isAvailable else { return }
         resume = route
         failure = nil
         step = .choose

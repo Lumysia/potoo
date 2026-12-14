@@ -16,14 +16,8 @@ struct MeView: View {
                 } description: {
                     Text("Your games, settings and iCloud saves work as they are. Create an online identity to add friends, play together and use build hosts.")
                 } actions: {
-                    if identity.isAvailable {
-                        Button("Set Up Online Identity") { identity.begin() }
-                            .buttonStyle(.borderedProminent)
-                    } else {
-                        Text("Online play with friends arrives in a later version of Potoo.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
+                    Button("Set Up Online Identity") { identity.begin() }
+                        .buttonStyle(.borderedProminent)
                 }
             }
         }
@@ -63,11 +57,7 @@ private struct OnlineMeView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("Friend Code") {
-                    Text(verbatim: burrow.identity.me.friendCode.description)
-                        .font(.body.monospaced())
-                        .textSelection(.enabled)
-                }
+                FriendCodeRow(title: "Friend Code", friends: burrow.friends)
                 NavigationLink {
                     DevicesView(model: app.devices(on: burrow))
                 } label: {
