@@ -11,7 +11,6 @@ enum PlayersTables {
         migrator.registerMigration("players.v1") { db in
             try db.create(table: players) { table in
                 table.primaryKey("id", .text)
-                table.column("added", .datetime).notNull()
                 table.column("person", .text).unique()
                 table.column("player", .blob).notNull()
             }
@@ -24,11 +23,11 @@ enum PlayersTables {
     }
 
     static func all(_ db: Database) throws -> [Player] {
-        try Data.fetchAll(db, sql: "SELECT player FROM \(players) ORDER BY added, id").map { try Wire.decode(Player.self, from: $0) }
+        try Data.fetchAll(db, sql: "SELECT player FROM \(players) ORDER BY rowid").map { try Wire.decode(Player.self, from: $0) }
     }
 
     static func insert(_ player: Player, _ db: Database) throws {
-        try db.execute(sql: "INSERT INTO \(players) (id, added, person, player) VALUES (?, ?, ?, ?)", arguments: [player.id.rawValue, player.added, player.person?.rawValue, try Wire.encode(player)])
+        try db.execute(sql: "INSERT INTO \(players) (id, person, player) VALUES (?, ?, ?)", arguments: [player.id.rawValue, player.person?.rawValue, try Wire.encode(player)])
     }
 
     static func save(_ player: Player, _ db: Database) throws {
