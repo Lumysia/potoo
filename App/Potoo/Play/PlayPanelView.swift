@@ -64,16 +64,19 @@ struct PlayPanelView: View {
                 }
             }
         }
+        .opacity(play.launching == nil ? 1 : 0)
+        .disabled(play.launching != nil)
+        .accessibilityHidden(play.launching != nil)
         .overlay {
             if play.launching != nil {
                 VStack(spacing: 16) {
                     ProgressView()
-                    Text("Starting the game…")
+                    Text(play.prompts.current == nil ? "Starting the game…" : "Waiting for your answer…")
+                        .foregroundStyle(.secondary)
                     Button("Cancel") { play.cancelLaunch() }
                         .buttonStyle(.bordered)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(.background)
             }
         }
         .launchFeedback(play, inFront: true)

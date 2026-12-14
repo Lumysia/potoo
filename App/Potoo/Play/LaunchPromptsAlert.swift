@@ -20,10 +20,19 @@ extension View {
             switch prompt {
             case .save(let question):
                 ForEach(question.offers, id: \.choice) { offer in
-                    Button { prompts.choose(offer.choice) } label: { Text(offer.label) }
+                    if question.prefersFirstOffer, offer.choice == question.offers.first?.choice {
+                        Button { prompts.choose(offer.choice) } label: { Text(offer.label) }
+                            .keyboardShortcut(.defaultAction)
+                    } else {
+                        Button { prompts.choose(offer.choice) } label: { Text(offer.label) }
+                    }
                 }
                 Button(role: .cancel) { prompts.choose(nil) } label: {
-                    if question.waits { Text("Wait") } else { Text("Not Now") }
+                    switch question.cancelStyle {
+                    case .wait: Text("Wait")
+                    case .cancel: Text("Cancel")
+                    case .notNow: Text("Not Now")
+                    }
                 }
             case .warning:
                 Button("Play Here") { prompts.decide(true) }
@@ -56,7 +65,7 @@ private extension LaunchPrompts.Prompt {
         case .save(.fork): "This device and iCloud both have progress the other doesn’t. The save you don’t choose is kept as a backup."
         case .save(.cloudBehind): "Another device saved newer progress and iCloud is still bringing it here. Wait for it, or play offline with this device’s save and choose between the two next time."
         case .save(.cloudUnknown): "Its history hasn’t reached this device yet. Wait for it, or choose which save to continue; the other one is kept as a backup."
-        case .save(.cloudUnavailable(let reason)): "\(reason.message) You can play with the save on this device; it uploads once iCloud is back."
+        case .save(.cloudUnavailable(let reason)): "\(reason.message)"
         case .warning(let reason): "\(reason.message) Both devices’ progress is kept, and you choose which to continue next time."
         }
     }
@@ -69,8 +78,10 @@ private extension SaveQuestion {
             Self.copies(local: local != nil, cloud: cloud != nil)
         case .cloudUnknown(_, let local, _):
             Self.copies(local: local != nil, cloud: true)
-        case .cloudBehind, .cloudUnavailable:
+        case .cloudBehind:
             [SaveOffer(choice: .offline, label: "Play Offline with This Device’s Save")]
+        case .cloudUnavailable:
+            [SaveOffer(choice: .offline, label: "Play with This Device’s Save")]
         }
     }
 
@@ -81,10 +92,17 @@ private extension SaveQuestion {
         return offers
     }
 
-    var waits: Bool {
+    enum CancelStyle { case wait, cancel, notNow }
+
+    var cancelStyle: CancelStyle {
         switch self {
-        case .cloudBehind, .cloudUnknown: true
-        case .fork, .cloudUnavailable: false
+        case .cloudBehind, .cloudUnknown: .wait
+        case .cloudUnavailable: .cancel
+        case .fork: .notNow
         }
+    }
+
+    var prefersFirstOffer: Bool {
+        if case .cloudUnavailable = self { true } else { false }
     }
 }

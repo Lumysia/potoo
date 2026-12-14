@@ -673,6 +673,16 @@
         }
       }
     },
+    "Play with This Device’s Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用这台设备的存档玩"
+          }
+        }
+      }
+    },
     "Playing": {
       "localizations": {
         "zh-Hans": {
@@ -959,16 +969,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在等对方上线"
-          }
-        }
-      }
-    },
-    "%@ You can play with the save on this device; it uploads once iCloud is back.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 可以先用这台设备上的存档玩，iCloud 恢复后会上传。"
           }
         }
       }
@@ -2359,6 +2359,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享链接"
+          }
+        }
+      }
+    },
+    "Waiting for your answer…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等你选择…"
           }
         }
       }
