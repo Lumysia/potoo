@@ -24,7 +24,7 @@ struct InGameOverlayTests {
         let overlay = try #require(model.overlay)
         #expect(overlay.gameName == "Lantern Valley")
         #expect(overlay.offersScreenshot)
-        #expect(await game.received.last == .overlay(.shown(suspendsGame: true)))
+        try await waitUntil { await game.received.last == .overlay(.shown(suspendsGame: true)) }
 
         await model.closeOverlay()
         #expect(model.overlay == nil)
