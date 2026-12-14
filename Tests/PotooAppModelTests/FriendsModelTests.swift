@@ -28,6 +28,25 @@ struct FriendsModelTests {
         #expect(model.otherChats.contains { $0.title == .group("Friday Game Night") })
     }
 
+    @Test func savedMessagesAreTheChatWithYourselfAndNotAmongTheOtherChats() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        #expect(model.savedMessages?.last?.content == .text("Ideas for the next tournament bracket"))
+        #expect(model.showsSavedMessages(titled: "Saved Messages"))
+
+        _ = try await burrow.conversations.send(Draft(.text("Gate code is 4821")), to: .own)
+        try await waitUntil { model.savedMessages?.last?.content == .text("Gate code is 4821") }
+        #expect(model.savedMessages?.id == .own && model.savedMessages?.title == .saved)
+        #expect(!model.otherChats.contains { $0.id == .own })
+
+        model.searchText = "zzz"
+        #expect(!model.showsSavedMessages(titled: "Saved Messages"))
+        model.searchText = "saved"
+        #expect(model.showsSavedMessages(titled: "Saved Messages"))
+    }
+
     @Test func searchNarrowsFriendsAndOtherChatsByName() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.friends(on: try #require(app.identity.burrow))

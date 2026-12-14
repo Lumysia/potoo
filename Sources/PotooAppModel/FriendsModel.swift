@@ -41,11 +41,21 @@ public final class FriendsModel {
         }
     }
 
-    /// Chats that are not with a friend: groups, notes to yourself and people who are no longer
-    /// friends.
+    /// The chat with yourself, synced across your own devices; nil until something is saved in it.
+    public var savedMessages: ChatListItem? {
+        burrow.conversations.list.items.first { $0.id == .own }
+    }
+
+    /// Whether the pinned Saved Messages row fits the search: it always shows when nothing is searched.
+    public func showsSavedMessages(titled title: String) -> Bool {
+        matches(title)
+    }
+
+    /// Chats that are not with a friend: groups and people who are no longer friends.
     public var otherChats: [ChatListItem] {
         let friendIDs = Set(burrow.friends.directory.friends.map(\.id))
         return burrow.conversations.list.items.filter { chat in
+            if chat.id == .own { return false }
             if case .pair(let person) = chat.id, friendIDs.contains(person) { return false }
             return matches(Self.name(in: chat.title) ?? "")
         }

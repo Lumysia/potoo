@@ -11,6 +11,26 @@
         }
       }
     },
+    "Add a Reply": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写回复"
+          }
+        }
+      }
+    },
+    "Add Photos or Videos": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加照片或视频"
+          }
+        }
+      }
+    },
     "%@ already plays with this identity on this device. Switch to %@ to use it.": {
       "localizations": {
         "zh-Hans": {
@@ -71,12 +91,102 @@
         }
       }
     },
+    "Can’t Load This": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法载入"
+          }
+        }
+      }
+    },
+    "Comment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评论"
+          }
+        }
+      }
+    },
+    "Comment on %@’s moment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评论 %@ 的动态"
+          }
+        }
+      }
+    },
     "Create": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "创建"
+          }
+        }
+      }
+    },
+    "Delete Moment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除动态"
+          }
+        }
+      }
+    },
+    "Delete this moment?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这条动态？"
+          }
+        }
+      }
+    },
+    "Discard": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃"
+          }
+        }
+      }
+    },
+    "Discard what you wrote?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放弃已写的内容？"
+          }
+        }
+      }
+    },
+    "Everyone who can see this moment sees your comment, including people who aren’t your friends.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能看到这条动态的人都会看到你的评论，包括不是你好友的人。"
+          }
+        }
+      }
+    },
+    "File %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 个文件，共 %2$lld 个"
           }
         }
       }
@@ -101,12 +211,32 @@
         }
       }
     },
+    "%@ is bigger than %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 超过了 %2$@。"
+          }
+        }
+      }
+    },
     "%@ is now one of your devices.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "“%@”已成为你的设备。"
+          }
+        }
+      }
+    },
+    "It disappears for your friends too.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友那边也会一并消失。"
           }
         }
       }
@@ -121,12 +251,110 @@
         }
       }
     },
+    "%lld friends": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld friend"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld friends"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 位好友"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld"
+          }
+        }
+      }
+    },
+    "%lld photos and videos": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photo or video"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photos and videos"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 项照片和视频"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Loading": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在载入"
+          }
+        }
+      }
+    },
     "Members": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "成员"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多"
           }
         }
       }
@@ -181,6 +409,26 @@
         }
       }
     },
+    "Notes, photos and links for yourself, on all your devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "给自己留的笔记、照片和链接，所有设备同步。"
+          }
+        }
+      }
+    },
+    "Only %lld can be added.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多只能添加 %lld 个。"
+          }
+        }
+      }
+    },
     "Only you see a nickname.": {
       "localizations": {
         "zh-Hans": {
@@ -197,6 +445,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "找不到这个人"
+          }
+        }
+      }
+    },
+    "Photo %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 张照片，共 %2$lld 张"
           }
         }
       }
@@ -251,6 +509,46 @@
         }
       }
     },
+    "Replies to this comment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复这条评论"
+          }
+        }
+      }
+    },
+    "Reply": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复"
+          }
+        }
+      }
+    },
+    "Replying to": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复给"
+          }
+        }
+      }
+    },
+    "Reply to %@ on %@’s moment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复 %1$@ 在 %2$@ 动态下的评论"
+          }
+        }
+      }
+    },
     "Safety Code": {
       "localizations": {
         "zh-Hans": {
@@ -261,12 +559,32 @@
         }
       }
     },
+    "Saved Messages": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收藏消息"
+          }
+        }
+      }
+    },
     "%@ stays here as a local player, and saves on this device stop syncing.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ 会作为本地玩家留在这里，这台设备上的存档不再同步。"
+          }
+        }
+      }
+    },
+    "The person who sent it may be offline. Try again later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送的人可能不在线，请稍后再试。"
           }
         }
       }
@@ -307,6 +625,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消屏蔽"
+          }
+        }
+      }
+    },
+    "Video %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 个视频，共 %2$lld 个"
+          }
+        }
+      }
+    },
+    "View all %lld comments": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看全部 %lld 条评论"
+          }
+        }
+      }
+    },
+    "Waiting for the sender to be online": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等对方上线"
           }
         }
       }
@@ -2337,16 +2685,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有"
-          }
-        }
-      }
-    },
-    "Notes to Self": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "给自己的笔记"
           }
         }
       }
