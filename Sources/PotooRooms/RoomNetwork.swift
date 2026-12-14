@@ -40,11 +40,13 @@ actor RoomNetwork {
 
     func attach(_ port: any LANPort, plan: LANPlan, responder: any LANResponder) {
         detach()
+        let sent = port.datagrams()
+        let opened = port.connections()
         let datagrams = Task { [weak self] in
-            for await datagram in port.datagrams() { await self?.fromGame(datagram) }
+            for await datagram in sent { await self?.fromGame(datagram) }
         }
         let connections = Task { [weak self] in
-            for await connection in port.connections() { await self?.opened(connection) }
+            for await connection in opened { await self?.opened(connection) }
         }
         game = (port, plan, responder, [datagrams, connections])
     }
