@@ -176,7 +176,7 @@ struct Device {
         burrow = FakeBurrow(.fresh(name))
         me = PeerDevice(person: burrow.me, device: burrow.thisDevice)
         rooms = RoomsModule(server: server)
-        await rooms.connect(.init(live: board.live(for: me), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: me))
+        await rooms.connect(.init(live: board.live(for: me), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: me, events: burrow.burrow.events))
     }
 }
 
