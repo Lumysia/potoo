@@ -8,6 +8,7 @@ struct FakeGame {
     #!/bin/sh
     ev() { printf '{"schema":1,"ev":"%s","t":%s,"pid":%s%s}\\n' "$1" "$(date +%s)" "$$" "$2" >> "$DM_EVENTS"; }
     env | grep '^DM_' | sort > "$(dirname "$DM_EVENTS")/launch.env"
+    echo started > "$DM_LOG"
     trap 'ev end ",\\"outcome\\":\\"quit\\""; exit 0' TERM
     for step in $(cat "$(dirname "$0")/steps"); do
       case $step in
@@ -108,6 +109,19 @@ extension EngineEvent {
         #expect(environment.contains("DM_FPS_HOLD=off"))
         #expect(environment.contains("DM_NETWORK=off"))
         #expect(environment.contains("DM_PSO_ARCHIVE=\(game.root.path)/caches/titles/0100000000010000/pso_archive"))
+    }
+
+    @Test func eachSessionLogsToItsOwnFileAndOnlyTheNewestStay() async throws {
+        let game = try FakeGame()
+        defer { game.remove() }
+        var sessions: [SessionID] = []
+        for _ in 0...NxnativeRuntime.keptLogs {
+            sessions.append(try await game.play("start frame go end:quit exit:0").0)
+        }
+        let logs = game.root.appendingPathComponent("caches/titles/0100000000010000/logs")
+        let kept = Set(try FileManager.default.contentsOfDirectory(atPath: logs.path))
+        #expect(kept == Set(sessions.dropFirst().map { "\($0.rawValue).log" }))
+        #expect(try game.launchEnvironment(sessions[1]).contains("DM_LOG=\(logs.path)/\(sessions[1].rawValue).log"))
     }
 
     @Test func crashesKillsAndEarlyQuitsEachEndOnce() async throws {
