@@ -147,25 +147,30 @@ final class RecordingTransport: HostTransport {
         var id: String
         var kind: String
         var payload: Data
+        var files: [URL]
         var person: PersonID
     }
 
     private let state = Mutex<[Delivery]>([])
     private let failing = Mutex(false)
+    private let prefix = Mutex("file:")
 
     var deliveries: [Delivery] { state.withLock { $0 } }
     func setFailing(_ fails: Bool) { failing.withLock { $0 = fails } }
+    func setPrefix(_ text: String) { prefix.withLock { $0 = text } }
 
-    func deliver(id: String, kind: String, payload: Data, to person: PersonID) async throws(Reason) {
+    func deliver(id: String, kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason) {
         if failing.withLock({ $0 }) { throw Reason.offline }
-        state.withLock { $0.append(Delivery(id: id, kind: kind, payload: payload, person: person)) }
+        state.withLock { $0.append(Delivery(id: id, kind: kind, payload: payload, files: files, person: person)) }
     }
 
     func publish(_ status: HostStatus) async throws(Reason) {}
 
+    func recognizes(_ file: Digest) -> Bool { file.rawValue.hasPrefix(prefix.withLock { $0 }) }
+
     func offer(_ file: URL, sha256: Digest) async throws(Reason) -> Digest {
         #expect(try Digest.sha256(ofFile: file) == sha256)
-        return Digest("file:" + sha256.rawValue)
+        return Digest(prefix.withLock { $0 } + sha256.rawValue)
     }
 
     func messages<Kind: DataKind>(_ kind: Kind.Type) -> [Kind] {

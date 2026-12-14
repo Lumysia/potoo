@@ -3,6 +3,7 @@ import BurrowAssembly
 import BurrowCore
 import Foundation
 import GRDB
+import PotooBuildClient
 import PotooBurrow
 import PotooAppModel
 import PotooBuildFolder
@@ -29,7 +30,7 @@ public struct OpenedApp: Sendable {
     let engines: EngineRegistry
     let storage: LiveStorage
     let system: SystemServices
-    let buildClient: any BuildServiceClient
+    let buildClient: BuildClients
     let rooms: RoomsModule
     let workshop: any Workshop
     let workshopKinds: Registry<WorkshopKind>
@@ -55,6 +56,7 @@ public struct OpenedApp: Sendable {
         let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
         await sessions.attach(data, as: me)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me))
+        await buildClient.burrow.connect(burrow)
     }
 
     func services(burrow: Opened) -> AppServices {
@@ -103,7 +105,8 @@ public enum Assembly {
         let workshopKinds = try Registry(WorkshopKind.standard)
         let workshop = UnbuiltWorkshop()
         let rooms = RoomsModule(server: EmbeddedRoomServer())
-        let client = try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json"))
+        let burrowClient = BurrowBuildClient(roots: BurrowPlace.fileRoots(storage: storage))
+        let client = BuildClients(burrow: burrowClient, folders: try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json")))
 
         let library = try Library(database: try database("library", in: databases))
         let settings = try SettingsModule(database: try database("settings", in: databases), deviceClass: deviceClass)

@@ -85,6 +85,45 @@ struct BuildServiceTests {
         #expect(fixture.transport.messages(BuildAccepted.self).count == 1)
     }
 
+    @Test func chunkMessagesCarryTheStoredFilesTheyName() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        try await fixture.host.receive(request, from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        let finished = try #require(fixture.transport.deliveries.first { $0.kind == BuildFinished.descriptor.name })
+        guard case .built(let artifact) = try BuildFinished.decoded(from: finished.payload, version: 1).result else {
+            Issue.record("the build failed")
+            return
+        }
+        let stored = try artifact.chunks.map { chunk in try fixture.host.layout.chunks.url(of: Digest(String(chunk.digest.rawValue.dropFirst("file:".count)))) }
+        #expect(finished.files.map(\.standardizedFileURL) == stored.map(\.standardizedFileURL))
+        let ready = fixture.transport.deliveries.filter { $0.kind == BuildChunkReady.descriptor.name }
+        #expect(ready.allSatisfy { $0.files.count == 1 })
+        #expect(fixture.transport.deliveries.filter { $0.kind == BuildAccepted.descriptor.name }.allSatisfy { $0.files.isEmpty })
+    }
+
+    @Test func aBuildStoredUnderAnotherTransportIsBuiltAgain() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        try await fixture.host.receive(fixture.request(manifest), from: "alice")
+        await fixture.host.waitUntilIdle()
+        fixture.transport.setPrefix("burrow:")
+        let later = fixture.request(manifest, device: "mac")
+        try await fixture.host.receive(later, from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        #expect(fixture.engine.builds.count == 2)
+        let answer = try #require(fixture.transport.messages(BuildFinished.self).last { $0.request == later.id })
+        guard case .built(let artifact) = answer.result else {
+            Issue.record("the build failed")
+            return
+        }
+        #expect(artifact.chunks.allSatisfy { $0.digest.rawValue.hasPrefix("burrow:") })
+    }
+
     @Test func aRepeatedRequestIdIsIgnored() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
