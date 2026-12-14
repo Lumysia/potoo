@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Chats follow Messages more closely: bubbles have the small tail on the last of a run, a friend's picture and name sit in one glass capsule over the messages (with Join when they host a room), web links show the system's link card, and the message bar keeps the "+", the field and the send button on one line; the send button no longer makes typing stutter.
 - Chats take photos and videos: the plus button beside the message field adds up to 9 (alone or with text), a message shows them as a grid above its text and opens them in the same viewer as Moments, and the chat list reads Photo, Video or File for a message without text. Saved Messages is the place to keep a picture or clip for yourself on every device.
 - Saved Messages: the chat with yourself, kept in sync across your own devices, is pinned at the top of Friends with your picture, even before you have saved anything; it replaces "Notes to Self".
 - Moments take photos and videos: New Moment has an Add Photos or Videos button (up to 9, a video too), the feed shows each moment as a card with the author's picture and name, when and who can see it, a grid of the pictures, a like and a comment button (counts only once there is one), and the newest three comments with View All; a tap on a picture opens it full screen (zoom, swipe between them, play, share). Comments and replies open a sheet like New Moment with a line saying what they answer, and can carry up to 4 photos or videos. Your own moments can be deleted from the card.

@@ -149,3 +149,19 @@ extension FriendsModelTests {
         #expect(model.failure == nil)
     }
 }
+
+extension FriendsModelTests {
+    @Test func aSendThatFailsKeepsThePickedFilesSoTheyCanBeSentAgain() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        let friend = try #require(burrow.friends.directory.friends.first)
+        try await burrow.friends.setBlocked(true, friend.id)
+        let photo = try MomentsModelTests.draft("lake.jpg", "image/jpeg")
+        var selection = MediaSelection(limit: 1)
+        _ = selection.add([photo])
+        #expect(!(await model.send("Hi", media: selection, to: .pair(friend.id))))
+        #expect(model.failure != nil)
+        #expect(FileManager.default.fileExists(atPath: photo.url.path))
+    }
+}

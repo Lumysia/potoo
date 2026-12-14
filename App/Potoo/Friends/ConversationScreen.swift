@@ -7,7 +7,6 @@ struct ConversationScreen: View {
     let friends: FriendsModel
     let scope: Scope
     @State private var view: ConversationView?
-    @State private var draft = ""
     @State private var picker = MediaPicker(limit: MediaLimits.messageItems)
     @State private var viewing: MediaViewing?
     @Environment(\.scenePhase) private var scenePhase
@@ -28,12 +27,12 @@ struct ConversationScreen: View {
         }
         .navigationTitle(burrow.conversations.list.title(of: scope).text)
         .toolbarTitleDisplayMode(.inline)
-        .toolbar { ConversationTitle(scope: scope, person: counterpart) }
+        .toolbar { ConversationTitle(friends: friends, person: counterpart) }
         #if os(iOS)
         .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
         #endif
         .safeAreaBar(edge: .bottom) {
-            Composer(draft: $draft, picker: picker, canSend: friends.canSend(text: draft, media: picker.selection), send: send)
+            Composer(friends: friends, picker: picker) { text, media in await friends.send(text, media: media, to: scope) }
         }
         .mediaViewer(item: $viewing, store: friends.attachments)
         .task { view = await friends.open(scope) }
@@ -46,27 +45,23 @@ struct ConversationScreen: View {
     private var isGroup: Bool {
         if case .group = scope { true } else { false }
     }
-
-    private func send() {
-        let (text, media) = (draft, picker.selection)
-        guard friends.canSend(text: text, media: media) else { return }
-        draft = ""
-        picker.finish()
-        Task { _ = await friends.send(text, media: media, to: scope) }
-    }
 }
 
 private struct ConversationTitle: ToolbarContent {
-    let scope: Scope
+    let friends: FriendsModel
     let person: Person?
     @Environment(AppModel.self) private var app
 
+    private var profile: AppRoute? {
+        person.map { .friend(PotooInterface.PersonID($0.id.description)) }
+    }
+
     var body: some ToolbarContent {
-        if let person {
+        if let person, let profile {
             #if os(macOS)
             ToolbarItem {
                 Button {
-                    app.open(.friend(PotooInterface.PersonID(person.id.description)))
+                    app.open(profile)
                 } label: {
                     Label("Profile", systemImage: "person.crop.circle")
                 }
@@ -74,29 +69,49 @@ private struct ConversationTitle: ToolbarContent {
             #else
             ToolbarItem(placement: .principal) {
                 Button {
-                    app.open(.friend(PotooInterface.PersonID(person.id.description)))
+                    app.open(profile)
                 } label: {
                     VStack(spacing: 2) {
-                        PersonAvatarView(person: person, size: 30)
+                        PersonAvatarView(person: person, size: 36)
                         Text(verbatim: person.displayName)
-                            .font(.caption2)
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(.primary)
                     }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 6)
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("\(person.displayName), Profile"))
             }
             .sharedBackgroundVisibility(.hidden)
             #endif
+            if let room = friends.room(of: person), room.players < room.capacity {
+                ToolbarItem(placement: .primaryAction) {
+                    AsyncButton {
+                        app.play.failure = await app.play.join(room.pass)
+                    } label: {
+                        Label("Join", systemImage: "gamecontroller.fill")
+                    }
+                }
+            }
         }
     }
 }
 
+/// The bar under a chat: a glass "+" for photos and videos, a glass text field and, once there is
+/// something to send, a prominent send button inside the field's end. The draft lives here and
+/// nowhere else, so typing redraws only this bar, never the messages, and the field keeps its
+/// size, so only the button animates.
 private struct Composer: View {
-    @Binding var draft: String
+    static let height: CGFloat = 40
+
+    let friends: FriendsModel
     let picker: MediaPicker
-    let canSend: Bool
-    let send: () -> Void
+    let send: (String, MediaSelection) async -> Bool
+    @State private var draft = ""
+
+    private var canSend: Bool { friends.canSend(text: draft, media: picker.selection) && !picker.isImporting }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
@@ -116,16 +131,14 @@ private struct Composer: View {
                     MediaPickerButton(picker: picker) {
                         Label("Add Photos or Videos", systemImage: "plus")
                             .labelStyle(.iconOnly)
-                            .font(.body.weight(.semibold))
-                            .frame(width: 36, height: 36)
+                            .font(.title3.weight(.semibold))
+                            .frame(width: Self.height, height: Self.height)
                             .glassEffect(.regular.interactive(), in: .circle)
                     }
                     .buttonStyle(.plain)
                     field
-                    if canSend { sendButton }
                 }
             }
-            .animation(.smooth(duration: 0.2), value: canSend)
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
@@ -135,23 +148,53 @@ private struct Composer: View {
         TextField("Message", text: $draft, axis: .vertical)
             .lineLimit(1...5)
             .textFieldStyle(.plain)
-            .padding(.horizontal, 14)
+            .padding(.leading, 14)
+            .padding(.trailing, 44)
             .padding(.vertical, 9)
+            .frame(minHeight: Self.height)
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
-            .onSubmit(send)
+            .onSubmit(submit)
+            .overlay(alignment: .bottomTrailing) {
+                SendButton(isVisible: canSend, action: submit)
+                    .padding(4)
+            }
     }
 
-    private var sendButton: some View {
-        Button(action: send) {
-            Label("Send", systemImage: "arrow.up")
-                .labelStyle(.iconOnly)
-                .font(.body.weight(.semibold))
-                .frame(width: 22, height: 22)
+    private func submit() {
+        let (text, media) = (draft, picker.selection)
+        guard friends.canSend(text: text, media: media) else { return }
+        draft = ""
+        picker.finish()
+        Task {
+            if !(await send(text, media)) {
+                draft = text
+                picker.selection = media
+            }
         }
-        .buttonStyle(.glassProminent)
-        .buttonBorderShape(.circle)
-        .keyboardShortcut(.return, modifiers: .command)
-        .transition(.scale.combined(with: .opacity))
+    }
+}
+
+private struct SendButton: View {
+    let isVisible: Bool
+    let action: () -> Void
+
+    var body: some View {
+        ZStack {
+            if isVisible {
+                Button(action: action) {
+                    Label("Send", systemImage: "arrow.up")
+                        .labelStyle(.iconOnly)
+                        .font(.body.weight(.bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .glassEffect(.regular.tint(.accentColor).interactive(), in: .circle)
+                }
+                .buttonStyle(.plain)
+                .keyboardShortcut(.return, modifiers: .command)
+                .transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
+        }
+        .animation(.spring(duration: 0.25, bounce: 0.25), value: isVisible)
     }
 }
 

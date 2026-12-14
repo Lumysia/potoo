@@ -93,3 +93,4 @@ Known leftovers, each with what would close it.
 - A moment or message doesn't carry the pixel size of its pictures, so the grid crops tiles to squares (a lone picture to 4:3) and the real shape shows only in the viewer once the file is fetched.
 - The picker sends a photo or video as it is, in full size; a smaller copy for slow connections is an option once someone asks for it.
 - The screenshot tour has no moment with media or comment sheet yet.
+- Link previews are fetched by the device that reads the message, which shows the link's host that device's address; the sender fetching once and sending the title, picture and address inside the message (Burrow caps a message's attachments) would keep readers' addresses private and work offline.

@@ -153,8 +153,9 @@ public final class FriendsModel {
         guard canSend(text: text, media: media) else { return false }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let draft = Draft(.text(text), attachments: media.attachmentDrafts)
-        defer { media.discardFiles() }
-        return await perform { () async throws(BurrowError) in try await self.burrow.conversations.send(draft, to: scope) } != nil
+        let sent = await perform { () async throws(BurrowError) in try await self.burrow.conversations.send(draft, to: scope) } != nil
+        if sent { media.discardFiles() }
+        return sent
     }
 
     public func person(in scope: Scope) -> Person? {
