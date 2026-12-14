@@ -15,6 +15,7 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     static let minimumOS = OSVersion(26)
+    static let keptLogs = 4
 
     public nonisolated let engine: EngineID = .nxnative
     let places: NxnativePlaces
@@ -70,6 +71,7 @@ public actor NxnativeRuntime: EngineRuntime {
         let alive: FileHandle
         do throws(Reason) {
             try prepareFolders(environment)
+            pruneLogs(of: plan.build.title)
             alive = try folder.holdAlive()
         } catch {
             room?.relay.stop()
@@ -270,13 +272,23 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     private func prepareFolders(_ environment: [String: String]) throws(Reason) {
+        var folders = [LaunchEnvironment.Switch.root, .systemFolder, .grownPipelines].compactMap { environment[$0.rawValue] }
+        if let log = environment[LaunchEnvironment.Switch.log.rawValue] { folders.append(URL(fileURLWithPath: log).deletingLastPathComponent().path) }
         do {
-            for key in [LaunchEnvironment.Switch.root, .systemFolder, .grownPipelines].map(\.rawValue) {
-                guard let path = environment[key] else { continue }
+            for path in folders {
                 try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
             }
         } catch {
             throw Reason(error)
+        }
+    }
+
+    private func pruneLogs(of title: TitleID) {
+        let manager = FileManager.default
+        let logs = (try? manager.contentsOfDirectory(at: places.logs(of: title), includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let modified = { (log: URL) in (try? log.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast }
+        for log in logs.sorted(by: { modified($0) > modified($1) }).dropFirst(Self.keptLogs - 1) {
+            try? manager.removeItem(at: log)
         }
     }
 

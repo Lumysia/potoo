@@ -19,6 +19,10 @@ public struct NxnativePlaces: Sendable {
         cache(of: title).appendingPathComponent("pso_archive", isDirectory: true)
     }
 
+    func logs(of title: TitleID) -> URL {
+        cache(of: title).appendingPathComponent("logs", isDirectory: true)
+    }
+
     var sessions: URL { root.appendingPathComponent("sessions", isDirectory: true) }
     var system: URL { root.appendingPathComponent("system", isDirectory: true) }
 
@@ -68,6 +72,7 @@ enum LaunchEnvironment {
         case launcher = "DM_LAUNCHER"
         case savedChoices = "DM_SAVED_CHOICES"
         case events = "DM_EVENTS"
+        case log = "DM_LOG"
         case user = "DM_USER"
         case systemFolder = "DM_SYSTEM_DIR"
         case romfs = "DM_ROMFS"
@@ -104,6 +109,7 @@ enum LaunchEnvironment {
             .launcher: "0",
             .savedChoices: "0",
             .events: folder.events.path,
+            .log: places.logs(of: plan.build.title).appendingPathComponent("\(plan.id.rawValue).log").path,
             .user: String(plan.userSlot.rawValue),
             .systemFolder: places.system.path,
             .romfs: layout.romfs.path,
