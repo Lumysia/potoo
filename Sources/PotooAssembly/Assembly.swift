@@ -11,6 +11,8 @@ import PotooInterface
 import PotooLibrary
 import PotooNxnative
 import PotooPlay
+import PotooRoomServer
+import PotooRooms
 import PotooSaves
 import PotooSettings
 import PotooSystem
@@ -27,7 +29,7 @@ public struct OpenedApp: Sendable {
     let storage: LiveStorage
     let system: SystemServices
     let buildClient: any BuildServiceClient
-    let rooms: any Rooms
+    let rooms: RoomsModule
     let workshop: any Workshop
     let workshopKinds: Registry<WorkshopKind>
 
@@ -49,7 +51,9 @@ public struct OpenedApp: Sendable {
         await installer.connect(data)
         await settings.attach(data)
         await saves.connect(data)
-        await sessions.attach(data, as: PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice))
+        let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
+        await sessions.attach(data, as: me)
+        await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me))
     }
 
     func services(burrow: Opened) -> AppServices {
@@ -72,7 +76,7 @@ public struct OpenedApp: Sendable {
 }
 
 public enum Assembly {
-    public static let unavailable: Set<AppFeature> = [.buildHosts, .rooms, .workshop]
+    public static let unavailable: Set<AppFeature> = [.buildHosts, .workshop]
 
     public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil) async throws(Reason) -> AppServices {
         let app = try open(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer)
@@ -97,7 +101,7 @@ public enum Assembly {
         let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "nxnative", runtime: engine)])
         let workshopKinds = try Registry(WorkshopKind.standard)
         let workshop = UnbuiltWorkshop()
-        let rooms = UnbuiltRooms()
+        let rooms = RoomsModule(server: EmbeddedRoomServer())
         let client = UnbuiltBuildClient()
 
         let library = try Library(database: try database("library", in: databases))
@@ -117,7 +121,7 @@ public enum Assembly {
         let sessions = try PlaySessionsModule(
             database: try database("play", in: databases),
             device: device,
-            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: nil)
+            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: rooms)
         )
         return OpenedApp(
             engine: engine, device: device, library: library, installer: installer, saves: saves, sessions: sessions, settings: settings,
