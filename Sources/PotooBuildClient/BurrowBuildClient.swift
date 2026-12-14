@@ -25,6 +25,8 @@ public actor BurrowBuildClient: BuildServiceClient {
     var seen: Set<MessageID> = []
     var followers: [Task<Void, Never>] = []
     let pipelineLog = ReplayLog<PipelineUpdate>()
+    var relayAllowed: Set<BuildRequestID> = []
+    var directOnly: [BuildRequestID: [UUID: any FileFetch]] = [:]
     let captureLog = ReplayLog<CaptureRequest>()
     let hub = EventHub<BuildClientChange>()
 
@@ -96,7 +98,11 @@ public actor BurrowBuildClient: BuildServiceClient {
     public func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason) {
         let burrow = try connected()
         let file = try Self.file(of: chunk)
-        let job = burrow.files.fetch(file, to: try location(of: destination))
+        let route: FetchRoute = chunk.size >= Self.directOnlyBytes && !relayAllowed.contains(request) ? .directOnly : .any
+        let job = burrow.files.fetch(file, to: try location(of: destination), route: route)
+        let id = UUID()
+        if route == .directOnly { directOnly[request, default: [:]][id] = job }
+        defer { directOnly[request]?[id] = nil }
         do {
             try await withTaskCancellationHandler {
                 try await Self.follow(job, progress: progress)
@@ -108,13 +114,23 @@ public actor BurrowBuildClient: BuildServiceClient {
         }
     }
 
+    /// Chunks this big wait for a direct path unless the player lets them through a relay.
+    static let directOnlyBytes: Int64 = 32 * 1024 * 1024
+
+    public func allowRelay(for request: BuildRequestID) async {
+        relayAllowed.insert(request)
+        for job in directOnly[request]?.values ?? [:].values { await job.allowRelay() }
+    }
+
     static func follow(_ job: any FileFetch, progress: @Sendable (TransferProgress) -> Void) async throws(Reason) {
+        var waitingSince: Date?
         for await state in job.progress {
-            progress(TransferProgress(reused: Int64(state.reusedLocally), downloaded: Int64(state.downloaded), toDownload: Int64(state.total) - Int64(state.reusedLocally)))
+            if case .waitingForDirectPath = state.state { waitingSince = waitingSince ?? Date() } else { waitingSince = nil }
+            progress(TransferProgress(reused: Int64(state.reusedLocally), downloaded: Int64(state.downloaded), toDownload: Int64(state.total) - Int64(state.reusedLocally), waitingForDirectPathSince: waitingSince))
             switch state.state {
             case .done: return
             case .failed(let error): throw Reason(burrow: error)
-            case .running, .paused, .waitingForSource: continue
+            case .running, .paused, .waitingForSource, .waitingForDirectPath: continue
             }
         }
         throw Reason.cancelled

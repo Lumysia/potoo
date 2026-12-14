@@ -65,6 +65,10 @@ public protocol BuildServiceClient: Sendable {
     /// has and resuming a partial file there. Progress tells reused bytes apart from downloaded ones.
     func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason)
 
+    /// Lets the request's big chunks come through a relay when no direct path to their sources
+    /// exists; until then they wait for one (`TransferProgress.waitingForDirectPathSince`).
+    func allowRelay(for request: BuildRequestID) async
+
     /// Fetches one of a game's cover images (`HostGame.covers`) from the host that offers it.
     func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason)
 

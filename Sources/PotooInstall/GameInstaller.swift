@@ -159,6 +159,11 @@ public actor GameInstaller: Installer {
 
     /// Stops preparing. A game with nothing installed yet is no longer wanted on this device, so
     /// it isn't prepared again at the next start; an update just stops, the installed build stays.
+    public func allowRelay(_ title: TitleID) async {
+        guard let request = try? await database.read({ db in try InstallTables.preparation(title, db)?.request.id }) else { return }
+        await client.allowRelay(for: request)
+    }
+
     public func cancel(_ title: TitleID) async {
         let withdrawn = InstallIntent(device: device.id, title: title, wanted: false, at: now())
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in

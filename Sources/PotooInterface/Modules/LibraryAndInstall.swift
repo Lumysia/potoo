@@ -75,6 +75,8 @@ public protocol Installer: Sendable {
     /// Records that `device` (this one when nil) should have the game, and starts preparing it here.
     func prepare(_ title: TitleID, on device: DeviceID?) async throws(Reason)
     func cancel(_ title: TitleID) async
+    /// Lets the game's download continue through a relay (`BuildServiceClient.allowRelay`).
+    func allowRelay(_ title: TitleID) async
     /// Deletes the game on this device and withdraws this device's intent.
     func delete(_ title: TitleID) async throws(Reason)
     /// Checks every installed chunk against its digest; damaged chunks are fetched again.

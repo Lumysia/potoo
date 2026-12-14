@@ -170,15 +170,35 @@ public struct TransferProgress: Codable, Hashable, Sendable {
     public var reused: Int64
     public var downloaded: Int64
     public var toDownload: Int64
+    /// Since when the transfer waits because its sources are reachable only through a relay,
+    /// which big files don't use until the player allows it; nil while it isn't waiting for that.
+    public var waitingForDirectPathSince: Date?
 
-    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64) {
+    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64, waitingForDirectPathSince: Date? = nil) {
         self.reused = reused
         self.downloaded = downloaded
         self.toDownload = toDownload
+        self.waitingForDirectPathSince = waitingForDirectPathSince
     }
 
     public var fraction: Double? {
         toDownload > 0 ? Double(downloaded) / Double(toDownload) : nil
+    }
+
+    /// How long a transfer waits for a direct path before the player is offered the relay.
+    public static let relayOfferDelay: TimeInterval = 120
+    /// A rough relay speed for telling the player how long the rest would take through one.
+    public static let relayBytesPerSecond: Int64 = 4_000_000
+
+    /// Whether the player should be offered to download the rest through a relay at `now`.
+    public func offersRelay(at now: Date) -> Bool {
+        waitingForDirectPathSince.map { now.timeIntervalSince($0) >= Self.relayOfferDelay } ?? false
+    }
+
+    /// The bytes still to download and roughly how long they'd take through a relay.
+    public var relayEstimate: (bytes: Int64, duration: Duration) {
+        let bytes = max(toDownload - downloaded, 0)
+        return (bytes, .seconds(bytes / Self.relayBytesPerSecond))
     }
 }
 

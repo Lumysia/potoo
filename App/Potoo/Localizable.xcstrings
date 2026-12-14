@@ -721,6 +721,16 @@
         }
       }
     },
+    "Download Through Relay": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过中继下载"
+          }
+        }
+      }
+    },
     "Downloaded": {
       "localizations": {
         "zh-Hans": {
@@ -2681,6 +2691,16 @@
         }
       }
     },
+    "This device reaches the build host only through a relay right now. The remaining %@ would take about %@ that way.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备现在只能通过中继连到构建主机。剩下的 %1$@ 这样下载大约需要 %2$@。"
+          }
+        }
+      }
+    },
     "This game isn’t on this device.": {
       "localizations": {
         "zh-Hans": {
@@ -2957,6 +2977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待批准"
+          }
+        }
+      }
+    },
+    "Waiting for a Direct Connection": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待直连"
           }
         }
       }

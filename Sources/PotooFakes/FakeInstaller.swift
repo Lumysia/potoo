@@ -91,6 +91,11 @@ public actor FakeInstaller: Installer {
         }
     }
 
+    public func allowRelay(_ title: TitleID) async {
+        guard let request = active[title]?.request else { return }
+        await client.allowRelay(for: request)
+    }
+
     public func cancel(_ title: TitleID) async {
         owners[title] = nil
         running[title]?.cancel()
