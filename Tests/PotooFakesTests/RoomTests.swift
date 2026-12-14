@@ -30,6 +30,8 @@ struct RoomTests {
         let status = try #require(await scenario.world.statuses(RoomStatus.self).first { $0.person == FakeScenario.player })
         let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(pass)), decisions: FakeLaunchDecisions())
         #expect(await friend.engine.session(joined)?.plan.online?.seat == 2)
+        await friend.sessions.showOverlay(true)
+        #expect(await friend.engine.session(joined)?.received.last == .overlay(.shown(suspendsGame: false)), "a game in a room runs on under the overlay")
 
         try await scenario.device.rooms.setAccess(.inviteOnly, of: room.id)
         #expect(await scenario.world.activityTicket(of: status.device) == nil)

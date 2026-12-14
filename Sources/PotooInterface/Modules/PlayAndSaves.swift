@@ -136,19 +136,24 @@ public struct ActiveSession: Hashable, Sendable {
     public var started: Date
     public var playable: Date?
     public var room: RoomID?
+    /// What the running build can do on this device, so the in-game overlay offers only that.
+    public var capabilities: Set<Capability>
 
-    public init(id: SessionID, title: TitleID, started: Date, playable: Date? = nil, room: RoomID? = nil) {
+    public init(id: SessionID, title: TitleID, started: Date, playable: Date? = nil, room: RoomID? = nil, capabilities: Set<Capability> = []) {
         self.id = id
         self.title = title
         self.started = started
         self.playable = playable
         self.room = room
+        self.capabilities = capabilities
     }
 }
 
 public enum SessionChange: Hashable, Sendable {
     case started(SessionID)
     case playable(SessionID)
+    /// The player asked for the in-game overlay from inside the game.
+    case overlayRequested(SessionID)
     case ended(PlayRecord)
 }
 
@@ -168,6 +173,13 @@ public protocol PlaySessions: Sendable {
     /// this only changes it now. `sessionEnded` when nothing runs, `unsupported` when the
     /// session can't change that setting live.
     func applyLive(_ value: SettingValue, to setting: SettingID) async throws(Reason)
+    /// Shows or hides the in-game overlay over the running game. While it shows, it takes the
+    /// input, and a game played alone is suspended as a console's home menu suspends it; a game
+    /// in a room keeps running, so the others aren't held up.
+    func showOverlay(_ shown: Bool) async
+    /// Saves a picture of the game's next frame, without the overlay or touch controls, to the
+    /// device's photos. `unsupported` when the running build can't.
+    func takeScreenshot() async throws(Reason)
     /// Settled sessions from every device of the person, newest first.
     func records(of title: TitleID?) async -> [PlayRecord]
     /// Play time across devices, with overlapping time counted once.

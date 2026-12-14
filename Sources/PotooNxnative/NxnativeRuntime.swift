@@ -86,7 +86,7 @@ public actor NxnativeRuntime: EngineRuntime {
         let tail = follow(session, in: folder, endsWithEndLine: starter.endsWithEndLine)
         let control: any GameControl
         do throws(Reason) {
-            control = try await starter.start(layout, environment: environment, alive: alive) { [weak self] exit in
+            control = try await starter.start(layout, environment: environment, alive: alive, overlayRequested: { session.requestOverlay() }) { [weak self] exit in
                 Task { await self?.finish(plan.id, exit: exit) }
             }
         } catch {
@@ -145,6 +145,7 @@ public actor NxnativeRuntime: EngineRuntime {
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
         var capabilities: Set<Capability> = [.localWireless, .onlineRooms, .cloudSaves, .multipleUserSlots, .cheats, .resourceMods, .codeMods, .inGameOverlay]
+        if device.deviceClass != .mac { capabilities.insert(.screenshots) }
         let switches = (try? LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList))?.rows.map(\.env) ?? []
         if switches.contains("DM_HDR") { capabilities.insert(.hdr) }
         return capabilities

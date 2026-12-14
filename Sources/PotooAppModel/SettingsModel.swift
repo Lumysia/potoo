@@ -6,6 +6,9 @@ import PotooSettings
 @Observable
 public final class SettingsModel {
     public let title: TitleID?
+    /// The settings the running game takes at once, when this page adjusts it: only these show,
+    /// and each change also goes to the game.
+    public let live: Set<SettingID>?
     public private(set) var page: SettingsPage?
     /// The latest point at which the changes made on this page take effect, once one of them
     /// doesn't apply at once.
@@ -14,8 +17,9 @@ public final class SettingsModel {
 
     private let services: AppServices
 
-    public init(title: TitleID?, services: AppServices) {
+    public init(title: TitleID?, live: Set<SettingID>? = nil, services: AppServices) {
         self.title = title
+        self.live = live
         self.services = services
     }
 
@@ -28,24 +32,30 @@ public final class SettingsModel {
     }
 
     public func reload() async {
-        page = await SettingsPage.build(from: services.settings, for: title, keepingPlacesOf: page)
+        let built = await SettingsPage.build(from: services.settings, for: title, keepingPlacesOf: page)
+        page = live.map(built.limited) ?? built
     }
 
     public func set(_ row: SettingsPage.Row, to value: SettingValue) async {
         guard let layer = Self.layer(toChange: row) else { return }
         failure = await attempt { try await self.services.settings.set(row.definition.id, to: value, layer: layer, for: self.title) }
-        noteEffect(of: row)
-        await reload()
+        await applied(row)
     }
 
     public func reset(_ row: SettingsPage.Row) async {
         failure = await attempt { try await self.services.settings.set(row.definition.id, to: nil, layer: row.resolved.layer, for: self.title) }
+        await applied(row)
+    }
+
+    private func applied(_ row: SettingsPage.Row) async {
         noteEffect(of: row)
         await reload()
+        guard failure == nil, live != nil, let value = await services.settings.value(of: row.definition.id, for: title)?.value else { return }
+        failure = await attempt { try await self.services.sessions.applyLive(value, to: row.definition.id) }
     }
 
     private func noteEffect(of row: SettingsPage.Row) {
-        guard failure == nil else { return }
+        guard failure == nil, live == nil else { return }
         switch (pendingEffect, row.definition.effect) {
         case (_, .immediately), (.rebuild, _): break
         default: pendingEffect = row.definition.effect

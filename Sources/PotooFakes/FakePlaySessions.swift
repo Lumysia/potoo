@@ -79,7 +79,7 @@ public actor FakePlaySessions: PlaySessions {
             throw error
         }
         let name = await library.item(request.title)?.entry.name ?? request.title.rawValue
-        active = ActiveSession(id: plan.id, title: request.title, started: Date(), room: room)
+        active = ActiveSession(id: plan.id, title: request.title, started: Date(), room: room, capabilities: await runtime.capabilities(of: build, on: device))
         activeSession = session
         let started = AsyncStream<Void>.makeStream()
         watchers[plan.id] = Task {
@@ -126,8 +126,23 @@ public actor FakePlaySessions: PlaySessions {
         try await activeSession.send(.setting(setting, value))
     }
 
+    public func showOverlay(_ shown: Bool) async {
+        guard let active, let activeSession else { return }
+        try? await activeSession.send(.overlay(shown ? .shown(over: active) : .hidden))
+    }
+
+    public func takeScreenshot() async throws(Reason) {
+        guard let activeSession else { throw .sessionEnded }
+        try await activeSession.send(.screenshot)
+    }
+
     public func stop() async {
         try? await activeSession?.send(.stop)
+    }
+
+    /// The player presses the running game's menu button.
+    public func requestOverlay() async {
+        await (activeSession as? FakeEngineSession)?.requestOverlay()
     }
 
     public func current() async -> ActiveSession? {
@@ -190,6 +205,8 @@ public actor FakePlaySessions: PlaySessions {
         var held: [SaveCommit] = []
         var unrecorded = false
         var beginning = Date()
+        let requests = forwardOverlayRequests(of: session)
+        defer { requests.cancel() }
         for await event in session.events() {
             switch event {
             case .started(let at):
@@ -229,6 +246,15 @@ public actor FakePlaySessions: PlaySessions {
             active = nil
             activeSession = nil
             try? await world.setStatus(nil as PlayingStatus?, of: device.id, person: person)
+        }
+    }
+
+    private func forwardOverlayRequests(of session: any EngineSession) -> Task<Void, Never> {
+        let requests = session.overlayRequests()
+        let hub = hub
+        let id = session.id
+        return Task {
+            for await _ in requests { hub.send(.overlayRequested(id)) }
         }
     }
 

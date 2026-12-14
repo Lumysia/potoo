@@ -266,12 +266,28 @@ public enum EngineEvent: Hashable, Sendable {
     case ended(SessionOutcome, Date)
 }
 
+/// The in-game overlay over a running session.
+public enum OverlayState: Hashable, Sendable {
+    case hidden
+    /// The overlay takes the input; `suspendsGame` also stops the game while it shows, as a
+    /// console's home menu does, instead of letting it run on.
+    case shown(suspendsGame: Bool)
+
+    /// The overlay shown over a session: a game played alone is suspended, as a console's home
+    /// menu suspends it; a game in a room keeps running, so the others aren't held up.
+    public static func shown(over session: ActiveSession) -> OverlayState {
+        .shown(suspendsGame: session.room == nil)
+    }
+}
+
 /// What goes into a running session.
 public enum EngineCommand: Hashable, Sendable {
     /// A new version of the room's seat table, so the game's friend list follows who is in.
     case seats(SeatTable)
-    /// The in-game overlay takes input (true) or gives it back (false).
-    case overlay(capturesInput: Bool)
+    /// The in-game overlay comes or goes.
+    case overlay(OverlayState)
+    /// Saves a picture of the next frame, without the overlay or touch controls.
+    case screenshot
     /// Changes one engine setting in the running game; only the ones `liveSettings()` names.
     case setting(SettingID, SettingValue)
     case stop

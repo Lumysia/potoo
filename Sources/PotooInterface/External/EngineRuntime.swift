@@ -105,6 +105,10 @@ public protocol EngineSession: Sendable {
     /// the game); such a session is settled later from `EngineRuntime.unsettledSessions()`.
     func events() -> AsyncStream<EngineEvent>
 
+    /// Each time the player asks for the in-game overlay from inside the game (on iPhone and iPad,
+    /// the touch controls' menu button). Only requests made while subscribed arrive.
+    func overlayRequests() -> AsyncStream<Void>
+
     /// The session's side of its room's virtual LAN; nil when it plays in no room.
     func lan() async -> (any LANPort)?
 

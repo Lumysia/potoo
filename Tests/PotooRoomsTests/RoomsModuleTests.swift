@@ -191,6 +191,7 @@ final class TestSession: EngineSession {
     }
 
     func events() -> AsyncStream<EngineEvent> { log.stream() }
+    func overlayRequests() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
     func lan() async -> (any LANPort)? { port }
     func send(_ command: EngineCommand) async throws(Reason) {}
     func liveSettings() async -> Set<SettingID> { [] }

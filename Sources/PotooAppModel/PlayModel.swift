@@ -15,9 +15,12 @@ public final class PlayModel {
     public private(set) var launching: TitleID?
     public private(set) var friendRooms: [FriendRoom] = []
     public private(set) var compatibility: RoomCompatibility?
+    /// The overlay over the running game, while the player has it open.
+    public private(set) var overlay: InGameOverlayModel?
     public var failure: Reason?
     public let prompts = LaunchPrompts()
     private var launchTask: Task<Reason?, Never>?
+    private var openingOverlay = false
 
     private let services: AppServices
 
@@ -133,6 +136,41 @@ public final class PlayModel {
 
     public func room(_ id: RoomID) -> RoomModel {
         RoomModel(id: id, services: services)
+    }
+
+    public func followOverlay() async {
+        for await change in services.sessions.changes() {
+            switch change {
+            case .overlayRequested(let session):
+                await openOverlay(over: session)
+            case .ended(let record) where record.session == overlay?.id:
+                overlay = nil
+            default:
+                break
+            }
+        }
+    }
+
+    private func openOverlay(over id: SessionID) async {
+        guard overlay == nil, !openingOverlay else { return }
+        openingOverlay = true
+        defer { openingOverlay = false }
+        guard let session = await services.sessions.current(), session.id == id else { return }
+        let name = await services.library.item(session.title)?.entry.name ?? session.title.rawValue
+        overlay = InGameOverlayModel(session: session, gameName: name, live: await services.sessions.liveSettings(), services: services)
+        await services.sessions.showOverlay(true)
+    }
+
+    public func closeOverlay() async {
+        guard overlay != nil else { return }
+        overlay = nil
+        await services.sessions.showOverlay(false)
+    }
+
+    /// Takes a picture of the game as it goes on, so the overlay closes first.
+    public func takeScreenshot() async {
+        guard let overlay, await overlay.takeScreenshot() else { return }
+        await closeOverlay()
     }
 
     public func closePanel() {

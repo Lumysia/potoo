@@ -199,7 +199,7 @@ The app knows only the runtime interface; another engine is another build servic
 - **A new version's first session can roll back:** a snapshot and the old install are kept until the new version first reaches "playable"; until then its saves stay local.
 - **User slots:** the engine has slots 1 to 8 and the app picks one per session. Cross-device cloud saves cover slot 1 only in the first version: each person uses slot 1 on every device under the same iCloud account; guests and slots 2 to 8 keep local saves. The engine's own sync is the only cloud writer; the saves module only enables it and picks the version before launch.
 - **Playable and last evidence:** "started" is written before the game really runs and "ended" may be missing, so each session also has "playable" (the engine's first-frame event) and "last evidence" (heartbeat on iOS, the live session on Mac). Play time and launch failure are judged by these.
-- **Overlay hooks:** while the in-game overlay is up, input goes to it; closing it hands input back.
+- **Overlay hooks:** the player opens the in-game overlay from inside the game; while it is up, input goes to it, and a game played alone is suspended as a console's home menu suspends it, while one in a room keeps running; closing it hands input back.
 
 Engine-specific names (environment variables, settings storage, save formats, cheat layout, shader chain versions) stay in the runtime. On an engine change, library, friends, unlocks and raw saves stay; installs are prepared again; saves the new engine can't read are kept as they are with the reason shown.
 

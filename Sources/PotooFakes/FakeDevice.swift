@@ -97,6 +97,7 @@ public struct FakeScenario: Sendable {
         let base = try await standard(deviceClass: deviceClass)
         let phone = base.device
         let lantern = FakeSamples.lanternValley
+        await phone.engine.setLiveSettings(Set(FakeSamples.engineSettings.map(\.id)))
         let first = try await phone.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
         await phone.engine.session(first)?.commitSave(Data("the first harvest is in".utf8))
         await phone.engine.session(first)?.end(.exited)

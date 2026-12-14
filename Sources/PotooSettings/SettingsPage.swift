@@ -89,6 +89,12 @@ public struct SettingsPage: Hashable, Sendable {
         return SettingsPage(sections: sections(shown), more: sections(hidden))
     }
 
+    /// Only `settings`, all shown at once: the page a running game's overlay offers.
+    public func limited(to settings: Set<SettingID>) -> SettingsPage {
+        let rows = (sections + more).flatMap(\.rows).filter { settings.contains($0.definition.id) }
+        return SettingsPage(sections: Self.sections(rows), more: [])
+    }
+
     private var places: [SettingID: Bool] {
         var places: [SettingID: Bool] = [:]
         for row in sections.flatMap(\.rows) { places[row.definition.id] = true }

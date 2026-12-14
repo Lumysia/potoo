@@ -37,6 +37,9 @@ struct RootView: View {
             PlayPanelView(panel: panel, play: play)
                 .sheetSize()
         }
+        #if os(iOS)
+        .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, play: play) }
+        #endif
         .launchFeedback(play, inFront: play.panel == nil)
         .environment(model)
     }

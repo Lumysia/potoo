@@ -85,7 +85,8 @@ public actor PlaySessionsModule: PlaySessions {
             throw error
         }
         LaunchPreparation.log.note("start session=\(plan.id.rawValue) phase=engine-started")
-        follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room))
+        let capabilities = await followed.runtime.capabilities(of: plan.build, on: device)
+        follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room, capabilities: capabilities))
         if let started = startedSignals.removeValue(forKey: plan.id) {
             for await _ in started { break }
         }
@@ -108,6 +109,16 @@ public actor PlaySessionsModule: PlaySessions {
     public func applyLive(_ value: SettingValue, to setting: SettingID) async throws(Reason) {
         guard let running else { throw .sessionEnded }
         try await running.connection.send(.setting(setting, value))
+    }
+
+    public func showOverlay(_ shown: Bool) async {
+        guard let running else { return }
+        try? await running.connection.send(.overlay(shown ? .shown(over: running.summary) : .hidden))
+    }
+
+    public func takeScreenshot() async throws(Reason) {
+        guard let running else { throw .sessionEnded }
+        try await running.connection.send(.screenshot)
     }
 
     public func stop() async {
@@ -275,6 +286,8 @@ public actor PlaySessionsModule: PlaySessions {
         var saves = SessionSaves(last: launch.lastSave, held: launch.held, unrecorded: launch.unrecorded)
         var beginning = Date()
         var activity: FriendActivity?
+        let requests = forwardOverlayRequests(of: connection)
+        defer { requests.cancel() }
         for await event in connection.events() {
             switch event {
             case .started(let at):
@@ -311,6 +324,14 @@ public actor PlaySessionsModule: PlaySessions {
         if running?.summary.id == id {
             running = nil
             await presence.publish(nil)
+        }
+    }
+
+    private nonisolated func forwardOverlayRequests(of connection: any EngineSession) -> Task<Void, Never> {
+        let requests = connection.overlayRequests()
+        let id = connection.id
+        return Task { [hub] in
+            for await _ in requests { hub.send(.overlayRequested(id)) }
         }
     }
 
