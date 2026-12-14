@@ -4,7 +4,7 @@ import SwiftUI
 
 /// The Search tab's results: the player's games and friends whose names match.
 struct SearchView: View {
-    let model: SearchModel
+    @Bindable var model: SearchModel
     @State private var confirmingInstall: Game?
     @Environment(AppModel.self) private var app
 
@@ -53,6 +53,7 @@ struct SearchView: View {
             }
         }
         .navigationTitle("Search")
+        .searchable(text: $model.text, prompt: Text("Games and Friends"))
         .installConfirmation($confirmingInstall)
     }
 }

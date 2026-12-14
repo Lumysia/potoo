@@ -65,6 +65,7 @@ private struct HomeView: View {
                 .padding(.bottom, 24)
             }
             .ignoresSafeArea(edges: hasHero ? .top : [])
+            .scrollEdgeEffectHidden(hasHero, for: .top)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top < geometry.containerSize.height * HeroCarousel.heightFraction * 0.6
             } action: { _, underToolbar in
@@ -114,7 +115,7 @@ private struct ContinuePlayingCover: View {
     @ScaledMetric(relativeTo: .largeTitle) private var side = Self.baseSide
 
     var body: some View {
-        CoverButton(game: game, primary: actions)
+        CoverButton(game: game, primary: actions, showsBadge: false)
             .frame(width: side)
             .coverTransitionSource(game.id)
             .contextMenu { GameMenu(game: game, primary: actions) }

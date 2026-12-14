@@ -38,6 +38,7 @@ struct GameActions {
 struct CoverButton: View {
     let game: Game
     let primary: GameActions
+    var showsBadge = true
 
     var body: some View {
         Button {
@@ -45,7 +46,7 @@ struct CoverButton: View {
         } label: {
             GameCover(game: game)
                 .overlay(alignment: .bottomTrailing) {
-                    if let badge {
+                    if showsBadge, let badge {
                         Image(systemName: badge)
                             .font(.title3.weight(.semibold))
                             .padding(10)
@@ -149,9 +150,16 @@ struct GameCover: View {
     }
 }
 
-/// A game's cover stretched and blurred to fill a backdrop, or its tint while it has none.
+/// A game's image (its cover unless another is given) stretched and blurred to fill a backdrop,
+/// or its tint while it has none.
 struct CoverBackdrop: View {
     let game: Game
+    let file: URL?
+
+    init(game: Game, file: URL? = nil) {
+        self.game = game
+        self.file = file ?? game.cover
+    }
 
     @State private var image: CGImage?
 
@@ -169,7 +177,7 @@ struct CoverBackdrop: View {
             }
             .clipped()
             .animation(.default, value: image == nil)
-            .task(id: game.cover) { image = await GameCover.load(game.cover) }
+            .task(id: file) { image = await GameCover.load(file) }
             .accessibilityHidden(true)
     }
 }

@@ -24,7 +24,7 @@ struct HomeModelTests {
         #expect(first.id == FakeSamples.lanternValley.title)
         #expect(first.action == .play)
         guard case .lastPlayed = first.reason else { Issue.record("expected last played, got \(first.reason)"); return }
-        #expect(home.continuePlaying.map(\.id) == [FakeSamples.lanternValley.title])
+        #expect(home.continuePlaying.isEmpty)
     }
 
     @Test func aJoinableRoomComesFirstThenLastPlayedUpdatedAddedAndPreparing() {

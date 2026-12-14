@@ -5,7 +5,7 @@ import SwiftUI
 /// Home's pages of the player's own games, edge to edge, one at a time: the game's art, why it
 /// is here now and one button.
 struct HeroCarousel: View {
-    static let heightFraction: CGFloat = 0.62
+    static let heightFraction: CGFloat = 0.58
 
     let features: [Feature]
     let actions: GameActions
@@ -49,8 +49,7 @@ private struct HeroPage: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        HeroBackdrop(game: feature.game)
-            .backgroundExtensionEffect()
+        HeroBackdrop(game: feature.game, isWide: isWide)
             .overlay {
                 if isWide {
                     HStack(alignment: .center, spacing: 32) {
@@ -65,7 +64,7 @@ private struct HeroPage: View {
                     VStack(spacing: 24) {
                         Spacer(minLength: 0)
                         if !hasArt {
-                            cover(fraction: 0.34)
+                            cover(fraction: 0.3)
                             Spacer(minLength: 0)
                         }
                         caption
@@ -102,13 +101,11 @@ private struct HeroPage: View {
                 Text(buttonTitle)
                     .frame(maxWidth: 240)
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.glassProminent)
             .controlSize(.large)
             .padding(.top, 10)
         }
         .multilineTextAlignment(isWide ? .leading : .center)
-        .foregroundStyle(.white)
-        .environment(\.colorScheme, .dark)
         .frame(maxWidth: isWide ? 520 : .infinity, alignment: isWide ? .leading : .center)
     }
 
@@ -153,25 +150,38 @@ private struct HeroPage: View {
     }
 }
 
-/// The page's backdrop: the game's wide art filling it, or its cover blurred to fill it while
-/// it has none, darkened where text sits.
+/// The page's backdrop: the game's wide art whole at the top on a narrow screen (filling the
+/// page on a wide one) over a blurred fill of itself, or the cover blurred while there is none.
+/// It fades into the window's background, so the caption sits on calm ground and the page has no
+/// edge, and darkens under the status bar and title.
 private struct HeroBackdrop: View {
     let game: Game
+    let isWide: Bool
     @State private var art: CGImage?
 
     var body: some View {
-        CoverBackdrop(game: game)
-            .overlay {
+        CoverBackdrop(game: game, file: game.banner ?? game.cover)
+            .overlay(alignment: .top) {
                 if let art {
                     Image(decorative: art, scale: 1)
                         .resizable()
-                        .scaledToFill()
+                        .aspectRatio(contentMode: isWide ? .fill : .fit)
+                        .frame(maxWidth: .infinity, maxHeight: isWide ? .infinity : nil, alignment: .top)
                         .transition(.opacity)
                 }
             }
             .clipped()
+            .backgroundExtensionEffect()
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [.black.opacity(0.45), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 160)
+            }
             .overlay {
-                LinearGradient(colors: [.black.opacity(0.35), .clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom)
+                Rectangle()
+                    .fill(.background)
+                    .mask {
+                        LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: .black, location: 0.85)], startPoint: .top, endPoint: .bottom)
+                    }
             }
             .animation(.default, value: art == nil)
             .task(id: game.banner) { art = await GameCover.load(game.banner) }
