@@ -37,6 +37,23 @@ private struct FriendsView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $selection) {
+                if model.isOffline {
+                    Section {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("This Device Is Offline")
+                                    .font(.headline)
+                                Text("Friends, chats and rooms come back when it's online again.")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        } icon: {
+                            Image(systemName: "wifi.slash")
+                                .foregroundStyle(.orange)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
                 if !model.requests.isEmpty {
                     Section {
                         NavigationLink {

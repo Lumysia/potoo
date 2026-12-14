@@ -51,6 +51,8 @@ public protocol DeviceStatus: Sendable {
     var device: DeviceInfo { get }
     func thermalState() async -> ThermalState
     func thermalChanges() -> AsyncStream<ThermalState>
+    /// Whether the device has a network path at all: the current answer first, then each change.
+    func connectivity() -> AsyncStream<Bool>
 }
 
 /// A connected game controller.

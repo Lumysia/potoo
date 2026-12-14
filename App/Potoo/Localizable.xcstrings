@@ -3990,6 +3990,26 @@
           }
         }
       }
+    },
+    "This Device Is Offline": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此设备未联网"
+          }
+        }
+      }
+    },
+    "Friends, chats and rooms come back when it's online again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "联网后，好友、聊天和房间会回来。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

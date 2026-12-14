@@ -21,6 +21,19 @@ struct FriendsModelTests {
         #expect(model.chats.allSatisfy { FriendsModel.name(in: $0.title)?.localizedStandardContains("mir") == true })
     }
 
+    @Test func losingTheNetworkShowsTheDeviceOfflineUntilItIsBack() async throws {
+        let services = try await TestWorld.services(.preview, deviceClass: .iPhone)
+        let device = try #require(services.system.device as? FakeDeviceStatus)
+        let app = AppModel(services: services)
+        let model = app.friends(on: try #require(app.identity.burrow))
+        let following = Task { await model.follow() }
+        defer { following.cancel() }
+        device.setOnline(false)
+        try await waitUntil { model.isOffline }
+        device.setOnline(true)
+        try await waitUntil { !model.isOffline }
+    }
+
     @Test func aChatOpensWithItsMessagesAndMarksWhatOthersSaidRead() async throws {
         let fake = FakeBurrow()
         let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))

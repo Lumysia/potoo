@@ -3,6 +3,9 @@ import PotooInterface
 #if canImport(Metal)
 import Metal
 #endif
+#if canImport(Network)
+import Network
+#endif
 
 public final class LiveDeviceStatus: DeviceStatus {
     public let device: DeviceInfo
@@ -31,6 +34,22 @@ public final class LiveDeviceStatus: DeviceStatus {
         }
         #else
         AsyncStream { $0.finish() }
+        #endif
+    }
+
+    public func connectivity() -> AsyncStream<Bool> {
+        #if canImport(Network)
+        AsyncStream { continuation in
+            nonisolated(unsafe) let monitor = NWPathMonitor()
+            monitor.pathUpdateHandler = { path in continuation.yield(path.status == .satisfied) }
+            continuation.onTermination = { _ in monitor.cancel() }
+            monitor.start(queue: DispatchQueue(label: "potoo.connectivity"))
+        }
+        #else
+        AsyncStream { continuation in
+            continuation.yield(true)
+            continuation.finish()
+        }
         #endif
     }
 
