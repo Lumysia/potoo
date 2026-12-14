@@ -60,7 +60,7 @@ struct MeView: View {
                         .confirmationDialog("Sign Out on This Device?", isPresented: $isConfirmingSignOut, titleVisibility: .visible) {
                             AsyncButton("Sign Out", role: .destructive) { await players.signOut() }
                         } message: {
-                            Text("\(player.name) stays on this device as a local player, and their saves here stop syncing. The identity, its friends and its other devices aren’t affected.")
+                            Text("\(player.name) stays here as a local player, and saves on this device stop syncing.")
                         }
                 }
             }
@@ -70,7 +70,7 @@ struct MeView: View {
             } header: {
                 Text("Online Identity")
             } footer: {
-                Text("Friends, rooms, build hosts and iCloud saves need an online identity. Without one, this player’s games and saves stay on this device.")
+                Text("For friends, rooms and iCloud saves.")
             }
         }
     }
@@ -143,8 +143,6 @@ private struct PlayersSection: View {
             Toggle("Ask Who’s Playing When Potoo Opens", isOn: Binding(get: { players.asksAtLaunch }, set: { asks in Task { await players.setAsksAtLaunch(asks) } }))
         } header: {
             Text("Players on This Device")
-        } footer: {
-            Text("Each player has their own saves, games and settings, and can have their own online identity.")
         }
     }
 }

@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ already plays with this identity on this device. Switch to %@ to use it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 已经在这台设备上用这个身份了。切换到 %2$@ 就能用它。"
+          }
+        }
+      }
+    },
     "%@ Both devices’ progress is kept, and you choose which to continue next time.": {
       "localizations": {
         "zh-Hans": {
@@ -21,12 +31,12 @@
         }
       }
     },
-    "%@ stays on this device as a local player, and their saves here stop syncing. The identity, its friends and its other devices aren’t affected.": {
+    "%@ stays here as a local player, and saves on this device stop syncing.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 会作为本地玩家留在这台设备上，这里的存档不再同步。这个联机身份、它的好友和其他设备都不受影响。"
+            "value": "%@ 会作为本地玩家留在这里，这台设备上的存档不再同步。"
           }
         }
       }
@@ -127,6 +137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "每台设备至少要留一个玩家。"
+          }
+        }
+      }
+    },
+    "A room you host closes for everyone.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你开的房间会对所有人关闭。"
           }
         }
       }
@@ -311,16 +331,6 @@
         }
       }
     },
-    "Already a Player Here": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已经是这台设备上的玩家"
-          }
-        }
-      }
-    },
     "Already Have One": {
       "localizations": {
         "zh-Hans": {
@@ -337,6 +347,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "这台设备上已有"
+          }
+        }
+      }
+    },
+    "Already Used Here": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有玩家在用"
           }
         }
       }
@@ -891,16 +911,6 @@
         }
       }
     },
-    "Each player has their own saves, games and settings, and can have their own online identity.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每个玩家都有自己的存档、游戏和设置，也可以有自己的联机身份。"
-          }
-        }
-      }
-    },
     "Earlier messages arrive when a device that has them comes online.": {
       "localizations": {
         "zh-Hans": {
@@ -981,6 +991,16 @@
         }
       }
     },
+    "For friends, rooms and iCloud saves.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于好友、房间和 iCloud 存档。"
+          }
+        }
+      }
+    },
     "Friend Code": {
       "localizations": {
         "zh-Hans": {
@@ -1011,16 +1031,6 @@
         }
       }
     },
-    "Friends see this name and picture too.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好友也会看到这个名字和头像。"
-          }
-        }
-      }
-    },
     "Friends, chats and rooms need an online identity. Your games and saves work without one.": {
       "localizations": {
         "zh-Hans": {
@@ -1031,22 +1041,12 @@
         }
       }
     },
-    "Friends, rooms, build hosts and iCloud saves need an online identity. Without one, this player’s games and saves stay on this device.": {
+    "Friends, rooms and build hosts need an online identity. Your games and saves on this device work without one. This device becomes your main device, which approves your other devices.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "好友、房间、构建主机和 iCloud 存档需要联机身份。没有联机身份时，这个玩家的游戏和存档只留在这台设备上。"
-          }
-        }
-      }
-    },
-    "Friends, rooms, build hosts and iCloud saves need an online identity. Your games and saves on this device work without one. This device becomes your main device, which approves your other devices.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好友、房间、构建主机和 iCloud 存档需要联机身份。没有它，这台设备上的游戏和存档也照常能用。这台设备会成为你的主设备，负责批准你的其他设备。"
+            "value": "好友、房间和构建主机需要联机身份。没有它，这台设备上的游戏和存档也照常能用。这台设备会成为你的主设备，负责批准你的其他设备。"
           }
         }
       }
@@ -2441,26 +2441,6 @@
         }
       }
     },
-    "Removes this player’s saves, library and settings from this device and signs them out of their online identity here. Saves in iCloud and their other devices aren’t affected.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会删除这个玩家在这台设备上的存档、游戏库和设置，并在这台设备上退出联机身份。iCloud 里的存档和这个身份的其他设备不受影响。"
-          }
-        }
-      }
-    },
-    "Removes this player’s saves, library and settings from this device.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会删除这个玩家在这台设备上的存档、游戏库和设置。"
-          }
-        }
-      }
-    },
     "Removing frees space on this device only. Your saves and subscriptions stay.": {
       "localizations": {
         "zh-Hans": {
@@ -2861,16 +2841,6 @@
         }
       }
     },
-    "Switching players leaves the room you’re in. A room you host closes for everyone in it.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "切换玩家会离开你所在的房间。如果房间是你开的，它会对所有人关闭。"
-          }
-        }
-      }
-    },
     "Takes effect next time you play": {
       "localizations": {
         "zh-Hans": {
@@ -3041,6 +3011,16 @@
         }
       }
     },
+    "Their saves, games and settings on this device are deleted.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个玩家在这台设备上的存档、游戏和设置会被删除。"
+          }
+        }
+      }
+    },
     "There isn’t enough free space on this device.": {
       "localizations": {
         "zh-Hans": {
@@ -3097,16 +3077,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "你已无法再使用这台构建主机。"
-          }
-        }
-      }
-    },
-    "This can’t be undone.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "此操作无法撤销。"
           }
         }
       }
@@ -3227,16 +3197,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这需要联机身份。"
-          }
-        }
-      }
-    },
-    "This online identity belongs to %@ on this device. Switch to %@ to play with it.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个联机身份在这台设备上属于 %1$@。切换到 %2$@ 就能用它来玩。"
           }
         }
       }

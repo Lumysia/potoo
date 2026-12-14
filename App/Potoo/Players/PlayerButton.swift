@@ -61,7 +61,7 @@ private struct PlayerSwitching: ViewModifier {
                     Task { await players.leaveRoomsAndSwitch() }
                 }
             } message: { _ in
-                Text("Switching players leaves the room you’re in. A room you host closes for everyone in it.")
+                Text("A room you host closes for everyone.")
             }
             .failureAlert($players.failure)
     }

@@ -30,22 +30,14 @@ struct PlayerEditor: View {
                         .listRowBackground(Color.clear)
                     TextField("Name", text: $name)
                         .submitLabel(.done)
-                } footer: {
-                    if editing?.isOnline == true {
-                        Text("Friends see this name and picture too.")
-                    }
                 }
                 Section("Picture") {
                     AvatarAnimalPicker(avatar: $avatar)
                     AvatarColorPicker(avatar: $avatar)
                 }
-                if let editing, players.players.count > 1 {
+                if editing != nil, players.players.count > 1 {
                     Section {
                         Button("Remove Player", role: .destructive) { isConfirmingRemoval = true }
-                    } footer: {
-                        Text(editing.isOnline
-                            ? "Removes this player’s saves, library and settings from this device and signs them out of their online identity here. Saves in iCloud and their other devices aren’t affected."
-                            : "Removes this player’s saves, library and settings from this device.")
                     }
                 }
             }
@@ -70,7 +62,7 @@ struct PlayerEditor: View {
                     dismiss()
                 }
             } message: {
-                Text("This can’t be undone.")
+                Text("Their saves, games and settings on this device are deleted.")
             }
         }
         .busyScope()

@@ -51,9 +51,12 @@ struct ScreenTour {
         let deviceClass: DeviceClass = UIDevice.current.userInterfaceIdiom == .pad ? .iPad : .iPhone
         let world = screen.world
         let stacks = TestStacks(players: Self.players(online: world != .empty), deviceClass: deviceClass) { player throws(Reason) in
-            var services = try await TestWorld.services(player.id == "player-1" ? world : .empty, deviceClass: deviceClass)
-            services.player = player
-            return services
+            let services = try await TestWorld.services(player.id == "player-1" ? world : .empty, deviceClass: deviceClass)
+            return await MainActor.run {
+                var opened = services
+                opened.player = player
+                return opened
+            }
         }
         try await stacks.players.setAsksAtLaunch(screen.asksWhoPlays)
         let players = PlayersModel(stacks: stacks)
