@@ -22,17 +22,16 @@ public enum RoomEntry: Hashable, Sendable {
 }
 
 /// One request to start a game. Every entry point (library, invite card, notification,
-/// shortcut, room restart) makes one of these and goes through `PlaySessions.start`.
+/// shortcut, room restart) makes one of these and goes through `PlaySessions.start`; the
+/// player who plays is the one whose sessions these are.
 public struct LaunchRequest: Hashable, Sendable {
     public var title: TitleID
-    public var userSlot: UserSlot
     public var room: RoomEntry?
     /// Play Offline: no internet and no local wireless for this session.
     public var offline: Bool
 
-    public init(title: TitleID, userSlot: UserSlot = .primary, room: RoomEntry? = nil, offline: Bool = false) {
+    public init(title: TitleID, room: RoomEntry? = nil, offline: Bool = false) {
         self.title = title
-        self.userSlot = userSlot
         self.room = room
         self.offline = offline
     }

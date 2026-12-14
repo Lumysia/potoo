@@ -34,16 +34,19 @@ public actor PlayersModule: Players {
     }
 
     public func add(name: String, avatar: PlayerAvatar) async throws(Reason) -> Player {
-        let player = Player(name: name, avatar: avatar)
-        try await write { db in
-            guard try PlayersTables.all(db).count < Player.limit else { throw Reason.tooManyPlayers }
+        guard let name = Player.name(name) else { throw .invalidName }
+        let player = try await write { db -> Player in
+            guard let slot = Player.freeSlot(among: try PlayersTables.all(db)) else { throw Reason.tooManyPlayers }
+            let player = Player(name: name, avatar: avatar, slot: slot)
             try PlayersTables.insert(player, db)
+            return player
         }
         hub.send(.players)
         return player
     }
 
     public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async throws(Reason) {
+        guard let name = Player.name(name) else { throw .invalidName }
         try await update(player) { stored, _ in
             stored.name = name
             stored.avatar = avatar

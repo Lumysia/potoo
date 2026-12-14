@@ -19,6 +19,7 @@ struct ScreenTour {
         let route: AppRoute?
         var libraryPath: [LibraryDestination] = []
         var playing: TitleID?
+        var asksWhoPlays = false
 
         var description: String { name }
     }
@@ -37,24 +38,46 @@ struct ScreenTour {
         Screen(name: "moments", world: .preview, route: .section(.moments)),
         Screen(name: "me", world: .preview, route: .section(.me)),
         Screen(name: "me-local", world: .empty, route: .section(.me)),
+        Screen(name: "who-plays", world: .preview, route: nil, asksWhoPlays: true),
     ]
+
+    /// The device's players in every screen: the world's own player first, and a local one.
+    nonisolated static func players(online: Bool) -> [Player] {
+        [
+            Player(id: "player-1", name: "Mira", avatar: PlayerAvatar(animal: "hare", color: "orange"), person: online ? FakeScenario.player : nil, added: Date(timeIntervalSince1970: 1)),
+            Player(id: "player-2", name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "teal"), slot: UserSlot(rawValue: 2)!, added: Date(timeIntervalSince1970: 2)),
+        ]
+    }
 
     @Test(arguments: screens)
     func capture(_ screen: Screen) async throws {
         let environment = ProcessInfo.processInfo.environment
         let folder = URL(fileURLWithPath: environment["POTOO_SCREENS_OUT"] ?? NSTemporaryDirectory()).appendingPathComponent("PotooScreens", isDirectory: true)
         let variant = environment["POTOO_SCREENS_VARIANT"] ?? "light"
-        let model = AppModel(services: try await TestWorld.services(screen.world, deviceClass: .current))
-        let running = Task { await model.run() }
+        let deviceClass = DeviceClass.current
+        let world = screen.world
+        let stacks = TestStacks(players: Self.players(online: world != .empty), deviceClass: deviceClass) { player throws(Reason) in
+            let services = try await TestWorld.services(player.id == "player-1" ? world : .empty, deviceClass: deviceClass)
+            return await MainActor.run {
+                var opened = services
+                opened.player = player
+                return opened
+            }
+        }
+        try await stacks.players.setAsksAtLaunch(screen.asksWhoPlays)
+        let players = PlayersModel(stacks: stacks)
+        await players.start()
+        let model = players.app
+        let running = Task { await model?.run() }
         defer { running.cancel() }
 
-        let window = try TourWindow(showing: RootView(model: model), variant: variant)
+        let window = try TourWindow(showing: PlayersRoot(players: players), variant: variant)
         defer { window.close() }
 
         try await Task.sleep(for: .milliseconds(600))
-        if let route = screen.route { model.open(route) }
-        if !screen.libraryPath.isEmpty { model.libraryPath = screen.libraryPath }
-        if let title = screen.playing { await model.play.play(title) }
+        if let route = screen.route { model?.open(route) }
+        if !screen.libraryPath.isEmpty { model?.libraryPath = screen.libraryPath }
+        if let title = screen.playing { await model?.play.play(title) }
         try await Task.sleep(for: .seconds(2))
 
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

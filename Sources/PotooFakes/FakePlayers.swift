@@ -21,14 +21,16 @@ public actor FakePlayers: Players {
     }
 
     public func add(name: String, avatar: PlayerAvatar) throws(Reason) -> Player {
-        guard players.count < Player.limit else { throw .tooManyPlayers }
-        let player = Player(name: name, avatar: avatar)
+        guard let name = Player.name(name) else { throw .invalidName }
+        guard let slot = Player.freeSlot(among: players) else { throw .tooManyPlayers }
+        let player = Player(name: name, avatar: avatar, slot: slot)
         players.append(player)
         hub.send(.players)
         return player
     }
 
     public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) throws(Reason) {
+        guard let name = Player.name(name) else { throw .invalidName }
         let index = try index(of: player)
         players[index].name = name
         players[index].avatar = avatar

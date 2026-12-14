@@ -12,7 +12,11 @@ public struct SessionPlan: Hashable, Sendable {
     public var id: SessionID
     public var purpose: Purpose
     public var build: InstalledBuild
+    /// The slot of the player who plays.
     public var userSlot: UserSlot
+    /// Every player on this device by slot, with their names, so a game's own user picker and
+    /// local multiplayer offer them as a console offers its users.
+    public var users: [UserSlot: String]
     /// Resolved values of the settings delivered to the engine.
     public var settings: [SettingID: SettingValue]
     public var saves: SavePlan
@@ -32,11 +36,12 @@ public struct SessionPlan: Hashable, Sendable {
     /// title's `SavePolicy`; nil lets `userIDPolicy` decide. The runtime ignores a malformed one.
     public var consoleUser: String?
 
-    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
+    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: String] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
         self.id = id
         self.purpose = purpose
         self.build = build
         self.userSlot = userSlot
+        self.users = users
         self.settings = settings
         self.saves = saves
         self.overlays = overlays
