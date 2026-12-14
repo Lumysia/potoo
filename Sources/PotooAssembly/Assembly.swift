@@ -35,7 +35,9 @@ public enum Assembly {
     /// Opens the device; each player's part opens through the stacks it returns.
     /// `firstPlayerName` names the player a new device starts with.
     public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil, firstPlayerName: String) throws(Reason) -> any PlayerStacks {
-        Log.send(to: LiveLog(folder: caches(root: root).appendingPathComponent("logs", isDirectory: true), subsystem: Bundle.main.bundleIdentifier ?? "potoo"))
+        let log = LiveLog(folder: caches(root: root).appendingPathComponent("logs", isDirectory: true), subsystem: Bundle.main.bundleIdentifier ?? "potoo")
+        Log.send(to: log)
+        BurrowLog.send(to: BurrowLines(log: log))
         return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName))
     }
 
@@ -146,4 +148,13 @@ struct LiveStacks: PlayerStacks {
         try PlayerPlace(root: device.root, player: player).erase()
     }
 }
+
+private struct BurrowLines: BurrowLogSink {
+    let log: LiveLog
+
+    func write(area: String, line: String, problem: Bool) {
+        log.write(area: area, line: line, problem: problem)
+    }
+}
+
 #endif

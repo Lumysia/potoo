@@ -172,9 +172,9 @@ public final class IdentityModel {
         finish(route)
     }
 
-    private func work(_ kind: Work, _ action: () async throws(BurrowError) -> Void) async {
+    private func work(function: String = #function, _ kind: Work, _ action: () async throws(BurrowError) -> Void) async {
         working = kind
         defer { working = nil }
-        if case .failure(let error) = await outcome(action) { failure = error }
+        if case .failure(let error) = await outcome(function: function, action) { failure = error }
     }
 }

@@ -1301,6 +1301,36 @@
         }
       }
     },
+    "Last tried at %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次尝试于 %@"
+          }
+        }
+      }
+    },
+    "Request sent, waiting": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求已发出，等待对方回应"
+          }
+        }
+      }
+    },
+    "Sent Requests": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发送的请求"
+          }
+        }
+      }
+    },
     "iCloud Has a Save This Device Doesn’t Know Yet": {
       "localizations": {
         "zh-Hans": {

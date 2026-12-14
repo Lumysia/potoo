@@ -115,8 +115,8 @@ public final class DevicesModel {
         hosts = await services.buildClient.hosts()
     }
 
-    private func run(_ action: () async throws(BurrowError) -> Void) async {
-        if case .failure(let error) = await outcome(action) { failure = error }
+    private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async {
+        if case .failure(let error) = await outcome(function: function, action) { failure = error }
     }
 }
 

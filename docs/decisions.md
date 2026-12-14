@@ -22,6 +22,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - Every protocol operation throws `Reason` with typed throws, so "one reason from one place" is checked by the compiler; `Reason(error)` maps cancellation and foreign errors at the edges. Every code is declared once in `Reason.swift` (the initializer from a string is private) because codes travel on the wire in build results and play records; what varies goes in `details` through `.with(_:)`.
 - Protocols require `Sendable` and declare async operations, so actors, structs and fakes all conform the same way.
 - Logs go through `Log` (PotooInterface) to one `LogSink` the app sets at startup: `LiveLog` writes each line to the system log and to `Caches/logs/potoo.log` (the previous run kept as `potoo.prev.log`), because an iPhone's system log can't be read without a Mac with root, while a file in the app's container can be copied with `devicectl`. Launches, rooms and startup log one line per step with ids, phases, counts, reasons and milliseconds.
+- Every call the app layer makes into a module or Burrow goes through `attempt` or `outcome`, which log the caller's type and function (`#fileID`, `#function`), the outcome and milliseconds, so a new call is logged without writing a line; Burrow events are logged by case name only (their payloads may hold content), and Burrow's own steps (requests, relays, delivery, sync) reach the same file through `BurrowLog`.
 
 ## Interface package
 

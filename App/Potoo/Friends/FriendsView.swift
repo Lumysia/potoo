@@ -47,6 +47,13 @@ private struct FriendsView: View {
                         }
                     }
                 }
+                if !model.sentRequests.isEmpty {
+                    Section("Sent Requests") {
+                        ForEach(model.sentRequests) { person in
+                            SentRequestRow(person: person, lastTried: model.lastTried(person))
+                        }
+                    }
+                }
                 if !model.chats.isEmpty {
                     Section("Chats") {
                         ForEach(model.chats) { chat in
@@ -152,6 +159,27 @@ private struct FriendRow: View {
                     .buttonStyle(.bordered)
             }
         }
+    }
+}
+
+private struct SentRequestRow: View {
+    let person: Person
+    let lastTried: Date?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(person.displayName)
+                .font(.headline)
+            Text("Request sent, waiting")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            if let lastTried {
+                Text("Last tried at \(lastTried.formatted(date: .omitted, time: .standard))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
