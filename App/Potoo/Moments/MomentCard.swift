@@ -60,8 +60,8 @@ struct MomentCard: View {
                 } label: {
                     Label("More", systemImage: "ellipsis")
                         .labelStyle(.iconOnly)
-                        .foregroundStyle(.secondary)
                 }
+                .tint(.secondary)
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
@@ -83,7 +83,7 @@ struct MomentCard: View {
                 compose(.comment(moment))
             } label: {
                 CountLabel(systemImage: "bubble.right", count: moment.comments.count)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
             .accessibilityLabel(Text("Comment"))
             .accessibilityValue(Text(moment.comments.count, format: .number))
@@ -123,10 +123,10 @@ private struct CountLabel: View {
             Image(systemName: systemImage)
             if count > 0 {
                 Text(count, format: .number)
-                    .font(.subheadline)
                     .monospacedDigit()
             }
         }
+        .font(.subheadline)
         .contentShape(.rect)
     }
 }
@@ -135,13 +135,25 @@ private struct ShareLabel: View {
     let share: MomentShare
 
     var body: some View {
-        switch share {
-        case .allFriends:
-            Label("Friends", systemImage: "person.2.fill")
-        case .friends(let count):
-            Label("\(count) friends", systemImage: "person.2.fill")
-        case .group(let name):
-            Label(name, systemImage: "person.3.fill")
+        Group {
+            switch share {
+            case .allFriends:
+                Label("Friends", systemImage: "person.2.fill")
+            case .friends(let count):
+                Label("\(count) friends", systemImage: "person.2.fill")
+            case .group(let name):
+                Label(name, systemImage: "person.3.fill")
+            }
+        }
+        .labelStyle(SnugLabelStyle())
+    }
+}
+
+private struct SnugLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon
+            configuration.title
         }
     }
 }
@@ -187,6 +199,12 @@ private struct CommentRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Replies to this comment"))
+                .contextMenu {
+                    Button("Reply", systemImage: "arrowshape.turn.up.left", action: reply)
+                    if !comment.text.isEmpty {
+                        Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(comment.text, sensitive: false) }
+                    }
+                }
                 if !comment.attachments.isEmpty {
                     MediaGrid(attachments: comment.attachments, compact: true) { view(MediaViewing(attachments: comment.attachments, index: $0)) }
                 }

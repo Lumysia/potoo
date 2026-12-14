@@ -9,6 +9,7 @@ struct ConversationScreen: View {
     @State private var view: ConversationView?
     @State private var picker = MediaPicker(limit: MediaLimits.messageItems)
     @State private var viewing: MediaViewing?
+    @State private var mode = ComposerMode.message
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
 
@@ -20,7 +21,7 @@ struct ConversationScreen: View {
     var body: some View {
         Group {
             if let view {
-                MessagesList(view: view, me: burrow.identity.me, isGroup: isGroup) { viewing = $0 }
+                MessagesList(view: view, friends: friends, mode: $mode, me: burrow.identity.me, isGroup: isGroup) { viewing = $0 }
             } else {
                 ProgressView()
             }
@@ -32,7 +33,7 @@ struct ConversationScreen: View {
         .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
         #endif
         .safeAreaBar(edge: .bottom) {
-            Composer(friends: friends, picker: picker) { text, media in await friends.send(text, media: media, to: scope) }
+            Composer(friends: friends, picker: picker, mode: $mode, view: view) { text, media in await friends.send(text, media: media, to: scope, replying: mode.replyTarget) }
         }
         .mediaViewer(item: $viewing, store: friends.attachments)
         .task { view = await friends.open(scope) }
@@ -108,14 +109,20 @@ private struct Composer: View {
 
     let friends: FriendsModel
     let picker: MediaPicker
+    @Binding var mode: ComposerMode
+    let view: ConversationView?
     let send: (String, MediaSelection) async -> Bool
     @State private var draft = ""
+    @FocusState private var focused: Bool
 
     private var canSend: Bool { friends.canSend(text: draft, media: picker.selection) && !picker.isImporting }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
             VStack(alignment: .leading, spacing: 8) {
+                if let view, mode != .message {
+                    ModeBanner(mode: $mode, view: view)
+                }
                 if !picker.selection.isEmpty || picker.isImporting {
                     HStack {
                         PickedMediaStrip(picker: picker, size: 56)
@@ -146,6 +153,16 @@ private struct Composer: View {
 
     private var field: some View {
         TextField("Message", text: $draft, axis: .vertical)
+            .focused($focused)
+            .onChange(of: mode) { _, mode in
+                switch mode {
+                case .message: break
+                case .reply: focused = true
+                case .edit(let message):
+                    if case .text(let text) = message.content { draft = text }
+                    focused = true
+                }
+            }
             .lineLimit(1...5)
             .textFieldStyle(.plain)
             .padding(.leading, 14)
@@ -162,15 +179,59 @@ private struct Composer: View {
 
     private func submit() {
         let (text, media) = (draft, picker.selection)
+        if case .edit(let message) = mode {
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+            draft = ""
+            mode = .message
+            Task { if !(await friends.edit(message, to: text)) { draft = text; mode = .edit(message) } }
+            return
+        }
         guard friends.canSend(text: text, media: media) else { return }
         draft = ""
+        let replying = mode
+        mode = .message
         picker.finish()
         Task {
             if !(await send(text, media)) {
+                mode = replying
                 draft = text
                 picker.selection = media
             }
         }
+    }
+}
+
+/// Above the field while answering or editing: what it is about and a button to drop it.
+private struct ModeBanner: View {
+    @Binding var mode: ComposerMode
+    let view: ConversationView
+
+    var body: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 1) {
+                switch mode {
+                case .reply(let message):
+                    switch view.senderName(of: message) {
+                    case .friend(let name): Text("Replying to \(name)")
+                    default: Text("Replying")
+                    }
+                    Text(verbatim: message.preview).foregroundStyle(.secondary).lineLimit(1)
+                case .edit(let message):
+                    Text("Editing")
+                    Text(verbatim: message.preview).foregroundStyle(.secondary).lineLimit(1)
+                case .message:
+                    EmptyView()
+                }
+            }
+            .font(.caption)
+            Spacer()
+            Button { mode = .message } label: { Label("Cancel", systemImage: "xmark.circle.fill").labelStyle(.iconOnly) }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
     }
 }
 
@@ -200,6 +261,8 @@ private struct SendButton: View {
 
 private struct MessagesList: View {
     let view: ConversationView
+    let friends: FriendsModel
+    @Binding var mode: ComposerMode
     let me: BurrowCore.PersonID
     let isGroup: Bool
     let open: (MediaViewing) -> Void
@@ -220,7 +283,7 @@ private struct MessagesList: View {
                         case .timestamp(let date):
                             TimestampHeading(date: date)
                         case .bubble(let bubble):
-                            MessageRow(bubble: bubble, view: view, open: open)
+                            MessageRow(bubble: bubble, view: view, friends: friends, mode: $mode, open: open)
                                 .padding(.top, bubble.startsRun ? 8 : 2)
                         }
                     }
