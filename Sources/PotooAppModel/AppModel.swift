@@ -23,7 +23,7 @@ public final class AppModel {
         library = LibraryModel(services: services)
         downloads = DownloadsModel(services: services)
         play = PlayModel(services: services)
-        identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player.id)
+        identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         identity.onFinish { [weak self] route in
             guard let self else { return }
             if let reopen { reopen(route) } else if let route { open(route) }

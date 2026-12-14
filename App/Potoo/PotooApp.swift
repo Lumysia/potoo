@@ -14,23 +14,22 @@ struct PotooApp: App {
                 switch startup {
                 case .starting:
                     ProgressView()
-                case .ready(let model):
-                    RootView(model: model)
-                        .task { await model.run() }
-                        .onOpenURL { model.open($0) }
+                case .ready(let players):
+                    PlayersRoot(players: players)
+                        .task { await players.follow() }
                         .onChange(of: scenePhase) { _, phase in
-                            if phase == .active, let burrow = model.identity.burrow { Task { await burrow.catchUp() } }
+                            if phase == .active, let burrow = players.app?.identity.burrow { Task { await burrow.catchUp() } }
                         }
                 case .failed(let reason):
-                    ContentUnavailableView("Potoo Couldn’t Start", systemImage: "exclamationmark.triangle", description: Text(verbatim: reason.description))
+                    StartFailure(reason: reason)
                 }
             }
             .task { await start() }
         }
         #if os(macOS)
         Settings {
-            if case .ready(let model) = startup {
-                MacSettings(app: model)
+            if case .ready(let players) = startup, let app = players.app {
+                MacSettings(app: app)
             }
         }
         #endif
@@ -38,20 +37,49 @@ struct PotooApp: App {
 
     private func start() async {
         guard case .starting = startup else { return }
-        let launch = LaunchOptions()
         do throws(Reason) {
-            let model = AppModel(services: try await Assembly.live(root: Assembly.defaultRoot, deviceClass: .current))
-            if let route = launch.route { model.open(route) }
-            startup = .ready(model)
+            let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, firstPlayerName: String(localized: "Player 1")))
+            startup = .ready(players)
+            await players.start(resuming: LaunchOptions().route)
         } catch {
             startup = .failed(error)
         }
     }
 }
 
+/// The app of the player who plays now, or the question who plays.
+struct PlayersRoot: View {
+    let players: PlayersModel
+
+    var body: some View {
+        switch players.phase {
+        case .opening:
+            ProgressView()
+        case .choosing:
+            PlayerChooser(players: players)
+        case .ready(let app):
+            RootView(model: app)
+                .id(app.services.player.id)
+                .task { await app.run() }
+                .onOpenURL { app.open($0) }
+                .environment(players)
+        case .failed(let reason):
+            StartFailure(reason: reason)
+        }
+    }
+}
+
+private struct StartFailure: View {
+    let reason: Reason
+
+    var body: some View {
+        ContentUnavailableView("Potoo Couldn’t Start", systemImage: "exclamationmark.triangle", description: Text(verbatim: reason.description))
+    }
+}
+
 private enum Startup {
     case starting
-    case ready(AppModel)
+    case ready(PlayersModel)
     case failed(Reason)
 }
 

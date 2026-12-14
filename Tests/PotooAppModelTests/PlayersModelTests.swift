@@ -97,4 +97,15 @@ struct PlayersModelTests {
         #expect(model.players.first?.person == nil)
         #expect(model.app?.identity.isOnline == false)
     }
+
+    @Test func editingAnOnlinePlayerKeepsTheChange() async throws {
+        let stacks = TestStacks(players: [Self.noor])
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let picture = PlayerAvatar(animal: "tortoise", color: "mint")
+        await model.edit(Self.noor.id, name: "Noor B", avatar: picture)
+        #expect(model.failure == nil)
+        #expect(model.players.first?.name == "Noor B")
+        #expect(model.players.first?.avatar == picture)
+    }
 }

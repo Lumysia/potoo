@@ -49,12 +49,12 @@ public final class IdentityModel {
 
     private let setup: (any Setup)?
     private let players: any Players
-    private let player: PlayerID
+    public let player: Player
     private var linking: (any Linking)?
     private var resume: AppRoute?
     private var finish: (AppRoute?) -> Void = { _ in }
 
-    public init(opened: Opened, players: any Players, player: PlayerID) {
+    public init(opened: Opened, players: any Players, player: Player) {
         self.players = players
         self.player = player
         switch opened {
@@ -82,7 +82,7 @@ public final class IdentityModel {
     public func create(name: String, deviceName: String) async {
         guard let setup else { return }
         await work(.create) { () async throws(BurrowError) in
-            let identity = try await setup.create(Profile(name: name), deviceName: deviceName)
+            let identity = try await setup.create(Profile(name: name, appFields: [PlayerAvatar.profileField: player.avatar.profileValue]), deviceName: deviceName)
             guard await claim(identity.burrow) else { return }
             step = .saveRecoveryPhrase(identity.recoveryPhrase.words)
         }
@@ -153,11 +153,11 @@ public final class IdentityModel {
     private func claim(_ burrow: Burrow) async -> Bool {
         let person = PersonID(burrow.identity.me.description)
         do {
-            try await players.setIdentity(person, of: player)
+            try await players.setIdentity(person, of: player.id)
             self.burrow = burrow
             return true
         } catch {
-            conflict = await players.all().first { $0.person == person && $0.id != player }
+            conflict = await players.all().first { $0.person == person && $0.id != player.id }
             try? await burrow.identity.forgetThisDevice()
             await burrow.close()
             if conflict == nil { failure = .invalid }
