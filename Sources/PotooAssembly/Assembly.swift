@@ -31,6 +31,9 @@ public struct OpenedApp: Sendable {
     let storage: LiveStorage
     let system: SystemServices
     let buildClient: BuildClients
+    #if os(macOS)
+    let thisMac = LocalBuildHost()
+    #endif
     let rooms: RoomsModule
     let workshop: any Workshop
     let workshopKinds: Registry<WorkshopKind>
@@ -57,6 +60,17 @@ public struct OpenedApp: Sendable {
         await sessions.attach(data, as: me)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me))
         await buildClient.burrow.connect(burrow)
+        #if os(macOS)
+        await thisMac.connect(burrow)
+        #endif
+    }
+
+    var thisMacHost: (any ThisMacHost)? {
+        #if os(macOS)
+        thisMac
+        #else
+        nil
+        #endif
     }
 
     func services(burrow: Opened) -> AppServices {
@@ -73,7 +87,8 @@ public struct OpenedApp: Sendable {
             media: UnbuiltMedia(),
             system: system,
             burrow: burrow,
-            unavailable: Assembly.unavailable
+            unavailable: Assembly.unavailable,
+            thisMac: thisMacHost
         )
     }
 }

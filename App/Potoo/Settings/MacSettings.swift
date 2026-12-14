@@ -10,6 +10,11 @@ struct MacSettings: View {
             Tab("Games", systemImage: "gamecontroller") {
                 NavigationStack { SettingsView(model: app.settings(for: nil)) }
             }
+            if let host = app.thisMacHost() {
+                Tab("Build Host", systemImage: "hammer") {
+                    NavigationStack { BuildHostSettings(model: host) }
+                }
+            }
             if let burrow = app.identity.burrow {
                 Tab("Network", systemImage: "network") {
                     NavigationStack { NetworkView(model: app.network(on: burrow)) }

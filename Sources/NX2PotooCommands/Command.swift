@@ -5,13 +5,15 @@ import PotooBuildFolder
 import PotooBuildHost
 import PotooInterface
 
-@main
-struct NX2Potoo: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(
+/// The `nx2potoo` command line, a library so the Mac app can carry the same tool for its build host.
+public struct NX2Potoo: AsyncParsableCommand {
+    public static let configuration = CommandConfiguration(
         commandName: "nx2potoo",
         abstract: "The nxnative build service for Potoo.",
         subcommands: [Import.self, Catalog.self, Build.self, Export.self, Jobs.self, Serve.self]
     )
+
+    public init() {}
 }
 
 struct HostOptions: ParsableArguments {

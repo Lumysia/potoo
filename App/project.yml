@@ -27,11 +27,23 @@ targets:
     sources:
       - path: Potoo
         type: syncedFolder
+      - path: LaunchAgents/io.github.lumysia.potoo.build-host.plist
+        destinationFilters: [macOS]
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchAgents
     dependencies:
       - package: Potoo
         product: PotooAppModel
       - package: Potoo
         product: PotooAssembly
+      - target: nx2potoo
+        destinationFilters: [macOS]
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.lumysia.potoo
@@ -55,6 +67,22 @@ targets:
         CODE_SIGN_STYLE: Automatic
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
         ENABLE_HARDENED_RUNTIME: YES
+  nx2potoo:
+    type: tool
+    platform: macOS
+    sources:
+      - path: HostTool
+    dependencies:
+      - package: Potoo
+        product: NX2PotooCommands
+    settings:
+      base:
+        PRODUCT_NAME: nx2potoo
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.lumysia.potoo.build-host
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
   PotooScreens:
     type: bundle.unit-test
     platform: iOS

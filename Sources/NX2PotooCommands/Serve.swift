@@ -10,11 +10,26 @@ import PotooInterface
 struct Serve: AsyncParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Build for the host's friends through Burrow, as a person of its own.")
 
-    @OptionGroup var options: HostOptions
+    @Option(help: "The host's folder: sources, chunks, build folders, its database and nxnative.json.") var root: String?
     @Option(help: "The owner's friend code; the host sends them a friend request once.") var owner: String?
-    @Option(help: "The host's name as its friends see it.") var name = "\(ProcessInfo.processInfo.hostName) build host"
+    @Option(help: "The host's name as its friends see it.") var name = "\(Serve.machineName) build host"
+    @Flag(help: "Serve the folder and owner the Potoo app on this Mac chose with its build host switch, logging into the folder.") var app = false
 
     func run() async throws {
+        var owner = owner
+        var options = HostOptions()
+        if app {
+            let settings = try JSONDecoder().decode(LocalHostSettings.self, from: Data(contentsOf: LocalHostSettings.file))
+            options.root = settings.root
+            owner = settings.owner
+            let logs = URL(filePath: settings.root, directoryHint: .isDirectory).appending(path: "logs")
+            try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
+            let log = open(logs.appending(path: "serve.log").path, O_WRONLY | O_CREAT | O_APPEND, 0o644)
+            if log >= 0 { dup2(log, STDERR_FILENO) }
+        } else {
+            guard let root else { throw ValidationError("--root or --app is required") }
+            options.root = root
+        }
         let root = URL(filePath: options.root, directoryHint: .isDirectory)
         let layout = HostLayout(root: root)
         let incoming = root.appending(path: BuildHostServer.incomingRoot)
@@ -42,11 +57,12 @@ struct Serve: AsyncParsableCommand {
     }
 }
 
-/// Who the host is in Burrow, written beside its database for the owner's app on the same machine.
-struct HostCard: Codable {
-    static let fileName = "host-card.json"
-
-    var person: String
-    var friendCode: String
-    var name: String
+extension Serve {
+    static var machineName: String {
+        #if os(macOS)
+        Host.current().localizedName ?? ProcessInfo.processInfo.hostName
+        #else
+        ProcessInfo.processInfo.hostName
+        #endif
+    }
 }

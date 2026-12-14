@@ -82,6 +82,10 @@ public final class AppModel {
         SettingsModel(title: title, services: services)
     }
 
+    public func thisMacHost() -> ThisMacHostModel? {
+        services.thisMac.map { ThisMacHostModel(host: $0) }
+    }
+
     public func network(on burrow: Burrow) -> NetworkModel {
         NetworkModel(burrow: burrow)
     }
