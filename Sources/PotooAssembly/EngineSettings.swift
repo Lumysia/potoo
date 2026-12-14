@@ -1,6 +1,6 @@
 import PotooInterface
 
-nonisolated enum EngineSettings {
+enum EngineSettings {
     static let source = "engines"
 
     static func follow(installer: any Installer, engines: EngineRegistry, settings: any SettingsStore) -> Task<Void, Never> {

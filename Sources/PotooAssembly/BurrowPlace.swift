@@ -5,7 +5,7 @@ import PotooInterface
 import PotooSystem
 import Security
 
-nonisolated enum BurrowPlace {
+enum BurrowPlace {
     static func configuration(_ place: PlayerPlace, storage: LiveStorage) -> BurrowConfiguration {
         BurrowConfiguration(
             folder: place.burrowFolder,
