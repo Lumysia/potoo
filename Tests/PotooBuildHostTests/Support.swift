@@ -14,6 +14,7 @@ final class TestEngine: EngineBuilder {
         var gate: CheckedContinuation<Void, Never>?
         var holding = false
         var failAt: String?
+        var note: String?
         var pipelineRuns: [String] = []
         var pipelineGate: CheckedContinuation<Void, Never>?
         var holdingPipelines = false
@@ -27,6 +28,7 @@ final class TestEngine: EngineBuilder {
     func setToolchain(_ version: String) { state.withLock { $0.toolchainVersion = version } }
     func hold() { state.withLock { $0.holding = true } }
     func failNext(at step: String) { state.withLock { $0.failAt = step } }
+    func noteNext(_ text: String) { state.withLock { $0.note = text } }
 
     func release() {
         let gate = state.withLock { state -> CheckedContinuation<Void, Never>? in
@@ -133,6 +135,7 @@ final class TestEngine: EngineBuilder {
         }
         if Task.isCancelled { throw EngineFailure(step: "compile", logTail: [], reason: .cancelled) }
         events(.stepStarted(name: "compile", index: 1, count: 2))
+        if let note = state.withLock({ state -> String? in defer { state.note = nil }; return state.note }) { events(.note(note)) }
         if let step = state.withLock({ state -> String? in defer { state.failAt = nil }; return state.failAt }) {
             throw EngineFailure(step: step, logTail: ["boom"], reason: .buildFailed)
         }
