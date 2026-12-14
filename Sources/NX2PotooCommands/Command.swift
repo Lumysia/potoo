@@ -84,24 +84,23 @@ struct BuildOptions: ParsableArguments {
     }
 }
 
-extension BuildService {
-    /// Takes requests as a device would and returns once the host is idle, stopping cleanly on
-    /// an interrupt or a termination signal.
-    func serve(_ requests: [BuildRequest]) async throws {
-        let signals = [SIGINT, SIGTERM].map { number in
-            signal(number, SIG_IGN)
-            let source = DispatchSource.makeSignalSource(signal: number)
-            source.setEventHandler { Task { await self.stop() } }
-            source.resume()
-            return source
-        }
-        defer { signals.forEach { $0.cancel() } }
-        try await resume()
-        for request in requests {
-            try await receive(request, from: PersonID("cli"))
-        }
-        await waitUntilIdle()
+/// Asks `host` for `requests` as a device would and returns once it is idle, stopping it cleanly
+/// on an interrupt or a termination signal. The signal handlers run on Dispatch's queue, so they
+/// are formed here, outside the host's isolation, and reach it only through `stop()`.
+func serve(_ host: BuildService, _ requests: [BuildRequest]) async throws {
+    let signals = [SIGINT, SIGTERM].map { number in
+        signal(number, SIG_IGN)
+        let source = DispatchSource.makeSignalSource(signal: number)
+        source.setEventHandler { @Sendable in Task { await host.stop() } }
+        source.resume()
+        return source
     }
+    defer { signals.forEach { $0.cancel() } }
+    try await host.resume()
+    for request in requests {
+        try await host.receive(request, from: PersonID("cli"))
+    }
+    await host.waitUntilIdle()
 }
 
 struct Build: AsyncParsableCommand {
@@ -115,7 +114,7 @@ struct Build: AsyncParsableCommand {
         let host = try options.host()
         let manifest = try build.manifest(root: options.root)
         let started = ContinuousClock.now
-        try await host.serve((0..<requests).map { BuildRequest(manifest: manifest, device: build.device($0)) })
+        try await serve(host, (0..<requests).map { BuildRequest(manifest: manifest, device: build.device($0)) })
         let elapsed = ContinuousClock.now - started
         FileHandle.standardError.write(Data("done in \(elapsed.formatted(.units(allowed: [.minutes, .seconds], width: .narrow)))\n".utf8))
     }
@@ -135,7 +134,7 @@ struct Export: AsyncParsableCommand {
         let host = try options.host(transport: transport)
         let manifest = try build.manifest(root: options.root)
         let request = BuildRequest(manifest: manifest, device: build.device(0))
-        let serving = Task { try await host.serve([request]) }
+        let serving = Task { try await serve(host, [request]) }
         if !pipelines {
             await transport.wait(for: BuildFinished.self) { $0.request == request.id }
             await host.stop()
