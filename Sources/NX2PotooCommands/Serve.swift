@@ -17,10 +17,10 @@ struct Serve: AsyncParsableCommand {
 
     func run() async throws {
         var owner = owner
-        var options = HostOptions()
+        let rootPath: String
         if app {
             let settings = try JSONDecoder().decode(LocalHostSettings.self, from: Data(contentsOf: LocalHostSettings.file))
-            options.root = settings.root
+            rootPath = settings.root
             owner = settings.owner
             let logs = URL(filePath: settings.root, directoryHint: .isDirectory).appending(path: "logs")
             try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true)
@@ -28,9 +28,9 @@ struct Serve: AsyncParsableCommand {
             if log >= 0 { dup2(log, STDERR_FILENO) }
         } else {
             guard let root else { throw ValidationError("--root or --app is required") }
-            options.root = root
+            rootPath = root
         }
-        let root = URL(filePath: options.root, directoryHint: .isDirectory)
+        let root = URL(filePath: rootPath, directoryHint: .isDirectory)
         let layout = HostLayout(root: root)
         let incoming = root.appending(path: BuildHostServer.incomingRoot)
         let configuration = BurrowConfiguration(
@@ -45,7 +45,7 @@ struct Serve: AsyncParsableCommand {
         case .needsSetup(let setup): burrow = try await setup.create(Profile(name: name), deviceName: ProcessInfo.processInfo.hostName).burrow
         }
         try await burrow.data.register(DataKinds.all)
-        let service = try options.host(transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder))
+        let service = try HostOptions.host(root: rootPath, transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder))
         let card = HostCard(person: burrow.identity.me.description, friendCode: try await burrow.friends.friendCode().description, name: name)
         try JSONEncoder().encode(card).write(to: root.appending(path: HostCard.fileName), options: .atomic)
         FileHandle.standardError.write(Data("serving as \(card.name), friend code \(card.friendCode)\n".utf8))

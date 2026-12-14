@@ -14,6 +14,11 @@ public struct NX2Potoo: AsyncParsableCommand {
     )
 
     public init() {}
+
+    /// Parses the process's arguments and runs the command they name.
+    public static func run() async {
+        await main()
+    }
 }
 
 struct HostOptions: ParsableArguments {
@@ -21,6 +26,10 @@ struct HostOptions: ParsableArguments {
     var root: String
 
     func host(transport: any HostTransport = PrintTransport()) throws -> BuildService {
+        try Self.host(root: root, transport: transport)
+    }
+
+    static func host(root: String, transport: any HostTransport) throws -> BuildService {
         let root = URL(filePath: root, directoryHint: .isDirectory)
         let config = try NXNativeConfig.load(from: root)
         let builder = NXNativeBuilder(config: config, root: root)
