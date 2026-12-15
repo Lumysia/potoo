@@ -16,6 +16,10 @@ public final class FriendProfileModel {
     public let burrow: Burrow
     public let id: PotooInterface.PersonID
     public private(set) var room: FriendRoom?
+    /// The friend room the player hosts now and this person has no seat in.
+    public private(set) var hostedRoom: RoomID?
+    /// Whether this person got an invitation to `hostedRoom` from this page.
+    public private(set) var isInvited = false
     public private(set) var safetyWords: [String]?
     public var failure: BurrowError?
 
@@ -36,6 +40,7 @@ public final class FriendProfileModel {
     public var isBlocked: Bool { person?.relation == .blocked }
     public var scope: Scope? { person.map { .pair($0.id) } }
     public var canJoin: Bool { room.map { $0.players < $0.capacity } ?? false }
+    public var canInvite: Bool { isFriend && hostedRoom != nil }
 
     /// The person's own name, shown under a nickname the player gave them.
     public var profileName: String? {
@@ -55,9 +60,24 @@ public final class FriendProfileModel {
     }
 
     public func follow() async {
-        await reloadRoom()
-        for await change in services.rooms.changes() where change == .friendRooms {
-            await reloadRoom()
+        await reloadRooms()
+        for await change in services.rooms.changes() {
+            switch change {
+            case .friendRooms, .state, .closed: await reloadRooms()
+            case .diagnostics, .publicRooms: break
+            }
+        }
+    }
+
+    /// Sends this person an invitation to the room the player hosts.
+    public func invite() async -> Reason? {
+        guard let hostedRoom else { return nil }
+        do throws(Reason) {
+            _ = try await services.rooms.invite(id, to: hostedRoom)
+            isInvited = true
+            return nil
+        } catch {
+            return error
         }
     }
 
@@ -95,8 +115,16 @@ public final class FriendProfileModel {
         await perform { () async throws(BurrowError) in try await self.burrow.identity.confirmIdentity(of: person.id) }
     }
 
-    private func reloadRoom() async {
+    private func reloadRooms() async {
         room = await services.rooms.friendRooms(title: nil).first { $0.host == id }
+        var hosted: RoomID?
+        for joined in await services.rooms.joined() {
+            guard let state = await services.rooms.state(of: joined), state.isHost, !state.isClosed, case .friends = state.kind else { continue }
+            hosted = state.seats.seats.contains { $0.person == id } ? nil : state.id
+            break
+        }
+        if hosted != hostedRoom { isInvited = false }
+        hostedRoom = hosted
     }
 
     @discardableResult
