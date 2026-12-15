@@ -45,19 +45,25 @@ private struct MomentsView: View {
     private var feed: MomentFeed { model.burrow.moments.feed }
 
     var body: some View {
+        let shown = model.shown
         List {
-            ForEach(model.moments) { moment in
+            ForEach(shown) { moment in
                 MomentCard(moment: moment, model: model, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
                     .frame(maxWidth: Self.readableWidth, alignment: .leading)
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden, edges: .top)
             }
-            if feed.hasOlder, !model.moments.isEmpty {
-                ProgressView()
-                    .opacity(feed.isLoadingOlder ? 1 : 0)
-                    .frame(maxWidth: .infinity)
-                    .listRowSeparator(.hidden)
-                    .task { await model.loadOlder() }
+            if feed.hasOlder {
+                Group {
+                    if model.loadingFailed {
+                        AsyncButton("Try Again") { await model.loadOlder() }
+                    } else {
+                        ProgressView()
+                            .task(id: model.page) { await model.loadOlder() }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .listRowSeparator(.hidden)
             }
         }
         .listStyle(.plain)
@@ -65,11 +71,14 @@ private struct MomentsView: View {
         .contentMargins(.horizontal, 16, for: .scrollContent)
         #endif
         .overlay {
-            if model.moments.isEmpty {
+            if !feed.hasOlder, shown.isEmpty, !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                ContentUnavailableView.search(text: model.searchText)
+            } else if !feed.hasOlder, shown.isEmpty {
                 ContentUnavailableView("No Moments Yet", systemImage: "text.bubble", description: Text("What you and your friends post appears here."))
             }
         }
         .navigationTitle("Moments")
+        .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
             ToolbarItem {
                 Button {

@@ -6,7 +6,6 @@ public enum AppSection: String, Hashable, Sendable, CaseIterable {
     case friends
     case moments
     case library
-    case search
 }
 
 public enum LibraryDestination: Hashable, Sendable {

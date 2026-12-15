@@ -16,6 +16,7 @@ public final class LibraryModel {
 
     public private(set) var games: [Game] = []
     public private(set) var isLoaded = false
+    public var searchText = ""
     public var filter = Filter.all
     public var order = Order.recent
 
@@ -26,7 +27,10 @@ public final class LibraryModel {
     }
 
     public var shown: [Game] {
-        games.filter { filter == .all || $0.isInstalled }.sorted(by: order.areInIncreasingOrder)
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return games.filter { game in
+            (filter == .all || game.isInstalled) && (query.isEmpty || game.name.localizedStandardContains(query))
+        }.sorted(by: order.areInIncreasingOrder)
     }
 
     public func follow() async {

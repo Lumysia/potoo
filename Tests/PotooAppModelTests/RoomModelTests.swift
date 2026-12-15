@@ -84,12 +84,40 @@ struct RoomModelTests {
         let following = Task { await play.followPanel() }
         defer { following.cancel() }
         try await waitUntil { !play.friendRooms.isEmpty }
-        let room = try #require(play.friendRooms.first)
+        let entry = try #require(play.friendRooms.first)
+        let room = entry.room
         #expect(room.host == FakeScenario.friend)
-        #expect(play.fits(room))
+        #expect(entry.isJoinable)
+        let detail = GameDetailModel(title: lantern.title, services: TestWorld.services(on: world.device))
+        await detail.reload()
+        #expect(detail.friendRooms == play.friendRooms)
 
         #expect(await play.join(room.pass) == nil)
         #expect(play.failure == nil)
+        #expect(play.friendRooms.isEmpty)
         #expect(await world.device.sessions.current()?.room == room.pass.room)
+    }
+
+    @Test func expiredPassDisablesJoinOnBothScreens() async throws {
+        let scenario = try await FakeScenario.preview()
+        let services = TestWorld.services(on: scenario.device)
+        let rooms = await services.rooms.friendRooms(title: lantern.title)
+        let room = try #require(rooms.first)
+        let invite = RoomInvite(pass: room.pass, expires: .distantPast, state: .open(players: room.players, capacity: room.capacity))
+        _ = try await scenario.world.send(invite, from: FakeScenario.friend, to: [FakeScenario.player])
+        let detail = GameDetailModel(title: lantern.title, services: services)
+        await detail.reload()
+        let entry = try #require(detail.friendRooms.first)
+        #expect(entry.unavailable == .inviteExpired)
+        #expect(!entry.isJoinable)
+
+        let play = PlayModel(services: services)
+        await play.play(lantern.title)
+        let following = Task { await play.followPanel() }
+        defer { following.cancel() }
+        try await waitUntil { !play.friendRooms.isEmpty }
+        #expect(play.friendRooms == detail.friendRooms)
+        #expect(await play.join(room.pass) == .inviteExpired)
+        #expect(await scenario.device.sessions.current() == nil)
     }
 }

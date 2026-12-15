@@ -20,10 +20,15 @@ public final class PlayModel {
         }
     }
 
-    public private(set) var panel: Panel?
+    public private(set) var panel: Panel? {
+        didSet {
+            if panel?.title != oldValue?.title || panel?.options.together.isAvailable != true {
+                friendRooms = []
+            }
+        }
+    }
     public private(set) var launching: TitleID?
-    public private(set) var friendRooms: [FriendRoom] = []
-    public private(set) var compatibility: RoomCompatibility?
+    public private(set) var friendRooms: [FriendRoomEntry] = []
     /// The room this device hosts now. It stays open until its host closes it, so every place
     /// that offers a new room shows this one instead.
     public private(set) var hostedRoom: RoomState?
@@ -155,27 +160,12 @@ public final class PlayModel {
         }
     }
 
-    public func fits(_ room: FriendRoom) -> Bool {
-        mismatch(with: room) == nil
-    }
-
-    /// What keeps this device out of a friend's room, or nil when it fits.
-    public func mismatch(with room: FriendRoom) -> RoomCompatibility.Part? {
-        guard let compatibility else { return .gameVersion }
-        return compatibility.difference(from: room.pass.compatibility)
-    }
-
     private func reloadPanel() async {
         await refreshHostedRoom()
-        guard let panel else {
-            friendRooms = []
-            return
-        }
-        // Both land together, so a room never shows as not fitting while the spec is still loading.
-        let current = try? await spec(capacity: 0).compatibility
-        let rooms = await services.rooms.friendRooms(title: panel.title)
-        compatibility = current
-        friendRooms = rooms
+        guard let panel, panel.options.together.isAvailable else { return }
+        let entries = await services.friendRoomEntries(for: panel.title)
+        guard !Task.isCancelled, self.panel == panel else { return }
+        friendRooms = entries
     }
 
     public func publicRooms() async -> [PublicRoomListing] {

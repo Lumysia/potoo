@@ -42,19 +42,22 @@ extension EnvironmentValues {
 
 extension View {
     /// Marks a game's cover as where its page zooms in from.
-    func coverTransitionSource(_ title: TitleID) -> some View {
-        modifier(CoverTransitionSource(title: title))
+    func coverTransitionSource(_ title: TitleID, shape: RoundedRectangle = .init(cornerRadius: GameCover.defaultRadius, style: .continuous)) -> some View {
+        modifier(CoverTransitionSource(title: title, shape: shape))
     }
 }
 
 private struct CoverTransitionSource: ViewModifier {
     let title: TitleID
+    let shape: RoundedRectangle
     @Environment(\.coverTransitions) private var covers
 
     func body(content: Content) -> some View {
         #if os(iOS)
         if let covers {
-            content.matchedTransitionSource(id: title, in: covers)
+            content.matchedTransitionSource(id: title, in: covers) { source in
+                source.background(.clear).clipShape(shape)
+            }
         } else {
             content
         }

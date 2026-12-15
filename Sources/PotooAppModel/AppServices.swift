@@ -77,4 +77,23 @@ extension AppServices {
         let mods = await library.choice(for: title)?.mods ?? []
         return build.compatibility(gameplayMods: try mods.gameplayDigest())
     }
+
+    func friendRoomEntries(for title: TitleID) async -> [FriendRoomEntry] {
+        guard let compatibility = try? await roomCompatibility(of: title) else { return [] }
+        var entries: [FriendRoomEntry] = []
+        for room in await rooms.friendRooms(title: title) {
+            var unavailable: Reason?
+            if case .unavailable(let reason) = await rooms.availability(of: room.pass) { unavailable = reason }
+            entries.append(FriendRoomEntry(room: room, mismatch: compatibility.difference(from: room.pass.compatibility), unavailable: unavailable))
+        }
+        return entries
+    }
+}
+
+/// A friend's room for this game and what keeps this device out of it, if anything.
+public struct FriendRoomEntry: Hashable, Sendable {
+    public var room: FriendRoom
+    public var mismatch: RoomCompatibility.Part?
+    public var unavailable: Reason?
+    public var isJoinable: Bool { mismatch == nil && unavailable == nil && room.players < room.capacity }
 }

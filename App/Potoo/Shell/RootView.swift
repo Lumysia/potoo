@@ -30,12 +30,6 @@ struct RootView: View {
                 }
                 .environment(\.tabSection, .library)
             }
-            Tab(value: AppSection.search, role: .search) {
-                GameStack(section: .search) {
-                    SearchView(model: model.search)
-                }
-                .environment(\.tabSection, .search)
-            }
         }
         .tabViewStyle(.tabBarOnly)
         #if os(iOS)
@@ -57,5 +51,15 @@ struct RootView: View {
         .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, app: model, players: players) }
         #endif
         .launchFeedback(play, inFront: play.panel == nil)
+    }
+}
+
+extension View {
+    func sectionSearch(text: Binding<String>) -> some View {
+        #if os(iOS)
+        searchable(text: text, placement: .navigationBarDrawer(displayMode: .automatic))
+        #else
+        searchable(text: text, placement: .toolbar)
+        #endif
     }
 }

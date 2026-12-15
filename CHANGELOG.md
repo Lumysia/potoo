@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Search games in Library and posts or authors in Moments. Pull down to search on iPhone and iPad, or use the toolbar on Mac. Add Game is now the plus button in Library, and Installed is in the filter menu.
+- Game art keeps its rounded corners when you return from a game's page. The Play panel now shows why you can't join a friend's room when an invitation has expired.
+
 - Moments shows what you and your friends posted earlier as soon as it opens; it stayed empty until a new moment was posted or arrived.
 - The in-game menu on iPhone and iPad is a panel of Liquid Glass floating over the game, which stays in view around and through it; Room and Adjustments open inside the same panel, and a tap beside it returns to the game. It was a full sheet that covered the game.
 - An invitation to play in a chat shows the game's picture and how full the room is, offers Join only to the friend it was sent to, and shows you your room when it is your own; tapping Join on your own invitation used to fail with "not a valid link", and the "until" time looked as if the invitation had already ended.

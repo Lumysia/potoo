@@ -9,14 +9,6 @@ public final class GameDetailModel {
         public var addOns: [String]
     }
 
-    /// A friend's room for this game and what keeps this device out of it, if anything.
-    public struct FriendRoomEntry: Hashable, Sendable {
-        public var room: FriendRoom
-        public var mismatch: RoomCompatibility.Part?
-        public var unavailable: Reason?
-        public var isJoinable: Bool { mismatch == nil && unavailable == nil && room.players < room.capacity }
-    }
-
     public let title: TitleID
     public private(set) var game: Game?
     public private(set) var source: Source?
@@ -87,7 +79,10 @@ public final class GameDetailModel {
         async let install = services.installer.state(of: title)
         async let records = services.sessions.records(of: title)
         async let playTime = services.sessions.playTime(of: title)
-        game = Game(item: item, install: await install, records: await records, cover: await services.covers.cover(of: item))
+        game = Game(
+            item: item, install: await install, records: await records,
+            cover: await services.covers.cover(of: item), banner: await services.covers.banner(of: item)
+        )
         self.playTime = await playTime
         source = await source(of: item)
         await reloadFriendRooms()
@@ -118,16 +113,6 @@ public final class GameDetailModel {
             return
         }
         playsTogether = true
-        guard options.together.isAvailable, let compatibility = try? await services.roomCompatibility(of: title) else {
-            friendRooms = []
-            return
-        }
-        var entries: [FriendRoomEntry] = []
-        for room in await services.rooms.friendRooms(title: title) {
-            var unavailable: Reason?
-            if case .unavailable(let reason) = await services.rooms.availability(of: room.pass) { unavailable = reason }
-            entries.append(FriendRoomEntry(room: room, mismatch: compatibility.difference(from: room.pass.compatibility), unavailable: unavailable))
-        }
-        friendRooms = entries
+        friendRooms = options.together.isAvailable ? await services.friendRoomEntries(for: title) : []
     }
 }

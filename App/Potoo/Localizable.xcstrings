@@ -21,16 +21,6 @@
         }
       }
     },
-    "From a Build Host": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从构建主机添加"
-          }
-        }
-      }
-    },
     "Add a friend with their friend code to chat and play together.": {
       "localizations": {
         "zh-Hans": {
@@ -271,32 +261,12 @@
         }
       }
     },
-    "Find your games and friends by name.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按名字找你的游戏和好友。"
-          }
-        }
-      }
-    },
     "Friends Playing Now": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "好友正在玩"
-          }
-        }
-      }
-    },
-    "Games and Friends": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "游戏和好友"
           }
         }
       }
@@ -819,26 +789,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "收藏消息"
-          }
-        }
-      }
-    },
-    "Search": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "搜索"
-          }
-        }
-      }
-    },
-    "Search Potoo": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "搜索 Potoo"
           }
         }
       }

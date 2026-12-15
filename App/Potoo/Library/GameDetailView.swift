@@ -155,38 +155,3 @@ struct GameDetailView: View {
         }
     }
 }
-
-private struct FriendRoomRow: View {
-    let entry: GameDetailModel.FriendRoomEntry
-    let join: () async -> Void
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                PersonNameText(person: entry.room.host)
-                    .font(.headline)
-                detail
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            AsyncButton("Join", action: join)
-                .buttonStyle(.borderedProminent)
-                .disabled(!entry.isJoinable)
-        }
-    }
-
-    @ViewBuilder
-    private var detail: some View {
-        if let reason = entry.unavailable {
-            Text(reason.message)
-        } else if let part = entry.mismatch {
-            Text(part.message)
-        } else {
-            switch entry.room.phase {
-            case .waiting: Text("Waiting to start · \(entry.room.players) of \(entry.room.capacity) players")
-            case .playing: Text("Playing · \(entry.room.players) of \(entry.room.capacity) players")
-            }
-        }
-    }
-}

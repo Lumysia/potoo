@@ -163,7 +163,8 @@ extension View {
 
 struct GameCover: View {
     let game: Game
-    var cornerRadius: CGFloat = 16
+    static let defaultRadius: CGFloat = 16
+    var cornerRadius: CGFloat = Self.defaultRadius
 
     @State private var artwork = GameArtwork()
 
