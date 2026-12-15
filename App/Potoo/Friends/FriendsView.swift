@@ -32,6 +32,7 @@ private struct FriendsView: View {
     @State private var isAddingGroup = false
     @Environment(AppModel.self) private var app
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.sheetOrigins) private var origins
 
     init(model: FriendsModel) {
         _model = State(initialValue: model)
@@ -85,10 +86,15 @@ private struct FriendsView: View {
         .toolbar { actions }
         #endif
         .task { await model.follow() }
-        .sheet(isPresented: $isAddingFriend) { AddFriendView(model: model).sheetSize() }
+        .sheet(isPresented: $isAddingFriend) {
+            AddFriendView(model: model)
+                .sheetSize()
+                .growsFrom(.addFriend, in: origins)
+        }
         .sheet(isPresented: $isAddingGroup) {
             NewGroupView(model: model) { app.chat = $0 }
                 .sheetSize()
+                .growsFrom(.newGroup, in: origins)
         }
         .failureAlert(model.failure, covered: isAddingFriend || isAddingGroup) { model.failure = nil }
     }
@@ -173,6 +179,7 @@ private struct FriendsView: View {
             }
             .disabled(model.groupCandidates.isEmpty)
         }
+        .sheetOrigin(.newGroup, in: origins)
         ToolbarItem {
             Button {
                 isAddingFriend = true
@@ -180,6 +187,7 @@ private struct FriendsView: View {
                 Label("Add Friend", systemImage: "person.badge.plus")
             }
         }
+        .sheetOrigin(.addFriend, in: origins)
     }
 }
 

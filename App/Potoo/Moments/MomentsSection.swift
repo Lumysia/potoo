@@ -32,6 +32,7 @@ private struct MomentsView: View {
     @State private var composing: MomentComposer.Mode?
     @State private var viewing: MediaViewing?
     @State private var deleting: Moment?
+    @Environment(\.sheetOrigins) private var origins
 
     /// A moment's column is no wider than this, centred, so its text and photos stay a
     /// comfortable size in a Mac window, on an iPad and on an opened iPhone Duo.
@@ -74,9 +75,12 @@ private struct MomentsView: View {
                     Label("New Moment", systemImage: "square.and.pencil")
                 }
             }
+            .sheetOrigin(.newMoment, in: origins)
         }
         .sheet(item: $composing) { mode in
-            MomentComposer(model: model, mode: mode).sheetSize()
+            MomentComposer(model: model, mode: mode)
+                .sheetSize()
+                .growsFrom(mode.origin, in: origins)
         }
         .mediaViewer(item: $viewing, store: model.media)
         .confirmationDialog("Delete this moment?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { moment in
@@ -85,5 +89,12 @@ private struct MomentsView: View {
             Text("It disappears for your friends too.")
         }
         .failureAlert(model.failure, covered: composing != nil) { model.failure = nil }
+    }
+}
+
+private extension MomentComposer.Mode {
+    /// A new moment starts at the toolbar's button; a comment or reply starts in the feed.
+    var origin: SheetOrigin? {
+        if case .post = self { .newMoment } else { nil }
     }
 }

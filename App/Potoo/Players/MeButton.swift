@@ -36,18 +36,29 @@ extension View {
     /// Puts the player's picture, which opens Me, at the trailing end of this view's toolbar.
     /// A page that shares the screen with another one passes whether it is the one to carry it.
     func meButton(_ isShown: Bool = true) -> some View {
-        toolbar {
-            if isShown {
-                ToolbarItem(placement: .meButton) { MeButton() }
-                    .sharedBackgroundVisibility(.hidden)
-            }
-        }
+        modifier(MeToolbar(isShown: isShown))
     }
 
     /// What a switch between players asks or reports: leaving a room first, or why it can't.
     /// Only the presentation in front asks, since a question under a sheet waits unseen.
     func playerSwitching(_ players: PlayersModel, isInFront: Bool = true) -> some View {
         modifier(PlayerSwitching(players: players, isInFront: isInFront))
+    }
+}
+
+private struct MeToolbar: ViewModifier {
+    let isShown: Bool
+    @Environment(\.sheetOrigins) private var origins
+    @Environment(\.tabSection) private var section
+
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if isShown {
+                ToolbarItem(placement: .meButton) { MeButton() }
+                    .sharedBackgroundVisibility(.hidden)
+                    .sheetOrigin(section.map(SheetOrigin.me), in: origins)
+            }
+        }
     }
 }
 
