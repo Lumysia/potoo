@@ -59,7 +59,12 @@ extension View {
         #if os(iOS)
         searchable(text: text, placement: .navigationBarDrawer(displayMode: .automatic))
         #else
-        searchable(text: text, placement: .toolbar)
+        safeAreaBar(edge: .top) {
+            SectionSearchField(text: text)
+                .frame(maxWidth: 320)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+        }
         #endif
     }
 }

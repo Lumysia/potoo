@@ -28,6 +28,19 @@ struct FriendsModelTests {
         #expect(model.otherChats.contains { $0.title == .group("Friday Game Night") })
     }
 
+    @Test(arguments: [FriendsDestination.requests, .blocked])
+    func aChatLinkReplacesTheSelectedDirectoryPage(_ page: FriendsDestination) async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        let friend = try #require(app.identity.burrow?.friends.directory.friends.first)
+        let id = PotooInterface.PersonID(friend.id.description)
+        app.friendsDestination = page
+        app.open(.friend(id))
+        app.open(.chat(id))
+        #expect(app.friendProfile == nil)
+        #expect(app.section == .friends)
+        #expect(app.friendsDestination == .chat(.pair(friend.id)))
+    }
+
     @Test func savedMessagesAreTheChatWithYourselfAndNotAmongTheOtherChats() async throws {
         let fake = FakeBurrow()
         let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
