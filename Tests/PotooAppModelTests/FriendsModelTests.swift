@@ -161,6 +161,29 @@ extension FriendsModelTests {
         #expect(model.otherChats.contains { $0.id == scope })
         #expect(model.failure == nil)
     }
+
+    @Test func groupProfileActionsUpdateTheDirectoryAndChatTitle() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        let member = try #require(model.groupCandidates.first)
+        let scope = try #require(await model.createGroup(named: "Lobby", with: [member.id]))
+        guard case .group(let id) = scope else { Issue.record("not a group"); return }
+        let directory = burrow.friends.directory
+        #expect(directory.groups[id]?.myRole == .admin)
+        #expect(await model.rename(id, to: "   ") == false)
+        #expect(directory.groups[id]?.name == "Lobby")
+        #expect(await model.rename(id, to: " Party "))
+        #expect(burrow.conversations.list.title(of: scope) == .group("Party"))
+        await model.setMuted(true, in: id)
+        #expect(directory.isMuted(scope))
+        await model.setMuted(false, in: id)
+        #expect(!directory.isMuted(scope))
+        #expect(await model.leave(id))
+        #expect(burrow.conversations.list.title(of: scope) == .leftGroup("Party"))
+        #expect(!directory.myGroups.contains { $0.id == id })
+        #expect(model.failure == nil)
+    }
 }
 
 extension FriendsModelTests {

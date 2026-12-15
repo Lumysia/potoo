@@ -31,7 +31,7 @@ struct ConversationScreen: View {
         #if os(macOS)
         .safeAreaBar(edge: .top) {
             HStack {
-                ChatHeader(title: title, person: counterpart)
+                ChatHeader(title: title, person: counterpart, scope: scope, burrow: burrow)
                 Spacer()
                 if let room = openRoom {
                     JoinRoomButton(room: room)
@@ -43,7 +43,7 @@ struct ConversationScreen: View {
         }
         #else
         .toolbar {
-            ToolbarItem(placement: .principal) { ChatHeader(title: title, person: counterpart) }
+            ToolbarItem(placement: .principal) { ChatHeader(title: title, person: counterpart, scope: scope, burrow: burrow) }
                 .sharedBackgroundVisibility(.hidden)
             if let room = openRoom {
                 ToolbarItem(placement: .primaryAction) { JoinRoomButton(room: room) }
@@ -80,7 +80,15 @@ struct ConversationScreen: View {
 private struct ChatHeader: View {
     let title: ChatTitle
     let person: Person?
+    let scope: Scope
+    let burrow: Burrow
     @Environment(AppModel.self) private var app
+    @State private var showsGroup = false
+
+    private var group: BurrowCore.GroupID? {
+        guard case .group(let id) = scope, burrow.friends.directory.groups[id]?.myRole != nil else { return nil }
+        return id
+    }
 
     var body: some View {
         if let person {
@@ -91,6 +99,14 @@ private struct ChatHeader: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(person.displayName), Profile"))
+        } else if let group {
+            Button { showsGroup = true } label: { label }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Group Info"))
+                .accessibilityValue(Text(verbatim: title.text))
+                .sheet(isPresented: $showsGroup) {
+                    GroupProfileView(id: group, model: app.friends(on: burrow)).sheetSize()
+                }
         } else {
             label
                 .accessibilityElement(children: .combine)
@@ -122,7 +138,7 @@ private struct ChatHeader: View {
                 Text(verbatim: title.text)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
-                if person != nil {
+                if person != nil || group != nil {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(.secondary)

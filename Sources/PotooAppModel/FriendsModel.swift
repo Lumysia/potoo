@@ -14,6 +14,7 @@ import enum BurrowCore.ChatTitle
 import class BurrowCore.ConversationView
 import struct BurrowCore.FriendCode
 import struct BurrowCore.Introduction
+import typealias BurrowCore.GroupID
 import struct BurrowCore.GroupMember
 import struct BurrowCore.Person
 import typealias BurrowCore.PersonID
@@ -148,6 +149,20 @@ public final class FriendsModel {
         let people = members.sorted().map { GroupMember(person: $0, role: .member) }
         let group = await perform { () async throws(BurrowError) in try await self.burrow.groups.create(name: name, members: people) }
         return group.map { Scope.group($0) }
+    }
+
+    public func rename(_ group: GroupID, to name: String) async -> Bool {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return false }
+        return await perform { () async throws(BurrowError) in try await self.burrow.groups.rename(group, to: name) } != nil
+    }
+
+    public func setMuted(_ muted: Bool, in group: GroupID) async {
+        _ = await perform { () async throws(BurrowError) in try await self.burrow.groups.setMuted(muted, group) }
+    }
+
+    public func leave(_ group: GroupID) async -> Bool {
+        await perform { () async throws(BurrowError) in try await self.burrow.groups.leave(group) } != nil
     }
 
     public func canSend(text: String, media: MediaSelection) -> Bool {
