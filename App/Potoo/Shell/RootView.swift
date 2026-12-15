@@ -32,6 +32,9 @@ struct RootView: View {
             }
         }
         .tabViewStyle(.tabBarOnly)
+        #if os(iOS)
+        .tabBarMinimizeBehavior(.onScrollDown)
+        #endif
         .sheet(isPresented: $model.isShowingMe) {
             MeSheet(identity: model.identity)
                 .sheetSize()

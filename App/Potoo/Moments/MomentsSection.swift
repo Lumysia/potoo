@@ -33,6 +33,10 @@ private struct MomentsView: View {
     @State private var viewing: MediaViewing?
     @State private var deleting: Moment?
 
+    /// A moment's column is no wider than this, centred, so its text and photos stay a
+    /// comfortable size in a Mac window, on an iPad and on an opened iPhone Duo.
+    private static let readableWidth: CGFloat = 640
+
     init(model: MomentsModel) {
         _model = State(initialValue: model)
     }
@@ -41,6 +45,8 @@ private struct MomentsView: View {
         List {
             ForEach(model.moments) { moment in
                 MomentCard(moment: moment, model: model, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
+                    .frame(maxWidth: Self.readableWidth, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden, edges: .top)
             }
             if model.burrow.moments.feed.hasOlder, !model.moments.isEmpty {
@@ -51,6 +57,9 @@ private struct MomentsView: View {
             }
         }
         .listStyle(.plain)
+        #if os(macOS)
+        .contentMargins(.horizontal, 16, for: .scrollContent)
+        #endif
         .overlay {
             if model.moments.isEmpty {
                 ContentUnavailableView("No Moments Yet", systemImage: "text.bubble", description: Text("What you and your friends post appears here."))
