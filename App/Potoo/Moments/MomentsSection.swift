@@ -42,6 +42,8 @@ private struct MomentsView: View {
         _model = State(initialValue: model)
     }
 
+    private var feed: MomentFeed { model.burrow.moments.feed }
+
     var body: some View {
         List {
             ForEach(model.moments) { moment in
@@ -50,8 +52,9 @@ private struct MomentsView: View {
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden, edges: .top)
             }
-            if model.burrow.moments.feed.hasOlder, !model.moments.isEmpty {
+            if feed.hasOlder, !model.moments.isEmpty {
                 ProgressView()
+                    .opacity(feed.isLoadingOlder ? 1 : 0)
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden)
                     .task { await model.loadOlder() }
