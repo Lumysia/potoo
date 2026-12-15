@@ -13,7 +13,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Tests/PotooFakesTests` | The main flows (add and prepare a game, play, play together, continue on another device, achievements, mods) run end to end on fakes |
 | `Sources/PotooAppModel` | The app layer: page models, cross-module actions, routes for every entry point |
 | `Sources/PotooAssembly` | The one place that picks the implementation of every module and service for the app |
-| `App/` | The app: `project.yml` (XcodeGen) for the one multiplatform target, its views and String Catalog in `App/Potoo`, and the screenshot tour (`screenshots.sh`, `PotooScreens`, `tour-devices.txt`) |
+| `App/` | The app: `project.yml` (XcodeGen) for the one multiplatform target, with its views and String Catalog in `App/Potoo` |
 | `docs/glossary.md` | The interface's core terms in every language |
 
 Later targets (modules, engine runtimes, the build service `nx2potoo`) are added to the same package; the app target in `App/` references it as a local package.
@@ -22,7 +22,7 @@ Later targets (modules, engine runtimes, the build service `nx2potoo`) are added
 
 - `swift build` and `swift test` from the repo root, with the Swift that `.swift-version` names (swiftly picks it up), the same compiler Xcode's CI job uses. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
 - Apple-only targets build on macOS (Xcode 26 or later). Minimum OS everywhere: iOS 26, iPadOS 26, macOS 26.
-- The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. `App/screenshots.sh <folder>` screenshots every screen in `App/PotooScreens/ScreenTour.swift` on the devices in `App/tour-devices.txt` (headless simulators, and windows on the Mac) in light, dark, Chinese and the largest text size; look at them after UI work.
+- The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. The repo holds no UI test suite or screenshot tour: look at the running app after UI work.
 - PR titles are Conventional Commit subjects (checked by `.github/workflows/pr-title.yml`).
 
 ## Design rules
