@@ -34,69 +34,102 @@ private struct FriendsView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.sheetOrigins) private var origins
 
+    #if os(macOS)
+    @State private var showsChats = true
+    #endif
+
     init(model: FriendsModel) {
         _model = State(initialValue: model)
     }
 
-    var body: some View {
+    private var hasDirectoryRows: Bool {
+        !model.requests.isEmpty || !model.sentRequests.isEmpty || !model.blocked.isEmpty
+    }
+
+    private var chatList: some View {
         @Bindable var app = app
+        return List(selection: $app.friendsDestination) {
+            chats.listSectionSeparator(.hidden)
+        }
+        .chatListStyle(isCompact: sizeClass == .compact)
+        .navigationTitle("Friends")
+        #if os(iOS)
+        .toolbar { actions }
+        .meButton(sizeClass == .compact)
+        #endif
+        .overlay {
+            if !model.hasAnyone, !hasDirectoryRows, !model.searchText.isEmpty, !model.showsSavedMessages(titled: ChatTitle.saved.text) {
+                ContentUnavailableView.search(text: model.searchText)
+            } else if !model.hasAnyone, !hasDirectoryRows, model.searchText.isEmpty {
+                ContentUnavailableView {
+                    Label("No Friends Yet", systemImage: "person.2")
+                } description: {
+                    Text("Add a friend with their friend code to chat and play together.")
+                } actions: {
+                    Button("Add Friend") { isAddingFriend = true }
+                        .buttonStyle(.borderedProminent)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch app.friendsDestination {
+        case .chat(let scope):
+            ConversationScreen(friends: model, scope: scope)
+                .id(scope)
+        case .requests:
+            RequestsView(model: model)
+        case .blocked:
+            BlockedView(model: model)
+        case nil:
+            ContentUnavailableView("No Chat Selected", systemImage: "bubble.left.and.bubble.right")
+        }
+    }
+
+    private var columns: some View {
+        #if os(macOS)
+        HSplitView {
+            if showsChats {
+                chatList
+                    .listStyle(.sidebar)
+                    .sectionSearch(text: $model.searchText)
+                    .frame(minWidth: 260, idealWidth: 300, maxWidth: 340)
+            }
+            detail.frame(minWidth: 320, idealWidth: 650, maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .toolbarWithMeButton {
+            ToolbarItem(placement: .navigation) {
+                Button("Toggle Sidebar", systemImage: "sidebar.left") { showsChats.toggle() }
+                    .keyboardShortcut("s", modifiers: [.control, .command])
+            }
+            actions
+        }
+        #else
         NavigationSplitView {
-            List(selection: $app.chat) {
-                chats.listSectionSeparator(.hidden)
-            }
-            .chatListStyle(isCompact: sizeClass == .compact)
-            .navigationTitle("Friends")
-            #if os(iOS)
-            .toolbar { actions }
-            .meButton(sizeClass == .compact)
-            #endif
-            .overlay {
-                if !model.hasAnyone, !model.searchText.isEmpty {
-                    ContentUnavailableView.search(text: model.searchText)
-                } else if !model.hasAnyone, model.requests.isEmpty, model.sentRequests.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Friends Yet", systemImage: "person.2")
-                    } description: {
-                        Text("Add a friend with their friend code to chat and play together.")
-                    } actions: {
-                        Button("Add Friend") { isAddingFriend = true }
-                            .buttonStyle(.borderedProminent)
-                    }
-                }
-            }
-            #if os(macOS)
-            .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 400)
-            #endif
+            chatList.toolbar(.visible, for: .tabBar)
         } detail: {
-            Group {
-                if let selection = app.chat {
-                    ConversationScreen(friends: model, scope: selection)
-                        .id(selection)
-                } else {
-                    ContentUnavailableView("No Chat Selected", systemImage: "bubble.left.and.bubble.right")
-                }
-            }
-            #if os(iOS)
-            .meButton(sizeClass != .compact)
-            #endif
+            detail.meButton(sizeClass != .compact)
         }
         .searchable(text: $model.searchText, placement: .sidebar)
-        #if os(macOS)
-        .meButton()
-        .toolbar { actions }
         #endif
-        .task { await model.follow() }
-        .sheet(isPresented: $isAddingFriend) {
-            AddFriendView(model: model)
-                .sheetSize()
-                .growsFrom(.addFriend, in: origins)
-        }
-        .sheet(isPresented: $isAddingGroup) {
-            NewGroupView(model: model) { app.chat = $0 }
-                .sheetSize()
-                .growsFrom(.newGroup, in: origins)
-        }
-        .failureAlert(model.failure, covered: isAddingFriend || isAddingGroup) { model.failure = nil }
+    }
+
+    var body: some View {
+        columns
+            .task { await model.follow() }
+            .sheet(isPresented: $isAddingFriend) {
+                AddFriendView(model: model)
+                    .sheetSize()
+                    .growsFrom(.addFriend, in: origins)
+            }
+            .sheet(isPresented: $isAddingGroup) {
+                NewGroupView(model: model) { app.friendsDestination = .chat($0) }
+                    .sheetSize()
+                    .growsFrom(.newGroup, in: origins)
+            }
+            .failureAlert(model.failure, covered: isAddingFriend || isAddingGroup) { model.failure = nil }
     }
 
     @ViewBuilder
@@ -120,27 +153,21 @@ private struct FriendsView: View {
         }
         if model.showsSavedMessages(titled: ChatTitle.saved.text) {
             Section {
-                SavedMessagesRow(chat: model.savedMessages).tag(Scope.own)
+                SavedMessagesRow(chat: model.savedMessages).tag(FriendsDestination.chat(.own))
             }
         }
         if !model.requests.isEmpty {
             Section {
-                NavigationLink {
-                    RequestsView(model: model)
-                } label: {
-                    Label("Friend Requests", systemImage: "person.crop.circle.badge.questionmark")
-                        .badge(model.requests.count)
-                }
+                Label("Friend Requests", systemImage: "person.crop.circle.badge.questionmark")
+                    .badge(model.requests.count)
+                    .tag(FriendsDestination.requests)
             }
         }
         if !model.blocked.isEmpty {
             Section {
-                NavigationLink {
-                    BlockedView(model: model)
-                } label: {
-                    Label("Blocked", systemImage: "hand.raised")
-                        .badge(model.blocked.count)
-                }
+                Label("Blocked", systemImage: "hand.raised")
+                    .badge(model.blocked.count)
+                    .tag(FriendsDestination.blocked)
             }
         }
         if !model.sentRequests.isEmpty {
@@ -153,14 +180,14 @@ private struct FriendsView: View {
         if !model.otherChats.isEmpty {
             Section("Chats") {
                 ForEach(model.otherChats) { chat in
-                    ChatRow(chat: chat, person: model.person(in: chat.id)).tag(chat.id)
+                    ChatRow(chat: chat, person: model.person(in: chat.id)).tag(FriendsDestination.chat(chat.id))
                 }
             }
         }
         ForEach(model.sections) { section in
             Section(section.status.title) {
                 ForEach(section.rows) { row in
-                    FriendRowView(row: row).tag(row.scope)
+                    FriendRowView(row: row).tag(FriendsDestination.chat(row.scope))
                 }
             }
         }
@@ -400,6 +427,11 @@ private struct RequestsView: View {
             .busyScope()
         }
         .navigationTitle("Friend Requests")
+        .overlay {
+            if model.requests.isEmpty {
+                ContentUnavailableView("No Friend Requests", systemImage: "person.crop.circle.badge.checkmark")
+            }
+        }
     }
 }
 

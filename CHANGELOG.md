@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Search games in Library and posts or authors in Moments. Pull down to search on iPhone and iPad, or use the toolbar on Mac. Add Game is now the plus button in Library, and Installed is in the filter menu.
+- The four tabs on Mac stay in place as you switch sections or search. Friend Requests and Blocked open beside the chat list.
+- Search games in Library and posts or authors in Moments. Pull down to search on iPhone and iPad, or use the field below the toolbar on Mac. Add Game is now the plus button in Library, and Installed is in the filter menu.
 - Game art keeps its rounded corners when you return from a game's page. The Play panel now shows why you can't join a friend's room when an invitation has expired.
 
 - Moments shows what you and your friends posted earlier as soon as it opens; it stayed empty until a new moment was posted or arrived.

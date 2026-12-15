@@ -5,6 +5,12 @@ import class BurrowCore.Burrow
 import enum BurrowCore.Scope
 import typealias BurrowCore.PersonID
 
+public enum FriendsDestination: Hashable, Sendable {
+    case chat(Scope)
+    case requests
+    case blocked
+}
+
 @Observable
 public final class AppModel {
     public var section = AppSection.home
@@ -15,8 +21,7 @@ public final class AppModel {
     public var isAddingGame = false
     /// The person whose page is open over the app, if any.
     public var friendProfile: PotooInterface.PersonID?
-    /// The chat open in Friends, if any.
-    public var chat: Scope?
+    public var friendsDestination: FriendsDestination?
     public let library: LibraryModel
     public let downloads: DownloadsModel
     public let play: PlayModel
@@ -80,7 +85,7 @@ public final class AppModel {
             guard let id = BurrowCore.PersonID(person.rawValue) else { return }
             friendProfile = nil
             section = .friends
-            chat = .pair(id)
+            friendsDestination = .chat(.pair(id))
         }
     }
 
