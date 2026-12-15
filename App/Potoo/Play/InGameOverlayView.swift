@@ -29,7 +29,7 @@ struct InGameOverlayView: View {
                     .accessibilityHidden(true)
                 if isShown {
                     panel(fitting: screen.size.height - 2 * Self.margin)
-                        .transition(.blurReplace.combined(with: .scale(scale: 0.86)))
+                        .transition(.blurReplace.combined(with: .scale(0.86)))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
