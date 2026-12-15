@@ -13,6 +13,7 @@ struct InGameOverlayView: View {
     @State private var isShown = false
     @State private var isConfirmingQuit = false
     @State private var isPickingAmiibo = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
     private static let margin: CGFloat = 16
@@ -30,7 +31,7 @@ struct InGameOverlayView: View {
                     .accessibilityHidden(true)
                 if isShown {
                     panel(fitting: screen.size.height - 2 * Self.margin)
-                        .transition(.blurReplace.combined(with: .scale(0.86)))
+                        .transition(reduceMotion ? .opacity : .blurReplace.combined(with: .scale(0.86)))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -51,6 +52,7 @@ struct InGameOverlayView: View {
         .clipShape(Self.shape)
         .glassEffect(.regular.tint(Self.shade), in: Self.shape)
         .padding(Self.margin)
+        .accessibilityAddTraits(.isModal)
         .busyScope()
         .failureAlert($overlay.failure)
     }
@@ -104,6 +106,8 @@ struct InGameOverlayView: View {
             AsyncButton("Take Screenshot", systemImage: "camera") { await play.takeScreenshot() }
         }
         Button("Quit Game", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { isConfirmingQuit = true }
+            .foregroundStyle(.red)
+            .listRowSeparator(.hidden, edges: .bottom)
     }
 
     @ViewBuilder
