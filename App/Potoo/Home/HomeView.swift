@@ -111,13 +111,16 @@ private struct Shelf<Content: View>: View {
 private enum ShelfMetrics {
     static let margin: CGFloat = 16
     static let spacing: CGFloat = 12
+    static let narrowestCard: CGFloat = 340
 }
 
 private extension View {
-    /// Sizes a card to fill its shelf: the whole row on a phone, half of it where two fit.
+    /// Sizes a card to share its shelf evenly: the whole row on a phone, then as many side by
+    /// side as stay at least `ShelfMetrics.narrowestCard` wide.
     func fillingShelf() -> some View {
         containerRelativeFrame(.horizontal) { row, _ in
-            row < 600 ? row : (row - ShelfMetrics.spacing) / 2
+            let count = max(1, ((row + ShelfMetrics.spacing) / (ShelfMetrics.narrowestCard + ShelfMetrics.spacing)).rounded(.down))
+            return (row - ShelfMetrics.spacing * (count - 1)) / count
         }
     }
 }

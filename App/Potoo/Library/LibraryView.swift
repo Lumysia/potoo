@@ -6,6 +6,7 @@ struct LibraryView: View {
     @Bindable var model: LibraryModel
     @Environment(AppModel.self) private var app
     @State private var confirmingInstall: Game?
+    @Environment(\.sheetOrigins) private var origins
 
     var body: some View {
         @Bindable var app = app
@@ -35,6 +36,7 @@ struct LibraryView: View {
                         }
                         .keyboardShortcut("n")
                     }
+                    .sheetOrigin(.addGame, in: origins)
                 }
                 ToolbarItem {
                     LibraryViewOptions(model: model)
@@ -44,6 +46,7 @@ struct LibraryView: View {
             .sheet(isPresented: $app.isAddingGame) {
                 AddGameView(model: app.addGame())
                     .sheetSize()
+                    .growsFrom(.addGame, in: origins)
             }
     }
 

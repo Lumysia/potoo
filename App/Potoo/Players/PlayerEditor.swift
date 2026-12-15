@@ -36,6 +36,7 @@ struct PlayerEditor: View {
                 Section {
                     LabeledContent("Name") {
                         TextField("Name", text: $name)
+                            .labelsHidden()
                             .multilineTextAlignment(.trailing)
                             .submitLabel(.done)
                     }
@@ -117,30 +118,16 @@ private struct AvatarAnimalPicker: View {
     @Binding var avatar: PlayerAvatar
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-            ForEach(PlayerAvatar.animals, id: \.self) { animal in
-                let isChosen = animal == avatar.animal
-                Button {
-                    avatar.animal = animal
-                } label: {
-                    Image(systemName: "\(animal).fill")
-                        .resizable()
-                        .scaledToFit()
-                        .padding(16)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 64)
-                        .foregroundStyle(isChosen ? AnyShapeStyle(.white) : AnyShapeStyle(PlayerAvatarView.colors[avatar.color] ?? .gray))
-                        .background(isChosen ? AnyShapeStyle((PlayerAvatarView.colors[avatar.color] ?? .gray).gradient) : AnyShapeStyle(.fill.tertiary), in: .rect(cornerRadius: 16))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 16).strokeBorder(.primary, lineWidth: isChosen ? 2.5 : 0)
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(AnimalName.name(animal)))
-                .accessibilityAddTraits(isChosen ? .isSelected : [])
-            }
+        let color = PlayerAvatarView.colors[avatar.color] ?? .gray
+        ChoiceGrid(choices: PlayerAvatar.animals, chosen: $avatar.animal, name: AnimalName.name) { animal, isChosen in
+            Image(systemName: "\(animal).fill")
+                .resizable()
+                .scaledToFit()
+                .padding(ChoiceMetrics.side * 0.24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(isChosen ? AnyShapeStyle(.white) : AnyShapeStyle(color))
+                .background(isChosen ? AnyShapeStyle(color.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
         }
-        .padding(.vertical, 6)
     }
 }
 
@@ -148,35 +135,48 @@ private struct AvatarColorPicker: View {
     @Binding var avatar: PlayerAvatar
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 5), spacing: 12) {
-            ForEach(PlayerAvatar.colors, id: \.self) { color in
-                let isChosen = color == avatar.color
+        ChoiceGrid(choices: PlayerAvatar.colors, chosen: $avatar.color, name: ColorName.name) { color, _ in
+            Circle().fill((PlayerAvatarView.colors[color] ?? .gray).gradient)
+        }
+    }
+}
+
+/// A grid of round choices with a ring around the chosen one, as Reminders offers a list's
+/// colour and icon. It fits as many to a row as the width allows.
+private struct ChoiceGrid<Choice: Hashable, Label: View>: View {
+    let choices: [Choice]
+    @Binding var chosen: Choice
+    let name: (Choice) -> LocalizedStringResource
+    @ViewBuilder let label: (Choice, Bool) -> Label
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: ChoiceMetrics.side + 4 * ChoiceMetrics.ring), spacing: 6)], spacing: 6) {
+            ForEach(choices, id: \.self) { choice in
+                let isChosen = choice == chosen
                 Button {
-                    avatar.color = color
+                    chosen = choice
                 } label: {
-                    Circle()
-                        .fill((PlayerAvatarView.colors[color] ?? .gray).gradient)
-                        .frame(width: 40, height: 40)
+                    label(choice, isChosen)
+                        .frame(width: ChoiceMetrics.side, height: ChoiceMetrics.side)
+                        .padding(2 * ChoiceMetrics.ring)
                         .overlay {
-                            if isChosen {
-                                Image(systemName: "checkmark")
-                                    .font(.body.weight(.bold))
-                                    .foregroundStyle(.white)
-                            }
+                            if isChosen { Circle().strokeBorder(.tertiary, lineWidth: ChoiceMetrics.ring) }
                         }
-                        .padding(4)
-                        .overlay {
-                            Circle().strokeBorder(.primary, lineWidth: isChosen ? 2.5 : 0)
-                        }
-                        .frame(maxWidth: .infinity)
+                        .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text(ColorName.name(color)))
+                .accessibilityLabel(Text(name(choice)))
                 .accessibilityAddTraits(isChosen ? .isSelected : [])
             }
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
+        .animation(.snappy(duration: 0.2), value: chosen)
     }
+}
+
+private enum ChoiceMetrics {
+    static let side: CGFloat = 44
+    static let ring: CGFloat = 3
 }
 
 /// VoiceOver names of the registered animals and colours.

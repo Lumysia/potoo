@@ -87,7 +87,9 @@ struct MomentCard: View {
             } label: {
                 CountLabel(systemImage: model.isLiked(moment) ? "heart.fill" : "heart", count: moment.likes.count)
                     .foregroundStyle(model.isLiked(moment) ? Color.red : Color.secondary)
+                    .symbolEffect(.bounce, value: model.isLiked(moment))
             }
+            .sensoryFeedback(.impact(weight: .light), trigger: model.isLiked(moment))
             .accessibilityLabel(model.isLiked(moment) ? Text("Unlike") : Text("Like"))
             .accessibilityValue(Text(moment.likes.count, format: .number))
             Button {
@@ -142,13 +144,16 @@ private struct CountLabel: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: systemImage)
+                .contentTransition(.symbolEffect(.replace))
             if count > 0 {
                 Text(count, format: .number)
                     .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(count)))
             }
         }
         .font(.subheadline)
         .contentShape(.rect)
+        .animation(.snappy, value: count)
     }
 }
 

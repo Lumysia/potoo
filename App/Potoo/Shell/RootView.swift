@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     @Bindable var model: AppModel
     @Environment(PlayersModel.self) private var players
+    @Namespace private var sheetOrigins
 
     var body: some View {
         @Bindable var play = model.play
@@ -12,29 +13,39 @@ struct RootView: View {
                 GameStack(section: .home) {
                     HomeSection()
                 }
+                .environment(\.tabSection, .home)
             }
             Tab("Friends", systemImage: "person.2.fill", value: AppSection.friends) {
                 FriendsSection()
+                    .environment(\.tabSection, .friends)
             }
             .badge(model.friendsBadge)
             Tab("Moments", systemImage: "text.bubble.fill", value: AppSection.moments) {
                 MomentsSection()
+                    .environment(\.tabSection, .moments)
             }
             Tab("Library", systemImage: "square.grid.2x2.fill", value: AppSection.library) {
                 GameStack(section: .library) {
                     LibraryView(model: model.library)
                 }
+                .environment(\.tabSection, .library)
             }
             Tab(value: AppSection.search, role: .search) {
                 GameStack(section: .search) {
                     SearchView(model: model.search)
                 }
+                .environment(\.tabSection, .search)
             }
         }
         .tabViewStyle(.tabBarOnly)
+        #if os(iOS)
+        .tabBarMinimizeBehavior(.onScrollDown)
+        #endif
+        .environment(\.sheetOrigins, sheetOrigins)
         .sheet(isPresented: $model.isShowingMe) {
             MeSheet(identity: model.identity)
                 .sheetSize()
+                .growsFrom(.me(model.section), in: sheetOrigins)
         }
         .identitySheet(model.identity, isInFront: !model.isShowingMe)
         .friendProfile($model.friendProfile)
