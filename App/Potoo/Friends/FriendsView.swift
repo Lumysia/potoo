@@ -107,7 +107,6 @@ private struct FriendsView: View {
             }
             .chatListStyle(isCompact: sizeClass == .compact)
             .navigationTitle("Friends")
-            .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 400)
             .searchable(text: $model.searchText, placement: .sidebar)
             .toolbar {
                 ToolbarItem {
@@ -141,6 +140,7 @@ private struct FriendsView: View {
                     }
                 }
             }
+            .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 400)
         } detail: {
             if let selection = app.chat {
                 ConversationScreen(friends: model, scope: selection)
@@ -188,8 +188,8 @@ struct RowTrailing: View {
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
             if let last = chat?.last {
-                Text(last.sentAt, format: .relative(presentation: .numeric, unitsStyle: .narrow))
-                    .font(.caption)
+                Text(verbatim: ChatDates.brief(for: last.sentAt))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             if let chat {

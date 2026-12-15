@@ -3,29 +3,27 @@ import PotooInterface
 import SwiftUI
 import BurrowCore
 
-/// The time above a stretch of messages: the time alone today, then Yesterday, the weekday for
-/// the past week and the date after that, as Messages writes it.
-struct TimestampHeading: View {
-    let date: Date
-
-    var body: some View {
-        Text(verbatim: Self.text(for: date))
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 14)
-            .padding(.bottom, 4)
-            .accessibilityAddTraits(.isHeader)
+/// How chats write when something was sent, as Messages does: the time alone today, then
+/// Yesterday, the weekday for the past week and the date after that.
+enum ChatDates {
+    /// Above a stretch of messages: the day, unless it is today, and the time.
+    static func heading(for date: Date, now: Date = .now) -> String {
+        let time = date.formatted(date: .omitted, time: .shortened)
+        return day(of: date, now: now).map { "\($0) \(time)" } ?? time
     }
 
-    private static func text(for date: Date, now: Date = .now, calendar: Calendar = .current) -> String {
+    /// Beside a chat in the list: the time today, the day before that.
+    static func brief(for date: Date, now: Date = .now) -> String {
+        day(of: date, now: now) ?? date.formatted(date: .omitted, time: .shortened)
+    }
+
+    private static func day(of date: Date, now: Date, calendar: Calendar = .current) -> String? {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day ?? 0
-        let time = date.formatted(date: .omitted, time: .shortened)
         switch days {
-        case ...0: return time
-        case 1: return "\(yesterday.string(from: date)) \(time)"
-        case 2..<7: return "\(date.formatted(.dateTime.weekday(.wide))) \(time)"
-        default: return "\(date.formatted(date: .abbreviated, time: .omitted)) \(time)"
+        case ...0: return nil
+        case 1: return yesterday.string(from: date)
+        case 2..<7: return date.formatted(.dateTime.weekday(.wide))
+        default: return date.formatted(date: .numeric, time: .omitted)
         }
     }
 
@@ -36,6 +34,20 @@ struct TimestampHeading: View {
         formatter.timeStyle = .none
         return formatter
     }()
+}
+
+struct TimestampHeading: View {
+    let date: Date
+
+    var body: some View {
+        Text(verbatim: ChatDates.heading(for: date))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 14)
+            .padding(.bottom, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
 }
 
 struct MessageRow: View {
