@@ -8,6 +8,8 @@ enum PresentationSize {
     static let width: CGFloat = 520
     static let popoverWidth: CGFloat = 360
     static let maximumHeight: CGFloat = 640
+    /// A panel's height before its content has said how tall it is.
+    static let panelStartingHeight: CGFloat = 320
 }
 
 extension View {
@@ -35,6 +37,18 @@ extension View {
     private func fittedToContent(width: CGFloat) -> some View {
         modifier(FittedToContent(width: width))
     }
+
+    /// Sizes a panel that floats over other content (the in-game menu) to what it shows, never
+    /// taller than `maximumHeight`, and lets it grow and shrink on a spring as its pages change.
+    func floatingPanelSize(maximumHeight: CGFloat) -> some View {
+        modifier(FittedToContent(
+            width: PresentationSize.popoverWidth,
+            maximumHeight: min(maximumHeight, PresentationSize.maximumHeight),
+            startingHeight: PresentationSize.panelStartingHeight,
+            animation: .spring(duration: 0.4, bounce: 0.2)
+        ))
+        .fixedSize()
+    }
 }
 
 extension View {
@@ -57,6 +71,9 @@ private extension EnvironmentValues {
 
 private struct FittedToContent: ViewModifier {
     let width: CGFloat
+    var maximumHeight = PresentationSize.maximumHeight
+    var startingHeight: CGFloat?
+    var animation: Animation?
     @State private var height: CGFloat = 0
     @State private var fit = ContentFit()
 
@@ -65,11 +82,12 @@ private struct FittedToContent: ViewModifier {
             .environment(\.contentFit, fit)
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
             .frame(idealWidth: width, idealHeight: idealHeight)
+            .animation(animation, value: idealHeight)
     }
 
     private var idealHeight: CGFloat? {
-        guard let overflow = fit.overflow, height > 0 else { return nil }
-        return min((height + overflow).rounded(.up), PresentationSize.maximumHeight)
+        guard let overflow = fit.overflow, height > 0 else { return startingHeight }
+        return min((height + overflow).rounded(.up), maximumHeight)
     }
 }
 
