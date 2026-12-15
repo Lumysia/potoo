@@ -112,7 +112,7 @@ struct InGameOverlayView: View {
         case .adjustments:
             if let adjustments = overlay.adjustments {
                 SettingsView(model: adjustments)
-                    .onGlassPage(title: Text("Adjustments"))
+                    .onGlassPage()
             }
         }
     }
