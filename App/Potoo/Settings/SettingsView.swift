@@ -10,6 +10,10 @@ struct SettingsView: View {
         _model = State(initialValue: model)
     }
 
+    private var title: String {
+        if model.live != nil { String(localized: "Adjustments") } else if model.title == nil { String(localized: "Settings") } else { String(localized: "Game Settings") }
+    }
+
     var body: some View {
         SettingsForm {
             if let page = model.page {
@@ -30,7 +34,7 @@ struct SettingsView: View {
             }
         }
         .animation(.default, value: model.page)
-        .navigationTitle(model.title == nil ? String(localized: "Settings") : String(localized: "Game Settings"))
+        .navigationTitle(title)
         .task { await model.follow() }
         .failureAlert($model.failure)
     }

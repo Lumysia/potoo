@@ -4,60 +4,71 @@ import PotooInterface
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// The in-game menu: a panel of Liquid Glass floating over the game, which stays in view around
+/// and through it. The menu is a short list; Room and Adjustments open inside the same panel,
+/// which grows to hold them. A tap beside the panel goes back to the game.
 struct InGameOverlayView: View {
     @Bindable var overlay: InGameOverlayModel
     let play: PlayModel
+    @State private var isShown = false
     @State private var isConfirmingQuit = false
     @State private var isPickingAmiibo = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
+    private static let margin: CGFloat = 16
+    private static let shade = Color.black.opacity(0.4)
+    private static let arrival = Animation.spring(duration: 0.42, bounce: 0.3)
+    private static let departure = Animation.smooth(duration: 0.2)
 
     var body: some View {
-        Color.clear
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-            .sheet(isPresented: Binding(get: { true }, set: { if !$0 { resume() } })) {
-                NavigationStack {
-                    menu
-                        .navigationDestination(for: Page.self) { page($0) }
+        GeometryReader { screen in
+            ZStack {
+                Color.black
+                    .opacity(isShown ? 0.2 : 0)
+                    .ignoresSafeArea()
+                    .onTapGesture(perform: resume)
+                    .accessibilityHidden(true)
+                if isShown {
+                    panel(fitting: screen.size.height - 2 * Self.margin)
+                        .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace.combined(with: .scale(0.86))))
                 }
-                .busyScope()
-                .failureAlert($overlay.failure)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .onAppear {
+            withAnimation(Self.arrival) { isShown = true }
+        }
     }
 
-    private enum Page: Hashable {
-        case room(RoomID)
-        case adjustments
+    private func panel(fitting height: CGFloat) -> some View {
+        NavigationStack(path: $overlay.path) {
+            menu
+                .navigationDestination(for: InGameOverlayModel.Page.self) { page($0) }
+        }
+        .scrollContentBackground(.hidden)
+        .environment(\.isOnGlass, true)
+        .floatingPanelSize(maximumHeight: height)
+        .clipShape(Self.shape)
+        .glassEffect(.regular.tint(Self.shade), in: Self.shape)
+        .padding(Self.margin)
+        .accessibilityAddTraits(.isModal)
+        .busyScope()
+        .failureAlert($overlay.failure)
     }
 
     private var menu: some View {
-        SettingsForm {
-            Section {
-                if let room = overlay.session.room {
-                    NavigationLink(value: Page.room(room)) {
-                        Label("Room", systemImage: "person.2")
-                    }
-                }
-                if overlay.adjustments != nil {
-                    NavigationLink(value: Page.adjustments) {
-                        Label("Adjustments", systemImage: "slider.horizontal.3")
-                    }
-                }
-                if overlay.offersAmiibo {
-                    Button("Scan Amiibo…", systemImage: "dot.radiowaves.left.and.right") { isPickingAmiibo = true }
-                }
-                if overlay.offersScreenshot {
-                    AsyncButton("Take Screenshot", systemImage: "camera") { await play.takeScreenshot() }
-                }
-            }
-            Section {
-                Button("Quit Game", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { isConfirmingQuit = true }
-            }
+        List {
+            rows
+                .foregroundStyle(.primary)
+                .listRowBackground(Color.clear)
         }
-        .navigationTitle(overlay.gameName)
-        .navigationBarTitleDisplayMode(.inline)
+        .listStyle(.plain)
+        .reportsContentHeight()
+        .onGlassPage(title: Text(verbatim: overlay.gameName))
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done", action: resume)
+            ToolbarItem(placement: .cancellationAction) {
+                Button(role: .close, action: resume)
                     .keyboardShortcut(.cancelAction)
             }
         }
@@ -77,20 +88,75 @@ struct InGameOverlayView: View {
     }
 
     @ViewBuilder
-    private func page(_ page: Page) -> some View {
+    private var rows: some View {
+        if let room = overlay.session.room {
+            NavigationLink(value: InGameOverlayModel.Page.room(room)) {
+                Label("Room", systemImage: "person.2")
+            }
+        }
+        if overlay.adjustments != nil {
+            NavigationLink(value: InGameOverlayModel.Page.adjustments) {
+                Label("Adjustments", systemImage: "slider.horizontal.3")
+            }
+        }
+        if overlay.offersAmiibo {
+            Button("Scan Amiibo…", systemImage: "dot.radiowaves.left.and.right") { isPickingAmiibo = true }
+        }
+        if overlay.offersScreenshot {
+            AsyncButton("Take Screenshot", systemImage: "camera") { await play.takeScreenshot() }
+        }
+        Button("Quit Game", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { isConfirmingQuit = true }
+            .foregroundStyle(.red)
+            .listRowSeparator(.hidden, edges: .bottom)
+    }
+
+    @ViewBuilder
+    private func page(_ page: InGameOverlayModel.Page) -> some View {
         switch page {
         case .room(let id):
             RoomView(model: play.room(id), play: play, inGame: true)
+                .onGlassPage()
         case .adjustments:
             if let adjustments = overlay.adjustments {
                 SettingsView(model: adjustments)
-                    .navigationTitle("Adjustments")
+                    .onGlassPage()
             }
         }
     }
 
     private func resume() {
-        Task { await play.closeOverlay() }
+        withAnimation(Self.departure) {
+            isShown = false
+        } completion: {
+            Task { await play.closeOverlay() }
+        }
+    }
+}
+
+private extension View {
+    /// A page of the panel: its bar and background stay clear, so the glass is all there is
+    /// behind it.
+    func onGlassPage(title: Text? = nil) -> some View {
+        modifier(GlassPage(title: title))
+    }
+}
+
+private struct GlassPage: ViewModifier {
+    let title: Text?
+
+    func body(content: Content) -> some View {
+        if let title {
+            page(content).navigationTitle(title)
+        } else {
+            page(content)
+        }
+    }
+
+    private func page(_ content: Content) -> some View {
+        content
+            .navigationBarTitleDisplayMode(.inline)
+            .containerBackground(.clear, for: .navigation)
+            .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
     }
 }
 #endif

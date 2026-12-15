@@ -20,6 +20,7 @@ import UIKit
         host.view.backgroundColor = .clear
         let window = UIWindow(windowScene: scene)
         window.windowLevel = .normal + 1
+        window.overrideUserInterfaceStyle = .dark
         window.rootViewController = host
         window.makeKeyAndVisible()
         self.window = window

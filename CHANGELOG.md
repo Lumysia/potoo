@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The in-game menu on iPhone and iPad is a panel of Liquid Glass floating over the game, which stays in view around and through it; Room and Adjustments open inside the same panel, and a tap beside it returns to the game. It was a full sheet that covered the game.
 - An invitation to play in a chat shows the game's picture and how full the room is, offers Join only to the friend it was sent to, and shows you your room when it is your own; tapping Join on your own invitation used to fail with "not a valid link", and the "until" time looked as if the invitation had already ended.
 - A friend's page reads like a contact card: picture, name and status, then round buttons for Message, Join when they host a room and Invite when you host one; the nickname field says what it is.
 - The interface follows iOS 26 and macOS 26 more closely: a chat is headed by the friend's picture and name as in Messages, the Friends sidebar on the Mac is wide enough to read with search inside it, your picture sits on glass at the end of every toolbar, sheets grow out of the button that opens them, liking a moment bounces, Moments keep a readable width in wide windows, Home's cards share the row, and a player's animal and colour are picked from round choices.

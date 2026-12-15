@@ -10,6 +10,13 @@ public final class InGameOverlayModel: Identifiable {
     /// The settings the game takes at once, drawn as on its settings page; nil when it takes none.
     public let adjustments: SettingsModel?
     public var failure: Reason?
+    /// The pages open over the menu, the last one in front.
+    public var path: [Page] = []
+
+    public enum Page: Hashable, Sendable {
+        case room(RoomID)
+        case adjustments
+    }
 
     private let services: AppServices
 
