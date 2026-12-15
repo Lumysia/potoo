@@ -151,7 +151,8 @@ private struct JoinRoomButton: View {
 /// The bar under a chat: a glass "+" for photos and videos, a glass text field and, once there is
 /// something to send, a prominent send button inside the field's end. The draft lives here and
 /// nowhere else, so typing redraws only this bar, never the messages, and the field keeps its
-/// size, so only the button animates.
+/// size, so only the button animates. What comes and goes above the field (the message being
+/// answered or edited, the picked photos) flows out of the field's glass and back into it.
 private struct Composer: View {
     static let height: CGFloat = 40
 
@@ -162,6 +163,7 @@ private struct Composer: View {
     let send: (String, MediaSelection) async -> Bool
     @State private var draft = ""
     @FocusState private var focused: Bool
+    @Namespace private var glass
 
     private var canSend: Bool { friends.canSend(text: draft, media: picker.selection) && !picker.isImporting }
 
@@ -170,6 +172,7 @@ private struct Composer: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let view, mode != .message {
                     ModeBanner(mode: $mode, view: view)
+                        .glassEffectID("mode", in: glass)
                 }
                 if !picker.selection.isEmpty || picker.isImporting {
                     HStack {
@@ -197,6 +200,8 @@ private struct Composer: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+        .animation(.smooth(duration: 0.3), value: mode)
+        .animation(.smooth(duration: 0.3), value: picker.selection.isEmpty && !picker.isImporting)
     }
 
     private var field: some View {
@@ -218,6 +223,7 @@ private struct Composer: View {
             .padding(.vertical, 9)
             .frame(minHeight: Self.height)
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
+            .glassEffectID("field", in: glass)
             .onSubmit(submit)
             .overlay(alignment: .bottomTrailing) {
                 SendButton(isVisible: canSend, action: submit)
