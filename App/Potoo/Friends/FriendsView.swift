@@ -31,6 +31,7 @@ private struct FriendsView: View {
     @State private var isAddingFriend = false
     @State private var isAddingGroup = false
     @Environment(AppModel.self) private var app
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     init(model: FriendsModel) {
         _model = State(initialValue: model)
@@ -104,8 +105,10 @@ private struct FriendsView: View {
                     }
                 }
             }
+            .chatListStyle(isCompact: sizeClass == .compact)
             .navigationTitle("Friends")
-            .searchable(text: $model.searchText)
+            .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 400)
+            .searchable(text: $model.searchText, placement: .sidebar)
             .toolbar {
                 ToolbarItem {
                     Button {
@@ -156,6 +159,19 @@ private struct FriendsView: View {
     }
 }
 
+private extension View {
+    /// A plain list of chats when it fills an iPhone-width screen, as Messages has it, and the
+    /// sidebar's own style beside an open chat.
+    @ViewBuilder
+    func chatListStyle(isCompact: Bool) -> some View {
+        #if os(iOS)
+        if isCompact { listStyle(.plain) } else { listStyle(.sidebar) }
+        #else
+        self
+        #endif
+    }
+}
+
 extension FriendSection.Status {
     var title: LocalizedStringKey {
         switch self {
@@ -201,7 +217,7 @@ private struct ChatRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ChatAvatarView(chat: chat, person: person)
+            ChatAvatarView(title: chat.title, person: person)
             VStack(alignment: .leading, spacing: 2) {
                 Text(chat.title.text)
                     .font(.headline)

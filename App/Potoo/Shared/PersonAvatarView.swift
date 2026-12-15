@@ -25,21 +25,24 @@ struct PersonAvatarView: View {
     }
 }
 
-/// The picture of a chat that is not with a friend: the person's own, or a symbol for a group.
+/// The picture of a chat: the person's own, the player's with a bookmark for Saved Messages, or
+/// a symbol for a group.
 struct ChatAvatarView: View {
-    let chat: ChatListItem
+    let title: ChatTitle
     let person: Person?
     var size: CGFloat = 44
 
     var body: some View {
         if let person {
             PersonAvatarView(person: person, size: size)
+        } else if case .saved = title {
+            SavedMessagesAvatar(size: size)
         } else {
             Circle()
                 .fill(.fill.secondary)
                 .frame(width: size, height: size)
                 .overlay {
-                    Image(systemName: symbol)
+                    Image(systemName: isGroup ? "person.3.fill" : "person.fill")
                         .font(.system(size: size * 0.42))
                         .foregroundStyle(.secondary)
                 }
@@ -47,11 +50,10 @@ struct ChatAvatarView: View {
         }
     }
 
-    private var symbol: String {
-        switch chat.title {
-        case .saved: "note.text"
-        case .group, .leftGroup, .unknownGroup: "person.3.fill"
-        case .person: "person.fill"
+    private var isGroup: Bool {
+        switch title {
+        case .group, .leftGroup, .unknownGroup: true
+        case .saved, .person: false
         }
     }
 }

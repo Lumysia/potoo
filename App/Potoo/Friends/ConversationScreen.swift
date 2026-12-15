@@ -26,10 +26,25 @@ struct ConversationScreen: View {
                 ProgressView()
             }
         }
-        .navigationTitle(burrow.conversations.list.title(of: scope).text)
+        .navigationTitle(title.text)
         .toolbarTitleDisplayMode(.inline)
-        .toolbar { ConversationTitle(friends: friends, person: counterpart) }
-        #if os(iOS)
+        #if os(macOS)
+        .safeAreaBar(edge: .top) {
+            HStack {
+                ChatHeader(title: title, person: counterpart)
+                Spacer()
+                JoinRoomButton(friends: friends, person: counterpart)
+                    .buttonStyle(.bordered)
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+        }
+        #else
+        .toolbar {
+            ToolbarItem(placement: .principal) { ChatHeader(title: title, person: counterpart) }
+                .sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .primaryAction) { JoinRoomButton(friends: friends, person: counterpart) }
+        }
         .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
         #endif
         .safeAreaBar(edge: .bottom) {
@@ -43,58 +58,91 @@ struct ConversationScreen: View {
         }
     }
 
+    private var title: ChatTitle { burrow.conversations.list.title(of: scope) }
+
     private var isGroup: Bool {
         if case .group = scope { true } else { false }
     }
 }
 
-private struct ConversationTitle: ToolbarContent {
+/// Who a chat is with, the way Messages shows it on each platform: on iPhone and iPad the
+/// picture in the bar with the name on glass hanging under it, on the Mac the picture, name and
+/// presence in one line above the messages. A friend's opens their page.
+private struct ChatHeader: View {
+    let title: ChatTitle
+    let person: Person?
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let person {
+            Button {
+                app.open(.friend(PotooInterface.PersonID(person.id.description)))
+            } label: {
+                label
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("\(person.displayName), Profile"))
+        } else {
+            label
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    #if os(macOS)
+    private var label: some View {
+        HStack(spacing: 10) {
+            ChatAvatarView(title: title, person: person, size: 32)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: title.text)
+                    .font(.headline)
+                if let person {
+                    PresenceText(presence: person.presence)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .contentShape(.rect)
+    }
+    #else
+    private var label: some View {
+        VStack(spacing: -5) {
+            ChatAvatarView(title: title, person: person, size: 48)
+            HStack(spacing: 3) {
+                Text(verbatim: title.text)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                if person != nil {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .glassEffect(.regular.interactive(), in: .capsule)
+        }
+        .frame(height: Self.barHeight, alignment: .top)
+    }
+
+    static let barHeight: CGFloat = 44
+    static let overhang: CGFloat = 26
+    #endif
+}
+
+/// Joins the room a friend is in, while it has a free seat.
+private struct JoinRoomButton: View {
     let friends: FriendsModel
     let person: Person?
     @Environment(AppModel.self) private var app
 
-    private var profile: AppRoute? {
-        person.map { .friend(PotooInterface.PersonID($0.id.description)) }
-    }
-
-    var body: some ToolbarContent {
-        if let person, let profile {
-            #if os(macOS)
-            ToolbarItem {
-                Button {
-                    app.open(profile)
-                } label: {
-                    Label("Profile", systemImage: "person.crop.circle")
-                }
-            }
-            #else
-            ToolbarItem(placement: .principal) {
-                Button {
-                    app.open(profile)
-                } label: {
-                    VStack(spacing: 2) {
-                        PersonAvatarView(person: person, size: 36)
-                        Text(verbatim: person.displayName)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 6)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 24))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("\(person.displayName), Profile"))
-            }
-            .sharedBackgroundVisibility(.hidden)
-            #endif
-            if let room = friends.room(of: person), room.players < room.capacity {
-                ToolbarItem(placement: .primaryAction) {
-                    AsyncButton {
-                        app.play.failure = await app.play.join(room.pass)
-                    } label: {
-                        Label("Join", systemImage: "gamecontroller.fill")
-                    }
-                }
+    var body: some View {
+        if let person, let room = friends.room(of: person), room.players < room.capacity {
+            AsyncButton {
+                app.play.failure = await app.play.join(room.pass)
+            } label: {
+                Label("Join", systemImage: "gamecontroller.fill")
             }
         }
     }
@@ -291,6 +339,9 @@ private struct MessagesList: View {
                 .padding(.horizontal)
             }
             .defaultScrollAnchor(.bottom)
+            #if os(iOS)
+            .contentMargins(.top, ChatHeader.overhang, for: .scrollContent)
+            #endif
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: rows.last?.id) { _, last in
                 if let last { withAnimation { proxy.scrollTo(last, anchor: .bottom) } }
