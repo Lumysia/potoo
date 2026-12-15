@@ -38,6 +38,11 @@ struct PlayPanelView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 }
+                if let room = play.hostedRoom {
+                    Section {
+                        HostedRoomLink(room: room)
+                    }
+                }
                 if !play.friendRooms.isEmpty {
                     Section("Friends’ Rooms") {
                         FriendRoomRows(play: play)
@@ -83,6 +88,17 @@ struct PlayPanelView: View {
             }
         }
         .launchFeedback(play, inFront: true)
+        .alert(
+            "You Already Have a Room Open",
+            isPresented: Binding(get: { play.roomInTheWay != nil }, set: { if !$0 { play.roomInTheWay = nil } }),
+            presenting: play.roomInTheWay
+        ) { room in
+            Button("Show Room") { path.show(room.id) }
+            Button("Close Room", role: .destructive) { Task { await play.closeHostedRoom(room.id) } }
+            Button("Cancel", role: .cancel) {}
+        } message: { room in
+            Text("Your room for \(room.spec.gameName) is still open. Close it before you create another one.")
+        }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
@@ -96,6 +112,35 @@ enum PlayPanelPage: Hashable {
     case friendRooms
     case publicRooms
     case publicConsent(PublicConsentView.Purpose)
+}
+
+extension [PlayPanelPage] {
+    /// Shows a room in place of the form that opened it, so going back from the room never
+    /// lands on a form that can't open another one while this room is open.
+    mutating func show(_ room: RoomID) {
+        removeAll { $0 == .createRoom || $0 == .publicConsent(.create) || $0 == .room(room) }
+        append(.room(room))
+    }
+}
+
+/// The room this device hosts, wherever a new one would be created.
+struct HostedRoomLink: View {
+    let room: RoomState
+
+    var body: some View {
+        NavigationLink(value: PlayPanelPage.room(room.id)) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your Room")
+                    Text(verbatim: room.spec.gameName)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "door.left.hand.open")
+            }
+        }
+    }
 }
 
 private struct PlayTogetherView: View {
@@ -121,8 +166,12 @@ private struct PlayTogetherView: View {
                 }
             } else {
                 Section {
-                    NavigationLink(value: PlayPanelPage.createRoom) {
-                        Label("Create Room", systemImage: "plus.circle")
+                    if let room = play.hostedRoom {
+                        HostedRoomLink(room: room)
+                    } else {
+                        NavigationLink(value: PlayPanelPage.createRoom) {
+                            Label("Create Room", systemImage: "plus.circle")
+                        }
                     }
                     NavigationLink(value: PlayPanelPage.friendRooms) {
                         Label("Friends’ Rooms", systemImage: "person.2")

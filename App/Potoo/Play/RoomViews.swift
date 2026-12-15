@@ -18,9 +18,7 @@ struct CreateRoomView: View {
             }
             Section {
                 AsyncButton("Create Room") {
-                    if let room = await play.openRoom(access: access, capacity: capacity) {
-                        path.append(.room(room))
-                    }
+                    if let room = await play.openRoom(access: access, capacity: capacity) { path.show(room) }
                 }
             } footer: {
                 #if os(iOS)

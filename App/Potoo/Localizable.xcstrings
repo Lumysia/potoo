@@ -813,6 +813,16 @@
         }
       }
     },
+    "Show Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看房间"
+          }
+        }
+      }
+    },
     "Shows your player, online identity and the other players.": {
       "localizations": {
         "zh-Hans": {
@@ -2339,6 +2349,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "等你选择…"
+          }
+        }
+      }
+    },
+    "You Already Have a Room Open": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已经开了一个房间"
+          }
+        }
+      }
+    },
+    "You already have a room open. Close it before you create another one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已经开了一个房间，先关闭它，再创建新的房间。"
           }
         }
       }
@@ -4769,6 +4799,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的其他设备也会一起切换。"
+          }
+        }
+      }
+    },
+    "Your Room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的房间"
+          }
+        }
+      }
+    },
+    "Your room for %@ is still open. Close it before you create another one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你为《%@》开的房间还开着，先关闭它，再创建新的房间。"
           }
         }
       }

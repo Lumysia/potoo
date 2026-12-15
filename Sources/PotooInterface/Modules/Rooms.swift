@@ -200,10 +200,12 @@ public struct FriendRoom: Hashable, Sendable {
 /// and the room server. Entry is a valid ticket plus a real identity; only public rooms ask the
 /// host. The host writes the seat table; members only read it.
 public protocol Rooms: Sendable {
-    /// Opens a friend room, all friends by default.
+    /// Opens a friend room, all friends by default. A device hosts one room at a time: while
+    /// one is open this fails with `.hostingRoom`, naming it.
     func open(_ spec: RoomSpec) async throws(Reason) -> RoomState
     /// Opens a public room under a temporary identity, relayed only. `consented` records that
-    /// the host accepted what playing with strangers reveals; without it this fails.
+    /// the host accepted what playing with strangers reveals; without it this fails. Fails with
+    /// `.hostingRoom` like `open`.
     func openPublic(_ spec: RoomSpec, consented: Bool) async throws(Reason) -> RoomState
     /// Switches a friend room between all friends and invite only.
     func setAccess(_ access: RoomAccess, of room: RoomID) async throws(Reason)
@@ -243,4 +245,14 @@ public protocol Rooms: Sendable {
     func state(of room: RoomID) async -> RoomState?
     func diagnostics(of room: RoomID) async -> RoomDiagnostics?
     func changes() -> AsyncStream<RoomChange>
+}
+
+extension Rooms {
+    /// The open room this device hosts, if any.
+    public func hosted() async -> RoomState? {
+        for room in await joined() {
+            if let state = await state(of: room), state.isHost, !state.isClosed { return state }
+        }
+        return nil
+    }
 }

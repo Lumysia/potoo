@@ -70,6 +70,7 @@ public actor RoomsModule: Rooms {
     var ticketWatcher: Task<Void, Never>?
     var shownRoom: RoomStatus?
     var roomKeeper: Task<Void, Never>?
+    private var opening = false
     let hub = EventHub<RoomChange>()
 
     public init(server: any RoomServer) {
@@ -109,8 +110,18 @@ public actor RoomsModule: Rooms {
         rooms[room]?.state
     }
 
+    private func beginOpening() throws(Reason) {
+        if let hosted = rooms.values.first(where: { $0.state.isHost && !$0.state.isClosed }) {
+            throw Reason.hostingRoom.with(["room": hosted.state.id.rawValue])
+        }
+        guard !opening else { throw .busy }
+        opening = true
+    }
+
     public func open(_ spec: RoomSpec) async throws(Reason) -> RoomState {
         let parts = try connected()
+        try beginOpening()
+        defer { opening = false }
         let room: any BurrowCore.FriendRoom
         do {
             room = try await parts.live.openRoom(access: BurrowCore.RoomAccess(spec.access), guestLimit: spec.capacity - 1)
@@ -124,6 +135,8 @@ public actor RoomsModule: Rooms {
         guard consented else { throw .publicConsentRequired }
         let details = try PublicRoomDetails(title: spec.title, gameName: spec.gameName, compatibility: spec.compatibility, openSeats: spec.capacity - 1).encoded()
         let live = try connected().live
+        try beginOpening()
+        defer { opening = false }
         let room: any PublicRoomHost
         do {
             room = try await live.openPublicRoom(topics: [Self.topic(spec.title, spec.compatibility.gameBuild)], details: details, guestLimit: spec.capacity - 1)
@@ -303,7 +316,6 @@ public actor RoomsModule: Rooms {
         guard rooms[id]?.state.isHost == true else { return }
         rooms[id]?.state.isClosed = true
         guard let entry = rooms[id] else { return }
-        if !entry.state.spec.services.isEmpty { await server.stop() }
         await drop(id)
         let invites = Self.editedInvites(of: entry)
         afterward("close", room: id) { [parts] in
@@ -319,6 +331,7 @@ public actor RoomsModule: Rooms {
         entry.seatAnswer?.resume(returning: .failure(.roomClosed))
         hub.send(.closed(id))
         afterward("disconnect", room: id) { await entry.network.close() }
+        if entry.hosted != nil, !entry.state.spec.services.isEmpty { await server.stop() }
         await showRoom()
     }
 

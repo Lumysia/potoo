@@ -164,12 +164,22 @@ private struct PlayerRowLayout<Content: View>: View {
     }
 }
 
-/// Me over whatever section is shown, as the player's picture in the toolbar opens it.
+/// Me over whatever section is shown, as the player's picture in the toolbar opens it. It is
+/// the presentation in front while it shows, so it asks what a switch between players asks.
 struct MeSheet: View {
     let identity: IdentityModel
+    @Environment(PlayersModel.self) private var players: PlayersModel?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        if let players {
+            page.playerSwitching(players)
+        } else {
+            page
+        }
+    }
+
+    private var page: some View {
         NavigationStack {
             MeView(identity: identity)
                 .toolbar {

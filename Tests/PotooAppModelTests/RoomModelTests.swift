@@ -46,6 +46,37 @@ struct RoomModelTests {
         #expect(room.state?.isClosed ?? true)
     }
 
+    @Test func aRoomTheHostWalkedAwayFromStaysInThePanelAndASecondOneNamesIt() async throws {
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
+        let play = PlayModel(services: services)
+        await play.play(lantern.title)
+        let following = Task { await play.followPanel() }
+        defer { following.cancel() }
+        let id = try #require(await play.openRoom(access: .allFriends, capacity: 4))
+        #expect(play.hostedRoom?.id == id)
+
+        #expect(await play.openRoom(access: .allFriends, capacity: 4) == nil)
+        #expect(play.failure == nil)
+        #expect(play.roomInTheWay?.id == id)
+        #expect(await services.rooms.joined() == [id])
+
+        play.closePanel()
+        await play.play(lantern.title)
+        #expect(play.hostedRoom?.id == id)
+
+        #expect(await play.openPublicRoom(capacity: 4) == nil)
+        #expect(play.roomInTheWay?.id == id)
+        await play.closeHostedRoom(id)
+        #expect(play.roomInTheWay == nil)
+        #expect(play.hostedRoom == nil)
+        let next = try #require(await play.openRoom(access: .inviteOnly, capacity: 2))
+        #expect(next != id)
+        #expect(play.hostedRoom?.id == next)
+
+        await play.room(next).leave()
+        try await waitUntil { play.hostedRoom == nil }
+    }
+
     @Test func aFriendsOpenRoomShowsInThePanelAndJoiningEntersIt() async throws {
         let world = try await FakeScenario.preview()
         let play = PlayModel(services: TestWorld.services(on: world.device))

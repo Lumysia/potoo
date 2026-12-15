@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A room you host is always in reach: the Play panel shows Your Room on its first page and in place of Create Room, going back from a new room no longer lands on the form that made it, and creating a second room says which one is open and offers to show or close it instead of "Something else is still in progress". Switching players from Me asks about leaving a room right there; the question used to wait behind the sheet, so Switch seemed to do nothing.
 - Chats follow Messages more closely: bubbles have the small tail on the last of a run, a friend's picture and name sit in one glass capsule over the messages (with Join when they host a room), web links show the system's link card, and the message bar keeps the "+", the field and the send button on one line; the send button no longer makes typing stutter.
 - Chats take photos and videos: the plus button beside the message field adds up to 9 (alone or with text), a message shows them as a grid above its text and opens them in the same viewer as Moments, and the chat list reads Photo, Video or File for a message without text. Saved Messages is the place to keep a picture or clip for yourself on every device.
 - Saved Messages: the chat with yourself, kept in sync across your own devices, is pinned at the top of Friends with your picture, even before you have saved anything; it replaces "Notes to Self".

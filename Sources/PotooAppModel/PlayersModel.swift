@@ -95,10 +95,11 @@ public final class PlayersModel {
         }
     }
 
-    public func leaveRoomsAndSwitch() async {
-        guard let player = awaitingRoomExit else { return }
+    /// The yes to that question. It names the player itself, since the question clears
+    /// `awaitingRoomExit` as it closes, before or after its button's action runs.
+    public func leaveRoomsAndSwitch(to player: PlayerID) async {
         awaitingRoomExit = nil
-        await play(as: player.id)
+        await play(as: player)
     }
 
     /// Plays as another player: closes the current one's part (leaving rooms) and opens theirs.

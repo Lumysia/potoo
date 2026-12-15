@@ -143,6 +143,52 @@ import Testing
         await host.rooms.close(room.id)
     }
 
+    @Test func aDeviceHostsOneRoomAtATimeAndNamesTheOneThatIsOpen() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira")
+        let first = try await host.rooms.open(Self.spec)
+        let taken = Reason.hostingRoom.with(["room": first.id.rawValue])
+        await #expect(throws: taken) { try await host.rooms.open(Self.spec) }
+        await #expect(throws: taken) { try await host.rooms.openPublic(Self.spec, consented: true) }
+        #expect(board.rooms.withLock { $0.count } == 1, "a refused room is never opened in Burrow")
+        #expect(await host.rooms.hosted()?.id == first.id)
+
+        await host.rooms.close(first.id)
+        #expect(await host.rooms.hosted() == nil)
+        let second = try await host.rooms.open(Self.spec)
+        #expect(await host.server.configuration?.room == second.id)
+        await host.rooms.close(second.id)
+    }
+
+    @Test func aHostedRoomFreesTheRoomServerHoweverItEnds() async throws {
+        let host = await Device(Switchboard(), name: "Mira")
+        let closed = try await host.rooms.open(Self.spec)
+        await host.rooms.close(closed.id)
+        #expect(await !host.server.isRunning())
+
+        let left = try await host.rooms.open(Self.spec)
+        await host.rooms.leave(left.id)
+        #expect(await !host.server.isRunning())
+
+        let dropped = try await host.rooms.open(Self.spec)
+        await host.rooms.drop(dropped.id)
+        #expect(await !host.server.isRunning())
+        #expect(await host.rooms.joined().isEmpty)
+    }
+
+    @Test func aRoomThatCouldNotOpenLeavesNothingInTheWay() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira")
+        try await host.server.start(RoomServerConfiguration(room: "another-room", title: Self.spec.title, services: Self.spec.services))
+        await #expect(throws: Reason.busy) { try await host.rooms.open(Self.spec) }
+        #expect(await host.rooms.joined().isEmpty)
+
+        await host.server.stop()
+        let room = try await host.rooms.open(Self.spec)
+        #expect(await host.rooms.hosted()?.id == room.id)
+        await host.rooms.close(room.id)
+    }
+
     @Test func roomsWaitForABurrow() async {
         let rooms = RoomsModule(server: FakeRoomServer())
         await #expect(throws: Reason.noOnlineIdentity) { try await rooms.open(Self.spec) }
