@@ -65,7 +65,7 @@ struct ConversationScreen: View {
     private var title: ChatTitle { burrow.conversations.list.title(of: scope) }
 
     /// The room the friend is in, while it has a free seat.
-    private var openRoom: FriendRoom? {
+    private var openRoom: PotooInterface.FriendRoom? {
         counterpart.flatMap { friends.room(of: $0) }.flatMap { $0.players < $0.capacity ? $0 : nil }
     }
 
@@ -141,7 +141,7 @@ private struct ChatHeader: View {
 }
 
 private struct JoinRoomButton: View {
-    let room: FriendRoom
+    let room: PotooInterface.FriendRoom
     @Environment(AppModel.self) private var app
 
     var body: some View {
