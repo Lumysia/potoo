@@ -16,6 +16,7 @@ struct InGameOverlayView: View {
 
     private static let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
     private static let margin: CGFloat = 16
+    private static let shade = Color.black.opacity(0.4)
     private static let arrival = Animation.spring(duration: 0.42, bounce: 0.3)
     private static let departure = Animation.smooth(duration: 0.2)
 
@@ -48,7 +49,7 @@ struct InGameOverlayView: View {
         .environment(\.isOnGlass, true)
         .floatingPanelSize(maximumHeight: height)
         .clipShape(Self.shape)
-        .glassEffect(.regular, in: Self.shape)
+        .glassEffect(.regular.tint(Self.shade), in: Self.shape)
         .padding(Self.margin)
         .busyScope()
         .failureAlert($overlay.failure)
@@ -56,7 +57,9 @@ struct InGameOverlayView: View {
 
     private var menu: some View {
         List {
-            rows.listRowBackground(Color.clear)
+            rows
+                .foregroundStyle(.primary)
+                .listRowBackground(Color.clear)
         }
         .listStyle(.plain)
         .reportsContentHeight()
