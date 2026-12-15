@@ -23,6 +23,22 @@ struct MomentsModelTests {
         #expect(!(await model.post("   ", media: MediaSelection(limit: MediaLimits.momentItems))))
     }
 
+    @Test func searchMatchesTextAndAuthorInFeedOrder() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let model = app.moments(on: try #require(app.identity.burrow))
+        try await waitUntil { !model.moments.isEmpty }
+        let first = try #require(model.moments.first)
+        let author = try #require(model.person(first.author))
+        model.searchText = "  \(author.displayName.uppercased()) "
+        #expect(model.shown.contains { $0.id == first.id })
+        model.searchText = "  sundial "
+        #expect(model.shown.isEmpty)
+        #expect(await model.post("New Sundial", media: MediaSelection(limit: MediaLimits.momentItems)))
+        try await waitUntil { model.shown.map(\.text) == ["New Sundial"] }
+        model.searchText = " \n"
+        #expect(model.shown.map(\.id) == model.moments.map(\.id))
+    }
+
     @Test func aMomentOfOnlyPhotosPostsAndTheirFilesAreLetGo() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))

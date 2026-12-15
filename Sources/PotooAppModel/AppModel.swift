@@ -21,7 +21,6 @@ public final class AppModel {
     public let downloads: DownloadsModel
     public let play: PlayModel
     public let identity: IdentityModel
-    public let search: SearchModel
     public let services: AppServices
     /// Opens this player's part of the app again and then goes to the route; set by whoever
     /// opened it, so an identity set up here takes effect everywhere.
@@ -34,7 +33,6 @@ public final class AppModel {
         downloads = DownloadsModel(services: services)
         play = PlayModel(services: services)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
-        search = SearchModel(library: library, identity: identity)
         identity.onFinish { [weak self] route in
             guard let self else { return }
             if let reopen { reopen(route) } else if let route { open(route) }

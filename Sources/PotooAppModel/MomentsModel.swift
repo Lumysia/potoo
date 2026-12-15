@@ -23,6 +23,9 @@ public final class MomentsModel {
     public let burrow: Burrow
     public let media: AttachmentStore
     public var failure: BurrowError?
+    public var searchText = ""
+    public private(set) var page = 0
+    public private(set) var loadingFailed = false
 
     public init(burrow: Burrow, media: AttachmentStore) {
         self.burrow = burrow
@@ -30,6 +33,14 @@ public final class MomentsModel {
     }
 
     public var moments: [Moment] { burrow.moments.feed.moments }
+
+    public var shown: [Moment] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return moments }
+        return moments.filter { moment in
+            moment.text.localizedStandardContains(query) || person(moment.author)?.displayName.localizedStandardContains(query) == true
+        }
+    }
 
     public func name(of person: PersonID) -> PersonName {
         burrow.friends.directory.name(of: person)
@@ -112,7 +123,17 @@ public final class MomentsModel {
     }
 
     public func loadOlder() async {
-        await run { () async throws(BurrowError) in try await self.burrow.moments.feed.loadOlder() }
+        let feed = burrow.moments.feed
+        guard feed.hasOlder, !feed.isLoadingOlder, !Task.isCancelled else { return }
+        switch await outcome(function: #function, { () async throws(BurrowError) in try await feed.loadOlder() }) {
+        case .success:
+            loadingFailed = false
+            page += 1
+        case .failure(let error):
+            guard !Task.isCancelled else { return }
+            loadingFailed = true
+            failure = error
+        }
     }
 
     private func finished(_ selection: MediaSelection) -> Bool {

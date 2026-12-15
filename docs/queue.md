@@ -2,6 +2,9 @@
 
 Known leftovers, each with what would close it.
 
+- Check rounded artwork during the return from game detail, including opaque banners and covers. Check the chat header destinations, profile arrival, tab restoration and the outline of Send during its spring.
+- Check Home selection on Mac by choosing a neighbouring banner and resizing the window. The inactive capture window ignored synthetic clicks. The selected title and action should follow the centred game.
+
 - nxnative doesn't state a room protocol version yet, so `ArtifactManifest.roomProtocol` is nil for every build and an engine change to the local-wireless or LAN wire format would go unnoticed. nxnative bumping a number with each such change, and the build service copying it into the artifact, would close it.
 - Module change streams (`changes()` of rooms, library, installer, sessions) and calls modules make to each other aren't logged yet; only the app layer's calls and Burrow's events and steps are. Logging them at the stream and module boundary in one place would close it.
 - The capture flow (a host asks a device for a capture session) has protocol support (`CaptureRequest`, `CaptureResult`, `SessionPlan.Purpose.capture`, `BuildServiceClient.captureRequests`) but no flow test on fakes yet; add one when the engine branch's capture start lands.

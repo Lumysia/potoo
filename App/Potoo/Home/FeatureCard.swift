@@ -90,7 +90,7 @@ struct FeatureCarousel: View {
         .accessibilityLabel(Text(feature.game.name))
         .accessibilityAddTraits(position == index ? .isSelected : [])
         .accessibilityHint(position == index ? Text("Shows details") : Text(""))
-        .coverTransitionSource(feature.id)
+        .coverTransitionSource(feature.id, shape: shape)
         .contextMenu { GameMenu(game: feature.game, primary: actions) }
         .shadow(color: .black.opacity(0.35), radius: 16, y: 10)
         .visualEffect { view, proxy in

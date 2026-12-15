@@ -52,6 +52,16 @@ struct InstallScreensTests {
         #expect(!model.canCancel)
     }
 
+    @Test func theDetailShowsTheHostsBannerWhenItArrives() async throws {
+        let world = try await FakeScenario.standard()
+        let model = GameDetailModel(title: lantern.title, services: TestWorld.services(on: world.device))
+        let following = Task { await model.follow() }
+        defer { following.cancel() }
+        try await waitUntil { model.game?.banner != nil }
+        let banner = try #require(model.game?.banner)
+        #expect(try Data(contentsOf: banner) == FakeSamples.bannerArt(of: lantern))
+    }
+
     @Test func aGamePlayedWithOthersShowsItsFriendsRoomsOnItsPage() async throws {
         let world = try await FakeScenario.preview()
         let model = GameDetailModel(title: lantern.title, services: TestWorld.services(on: world.device))

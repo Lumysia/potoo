@@ -24,7 +24,16 @@ struct LibraryView: View {
         #if os(iOS)
         .toolbarTitleDisplayMode(.inlineLarge)
         #endif
-        .meButton()
+        .sectionSearch(text: $model.searchText)
+        .toolbarWithMeButton {
+            if app.services.isAvailable(.buildHosts), !model.games.isEmpty {
+                ToolbarItem {
+                    Button("Add Game", systemImage: "plus") { app.open(.addGame) }
+                        .keyboardShortcut("n")
+                }
+                .sheetOrigin(.addGame, in: origins)
+            }
+        }
         .installConfirmation($confirmingInstall)
         .sheet(isPresented: $app.isAddingGame) {
             AddGameView(model: app.addGame())
@@ -43,8 +52,7 @@ struct LibraryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
                 #endif
-                VStack(spacing: 12) { shortcuts }
-                    .buttonStyle(ArtworkPressStyle())
+                downloads
                 VStack(spacing: 14) {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
@@ -65,7 +73,9 @@ struct LibraryView: View {
                             .buttonBorderShape(.circle)
                             .controlSize(.large)
                     }
-                    if games.isEmpty {
+                    if games.isEmpty, !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        ContentUnavailableView.search(text: model.searchText)
+                    } else if games.isEmpty {
                         ContentUnavailableView("No Installed Games", systemImage: "arrow.down.circle", description: Text("Games installed on this device appear here."))
                     } else {
                         LazyVStack(spacing: 22) {
@@ -86,102 +96,41 @@ struct LibraryView: View {
     }
 
     @ViewBuilder
-    private var shortcuts: some View {
+    private var downloads: some View {
         @Bindable var app = app
-        let installed = model.games.count(where: \.isInstalled)
-        let selected = model.filter == .installed
-        Button {
-            model.filter = selected ? .all : .installed
-        } label: {
-            LibraryShortcut(title: "Installed", subtitle: Text("\(installed) of \(model.games.count)"),
-                            icon: "gamecontroller.fill", tint: .pink, accessory: selected ? "checkmark.circle.fill" : "chevron.forward")
-        }
-        .accessibilityAddTraits(selected ? .isSelected : [])
         if let task = app.downloads.tasks.first {
             Button {
                 app.isShowingDownloads = true
             } label: {
-                LibraryShortcut(title: "Downloads", subtitle: Text(task.name), icon: "arrow.down.circle.fill", tint: .blue, active: app.downloads.isActive)
+                HStack(spacing: 14) {
+                    Image(systemName: "arrow.down.circle.fill")
+                        .font(.title)
+                        .foregroundStyle(.blue.gradient)
+                        .symbolEffect(.pulse, isActive: app.downloads.isActive && !reduceMotion)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Downloads").font(.headline)
+                        Text(task.name).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.forward")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+                .padding(16)
+                .background(.blue.opacity(0.1), in: .rect(cornerRadius: 22))
+                .contentShape(.rect(cornerRadius: 22))
             }
+            .buttonStyle(ArtworkPressStyle())
             .popover(isPresented: $app.isShowingDownloads) {
-                DownloadsView(model: app.downloads)
-                    .popoverSize()
+                DownloadsView(model: app.downloads).popoverSize()
             }
-        }
-        if app.services.isAvailable(.buildHosts) {
-            Button {
-                app.open(.addGame)
-            } label: {
-                LibraryShortcut(title: "Add Game", subtitle: Text("From a Build Host"), icon: "plus.square.on.square.fill", tint: .orange)
-            }
-            .keyboardShortcut("n")
-            .modifier(AddGameSource(namespace: origins))
         }
     }
 
     private var actions: GameActions {
         GameActions(app: app, confirmingInstall: $confirmingInstall)
-    }
-}
-
-private struct AddGameSource: ViewModifier {
-    let namespace: Namespace.ID?
-
-    func body(content: Content) -> some View {
-        #if os(iOS)
-        if let namespace {
-            content.matchedTransitionSource(id: SheetOrigin.addGame, in: namespace)
-        } else {
-            content
-        }
-        #else
-        content
-        #endif
-    }
-}
-
-private struct LibraryShortcut: View {
-    let title: LocalizedStringKey
-    let subtitle: Text
-    let icon: String
-    let tint: Color
-    var accessory = "chevron.forward"
-    var active = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 34, weight: .medium))
-                .symbolRenderingMode(.monochrome)
-                .foregroundStyle(tint.gradient)
-                .symbolEffect(.pulse, isActive: active && !reduceMotion)
-                .frame(width: 48, height: 48)
-                .shadow(color: tint.opacity(0.27), radius: 6, y: 4)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                subtitle.font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .multilineTextAlignment(.leading)
-            Image(systemName: accessory)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .contentTransition(.symbolEffect(.replace))
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 16)
-        .background {
-            ZStack {
-                Rectangle().fill(.fill.quaternary)
-                LinearGradient(colors: [tint.opacity(scheme == .dark ? 0.38 : 0.19), tint.opacity(0.07)], startPoint: .leading, endPoint: .trailing)
-            }
-            .clipShape(.rect(cornerRadius: 24, style: .continuous))
-        }
-        .contentShape(.rect(cornerRadius: 24))
     }
 }
 

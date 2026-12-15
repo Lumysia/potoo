@@ -7,29 +7,45 @@ struct FriendRoomRows: View {
     @State private var problem: Reason?
 
     var body: some View {
-        ForEach(play.friendRooms, id: \.pass.room) { room in
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    PersonNameText(person: room.host)
-                        .font(.headline)
-                    if let part = play.mismatch(with: room) {
-                        Text(part.message)
-                    } else {
-                        switch room.phase {
-                        case .waiting: Text("Waiting to start · \(room.players) of \(room.capacity) players")
-                        case .playing: Text("Playing · \(room.players) of \(room.capacity) players")
-                        }
-                    }
-                }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                Spacer()
-                AsyncButton("Join") { problem = await play.join(room.pass) }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!play.fits(room) || room.players >= room.capacity)
-            }
+        ForEach(play.friendRooms, id: \.room.pass.room) { entry in
+            FriendRoomRow(entry: entry) { problem = await play.join(entry.room.pass) }
         }
         .failureAlert($problem)
+    }
+}
+
+struct FriendRoomRow: View {
+    let entry: FriendRoomEntry
+    let join: () async -> Void
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                PersonNameText(person: entry.room.host)
+                    .font(.headline)
+                detail
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            AsyncButton("Join", action: join)
+                .buttonStyle(.borderedProminent)
+                .disabled(!entry.isJoinable)
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let reason = entry.unavailable {
+            Text(reason.message)
+        } else if let part = entry.mismatch {
+            Text(part.message)
+        } else {
+            switch entry.room.phase {
+            case .waiting: Text("Waiting to start · \(entry.room.players) of \(entry.room.capacity) players")
+            case .playing: Text("Playing · \(entry.room.players) of \(entry.room.capacity) players")
+            }
+        }
     }
 }
 

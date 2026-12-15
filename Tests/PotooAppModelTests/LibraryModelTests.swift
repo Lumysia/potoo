@@ -35,6 +35,21 @@ struct LibraryModelTests {
         #expect(model.shown.map(\.name) == ["Harbor Racers", "Lantern Valley"])
     }
 
+    @Test func searchKeepsTheSelectedFilterAndOrder() async throws {
+        let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        await model.reload()
+        model.searchText = "  VALLEY "
+        #expect(model.shown.map(\.id) == [FakeSamples.lanternValley.title])
+        model.order = .name
+        model.searchText = "a"
+        #expect(model.shown.map(\.name) == ["Harbor Racers", "Lantern Valley"])
+        model.filter = .installed
+        model.searchText = "harbor"
+        #expect(model.shown.isEmpty)
+        model.searchText = " \n"
+        #expect(model.shown.map(\.id) == [FakeSamples.lanternValley.title])
+    }
+
     @Test func aGameAddedElsewhereShowsUpWithoutAReload() async throws {
         let world = try await FakeScenario.standard()
         let model = LibraryModel(services: TestWorld.services(on: world.device))
