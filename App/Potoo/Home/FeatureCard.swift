@@ -11,7 +11,6 @@ struct FeatureCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
             Button {
                 actions.showDetail(feature.game.id)
@@ -26,8 +25,7 @@ struct FeatureCard: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(.fill.quaternary)
-        .clipShape(shape)
-        .contentShape(.contextMenuPreview, shape)
+        .clipShape(.rect(cornerRadius: 24, style: .continuous))
         .coverTransitionSource(feature.game.id)
         .contextMenu { GameMenu(game: feature.game, primary: actions) }
     }
