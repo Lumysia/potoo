@@ -2,12 +2,13 @@ import Foundation
 import Observation
 import PotooInterface
 
-/// The Home tab: a few of the player's own games worth a look now, what they played last, and
-/// friends who are playing. Everything is derived from the library's and friends' models.
+/// The Home tab: a few of the player's own games worth a look now, what else they played
+/// lately, and their friends. Everything is derived from the library's and friends' models.
 @Observable
 public final class HomeModel {
     public static let featureLimit = 5
     public static let continuePlayingLimit = 12
+    public static let friendLimit = 24
 
     public let library: LibraryModel
     public let friends: FriendsModel?
@@ -24,12 +25,10 @@ public final class HomeModel {
         return Feature.pick(from: library.games, rooms: rooms, limit: Self.featureLimit)
     }
 
-    /// The games played most recently; empty when the carousel already shows every one of them,
-    /// so a small library doesn't show the same game twice.
+    /// The games played most recently that the cards above don't already show, so no game is
+    /// on Home twice.
     public var continuePlaying: [Game] {
-        let recent = Array(Feature.recentlyPlayed(library.games).prefix(Self.continuePlayingLimit))
-        let featured = Set(features.map(\.id))
-        return recent.allSatisfy { featured.contains($0.id) } ? [] : recent
+        Feature.recentlyPlayed(library.games, besides: features, limit: Self.continuePlayingLimit)
     }
 
     /// Friends who are playing or have a room open, those whose room the player can join first.
@@ -42,12 +41,20 @@ public final class HomeModel {
             .sorted { $0.canJoin && !$1.canJoin }
     }
 
+    /// The friends who aren't playing or hosting, those online first, as the Friends tab orders
+    /// them.
+    public var otherFriends: [FriendRow] {
+        guard let friends else { return [] }
+        let playing = Set(friendsPlaying.map(\.id))
+        return Array(friends.sections.flatMap(\.rows).filter { !playing.contains($0.id) }.prefix(Self.friendLimit))
+    }
+
     public func follow() async {
         await friends?.follow()
     }
 }
 
-/// One page of Home's carousel: a game and why it is shown now.
+/// One of the cards at the top of Home: a game and why it is shown now.
 public struct Feature: Identifiable, Hashable, Sendable {
     public enum Reason: Hashable, Sendable {
         case room(OpenRoom)
@@ -107,6 +114,11 @@ public struct Feature: Identifiable, Hashable, Sendable {
 
     static func recentlyPlayed(_ games: [Game]) -> [Game] {
         games.filter { $0.lastPlayed != nil }.sorted(by: LibraryModel.Order.recent.areInIncreasingOrder)
+    }
+
+    static func recentlyPlayed(_ games: [Game], besides features: [Feature], limit: Int) -> [Game] {
+        let featured = Set(features.map(\.id))
+        return Array(recentlyPlayed(games).filter { !featured.contains($0.id) }.prefix(limit))
     }
 }
 

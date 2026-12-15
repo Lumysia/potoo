@@ -573,16 +573,6 @@
         }
       }
     },
-    "Next": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下一个"
-          }
-        }
-      }
-    },
     "Nickname": {
       "localizations": {
         "zh-Hans": {
@@ -633,16 +623,6 @@
         }
       }
     },
-    "Page %lld of %lld": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第 %1$lld 页，共 %2$lld 页"
-          }
-        }
-      }
-    },
     "Person Not Found": {
       "localizations": {
         "zh-Hans": {
@@ -689,16 +669,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在玩"
-          }
-        }
-      }
-    },
-    "Previous": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上一个"
           }
         }
       }
