@@ -15,19 +15,22 @@ struct GameStack<Root: View>: View {
             root
                 .meButton()
                 .navigationDestination(for: LibraryDestination.self) { destination in
-                    switch destination {
-                    case .game(let title):
-                        GameDetailView(model: app.detail(of: title))
-                            #if os(iOS)
-                            .navigationTransition(.zoom(sourceID: title, in: covers))
-                            #endif
-                    case .installOptions(let title):
-                        InstallOptionsView(model: app.installOptions(of: title))
-                    case .gameSettings(let title):
-                        SettingsView(model: app.settings(for: title))
-                    case .workshop(let title):
-                        WorkshopView(model: app.workshop(for: title))
+                    Group {
+                        switch destination {
+                        case .game(let title):
+                            GameDetailView(model: app.detail(of: title))
+                                #if os(iOS)
+                                .navigationTransition(.zoom(sourceID: title, in: covers))
+                                #endif
+                        case .installOptions(let title):
+                            InstallOptionsView(model: app.installOptions(of: title))
+                        case .gameSettings(let title):
+                            SettingsView(model: app.settings(for: title))
+                        case .workshop(let title):
+                            WorkshopView(model: app.workshop(for: title))
+                        }
                     }
+                    .toolbarTitleDisplayMode(.inline)
                 }
         }
         .environment(\.coverTransitions, covers)
