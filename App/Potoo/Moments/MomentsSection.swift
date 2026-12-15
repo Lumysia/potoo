@@ -20,9 +20,9 @@ struct MomentsSection: View {
                             .buttonStyle(.borderedProminent)
                     }
                     .navigationTitle("Moments")
+                    .meButton()
                 }
             }
-            .meButton()
         }
     }
 }
@@ -70,7 +70,7 @@ private struct MomentsView: View {
             }
         }
         .navigationTitle("Moments")
-        .toolbar {
+        .toolbarWithMeButton {
             ToolbarItem {
                 Button {
                     composing = .post

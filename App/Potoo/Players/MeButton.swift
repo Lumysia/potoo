@@ -39,6 +39,17 @@ extension View {
         modifier(MeToolbar(isShown: isShown))
     }
 
+    /// Adds a section's own toolbar items and the player's picture, with the picture at the
+    /// trailing end on every platform: the Mac lays out an outer view's items first, iPhone and
+    /// iPad an inner view's.
+    func toolbarWithMeButton(@ToolbarContentBuilder items: () -> some ToolbarContent) -> some View {
+        #if os(macOS)
+        meButton().toolbar(content: items)
+        #else
+        toolbar(content: items).meButton()
+        #endif
+    }
+
     /// What a switch between players asks or reports: leaving a room first, or why it can't.
     /// Only the presentation in front asks, since a question under a sheet waits unseen.
     func playerSwitching(_ players: PlayersModel, isInFront: Bool = true) -> some View {

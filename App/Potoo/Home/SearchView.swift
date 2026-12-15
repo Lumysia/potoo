@@ -53,6 +53,7 @@ struct SearchView: View {
             }
         }
         .navigationTitle("Search")
+        .meButton()
         .searchable(text: $model.text, prompt: Text("Games and Friends"))
         .installConfirmation($confirmingInstall)
     }

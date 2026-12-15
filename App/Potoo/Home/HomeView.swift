@@ -23,6 +23,7 @@ private struct HomeView: View {
     var body: some View {
         content
             .navigationTitle("Home")
+            .meButton()
             .installConfirmation($confirmingInstall)
             .task { await model.follow() }
     }
