@@ -3,19 +3,62 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-struct GameCard: View {
+struct GameRow: View {
     let game: Game
     let primary: GameActions
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            CoverButton(game: game, primary: primary)
-            VStack(alignment: .leading, spacing: 2) {
-                TitleLink(game: game, font: .headline)
-                GameStatus(game: game)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            HStack(spacing: 12) {
+                CoverButton(game: game, primary: primary)
+                    .frame(width: 62)
+                    .coverTransitionSource(game.id)
+                NavigationLink(value: LibraryDestination.game(game.id)) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(game.name).font(.headline).lineLimit(3)
+                        GameStatus(game: game)
+                    }
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Shows details"))
             }
+            Button {
+                primary.primary(for: game)
+            } label: {
+                Text(game.primaryLabel)
+                    .fontWeight(.semibold)
+                    .frame(minWidth: 48)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(.primary)
+            .padding(.vertical, 6)
+            .contentShape(.rect)
+            .accessibilityLabel(game.primaryDescription)
         }
         .contextMenu { GameMenu(game: game, primary: primary) }
+    }
+}
+
+private extension Game {
+    var canRequestInstall: Bool { !isInstalled && install.preparation == nil }
+
+    var primaryLabel: LocalizedStringKey {
+        if install.launch.isAvailable { return "Play" }
+        return canRequestInstall ? "Install" : "View"
+    }
+
+    var primaryDescription: Text {
+        if install.launch.isAvailable { return Text("Play \(name)") }
+        return canRequestInstall ? Text("Install \(name)") : Text(name)
     }
 }
 
@@ -27,7 +70,7 @@ struct GameActions {
     func primary(for game: Game) {
         if game.install.launch.isAvailable {
             play(game.id)
-        } else if !game.isInstalled, game.install.preparation == nil {
+        } else if game.canRequestInstall {
             install(game.id)
         } else {
             showDetail(game.id)
@@ -38,59 +81,14 @@ struct GameActions {
 struct CoverButton: View {
     let game: Game
     let primary: GameActions
-    var showsBadge = true
-
     var body: some View {
         Button {
             primary.primary(for: game)
         } label: {
             GameCover(game: game)
-                .overlay(alignment: .bottomTrailing) {
-                    if showsBadge, let badge {
-                        Image(systemName: badge)
-                            .font(.title3.weight(.semibold))
-                            .padding(10)
-                            .glassEffect(.regular.interactive(), in: .circle)
-                            .padding(8)
-                    }
-                }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityLabel)
-    }
-
-    private var badge: String? {
-        if game.install.launch.isAvailable { return "play.fill" }
-        if !game.isInstalled, game.install.preparation == nil { return "arrow.down" }
-        return nil
-    }
-
-    private var accessibilityLabel: Text {
-        if game.install.launch.isAvailable { return Text("Play \(game.name)") }
-        if !game.isInstalled, game.install.preparation == nil { return Text("Install \(game.name)") }
-        return Text(game.name)
-    }
-}
-
-private struct TitleLink: View {
-    let game: Game
-    let font: Font
-
-    var body: some View {
-        NavigationLink(value: LibraryDestination.game(game.id)) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(game.name)
-                    .font(font)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                Image(systemName: "chevron.forward")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(Text("Shows details"))
+        .buttonStyle(ArtworkPressStyle())
+        .accessibilityLabel(game.primaryDescription)
     }
 }
 
@@ -101,10 +99,65 @@ struct GameMenu: View {
     var body: some View {
         if game.install.launch.isAvailable {
             Button("Play", systemImage: "play.fill") { primary.play(game.id) }
-        } else if !game.isInstalled, game.install.preparation == nil {
+        } else if game.canRequestInstall {
             Button("Install", systemImage: "arrow.down") { primary.install(game.id) }
         }
         Button("Show Details", systemImage: "info.circle") { primary.showDetail(game.id) }
+    }
+}
+
+@MainActor
+struct GameArtwork {
+    private static let images: NSCache<NSURL, CGImage> = {
+        let cache = NSCache<NSURL, CGImage>()
+        cache.totalCostLimit = 48 * 1024 * 1024
+        return cache
+    }()
+    private static var loading: [URL: Task<CGImage?, Never>] = [:]
+    private var file: URL?
+    private var decoded: CGImage?
+
+    func image(for url: URL?) -> CGImage? {
+        guard let url else { return nil }
+        return file == url ? decoded : Self.images.object(forKey: url as NSURL)
+    }
+
+    func isMissing(_ url: URL?) -> Bool {
+        url == nil || (file == url && decoded == nil)
+    }
+
+    static func read(_ url: URL?) async -> GameArtwork {
+        guard let url else { return GameArtwork() }
+        if let image = images.object(forKey: url as NSURL) {
+            return GameArtwork(file: url, decoded: image)
+        }
+        if let task = loading[url] {
+            return GameArtwork(file: url, decoded: await task.value)
+        }
+        let task = Task { await decode(url) }
+        loading[url] = task
+        let image = await task.value
+        loading[url] = nil
+        if let image {
+            images.setObject(image, forKey: url as NSURL, cost: image.bytesPerRow * image.height)
+        }
+        return GameArtwork(file: url, decoded: image)
+    }
+
+    @concurrent
+    private nonisolated static func decode(_ file: URL) async -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
+    }
+}
+
+extension View {
+    func gameArtwork(_ file: URL?, into state: Binding<GameArtwork>) -> some View {
+        task(id: file) {
+            let artwork = await GameArtwork.read(file)
+            guard !Task.isCancelled else { return }
+            state.wrappedValue = artwork
+        }
     }
 }
 
@@ -112,9 +165,10 @@ struct GameCover: View {
     let game: Game
     var cornerRadius: CGFloat = 16
 
-    @State private var image: CGImage?
+    @State private var artwork = GameArtwork()
 
     var body: some View {
+        let image = artwork.image(for: game.cover)
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         shape
             .fill(game.tint.gradient)
@@ -126,7 +180,7 @@ struct GameCover: View {
                         .interpolation(.high)
                         .scaledToFill()
                         .transition(.opacity)
-                } else {
+                } else if artwork.isMissing(game.cover) {
                     Text(monogram)
                         .font(.system(size: 48, weight: .bold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.9))
@@ -135,15 +189,8 @@ struct GameCover: View {
                 }
             }
             .clipShape(shape)
-            .animation(.default, value: image == nil)
-            .task(id: game.cover) { image = await Self.load(game.cover) }
+            .gameArtwork(game.cover, into: $artwork)
             .accessibilityHidden(true)
-    }
-
-    @concurrent
-    nonisolated static func load(_ file: URL?) async -> CGImage? {
-        guard let file, let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
     }
 
     private var monogram: String {
@@ -162,9 +209,10 @@ struct CoverBackdrop: View {
         self.file = file ?? game.cover
     }
 
-    @State private var image: CGImage?
+    @State private var artwork = GameArtwork()
 
     var body: some View {
+        let image = artwork.image(for: file)
         Rectangle()
             .fill(game.tint.gradient)
             .overlay {
@@ -177,8 +225,7 @@ struct CoverBackdrop: View {
                 }
             }
             .clipped()
-            .animation(.default, value: image == nil)
-            .task(id: file) { image = await GameCover.load(file) }
+            .gameArtwork(file, into: $artwork)
             .accessibilityHidden(true)
     }
 }
