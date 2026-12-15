@@ -14,7 +14,6 @@ struct HomeSection: View {
 private struct HomeView: View {
     @State private var model: HomeModel
     @State private var confirmingInstall: Game?
-    @State private var isHeroUnderToolbar = true
     @Environment(AppModel.self) private var app
 
     init(model: HomeModel) {
@@ -24,16 +23,9 @@ private struct HomeView: View {
     var body: some View {
         content
             .navigationTitle("Home")
-            #if os(macOS)
-            .toolbar(removing: .title)
-            #else
-            .toolbarColorScheme(hasHero && isHeroUnderToolbar ? .dark : nil, for: .navigationBar)
-            #endif
             .installConfirmation($confirmingInstall)
             .task { await model.follow() }
     }
-
-    private var hasHero: Bool { !model.features.isEmpty }
 
     @ViewBuilder
     private var content: some View {
@@ -43,9 +35,14 @@ private struct HomeView: View {
             NoGamesYet()
         } else {
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
-                    if hasHero {
-                        HeroCarousel(features: model.features, actions: actions)
+                VStack(alignment: .leading, spacing: 28) {
+                    if !model.features.isEmpty {
+                        Shelf {
+                            ForEach(model.features) { feature in
+                                FeatureCard(feature: feature, actions: actions)
+                                    .fillingShelf()
+                            }
+                        }
                     }
                     if !model.continuePlaying.isEmpty {
                         Shelf("Continue Playing") {
@@ -61,15 +58,15 @@ private struct HomeView: View {
                             }
                         }
                     }
+                    if !model.otherFriends.isEmpty {
+                        Shelf("Friends") {
+                            ForEach(model.otherFriends) { row in
+                                FriendButton(row: row)
+                            }
+                        }
+                    }
                 }
-                .padding(.bottom, 24)
-            }
-            .ignoresSafeArea(edges: hasHero ? .top : [])
-            .scrollEdgeEffectHidden(hasHero, for: .top)
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y + geometry.contentInsets.top < geometry.containerSize.height * HeroCarousel.heightFraction * 0.6
-            } action: { _, underToolbar in
-                isHeroUnderToolbar = underToolbar
+                .padding(.vertical, 8)
             }
         }
     }
@@ -79,31 +76,48 @@ private struct HomeView: View {
     }
 }
 
-/// A titled row that scrolls sideways, as Home's sections are.
+/// A row that scrolls sideways, under its title when it has one, as each of Home's sections is.
+/// Whatever lies past the edge shows there, which is how the row says there is more.
 private struct Shelf<Content: View>: View {
-    let title: LocalizedStringKey
+    let title: LocalizedStringKey?
     @ViewBuilder let content: Content
 
-    init(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+    init(_ title: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
         self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(title)
-                .font(.title2.bold())
-                .accessibilityAddTraits(.isHeader)
-                .padding(.horizontal)
+            if let title {
+                Text(title)
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, ShelfMetrics.margin)
+            }
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 16) {
+                HStack(alignment: .top, spacing: ShelfMetrics.spacing) {
                     content
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal)
             }
+            .safeAreaPadding(.horizontal, ShelfMetrics.margin)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
+        }
+    }
+}
+
+private enum ShelfMetrics {
+    static let margin: CGFloat = 16
+    static let spacing: CGFloat = 12
+}
+
+private extension View {
+    /// Sizes a card to fill its shelf: the whole row on a phone, half of it where two fit.
+    func fillingShelf() -> some View {
+        containerRelativeFrame(.horizontal) { row, _ in
+            row < 600 ? row : (row - ShelfMetrics.spacing) / 2
         }
     }
 }
@@ -157,7 +171,8 @@ private struct FriendPlayingCard: View {
             .buttonStyle(.plain)
             if let room = activity.row.room, activity.canJoin {
                 Button("Join") { app.open(.join(room.pass)) }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
                     .accessibilityLabel(Text("Join \(person.displayName)’s Room"))
             }
         }
@@ -171,5 +186,28 @@ private struct FriendPlayingCard: View {
             return String(localized: "Playing \(game)")
         }
         return String(localized: "Room open for \(activity.row.room?.pass.gameName ?? "")")
+    }
+}
+
+/// A friend as Home's row shows them: their picture and name, opening their page.
+private struct FriendButton: View {
+    let row: FriendRow
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let person = row.person
+        Button {
+            app.open(.friend(PersonID(person.id.description)))
+        } label: {
+            VStack(spacing: 6) {
+                PersonAvatarView(person: person, size: 64, showsPresence: true)
+                Text(verbatim: person.displayName)
+                    .font(.caption)
+                    .lineLimit(1)
+            }
+            .frame(width: 76)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
     }
 }

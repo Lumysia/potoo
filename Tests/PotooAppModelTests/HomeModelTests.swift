@@ -58,6 +58,14 @@ struct HomeModelTests {
         #expect(Set(features.map(\.id)).count == features.count)
         #expect(features.map(\.id) == [8, 7, 6, 5, 4].map { TitleID("game-\($0)") })
     }
+
+    @Test func continuePlayingLeavesOutTheGamesTheCardsShow() {
+        let games = (1...8).map { Sample.game(TitleID("game-\($0)"), lastPlayed: Sample.day($0), installed: true) }
+        let features = Feature.pick(from: games, rooms: [], limit: HomeModel.featureLimit)
+        let rest = Feature.recentlyPlayed(games, besides: features, limit: HomeModel.continuePlayingLimit)
+        #expect(rest.map(\.id) == [3, 2, 1].map { TitleID("game-\($0)") })
+        #expect(Feature.recentlyPlayed(games, besides: features, limit: 2).count == 2)
+    }
 }
 
 private enum Sample {
