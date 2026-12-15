@@ -15,7 +15,7 @@ struct GameDetailView: View {
 
     var body: some View {
         Group {
-            if let game = model.game {
+            if model.isLoaded, let game = model.game {
                 SettingsForm {
                     header(game)
                     friends

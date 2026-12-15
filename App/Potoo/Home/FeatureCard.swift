@@ -2,78 +2,199 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// One of the player's games at the top of Home, as the App Store shows a featured app: its art
-/// whole on top, then why it is here now and one button, on the card's own background.
-struct FeatureCard: View {
-    let feature: Feature
+struct FeatureCarousel: View {
+    let features: [Feature]
+    let index: Int
+    @Binding var selection: TitleID?
     let actions: GameActions
-    @Environment(AppModel.self) private var app
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    let size: CGSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var target: TitleID?
+    @Namespace private var viewport
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                actions.showDetail(feature.game.id)
-            } label: {
-                FeatureArt(game: feature.game)
+        let horizontal = size.height < 440 && size.width >= 540 && !typeSize.isAccessibilitySize
+        let layout = horizontal ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 18))
+        let available = max(1, horizontal ? size.width * 0.55 : size.width)
+        let width = max(1, min(available * (available < 600 ? 0.78 : 0.62), max(200, size.height * 0.78), 720))
+        let step = width * (reduceMotion ? 1.04 : 0.74)
+        VStack(spacing: horizontal ? 12 : 18) {
+            HStack(spacing: 10) {
+                Text("Your Games")
+                    .textCase(.uppercase)
+                    .tracking(2)
+                if features.count > 1 {
+                    Text("\(index + 1) of \(features.count)")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .animation(reduceMotion ? nil : .snappy, value: index)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(feature.game.name))
-            .accessibilityHint(Text("Shows details"))
-            lockup
-                .padding(16)
+            .font(.subheadline.weight(.medium))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24)
+            .accessibilityElement(children: .combine)
+            .accessibilityAdjustableAction { direction in
+                select(index + (direction == .increment ? 1 : -1))
+            }
+            layout {
+                ScrollView(.horizontal) {
+                    HStack(spacing: step - width) {
+                        ForEach(Array(features.enumerated()), id: \.element.id) { position, feature in
+                            artwork(feature, at: position, width: width, step: step, center: available / 2)
+                                .zIndex(-Double(abs(position - index)))
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .safeAreaPadding(.horizontal, max(0, (available - width) / 2))
+                .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne, anchor: .center))
+                .scrollPosition(id: $target, anchor: .center)
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled(!horizontal)
+                .onScrollGeometryChange(for: Int.self) { geometry in
+                    let offset = geometry.contentOffset.x + geometry.contentInsets.leading
+                    return Int((offset / step).rounded())
+                } action: { _, position in
+                    guard features.indices.contains(position) else { return }
+                    selection = features[position].id
+                }
+                .coordinateSpace(name: viewport)
+                .frame(width: available)
+                .padding(.vertical, horizontal ? 0 : min(38, size.height * 0.035))
+                FeatureActions(feature: features[index], actions: actions, short: horizontal)
+                    .padding(.horizontal, horizontal ? 4 : 20)
+                    .frame(maxWidth: .infinity)
+            }
         }
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background(.fill.quaternary)
-        .clipShape(.rect(cornerRadius: 24, style: .continuous))
-        .coverTransitionSource(feature.game.id)
-        .contextMenu { GameMenu(game: feature.game, primary: actions) }
+        .frame(minHeight: size.height * (horizontal ? 0.88 : 0.70))
+        .padding(.bottom, horizontal ? 0 : 18)
     }
 
-    private var lockup: some View {
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(eyebrow)
-                    .font(.footnote.weight(.semibold))
-                    .textCase(.uppercase)
-                    .foregroundStyle(.secondary)
+    private func artwork(_ feature: Feature, at position: Int, width: CGFloat, step: CGFloat, center: CGFloat) -> some View {
+        let space = viewport
+        let flat = reduceMotion
+        let shape = RoundedRectangle(cornerRadius: min(24, width / 15), style: .continuous)
+        return Button {
+            if position == index { actions.showDetail(feature.id) } else { select(position) }
+        } label: {
+            FeatureArt(game: feature.game)
+                .frame(width: width, height: width * 9 / 16)
+                .clipShape(shape)
+                .overlay { shape.strokeBorder(.white.opacity(0.16)) }
+                .contentShape(shape)
+        }
+        .buttonStyle(ArtworkPressStyle())
+        .accessibilityLabel(Text(feature.game.name))
+        .accessibilityAddTraits(position == index ? .isSelected : [])
+        .accessibilityHint(position == index ? Text("Shows details") : Text(""))
+        .coverTransitionSource(feature.id)
+        .contextMenu { GameMenu(game: feature.game, primary: actions) }
+        .shadow(color: .black.opacity(0.35), radius: 16, y: 10)
+        .visualEffect { view, proxy in
+            let distance = (proxy.frame(in: .named(space)).midX - center) / step
+            let turn = flat ? 0 : min(1, max(-1, distance))
+            return view
+                .scaleEffect(1 - 0.18 * abs(turn))
+                .rotation3DEffect(.degrees(-Double(turn) * 23), axis: (x: 0, y: 1, z: 0), perspective: 0.42)
+                .brightness(-Double(abs(turn)) * 0.23)
+        }
+    }
+
+    private func select(_ position: Int) {
+        guard features.indices.contains(position) else { return }
+        withAnimation(reduceMotion ? nil : .spring(duration: 0.44, bounce: 0.12)) {
+            target = features[position].id
+        }
+    }
+}
+
+struct ArtworkPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.966 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(reduceMotion ? nil : .spring(duration: configuration.isPressed ? 0.16 : 0.32), value: configuration.isPressed)
+    }
+}
+
+struct GameAtmosphere: View {
+    let game: Game
+
+    var body: some View {
+        CoverBackdrop(game: game, file: game.banner)
+            .overlay {
+                LinearGradient(colors: [.black.opacity(0.48), .black.opacity(0.22), .black.opacity(0.76), .black.opacity(0.91)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+            .allowsHitTesting(false)
+    }
+}
+
+private struct FeatureActions: View {
+    let feature: Feature
+    let actions: GameActions
+    let short: Bool
+    @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: short ? 10 : 22) {
+            VStack(spacing: 5) {
                 Text(feature.game.name)
-                    .font(.title3.bold())
-                    .lineLimit(2)
+                    .font(short ? .title2.bold() : .largeTitle.bold())
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.8)
                 reasonLine
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: perform) {
-                Text(buttonTitle)
-                    .fontWeight(.semibold)
-                    .frame(minWidth: 44)
+            .frame(maxWidth: 580)
+            .multilineTextAlignment(.center)
+            .id(feature.id)
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
+            .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: feature.id)
+            GlassEffectContainer(spacing: 12) {
+                HStack(spacing: 12) {
+                    Button(action: perform) {
+                        Label(buttonTitle, systemImage: symbol)
+                            .labelStyle(.titleAndIcon)
+                            .font(.headline)
+                            .foregroundStyle(.black)
+                            .frame(minWidth: 100)
+                            #if os(macOS)
+                            .padding(.horizontal, 24)
+                            .frame(minHeight: 44)
+                            .background(.white, in: .capsule)
+                            #endif
+                    }
+                    #if os(macOS)
+                    .buttonStyle(ArtworkPressStyle())
+                    #else
+                    .buttonStyle(.glassProminent)
+                    .tint(.white)
+                    #endif
+                    Button("Game Settings", systemImage: "slider.horizontal.3") {
+                        app.push(.gameSettings(feature.id))
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonBorderShape(.circle)
+                    .buttonStyle(.glass)
+                }
+                .controlSize(short ? .large : .extraLarge)
             }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
-            .controlSize(Self.buttonSize)
         }
     }
 
-    private static var buttonSize: ControlSize {
-        #if os(macOS)
-        .large
-        #else
-        .regular
-        #endif
-    }
-
-    private var eyebrow: LocalizedStringKey {
-        switch feature.reason {
-        case .room: "Room Open"
-        case .lastPlayed: "Continue Playing"
-        case .updated: "New Version"
-        case .added: "New on This Device"
-        case .preparing: "Getting Ready"
+    private var symbol: String {
+        switch feature.action {
+        case .join: "person.2.fill"
+        case .play: "play.fill"
+        case .showDetail: "info.circle.fill"
         }
     }
 
@@ -86,7 +207,9 @@ struct FeatureCard: View {
             Text("Played \(date, format: .relative(presentation: .named))")
         case .updated:
             Text("Starts with its new version next time")
-        case .added, .preparing:
+        case .added:
+            Text("New on This Device")
+        case .preparing:
             GameStatus(game: feature.game)
         }
     }
@@ -108,15 +231,14 @@ struct FeatureCard: View {
     }
 }
 
-/// The top of a card, always 16:9: the game's wide art whole, or its cover over a blurred fill
-/// of itself while it has none.
-private struct FeatureArt: View {
+struct FeatureArt: View {
     let game: Game
-    @State private var banner: CGImage?
+    @State private var artwork = GameArtwork()
 
     var body: some View {
+        let banner = artwork.image(for: game.banner)
         Group {
-            if game.banner == nil {
+            if artwork.isMissing(game.banner) {
                 CoverBackdrop(game: game)
                     .overlay {
                         GameCover(game: game)
@@ -132,7 +254,6 @@ private struct FeatureArt: View {
                                 .resizable()
                                 .interpolation(.high)
                                 .scaledToFit()
-                                .transition(.opacity)
                         }
                     }
             }
@@ -140,7 +261,6 @@ private struct FeatureArt: View {
         .aspectRatio(16 / 9, contentMode: .fit)
         .clipped()
         .contentShape(.rect)
-        .animation(.default, value: banner == nil)
-        .task(id: game.banner) { banner = await GameCover.load(game.banner) }
+        .gameArtwork(game.banner, into: $artwork)
     }
 }

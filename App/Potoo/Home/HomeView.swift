@@ -14,6 +14,8 @@ struct HomeSection: View {
 private struct HomeView: View {
     @State private var model: HomeModel
     @State private var confirmingInstall: Game?
+    @State private var selection: TitleID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var app
 
     init(model: HomeModel) {
@@ -22,7 +24,11 @@ private struct HomeView: View {
 
     var body: some View {
         content
-            .navigationTitle("Home")
+            .navigationTitle(model.features.isEmpty ? Text("Home") : Text(""))
+            .toolbarTitleDisplayMode(.inline)
+            #if os(iOS)
+            .toolbarColorScheme(model.features.isEmpty ? nil : .dark, for: .navigationBar)
+            #endif
             .meButton()
             .installConfirmation($confirmingInstall)
             .task { await model.follow() }
@@ -35,39 +41,65 @@ private struct HomeView: View {
         } else if model.library.games.isEmpty {
             NoGamesYet()
         } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
-                    if !model.features.isEmpty {
-                        Shelf {
-                            ForEach(model.features) { feature in
-                                FeatureCard(feature: feature, actions: actions)
-                                    .fillingShelf(among: model.features.count)
-                            }
+            GeometryReader { proxy in
+                let features = model.features
+                let index = features.firstIndex { $0.id == selection } ?? 0
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 32) {
+                        if !features.isEmpty {
+                            FeatureCarousel(features: features, index: index, selection: $selection,
+                                            actions: actions, size: proxy.size)
+                        } else {
+                            Button("Library", systemImage: "square.grid.2x2") { app.open(.section(.library)) }
+                                .buttonStyle(.glass)
+                                .padding(.horizontal, ShelfMetrics.margin)
                         }
+                        shelves
                     }
-                    if !model.continuePlaying.isEmpty {
-                        Shelf("Continue Playing") {
-                            ForEach(model.continuePlaying) { game in
-                                ContinuePlayingCover(game: game, actions: actions)
-                            }
+                    .padding(.vertical, 12)
+                }
+                .background {
+                    if !features.isEmpty {
+                        ZStack {
+                            GameAtmosphere(game: features[index].game)
+                                .id(features[index].id)
+                                .transition(.opacity)
                         }
-                    }
-                    if !model.friendsPlaying.isEmpty {
-                        Shelf("Friends Playing Now") {
-                            ForEach(model.friendsPlaying) { activity in
-                                FriendPlayingCard(activity: activity)
-                            }
-                        }
-                    }
-                    if !model.otherFriends.isEmpty {
-                        Shelf("Friends") {
-                            ForEach(model.otherFriends) { row in
-                                FriendButton(row: row)
-                            }
-                        }
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.38), value: features[index].id)
+                        .ignoresSafeArea()
+                    } else {
+                        Color.black.ignoresSafeArea()
                     }
                 }
-                .padding(.vertical, 8)
+                .onChange(of: features.map(\.id)) { _, ids in
+                    if let selection, !ids.contains(selection) { self.selection = ids.first }
+                }
+            }
+            .environment(\.colorScheme, .dark)
+        }
+    }
+
+    @ViewBuilder
+    private var shelves: some View {
+        if !model.continuePlaying.isEmpty {
+            Shelf("Continue Playing") {
+                ForEach(model.continuePlaying) { game in
+                    ContinuePlayingCover(game: game, actions: actions)
+                }
+            }
+        }
+        if !model.friendsPlaying.isEmpty {
+            Shelf("Friends Playing Now") {
+                ForEach(model.friendsPlaying) { activity in
+                    FriendPlayingCard(activity: activity)
+                }
+            }
+        }
+        if !model.otherFriends.isEmpty {
+            Shelf("Friends") {
+                ForEach(model.otherFriends) { row in
+                    FriendButton(row: row)
+                }
             }
         }
     }
@@ -110,24 +142,8 @@ private struct Shelf<Content: View>: View {
 }
 
 private enum ShelfMetrics {
-    static let margin: CGFloat = 16
+    static let margin: CGFloat = 24
     static let spacing: CGFloat = 12
-    static let narrowestCard: CGFloat = 340
-    static let widestCard: CGFloat = 560
-}
-
-private extension View {
-    /// Sizes a card to share its shelf with the others: the whole row on a phone, then as many
-    /// side by side as stay at least `ShelfMetrics.narrowestCard` wide. Fewer cards than would
-    /// fit take the room of the missing ones, up to `ShelfMetrics.widestCard`, so two games
-    /// fill a Mac window's row instead of leaving a third of it empty.
-    func fillingShelf(among cards: Int) -> some View {
-        containerRelativeFrame(.horizontal) { row, _ in
-            let fitting = ((row + ShelfMetrics.spacing) / (ShelfMetrics.narrowestCard + ShelfMetrics.spacing)).rounded(.down)
-            let count = max(1, min(fitting, CGFloat(cards)))
-            return min((row - ShelfMetrics.spacing * (count - 1)) / count, ShelfMetrics.widestCard)
-        }
-    }
 }
 
 /// A recently played game, its cover alone as in Apple's Games: the player knows the game.
@@ -137,7 +153,7 @@ private struct ContinuePlayingCover: View {
     @ScaledMetric(relativeTo: .largeTitle) private var side = Self.baseSide
 
     var body: some View {
-        CoverButton(game: game, primary: actions, showsBadge: false)
+        CoverButton(game: game, primary: actions)
             .frame(width: side)
             .coverTransitionSource(game.id)
             .contextMenu { GameMenu(game: game, primary: actions) }
