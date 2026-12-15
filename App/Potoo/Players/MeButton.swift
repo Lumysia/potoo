@@ -86,7 +86,7 @@ private struct PlayerSwitching: ViewModifier {
                 presenting: players.awaitingRoomExit
             ) { player in
                 Button("Leave and Switch to \(player.name)", role: .destructive) {
-                    Task { await players.leaveRoomsAndSwitch() }
+                    Task { await players.leaveRoomsAndSwitch(to: player.id) }
                 }
             } message: { _ in
                 Text("A room you host closes for everyone.")

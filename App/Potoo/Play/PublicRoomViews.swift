@@ -56,10 +56,14 @@ struct PublicRoomsView: View {
     var body: some View {
         SettingsForm {
             Section {
-                Button {
-                    path.append(.publicConsent(.create))
-                } label: {
-                    Label("Create Public Room", systemImage: "plus.circle")
+                if let room = play.hostedRoom {
+                    HostedRoomLink(room: room)
+                } else {
+                    Button {
+                        path.append(.publicConsent(.create))
+                    } label: {
+                        Label("Create Public Room", systemImage: "plus.circle")
+                    }
                 }
             }
             Section {
@@ -123,7 +127,7 @@ struct PublicConsentView: View {
                         LabeledContent("Player Limit", value: capacity.formatted())
                     }
                     AsyncButton("Agree and Create Room") {
-                        if let room = await play.openPublicRoom(capacity: capacity) { path.append(.room(room)) }
+                        if let room = await play.openPublicRoom(capacity: capacity) { path.show(room) }
                     }
                 }
             case .join(let listing):

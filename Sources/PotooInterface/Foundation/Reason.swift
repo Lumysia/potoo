@@ -84,6 +84,9 @@ extension Reason {
     public static let inviteExpired = declare("invite-expired")
     public static let buildMismatch = declare("build-mismatch")
     public static let notHost = declare("not-host")
+    /// This device already hosts an open room, the one in `details["room"]`; a device hosts
+    /// one room at a time.
+    public static let hostingRoom = declare("hosting-room")
     public static let publicConsentRequired = declare("public-consent-required")
     public static let roomServerNotRunning = declare("room-server-not-running")
     public static let roomUnreachable = declare("room-unreachable")

@@ -17,6 +17,12 @@ public final class PlayModel {
     public private(set) var launching: TitleID?
     public private(set) var friendRooms: [FriendRoom] = []
     public private(set) var compatibility: RoomCompatibility?
+    /// The room this device hosts now. It stays open until its host closes it, so every place
+    /// that offers a new room shows this one instead.
+    public private(set) var hostedRoom: RoomState?
+    /// The hosted room that kept a new one from opening, until the player has answered. The
+    /// answer names the room itself, since a dialog clears this as it closes.
+    public var roomInTheWay: RoomState?
     /// The overlay over the running game, while the player has it open.
     public private(set) var overlay: InGameOverlayModel?
     public var failure: Reason?
@@ -78,27 +84,45 @@ public final class PlayModel {
     }
 
     public func openRoom(access: RoomAccess, capacity: Int) async -> RoomID? {
-        do throws(Reason) {
-            return try await services.rooms.open(try await spec(capacity: capacity, access: access)).id
-        } catch {
-            failure = error
-            return nil
-        }
+        await opened { () async throws(Reason) in try await self.services.rooms.open(try await self.spec(capacity: capacity, access: access)) }
     }
 
     public func openPublicRoom(capacity: Int) async -> RoomID? {
+        await opened { () async throws(Reason) in try await self.services.rooms.openPublic(try await self.spec(capacity: capacity), consented: true) }
+    }
+
+    private func opened(_ open: () async throws(Reason) -> RoomState) async -> RoomID? {
         do throws(Reason) {
-            return try await services.rooms.openPublic(try await spec(capacity: capacity), consented: true).id
+            let room = try await open()
+            hostedRoom = room
+            return room.id
         } catch {
-            failure = error
+            hostedRoom = await services.rooms.hosted()
+            if error.code == Reason.hostingRoom.code, let hostedRoom {
+                roomInTheWay = hostedRoom
+            } else {
+                failure = error
+            }
             return nil
         }
     }
 
+    /// Closes the hosted room that was in the way, so the player can create the one they wanted.
+    public func closeHostedRoom(_ room: RoomID) async {
+        roomInTheWay = nil
+        await services.rooms.close(room)
+        hostedRoom = await services.rooms.hosted()
+    }
+
     public func followPanel() async {
+        let changes = services.rooms.changes()
         await reloadPanel()
-        for await change in services.rooms.changes() where change == .friendRooms {
-            await reloadPanel()
+        for await change in changes {
+            switch change {
+            case .friendRooms: await reloadPanel()
+            case .state, .closed: hostedRoom = await services.rooms.hosted()
+            case .diagnostics, .publicRooms: break
+            }
         }
     }
 
@@ -113,6 +137,7 @@ public final class PlayModel {
     }
 
     private func reloadPanel() async {
+        hostedRoom = await services.rooms.hosted()
         guard let panel else {
             friendRooms = []
             return

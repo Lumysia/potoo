@@ -185,7 +185,8 @@ struct PlayersModelTests {
         await model.choose(Self.ines.id)
         #expect(model.awaitingRoomExit?.id == Self.ines.id)
         #expect(model.active?.id == Self.noor.id)
-        await model.leaveRoomsAndSwitch()
+        model.awaitingRoomExit = nil
+        await model.leaveRoomsAndSwitch(to: Self.ines.id)
         #expect(model.active?.id == Self.ines.id)
         #expect(await app.services.rooms.joined().contains(room) == false)
     }

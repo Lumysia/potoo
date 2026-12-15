@@ -334,16 +334,22 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     }
 
     private func host(_ spec: RoomSpec, kind: RoomState.Kind, identity: PersonID) async throws(Reason) -> RoomState {
+        if let open = hosted.first(where: { !$0.value.closed }) { throw Reason.hostingRoom.with(["room": open.key.rawValue]) }
         let id = RoomID.random()
         let seats = SeatTable(room: id, version: 1, seats: [Seat(number: 1, person: identity, device: device.id, userSlot: .primary, account: "account-\(identity.rawValue)", name: "Host")])
         let entry = Hosted(spec: spec, kind: kind, seats: seats, ticket: Data(UUID().uuidString.utf8))
         hosted[id] = entry
+        if !spec.services.isEmpty {
+            do throws(Reason) {
+                try await server.start(RoomServerConfiguration(room: id, title: spec.title, services: spec.services))
+            } catch {
+                hosted[id] = nil
+                throw error
+            }
+        }
         await world.openRoom(id, host: identity, admitter: self, ticket: entry.ticket)
         await world.publish(seats)
         if kind == .friends(.allFriends) { await world.setActivityTicket(entry.ticket, of: device.id) }
-        if !spec.services.isEmpty {
-            try await server.start(RoomServerConfiguration(room: id, title: spec.title, services: spec.services))
-        }
         hub.send(.state(id))
         await showRoom()
         return await state(of: id)!
