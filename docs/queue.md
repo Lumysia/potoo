@@ -46,7 +46,6 @@ Known leftovers, each with what would close it.
 - Setting groups are registrant strings (`SettingDefinition.group`), so section headers aren't localized.
 - `EngineSettings.follow` registers the union of the installed builds' launcher settings, so the global settings page shows engine rows only after a game is installed; an engine-wide list from the runtime would let them show from the start.
 - Game controller navigation of the interface is unverified on iPadOS and missing on macOS; it waits for a spare test device with a controller to check what the system does, then a small navigator over SwiftUI focus where the system lacks one.
-- The screen tour covers iPhone and iPad only. The Mac app is checked by building it, not by screenshots, because a hosted macOS test opens real windows on the machine it runs on; a Mac tour needs a machine nobody is using, or offscreen rendering through ImageRenderer.
 - The rooms module's package tests run on an in-memory double of Burrow's live rooms (`Tests/PotooRoomsTests/Switchboard.swift`). Two app assemblies on one Mac have run it over Burrow's real network (Clubhouse Games over NEX, Pokémon Scarlet over NPLN, public room deny, approve and kick, host block), on a direct path; a relay-to-direct switch, a dropped and replaced connection, and two separate devices are still to run.
 - Invites sent by the rooms module (`conversations.send` with a `RoomInvite` payload) have run only between two real assemblies, not in package tests (BurrowFake's fresh identity has no friend to send to), and their edits not at all.
 - Hidden public rooms and blocked seats live in memory: a hidden room comes back after the app restarts.
@@ -66,7 +65,7 @@ Known leftovers, each with what would close it.
 - Removing or signing out an online player who isn't playing now switches to them first, because Burrow opens one identity at a time; a Burrow call that forgets a closed identity would make it quiet.
 - The relay time estimate uses a fixed 4 MB/s (`TransferProgress.relayBytesPerSecond`); measure a real relay fetch on a home network and replace it with the measured rate, or with the transfer's own speed once it runs.
 - Placing a pipelines chunk unpacks a full copy next to the downloaded archive, so a phone holds the archive twice (4.75 GB for one game) until cleanup; one chunk per archive file, or placing without a second copy, would halve it.
-- A popover sized by `popoverSize()` (Downloads on iPad) still opens at the system's default height instead of its content's; Mac sheets with `sheetSize()` haven't been looked at on the Mac yet: the tour's Mac leg needs the logged-in GUI session (over ssh `xcodebuild test` can't reach testmanagerd).
+- A popover sized by `popoverSize()` (Downloads on iPad) still opens at the system's default height instead of its content's; Mac sheets with `sheetSize()` haven't been looked at on the Mac yet.
 - The engine reads a user registry only when it lists slot 1, so Potoo lists slot 1 even when no player has it (removed), and the game shows a default user there; drop that once the engine accepts any set of slots (e-savesync's engine change).
 - "User ids follow the person" swaps `DM_DEVICE_UID`, the high half every slot shares, so with several players in one save root it changes everyone's ids in that session; per-slot ids (`DM_USER_UIDS`) in the engine's per-person sync replace it.
 - Saves of players in slots 2 to 8 stay on the device until the engine names cloud files per person; the online player in slot 1 syncs to their own folder, device save included.
@@ -92,7 +91,6 @@ Known leftovers, each with what would close it.
 - Files in the attachments folder are removed by age (32 days), not by last use; one that is opened again later is fetched again, and the player's own come back from Burrow's copy.
 - A moment or message doesn't carry the pixel size of its pictures, so the grid crops tiles to squares (a lone picture to 4:3) and the real shape shows only in the viewer once the file is fetched.
 - The picker sends a photo or video as it is, in full size; a smaller copy for slow connections is an option once someone asks for it.
-- The screenshot tour has no moment with media or comment sheet yet.
 - Link previews are fetched by the device that reads the message, which shows the link's host that device's address; the sender fetching once and sending the title, picture and address inside the message (Burrow caps a message's attachments) would keep readers' addresses private and work offline.
 - Home's shelves scroll sideways by swipe, trackpad or keyboard focus only: a mouse without sideways scrolling has no way along them on the Mac, where Apple's own shelves show arrows on hover.
 - Home shows nothing but friends when the device has games and none of them was played, installed or is being prepared here: such a library needs a card of its own, or the page an empty state.

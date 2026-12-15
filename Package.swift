@@ -26,7 +26,6 @@ let package = Package(
         .library(name: "PotooBuildClient", targets: ["PotooBuildClient"]),
         .library(name: "PotooAppModel", targets: ["PotooAppModel"]),
         .library(name: "PotooAssembly", targets: ["PotooAssembly"]),
-        .library(name: "PotooTestWorld", targets: ["PotooTestWorld"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
