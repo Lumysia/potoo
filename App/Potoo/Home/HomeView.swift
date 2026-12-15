@@ -23,6 +23,7 @@ private struct HomeView: View {
     var body: some View {
         content
             .navigationTitle("Home")
+            .meButton()
             .installConfirmation($confirmingInstall)
             .task { await model.follow() }
     }
@@ -40,7 +41,7 @@ private struct HomeView: View {
                         Shelf {
                             ForEach(model.features) { feature in
                                 FeatureCard(feature: feature, actions: actions)
-                                    .fillingShelf()
+                                    .fillingShelf(among: model.features.count)
                             }
                         }
                     }
@@ -112,15 +113,19 @@ private enum ShelfMetrics {
     static let margin: CGFloat = 16
     static let spacing: CGFloat = 12
     static let narrowestCard: CGFloat = 340
+    static let widestCard: CGFloat = 560
 }
 
 private extension View {
-    /// Sizes a card to share its shelf evenly: the whole row on a phone, then as many side by
-    /// side as stay at least `ShelfMetrics.narrowestCard` wide.
-    func fillingShelf() -> some View {
+    /// Sizes a card to share its shelf with the others: the whole row on a phone, then as many
+    /// side by side as stay at least `ShelfMetrics.narrowestCard` wide. Fewer cards than would
+    /// fit take the room of the missing ones, up to `ShelfMetrics.widestCard`, so two games
+    /// fill a Mac window's row instead of leaving a third of it empty.
+    func fillingShelf(among cards: Int) -> some View {
         containerRelativeFrame(.horizontal) { row, _ in
-            let count = max(1, ((row + ShelfMetrics.spacing) / (ShelfMetrics.narrowestCard + ShelfMetrics.spacing)).rounded(.down))
-            return (row - ShelfMetrics.spacing * (count - 1)) / count
+            let fitting = ((row + ShelfMetrics.spacing) / (ShelfMetrics.narrowestCard + ShelfMetrics.spacing)).rounded(.down)
+            let count = max(1, min(fitting, CGFloat(cards)))
+            return min((row - ShelfMetrics.spacing * (count - 1)) / count, ShelfMetrics.widestCard)
         }
     }
 }

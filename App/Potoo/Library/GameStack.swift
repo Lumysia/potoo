@@ -2,8 +2,8 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// A section's navigation stack of game pages, with the player's picture in its toolbar. A cover
-/// tapped on iPhone and iPad zooms into the page it opens.
+/// A section's navigation stack of game pages. A cover tapped on iPhone and iPad zooms into the
+/// page it opens.
 struct GameStack<Root: View>: View {
     let section: AppSection
     @ViewBuilder let root: Root
@@ -13,7 +13,6 @@ struct GameStack<Root: View>: View {
     var body: some View {
         NavigationStack(path: Binding(get: { app.paths[section] ?? [] }, set: { app.paths[section] = $0 })) {
             root
-                .meButton()
                 .navigationDestination(for: LibraryDestination.self) { destination in
                     Group {
                         switch destination {

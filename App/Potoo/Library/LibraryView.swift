@@ -12,7 +12,7 @@ struct LibraryView: View {
         @Bindable var app = app
         content
             .navigationTitle("Library")
-            .toolbar {
+            .toolbarWithMeButton {
                 if !app.downloads.tasks.isEmpty {
                     ToolbarItem {
                         Button {
