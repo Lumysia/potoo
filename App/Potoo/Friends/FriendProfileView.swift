@@ -45,11 +45,14 @@ private struct FriendProfileView: View {
         SettingsForm {
             if let person = model.person {
                 Section {
-                    Header(person: person, model: model)
-                    if model.isFriend { Actions(model: model) }
+                    VStack(spacing: 18) {
+                        Header(person: person, model: model)
+                        if model.isFriend { Actions(model: model) }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
                 if model.identityNeedsAttention {
                     Section {
                         Label("This person’s identity changed. Compare the safety code with them before you trust it.", systemImage: "exclamationmark.triangle.fill")
@@ -58,9 +61,13 @@ private struct FriendProfileView: View {
                 }
                 if model.isFriend {
                     Section {
-                        TextField("Nickname", text: $nickname, prompt: Text(verbatim: person.profile.name))
-                            .submitLabel(.done)
-                            .onSubmit { Task { await model.setNickname(nickname) } }
+                        LabeledContent("Nickname") {
+                            TextField("Nickname", text: $nickname, prompt: Text(verbatim: person.profile.name))
+                                .labelsHidden()
+                                .multilineTextAlignment(.trailing)
+                                .submitLabel(.done)
+                                .onSubmit { Task { await model.setNickname(nickname) } }
+                        }
                     } footer: {
                         Text("Only you see a nickname.")
                     }
@@ -138,8 +145,7 @@ private struct Header: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
+        .padding(.top, 12)
         .accessibilityElement(children: .combine)
     }
 
@@ -156,32 +162,82 @@ private struct Header: View {
     }
 }
 
+/// What the player can do with a friend, as a contact card offers it: a row of round glass
+/// buttons, each named underneath. Message is always there, Join while the friend hosts a room
+/// with a free seat, Invite while the player hosts one.
 private struct Actions: View {
     let model: FriendProfileModel
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        HStack(spacing: 12) {
-            Button {
-                app.open(.chat(model.id))
-            } label: {
-                Label("Message", systemImage: "message.fill")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            if model.canJoin, let room = model.room {
-                AsyncButton {
-                    app.play.failure = await app.play.join(room.pass)
-                } label: {
-                    Label("Join", systemImage: "gamecontroller.fill")
-                        .frame(maxWidth: .infinity)
+        GlassEffectContainer {
+            HStack(alignment: .top, spacing: 28) {
+                ProfileAction(title: "Message", systemImage: "message.fill", isProminent: true) {
+                    app.open(.chat(model.id))
                 }
-                .buttonStyle(.bordered)
+                if model.canJoin, let room = model.room {
+                    ProfileAction(title: "Join", systemImage: "gamecontroller.fill") {
+                        app.play.failure = await app.play.join(room.pass)
+                    }
+                }
+                if model.canInvite {
+                    ProfileAction(title: model.isInvited ? "Invited" : "Invite", systemImage: model.isInvited ? "checkmark" : "person.badge.plus") {
+                        app.play.failure = await model.invite()
+                    }
+                    .disabled(model.isInvited)
+                }
             }
         }
+        .padding(.bottom, 4)
+    }
+}
+
+/// One round glass button of a person's page with its name underneath; the picture gives way to
+/// a spinner while the action runs, so the circle keeps its size.
+private struct ProfileAction: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    var isProminent = false
+    let action: () async -> Void
+    @State private var isRunning = false
+
+    private static let side: CGFloat = 30
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if isProminent {
+                button.buttonStyle(.glassProminent)
+            } else {
+                button.buttonStyle(.glass)
+            }
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .buttonBorderShape(.circle)
         .controlSize(.large)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8)
+    }
+
+    private var button: some View {
+        Button {
+            guard !isRunning else { return }
+            isRunning = true
+            Task {
+                await action()
+                isRunning = false
+            }
+        } label: {
+            Label(title, systemImage: systemImage)
+                .labelStyle(.iconOnly)
+                .font(.title3)
+                .contentTransition(.symbolEffect(.replace))
+                .opacity(isRunning ? 0 : 1)
+                .frame(width: Self.side, height: Self.side)
+                .overlay {
+                    if isRunning { ProgressView().controlSize(.small) }
+                }
+        }
     }
 }
 
