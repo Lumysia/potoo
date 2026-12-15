@@ -26,6 +26,20 @@ struct PlayModelTests {
         #expect(await services.sessions.current()?.title == lantern.title)
     }
 
+    @Test func thePassOfTheRoomThisDeviceHostsShowsThatRoomInsteadOfJoiningIt() async throws {
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
+        let model = PlayModel(services: services)
+        await model.play(lantern.title)
+        let room = try #require(await model.openRoom(access: .inviteOnly, capacity: 4))
+        let pass = try #require(await services.rooms.state(of: room)?.pass)
+        model.closePanel()
+
+        #expect(await model.join(pass) == nil)
+        #expect(model.panel?.opening == .room(room))
+        #expect(model.failure == nil)
+        #expect(await services.sessions.current() == nil)
+    }
+
     @Test func aGameNotOnThisDeviceSaysWhyInsteadOfStarting() async throws {
         let model = PlayModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.play(FakeSamples.harborRacers.title)

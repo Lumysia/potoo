@@ -2523,12 +2523,12 @@
         }
       }
     },
-    "Invitation to play, until %@": {
+    "Invitation to play · %lld of %lld players": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏邀请，有效至 %@"
+            "value": "游戏邀请 · %1$lld/%2$lld 人"
           }
         }
       }

@@ -9,8 +9,15 @@ public final class PlayModel {
         public var title: TitleID
         public var name: String
         public var options: PlayOptions
-        /// Opens on the Play Together page instead of the two choices.
-        public var startsTogether = false
+        public var opening = Opening.choices
+
+        /// The page the panel shows first.
+        public enum Opening: Hashable, Sendable {
+            case choices
+            case together
+            /// The room this device hosts, reached from outside the panel.
+            case room(RoomID)
+        }
     }
 
     public private(set) var panel: Panel?
@@ -59,7 +66,7 @@ public final class PlayModel {
             return
         }
         let name = await services.library.item(title)?.entry.name ?? title.rawValue
-        panel = Panel(title: title, name: name, options: options, startsTogether: true)
+        panel = Panel(title: title, name: name, options: options, opening: .together)
     }
 
     public func playOffline() async {
@@ -77,7 +84,14 @@ public final class PlayModel {
         return await join(pass)
     }
 
+    /// Joins a friend's room. The pass of the room this device hosts (the player's own invitation
+    /// or link) shows that room instead, since nobody joins the room they host.
     public func join(_ pass: RoomPass) async -> Reason? {
+        await refreshHostedRoom()
+        if pass.room == hostedRoom?.id {
+            await showHostedRoom()
+            return nil
+        }
         if case .unavailable(let reason) = await services.rooms.availability(of: pass) { return reason }
         await start(LaunchRequest(title: pass.title, room: .pass(pass)))
         return nil
@@ -97,7 +111,7 @@ public final class PlayModel {
             hostedRoom = room
             return room.id
         } catch {
-            hostedRoom = await services.rooms.hosted()
+            await refreshHostedRoom()
             if error.code == Reason.hostingRoom.code, let hostedRoom {
                 roomInTheWay = hostedRoom
             } else {
@@ -107,11 +121,26 @@ public final class PlayModel {
         }
     }
 
+    /// Brings `hostedRoom` up to date for a place outside the Play panel that shows it.
+    public func refreshHostedRoom() async {
+        hostedRoom = await services.rooms.hosted()
+    }
+
+    /// Opens the Play panel on the room this device hosts.
+    public func showHostedRoom() async {
+        guard let room = hostedRoom else { return }
+        switch await action(for: room.spec.title) {
+        case .choose(let options): panel = Panel(title: room.spec.title, name: room.spec.gameName, options: options, opening: .room(room.id))
+        case .unavailable(let reason): failure = reason
+        case .start: break
+        }
+    }
+
     /// Closes the hosted room that was in the way, so the player can create the one they wanted.
     public func closeHostedRoom(_ room: RoomID) async {
         roomInTheWay = nil
         await services.rooms.close(room)
-        hostedRoom = await services.rooms.hosted()
+        await refreshHostedRoom()
     }
 
     public func followPanel() async {
@@ -120,7 +149,7 @@ public final class PlayModel {
         for await change in changes {
             switch change {
             case .friendRooms: await reloadPanel()
-            case .state, .closed: hostedRoom = await services.rooms.hosted()
+            case .state, .closed: await refreshHostedRoom()
             case .diagnostics, .publicRooms: break
             }
         }
@@ -137,7 +166,7 @@ public final class PlayModel {
     }
 
     private func reloadPanel() async {
-        hostedRoom = await services.rooms.hosted()
+        await refreshHostedRoom()
         guard let panel else {
             friendRooms = []
             return

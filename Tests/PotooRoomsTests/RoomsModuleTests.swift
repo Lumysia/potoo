@@ -78,6 +78,31 @@ import Testing
         #expect(await !host.server.isRunning())
     }
 
+    @Test func anInvitationSentInAChatCarriesThePassThatLetsTheFriendIn() async throws {
+        let board = Switchboard()
+        let host = await Device(board, name: "Mira", scenario: .sample)
+        let guest = await Device(board, name: "Ines")
+        let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
+        let room = try await host.rooms.open(Self.spec)
+        _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: Self.build))
+
+        let sent = try await host.rooms.invite(PotooInterface.PersonID(friend.description), to: room.id)
+        #expect(sent.pass == room.pass)
+        #expect(sent.expires > Date(timeIntervalSinceNow: 23 * 3600))
+        let chat = await host.burrow.burrow.conversations.open(.pair(friend))
+        try await eventually { await MainActor.run { !chat.messages.isEmpty } }
+        let message = try #require(await MainActor.run { chat.messages.last })
+        guard case .app(let payload) = message.content else {
+            Issue.record("The invitation is an app message")
+            return
+        }
+        let received = try RoomInvite.decoded(from: payload.bytes, version: payload.version)
+        #expect(received.pass == sent.pass && received.state == sent.state)
+
+        let online = try await guest.rooms.enter(.pass(received.pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: Self.build))
+        #expect(online.seat == 2)
+    }
+
     @Test func theHostRefusesAMismatchAndCanKickAndBlock() async throws {
         let board = Switchboard()
         let host = await Device(board, name: "Mira")
@@ -218,8 +243,8 @@ struct Device {
     let server = FakeRoomServer()
     let rooms: RoomsModule
 
-    @MainActor init(_ board: Switchboard, name: String) async {
-        burrow = FakeBurrow(.fresh(name))
+    @MainActor init(_ board: Switchboard, name: String, scenario: BurrowFake.FakeScenario? = nil) async {
+        burrow = FakeBurrow(scenario ?? .fresh(name))
         me = PeerDevice(person: burrow.me, device: burrow.thisDevice)
         rooms = RoomsModule(server: server)
         await rooms.connect(.init(live: board.live(for: me), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: me, events: burrow.burrow.events))

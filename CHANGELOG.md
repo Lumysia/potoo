@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An invitation to play in a chat shows the game's picture and how full the room is, offers Join only to the friend it was sent to, and shows you your room when it is your own; tapping Join on your own invitation used to fail with "not a valid link", and the "until" time looked as if the invitation had already ended.
 - A friend's page reads like a contact card: picture, name and status, then round buttons for Message, Join when they host a room and Invite when you host one; the nickname field says what it is.
 - The interface follows iOS 26 and macOS 26 more closely: a chat is headed by the friend's picture and name as in Messages, the Friends sidebar on the Mac is wide enough to read with search inside it, your picture sits on glass at the end of every toolbar, sheets grow out of the button that opens them, liking a moment bounces, Moments keep a readable width in wide windows, Home's cards share the row, and a player's animal and colour are picked from round choices.
 - A room you host is always in reach: the Play panel shows Your Room on its first page and in place of Create Room, going back from a new room no longer lands on the form that made it, and creating a second room says which one is open and offers to show or close it instead of "Something else is still in progress". Switching players from Me asks about leaving a room right there; the question used to wait behind the sheet, so Switch seemed to do nothing.

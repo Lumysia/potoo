@@ -10,7 +10,12 @@ struct PlayPanelView: View {
     init(panel: PlayModel.Panel, play: PlayModel) {
         self.panel = panel
         self.play = play
-        _path = State(initialValue: panel.startsTogether ? [.together] : [])
+        let opening: [PlayPanelPage] = switch panel.opening {
+        case .choices: []
+        case .together: [.together]
+        case .room(let room): [.room(room)]
+        }
+        _path = State(initialValue: opening)
     }
 
     var body: some View {
