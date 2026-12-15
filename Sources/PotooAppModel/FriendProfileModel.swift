@@ -117,11 +117,10 @@ public final class FriendProfileModel {
 
     private func reloadRooms() async {
         room = await services.rooms.friendRooms(title: nil).first { $0.host == id }
-        var hosted: RoomID?
-        for joined in await services.rooms.joined() {
-            guard let state = await services.rooms.state(of: joined), state.isHost, !state.isClosed, case .friends = state.kind else { continue }
-            hosted = state.seats.seats.contains { $0.person == id } ? nil : state.id
-            break
+        let hosted: RoomID? = if let state = await services.rooms.hosted(), case .friends = state.kind, !state.seats.seats.contains(where: { $0.person == id }) {
+            state.id
+        } else {
+            nil
         }
         if hosted != hostedRoom { isInvited = false }
         hostedRoom = hosted
