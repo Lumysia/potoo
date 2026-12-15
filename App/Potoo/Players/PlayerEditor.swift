@@ -124,6 +124,7 @@ private struct AvatarAnimalPicker: View {
                 .resizable()
                 .scaledToFit()
                 .padding(ChoiceMetrics.side * 0.24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .foregroundStyle(isChosen ? AnyShapeStyle(.white) : AnyShapeStyle(color))
                 .background(isChosen ? AnyShapeStyle(color.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
         }
