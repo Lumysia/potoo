@@ -125,7 +125,9 @@ private struct FriendsView: View {
                     }
                 }
             }
+            #if os(macOS)
             .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 400)
+            #endif
         } detail: {
             if let selection = app.chat {
                 ConversationScreen(friends: model, scope: selection)
@@ -136,8 +138,8 @@ private struct FriendsView: View {
         }
         .searchable(text: $model.searchText, placement: .sidebar)
         #if os(macOS)
-        .toolbar { actions }
         .meButton()
+        .toolbar { actions }
         #endif
         .task { await model.follow() }
         .sheet(isPresented: $isAddingFriend) { AddFriendView(model: model).sheetSize() }
