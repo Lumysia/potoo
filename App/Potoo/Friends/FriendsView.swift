@@ -107,7 +107,6 @@ private struct FriendsView: View {
             }
             .chatListStyle(isCompact: sizeClass == .compact)
             .navigationTitle("Friends")
-            .searchable(text: $model.searchText, placement: .sidebar)
             #if os(iOS)
             .toolbar { actions }
             .meButton()
@@ -135,6 +134,7 @@ private struct FriendsView: View {
                 ContentUnavailableView("No Chat Selected", systemImage: "bubble.left.and.bubble.right")
             }
         }
+        .searchable(text: $model.searchText, placement: .sidebar)
         #if os(macOS)
         .toolbar { actions }
         .meButton()
