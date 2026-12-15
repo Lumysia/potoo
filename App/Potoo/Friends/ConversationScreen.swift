@@ -33,8 +33,10 @@ struct ConversationScreen: View {
             HStack {
                 ChatHeader(title: title, person: counterpart)
                 Spacer()
-                JoinRoomButton(friends: friends, person: counterpart)
-                    .buttonStyle(.bordered)
+                if let room = openRoom {
+                    JoinRoomButton(room: room)
+                        .buttonStyle(.bordered)
+                }
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
@@ -43,7 +45,9 @@ struct ConversationScreen: View {
         .toolbar {
             ToolbarItem(placement: .principal) { ChatHeader(title: title, person: counterpart) }
                 .sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .primaryAction) { JoinRoomButton(friends: friends, person: counterpart) }
+            if let room = openRoom {
+                ToolbarItem(placement: .primaryAction) { JoinRoomButton(room: room) }
+            }
         }
         .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
         #endif
@@ -59,6 +63,11 @@ struct ConversationScreen: View {
     }
 
     private var title: ChatTitle { burrow.conversations.list.title(of: scope) }
+
+    /// The room the friend is in, while it has a free seat.
+    private var openRoom: FriendRoom? {
+        counterpart.flatMap { friends.room(of: $0) }.flatMap { $0.players < $0.capacity ? $0 : nil }
+    }
 
     private var isGroup: Bool {
         if case .group = scope { true } else { false }
@@ -131,19 +140,15 @@ private struct ChatHeader: View {
     #endif
 }
 
-/// Joins the room a friend is in, while it has a free seat.
 private struct JoinRoomButton: View {
-    let friends: FriendsModel
-    let person: Person?
+    let room: FriendRoom
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        if let person, let room = friends.room(of: person), room.players < room.capacity {
-            AsyncButton {
-                app.play.failure = await app.play.join(room.pass)
-            } label: {
-                Label("Join", systemImage: "gamecontroller.fill")
-            }
+        AsyncButton {
+            app.play.failure = await app.play.join(room.pass)
+        } label: {
+            Label("Join", systemImage: "gamecontroller.fill")
         }
     }
 }
