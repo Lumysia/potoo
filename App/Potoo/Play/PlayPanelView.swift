@@ -21,8 +21,7 @@ struct PlayPanelView: View {
                         Button {
                             path.append(.together)
                         } label: {
-                        // Inside a list the icon takes the accent color and vanishes on the blue button, so it is set white here.
-                            Label { Text("Play Together") } icon: { Image(systemName: "person.2.fill").foregroundStyle(.white) }
+                            Label("Play Together", systemImage: "person.2.fill")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
@@ -34,6 +33,7 @@ struct PlayPanelView: View {
                         }
                         .buttonStyle(.bordered)
                     }
+                    .labelStyle(.titleAndIcon)
                     .controlSize(.large)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -53,15 +53,18 @@ struct PlayPanelView: View {
                 }
             }
             .navigationDestination(for: PlayPanelPage.self) { page in
-                switch page {
-                case .together: PlayTogetherView(panel: panel, play: play)
-                case .createRoom: CreateRoomView(play: play, path: $path)
-                case .room(let id): RoomView(model: play.room(id), play: play)
-                case .joinWithLink: JoinWithLinkView(play: play)
-                case .friendRooms: FriendRoomsView(play: play)
-                case .publicRooms: PublicRoomsView(play: play, path: $path)
-                case .publicConsent(let purpose): PublicConsentView(play: play, purpose: purpose, path: $path)
+                Group {
+                    switch page {
+                    case .together: PlayTogetherView(panel: panel, play: play)
+                    case .createRoom: CreateRoomView(play: play, path: $path)
+                    case .room(let id): RoomView(model: play.room(id), play: play)
+                    case .joinWithLink: JoinWithLinkView(play: play)
+                    case .friendRooms: FriendRoomsView(play: play)
+                    case .publicRooms: PublicRoomsView(play: play, path: $path)
+                    case .publicConsent(let purpose): PublicConsentView(play: play, purpose: purpose, path: $path)
+                    }
                 }
+                .toolbarTitleDisplayMode(.inline)
             }
         }
         .opacity(play.launching == nil ? 1 : 0)
