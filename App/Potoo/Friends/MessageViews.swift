@@ -61,6 +61,8 @@ struct MessageRow: View {
 
     private var message: Message { bubble.message }
     private var sender: PersonName { view.senderName(of: message) }
+    private var side: Alignment { bubble.isMine ? .trailing : .leading }
+    private static let widest: CGFloat = 580
 
     var body: some View {
         if message.content == .retracted {
@@ -98,6 +100,8 @@ struct MessageRow: View {
             }
             if !bubble.isMine { Spacer(minLength: 56) }
         }
+        .frame(maxWidth: Self.widest, alignment: side)
+        .frame(maxWidth: .infinity, alignment: side)
         .confirmationDialog("Delete this message from your devices?", isPresented: $confirmsDelete, titleVisibility: .visible) { deleteConfirmation }
     }
 

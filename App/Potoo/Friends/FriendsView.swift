@@ -108,24 +108,10 @@ private struct FriendsView: View {
             .chatListStyle(isCompact: sizeClass == .compact)
             .navigationTitle("Friends")
             .searchable(text: $model.searchText, placement: .sidebar)
-            .toolbar {
-                ToolbarItem {
-                    Button {
-                        isAddingGroup = true
-                    } label: {
-                        Label("New Group", systemImage: "person.3")
-                    }
-                    .disabled(model.groupCandidates.isEmpty)
-                }
-                ToolbarItem {
-                    Button {
-                        isAddingFriend = true
-                    } label: {
-                        Label("Add Friend", systemImage: "person.badge.plus")
-                    }
-                }
-            }
+            #if os(iOS)
+            .toolbar { actions }
             .meButton()
+            #endif
             .overlay {
                 if !model.hasAnyone, !model.searchText.isEmpty {
                     ContentUnavailableView.search(text: model.searchText)
@@ -149,6 +135,10 @@ private struct FriendsView: View {
                 ContentUnavailableView("No Chat Selected", systemImage: "bubble.left.and.bubble.right")
             }
         }
+        #if os(macOS)
+        .toolbar { actions }
+        .meButton()
+        #endif
         .task { await model.follow() }
         .sheet(isPresented: $isAddingFriend) { AddFriendView(model: model).sheetSize() }
         .sheet(isPresented: $isAddingGroup) {
@@ -156,6 +146,28 @@ private struct FriendsView: View {
                 .sheetSize()
         }
         .failureAlert(model.failure, covered: isAddingFriend || isAddingGroup) { model.failure = nil }
+    }
+
+    /// New Group and Add Friend. On the Mac they sit in the window's toolbar with the player's
+    /// picture, since the strip above the sidebar has no room for them; on iPhone and iPad they
+    /// are in the list's own bar.
+    @ToolbarContentBuilder
+    private var actions: some ToolbarContent {
+        ToolbarItem {
+            Button {
+                isAddingGroup = true
+            } label: {
+                Label("New Group", systemImage: "person.3")
+            }
+            .disabled(model.groupCandidates.isEmpty)
+        }
+        ToolbarItem {
+            Button {
+                isAddingFriend = true
+            } label: {
+                Label("Add Friend", systemImage: "person.badge.plus")
+            }
+        }
     }
 }
 
