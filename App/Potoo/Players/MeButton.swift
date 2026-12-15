@@ -2,19 +2,28 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The picture of who plays now at the trailing end of a section's toolbar, as Apple's Games and
-/// App Store show the account: it opens Me, where the player edits their picture and switches
-/// to another player.
+/// The picture of who plays now at the trailing end of a section's toolbar, as Apple's Games
+/// shows the account: the picture set in a circle of glass the size of the bar's other buttons.
+/// It opens Me, where the player edits their picture and switches to another player.
 private struct MeButton: View {
     @Environment(AppModel.self) private var app
     @Environment(PlayersModel.self) private var players: PlayersModel?
+
+    #if os(macOS)
+    private static let size: CGFloat = 36
+    #else
+    private static let size: CGFloat = 44
+    #endif
+    private static let rim: CGFloat = 3
 
     var body: some View {
         if let active = players?.active {
             Button {
                 app.open(.me)
             } label: {
-                PlayerAvatarView(avatar: active.avatar, size: 32)
+                PlayerAvatarView(avatar: active.avatar, size: Self.size - 2 * Self.rim)
+                    .padding(Self.rim)
+                    .glassEffect(.regular.interactive(), in: .circle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Me: \(active.name)"))
@@ -25,10 +34,13 @@ private struct MeButton: View {
 
 extension View {
     /// Puts the player's picture, which opens Me, at the trailing end of this view's toolbar.
-    func meButton() -> some View {
+    /// A page that shares the screen with another one passes whether it is the one to carry it.
+    func meButton(_ isShown: Bool = true) -> some View {
         toolbar {
-            ToolbarItem(placement: .meButton) { MeButton() }
-                .sharedBackgroundVisibility(.hidden)
+            if isShown {
+                ToolbarItem(placement: .meButton) { MeButton() }
+                    .sharedBackgroundVisibility(.hidden)
+            }
         }
     }
 
@@ -64,7 +76,7 @@ private struct PlayerSwitching: ViewModifier {
 private extension ToolbarItemPlacement {
     static var meButton: ToolbarItemPlacement {
         #if os(macOS)
-        .automatic
+        .primaryAction
         #else
         .topBarTrailing
         #endif
