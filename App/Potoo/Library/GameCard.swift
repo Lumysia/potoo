@@ -110,11 +110,12 @@ struct GameMenu: View {
 
 struct GameCover: View {
     let game: Game
+    var cornerRadius: CGFloat = 16
 
     @State private var image: CGImage?
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         shape
             .fill(game.tint.gradient)
             .aspectRatio(1, contentMode: .fit)
@@ -129,8 +130,8 @@ struct GameCover: View {
                     Text(monogram)
                         .font(.system(size: 48, weight: .bold, design: .rounded))
                         .foregroundStyle(.white.opacity(0.9))
-                        .minimumScaleFactor(0.5)
-                        .padding()
+                        .minimumScaleFactor(0.25)
+                        .padding(cornerRadius)
                 }
             }
             .clipShape(shape)

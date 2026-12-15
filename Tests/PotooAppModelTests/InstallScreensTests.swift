@@ -74,9 +74,9 @@ struct InstallScreensTests {
     @Test func playTogetherOpensThePanelOnItsTogetherPage() async throws {
         let play = PlayModel(services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         await play.playTogether(lantern.title)
-        #expect(play.panel?.startsTogether == true)
+        #expect(play.panel?.opening == .together)
         await play.play(lantern.title)
-        #expect(play.panel?.startsTogether == false)
+        #expect(play.panel?.opening == .choices)
     }
 
     @Test func rollingBackIsOfferedOnlyWhileANewVersionAwaitsItsFirstStart() async throws {

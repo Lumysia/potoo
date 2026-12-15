@@ -151,7 +151,7 @@ struct MessageRow: View {
     private var content: some View {
         if case .app(let payload) = message.content, payload.kind.rawValue == RoomInvite.descriptor.name,
            let invite = try? RoomInvite.decoded(from: payload.bytes, version: payload.version) {
-            InviteCard(invite: invite, play: app.play)
+            InviteCard(invite: invite, isMine: bubble.isMine)
         } else if message.attachments.isEmpty || message.text == nil {
             textContent(message.preview, hasMedia: false)
         } else {
@@ -249,23 +249,86 @@ private struct StatusText: View {
     }
 }
 
+/// An invitation to a room as a card in a chat: the game's own picture and name, what state
+/// the room is in, and the one thing its reader can do. A friend joins while there is room; the
+/// sender, on the device that hosts the room, is shown the room, since nobody joins their own.
 struct InviteCard: View {
     let invite: RoomInvite
-    let play: PlayModel
+    let isMine: Bool
+    @Environment(AppModel.self) private var app
     @State private var problem: Reason?
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label(invite.pass.gameName, systemImage: "gamecontroller.fill")
-                .font(.headline)
-            Text("Invitation to play, until \(invite.expires, format: .dateTime.hour().minute())")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            AsyncButton("Join") { problem = await play.join(invite.pass) }
-                .buttonStyle(.borderedProminent)
+    private static let artworkSide: CGFloat = 44
+    private static let artworkCorner: CGFloat = 10
+
+    private var play: PlayModel { app.play }
+
+    private var closure: Reason? {
+        switch invite.state {
+        case .closed: .roomClosed
+        case .full: .roomFull
+        case .open: invite.expires > .now ? nil : .inviteExpired
         }
-        .padding()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                artwork
+                    .frame(width: Self.artworkSide, height: Self.artworkSide)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: invite.pass.gameName)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                    status
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            action
+        }
+        .padding(12)
         .background(.fill.tertiary, in: .rect(cornerRadius: 18))
+        .task { await play.refreshHostedRoom() }
         .failureAlert($problem)
+    }
+
+    @ViewBuilder
+    private var artwork: some View {
+        if let game = app.library.games.first(where: { $0.id == invite.pass.title }) {
+            GameCover(game: game, cornerRadius: Self.artworkCorner)
+        } else {
+            RoundedRectangle(cornerRadius: Self.artworkCorner, style: .continuous)
+                .fill(.fill.secondary)
+                .overlay {
+                    Image(systemName: "gamecontroller.fill")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if let closure {
+            Text(closure.message)
+        } else if case .open(let players, let capacity) = invite.state {
+            Text("Invitation to play · \(players) of \(capacity) players")
+        }
+    }
+
+    @ViewBuilder
+    private var action: some View {
+        if closure == nil {
+            if !isMine {
+                AsyncButton("Join") { problem = await play.join(invite.pass) }
+                    .buttonStyle(.borderedProminent)
+            } else if play.hostedRoom?.id == invite.pass.room {
+                AsyncButton("Show Room") { await play.showHostedRoom() }
+                    .buttonStyle(.bordered)
+            }
+        }
     }
 }
