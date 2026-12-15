@@ -73,7 +73,7 @@ private struct PlayerSwitching: ViewModifier {
 private extension ToolbarItemPlacement {
     static var meButton: ToolbarItemPlacement {
         #if os(macOS)
-        .automatic
+        .primaryAction
         #else
         .topBarTrailing
         #endif

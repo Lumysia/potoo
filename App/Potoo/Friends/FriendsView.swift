@@ -41,69 +41,7 @@ private struct FriendsView: View {
         @Bindable var app = app
         NavigationSplitView {
             List(selection: $app.chat) {
-                if model.isOffline {
-                    Section {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("This Device Is Offline")
-                                    .font(.headline)
-                                Text("Friends, chats and rooms come back when it's online again.")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        } icon: {
-                            Image(systemName: "wifi.slash")
-                                .foregroundStyle(.orange)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                if model.showsSavedMessages(titled: ChatTitle.saved.text) {
-                    Section {
-                        SavedMessagesRow(chat: model.savedMessages).tag(Scope.own)
-                    }
-                }
-                if !model.requests.isEmpty {
-                    Section {
-                        NavigationLink {
-                            RequestsView(model: model)
-                        } label: {
-                            Label("Friend Requests", systemImage: "person.crop.circle.badge.questionmark")
-                                .badge(model.requests.count)
-                        }
-                    }
-                }
-                if !model.blocked.isEmpty {
-                    Section {
-                        NavigationLink {
-                            BlockedView(model: model)
-                        } label: {
-                            Label("Blocked", systemImage: "hand.raised")
-                                .badge(model.blocked.count)
-                        }
-                    }
-                }
-                if !model.sentRequests.isEmpty {
-                    Section("Sent Requests") {
-                        ForEach(model.sentRequests) { person in
-                            SentRequestRow(person: person, lastTried: model.lastTried(person))
-                        }
-                    }
-                }
-                if !model.otherChats.isEmpty {
-                    Section("Chats") {
-                        ForEach(model.otherChats) { chat in
-                            ChatRow(chat: chat, person: model.person(in: chat.id)).tag(chat.id)
-                        }
-                    }
-                }
-                ForEach(model.sections) { section in
-                    Section(section.status.title) {
-                        ForEach(section.rows) { row in
-                            FriendRowView(row: row).tag(row.scope)
-                        }
-                    }
-                }
+                chats.listSectionSeparator(.hidden)
             }
             .chatListStyle(isCompact: sizeClass == .compact)
             .navigationTitle("Friends")
@@ -148,6 +86,73 @@ private struct FriendsView: View {
                 .sheetSize()
         }
         .failureAlert(model.failure, covered: isAddingFriend || isAddingGroup) { model.failure = nil }
+    }
+
+    @ViewBuilder
+    private var chats: some View {
+        if model.isOffline {
+            Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("This Device Is Offline")
+                            .font(.headline)
+                        Text("Friends, chats and rooms come back when it's online again.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    Image(systemName: "wifi.slash")
+                        .foregroundStyle(.orange)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        if model.showsSavedMessages(titled: ChatTitle.saved.text) {
+            Section {
+                SavedMessagesRow(chat: model.savedMessages).tag(Scope.own)
+            }
+        }
+        if !model.requests.isEmpty {
+            Section {
+                NavigationLink {
+                    RequestsView(model: model)
+                } label: {
+                    Label("Friend Requests", systemImage: "person.crop.circle.badge.questionmark")
+                        .badge(model.requests.count)
+                }
+            }
+        }
+        if !model.blocked.isEmpty {
+            Section {
+                NavigationLink {
+                    BlockedView(model: model)
+                } label: {
+                    Label("Blocked", systemImage: "hand.raised")
+                        .badge(model.blocked.count)
+                }
+            }
+        }
+        if !model.sentRequests.isEmpty {
+            Section("Sent Requests") {
+                ForEach(model.sentRequests) { person in
+                    SentRequestRow(person: person, lastTried: model.lastTried(person))
+                }
+            }
+        }
+        if !model.otherChats.isEmpty {
+            Section("Chats") {
+                ForEach(model.otherChats) { chat in
+                    ChatRow(chat: chat, person: model.person(in: chat.id)).tag(chat.id)
+                }
+            }
+        }
+        ForEach(model.sections) { section in
+            Section(section.status.title) {
+                ForEach(section.rows) { row in
+                    FriendRowView(row: row).tag(row.scope)
+                }
+            }
+        }
     }
 
     /// New Group and Add Friend. On the Mac they sit in the window's toolbar with the player's
