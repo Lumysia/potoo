@@ -8,7 +8,7 @@ enum PresentationSize {
     static let width: CGFloat = 520
     static let popoverWidth: CGFloat = 360
     static let maximumHeight: CGFloat = 640
-    /// A panel's height before its content has said how tall it is.
+    /// A floating panel's height before its content has said how tall it is.
     static let panelStartingHeight: CGFloat = 320
 }
 
@@ -38,16 +38,10 @@ extension View {
         modifier(FittedToContent(width: width))
     }
 
-    /// Sizes a panel that floats over other content (the in-game menu) to what it shows, never
-    /// taller than `maximumHeight`, and lets it grow and shrink on a spring as its pages change.
+    /// Sizes a panel that floats over other content (the in-game menu) to the page it shows,
+    /// never taller than `maximumHeight`, growing and shrinking on a spring as its pages change.
     func floatingPanelSize(maximumHeight: CGFloat) -> some View {
-        modifier(FittedToContent(
-            width: PresentationSize.popoverWidth,
-            maximumHeight: min(maximumHeight, PresentationSize.maximumHeight),
-            startingHeight: PresentationSize.panelStartingHeight,
-            animation: .spring(duration: 0.4, bounce: 0.2)
-        ))
-        .fixedSize()
+        modifier(FloatingPanelSize(maximumHeight: min(maximumHeight, PresentationSize.maximumHeight)))
     }
 }
 
@@ -62,7 +56,15 @@ extension View {
 
 @MainActor @Observable
 private final class ContentFit {
+    /// How much taller the content in front is than the room it has; negative when it has room to spare.
     var overflow: CGFloat?
+    /// How tall the content in front is with its bars, whatever room it has.
+    var contentHeight: CGFloat?
+}
+
+private struct ContentExtent: Equatable {
+    var height: CGFloat
+    var overflow: CGFloat
 }
 
 private extension EnvironmentValues {
@@ -71,9 +73,6 @@ private extension EnvironmentValues {
 
 private struct FittedToContent: ViewModifier {
     let width: CGFloat
-    var maximumHeight = PresentationSize.maximumHeight
-    var startingHeight: CGFloat?
-    var animation: Animation?
     @State private var height: CGFloat = 0
     @State private var fit = ContentFit()
 
@@ -82,23 +81,48 @@ private struct FittedToContent: ViewModifier {
             .environment(\.contentFit, fit)
             .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
             .frame(idealWidth: width, idealHeight: idealHeight)
-            .animation(animation, value: idealHeight)
     }
 
     private var idealHeight: CGFloat? {
-        guard let overflow = fit.overflow, height > 0 else { return startingHeight }
-        return min((height + overflow).rounded(.up), maximumHeight)
+        guard let overflow = fit.overflow, height > 0 else { return nil }
+        return min((height + overflow).rounded(.up), PresentationSize.maximumHeight)
     }
 }
 
 private struct ReportsContentHeight: ViewModifier {
     @Environment(\.contentFit) private var fit
+    @State private var extent: ContentExtent?
 
     func body(content: Content) -> some View {
-        content.onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom - geometry.containerSize.height
-        } action: { _, overflow in
-            fit?.overflow = overflow
-        }
+        content
+            .onScrollGeometryChange(for: ContentExtent.self) { geometry in
+                let height = geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
+                return ContentExtent(height: height, overflow: height - geometry.containerSize.height)
+            } action: { _, new in
+                extent = new
+                report(new)
+            }
+            .onAppear { report(extent) }
+    }
+
+    /// A page says its size again when it comes back to the front, since the page that covered
+    /// it said its own meanwhile.
+    private func report(_ extent: ContentExtent?) {
+        guard let extent else { return }
+        fit?.overflow = extent.overflow
+        fit?.contentHeight = extent.height
+    }
+}
+
+private struct FloatingPanelSize: ViewModifier {
+    let maximumHeight: CGFloat
+    @State private var fit = ContentFit()
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.contentFit, fit)
+            .frame(maxWidth: PresentationSize.popoverWidth)
+            .frame(height: min(fit.contentHeight?.rounded(.up) ?? PresentationSize.panelStartingHeight, maximumHeight))
+            .animation(.spring(duration: 0.4, bounce: 0.2), value: fit.contentHeight)
     }
 }
