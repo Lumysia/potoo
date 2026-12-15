@@ -34,10 +34,13 @@ private struct MeButton: View {
 
 extension View {
     /// Puts the player's picture, which opens Me, at the trailing end of this view's toolbar.
-    func meButton() -> some View {
+    /// A page that shares the screen with another one passes whether it is the one to carry it.
+    func meButton(_ isShown: Bool = true) -> some View {
         toolbar {
-            ToolbarItem(placement: .meButton) { MeButton() }
-                .sharedBackgroundVisibility(.hidden)
+            if isShown {
+                ToolbarItem(placement: .meButton) { MeButton() }
+                    .sharedBackgroundVisibility(.hidden)
+            }
         }
     }
 

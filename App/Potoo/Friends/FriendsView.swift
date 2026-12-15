@@ -47,7 +47,7 @@ private struct FriendsView: View {
             .navigationTitle("Friends")
             #if os(iOS)
             .toolbar { actions }
-            .meButton()
+            .meButton(sizeClass == .compact)
             #endif
             .overlay {
                 if !model.hasAnyone, !model.searchText.isEmpty {
@@ -67,12 +67,17 @@ private struct FriendsView: View {
             .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 400)
             #endif
         } detail: {
-            if let selection = app.chat {
-                ConversationScreen(friends: model, scope: selection)
-                    .id(selection)
-            } else {
-                ContentUnavailableView("No Chat Selected", systemImage: "bubble.left.and.bubble.right")
+            Group {
+                if let selection = app.chat {
+                    ConversationScreen(friends: model, scope: selection)
+                        .id(selection)
+                } else {
+                    ContentUnavailableView("No Chat Selected", systemImage: "bubble.left.and.bubble.right")
+                }
             }
+            #if os(iOS)
+            .meButton(sizeClass != .compact)
+            #endif
         }
         .searchable(text: $model.searchText, placement: .sidebar)
         #if os(macOS)
@@ -157,7 +162,7 @@ private struct FriendsView: View {
 
     /// New Group and Add Friend. On the Mac they sit in the window's toolbar with the player's
     /// picture, since the strip above the sidebar has no room for them; on iPhone and iPad they
-    /// are in the list's own bar.
+    /// are in the list's own bar, and the picture moves to the chat's side once both show.
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarItem {
