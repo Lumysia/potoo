@@ -15,6 +15,7 @@ extension Reason {
         case Reason.firstLaunchFailed.code: "The new version didn’t start, so the earlier one is back."
         case Reason.signatureExpired.code: "This game’s signature expired. Prepare it again to keep playing."
         case Reason.buildFailed.code: "The build host couldn’t prepare this game."
+        case Reason.engineNotSetUp.code: "The game engine isn’t set up on this Mac yet, so it can’t build games."
         case Reason.launchFailed.code: "The game couldn’t start."
         case Reason.playingElsewhere.code: "You’re playing this game on another device."
         case Reason.noOnlineIdentity.code: "This needs an online identity."

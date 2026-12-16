@@ -3,19 +3,66 @@ import Foundation
 /// This Mac as a build host for its owner and their friends, as the switch in settings shows it.
 public enum ThisMacHostState: Hashable, Sendable {
     case off
-    /// Serving `folder`; `name` is the host's name once it has started and said who it is.
-    case on(folder: URL, name: String?)
+    /// Serving; `name` is the host's name once it has started and said who it is.
+    case on(name: String?)
     /// Turned on, but the system holds the host back until the person allows it in Login Items.
-    case needsApproval(folder: URL)
+    case needsApproval
+}
+
+/// One of the host's game folders: whether it can be read now, and what the host found in it
+/// at its last look, nil until it has looked.
+public struct HostGameFolder: Hashable, Sendable, Identifiable {
+    public var folder: URL
+    public var presence: FolderPresence
+    public var found: GameFolderReport?
+
+    public var id: URL { folder }
+
+    public init(folder: URL, presence: FolderPresence, found: GameFolderReport? = nil) {
+        self.folder = folder
+        self.presence = presence
+        self.found = found
+    }
+}
+
+/// Where the host's games come from and where its builds go.
+public struct HostFolders: Hashable, Sendable {
+    public var games: [HostGameFolder]
+    public var output: URL
+    /// Whether `output` is the folder the app picks when the person hasn't chosen one.
+    public var outputIsDefault: Bool
+    /// False while the builds folder is on a drive that isn't connected; the host waits for it.
+    public var outputConnected: Bool
+    /// The free space on the builds folder's drive, when it can be read.
+    public var outputAvailableBytes: Int64?
+
+    public init(games: [HostGameFolder] = [], output: URL, outputIsDefault: Bool = true, outputConnected: Bool = true, outputAvailableBytes: Int64? = nil) {
+        self.games = games
+        self.output = output
+        self.outputIsDefault = outputIsDefault
+        self.outputConnected = outputConnected
+        self.outputAvailableBytes = outputAvailableBytes
+    }
 }
 
 /// Runs a build host beside the app on a Mac: a background service that keeps building and
-/// sending games while the app is closed, and that befriends the app's own person.
+/// sending games while the app is closed, and that befriends the app's own person. Its game
+/// folders and builds folder are kept whether it is on or off.
 public protocol ThisMacHost: Sendable {
     func state() async -> ThisMacHostState
-    /// Starts serving `folder`, the host's folder with its games and engine setup.
-    func turnOn(folder: URL) async throws(Reason)
+    func turnOn() async throws(Reason)
     func turnOff() async throws(Reason)
+    func folders() async -> HostFolders
+    /// Adds folders the host reads game files from, with their subfolders. A folder inside one
+    /// already listed changes nothing; one that contains listed folders replaces them.
+    func addGameFolders(_ folders: [URL]) async throws(Reason)
+    /// Stops reading a folder. Its files are never touched.
+    func removeGameFolder(_ folder: URL) async throws(Reason)
+    /// Builds in `folder` from now on, nil for the default folder; the host restarts to take it.
+    /// Builds already in the earlier folder stay there and are used again if it is chosen again.
+    func setOutput(_ folder: URL?) async throws(Reason)
+    /// One element whenever the state or the folders may have changed.
+    func changes() async -> AsyncStream<Void>
     /// Whether the host compiles pipeline archives for the devices it builds for; off until the person turns it on.
     func makesPipelineArchives() async -> Bool
     /// Turns pipeline archives on or off; the host restarts to take it.

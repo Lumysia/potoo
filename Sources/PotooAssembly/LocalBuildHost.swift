@@ -4,13 +4,15 @@ import Foundation
 import PotooAppModel
 import PotooBurrow
 import PotooInterface
+import PotooSystem
 import ServiceManagement
 
-/// This Mac as a build host: the app's own nx2potoo runs as a launch agent of the app, serving
-/// the folder the person chose with the person as owner, and the app takes the host's friend
-/// request itself, so nobody edits a file or types a code.
+/// This Mac as a build host: the app's own nx2potoo runs as a launch agent of the app, reading
+/// the game folders and building in the folder the person chose with the person as owner, and
+/// the app takes the host's friend request itself, so nobody edits a file or types a code.
 actor LocalBuildHost: ThisMacHost {
     static let agentPlist = "io.github.lumysia.potoo.build-host.plist"
+    static let engineSetup = "nxnative.json"
 
     var burrow: Burrow?
     var follower: Task<Void, Never>?
@@ -40,30 +42,87 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     func state() async -> ThisMacHostState {
-        guard let settings = Self.settings() else { return .off }
-        let folder = URL(filePath: settings.root, directoryHint: .isDirectory)
+        guard Self.settings() != nil else { return .off }
         switch Self.agent.status {
-        case .enabled: return .on(folder: folder, name: Self.card()?.name)
-        case .requiresApproval: return .needsApproval(folder: folder)
+        case .enabled: return .on(name: Self.card()?.name)
+        case .requiresApproval: return .needsApproval
         default: return .off
         }
     }
 
-    func turnOn(folder: URL) async throws(Reason) {
+    func turnOn() async throws(Reason) {
         guard let burrow else { throw .noOnlineIdentity }
+        guard FileManager.default.fileExists(atPath: LocalHostSettings.home.appending(path: Self.engineSetup).path) else { throw .engineNotSetUp }
         let owner: Invite
         do {
             owner = try await burrow.friends.makeInvite(uses: 1, validFor: .seconds(7 * 24 * 3600))
         } catch {
             throw Reason(burrow: error)
         }
+        try await change("start-build-host", restarting: true, startingIfOff: true) { settings in
+            settings.owner = owner.link.absoluteString
+            settings.program = Self.program
+        }
+    }
+
+    func turnOff() async throws(Reason) {
         do {
-            try FileManager.default.createDirectory(at: LocalHostSettings.appFolder, withIntermediateDirectories: true)
-            try Self.save(LocalHostSettings(root: folder.path, owner: owner.link.absoluteString, program: Self.program))
-            try? await Self.agent.unregister()
-            try Self.agent.register()
+            try await Self.agent.unregister()
         } catch {
-            throw Reason.unexpected.with(["operation": "start-build-host", "error": String(describing: error)])
+            throw Reason.unexpected.with(["operation": "stop-build-host", "error": String(describing: error)])
+        }
+    }
+
+    func folders() async -> HostFolders {
+        let settings = Self.settings() ?? LocalHostSettings()
+        let found = Dictionary((Self.report()?.folders ?? []).map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+        let output = settings.outputFolder
+        var standing = output
+        while FolderPresence.of(standing) != .connected, standing.path != "/" { standing = standing.deletingLastPathComponent() }
+        return HostFolders(
+            games: settings.gameFolders.map { path in
+                let folder = URL(filePath: path, directoryHint: .isDirectory)
+                return HostGameFolder(folder: folder, presence: FolderPresence.of(folder), found: found[path])
+            },
+            output: output,
+            outputIsDefault: settings.output == nil,
+            outputConnected: FolderPresence.of(output) != .disconnected,
+            outputAvailableBytes: FolderPresence.of(output) == .disconnected ? nil : (try? standing.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+        )
+    }
+
+    func addGameFolders(_ folders: [URL]) async throws(Reason) {
+        try await change("add-game-folders") { settings in
+            settings.gameFolders = folders.reduce(settings.gameFolders) { GameFolderList.adding($1.path, to: $0) }
+        }
+    }
+
+    func removeGameFolder(_ folder: URL) async throws(Reason) {
+        try await change("remove-game-folder") { settings in
+            settings.gameFolders = GameFolderList.removing(folder.path, from: settings.gameFolders)
+        }
+    }
+
+    func setOutput(_ folder: URL?) async throws(Reason) {
+        try await change("set-builds-folder", restarting: true) { settings in
+            settings.output = folder.map { GameFolderList.normalized($0.path) }
+        }
+    }
+
+    func changes() async -> AsyncStream<Void> {
+        try? FileManager.default.createDirectory(at: LocalHostSettings.home, withIntermediateDirectories: true)
+        let signals = FolderSignals(directories: [LocalHostSettings.home])
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let following = Task {
+                while !Task.isCancelled {
+                    await signals.next()
+                    continuation.yield()
+                }
+            }
+            continuation.onTermination = { _ in
+                following.cancel()
+                signals.cancel()
+            }
         }
     }
 
@@ -72,25 +131,23 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     func setMakesPipelineArchives(_ on: Bool) async throws(Reason) {
-        guard var settings = Self.settings() else { return }
-        settings.pipelineArchives = on
+        try await change("set-pipeline-archives", restarting: true) { $0.pipelineArchives = on }
+    }
+
+    /// Writes the settings with `edit` applied. The running host follows its game folders from
+    /// the file; what it reads only when it starts needs `restarting`.
+    private func change(_ operation: String, restarting: Bool = false, startingIfOff: Bool = false, _ edit: (inout LocalHostSettings) -> Void) async throws(Reason) {
+        var settings = Self.settings() ?? LocalHostSettings()
+        edit(&settings)
         do {
+            try FileManager.default.createDirectory(at: LocalHostSettings.home, withIntermediateDirectories: true)
             try Self.save(settings)
-            if Self.agent.status == .enabled {
+            if restarting, startingIfOff || Self.agent.status == .enabled {
                 try? await Self.agent.unregister()
                 try Self.agent.register()
             }
         } catch {
-            throw Reason.unexpected.with(["operation": "set-pipeline-archives", "error": String(describing: error)])
-        }
-    }
-
-    func turnOff() async throws(Reason) {
-        do {
-            try await Self.agent.unregister()
-            try? FileManager.default.removeItem(at: LocalHostSettings.file)
-        } catch {
-            throw Reason.unexpected.with(["operation": "stop-build-host", "error": String(describing: error)])
+            throw Reason.unexpected.with(["operation": operation, "error": String(describing: error)])
         }
     }
 
@@ -126,9 +183,13 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     private static func card() -> HostCard? {
-        guard let settings = settings(),
-              let data = try? Data(contentsOf: URL(filePath: settings.root, directoryHint: .isDirectory).appending(path: HostCard.fileName)) else { return nil }
+        guard let data = try? Data(contentsOf: LocalHostSettings.home.appending(path: HostCard.fileName)) else { return nil }
         return try? JSONDecoder().decode(HostCard.self, from: data)
+    }
+
+    private static func report() -> HostReport? {
+        guard let data = try? Data(contentsOf: LocalHostSettings.home.appending(path: HostReport.fileName)) else { return nil }
+        return try? JSONDecoder().decode(HostReport.self, from: data)
     }
 }
 #endif

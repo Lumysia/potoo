@@ -5,14 +5,14 @@ import Foundation
 /// One wake-up for whatever can change what a set of folders holds: a change anywhere below
 /// `trees`, or an entry coming or going directly in one of `directories` (a drive among the
 /// mounted ones, a settings file replaced in its folder).
-final class FolderSignals: @unchecked Sendable {
+public final class FolderSignals: @unchecked Sendable {
     private let changes: AsyncStream<Void>
     private let continuation: AsyncStream<Void>.Continuation
     private let queue = DispatchQueue(label: "io.github.lumysia.potoo.folder-signals")
     private var sources: [any DispatchSourceFileSystemObject] = []
     private var events: FSEventStreamRef?
 
-    init(trees: [URL], directories: [URL]) {
+    public init(trees: [URL] = [], directories: [URL]) {
         (changes, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         for directory in directories {
             let descriptor = open(directory.path, O_EVTONLY)
@@ -37,12 +37,12 @@ final class FolderSignals: @unchecked Sendable {
     }
 
     /// Returns at the next change, or when the waiting task is cancelled.
-    func next() async {
+    public func next() async {
         var iterator = changes.makeAsyncIterator()
         _ = await iterator.next()
     }
 
-    func cancel() {
+    public func cancel() {
         queue.sync {
             sources.forEach { $0.cancel() }
             sources = []

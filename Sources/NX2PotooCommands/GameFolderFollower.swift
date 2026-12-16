@@ -3,6 +3,7 @@ import Foundation
 import PotooBuildHost
 import PotooHostBurrow
 import PotooInterface
+import PotooSystem
 import Synchronization
 
 /// Keeps a serving host in step with its game folders: reads them at start and again whenever
@@ -84,7 +85,7 @@ extension HostPlaces {
         while FolderPresence.of(output) == .disconnected {
             BuildHostServer.log("the builds folder's drive isn't connected; waiting for it")
             #if canImport(Darwin)
-            let signals = FolderSignals(trees: [], directories: [FolderPresence.volumes])
+            let signals = FolderSignals(directories: [FolderPresence.volumes])
             if FolderPresence.of(output) == .disconnected { await signals.next() }
             signals.cancel()
             #else
