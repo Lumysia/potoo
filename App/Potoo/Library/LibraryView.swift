@@ -151,7 +151,7 @@ struct LibraryView: View {
                 }
             }
             .frame(maxWidth: isWide ? 1500 : 800)
-            .padding(.horizontal, isWide ? 28 : 20)
+            .padding(.horizontal, LibraryGrid.margin)
             .padding(.vertical, 12)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: model.filter)
             .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: model.order)

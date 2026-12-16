@@ -8,6 +8,16 @@ import SwiftUI
 enum LibraryGrid {
     static let columns = [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 22, alignment: .top)]
     static let rowSpacing: CGFloat = 26
+    /// The page's side margin: the large title's own on an iPhone or iPad, a little more in a Mac
+    /// window, whose title is part of the page.
+    static var margin: CGFloat {
+        #if os(macOS)
+        28
+        #else
+        20
+        #endif
+    }
+
     /// As wide as a banner over the grid gets: a line of text, not a stripe across the window.
     static let bannerWidth: CGFloat = 520
 }
