@@ -132,6 +132,7 @@ struct InGameOverlayView: View {
         case .friends:
             if let burrow = app.identity.burrow {
                 InGameFriendsView(overlay: overlay, model: app.friends(on: burrow))
+                    .onGlassPage(title: Text("Friends"))
             }
         case .chat(let scope):
             if let burrow = app.identity.burrow {

@@ -41,7 +41,6 @@ struct InGameFriendsView: View {
         }
         .listStyle(.plain)
         .reportsContentHeight()
-        .onGlassPage(title: Text("Friends"))
         .overlay {
             if !model.hasAnyone {
                 ContentUnavailableView("No Friends Yet", systemImage: "person.2")
