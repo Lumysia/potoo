@@ -71,7 +71,11 @@ struct ConversationScreen: View {
         .toolbarVisibility(isTyping && height == .compact ? .hidden : .automatic, for: .navigationBar)
         #endif
         .safeAreaBar(edge: .bottom) {
-            Composer(friends: friends, picker: picker, mode: $mode, view: view, isFocused: $isTyping) { text, media in await friends.send(text, media: media, to: scope, replying: mode.replyTarget) }
+            Composer(friends: friends, picker: picker, mode: $mode, view: view, isFocused: $isTyping) { text, media in
+                let sent = await friends.send(text, media: media, to: scope, replying: mode.replyTarget)
+                if sent, !media.isEmpty { ServingWindow.open() }
+                return sent
+            }
         }
         .mediaViewer(item: $viewing, store: friends.attachments)
         .sheet(isPresented: $showsGroupInfo) {

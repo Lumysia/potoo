@@ -57,6 +57,10 @@ struct MediaGrid: View {
     }
 }
 
+/// One photo or video of a message or a moment. Until a photo's own file is on this device the
+/// tile has only the small picture that travels with the message; drawn at the tile's size that
+/// would be a mosaic, so it is shown blurred with a sign that the photo is on its way, the way
+/// the viewer does.
 struct MediaTile: View {
     let attachment: Attachment
     let store: AttachmentStore
@@ -80,6 +84,15 @@ struct MediaTile: View {
                         .resizable()
                         .scaledToFill()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .blur(radius: isImage ? 14 : 4, opaque: true)
+                        .overlay {
+                            if isImage {
+                                arrival
+                                    .frame(width: 22, height: 22)
+                                    .padding(8)
+                                    .background(.black.opacity(0.35), in: .circle)
+                            }
+                        }
                 } else {
                     Rectangle().fill(.fill.tertiary)
                         .overlay { Image(systemName: MediaKind(mediaType: attachment.mediaType).symbol).foregroundStyle(.secondary) }
@@ -100,6 +113,33 @@ struct MediaTile: View {
                 if isImage, readyFile == nil { store.load(attachment) }
                 if let readyFile { full = await Image.decoded(from: readyFile, maxPixel: 1200) }
             }
+    }
+}
+
+private extension MediaTile {
+    /// How the photo's file is coming along: fetching, or waiting for the device that has it.
+    @ViewBuilder
+    var arrival: some View {
+        switch store.state(of: attachment) {
+        case .fetching(let fraction?):
+            ProgressView(value: fraction)
+                .progressViewStyle(.circular)
+                .tint(.white)
+                .accessibilityLabel(Text("Loading"))
+        case .waiting:
+            Image(systemName: "icloud.slash")
+                .foregroundStyle(.white)
+                .accessibilityLabel(Text("Waiting for the sender to be online"))
+        case .failed:
+            Image(systemName: "exclamationmark.triangle")
+                .foregroundStyle(.white)
+                .accessibilityLabel(Text("Couldn’t Load"))
+        case .idle, .fetching, .ready:
+            ProgressView()
+                .controlSize(.small)
+                .tint(.white)
+                .accessibilityLabel(Text("Loading"))
+        }
     }
 }
 

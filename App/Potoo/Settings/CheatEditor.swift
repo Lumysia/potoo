@@ -30,9 +30,8 @@ struct CheatEditor: View {
                     TextField("Name", text: $draft.name)
                 }
                 Section {
-                    TextField("Code", text: $draft.code, axis: .vertical)
+                    ProseField(title: "Code", text: $draft.code)
                         .lineLimit(4...)
-                        .labelsHidden()
                         .font(.body.monospaced())
                         .autocorrectionDisabled()
                         #if os(iOS)
