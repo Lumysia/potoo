@@ -16,19 +16,22 @@ public final class InGameOverlayModel: Identifiable {
     public enum Page: Hashable, Sendable {
         case room(RoomID)
         case adjustments
+        case amiibo
     }
 
     private let services: AppServices
 
     public var id: SessionID { session.id }
     public var offersScreenshot: Bool { session.capabilities.contains(.screenshots) }
-    public var offersAmiibo: Bool { session.capabilities.contains(.amiibo) }
+    /// The amiibo page, when the game reads amiibo and the engine can show it one.
+    public let amiibo: AmiiboModel?
 
     init(session: ActiveSession, gameName: String, live: Set<SettingID>, services: AppServices) {
         self.session = session
         self.gameName = gameName
         self.services = services
         adjustments = live.isEmpty ? nil : SettingsModel(title: session.title, live: live, services: services)
+        amiibo = session.capabilities.contains(.amiibo) ? services.amiibo.map { AmiiboModel(title: session.title, library: $0) } : nil
     }
 
     func takeScreenshot() async -> Bool {

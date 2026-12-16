@@ -31,6 +31,8 @@ public struct AppServices: Sendable {
     public var systemFiles: (any SystemFiles)?
     /// Cheats for the engine's games; nil where no engine takes any.
     public var cheats: (any CheatLibrary)?
+    /// The player's amiibo; nil where no engine reads any.
+    public var amiibo: (any AmiiboLibrary)?
 
     public init(
         library: any GameLibrary,
@@ -50,7 +52,8 @@ public struct AppServices: Sendable {
         unavailable: Set<AppFeature> = [],
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
-        cheats: (any CheatLibrary)? = nil
+        cheats: (any CheatLibrary)? = nil,
+        amiibo: (any AmiiboLibrary)? = nil
     ) {
         self.library = library
         self.installer = installer
@@ -71,6 +74,7 @@ public struct AppServices: Sendable {
         self.thisMac = thisMac
         self.systemFiles = systemFiles
         self.cheats = cheats
+        self.amiibo = amiibo
     }
 
     public func isAvailable(_ feature: AppFeature) -> Bool {

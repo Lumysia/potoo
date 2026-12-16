@@ -199,7 +199,7 @@ struct SettingsHome: View {
         List {
             NavigationLink("Game Defaults") { SettingsView(model: app.settings(for: nil)) }
             if let console = app.systemFiles() {
-                NavigationLink("Console Files") { ConsoleFilesView(model: console) }
+                NavigationLink("Console Files") { ConsoleFilesView(model: console, amiibo: app.amiibo()) }
             }
             if let burrow = app.identity.burrow {
                 NavigationLink("Network") { NetworkView(model: app.network(on: burrow)) }

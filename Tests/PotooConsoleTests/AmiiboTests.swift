@@ -1,0 +1,98 @@
+import Foundation
+import PotooFakes
+import PotooInterface
+import Testing
+@testable import PotooConsole
+
+@Suite
+struct AmiiboTests {
+    static let figures = Data("""
+    {"amiibos": {"0x0123000000450702": {"name": "Made-Up Hero"}, "0x0123000100460702": {"name": "Made-Up Hero - Winter"}, "0x09990000007a0c02": {"name": "A: Rival/Friend"}},
+     "amiibo_series": {"0x07": "Made-Up Series", "0x0c": "Other Series"}}
+    """.utf8)
+    static let games = Data("""
+    {"amiibos": {"0x0123000000450702": {"games3DS": [{"gameID": ["0004000000000001"]}], "gamesSwitch": [{"gameName": "Made-Up Game", "gameID": ["0100000000001234", "0100000000005678"]}]},
+                 "0x09990000007a0c02": {"gamesSwitch2": [{"gameID": ["0100000000001234"]}]}}}
+    """.utf8)
+
+    static func library(_ web: CheatTests.Web, clock: CheatTests.Clock = CheatTests.Clock()) -> (ConsoleAmiibo, FakeSharedFiles, URL) {
+        let files = FakeSharedFiles()
+        let cache = files.root.appendingPathComponent("cache", isDirectory: true)
+        return (ConsoleAmiibo(files: files, cache: cache, web: web.source) { clock.now }, files, cache)
+    }
+
+    @Test
+    func anImageMadeForAFigureReadsAsThatFigure() throws {
+        let image = try #require(AmiiboDump.make(figure: "0123000000450702"))
+        #expect(image.count == 540)
+        #expect(AmiiboDump.figure(of: image) == "0123000000450702")
+        #expect(AmiiboDump.make(figure: "0123000000450702") == image)
+        #expect(AmiiboDump.make(figure: "0123000100460702") != image)
+        #expect(Array(image[0x0C..<0x10]) == [0xF1, 0x10, 0xFF, 0xEE])
+        #expect(image[3] == 0x88 ^ image[0] ^ image[1] ^ image[2])
+        #expect(AmiiboDump.make(figure: "0123000000450701") == nil)
+        #expect(AmiiboDump.figure(of: Data(repeating: 0, count: 540)) == nil)
+        #expect(AmiiboDump.figure(of: image.prefix(100)) == nil)
+    }
+
+    @Test
+    func theCatalogIsFetchedOnceADayAndMarksAGamesFigures() async throws {
+        let web = CheatTests.Web(), clock = CheatTests.Clock()
+        web.answers = [.file(Self.figures, mark: "a"), .file(Self.games, mark: "b"), .unchanged, .unchanged]
+        let (library, files, _) = Self.library(web, clock: clock)
+        defer { try? FileManager.default.removeItem(at: files.root) }
+
+        #expect(await library.catalog(for: nil) == AmiiboCatalog())
+        try await library.fetchCatalog(anew: false)
+        try await library.fetchCatalog(anew: false)
+        #expect(web.asked.count == 2)
+        let catalog = await library.catalog(for: "0100000000001234")
+        #expect(catalog.figures.map(\.name) == ["A: Rival/Friend", "Made-Up Hero", "Made-Up Hero - Winter"])
+        #expect(catalog.figures.map(\.series) == ["Other Series", "Made-Up Series", "Made-Up Series"])
+        #expect(catalog.figures[1].picture?.absoluteString.hasSuffix("/images/icon_01230000-00450702.png") == true)
+        #expect(catalog.forGame == ["0123000000450702", "09990000007a0c02"])
+        #expect(catalog.checked == clock.now)
+        #expect(await library.catalog(for: "0100000000009999").forGame.isEmpty)
+
+        clock.now += 25 * 3600
+        try await library.fetchCatalog(anew: false)
+        #expect(web.asked.map(\.mark) == [nil, nil, "a", "b"])
+        #expect(await library.catalog(for: nil).figures.count == 3)
+    }
+
+    @Test
+    func theCollectionHoldsFiguresFromTheCatalogAndFilesOfThePlayersOwn() async throws {
+        let web = CheatTests.Web(), clock = CheatTests.Clock()
+        web.answers = [.file(Self.figures, mark: nil), .file(Self.games, mark: nil)]
+        let (library, files, _) = Self.library(web, clock: clock)
+        defer { try? FileManager.default.removeItem(at: files.root) }
+        try await library.fetchCatalog(anew: false)
+
+        let rival = try await library.add("09990000007a0c02")
+        #expect(rival.id == "A  Rival Friend (09990000007a0c02).bin")
+        #expect(rival.name == "A: Rival/Friend")
+        #expect(AmiiboDump.figure(of: try Data(contentsOf: rival.file)) == "09990000007a0c02")
+        #expect(try await library.add("09990000007a0c02").id == rival.id)
+        await #expect(throws: Reason.notFound) { try await library.add("0000000000000002") }
+
+        let own = files.root.appendingPathComponent("My Hero.bin")
+        try #require(AmiiboDump.make(figure: "0123000000450702")).write(to: own)
+        clock.now += 60
+        let hero = try await library.add(file: own)
+        await library.used(hero.id)
+        #expect(hero.figure?.name == "Made-Up Hero")
+        let unknown = files.root.appendingPathComponent("Unknown.bin")
+        try #require(AmiiboDump.make(figure: "0777000000010002")).write(to: unknown)
+        #expect(try await library.add(file: unknown).name == "Unknown")
+        let notes = files.root.appendingPathComponent("notes.bin")
+        try Data("hello".utf8).write(to: notes)
+        await #expect(throws: Reason.notAmiibo) { try await library.add(file: notes) }
+
+        clock.now += 60
+        await library.used(rival.id)
+        #expect(await library.collection().first?.id == rival.id)
+        #expect(await library.collection().count == 3)
+        try await library.remove(rival.id)
+        #expect(await library.collection().map(\.id).contains(rival.id) == false)
+    }
+}

@@ -48,6 +48,7 @@ struct CheatsView: View {
         }
         .refreshable { await model.refresh() }
         .task { await model.load() }
+        .followsGlass()
         .failureAlert($model.failure)
     }
 }
