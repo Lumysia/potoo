@@ -77,7 +77,7 @@ struct SystemImportTests {
         let software = folder.appendingPathComponent("software", isDirectory: true)
         try FileManager.default.createDirectory(at: software.appendingPathComponent("b.nca"), withIntermediateDirectories: true)
         let shape = [UInt8]((0..<5000).map { UInt8(truncatingIfNeeded: $0 * 7) })
-        try Self.archive(title: 0x0100_0000_0000_0802, image: Self.image(root: [9, 9], nested: shape)).write(to: software.appendingPathComponent("a.nca"))
+        try Self.archive(title: 0x0100_0000_0000_0802, image: Self.image(root: [9, 9], nested: shape), contentType: 5).write(to: software.appendingPathComponent("a.nca"))
         try Self.archive(title: 0x0100_0000_0000_0809, image: Self.image(root: [22, 1, 0, 0], nested: [1])).write(to: software.appendingPathComponent("b.nca/00"))
         try Self.archive(title: 0x0100_0000_0000_1000, image: Self.image(root: [1], nested: [1]), contentType: 0).write(to: software.appendingPathComponent("program.nca"))
         try Data("not an archive".utf8).write(to: software.appendingPathComponent("notes.nca"))

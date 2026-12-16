@@ -14,7 +14,8 @@ struct ContentArchive {
 
     static let headerSize = 0xC00
     static let sectorSize = 0x200
-    static let dataContent: UInt8 = 4
+    /// The content types that hold system data: data, and the data a console lets every program read.
+    static let dataContents: Set<UInt8> = [4, 5]
 
     let contentType: UInt8
     let title: UInt64
@@ -38,7 +39,7 @@ struct ContentArchive {
         image = try Self.image(in: header, keys: keys)
     }
 
-    var isSystemData: Bool { contentType == Self.dataContent && image != nil }
+    var isSystemData: Bool { Self.dataContents.contains(contentType) && image != nil }
 
     private static func image(in header: [UInt8], keys: ConsoleKeys) throws -> Image? {
         for section in 0..<4 {
