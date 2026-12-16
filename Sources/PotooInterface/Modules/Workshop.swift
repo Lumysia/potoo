@@ -8,6 +8,8 @@ public typealias GroupID = Identifier<GroupTag>
 public enum Audience: Hashable, Sendable {
     case people([PersonID])
     case group(GroupID)
+    /// The person's own other devices.
+    case ownDevices
 }
 
 /// How a kind of workshop content takes effect.
@@ -55,19 +57,19 @@ extension WorkshopKind {
     ]
 }
 
-public struct WorkshopItem: Hashable, Sendable {
+public struct WorkshopItem: Hashable, Identifiable, Sendable {
     public var entry: WorkshopEntry
-    public var subscribed: Bool
-    /// The files are here and verified.
-    public var ready: Bool
+    /// The mod's files are on this device; false for one a friend shared that wasn't fetched yet.
+    public var onDevice: Bool
     public var problem: Reason?
 
-    public init(entry: WorkshopEntry, subscribed: Bool, ready: Bool, problem: Reason? = nil) {
+    public init(entry: WorkshopEntry, onDevice: Bool, problem: Reason? = nil) {
         self.entry = entry
-        self.subscribed = subscribed
-        self.ready = ready
+        self.onDevice = onDevice
         self.problem = problem
     }
+
+    public var id: WorkshopEntryID { entry.id }
 }
 
 public enum WorkshopChange: Hashable, Sendable {
@@ -135,15 +137,13 @@ public protocol Workshop: LaunchOverlays {
     func add(from source: URL, to title: TitleID) async throws(Reason) -> [WorkshopEntry]
     /// Deletes a mod from this device.
     func remove(_ entry: WorkshopEntryID) async throws(Reason)
-    /// Places the files and sends the entry to its audience.
-    func publish(_ entry: WorkshopEntry, files: [URL], to audience: Audience) async throws(Reason) -> WorkshopEntry
-    func withdraw(_ entry: WorkshopEntryID) async throws(Reason)
-    /// Subscribes, then fetches and verifies the files.
+    /// Sends a mod on this device, with its files, to its audience.
+    func publish(_ entry: WorkshopEntryID, to audience: Audience) async throws(Reason)
+    /// Fetches the files of a mod someone shared, verifies them against what the entry says and
+    /// adds the mod to this device.
     func subscribe(_ entry: WorkshopEntryID) async throws(Reason)
-    /// Unsubscribes and deletes files no other mod set uses.
-    func unsubscribe(_ entry: WorkshopEntryID) async throws(Reason)
-    /// Orders entries into a mod set for a game build, refusing missing or cyclic dependencies,
-    /// two mods bringing one game file, and entries that don't fit the build.
+    /// Orders entries into a mod set for a game build, refusing two mods that bring one game file
+    /// and entries that don't fit the build.
     func modSet(_ entries: [WorkshopEntryID], for title: TitleID, build: GameBuildID) async throws(Reason) -> [ModSelection]
     /// The files of a selected mod, for attaching code mods to a build request.
     func files(of selection: ModSelection) async throws(Reason) -> [URL]

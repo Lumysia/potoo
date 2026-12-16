@@ -161,6 +161,9 @@ struct MessageRow: View {
         if case .app(let payload) = message.content, payload.kind.rawValue == RoomInvite.descriptor.name,
            let invite = try? RoomInvite.decoded(from: payload.bytes, version: payload.version) {
             InviteCard(invite: invite, isMine: bubble.isMine)
+        } else if case .app(let payload) = message.content, payload.kind.rawValue == WorkshopEntry.descriptor.name,
+                  let entry = try? WorkshopEntry.decoded(from: payload.bytes, version: payload.version) {
+            ModCard(entry: entry, isMine: bubble.isMine)
         } else if message.attachments.isEmpty || message.text == nil {
             textContent(message.preview, hasMedia: false)
         } else {

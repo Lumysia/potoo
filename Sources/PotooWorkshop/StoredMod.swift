@@ -6,6 +6,7 @@ import PotooInterface
 struct ModIdentity: Codable, Equatable {
     var id: WorkshopEntryID
     var added: Date
+    var author: PersonID?
     var listing: String?
     var files: [[Digest]] = []
 
@@ -38,6 +39,7 @@ struct StoredMod {
         WorkshopEntry(
             id: identity.id,
             parts: zip(contents.parts, identity.files).map { WorkshopPart(kind: $0.kind, files: $1) },
+            author: identity.author,
             name: LocalizedText(["en": name]),
             games: [title],
             builds: contents.builds,

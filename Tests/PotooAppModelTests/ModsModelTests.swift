@@ -11,12 +11,12 @@ struct ModsModelTests {
         await model.reload()
         let item = try #require(model.items.first)
         #expect(!model.needsRebuild(item))
-        #expect(!item.subscribed)
+        #expect(!item.onDevice)
 
         await model.subscribe(item)
         #expect(model.failure == nil)
         let subscribed = try #require(model.items.first { $0.entry.id == item.entry.id })
-        #expect(subscribed.subscribed)
+        #expect(subscribed.onDevice)
 
         await model.setEnabled(true, subscribed)
         #expect(model.failure == nil)

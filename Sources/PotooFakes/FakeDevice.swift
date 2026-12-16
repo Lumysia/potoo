@@ -122,14 +122,16 @@ public struct FakeScenario: Sendable {
             let room = try await friend.rooms.open(RoomSpec(title: lantern.title, gameName: lantern.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 4))
             _ = try await friend.sessions.start(LaunchRequest(title: lantern.title, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
         }
-        let pack = friend.storage.folder(.temporary).appendingPathComponent("autumn.pak")
+        let pack = friend.storage.folder(.temporary).appendingPathComponent("Autumn Valley.pak")
         do {
             try FileManager.default.createDirectory(at: pack.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data("autumn leaves".utf8).write(to: pack)
         } catch {
             throw Reason(error)
         }
-        _ = try await friend.workshop.publish(WorkshopEntry(parts: [WorkshopPart(kind: .resourceMod)], author: Self.friend, name: "Autumn Valley", summary: "Every season is autumn.", games: [lantern.title], published: Date()), files: [pack], to: .people([player]))
+        for entry in try await friend.workshop.add(from: pack, to: lantern.title) {
+            try await friend.workshop.publish(entry.id, to: .people([player]))
+        }
 
         let racers = FakeSamples.harborRacers
         try await phone.library.add(racers, from: hostPerson)

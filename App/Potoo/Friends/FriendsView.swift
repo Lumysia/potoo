@@ -483,7 +483,11 @@ extension Message {
         case .text(let text): text.isEmpty ? attachmentSummary : text
         case .retracted: String(localized: "Message withdrawn")
         case .app(let payload):
-            payload.kind.rawValue == RoomInvite.descriptor.name ? String(localized: "Invitation to play") : String(localized: "Something this version of Potoo can’t show")
+            switch payload.kind.rawValue {
+            case RoomInvite.descriptor.name: String(localized: "Invitation to play")
+            case WorkshopEntry.descriptor.name: String(localized: "Mod")
+            default: String(localized: "Something this version of Potoo can’t show")
+            }
         }
     }
 

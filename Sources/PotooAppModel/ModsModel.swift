@@ -12,6 +12,8 @@ public final class ModsModel {
     /// The installed build's id; nil while the game isn't on this device, when no mod can be used.
     public private(set) var build: GameBuildID?
     public private(set) var isAdding = false
+    public private(set) var isSharing = false
+    private var fetching: Set<WorkshopEntryID> = []
     public var failure: Reason?
 
     private let services: AppServices
@@ -90,20 +92,33 @@ public final class ModsModel {
 
     /// Fetches a mod a friend shared, so it can be used.
     public func subscribe(_ item: WorkshopItem) async {
+        fetching.insert(item.entry.id)
         failure = await attempt { try await self.services.workshop.subscribe(item.entry.id) }
+        fetching.remove(item.entry.id)
         await reload()
     }
 
-    /// Takes a mod off this device: one added here is deleted, one a friend shared is unsubscribed.
+    public func isFetching(_ item: WorkshopItem) -> Bool {
+        fetching.contains(item.entry.id)
+    }
+
+    /// Whether mods can be sent to friends and one's own devices: the player is online.
+    public var canShare: Bool {
+        if case .ready = services.burrow { true } else { false }
+    }
+
+    /// Sends a mod with its files; returns whether it went.
+    public func share(_ item: WorkshopItem, with audience: Audience) async -> Bool {
+        isSharing = true
+        defer { isSharing = false }
+        failure = await attempt { try await self.services.workshop.publish(item.entry.id, to: audience) }
+        return failure == nil
+    }
+
+    /// Deletes a mod from this device.
     public func remove(_ item: WorkshopItem) async {
         if isEnabled(item) { await setEnabled(false, item) }
-        failure = await attempt {
-            if item.entry.author == nil {
-                try await self.services.workshop.remove(item.entry.id)
-            } else {
-                try await self.services.workshop.unsubscribe(item.entry.id)
-            }
-        }
+        failure = await attempt { try await self.services.workshop.remove(item.entry.id) }
         await reload()
     }
 

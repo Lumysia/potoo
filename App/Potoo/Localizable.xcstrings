@@ -6528,6 +6528,126 @@
           }
         }
       }
+    },
+    "Shared with You": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与你共享"
+          }
+        }
+      }
+    },
+    "From %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自%@"
+          }
+        }
+      }
+    },
+    "From your other device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自你的其他设备"
+          }
+        }
+      }
+    },
+    "Share…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享…"
+          }
+        }
+      }
+    },
+    "My Devices": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的设备"
+          }
+        }
+      }
+    },
+    "Sending…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在发送…"
+          }
+        }
+      }
+    },
+    "The mod’s files are sent with it. It appears in the chat and on the game’s Mods page, ready to get.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模组的文件会一起发送。它会出现在聊天里和游戏的“模组”页面上，可以直接获取。"
+          }
+        }
+      }
+    },
+    "Mod for %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "《%@》的模组"
+          }
+        }
+      }
+    },
+    "Mod": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模组"
+          }
+        }
+      }
+    },
+    "On this device. Turn it on in the game’s settings, under Mods.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在这台设备上。在游戏设置的“模组”里打开它。"
+          }
+        }
+      }
+    },
+    "This copy of the mod is no longer on offer.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份模组已经不再提供。"
+          }
+        }
+      }
+    },
+    "Another mod named “%@” is already on this device. Rename or delete it, then get this one again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上已经有一个名为“%@”的模组。请先重命名或删除它，再重新获取。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

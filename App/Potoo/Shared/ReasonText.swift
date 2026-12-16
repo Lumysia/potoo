@@ -39,6 +39,7 @@ extension Reason {
         case Reason.modConflict.code: "“\(details["mod"] ?? "")” and “\(details["with"] ?? "")” both replace \(details["file"] ?? ""), so they can’t be on together. Turn one of them off first."
         case Reason.modDoesNotFit.code: "This mod is made for another version of this game."
         case Reason.modPartUnsupported.code: "This mod brings code of its own, which Potoo can’t load yet."
+        case Reason.modNameTaken.code: "Another mod named “\(details["mod"] ?? "")” is already on this device. Rename or delete it, then get this one again."
         case Reason.unknownMod.code: "This mod is no longer on this device."
         case Reason.modNotDownloaded.code: "This mod’s files changed or are missing. Turn it off and on again."
         case Reason.valueInvalid.code: "That isn’t a number this kind of value can hold."

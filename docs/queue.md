@@ -120,7 +120,11 @@ Known leftovers, each with what would close it.
 - Console Files reads system software from a folder of content archives only; a `.zip` as downloaded has to be expanded first (Files and Finder do it in one tap). Reading the archive in place needs a zip reader on every platform the package builds on.
 - A console's own Miis (`save/8000000000000030/MiiDatabase.dat` in the engine's system folder) have no import row yet; the file comes from a console's system save, not from system software.
 - This Mac's build host reads its keys from the path in its own setup; it could default to the keys imported in Console Files (`Console/prod.keys` under the app's folder) so a person imports them once.
-- Sharing a mod with friends or one's own other devices isn't built: `WorkshopModule.publish`, `withdraw`, `subscribe` and `unsubscribe` answer `unsupported`. The plan is an entry message with the mod's files attached (game files as one archive), fetched into the same mods folder, with the entry shown in the game's Mods page.
+- Sharing a mod has run between two modules on Burrow's fake only, not yet between two real devices.
+- A shared mod can't be taken back except by deleting its message, and nothing tells the people who fetched it that a newer copy exists unless it is shared again.
+- Every conversation is read whole at connect to find shared mods; a query for one message kind in Burrow would replace that.
+- Each share copies the mod's archive into Burrow's store, so a large mod shared to three chats is stored once per distinct archive and stays until its messages go.
+- A mod that depends on another, per-mod settings and an author's "don't build with this" have no place in the entry anymore; they come back with the screen that sets them.
 - A mod's whole code modules (`exefs/subsdk*`) are refused. On the Mac the engine can load them after `scripts/prepare_mod.py`; the build host would run that step and the runtime would offer `Capability.codePlugins`.
 - A mod's `cheats` folder is ignored; its files could be offered to the game's Cheats page as cheats of the player's own.
 - A code patch for a module other than the game's main one (an `sdk` patch) names that module's build id, so it shows as made for another version.

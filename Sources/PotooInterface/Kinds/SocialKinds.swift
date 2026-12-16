@@ -195,8 +195,8 @@ public struct WorkshopPart: Codable, Hashable, Sendable {
     }
 }
 
-/// Message publishing one version of a workshop entry to the author's chosen circle.
-/// A newer version of the same entry replaces the older; a withdrawn entry stops spreading.
+/// Message sharing a mod with the people of a conversation: what it is, with its files as one
+/// archive attached. A later message with the same entry replaces the earlier one.
 public struct WorkshopEntry: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.workshop-entry", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes)
 
@@ -212,15 +212,9 @@ public struct WorkshopEntry: DataKind {
     public var games: [TitleID]
     /// The game builds it fits; empty fits every build.
     public var builds: [GameBuildID]
-    public var dependencies: [WorkshopEntryID]
-    /// Whether subscribers may hand the files to a build host to build with.
-    public var buildingAllowed: Bool
-    /// Settings the entry offers, such as variants of a resource pack.
-    public var settings: [SettingDefinition]
-    public var withdrawn: Bool
     public var published: Date
 
-    public init(id: WorkshopEntryID = .random(), version: Int = 1, parts: [WorkshopPart], author: PersonID? = nil, name: LocalizedText, summary: LocalizedText = "", games: [TitleID], builds: [GameBuildID] = [], dependencies: [WorkshopEntryID] = [], buildingAllowed: Bool = true, settings: [SettingDefinition] = [], withdrawn: Bool = false, published: Date) {
+    public init(id: WorkshopEntryID = .random(), version: Int = 1, parts: [WorkshopPart], author: PersonID? = nil, name: LocalizedText, summary: LocalizedText = "", games: [TitleID], builds: [GameBuildID] = [], published: Date) {
         self.id = id
         self.version = version
         self.parts = parts
@@ -229,10 +223,6 @@ public struct WorkshopEntry: DataKind {
         self.summary = summary
         self.games = games
         self.builds = builds
-        self.dependencies = dependencies
-        self.buildingAllowed = buildingAllowed
-        self.settings = settings
-        self.withdrawn = withdrawn
         self.published = published
     }
 

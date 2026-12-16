@@ -115,7 +115,7 @@ The working rules that follow from this (one writer, persist then notify, events
 | Play sessions | Start and end a session, play time; the only publisher of "playing now" | One record per session | Start, current session, history; "session ended" | Engine runtime, saves, settings, rooms, Burrow short-lived state |
 | Saves | Compare cloud and local before a session, let the player choose on conflict, snapshots and rollback, user-id policy | Sync baselines, snapshot history, policies | Check, choose, roll back, list snapshots by commit; "save committed" | Save cloud, engine runtime |
 | Rooms | Open, join, seats, virtual LAN, room server, diagnostics | Rooms and seat tables (host writes), local membership | Open, invite, enter, leave, kick; state and diagnostics | Burrow rooms and channels, room server, engine runtime |
-| Workshop and mods | Publish and subscribe within a circle, verify origin, resolve dependencies and conflicts, build ordered mod sets | Index, subscriptions, downloaded file digests | Publish, subscribe, enable; "mod set changed"; launch overlays | Burrow messages and files, library |
+| Workshop and mods | Keep a game's mods, share them within a circle, verify origin, stop conflicts, build mod sets | The mods folder | Add, share, get, enable; "mods changed"; launch overlays | Burrow messages and files, library |
 | Media | Collect engine screenshots, tie them to sessions, share | Local media index | Browse, share | Photos, Burrow files |
 | Settings and input | The settings registry, layered values, controller mappings and touch layouts | Values per layer, layouts | Register, read, write, resolve per session; "value changed" | Registrants, Burrow records |
 
@@ -161,8 +161,7 @@ A device has players, like a console's users: each has a name and a picture (a r
 | Friend activity (started playing, finished) | Play sessions | Local database | The player and friends | Grow-only personal record visible to friends, kept 30 days; each kind can be turned off |
 | Save lineage | Saves | One append-only file per device in the game's cloud folder | The player | iCloud, with the saves |
 | A game's mods on the device | Workshop | The mods folder, a folder per game and per mod | Every player on this device | Not synced; shared as workshop entries |
-| Workshop content | Workshop | Files by digest | The author's chosen circle | Burrow messages (index) and files (content) |
-| Subscriptions | Workshop | Local database | The player | Add/remove personal record |
+| Shared mods | Workshop | The conversations they were sent in | The people of that conversation | Burrow messages (the entry) and files (its archive) |
 | Rooms, seat tables | Rooms | Host memory, members cache | Room members | Host sends versioned tables over Burrow live channels |
 | Friends, groups, chat, identity, devices | Burrow | Burrow's database | Burrow's rules | Burrow |
 | Screenshots | Media | Photos or Documents | The player; recipients once shared | Burrow files when shared |
@@ -378,17 +377,15 @@ Device A ends a session; the engine uploads slot 1's save to iCloud; A writes th
 | Cheats | Atmosphère cheat files | Placed by build id where the engine reads them | No |
 | Other circle content | Guides, touch layouts, mappings, shared saves | Used by their own module | No |
 
-An author publishes an entry (kind, games and build ids it applies to, dependencies, files); files are placed by digest and a versioned entry message goes to the chosen circle. A subscriber's workshop module checks author, digests and builds, records the subscription, fetches and verifies the files, and gives the library a new ordered mod set; a set with code mods changes the play choice and leads to a new build (10.1), resource-only sets take effect at the next launch. Considered: baking every mod into the data image; a texture swap would rebuild and re-download gigabytes.
+A person shares a mod they have by sending its entry (what it is, the games and builds it fits, the digests of its parts) with its files attached into a conversation: a friend, a group, or their own devices. A receiver's workshop takes only an entry its sender wrote, fetches and verifies the files against the entry, and adds the mod; switching it on changes the play choice, so a set with code mods leads to a new build (10.1) and game-file mods take effect at the next launch. Considered: baking every mod into the data image; a texture swap would rebuild and re-download gigabytes.
 
-The build host is outside the author's circle, so a code mod reaches it as an attachment of the submitting device's build message, visible only to that person and the host. A device without the file, or an entry that forbids building, keeps the old set and says why. On a shared host, artifacts made from someone's code mod are reusable only by submitters who attached the same file.
+The build host is outside the conversation a mod was shared in, so a code mod reaches it as an attachment of the submitting device's build message, visible only to that person and the host. A device without the file keeps the old set and says why. On a shared host, artifacts made from someone's code mod are reusable only by submitters who attached the same file.
 
 | Failure | Recovery |
 |---|---|
-| Damaged file or wrong author signature | Not enabled; previous version kept |
-| Missing or cyclic dependency, two mods touching one path | Stopped before the set is made, with the conflict shown |
-| Mod no longer fits after a game update | Marked by build id, disabled in the set, explained |
-| Author withdraws | No new distribution; existing copies can't be recalled, and the UI says so |
-| Unsubscribe | Delete only files no other set uses |
+| Damaged file, or an entry its sender didn't write | Not added |
+| Two mods replacing one game file | Stopped before the set is made, with the conflict shown |
+| Mod no longer fits after a game update | Listed with the reason, left out of the launch |
 | Playing online with mods | Gameplay mod digest computed at room open; differences listed (10.3) |
 
 ## 11. Failure principles
