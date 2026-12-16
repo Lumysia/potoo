@@ -16,7 +16,25 @@ extension RoomsModule {
             throw Reason(error)
         }
         rooms[id]?.invites[message] = invite
+        sentInvites?.add(SentInvites.Entry(message: message, invite: invite))
         return invite
+    }
+
+    /// Closes the invitations of rooms this device no longer hosts: those a room left open when
+    /// the app ended under it. One that can't be edited now waits for the next start; one past
+    /// its time needs no edit, its readers see that for themselves.
+    func closeLeftInvites() async {
+        guard let sentInvites, let parts else { return }
+        var done: Set<MessageID> = []
+        for entry in sentInvites.read() where rooms[entry.invite.pass.room] == nil {
+            if entry.invite.expires <= Date() {
+                done.insert(entry.message)
+            } else if let content = try? Self.content(entry.invite.updating(.closed)), (try? await parts.conversations.edit(entry.message, to: content)) != nil {
+                done.insert(entry.message)
+            }
+        }
+        if !done.isEmpty { Self.log.note("invites phase=closed-left count=\(done.count)") }
+        sentInvites.remove(done)
     }
 
     /// The host edits every invite it sent as the room fills or closes, so each copy shows the

@@ -32,6 +32,9 @@ public final class PlayModel {
     /// The room this device hosts now. It stays open until its host closes it, so every place
     /// that offers a new room shows this one instead.
     public private(set) var hostedRoom: RoomState?
+    /// The rooms this device tried to join and couldn't, with why, so their invitations stop
+    /// offering what isn't there. A join that works takes its room off again.
+    public private(set) var missedRooms: [RoomID: Reason] = [:]
     /// The hosted room that kept a new one from opening, until the player has answered. The
     /// answer names the room itself, since a dialog clears this as it closes.
     public var roomInTheWay: RoomState?
@@ -97,9 +100,19 @@ public final class PlayModel {
             await showHostedRoom()
             return nil
         }
-        if case .unavailable(let reason) = await services.rooms.availability(of: pass) { return reason }
+        if case .unavailable(let reason) = await services.rooms.availability(of: pass) {
+            missedRooms[pass.room] = Self.endsInvitation(reason) ? reason : nil
+            return reason
+        }
         await start(LaunchRequest(title: pass.title, room: .pass(pass)))
+        missedRooms[pass.room] = failure.flatMap { Self.endsInvitation($0) ? $0 : nil }
         return nil
+    }
+
+    /// Whether a failed join says something about the room itself, not about this device or
+    /// the game: a room that closed or can't be reached, an invitation that ran out.
+    private static func endsInvitation(_ reason: Reason) -> Bool {
+        [Reason.roomClosed.code, Reason.roomUnreachable.code, Reason.inviteExpired.code].contains(reason.code)
     }
 
     public func openRoom(access: RoomAccess, capacity: Int) async -> RoomID? {

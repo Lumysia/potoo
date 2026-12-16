@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- An invitation in a chat no longer offers Join for a room that is gone. The card turns grey and says the room has closed when its host is offline, and a host whose app ended under an open room closes that room's invitations the next time the app starts. A join that can't reach the room leaves the card saying so, with Try Again. Join, Show Room and a mod's Get are glass capsules.
 - A build host no longer shows up among your friends with a chat full of messages the app can't show. It is under Devices and Hosts, where it belongs.
 - On a Mac the main window opens at a comfortable size the first time and no smaller than its sidebar and a column need, and it now comes back at the size and place you left it after an update. Before, every update forgot them and opened a small window again.
 - Build step names are shown in the app's language, in Downloads and in the Build Host window.

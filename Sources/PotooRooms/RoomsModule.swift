@@ -60,6 +60,7 @@ public actor RoomsModule: Rooms {
     }
 
     let server: any RoomServer
+    let sentInvites: SentInvites?
     var parts: Parts?
     var rooms: [PotooInterface.RoomID: Entry] = [:]
     var hidden: Set<String> = []
@@ -73,8 +74,11 @@ public actor RoomsModule: Rooms {
     private var opening = false
     let hub = EventHub<RoomChange>()
 
-    public init(server: any RoomServer) {
+    /// `sentInvites` is the file that remembers this device's open invitations between starts;
+    /// without one, an invitation whose room ended with the app stays as it was.
+    public init(server: any RoomServer, sentInvites: URL? = nil) {
         self.server = server
+        self.sentInvites = sentInvites.map(SentInvites.init(file:))
     }
 
     /// Uses this Burrow from now on; until the first, rooms need an online identity.
@@ -88,6 +92,7 @@ public actor RoomsModule: Rooms {
         roomKeeper = nil
         shownRoom = nil
         Task { await showRoom() }
+        Task { await closeLeftInvites() }
         listingWatchers.values.forEach { $0.cancel() }
         listingWatchers = [:]
         listings = [:]
@@ -320,8 +325,10 @@ public actor RoomsModule: Rooms {
         guard let entry = rooms[id] else { return }
         await drop(id)
         let invites = Self.editedInvites(of: entry)
-        afterward("close", room: id) { [parts] in
-            for (message, content) in invites { _ = try? await parts?.conversations.edit(message, to: content) }
+        afterward("close", room: id) { [parts, sentInvites] in
+            var closed: Set<MessageID> = []
+            for (message, content) in invites where (try? await parts?.conversations.edit(message, to: content)) != nil { closed.insert(message) }
+            sentInvites?.remove(closed)
             await entry.hosted?.close()
         }
     }
