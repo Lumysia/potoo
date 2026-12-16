@@ -45,9 +45,7 @@ private struct DownloadRow: View {
             PreparationSummary(preparation: task.preparation)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            if let fraction = task.preparation.fraction {
-                ProgressView(value: fraction)
-            }
+            PreparationProgress(preparation: task.preparation)
         }
         .padding(.vertical, 2)
     }
@@ -82,6 +80,9 @@ private struct DownloadDetail: View {
                 case .building(let progress?):
                     LabeledContent("Step") {
                         Text("\(progress.stepIndex + 1) of \(progress.stepCount): \(Text(buildStep: progress.step.name))")
+                    }
+                    if let count = progress.countText {
+                        LabeledContent("Done in This Step") { count.monospacedDigit() }
                     }
                     LabeledContent("Time on This Step", value: progress.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
                 case .downloading(let transfer):
@@ -153,16 +154,6 @@ struct PreparationSummary: View {
             }
         case .placing: Text("Installing")
         case .failed: Text("Couldn’t Prepare")
-        }
-    }
-}
-
-extension InstallState.Preparation {
-    var fraction: Double? {
-        switch self {
-        case .building(let progress): progress?.progress?.fraction
-        case .downloading(let transfer): transfer.fraction
-        default: nil
         }
     }
 }
