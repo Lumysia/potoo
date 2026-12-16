@@ -40,33 +40,22 @@ public actor ICloudSaveCloud: SaveCloud {
 
     public func folder(of title: TitleID) async throws(Reason) -> URL {
         let folder = try await saves().appendingPathComponent(title.rawValue, isDirectory: true)
-        try Self.coordinated(writing: folder) { url in
+        try CloudFiles.coordinated(writing: folder) { url in
             try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         }
         return folder
     }
 
     public func download(_ title: TitleID) async throws(Reason) {
-        let folder = try await folder(of: title)
-        let files = Self.files(under: folder)
-        for file in files where !Self.isCurrent(file) {
-            do {
-                try FileManager.default.startDownloadingUbiquitousItem(at: file)
-            } catch {
-                throw Reason.cloudUnavailable.with(["step": "download"])
-            }
-        }
-        for file in files where !Self.isCurrent(file) {
-            try Self.coordinated(reading: file) { _ in }
-        }
+        try CloudFiles.bringDown(CloudFiles.files(under: try await folder(of: title)))
     }
 
     public func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {
         let folder = try await folder(of: title).appendingPathComponent(LineageFile.folderName, isDirectory: true)
-        let files = Self.files(under: folder).filter { $0.pathExtension == LineageFile.fileExtension }
+        let files = CloudFiles.files(under: folder).filter { $0.pathExtension == LineageFile.fileExtension }
         var entries: [SaveLineageEntry] = []
         for file in files {
-            try Self.coordinated(reading: file) { url in
+            try CloudFiles.coordinated(reading: file) { url in
                 entries += LineageFile.entries(in: (try? Data(contentsOf: url)) ?? Data()).filter { $0.slot == slot }
             }
         }
@@ -78,7 +67,7 @@ public actor ICloudSaveCloud: SaveCloud {
         let file = folder.appendingPathComponent(LineageFile.name(for: device))
         let line = try LineageFile.line(entry)
         let header = try LineageFile.header()
-        try Self.coordinated(writing: file, options: .forMerging) { url in
+        try CloudFiles.coordinated(writing: file, options: .forMerging) { url in
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if !FileManager.default.fileExists(atPath: url.path) {
                 try header.write(to: url, options: .atomic)
@@ -103,10 +92,8 @@ public actor ICloudSaveCloud: SaveCloud {
     }
 
     private func documents() async throws(Reason) -> URL {
-        let container = container
-        let root = await Task.detached { FileManager.default.url(forUbiquityContainerIdentifier: container) }.value
-        guard let root else { throw Reason.cloudUnavailable.with(["step": "container"]) }
-        return root.appendingPathComponent("Documents", isDirectory: true)
+        guard let documents = await CloudFiles.documents(in: container) else { throw Reason.cloudUnavailable.with(["step": "container"]) }
+        return documents
     }
 
     private func saves() async throws(Reason) -> URL {
@@ -118,7 +105,7 @@ public actor ICloudSaveCloud: SaveCloud {
     private func account() async throws(Reason) -> String {
         let marker = try await documents().appendingPathComponent(Self.accountMarker)
         var account = ""
-        try Self.coordinated(writing: marker, options: .forMerging) { url in
+        try CloudFiles.coordinated(writing: marker, options: .forMerging) { url in
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             if let existing = try? String(contentsOf: url, encoding: .utf8), !existing.isEmpty {
                 account = existing.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -128,36 +115,6 @@ public actor ICloudSaveCloud: SaveCloud {
             }
         }
         return account
-    }
-
-    private static func files(under folder: URL) -> [URL] {
-        guard let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey, .ubiquitousItemDownloadingStatusKey]) else { return [] }
-        return walker.compactMap { $0 as? URL }.filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true }
-    }
-
-    private static func isCurrent(_ file: URL) -> Bool {
-        let status = try? file.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]).ubiquitousItemDownloadingStatus
-        return status == nil || status == .current
-    }
-
-    private static func coordinated(reading url: URL, _ body: (URL) throws -> Void) throws(Reason) {
-        var failure: NSError?
-        var thrown: (any Error)?
-        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &failure) { url in
-            do { try body(url) } catch { thrown = error }
-        }
-        if let failure { throw Reason.cloudUnavailable.with(["step": "read", "code": String(failure.code)]) }
-        if let thrown { throw Reason(thrown) }
-    }
-
-    private static func coordinated(writing url: URL, options: NSFileCoordinator.WritingOptions = [], _ body: (URL) throws -> Void) throws(Reason) {
-        var failure: NSError?
-        var thrown: (any Error)?
-        NSFileCoordinator().coordinate(writingItemAt: url, options: options, error: &failure) { url in
-            do { try body(url) } catch { thrown = error }
-        }
-        if let failure { throw Reason.cloudUnavailable.with(["step": "write", "code": String(failure.code)]) }
-        if let thrown { throw Reason(thrown) }
     }
 }
 

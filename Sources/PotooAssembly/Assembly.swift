@@ -6,6 +6,7 @@ import GRDB
 import PotooAppModel
 import PotooBuildFolder
 import PotooConsole
+import PotooICloud
 import PotooInstall
 import PotooInterface
 import PotooLibrary
@@ -62,7 +63,7 @@ public enum Assembly {
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let places = NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root))
         let engine = NxnativeRuntime(places: places)
-        let shared = LocalSharedFiles(root: console(root: root))
+        let shared = ICloudSharedFiles(container: iCloudContainer, local: console(root: root))
         return DeviceParts(
             root: root,
             deviceClass: deviceClass,
