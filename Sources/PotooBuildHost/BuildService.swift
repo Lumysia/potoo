@@ -68,7 +68,7 @@ public actor BuildService {
     /// id, version, region, update label); other bracketed words, like a DLC's name, stay.
     static func displayName(of fileName: String) -> String {
         let stem = (fileName as NSString).deletingPathExtension
-        let untagged = stem.replacingOccurrences(of: #"\[(?:[0-9A-Fa-f]{16}|v\d+|[A-Z]{2,3}|UPD[^\]]*)\]"#, with: " ", options: .regularExpression)
+        let untagged = stem.replacingOccurrences(of: #"\[(?:[0-9A-Fa-f]{16}|v\d+|[A-Z]{2,3}|\d+|UPD[^\]]*)\]"#, with: " ", options: .regularExpression)
         let name = untagged.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return name.isEmpty ? stem : name
     }
