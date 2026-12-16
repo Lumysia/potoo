@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On a Mac and on an iPad the Library fills the window with a grid of covers, more columns the wider it is, each with its name and state underneath, instead of one narrow list in the middle. On a Mac the Play or Install button appears on a cover under the pointer and Downloads is a toolbar button. An iPhone keeps its list.
 - Photos and short videos in chats and moments arrive with their message, up to 16 MiB each and the newest 2 GiB per device, and your devices pass them on; before, a photo could only be opened while its sender had Potoo open.
 - A photo whose file hasn't arrived yet shows blurred with a sign that it is loading, instead of its small preview stretched into a mosaic. After you post a moment or send a photo from an iPhone or iPad, the app stays reachable for a short while in the background so friends can fetch it.
 - On a Mac, the text of a new moment, a recovery phrase and a cheat's code starts at the left of its box; the cursor used to sit at the far right.
