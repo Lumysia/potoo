@@ -21,6 +21,13 @@ struct CheatsModelTests {
         await model.turn(try #require(model.list?.cheats.last), on: true)
         #expect(model.list?.cheats.map(\.isOn) == [false, true])
 
+        #expect(await model.save(CheatDraft(name: "Big Wallet", code: ""), replacing: nil) == Reason.cheatCodeInvalid.with(["line": "0"]))
+        #expect(await model.save(CheatDraft(name: "Moon Jump", code: "04000000 00000050 0000270F"), replacing: nil) == .cheatNameTaken)
+        #expect(await model.save(CheatDraft(name: "Big Wallet", code: "04000000 00000050 0000270F"), replacing: nil) == nil)
+        #expect(model.list?.cheats.map(\.isOwn) == [false, false, true])
+        await model.delete(try #require(model.list?.cheats.last))
+        #expect(model.list?.cheats.count == 2)
+
         await library.setOffline(true)
         await model.load()
         #expect(model.failure == nil)

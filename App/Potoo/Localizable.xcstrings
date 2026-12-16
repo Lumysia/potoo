@@ -1463,6 +1463,136 @@
         }
       }
     },
+    "Custom": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义"
+          }
+        }
+      }
+    },
+    "Duplicate": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        }
+      }
+    },
+    "%@ Copy": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 副本"
+          }
+        }
+      }
+    },
+    "New Cheat": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建金手指"
+          }
+        }
+      }
+    },
+    "Edit Cheat": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑金手指"
+          }
+        }
+      }
+    },
+    "Code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码"
+          }
+        }
+      }
+    },
+    "One instruction per line, as the game’s cheat sites write them: 8-digit hexadecimal words such as 04000000 00123456 0000270F. It applies to the version of the game on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每行一条指令，写法和金手指网站上的一样：由 8 位十六进制数组成，例如 04000000 00123456 0000270F。它只对这台设备上的游戏版本生效。"
+          }
+        }
+      }
+    },
+    "Cheats come from a community collection and can break a game or its save data. A game you’re playing follows a switch within a moment; a new or edited cheat counts from the next time you play. Touch and hold a cheat to edit or duplicate it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金手指来自社区整理的合集，可能让游戏出错或损坏存档。正在玩的游戏会马上跟着开关变化；新建或修改的金手指从下次开始游戏时生效。按住一条金手指可以编辑或复制。"
+          }
+        }
+      }
+    },
+    "Give the cheat a name without brackets.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请给金手指起个名字，名字里不能有方括号或花括号。"
+          }
+        }
+      }
+    },
+    "Another cheat of this game already has this name.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个游戏已经有同名的金手指了。"
+          }
+        }
+      }
+    },
+    "Enter at least one line of code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请至少输入一行代码。"
+          }
+        }
+      }
+    },
+    "Line %@ isn’t code. Each line is made of 8-digit hexadecimal words, like 04000000 00123456 0000270F.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %@ 行不是代码。每行都由 8 位十六进制数组成，例如 04000000 00123456 0000270F。"
+          }
+        }
+      }
+    },
     "Scan Amiibo": {
       "localizations": {
         "zh-Hans": {
@@ -1589,16 +1719,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个文件不是 amiibo。"
-          }
-        }
-      }
-    },
-    "Cheats come from a community collection and can break a game or its save data. A game you’re playing follows a change within a moment.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "金手指来自社区整理的合集，可能让游戏出错或损坏存档。正在玩的游戏会马上跟着开关变化。"
           }
         }
       }

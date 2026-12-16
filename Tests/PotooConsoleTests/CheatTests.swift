@@ -43,7 +43,60 @@ struct CheatTests {
         [--SectionStart:More--]
         [Broken] not code
         """)
-        #expect(file.choices == [CheatFile.Entry(key: "Run Fast", name: "Run Fast"), CheatFile.Entry(key: "Run Fast #2", name: "Run Fast")])
+        #expect(file.choices.map(\.key) == ["Run Fast", "Run Fast #2"])
+        #expect(file.choices.map(\.entry.code) == ["0400000000000020 00000002", "04000000 00000030 00000003"])
+        #expect(CheatFile(file.text).entries == file.entries)
+    }
+
+    @Test
+    func aTypedCheatIsCheckedTheWayTheEngineCutsWords() throws {
+        let entry = try CheatFile.entry(name: "  Big Wallet ", code: "\n04000000 00123456 0000270f\n  0400000000123460 00000001  \n")
+        #expect(entry.text == "[Big Wallet]\n04000000 00123456 0000270F\n0400000000123460 00000001\n")
+        #expect(throws: Reason.cheatCodeInvalid.with(["line": "2"])) { try CheatFile.entry(name: "A", code: "04000000 00123456 0000270F\n0400000 00123456") }
+        #expect(throws: Reason.cheatCodeInvalid.with(["line": "1"])) { try CheatFile.entry(name: "A", code: "set gold to 9999") }
+        #expect(throws: Reason.cheatCodeInvalid.with(["line": "0"])) { try CheatFile.entry(name: "A", code: " \n") }
+        #expect(throws: Reason.cheatNameInvalid) { try CheatFile.entry(name: " ", code: "04000000 00123456 0000270F") }
+        #expect(throws: Reason.cheatNameInvalid) { try CheatFile.entry(name: "A [new]", code: "04000000 00123456 0000270F") }
+    }
+
+    @Test
+    func thePlayersOwnCheatsStayThroughAFetchAndStandForTheCollections() async throws {
+        let files = FakeSharedFiles()
+        defer { try? FileManager.default.removeItem(at: files.root) }
+        let web = Web()
+        web.answers = [.file(Data(Self.collection.utf8), mark: "a"), .file(Data(Self.collection.utf8), mark: "b")]
+        let cheats = ConsoleCheats(files: files, web: web.source)
+        let engineFile = files.root.appendingPathComponent("Cheats/0100000000001234/0A1B2C3D4E5F6071.txt")
+
+        try await cheats.save(CheatDraft(name: "Big Wallet", code: "04000000 00000050 0000270F"), replacing: nil, of: Self.title, build: Self.build)
+        #expect(try String(contentsOf: engineFile, encoding: .utf8) == "[Big Wallet]\n04000000 00000050 0000270F\n")
+        try await cheats.fetch(Self.title, anew: false)
+        try await cheats.turn("Full Health", on: true, of: Self.title, build: Self.build)
+        try await cheats.turn("Big Wallet", on: true, of: Self.title, build: Self.build)
+
+        try await cheats.save(CheatDraft(name: "Full Health", code: "04000000 00000030 00000063"), replacing: "Full Health", of: Self.title, build: Self.build)
+        await #expect(throws: Reason.cheatNameTaken) { try await cheats.save(CheatDraft(name: "Full Health", code: "04000000 00000030 00000001"), replacing: nil, of: Self.title, build: Self.build) }
+        await #expect(throws: Reason.cheatNameTaken) { try await cheats.save(CheatDraft(name: "Base", code: "04000000 00000030 00000001"), replacing: "Big Wallet", of: Self.title, build: Self.build) }
+        try await cheats.save(CheatDraft(name: "Bigger Wallet", code: "04000000 00000050 000F423F"), replacing: "Big Wallet", of: Self.title, build: Self.build)
+        try await cheats.fetch(Self.title, anew: true)
+
+        var list = await cheats.cheats(of: Self.title, build: Self.build).cheats
+        #expect(list.map(\.id) == ["Moon Jump \u{e0a2}", "Full Health", "Bigger Wallet"])
+        #expect(list.map(\.isOwn) == [false, true, true])
+        #expect(list.map(\.isOn) == [false, true, true])
+        #expect(list[1].code == "04000000 00000030 00000063")
+        let text = try String(contentsOf: engineFile, encoding: .utf8)
+        #expect(text.contains("{Base}\n04000000 00000010 00000001") && text.contains("[Full Health]\n04000000 00000030 00000063") && !text.contains("00000003"))
+        #expect(text.hasSuffix("[Bigger Wallet]\n04000000 00000050 000F423F\n"))
+
+        await #expect(throws: Reason.notFound) { try await cheats.remove("Moon Jump \u{e0a2}", of: Self.title, build: Self.build) }
+        try await cheats.remove("Full Health", of: Self.title, build: Self.build)
+        try await cheats.remove("Bigger Wallet", of: Self.title, build: Self.build)
+        list = await cheats.cheats(of: Self.title, build: Self.build).cheats
+        #expect(list.map(\.id) == ["Moon Jump \u{e0a2}", "Full Health"])
+        #expect(list.map(\.isOwn) == [false, false])
+        #expect(list.map(\.isOn) == [false, true])
+        #expect(list[1].code == "04000000 00000030 00000003")
     }
 
     @Test
@@ -83,6 +136,7 @@ struct CheatTests {
         let folder = files.root.appendingPathComponent("Cheats/0100000000001234")
         #expect(try String(contentsOf: folder.appendingPathComponent("0A1B2C3D4E5F6071.enabled"), encoding: .utf8) == "Full Health\n")
         #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("FFFFFFFFFFFFFFFF.txt").path))
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("collection/FFFFFFFFFFFFFFFF.txt").path))
         #expect(try await cheats.overlays(for: Self.title, build: Self.build) == [LaunchOverlay(entry: "cheats", role: .cheats, location: folder)])
 
         clock.now += 25 * 3600
