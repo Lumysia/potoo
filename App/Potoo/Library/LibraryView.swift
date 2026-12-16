@@ -172,6 +172,8 @@ struct LibraryView: View {
             }
             .padding(16)
             .background(.green.opacity(0.1), in: .rect(cornerRadius: 22))
+            .frame(maxWidth: isWide ? 560 : .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .failureAlert($updateFailure)
         }
     }
