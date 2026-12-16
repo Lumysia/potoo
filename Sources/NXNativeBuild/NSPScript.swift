@@ -16,7 +16,7 @@ enum NSPScript {
 
     static let tailLength = 20
 
-    static func run(python: String, script: URL, arguments: [String], in folder: URL, path: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> Result {
+    static func run(python: String, script: URL, arguments: [String], in folder: URL, environment: ToolEnvironment, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> Result {
         var options = PlatformOptions()
         options.teardownSequence = [.gracefulShutDown(allowedDurationToNextStep: .seconds(10))]
         let reader = StreamReader(events: events)
@@ -25,7 +25,7 @@ enum NSPScript {
             execution = try await Subprocess.run(
                 .path(FilePath(python)),
                 arguments: Arguments([script.path] + arguments),
-                environment: .custom(["PATH": path, "HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8", "PYTHONUNBUFFERED": "1"]),
+                environment: .custom(Dictionary(uniqueKeysWithValues: environment.all.merging(["PYTHONUNBUFFERED": "1"]) { $1 }.map { (Environment.Key(rawValue: $0.key)!, $0.value) })),
                 workingDirectory: FilePath(folder.path),
                 platformOptions: options,
                 input: .none,
