@@ -40,6 +40,14 @@ public final class AmiiboModel {
 
     /// The game whose figures lead the page.
     public var game: TitleID? { title ?? picked }
+    /// That game's name, from the library or else the catalog; nil when neither knows it.
+    public private(set) var gameName: String?
+
+    /// The catalog is here and lists no figure for the page's game: the game may read none, or
+    /// the catalog may not know the game. The page says so instead of showing nothing.
+    public var listsNoneForGame: Bool {
+        game != nil && !catalog.figures.isEmpty && catalog.forGame.isEmpty
+    }
 
     /// Shows only the figures `game` reads, or the whole catalog again for nil.
     public func pick(_ game: TitleID?) async {
@@ -140,6 +148,11 @@ public final class AmiiboModel {
         catalog = await library.catalog(for: game)
         let inLibrary = Set((await gameLibrary?.items() ?? []).map { $0.entry.title.rawValue.uppercased() })
         games = (catalog.games.filter { inLibrary.contains($0.id.rawValue.uppercased()) }, catalog.games.filter { !inLibrary.contains($0.id.rawValue.uppercased()) })
+        if let game {
+            gameName = await gameLibrary?.item(game)?.entry.name ?? catalog.games.first { $0.id.rawValue.uppercased() == game.rawValue.uppercased() }?.name
+        } else {
+            gameName = nil
+        }
         isLoaded = true
     }
 }

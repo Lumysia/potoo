@@ -115,6 +115,12 @@ struct AmiiboView: View {
                 Text("Generated \(generated) amiibo. They’re in My amiibo.")
             }
         }
+        if model.listsNoneForGame {
+            Section("For This Game") {
+                noneForGame
+                    .foregroundStyle(.secondary)
+            }
+        }
         if !model.others.isEmpty {
             Section {
                 ForEach(model.others) { catalogRow($0) }
@@ -123,6 +129,17 @@ struct AmiiboView: View {
             } footer: {
                 if model.forGame.isEmpty { generateNote }
             }
+        }
+    }
+
+    /// In a game the engine has said the game reads amiibo, so an empty list means the database
+    /// doesn't know which; anywhere else the game may simply read none.
+    private var noneForGame: Text {
+        switch (scan != nil, model.gameName) {
+        case (true, let name?): Text("The amiibo database doesn’t say which amiibo \(name) reads. Try any amiibo below.")
+        case (true, nil): Text("The amiibo database doesn’t say which amiibo this game reads. Try any amiibo below.")
+        case (false, let name?): Text("The amiibo database lists no amiibo for \(name). It may not use amiibo.")
+        case (false, nil): Text("The amiibo database lists no amiibo for this game. It may not use amiibo.")
         }
     }
 

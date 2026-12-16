@@ -65,6 +65,21 @@ struct AmiiboModelTests {
     }
 
     @Test
+    func saysWhenTheCatalogListsNothingForTheGame() async {
+        let library = FakeAmiiboLibrary(source: [Self.hero, Self.rival], uses: ["0100000000001234": [Self.rival.id]])
+        let unknown = AmiiboModel(title: "0100000000009999", library: library)
+        #expect(!unknown.listsNoneForGame)
+        await unknown.load()
+        #expect(unknown.listsNoneForGame && unknown.others.count == 2 && unknown.gameName == nil)
+
+        let known = AmiiboModel(title: "0100000000001234", library: library)
+        await known.load()
+        _ = await known.add(Self.rival)
+        #expect(known.forGame.isEmpty && !known.listsNoneForGame)
+        #expect(known.gameName == "Game 1234")
+    }
+
+    @Test
     func anUnreachableSourceOnlyMattersWhenThereIsNoCopy() async {
         let library = FakeAmiiboLibrary(source: [Self.hero])
         await library.setOffline(true)
