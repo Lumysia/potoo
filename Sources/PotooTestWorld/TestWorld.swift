@@ -42,7 +42,8 @@ public enum TestWorld {
             system: device.system,
             burrow: burrow,
             player: player,
-            players: players ?? FakePlayers([player])
+            players: players ?? FakePlayers([player]),
+            systemFiles: FakeSystemFiles()
         )
     }
 

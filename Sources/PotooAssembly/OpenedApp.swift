@@ -131,7 +131,8 @@ public struct OpenedApp: Sendable {
             player: player,
             players: players,
             unavailable: Assembly.unavailable,
-            thisMac: thisMacHost
+            thisMac: thisMacHost,
+            systemFiles: parts.systemFiles
         )
     }
 }

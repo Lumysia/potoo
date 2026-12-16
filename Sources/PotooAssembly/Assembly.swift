@@ -5,6 +5,7 @@ import Foundation
 import GRDB
 import PotooAppModel
 import PotooBuildFolder
+import PotooConsole
 import PotooInstall
 import PotooInterface
 import PotooLibrary
@@ -29,6 +30,7 @@ struct DeviceParts: Sendable {
     let workshop: any Workshop
     let workshopKinds: Registry<WorkshopKind>
     let players: PlayersModule
+    let systemFiles: ConsoleSystemFiles
 }
 
 public enum Assembly {
@@ -56,7 +58,8 @@ public enum Assembly {
         let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage))
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
-        let engine = NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root)))
+        let places = NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root))
+        let engine = NxnativeRuntime(places: places)
         return DeviceParts(
             root: root,
             deviceClass: deviceClass,
@@ -71,7 +74,8 @@ public enum Assembly {
             installs: try database("install", in: databases),
             workshop: UnbuiltWorkshop(),
             workshopKinds: try Registry(WorkshopKind.standard),
-            players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName)
+            players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
+            systemFiles: ConsoleSystemFiles(keysFile: console(root: root).appendingPathComponent("prod.keys"), systemFolder: places.system)
         )
     }
 
@@ -83,6 +87,11 @@ public enum Assembly {
         #else
         root.appendingPathComponent("Builds", isDirectory: true)
         #endif
+    }
+
+    /// What the player brought from their own console and what was fetched for it, on this device.
+    static func console(root: URL) -> URL {
+        root.appendingPathComponent("Console", isDirectory: true)
     }
 
     static func caches(root: URL) -> URL {

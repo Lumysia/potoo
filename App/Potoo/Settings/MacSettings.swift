@@ -15,6 +15,11 @@ struct MacSettings: View {
                     NavigationStack { BuildHostSettings(model: host) }
                 }
             }
+            if let console = app.systemFiles() {
+                Tab("Console", systemImage: "externaldrive") {
+                    NavigationStack { ConsoleFilesView(model: console) }
+                }
+            }
             if let burrow = app.identity.burrow {
                 Tab("Network", systemImage: "network") {
                     NavigationStack { NetworkView(model: app.network(on: burrow)) }

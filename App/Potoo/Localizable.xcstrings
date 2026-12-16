@@ -1433,6 +1433,196 @@
         }
       }
     },
+    "Console": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主机"
+          }
+        }
+      }
+    },
+    "Console Files": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主机文件"
+          }
+        }
+      }
+    },
+    "Console Keys": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主机密钥"
+          }
+        }
+      }
+    },
+    "Imported": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已导入"
+          }
+        }
+      }
+    },
+    "Not Imported": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未导入"
+          }
+        }
+      }
+    },
+    "Import Keys File…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入密钥文件…"
+          }
+        }
+      }
+    },
+    "Remove Keys": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除密钥"
+          }
+        }
+      }
+    },
+    "The keys file from your own console, usually named prod.keys. Potoo keeps it on this device and uses it only to read system software.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自你自己主机的密钥文件，通常叫 prod.keys。Potoo 只把它留在这台设备上，仅用来读取系统软件。"
+          }
+        }
+      }
+    },
+    "System Data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统数据"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@"
+          }
+        }
+      }
+    },
+    "Import System Software…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入系统软件…"
+          }
+        }
+      }
+    },
+    "Remove System Data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除系统数据"
+          }
+        }
+      }
+    },
+    "Choose the folder that holds your console’s system software. Games read Mii characters and other system data from it. It stays on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择存放主机系统软件的文件夹。游戏会从中读取 Mii 形象等系统数据，这些数据只留在这台设备上。"
+          }
+        }
+      }
+    },
+    "Remove the console keys from this device?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要从这台设备移除主机密钥吗？"
+          }
+        }
+      }
+    },
+    "Remove the system data from this device?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要从这台设备移除系统数据吗？"
+          }
+        }
+      }
+    },
+    "That file isn’t a console keys file.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件不是主机密钥文件。"
+          }
+        }
+      }
+    },
+    "Import your console keys first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先导入主机密钥。"
+          }
+        }
+      }
+    },
+    "This system software is newer than your console keys. Import newer keys, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份系统软件比你的主机密钥新。请导入更新的密钥后再试。"
+          }
+        }
+      }
+    },
+    "That folder doesn’t hold system software these keys can read.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件夹里没有这份密钥能读取的系统软件。"
+          }
+        }
+      }
+    },
     "Build Hosts": {
       "localizations": {
         "zh-Hans": {
