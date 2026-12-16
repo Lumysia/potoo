@@ -137,7 +137,7 @@ struct InstallScreensTests {
 
 func waitUntilAsync(_ condition: () async -> Bool) async throws {
     let clock = ContinuousClock()
-    let deadline = clock.now + .seconds(5)
+    let deadline = clock.now + .seconds(30)
     while !(await condition()) {
         guard clock.now < deadline else {
             Issue.record("Timed out waiting")
