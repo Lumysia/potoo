@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Find a Value reads more clearly: the number field has its name beside it, Search and Narrow Down sit apart from the fields with Start Over next to them, and the bar keeps its title.
 - A chat on an iPhone held sideways leaves the height to the messages: the picture and name share one line in the bar, the bar steps aside while you type, and the newest message stays in view when the keyboard comes up. The chat inside the in-game menu does the same.
 - Screenshots go to Photos on iPhone and iPad (you're asked once, at the first one) and to the Pictures folder, in a Potoo folder, on the Mac.
 - A game's own online scores and stored data outlive the room: yours are kept with your identity, your friends can read them, and whoever opens the next room has everyone's, so the game's own leaderboard still shows a friend who is away. Works for the games whose services the room server keeps (rankings and stored documents); public rooms keep nothing.
