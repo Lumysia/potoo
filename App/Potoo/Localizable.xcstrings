@@ -161,6 +161,16 @@
         }
       }
     },
+    "Couldn’t Load": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法载入"
+          }
+        }
+      }
+    },
     "Couldn’t Use This Photo": {
       "localizations": {
         "zh-Hans": {

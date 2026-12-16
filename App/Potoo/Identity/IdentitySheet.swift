@@ -209,7 +209,7 @@ private struct RecoverView: View {
                 Text("What Recovery Brings Back")
             }
             Section {
-                TextField("24 Words", text: $text, axis: .vertical)
+                ProseField(title: "24 Words", text: $text)
                     .lineLimit(4...8)
                     .autocorrectionDisabled()
                     #if os(iOS)

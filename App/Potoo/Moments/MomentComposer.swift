@@ -46,7 +46,7 @@ struct MomentComposer: View {
                     Section { context }
                 }
                 Section {
-                    TextField(prompt, text: $text, axis: .vertical)
+                    ProseField(title: prompt, text: $text)
                         .lineLimit(4...12)
                         .focused($isFocused)
                 } footer: {
@@ -84,11 +84,14 @@ struct MomentComposer: View {
     }
 
     private func send() async -> Bool {
-        switch mode {
+        let hasMedia = !picker.selection.isEmpty
+        let sent = switch mode {
         case .post: await model.post(text, media: picker.selection)
         case .comment(let moment): await model.comment(text, media: picker.selection, on: moment)
         case .reply(let moment, let comment): await model.comment(text, media: picker.selection, on: moment, replyingTo: comment)
         }
+        if sent, hasMedia { ServingWindow.open() }
+        return sent
     }
 
     private var title: LocalizedStringKey {
