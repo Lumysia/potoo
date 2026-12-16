@@ -128,6 +128,9 @@ public enum HostOrder: Codable, Hashable, Sendable {
     /// Queues a failed or cancelled job's build once more, for nobody in particular: whoever
     /// asks next gets it at once.
     case buildAgain(job: String)
+    /// Builds a game the host has for a platform before anyone asks, as a device would ask for
+    /// it by default (its newest update, every add-on, no mods), so that device only downloads.
+    case build(title: TitleID, platform: Platform)
     /// Removes a stored build and every file only it uses.
     case delete(build: String)
 }
