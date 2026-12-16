@@ -122,14 +122,20 @@ struct ArtworkPressStyle: ButtonStyle {
     }
 }
 
+/// A game's art blurred across the page behind it and washed with the page's own background,
+/// lightly behind the artwork and almost whole further down, so text keeps its usual colours
+/// over it in light and dark.
 struct GameAtmosphere: View {
     let game: Game
 
     var body: some View {
         CoverBackdrop(game: game, file: game.banner)
             .overlay {
-                LinearGradient(colors: [.black.opacity(0.48), .black.opacity(0.22), .black.opacity(0.76), .black.opacity(0.91)],
-                               startPoint: .top, endPoint: .bottom)
+                Rectangle()
+                    .fill(.background)
+                    .mask {
+                        LinearGradient(colors: [0.6, 0.35, 0.8, 0.94].map { Color.black.opacity($0) }, startPoint: .top, endPoint: .bottom)
+                    }
             }
             .allowsHitTesting(false)
     }
@@ -164,19 +170,19 @@ private struct FeatureActions: View {
                         Label(buttonTitle, systemImage: symbol)
                             .labelStyle(.titleAndIcon)
                             .font(.headline)
-                            .foregroundStyle(.black)
+                            .foregroundStyle(.background)
                             .frame(minWidth: 100)
                             #if os(macOS)
                             .padding(.horizontal, 24)
                             .frame(minHeight: 44)
-                            .background(.white, in: .capsule)
+                            .background(.primary, in: .capsule)
                             #endif
                     }
                     #if os(macOS)
                     .buttonStyle(ArtworkPressStyle())
                     #else
                     .buttonStyle(.glassProminent)
-                    .tint(.white)
+                    .tint(Color.primary)
                     #endif
                     Button("Game Settings", systemImage: "slider.horizontal.3") {
                         app.push(.gameSettings(feature.id))

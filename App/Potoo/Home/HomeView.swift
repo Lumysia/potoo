@@ -26,9 +26,6 @@ private struct HomeView: View {
         content
             .navigationTitle(model.features.isEmpty ? Text("Home") : Text(""))
             .toolbarTitleDisplayMode(.inline)
-            #if os(iOS)
-            .toolbarColorScheme(model.features.isEmpty ? nil : .dark, for: .navigationBar)
-            #endif
             .meButton()
             .installConfirmation($confirmingInstall)
             .task { await model.follow() }
@@ -67,15 +64,12 @@ private struct HomeView: View {
                         }
                         .animation(reduceMotion ? nil : .easeInOut(duration: 0.38), value: features[index].id)
                         .ignoresSafeArea()
-                    } else {
-                        Color.black.ignoresSafeArea()
                     }
                 }
                 .onChange(of: features.map(\.id)) { _, ids in
                     if let selection, !ids.contains(selection) { self.selection = ids.first }
                 }
             }
-            .environment(\.colorScheme, .dark)
         }
     }
 
