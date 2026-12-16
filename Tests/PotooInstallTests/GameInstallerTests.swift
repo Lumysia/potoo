@@ -24,7 +24,10 @@ struct GameInstallerTests {
         let phases = await watched.phases()
         #expect(phases.contains { if case .building = $0 { true } else { false } })
         #expect(phases.contains { if case .downloading = $0 { true } else { false } })
-        try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks.count == build.files.count }
+        try await eventually {
+            let kept = await rig.state().current?.files.count
+            return await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks.count == kept
+        }
         await rig.finish()
     }
 
