@@ -147,7 +147,6 @@ struct ModsView: View {
                     .buttonStyle(.bordered)
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
     /// The friend who shared a mod, or nil when it came from the player's own devices.
@@ -156,6 +155,5 @@ struct ModsView: View {
               let person = BurrowCore.PersonID(author.rawValue)
         else { return nil }
         return burrow.friends.directory.name(of: person).text
-    }
     }
 }
