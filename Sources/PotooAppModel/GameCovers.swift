@@ -29,8 +29,18 @@ public actor GameCovers {
         await image(of: item) { $0.banner }
     }
 
+    /// The cover of a game a host offers that isn't in the library yet, on the same terms.
+    public func cover(of game: HostGame, from host: PersonID) async -> URL? {
+        guard let cover = game.cover(for: languages) else { return nil }
+        return image(cover, from: host)
+    }
+
     private func image(of item: LibraryItem, _ pick: (HostGame) -> CoverImage?) async -> URL? {
         guard let (cover, host) = await offered(item, pick) else { return nil }
+        return image(cover, from: host)
+    }
+
+    private func image(_ cover: CoverImage, from host: PersonID) -> URL? {
         let file = folder.appendingPathComponent(Self.name(of: cover.digest))
         if FileManager.default.fileExists(atPath: file.path) { return file }
         if !fetching.contains(cover.digest), !failed.contains(cover.digest) {

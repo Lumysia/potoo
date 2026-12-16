@@ -15,6 +15,28 @@ struct LibraryModelTests {
         #expect(model.shown.isEmpty)
     }
 
+    @Test func aHostsGamesAreOfferedUntilTheyAreInTheLibrary() async throws {
+        let services = try await TestWorld.services(.empty, deviceClass: .iPhone)
+        let model = LibraryModel(services: services)
+        await model.reload()
+        let shelf = try #require(model.shelves.first)
+        #expect(shelf.host.name == "Studio Mac")
+        #expect(shelf.offers.map(\.game.name) == ["Harbor Racers", "Lantern Valley"])
+
+        model.searchText = "lantern"
+        #expect(model.shelves.first?.offers.map(\.game.name) == ["Lantern Valley"])
+        model.searchText = ""
+        model.filter = .installed
+        #expect(model.shelves.isEmpty)
+        model.filter = .all
+
+        let lantern = try #require(shelf.offers.first { $0.game.name == "Lantern Valley" })
+        #expect(await model.get(lantern.plan) == nil)
+        #expect(model.games.map(\.name) == ["Lantern Valley"])
+        #expect(model.shelves.first?.offers.map(\.game.name) == ["Harbor Racers"])
+        #expect(await services.library.item(lantern.game.title)?.choice?.update == lantern.game.versions.last?.update)
+    }
+
     @Test func theLastPlayedGameComesFirst() async throws {
         let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()

@@ -80,6 +80,8 @@ targets:
       base:
         PRODUCT_NAME: nx2potoo
         PRODUCT_BUNDLE_IDENTIFIER: io.github.lumysia.potoo.build-host
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "-"
         SKIP_INSTALL: YES
