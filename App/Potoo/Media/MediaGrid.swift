@@ -85,7 +85,14 @@ struct MediaTile: View {
                         .scaledToFill()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .blur(radius: isImage ? 14 : 4, opaque: true)
-                        .overlay { if isImage { arrival } }
+                        .overlay {
+                            if isImage {
+                                arrival
+                                    .frame(width: 22, height: 22)
+                                    .padding(8)
+                                    .background(.black.opacity(0.35), in: .circle)
+                            }
+                        }
                 } else {
                     Rectangle().fill(.fill.tertiary)
                         .overlay { Image(systemName: MediaKind(mediaType: attachment.mediaType).symbol).foregroundStyle(.secondary) }
@@ -121,18 +128,15 @@ private extension MediaTile {
                 .accessibilityLabel(Text("Loading"))
         case .waiting:
             Image(systemName: "icloud.slash")
-                .font(.title3)
                 .foregroundStyle(.white)
-                .shadow(radius: 2)
                 .accessibilityLabel(Text("Waiting for the sender to be online"))
         case .failed:
             Image(systemName: "exclamationmark.triangle")
-                .font(.title3)
                 .foregroundStyle(.white)
-                .shadow(radius: 2)
                 .accessibilityLabel(Text("Couldn’t Load"))
         case .idle, .fetching, .ready:
             ProgressView()
+                .controlSize(.small)
                 .tint(.white)
                 .accessibilityLabel(Text("Loading"))
         }
