@@ -3,6 +3,9 @@ import PotooInterface
 import SwiftUI
 import BurrowCore
 
+/// A chat. The page is one container from the start, with the messages arriving inside it, so
+/// what its bar shows comes with the page; set on the messages alone, the bar's contents would
+/// be rebuilt once they load and show only after the page has arrived.
 struct ConversationScreen: View {
     let friends: FriendsModel
     let scope: Scope
@@ -18,13 +21,14 @@ struct ConversationScreen: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
             if let view {
                 MessagesList(view: view, friends: friends, mode: $mode, me: burrow.identity.me, isGroup: isGroup) { viewing = $0 }
             } else {
                 ProgressView()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(title.text)
         .toolbarTitleDisplayMode(.inline)
         #if os(macOS)
