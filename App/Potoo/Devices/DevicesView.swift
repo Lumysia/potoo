@@ -56,7 +56,7 @@ struct DevicesView: View {
             } footer: {
                 Text("Up to \(DevicesModel.limit) devices. Your main device approves and removes them.")
             }
-            if !model.hosts.isEmpty {
+            if !model.hosts.isEmpty || model.thisMac?.people.isEmpty == false {
                 Section("Build Hosts") {
                     ForEach(model.hosts, id: \.id) { host in
                         LabeledContent {
@@ -71,6 +71,11 @@ struct DevicesView: View {
                             }
                         } label: {
                             Label(host.name, systemImage: "desktopcomputer")
+                        }
+                    }
+                    if let thisMac = model.thisMac {
+                        ForEach(thisMac.people) { person in
+                            HostPersonRow(person: person) { allow in await thisMac.answer(person, allow: allow) }
                         }
                     }
                 }
@@ -282,3 +287,32 @@ private struct CodeScanner: UIViewControllerRepresentable {
     }
 }
 #endif
+
+private struct HostPersonRow: View {
+    let person: HostPerson
+    let answer: (Bool) async -> Void
+
+    var body: some View {
+        LabeledContent {
+            if person.isAllowed {
+                AsyncButton("Remove", role: .destructive) { await answer(false) }
+            } else {
+                HStack {
+                    AsyncButton("Decline") { await answer(false) }
+                    AsyncButton("Allow") { await answer(true) }
+                }
+            }
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: person.name)
+                    Text(person.isAllowed ? "Can build games on this Mac" : "Wants to build games on this Mac")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "person.crop.circle")
+            }
+        }
+    }
+}

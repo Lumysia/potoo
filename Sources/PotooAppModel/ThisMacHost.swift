@@ -6,6 +6,7 @@ import PotooInterface
 public final class ThisMacHostModel {
     public private(set) var state: ThisMacHostState = .off
     public private(set) var folders: HostFolders?
+    public private(set) var people: [HostPerson] = []
     public private(set) var makesPipelineArchives = false
     public var failure: Reason?
     private let host: any ThisMacHost
@@ -21,6 +22,7 @@ public final class ThisMacHostModel {
     public func reload() async {
         state = await host.state()
         folders = await host.folders()
+        people = await host.people()
         makesPipelineArchives = await host.makesPipelineArchives()
     }
 
@@ -55,6 +57,13 @@ public final class ThisMacHostModel {
 
     public func removeGameFolder(_ folder: URL) async {
         failure = await attempt { try await self.host.removeGameFolder(folder) }
+        await reload()
+    }
+
+    /// The owner's answer about someone at the host: allow a request, or decline it or remove
+    /// a person allowed before.
+    public func answer(_ person: HostPerson, allow: Bool) async {
+        failure = await attempt { try await self.host.answer(person.id, allow: allow) }
         await reload()
     }
 

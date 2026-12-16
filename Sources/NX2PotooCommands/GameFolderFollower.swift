@@ -6,9 +6,10 @@ import PotooInterface
 import PotooSystem
 import Synchronization
 
-/// Keeps a serving host in step with its game folders: reads them at start and again whenever
-/// something in them changes, a drive comes or goes, or the app changes the list, then sends
-/// the friends the new catalog and writes the app what it found.
+/// Keeps a serving host in step with its game folders and its owner: reads the folders at start
+/// and again whenever something in them changes, a drive comes or goes, or the app changes the
+/// list, sends the friends the new catalog, carries out the owner's answers about people, and
+/// writes the app what it found and who is asking.
 struct GameFolderFollower {
     let service: BuildService
     let server: BuildHostServer
@@ -17,11 +18,19 @@ struct GameFolderFollower {
     func run(_ games: [String]) async {
         var games = games
         let report = ReportFile(url: places.home.appending(path: HostReport.fileName))
+        let answers = places.home.appending(path: HostAnswer.folderName, directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: answers, withIntermediateDirectories: true)
+        let people = Task {
+            report.write(await server.people())
+            for await _ in server.peopleChanges { report.write(await server.people()) }
+        }
+        defer { people.cancel() }
         while !Task.isCancelled {
             let folders = games.map { URL(filePath: $0, directoryHint: .isDirectory) }
             #if os(macOS)
-            let signals = FolderSignals(trees: folders.filter { FolderPresence.of($0) == .connected }, directories: [places.home, places.output] + folders.compactMap(Self.nearestFolder(above:)))
+            let signals = FolderSignals(trees: folders.filter { FolderPresence.of($0) == .connected }, directories: [places.home, places.output, answers] + folders.compactMap(Self.nearestFolder(above:)))
             #endif
+            await take(answers)
             do {
                 let found = try await service.scan(folders) { report.write($0) }
                 await server.catalogChanged()
@@ -49,6 +58,18 @@ struct GameFolderFollower {
         }
     }
 
+    /// Carries out every answer the owner's app left, oldest first, and removes each once done.
+    private func take(_ answers: URL) async {
+        let files = (try? FileManager.default.contentsOfDirectory(at: answers, includingPropertiesForKeys: [.creationDateKey])) ?? []
+        let dated = files.map { ($0, (try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
+        for (file, _) in dated.sorted(by: { $0.1 < $1.1 }) {
+            if let data = try? Data(contentsOf: file), let answer = try? JSONDecoder().decode(HostAnswer.self, from: data) {
+                await server.answer(answer)
+            }
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
     /// For a folder that isn't there, the nearest folder above it that is: where its drive or
     /// the folder itself would appear.
     static func nearestFolder(above folder: URL) -> URL? {
@@ -65,7 +86,7 @@ struct GameFolderFollower {
 /// like news to whoever follows the folder it is in.
 final class ReportFile: Sendable {
     private let url: URL
-    private let written = Mutex<[GameFolderReport]?>(nil)
+    private let written = Mutex(HostReport())
 
     init(url: URL) {
         self.url = url
@@ -74,10 +95,21 @@ final class ReportFile: Sendable {
     /// True when the report said something new.
     @discardableResult
     func write(_ folders: [GameFolderReport]) -> Bool {
+        change { $0.folders = folders }
+    }
+
+    @discardableResult
+    func write(_ people: [HostPerson]) -> Bool {
+        change { $0.people = people }
+    }
+
+    private func change(_ edit: (inout HostReport) -> Void) -> Bool {
         written.withLock { written in
-            guard written != folders, let data = try? JSONEncoder().encode(HostReport(folders: folders)) else { return false }
+            var report = written
+            edit(&report)
+            guard report != written || !FileManager.default.fileExists(atPath: url.path), let data = try? JSONEncoder().encode(report) else { return false }
             try? data.write(to: url, options: .atomic)
-            written = folders
+            written = report
             return true
         }
     }

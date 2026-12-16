@@ -3143,16 +3143,6 @@
         }
       }
     },
-    "Keeps building while Potoo is closed.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo 关闭时也会继续构建。"
-          }
-        }
-      }
-    },
     "Ladybug": {
       "localizations": {
         "zh-Hans": {
@@ -5915,6 +5905,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在读取 %lld 个文件…"
+          }
+        }
+      }
+    },
+    "Keeps building while Potoo is closed. To build for someone else, they add this friend code in Friends, then you allow them in Devices and Hosts.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 关闭时也会继续构建。要给别人构建游戏，请对方在“好友”里添加这个好友码，然后你在“设备与主机”里允许。"
+          }
+        }
+      }
+    },
+    "Can build games on this Mac": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以用这台 Mac 构建游戏"
+          }
+        }
+      }
+    },
+    "Wants to build games on this Mac": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想用这台 Mac 构建游戏"
+          }
+        }
+      }
+    },
+    "Allow": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许"
           }
         }
       }

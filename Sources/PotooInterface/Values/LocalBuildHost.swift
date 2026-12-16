@@ -108,14 +108,48 @@ public struct GameFolderReport: Codable, Hashable, Sendable {
     }
 }
 
-/// The host's report to the app beside it, written into its home after each look at the folders.
+/// Someone other than the owner at a host's door or inside: a person who asked to be its
+/// friend, or one the owner allowed, who gets its catalog and may ask it for builds.
+public struct HostPerson: Codable, Hashable, Sendable, Identifiable {
+    /// The person's Burrow id.
+    public var id: String
+    public var name: String
+    /// False while the person's request waits for the owner's answer.
+    public var isAllowed: Bool
+
+    public init(id: String, name: String, isAllowed: Bool) {
+        self.id = id
+        self.name = name
+        self.isAllowed = isAllowed
+    }
+}
+
+/// The owner's answer about one person, dropped by the app into the `answers` folder of the
+/// host's home; the host acts on it and removes it. Allowing takes a waiting request; not
+/// allowing declines a request or removes someone allowed before.
+public struct HostAnswer: Codable, Hashable, Sendable {
+    public static let folderName = "answers"
+
+    public var person: String
+    public var allow: Bool
+
+    public init(person: String, allow: Bool) {
+        self.person = person
+        self.allow = allow
+    }
+}
+
+/// The host's report to the app beside it, written into its home whenever what it says changes:
+/// what its game folders hold, and who asks for or has its service besides the owner.
 public struct HostReport: Codable, Hashable, Sendable {
     public static let fileName = "host-report.json"
 
     public var folders: [GameFolderReport]
+    public var people: [HostPerson]
 
-    public init(folders: [GameFolderReport] = []) {
+    public init(folders: [GameFolderReport] = [], people: [HostPerson] = []) {
         self.folders = folders
+        self.people = people
     }
 }
 

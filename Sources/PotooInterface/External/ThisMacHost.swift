@@ -3,8 +3,8 @@ import Foundation
 /// This Mac as a build host for its owner and their friends, as the switch in settings shows it.
 public enum ThisMacHostState: Hashable, Sendable {
     case off
-    /// Serving; `name` is the host's name once it has started and said who it is.
-    case on(name: String?)
+    /// Serving; `card` says who the host is (its name, its friend code) once it has started.
+    case on(card: HostCard?)
     /// Turned on, but the system holds the host back until the person allows it in Login Items.
     case needsApproval
 }
@@ -61,7 +61,13 @@ public protocol ThisMacHost: Sendable {
     /// Builds in `folder` from now on, nil for the default folder; the host restarts to take it.
     /// Builds already in the earlier folder stay there and are used again if it is chosen again.
     func setOutput(_ folder: URL?) async throws(Reason)
-    /// One element whenever the state or the folders may have changed.
+    /// The people besides the owner who asked to use the host or were allowed to; empty while
+    /// the host is off.
+    func people() async -> [HostPerson]
+    /// The owner's answer about a person: allowing takes their waiting request, not allowing
+    /// declines it or removes someone allowed before. The host acts on it when it next runs.
+    func answer(_ person: HostPerson.ID, allow: Bool) async throws(Reason)
+    /// One element whenever the state, the folders or the people may have changed.
     func changes() async -> AsyncStream<Void>
     /// Whether the host compiles pipeline archives for the devices it builds for; off until the person turns it on.
     func makesPipelineArchives() async -> Bool

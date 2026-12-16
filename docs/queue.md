@@ -33,7 +33,7 @@ Known leftovers, each with what would close it.
 - nx2potoo reads whether a step reused its result only from nxnative's free-text stage summary, so `BuildStep.reused` is nil for every real step. nxnative's `stage_end` event could carry `reused` and the input that changed; then the host fills reuse and rerun reasons from it.
 - nx2potoo delivers chunks only when the whole build ends: nxnative's progress events don't say which file a finished stage made, so the game data image can't be sent early yet.
 - nx2potoo seeds nxnative's per-shader compile cache only from the build folder it clones; another build of the same game and chain that the host doesn't hold (another engine commit's library) could seed it through DMSH_PREFILL and skip most Metal compiles of a cold build.
-- The host answers anyone who sends a request; an allow list of people comes with the Burrow transport.
+- A host's people are answered only in the Potoo app on the host's own Mac; an owner on another device, and a host on Linux, have no way to allow or remove someone yet.
 - The engine runtime's per-game pipeline caches aren't offered to the installer's space plan yet: it needs a way to ask their size and clear them (an interface addition), and deleting a game should clear its cache.
 - `StartCopies` reads the engine's start-copy folders (`<save>-backups/<date> start`, `.hash`) itself because `start_copy_with` is static in `save_sync.c`; once the engine exports it, call that instead.
 - `potoo-convert prepare` (download evicted cloud files, check save volumes are mounted) has only been compiled on macOS; its first run is the real conversion day, from a Terminal window in the logged-in session (over SSH the FileProvider service isn't reachable).

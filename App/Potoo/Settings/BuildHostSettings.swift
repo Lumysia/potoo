@@ -26,16 +26,22 @@ struct BuildHostSettings: View {
                 switch model.state {
                 case .off:
                     EmptyView()
-                case .on(let name):
+                case .on(let card):
                     LabeledContent("Name") {
-                        if let name { Text(verbatim: name) } else { Text("Starting…") }
+                        if let card { Text(verbatim: card.name) } else { Text("Starting…") }
+                    }
+                    if let card {
+                        LabeledContent("Friend Code") {
+                            Text(verbatim: card.friendCode).font(.body.monospaced())
+                        }
+                        .copyable(card.friendCode, sharing: true)
                     }
                 case .needsApproval:
                     Text("Allow Potoo in System Settings › General › Login Items & Extensions so it can build in the background.")
                     Button("Open System Settings") { SMAppService.openSystemSettingsLoginItems() }
                 }
             } footer: {
-                Text("Keeps building while Potoo is closed.")
+                Text("Keeps building while Potoo is closed. To build for someone else, they add this friend code in Friends, then you allow them in Devices and Hosts.")
             }
             if let folders = model.folders {
                 Section {

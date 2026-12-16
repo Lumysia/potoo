@@ -20,6 +20,8 @@ public final class DevicesModel {
     public private(set) var requests: [DeviceRequest] = []
     /// The people who build for this device; exported build folders are a way to install, not a host.
     public private(set) var hosts: [BuildHost] = []
+    /// This Mac's own build host, where the owner answers people who ask to use it.
+    public let thisMac: ThisMacHostModel?
     public private(set) var adding: Adding?
     public var failure: BurrowError?
 
@@ -29,6 +31,7 @@ public final class DevicesModel {
     public init(burrow: Burrow, services: AppServices) {
         self.burrow = burrow
         self.services = services
+        thisMac = services.thisMac.map { ThisMacHostModel(host: $0) }
     }
 
     public var devices: [Device] { burrow.identity.devices.all }
@@ -46,6 +49,7 @@ public final class DevicesModel {
             group.addTask {
                 for await _ in self.services.buildClient.changes() { await self.reloadHosts() }
             }
+            group.addTask { await self.thisMac?.follow() }
         }
     }
 
