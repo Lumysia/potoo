@@ -17,6 +17,9 @@ public actor BuildHostServer {
     let incoming: URL
     let ownerFile: URL
     var catalogs: [BurrowCore.PersonID: HostCatalog] = [:]
+    /// One element whenever who asks for or has the host's service may have changed.
+    public nonisolated let peopleChanges: AsyncStream<Void>
+    private let peopleChanged: AsyncStream<Void>.Continuation
 
     /// `ownerFile` remembers who the owner turned out to be, so a used invite isn't looked up again.
     public init(service: BuildService, burrow: Burrow, incoming: URL, ownerFile: URL) {
@@ -24,6 +27,7 @@ public actor BuildHostServer {
         self.burrow = burrow
         self.incoming = incoming
         self.ownerFile = ownerFile
+        (peopleChanges, peopleChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
     }
 
     /// Serves until the task is cancelled. A request that arrived while the host was down is in
@@ -50,6 +54,9 @@ public actor BuildHostServer {
                 if !isFromMe, await isFriend(message.sender) { await handle(message) }
             case .friendAccepted(let person):
                 await catchUp(with: person)
+                peopleChanged.yield()
+            case .friendRequestReceived, .friendRemoved, .profileChanged:
+                peopleChanged.yield()
             default:
                 break
             }
@@ -124,6 +131,48 @@ public actor BuildHostServer {
 
     func history(with friend: BurrowCore.PersonID) async -> [Message] {
         await burrow.conversations.open(.pair(friend)).everything()
+    }
+
+    /// Everyone besides the owner who asked to be the host's friend or is one. The host's friends
+    /// are the people it serves, so this list is who is allowed and who waits to be.
+    public func people() async -> [HostPerson] {
+        let owner = owner()
+        return await MainActor.run { [burrow] in
+            let directory = burrow.friends.directory
+            return (directory.requests.map { ($0, false) } + directory.friends.map { ($0, true) })
+                .filter { $0.0.id.description != owner }
+                .map { HostPerson(id: $0.0.id.description, name: $0.0.profile.name, isAllowed: $0.1) }
+        }
+    }
+
+    /// Carries out the owner's answer about a person: a waiting request is taken or declined,
+    /// and someone allowed before is removed. The owner is never removed this way.
+    public func answer(_ answer: HostAnswer) async {
+        guard let person = BurrowCore.PersonID(answer.person), answer.person != owner() else { return }
+        do throws(BurrowError) {
+            switch (await relation(of: person), answer.allow) {
+            case (.requestReceived, true):
+                try await burrow.friends.accept(person)
+                Self.log("\(person.shortCode) allowed")
+                await catchUp(with: person)
+            case (.requestReceived, false):
+                try await burrow.friends.decline(person)
+                Self.log("\(person.shortCode) declined")
+            case (.friend, false):
+                try await burrow.friends.remove(person)
+                catalogs[person] = nil
+                Self.log("\(person.shortCode) removed")
+            default:
+                break
+            }
+        } catch {
+            Self.log("answer about \(person.shortCode) failed: \(error)")
+        }
+        peopleChanged.yield()
+    }
+
+    func owner() -> String? {
+        (try? JSONDecoder().decode(KnownOwner.self, from: Data(contentsOf: ownerFile)))?.person
     }
 
     /// Sends every friend the catalog when what the host offers has changed.

@@ -31,7 +31,7 @@ public actor FakeThisMacHost: ThisMacHost {
 
     public func turnOn() async throws(Reason) {
         if let refusal { throw refusal }
-        current = .on(name: "Fake build host")
+        current = .on(card: HostCard(person: "fake-host", friendCode: "FAKE-HOST-CODE-0001", name: "Fake build host"))
         changed()
     }
 
@@ -61,6 +61,24 @@ public actor FakeThisMacHost: ThisMacHost {
     public func setOutput(_ folder: URL?) async throws(Reason) {
         kept.output = folder ?? Self.defaultOutput
         kept.outputIsDefault = folder == nil
+        changed()
+    }
+
+    private var asking: [HostPerson] = []
+
+    /// Plays a person asking the host to be its friend.
+    public func ask(_ person: HostPerson) {
+        asking.append(person)
+        changed()
+    }
+
+    public func people() async -> [HostPerson] {
+        if case .on = current { asking } else { [] }
+    }
+
+    public func answer(_ person: HostPerson.ID, allow: Bool) async throws(Reason) {
+        guard let index = asking.firstIndex(where: { $0.id == person }) else { return }
+        if allow { asking[index].isAllowed = true } else { asking.remove(at: index) }
         changed()
     }
 

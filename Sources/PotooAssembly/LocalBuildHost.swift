@@ -44,7 +44,7 @@ actor LocalBuildHost: ThisMacHost {
     func state() async -> ThisMacHostState {
         guard Self.settings() != nil else { return .off }
         switch Self.agent.status {
-        case .enabled: return .on(name: Self.card()?.name)
+        case .enabled: return .on(card: Self.card())
         case .requiresApproval: return .needsApproval
         default: return .off
         }
@@ -106,6 +106,21 @@ actor LocalBuildHost: ThisMacHost {
     func setOutput(_ folder: URL?) async throws(Reason) {
         try await change("set-builds-folder", restarting: true) { settings in
             settings.output = folder.map { GameFolderList.normalized($0.path) }
+        }
+    }
+
+    func people() async -> [HostPerson] {
+        guard case .on = await state() else { return [] }
+        return Self.report()?.people ?? []
+    }
+
+    func answer(_ person: HostPerson.ID, allow: Bool) async throws(Reason) {
+        let folder = LocalHostSettings.home.appending(path: HostAnswer.folderName, directoryHint: .isDirectory)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try JSONEncoder().encode(HostAnswer(person: person, allow: allow)).write(to: folder.appending(path: UUID().uuidString), options: .atomic)
+        } catch {
+            throw Reason.unexpected.with(["operation": "answer-host-person", "error": String(describing: error)])
         }
     }
 

@@ -49,3 +49,26 @@ struct ThisMacHostModelTests {
         #expect(model.folders?.games.first?.found == GameFolderReport(path: games.path, files: 5, games: 2))
     }
 }
+
+extension ThisMacHostModelTests {
+    @Test func theOwnerAnswersPeopleWhoAskToUseTheHost() async {
+        let host = FakeThisMacHost()
+        let model = ThisMacHostModel(host: host)
+        await host.ask(HostPerson(id: "guest", name: "Guest", isAllowed: false))
+        await model.reload()
+        #expect(model.people.isEmpty)
+
+        await model.turnOn()
+        #expect(model.people == [HostPerson(id: "guest", name: "Guest", isAllowed: false)])
+        await model.answer(model.people[0], allow: true)
+        #expect(model.people == [HostPerson(id: "guest", name: "Guest", isAllowed: true)])
+        await model.answer(model.people[0], allow: false)
+        #expect(model.people.isEmpty)
+
+        await host.ask(HostPerson(id: "stranger", name: "Stranger", isAllowed: false))
+        await model.reload()
+        await model.answer(model.people[0], allow: false)
+        #expect(model.people.isEmpty)
+        #expect(model.failure == nil)
+    }
+}
