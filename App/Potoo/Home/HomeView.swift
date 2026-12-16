@@ -175,9 +175,7 @@ private struct FriendPlayingCard: View {
     var body: some View {
         let person = activity.row.person
         VStack(spacing: 8) {
-            Button {
-                app.open(.friend(PersonID(person.id.description)))
-            } label: {
+            ProfileButton(person: PersonID(person.id.description)) {
                 VStack(spacing: 6) {
                     PersonAvatarView(person: person, size: 56, showsPresence: true)
                     Text(verbatim: person.displayName)
@@ -216,13 +214,10 @@ private struct FriendPlayingCard: View {
 /// A friend as Home's row shows them: their picture and name, opening their page.
 private struct FriendButton: View {
     let row: FriendRow
-    @Environment(AppModel.self) private var app
 
     var body: some View {
         let person = row.person
-        Button {
-            app.open(.friend(PersonID(person.id.description)))
-        } label: {
+        ProfileButton(person: PersonID(person.id.description)) {
             VStack(spacing: 6) {
                 PersonAvatarView(person: person, size: 64, showsPresence: true)
                 Text(verbatim: person.displayName)

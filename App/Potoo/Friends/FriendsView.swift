@@ -36,6 +36,8 @@ private struct FriendsView: View {
 
     #if os(macOS)
     @State private var showsChats = true
+    #else
+    @State private var isReturningToChats = false
     #endif
 
     init(model: FriendsModel) {
@@ -108,13 +110,33 @@ private struct FriendsView: View {
         }
         #else
         NavigationSplitView {
-            chatList.toolbar(.visible, for: .tabBar)
+            chatList
+                .toolbar(tabBar, for: .tabBar)
+                .onAppear { isReturningToChats = fillsScreenWithChat }
+                .onDisappear { isReturningToChats = false }
         } detail: {
-            detail.meButton(sizeClass != .compact)
+            detail
+                .meButton(sizeClass != .compact)
+                .toolbar(tabBar, for: .tabBar)
         }
         .searchable(text: $model.searchText, placement: .sidebar)
+        .onChange(of: app.friendsDestination) { isReturningToChats = false }
         #endif
     }
+
+    #if os(iOS)
+    private var fillsScreenWithChat: Bool {
+        guard sizeClass == .compact, case .chat = app.friendsDestination else { return false }
+        return true
+    }
+
+    /// Hidden while a chat fills the screen, its message field where the bar would be, and back
+    /// as the list of chats starts to return. Both columns say the same, since a bar hidden by
+    /// the chat alone comes back only once the chat has left.
+    private var tabBar: Visibility {
+        fillsScreenWithChat && !isReturningToChats ? .hidden : .visible
+    }
+    #endif
 
     var body: some View {
         columns
@@ -302,13 +324,11 @@ private struct FriendRowView: View {
     let row: FriendRow
     @Environment(AppModel.self) private var app
 
-    private var profile: AppRoute { .friend(PotooInterface.PersonID(row.person.id.description)) }
+    private var profile: PotooInterface.PersonID { PotooInterface.PersonID(row.person.id.description) }
 
     var body: some View {
         HStack(spacing: 12) {
-            Button {
-                app.open(profile)
-            } label: {
+            ProfileButton(person: profile) {
                 PersonAvatarView(person: row.person, size: 44, showsPresence: true)
             }
             .buttonStyle(.plain)
@@ -340,7 +360,7 @@ private struct FriendRowView: View {
             RowTrailing(chat: row.chat)
         }
         .rowActions {
-            Button("Profile", systemImage: "person.crop.circle") { app.open(profile) }
+            Button("Profile", systemImage: "person.crop.circle") { app.open(.friend(profile)) }
         }
     }
 }
@@ -386,13 +406,10 @@ private struct SentRequestRow: View {
 
 private struct BlockedView: View {
     let model: FriendsModel
-    @Environment(AppModel.self) private var app
 
     var body: some View {
         List(model.blocked) { person in
-            Button {
-                app.open(.friend(PotooInterface.PersonID(person.id.description)))
-            } label: {
+            ProfileButton(person: PotooInterface.PersonID(person.id.description)) {
                 HStack(spacing: 12) {
                     PersonAvatarView(person: person, size: 40)
                     Text(person.displayName)

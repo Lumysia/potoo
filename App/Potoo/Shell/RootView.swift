@@ -5,6 +5,7 @@ struct RootView: View {
     @Bindable var model: AppModel
     @Environment(PlayersModel.self) private var players
     @Namespace private var sheetOrigins
+    @State private var profileOrigin: Namespace.ID?
 
     var body: some View {
         @Bindable var play = model.play
@@ -36,13 +37,14 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         #endif
         .environment(\.sheetOrigins, sheetOrigins)
+        .environment(\.profileOrigin, $profileOrigin)
         .sheet(isPresented: $model.isShowingMe) {
             MeSheet(identity: model.identity)
                 .sheetSize()
                 .growsFrom(.me(model.section), in: sheetOrigins)
         }
         .identitySheet(model.identity, isInFront: !model.isShowingMe)
-        .friendProfile($model.friendProfile)
+        .friendProfile($model.friendProfile, from: $profileOrigin)
         .sheet(item: Binding(get: { play.panel }, set: { if $0 == nil { play.closePanel() } })) { panel in
             PlayPanelView(panel: panel, play: play)
                 .sheetSize()

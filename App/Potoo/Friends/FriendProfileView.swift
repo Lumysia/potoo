@@ -4,12 +4,38 @@ import SwiftUI
 import BurrowCore
 
 extension View {
-    /// Shows a person's page over this view while `person` is set.
-    func friendProfile(_ person: Binding<PotooInterface.PersonID?>) -> some View {
-        sheet(isPresented: Binding(get: { person.wrappedValue != nil }, set: { if !$0 { person.wrappedValue = nil } })) {
-            if let id = person.wrappedValue {
-                FriendProfileSheet(person: id).sheetSize()
-            }
+    /// Shows a person's page over this view while `person` is set, growing out of `picture` when
+    /// a tap on one opened it.
+    func friendProfile(_ person: Binding<PotooInterface.PersonID?>, from picture: Binding<Namespace.ID?> = .constant(nil)) -> some View {
+        sheet(item: Binding(get: { person.wrappedValue.map(ShownProfile.init) }, set: { person.wrappedValue = $0?.id })) {
+            picture.wrappedValue = nil
+        } content: { shown in
+            FriendProfileSheet(person: shown.id)
+                .sheetSize()
+                .growsFrom(.picture, in: picture.wrappedValue)
+        }
+    }
+}
+
+private struct ShownProfile: Identifiable {
+    let id: PotooInterface.PersonID
+}
+
+/// A button that opens a person's page. On iPhone and iPad the page grows out of the person's
+/// picture in the label and returns into it.
+struct ProfileButton<Label: View>: View {
+    let person: PotooInterface.PersonID
+    @ViewBuilder let label: Label
+    @Environment(AppModel.self) private var app
+    @Environment(\.profileOrigin) private var shownFrom
+    @Namespace private var picture
+
+    var body: some View {
+        Button {
+            shownFrom?.wrappedValue = picture
+            app.open(.friend(person))
+        } label: {
+            label.environment(\.pictureOrigin, picture)
         }
     }
 }

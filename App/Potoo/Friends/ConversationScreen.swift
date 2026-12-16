@@ -3,6 +3,9 @@ import PotooInterface
 import SwiftUI
 import BurrowCore
 
+/// A chat. The page is one container from the start, with the messages arriving inside it, so
+/// what its bar shows comes with the page; set on the messages alone, the bar's contents would
+/// be rebuilt once they load and show only after the page has arrived.
 struct ConversationScreen: View {
     let friends: FriendsModel
     let scope: Scope
@@ -11,7 +14,6 @@ struct ConversationScreen: View {
     @State private var viewing: MediaViewing?
     @State private var mode = ComposerMode.message
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var burrow: Burrow { friends.burrow }
     private var counterpart: Person? {
@@ -19,13 +21,12 @@ struct ConversationScreen: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
             if let view {
                 MessagesList(view: view, friends: friends, mode: $mode, me: burrow.identity.me, isGroup: isGroup) { viewing = $0 }
-            } else {
-                ProgressView()
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .navigationTitle(title.text)
         .toolbarTitleDisplayMode(.inline)
         #if os(macOS)
@@ -49,7 +50,6 @@ struct ConversationScreen: View {
                 ToolbarItem(placement: .primaryAction) { JoinRoomButton(room: room) }
             }
         }
-        .toolbar(sizeClass == .compact ? .hidden : .automatic, for: .tabBar)
         #endif
         .safeAreaBar(edge: .bottom) {
             Composer(friends: friends, picker: picker, mode: $mode, view: view) { text, media in await friends.send(text, media: media, to: scope, replying: mode.replyTarget) }
@@ -76,7 +76,8 @@ struct ConversationScreen: View {
 
 /// Who a chat is with, the way Messages shows it on each platform: on iPhone and iPad the
 /// picture in the bar with the name on glass hanging under it, on the Mac the picture, name and
-/// presence in one line above the messages. A friend's opens their page.
+/// presence in one line above the messages. A friend's opens their page and an active group's
+/// its info, each growing out of the picture on iPhone and iPad.
 private struct ChatHeader: View {
     let title: ChatTitle
     let person: Person?
@@ -84,6 +85,7 @@ private struct ChatHeader: View {
     let burrow: Burrow
     @Environment(AppModel.self) private var app
     @State private var showsGroup = false
+    @Namespace private var picture
 
     private var group: BurrowCore.GroupID? {
         guard case .group(let id) = scope, burrow.friends.directory.groups[id]?.myRole != nil else { return nil }
@@ -92,20 +94,20 @@ private struct ChatHeader: View {
 
     var body: some View {
         if let person {
-            Button {
-                app.open(.friend(PotooInterface.PersonID(person.id.description)))
-            } label: {
+            ProfileButton(person: PotooInterface.PersonID(person.id.description)) {
                 label
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(person.displayName), Profile"))
         } else if let group {
-            Button { showsGroup = true } label: { label }
+            Button { showsGroup = true } label: { label.environment(\.pictureOrigin, picture) }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Group Info"))
                 .accessibilityValue(Text(verbatim: title.text))
                 .sheet(isPresented: $showsGroup) {
-                    GroupProfileView(id: group, model: app.friends(on: burrow)).sheetSize()
+                    GroupProfileView(id: group, model: app.friends(on: burrow))
+                        .sheetSize()
+                        .growsFrom(.picture, in: picture)
                 }
         } else {
             label
@@ -170,10 +172,12 @@ private struct JoinRoomButton: View {
 }
 
 /// The bar under a chat: a glass "+" for photos and videos, a glass text field and, once there is
-/// something to send, a prominent send button inside the field's end. The draft lives here and
-/// nowhere else, so typing redraws only this bar, never the messages, and the field keeps its
-/// size, so only the button animates. What comes and goes above the field (the message being
-/// answered or edited, the picked photos) flows out of the field's glass and back into it.
+/// something to send, a solid send button at the field's end. The button lies over the glass
+/// container, since the container draws its glass over anything inside it that isn't a glass
+/// view's own content. The draft lives here and nowhere else, so typing redraws only this bar,
+/// never the messages, and the field keeps its size, so only the button animates. What comes and
+/// goes above the field (the message being answered or edited, the picked photos) flows out of
+/// the field's glass and back into it.
 private struct Composer: View {
     static let height: CGFloat = 40
 
@@ -219,6 +223,10 @@ private struct Composer: View {
                 }
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            SendButton(isVisible: canSend, action: submit)
+                .padding(4)
+        }
         .padding(.horizontal)
         .padding(.vertical, 8)
         .animation(.smooth(duration: 0.3), value: mode)
@@ -246,10 +254,6 @@ private struct Composer: View {
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
             .glassEffectID("field", in: glass)
             .onSubmit(submit)
-            .overlay(alignment: .bottomTrailing) {
-                SendButton(isVisible: canSend, action: submit)
-                    .padding(4)
-            }
     }
 
     private func submit() {

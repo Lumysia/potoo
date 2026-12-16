@@ -23,14 +23,11 @@ struct MomentAvatar: View {
     let person: BurrowCore.PersonID
     let model: MomentsModel
     var size: CGFloat = 40
-    @Environment(AppModel.self) private var app
     @Environment(PlayersModel.self) private var players
 
     var body: some View {
         if let friend = model.person(person) {
-            Button {
-                app.open(.friend(PotooInterface.PersonID(person.description)))
-            } label: {
+            ProfileButton(person: PotooInterface.PersonID(person.description)) {
                 PersonAvatarView(person: friend, size: size)
             }
             .buttonStyle(.plain)
