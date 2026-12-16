@@ -283,8 +283,8 @@ struct GameStatus: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .lineLimit(2)
-            if let fraction = game.install.preparation?.fraction {
-                ProgressView(value: fraction)
+            if let preparation = game.install.preparation {
+                PreparationProgress(preparation: preparation)
             }
         }
     }

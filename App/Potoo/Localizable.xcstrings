@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ of %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@/%2$@"
+          }
+        }
+      }
+    },
     "%lld Total": {
       "localizations": {
         "zh-Hans": {
@@ -207,6 +217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "放弃已写的内容？"
+          }
+        }
+      }
+    },
+    "Done in This Step": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一步已完成"
           }
         }
       }
