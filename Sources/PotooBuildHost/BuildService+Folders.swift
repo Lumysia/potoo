@@ -5,8 +5,8 @@ import PotooInterface
 extension BuildService {
     /// Reads the host's game folders: every game file in them is read once where it is and
     /// described from its own content, a changed file is read again, and a file gone from a
-    /// folder that is there is forgotten. A folder that isn't there keeps what was read from it,
-    /// so a drive that comes back costs nothing. `progress` gets the folders' counts as they grow.
+    /// folder that is there is forgotten. A folder that isn't there or can't be listed keeps what
+    /// was read from it, so a drive that comes back costs nothing. `progress` gets the folders' counts as they grow.
     @discardableResult
     public func scan(_ folders: [URL], excluding: [URL] = [], progress: (@Sendable ([GameFolderReport]) -> Void)? = nil) async throws(Reason) -> [GameFolderReport] {
         let paths = folders.map { GameFolderList.normalized($0.path) }
@@ -14,7 +14,7 @@ extension BuildService {
         let described = Set(try database.reading { db in try String.fetchAll(db, sql: "SELECT digest FROM source") })
         var pending: [(folder: Int, file: PackageFile, digest: String?)] = []
         for (index, folder) in folders.enumerated() where FolderPresence.of(folder) == .connected {
-            let found = GameFolders.packages(in: folder, extensions: engine.packageExtensions, excluding: excluding + [layout.root])
+            guard let found = GameFolders.packages(in: folder, extensions: engine.packageExtensions, excluding: excluding + [layout.root]) else { continue }
             let known = try database.reading { db in try SourceFileRow.filter(found.map(\.url.path).contains(Column("path"))).fetchAll(db) }
             let rows = Dictionary(known.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
             try database.writing { db in

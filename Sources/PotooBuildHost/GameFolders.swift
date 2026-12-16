@@ -11,10 +11,12 @@ public struct PackageFile: Hashable, Sendable {
 public enum GameFolders {
     /// Every file with one of `extensions` in `folder` and its subfolders, however they are
     /// arranged or named. Hidden files, the insides of bundles and the folders in `excluding`
-    /// are passed over; links are not followed.
-    public static func packages(in folder: URL, extensions: Set<String>, excluding: [URL] = []) -> [PackageFile] {
+    /// are passed over; links are not followed. Nil when the folder can't be listed (the system
+    /// refused, the drive is going away), which says nothing about what it holds.
+    public static func packages(in folder: URL, extensions: Set<String>, excluding: [URL] = []) -> [PackageFile]? {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
-        guard let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return [] }
+        guard (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) != nil,
+              let walk = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { return nil }
         let excluded = Set(excluding.map { GameFolderList.normalized($0.path) })
         var found: [PackageFile] = []
         for case let url as URL in walk {

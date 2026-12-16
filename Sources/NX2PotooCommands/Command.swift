@@ -30,6 +30,9 @@ struct HostPlaces {
     var settings: LocalHostSettings?
 
     func host(transport: any HostTransport = PrintTransport(), pipelineArchives: Bool = false) throws -> BuildService {
+        guard FolderPresence.of(output) != .disconnected else {
+            throw ValidationError("the builds folder's drive isn't connected: \(output.path)")
+        }
         let config = try NXNativeConfig.load(from: home)
         let builder = NXNativeBuilder(config: config, root: output)
         let offer = HostOffer(engine: NXNativeBuilder.id, engineCommit: config.engineCommit, targets: Platform.allCases.map { BuildTarget(platform: $0, minimumOS: OSVersion(26)) })

@@ -1,4 +1,4 @@
-#if canImport(Darwin)
+#if os(macOS)
 import CoreServices
 import Foundation
 

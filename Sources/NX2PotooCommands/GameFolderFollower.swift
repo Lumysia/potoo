@@ -19,7 +19,7 @@ struct GameFolderFollower {
         let report = ReportFile(url: places.home.appending(path: HostReport.fileName))
         while !Task.isCancelled {
             let folders = games.map { URL(filePath: $0, directoryHint: .isDirectory) }
-            #if canImport(Darwin)
+            #if os(macOS)
             let signals = FolderSignals(trees: folders.filter { FolderPresence.of($0) == .connected }, directories: [places.home, places.output] + folders.compactMap(Self.nearestFolder(above:)))
             #endif
             do {
@@ -30,7 +30,7 @@ struct GameFolderFollower {
             } catch {
                 BuildHostServer.log("game folders not read: \(error)")
             }
-            #if canImport(Darwin)
+            #if os(macOS)
             await signals.next()
             signals.cancel()
             guard FolderPresence.of(places.output) == .connected else {
@@ -84,7 +84,7 @@ extension HostPlaces {
     func waitForOutput() async throws {
         while FolderPresence.of(output) == .disconnected {
             BuildHostServer.log("the builds folder's drive isn't connected; waiting for it")
-            #if canImport(Darwin)
+            #if os(macOS)
             let signals = FolderSignals(directories: [FolderPresence.volumes])
             if FolderPresence.of(output) == .disconnected { await signals.next() }
             signals.cancel()
