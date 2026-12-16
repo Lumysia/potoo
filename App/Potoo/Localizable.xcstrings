@@ -6,7 +6,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@/%2$@"
+            "value": "%1$@ / %2$@"
           }
         }
       }
@@ -6849,16 +6849,6 @@
         }
       }
     },
-    "Step %lld of %lld: %@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第 %1$lld 步（共 %2$lld 步）：%3$@"
-          }
-        }
-      }
-    },
     "Built": {
       "localizations": {
         "zh-Hans": {
@@ -6965,6 +6955,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "隐藏日志"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 步（共 %2$lld 步）"
+          }
+        }
+      }
+    },
+    "%@ of about %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ / 约 %2$@"
+          }
+        }
+      }
+    },
+    "About %@ left in this step": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一步大约还需 %@"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 步（共 %2$lld 步）：%3$@"
           }
         }
       }

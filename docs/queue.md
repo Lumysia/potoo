@@ -152,3 +152,5 @@ Known leftovers, each with what would close it.
 - The engine's notices after a screenshot ("Screenshot saved to Photos") are in English; a front end can't word or translate them.
 - A build host's chat is hidden, not emptied: its build messages stay in Burrow's store on every device of the person. Burrow has no way to send stored, ordered data with files outside a conversation; if it gains one, the build kinds should move to it.
 - People pickers outside the app model (rooms' invite lists, friends playing) read Burrow's friend list directly and would still list a build host; they show nothing for it today because a host has no room or play status.
+- A build shows the time left in its current step only. A time for the whole build needs what each step took the last time this game was built for this platform (`step` rows by job), and a way to tell a cached step from a cold one.
+- What a step is doing right now shows in English when the engine puts a value in it (`arm64: compiling`, `prewarm (arm64)`); only fixed wording has a row in `BuildSteps.xcstrings`.

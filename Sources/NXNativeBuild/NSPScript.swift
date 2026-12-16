@@ -78,10 +78,14 @@ final class StreamReader: @unchecked Sendable {
             switch event.ev {
             case "stage":
                 step = event.name ?? step
-                return [.stepStarted(name: step, index: max(0, (event.k ?? 1) - 1), count: event.n ?? 0)]
-            case "progress":
-                guard let done = event.done else { return [] }
-                return [.stepProgress(WorkProgress(done: Int64(done), total: event.total.map { Int64($0) }))]
+                let started = EngineBuildEvent.stepStarted(name: step, index: max(0, (event.k ?? 1) - 1), count: event.n ?? 0)
+                guard let detail = event.step, !detail.isEmpty else { return [started] }
+                return [started, .stepProgress(EngineStepProgress(detail: detail))]
+            case "step", "progress":
+                let detail = event.step.flatMap { $0.isEmpty ? nil : $0 }
+                let work = event.done.map { WorkProgress(done: Int64($0), total: event.total.map { Int64($0) }) }
+                guard detail != nil || work != nil else { return [] }
+                return [.stepProgress(EngineStepProgress(work: work, detail: detail, countsBytes: event.unit == "B", totalIsEstimate: event.est ?? false, remaining: event.eta.map { .milliseconds(Int64($0 * 1000)) }))]
             case "stage_end":
                 let summary = event.summary ?? ""
                 remember("\(event.name ?? step): \(summary)")

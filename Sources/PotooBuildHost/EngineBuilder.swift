@@ -54,10 +54,30 @@ public struct EnginePart: Hashable, Sendable {
     }
 }
 
+/// Where the running step is, as far as the engine tells.
+public struct EngineStepProgress: Hashable, Sendable {
+    /// What it has counted, nil while it counts nothing.
+    public var work: WorkProgress?
+    /// What it is doing right now, in the engine's words.
+    public var detail: String?
+    public var countsBytes: Bool
+    public var totalIsEstimate: Bool
+    /// The time left in the step, when the engine can tell.
+    public var remaining: Duration?
+
+    public init(work: WorkProgress? = nil, detail: String? = nil, countsBytes: Bool = false, totalIsEstimate: Bool = false, remaining: Duration? = nil) {
+        self.work = work
+        self.detail = detail
+        self.countsBytes = countsBytes
+        self.totalIsEstimate = totalIsEstimate
+        self.remaining = remaining
+    }
+}
+
 /// What happens while an engine builds, in order.
 public enum EngineBuildEvent: Sendable {
     case stepStarted(name: String, index: Int, count: Int)
-    case stepProgress(WorkProgress)
+    case stepProgress(EngineStepProgress)
     case stepEnded(StepOutcome)
     /// A part that is final before the build ends; it may be delivered at once.
     case partReady(EnginePart)
