@@ -81,7 +81,7 @@ struct InGameOverlayTests {
         let game = try #require(await device.engine.session(id))
         await game.requestOverlay()
         try await waitUntil { model.overlay != nil }
-        #expect(model.overlay?.offersAmiibo == true)
+        #expect(model.overlay?.amiibo != nil)
 
         let dump = URL(fileURLWithPath: "/tmp/figure.bin")
         await model.scanAmiibo(dump)

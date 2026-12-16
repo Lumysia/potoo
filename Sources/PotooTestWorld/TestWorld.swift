@@ -44,7 +44,8 @@ public enum TestWorld {
             player: player,
             players: players ?? FakePlayers([player]),
             systemFiles: FakeSystemFiles(),
-            cheats: FakeCheatLibrary()
+            cheats: FakeCheatLibrary(),
+            amiibo: FakeAmiiboLibrary()
         )
     }
 

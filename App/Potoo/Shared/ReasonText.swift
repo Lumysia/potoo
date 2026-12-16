@@ -29,6 +29,7 @@ extension Reason {
         case Reason.consoleKeysNeeded.code: "Import your console keys first."
         case Reason.consoleKeysTooOld.code: "This system software is newer than your console keys. Import newer keys, then try again."
         case Reason.notSystemSoftware.code: "That folder doesn’t hold system software these keys can read."
+        case Reason.notAmiibo.code: "That file isn’t an amiibo."
         case Reason.roomClosed.code: "This room has closed."
         case Reason.roomFull.code: "This room is full."
         case Reason.roomNotAllowed.code: "You can’t join this room."

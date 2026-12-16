@@ -32,6 +32,7 @@ struct DeviceParts: Sendable {
     let players: PlayersModule
     let systemFiles: ConsoleSystemFiles
     let cheats: ConsoleCheats
+    let amiibo: ConsoleAmiibo
 }
 
 public enum Assembly {
@@ -61,6 +62,7 @@ public enum Assembly {
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let places = NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root))
         let engine = NxnativeRuntime(places: places)
+        let shared = LocalSharedFiles(root: console(root: root))
         return DeviceParts(
             root: root,
             deviceClass: deviceClass,
@@ -77,7 +79,8 @@ public enum Assembly {
             workshopKinds: try Registry(WorkshopKind.standard),
             players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
             systemFiles: ConsoleSystemFiles(keysFile: console(root: root).appendingPathComponent("prod.keys"), systemFolder: places.system),
-            cheats: ConsoleCheats(files: LocalSharedFiles(root: console(root: root)))
+            cheats: ConsoleCheats(files: shared),
+            amiibo: ConsoleAmiibo(files: shared, cache: caches(root: root).appendingPathComponent("amiibo", isDirectory: true))
         )
     }
 

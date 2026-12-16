@@ -133,7 +133,8 @@ public struct OpenedApp: Sendable {
             unavailable: Assembly.unavailable,
             thisMac: thisMacHost,
             systemFiles: parts.systemFiles,
-            cheats: parts.cheats
+            cheats: parts.cheats,
+            amiibo: parts.amiibo
         )
     }
 }

@@ -2,7 +2,6 @@
 import PotooAppModel
 import PotooInterface
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The in-game menu: a panel of Liquid Glass floating over the game, which stays in view around
 /// and through it. The menu is a short list; Room and Adjustments open inside the same panel,
@@ -12,7 +11,6 @@ struct InGameOverlayView: View {
     let play: PlayModel
     @State private var isShown = false
     @State private var isConfirmingQuit = false
-    @State private var isPickingAmiibo = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
@@ -72,14 +70,6 @@ struct InGameOverlayView: View {
                     .keyboardShortcut(.cancelAction)
             }
         }
-        .fileImporter(isPresented: $isPickingAmiibo, allowedContentTypes: [UTType(filenameExtension: "bin") ?? .data]) { result in
-            guard case .success(let file) = result else { return }
-            Task {
-                let opened = file.startAccessingSecurityScopedResource()
-                await play.scanAmiibo(file)
-                if opened { file.stopAccessingSecurityScopedResource() }
-            }
-        }
         .confirmationDialog(Text("Quit \(overlay.gameName)?"), isPresented: $isConfirmingQuit, titleVisibility: .visible) {
             AsyncButton("Quit Game", role: .destructive) { await overlay.quit() }
         } message: {
@@ -99,8 +89,10 @@ struct InGameOverlayView: View {
                 Label("Adjustments", systemImage: "slider.horizontal.3")
             }
         }
-        if overlay.offersAmiibo {
-            Button("Scan Amiibo…", systemImage: "dot.radiowaves.left.and.right") { isPickingAmiibo = true }
+        if overlay.amiibo != nil {
+            NavigationLink(value: InGameOverlayModel.Page.amiibo) {
+                Label("Scan Amiibo", systemImage: "dot.radiowaves.left.and.right")
+            }
         }
         if overlay.offersScreenshot {
             AsyncButton("Take Screenshot", systemImage: "camera") { await play.takeScreenshot() }
@@ -120,6 +112,10 @@ struct InGameOverlayView: View {
             if let adjustments = overlay.adjustments {
                 SettingsView(model: adjustments)
                     .onGlassPage()
+            }
+        case .amiibo:
+            if let amiibo = overlay.amiibo {
+                AmiiboView(model: amiibo) { await play.scanAmiibo($0.file) }
             }
         }
     }

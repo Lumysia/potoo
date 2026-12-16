@@ -33,4 +33,5 @@ The core words of the interface in each language. A new term goes here before it
 | A console's operating system as files | System Software | 系统软件 | Nintendo |
 | What games read from the system software | System Data | 系统数据 | Nintendo |
 | Codes that change a running game | Cheats | 金手指 | |
+| Nintendo's figures and cards, never capitalized or pluralized | amiibo | amiibo | Nintendo |
 | The identity for friends and rooms | Online Identity | 联机身份 | |
