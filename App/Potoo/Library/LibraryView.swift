@@ -10,6 +10,10 @@ struct LibraryView: View {
     @State private var updateFailure: Reason?
     @Environment(\.sheetOrigins) private var origins
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var width
+
+    /// Whether there is width for a grid: a Mac window, an iPad that isn't squeezed to a column.
+    private var isWide: Bool { width == .regular }
 
     var body: some View {
         @Bindable var app = app
@@ -25,6 +29,17 @@ struct LibraryView: View {
         .navigationTitle("Library")
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
+            #if os(macOS)
+            if app.downloads.tasks.first != nil {
+                ToolbarItem {
+                    Button("Downloads", systemImage: "arrow.down.circle") { app.isShowingDownloads = true }
+                        .symbolEffect(.pulse, isActive: app.downloads.isActive && !reduceMotion)
+                        .popover(isPresented: $app.isShowingDownloads, arrowEdge: .bottom) {
+                            DownloadsView(model: app.downloads).popoverSize()
+                        }
+                }
+            }
+            #endif
             if app.services.isAvailable(.buildHosts), !model.games.isEmpty {
                 ToolbarItem {
                     Button("Add Game", systemImage: "plus") { app.open(.addGame) }
@@ -81,6 +96,13 @@ struct LibraryView: View {
                         ContentUnavailableView.search(text: model.searchText)
                     } else if games.isEmpty {
                         ContentUnavailableView("No Installed Games", systemImage: "arrow.down.circle", description: Text("Games installed on this device appear here."))
+                    } else if isWide {
+                        LazyVGrid(columns: LibraryGrid.columns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
+                            ForEach(games) { game in
+                                GameTile(game: game, primary: actions)
+                                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
+                            }
+                        }
                     } else {
                         LazyVStack(spacing: 22) {
                             ForEach(games) { game in
@@ -102,16 +124,24 @@ struct LibraryView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        LazyVStack(spacing: 22) {
-                            ForEach(shelf.offers) { offer in
-                                OfferRow(offer: offer) { getting = offer }
+                        if isWide {
+                            LazyVGrid(columns: LibraryGrid.columns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
+                                ForEach(shelf.offers) { offer in
+                                    OfferTile(offer: offer) { getting = offer }
+                                }
+                            }
+                        } else {
+                            LazyVStack(spacing: 22) {
+                                ForEach(shelf.offers) { offer in
+                                    OfferRow(offer: offer) { getting = offer }
+                                }
                             }
                         }
                     }
                 }
             }
-            .frame(maxWidth: 800)
-            .padding(.horizontal, 20)
+            .frame(maxWidth: isWide ? 1500 : 800)
+            .padding(.horizontal, isWide ? 28 : 20)
             .padding(.vertical, 12)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: model.filter)
             .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: model.order)
@@ -148,6 +178,7 @@ struct LibraryView: View {
 
     @ViewBuilder
     private var downloads: some View {
+        #if os(iOS)
         @Bindable var app = app
         if let task = app.downloads.tasks.first {
             Button {
@@ -178,6 +209,7 @@ struct LibraryView: View {
                 DownloadsView(model: app.downloads).popoverSize()
             }
         }
+        #endif
     }
 
     private var actions: GameActions {
@@ -227,28 +259,70 @@ private struct LibraryViewOptions: View {
     }
 }
 
-private struct OfferRow: View {
+/// The picture of a game a host offers and this device doesn't have yet.
+private struct OfferCover: View {
     let offer: LibraryModel.Offer
-    let get: () -> Void
     @State private var artwork = GameArtwork()
 
     var body: some View {
-        HStack(spacing: 12) {
-            let shape = RoundedRectangle(cornerRadius: GameCover.defaultRadius, style: .continuous)
-            shape
-                .fill(.gray.gradient)
-                .aspectRatio(1, contentMode: .fit)
-                .overlay {
-                    if let image = artwork.image(for: offer.cover) {
-                        Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFill()
-                    } else {
-                        Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(.white.opacity(0.9))
-                    }
+        let shape = RoundedRectangle(cornerRadius: GameCover.defaultRadius, style: .continuous)
+        shape
+            .fill(.gray.gradient)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let image = artwork.image(for: offer.cover) {
+                    Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFill()
+                } else {
+                    Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(.white.opacity(0.9))
                 }
-                .clipShape(shape)
-                .gameArtwork(offer.cover, into: $artwork)
+            }
+            .clipShape(shape)
+            .gameArtwork(offer.cover, into: $artwork)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A host's offer in the grid, with Get where a game's tile has Play.
+private struct OfferTile: View {
+    let offer: LibraryModel.Offer
+    let get: () -> Void
+    @State private var isHovered = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            OfferCover(offer: offer)
+                .overlay(alignment: .bottomTrailing) {
+                    TileAction(isShown: showsAction, action: get) { Text("Get") }
+                        .accessibilityLabel(Text("Get \(offer.game.name)"))
+                }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(offer.game.name).font(.headline).lineLimit(2)
+                if let version = offer.game.versions.last {
+                    Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onHover { isHovered = $0 }
+    }
+
+    private var showsAction: Bool {
+        #if os(macOS)
+        isHovered
+        #else
+        true
+        #endif
+    }
+}
+
+private struct OfferRow: View {
+    let offer: LibraryModel.Offer
+    let get: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            OfferCover(offer: offer)
                 .frame(width: 62)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(offer.game.name).font(.headline).lineLimit(3)
                 if let version = offer.game.versions.last {

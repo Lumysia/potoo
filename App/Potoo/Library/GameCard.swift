@@ -55,7 +55,7 @@ struct GameRow: View {
     }
 }
 
-private extension Game {
+extension Game {
     var canRequestInstall: Bool { !isInstalled && install.preparation == nil }
 
     var primaryLabel: LocalizedStringKey {
