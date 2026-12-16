@@ -1,0 +1,59 @@
+import Foundation
+import Observation
+import PotooInterface
+
+/// A game's cheats page: the stored list at once, then one look at the source when the copy is
+/// older than a day.
+@Observable
+public final class CheatsModel {
+    public let title: TitleID
+    /// Nil until the installed build's stored list is read.
+    public private(set) var list: CheatList?
+    public private(set) var isFetching = false
+    public var failure: Reason?
+
+    private let library: any CheatLibrary
+    private let installer: any Installer
+
+    public init(title: TitleID, library: any CheatLibrary, installer: any Installer) {
+        self.title = title
+        self.library = library
+        self.installer = installer
+    }
+
+    public func load() async {
+        await reload()
+        await fetch(anew: false)
+    }
+
+    /// Looks at the source again now, whatever the copy's age.
+    public func refresh() async {
+        await fetch(anew: true)
+    }
+
+    public func turn(_ cheat: Cheat, on: Bool) async {
+        guard let build = await build() else { return }
+        failure = await attempt { try await self.library.turn(cheat.id, on: on, of: self.title, build: build) }
+        await reload()
+    }
+
+    private func fetch(anew: Bool) async {
+        isFetching = true
+        let problem = await attempt { try await self.library.fetch(self.title, anew: anew) }
+        isFetching = false
+        await reload()
+        if anew || list?.checked == nil { failure = problem }
+    }
+
+    private func reload() async {
+        guard let build = await build() else {
+            list = CheatList()
+            return
+        }
+        list = await library.cheats(of: title, build: build)
+    }
+
+    private func build() async -> GameBuildID? {
+        await installer.state(of: title).current?.artifact.gameBuild
+    }
+}

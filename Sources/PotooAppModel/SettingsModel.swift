@@ -23,6 +23,12 @@ public final class SettingsModel {
         self.services = services
     }
 
+    /// The game's cheats page, on a game's own settings where cheats exist.
+    public var cheats: CheatsModel? {
+        guard let title, let library = services.cheats else { return nil }
+        return CheatsModel(title: title, library: library, installer: services.installer)
+    }
+
     public func follow() async {
         let changes = services.settings.changes()
         await reload()

@@ -70,7 +70,31 @@ public protocol SaveCloud: Sendable {
     func changes() -> AsyncStream<TitleID>
 }
 
+/// Files every device of the person's cloud account shares, the way saves travel: in the cloud
+/// when it is available, on this device alone otherwise.
+public protocol SharedFiles: Sendable {
+    /// The folder called `name`, made if needed, with every file in it on this device.
+    func folder(_ name: String) async throws(Reason) -> URL
+}
+
 /// Content laid over a game at launch: resource mods and cheats, in order.
 public protocol LaunchOverlays: Sendable {
     func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay]
+}
+
+/// Several sources of launch overlays as one, each source's overlays after the one before.
+public struct JoinedOverlays: LaunchOverlays {
+    private let sources: [any LaunchOverlays]
+
+    public init(_ sources: [any LaunchOverlays]) {
+        self.sources = sources
+    }
+
+    public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
+        var overlays: [LaunchOverlay] = []
+        for source in sources {
+            overlays += try await source.overlays(for: title, build: build)
+        }
+        return overlays
+    }
 }

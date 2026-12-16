@@ -43,7 +43,8 @@ public enum TestWorld {
             burrow: burrow,
             player: player,
             players: players ?? FakePlayers([player]),
-            systemFiles: FakeSystemFiles()
+            systemFiles: FakeSystemFiles(),
+            cheats: FakeCheatLibrary()
         )
     }
 

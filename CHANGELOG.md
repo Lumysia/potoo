@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A game's settings have Cheats: the list for the version you have is fetched from a community collection, each cheat has a switch, and a game you're playing follows it at once. In the in-game menu they are under Adjustments.
 - Settings has Console Files: import the keys file and the system software of your own console, and games get its Mii characters and other system data. Both stay on the device; nothing is uploaded.
 
 - The Send arrow in chat stays centred as it appears and disappears. With Reduce Motion on, it fades in and out.
