@@ -78,7 +78,6 @@ struct FeatureCarousel: View {
         .accessibilityLabel(Text(feature.game.name))
         .accessibilityAddTraits(position == index ? .isSelected : [])
         .accessibilityHint(position == index ? Text("Shows details") : Text(""))
-        .coverTransitionSource(feature.id, shape: shape)
         .contextMenu { GameMenu(game: feature.game, primary: actions) }
         .visualEffect { view, proxy in
             let distance = (proxy.frame(in: .named(space)).midX - center) / step
@@ -88,6 +87,7 @@ struct FeatureCarousel: View {
                 .rotation3DEffect(.degrees(-Double(turn) * 23), axis: (x: 0, y: 1, z: 0), perspective: 0.42)
                 .brightness(-Double(abs(turn)) * 0.23)
         }
+        .coverTransitionSource(feature.id, shape: shape)
     }
 
     private func select(_ position: Int) {
