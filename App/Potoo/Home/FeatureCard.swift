@@ -2,6 +2,11 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
+/// Home's lead: the player's games as a row of banners, the chosen one in the middle with its
+/// neighbours turned away at either side, and under it the game's name, what is new with it and
+/// what to do next. The banner takes what the page can give it: most of the width on a narrow
+/// screen, and on a short one (a phone on its side) everything the height leaves once the name
+/// and the buttons have moved onto one line.
 struct FeatureCarousel: View {
     let features: [Feature]
     let index: Int
@@ -13,86 +18,67 @@ struct FeatureCarousel: View {
     @State private var target: TitleID?
     @Namespace private var viewport
 
-    var body: some View {
-        let horizontal = size.height < 440 && size.width >= 540 && !typeSize.isAccessibilitySize
-        let layout = horizontal ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 18))
-        let available = max(1, horizontal ? size.width * 0.55 : size.width)
-        let width = max(1, min(available * (available < 600 ? 0.78 : 0.62), max(200, size.height * 0.78), 720))
-        let step = width * (reduceMotion ? 1.04 : 0.74)
-        VStack(spacing: horizontal ? 12 : 18) {
-            HStack(spacing: 10) {
-                Text("Your Games")
-                    .textCase(.uppercase)
-                    .tracking(2)
-                if features.count > 1 {
-                    Text("\(index + 1) of \(features.count)")
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                        .contentTransition(.numericText())
-                        .animation(reduceMotion ? nil : .snappy, value: index)
-                }
-            }
-            .font(.subheadline.weight(.medium))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24)
-            .accessibilityElement(children: .combine)
-            .accessibilityAdjustableAction { direction in
-                select(index + (direction == .increment ? 1 : -1))
-            }
-            layout {
-                ScrollView(.horizontal) {
-                    HStack(spacing: step - width) {
-                        ForEach(Array(features.enumerated()), id: \.element.id) { position, feature in
-                            artwork(feature, at: position, width: width, step: step, center: available / 2)
-                                .zIndex(-Double(abs(position - index)))
-                        }
-                    }
-                    .scrollTargetLayout()
-                }
-                .safeAreaPadding(.horizontal, max(0, (available - width) / 2))
-                .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne, anchor: .center))
-                .scrollPosition(id: $target, anchor: .center)
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled(!horizontal)
-                .onScrollGeometryChange(for: Int.self) { geometry in
-                    let offset = geometry.contentOffset.x + geometry.contentInsets.leading
-                    return Int((offset / step).rounded())
-                } action: { _, position in
-                    guard features.indices.contains(position) else { return }
-                    selection = features[position].id
-                }
-                .coordinateSpace(name: viewport)
-                .frame(width: available)
-                .padding(.vertical, horizontal ? 0 : min(38, size.height * 0.035))
-                FeatureActions(feature: features[index], actions: actions, short: horizontal)
-                    .padding(.horizontal, horizontal ? 4 : 20)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .frame(minHeight: size.height * (horizontal ? 0.88 : 0.70))
-        .padding(.bottom, horizontal ? 0 : 18)
+    static func isShort(_ size: CGSize) -> Bool { size.height < 440 }
+
+    private var isShort: Bool { Self.isShort(size) && !typeSize.isAccessibilitySize }
+
+    private var artWidth: CGFloat {
+        let height = isShort ? size.height - 88 : size.height * 0.44
+        return max(160, min(size.width * (size.width < 600 ? 0.78 : 0.62), height * FeatureArt.aspectRatio, 720))
     }
 
-    private func artwork(_ feature: Feature, at position: Int, width: CGFloat, step: CGFloat, center: CGFloat) -> some View {
+    var body: some View {
+        let width = artWidth
+        let step = width * (reduceMotion ? 1.04 : 0.74)
+        VStack(spacing: isShort ? 10 : 18) {
+            ScrollView(.horizontal) {
+                HStack(spacing: step - width) {
+                    ForEach(Array(features.enumerated()), id: \.element.id) { position, feature in
+                        artwork(feature, at: position, width: width, step: step)
+                            .zIndex(-Double(abs(position - index)))
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .safeAreaPadding(.horizontal, max(0, (size.width - width) / 2))
+            .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne, anchor: .center))
+            .scrollPosition(id: $target, anchor: .center)
+            .scrollIndicators(.hidden)
+            .scrollClipDisabled()
+            .onScrollGeometryChange(for: Int.self) { geometry in
+                Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / step).rounded())
+            } action: { _, position in
+                guard features.indices.contains(position) else { return }
+                selection = features[position].id
+            }
+            .coordinateSpace(name: viewport)
+            .padding(.vertical, isShort ? 0 : min(38, size.height * 0.035))
+            FeatureActions(feature: features[index], actions: actions, isInline: isShort)
+                .padding(.horizontal, 20)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func artwork(_ feature: Feature, at position: Int, width: CGFloat, step: CGFloat) -> some View {
         let space = viewport
+        let center = size.width / 2
         let flat = reduceMotion
         let shape = RoundedRectangle(cornerRadius: min(24, width / 15), style: .continuous)
         return Button {
             if position == index { actions.showDetail(feature.id) } else { select(position) }
         } label: {
             FeatureArt(game: feature.game)
-                .frame(width: width, height: width * 9 / 16)
+                .frame(width: width)
                 .clipShape(shape)
                 .overlay { shape.strokeBorder(.white.opacity(0.16)) }
                 .contentShape(shape)
+                .shadow(color: .black.opacity(0.35), radius: 16, y: 10)
         }
         .buttonStyle(ArtworkPressStyle())
         .accessibilityLabel(Text(feature.game.name))
         .accessibilityAddTraits(position == index ? .isSelected : [])
         .accessibilityHint(position == index ? Text("Shows details") : Text(""))
-        .coverTransitionSource(feature.id, shape: shape)
         .contextMenu { GameMenu(game: feature.game, primary: actions) }
-        .shadow(color: .black.opacity(0.35), radius: 16, y: 10)
         .visualEffect { view, proxy in
             let distance = (proxy.frame(in: .named(space)).midX - center) / step
             let turn = flat ? 0 : min(1, max(-1, distance))
@@ -101,6 +87,7 @@ struct FeatureCarousel: View {
                 .rotation3DEffect(.degrees(-Double(turn) * 23), axis: (x: 0, y: 1, z: 0), perspective: 0.42)
                 .brightness(-Double(abs(turn)) * 0.23)
         }
+        .coverTransitionSource(feature.id, shape: shape)
     }
 
     private func select(_ position: Int) {
@@ -108,6 +95,30 @@ struct FeatureCarousel: View {
         withAnimation(reduceMotion ? nil : .spring(duration: 0.44, bounce: 0.12)) {
             target = features[position].id
         }
+    }
+}
+
+/// Which of the player's games Home leads with, as "Your Games" and its place among them.
+struct FeaturePosition: View {
+    let index: Int
+    let count: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("Your Games")
+                .textCase(.uppercase)
+                .tracking(2)
+            if count > 1 {
+                Text("\(index + 1) of \(count)")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+                    .animation(reduceMotion ? nil : .snappy, value: index)
+            }
+        }
+        .font(.subheadline.weight(.medium))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -122,39 +133,53 @@ struct ArtworkPressStyle: ButtonStyle {
     }
 }
 
+/// A game's art blurred across the page behind it and washed with the page's own background,
+/// lightly behind the artwork and almost whole further down, so text keeps its usual colours
+/// over it in light and dark.
 struct GameAtmosphere: View {
     let game: Game
 
     var body: some View {
         CoverBackdrop(game: game, file: game.banner)
             .overlay {
-                LinearGradient(colors: [.black.opacity(0.48), .black.opacity(0.22), .black.opacity(0.76), .black.opacity(0.91)],
-                               startPoint: .top, endPoint: .bottom)
+                Rectangle()
+                    .fill(.background)
+                    .mask {
+                        LinearGradient(colors: [0.6, 0.35, 0.8, 0.94].map { Color.black.opacity($0) }, startPoint: .top, endPoint: .bottom)
+                    }
             }
             .allowsHitTesting(false)
     }
 }
 
+/// The chosen game's name, what is new with it and its buttons, stacked under the banner or,
+/// where the screen is short, side by side on one line.
 private struct FeatureActions: View {
     let feature: Feature
     let actions: GameActions
-    let short: Bool
+    let isInline: Bool
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        VStack(spacing: short ? 10 : 22) {
-            VStack(spacing: 5) {
+        let ink: Color = colorScheme == .dark ? .white : .black
+        let paper: Color = colorScheme == .dark ? .black : .white
+        let layout = isInline ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 22))
+        layout {
+            VStack(alignment: isInline ? .leading : .center, spacing: isInline ? 2 : 5) {
                 Text(feature.game.name)
-                    .font(short ? .title2.bold() : .largeTitle.bold())
-                    .lineLimit(3)
+                    .font(isInline ? .title3.bold() : .largeTitle.bold())
+                    .lineLimit(isInline ? 2 : 3)
                     .minimumScaleFactor(0.8)
                 reasonLine
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .lineLimit(isInline ? 1 : nil)
             }
-            .frame(maxWidth: 580)
-            .multilineTextAlignment(.center)
+            .frame(maxWidth: isInline ? 320 : 580, alignment: isInline ? .leading : .center)
+            .fixedSize(horizontal: isInline, vertical: false)
+            .multilineTextAlignment(isInline ? .leading : .center)
             .id(feature.id)
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
             .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: feature.id)
@@ -164,19 +189,19 @@ private struct FeatureActions: View {
                         Label(buttonTitle, systemImage: symbol)
                             .labelStyle(.titleAndIcon)
                             .font(.headline)
-                            .foregroundStyle(.black)
+                            .foregroundStyle(paper)
                             .frame(minWidth: 100)
                             #if os(macOS)
                             .padding(.horizontal, 24)
                             .frame(minHeight: 44)
-                            .background(.white, in: .capsule)
+                            .background(ink, in: .capsule)
                             #endif
                     }
                     #if os(macOS)
                     .buttonStyle(ArtworkPressStyle())
                     #else
                     .buttonStyle(.glassProminent)
-                    .tint(.white)
+                    .tint(ink)
                     #endif
                     Button("Game Settings", systemImage: "slider.horizontal.3") {
                         app.push(.gameSettings(feature.id))
@@ -185,7 +210,7 @@ private struct FeatureActions: View {
                     .buttonBorderShape(.circle)
                     .buttonStyle(.glass)
                 }
-                .controlSize(short ? .large : .extraLarge)
+                .controlSize(isInline ? .large : .extraLarge)
             }
         }
     }
@@ -258,9 +283,11 @@ struct FeatureArt: View {
                     }
             }
         }
-        .aspectRatio(16 / 9, contentMode: .fit)
+        .aspectRatio(Self.aspectRatio, contentMode: .fit)
         .clipped()
         .contentShape(.rect)
         .gameArtwork(game.banner, into: $artwork)
     }
+
+    static let aspectRatio: CGFloat = 16 / 9
 }

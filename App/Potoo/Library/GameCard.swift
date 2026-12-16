@@ -39,7 +39,6 @@ struct GameRow: View {
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
-            .tint(.primary)
             .padding(.vertical, 6)
             .contentShape(.rect)
             .accessibilityLabel(game.primaryDescription)

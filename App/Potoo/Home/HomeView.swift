@@ -26,9 +26,6 @@ private struct HomeView: View {
         content
             .navigationTitle(model.features.isEmpty ? Text("Home") : Text(""))
             .toolbarTitleDisplayMode(.inline)
-            #if os(iOS)
-            .toolbarColorScheme(model.features.isEmpty ? nil : .dark, for: .navigationBar)
-            #endif
             .meButton()
             .installConfirmation($confirmingInstall)
             .task { await model.follow() }
@@ -44,11 +41,21 @@ private struct HomeView: View {
             GeometryReader { proxy in
                 let features = model.features
                 let index = features.firstIndex { $0.id == selection } ?? 0
+                let isShort = FeatureCarousel.isShort(proxy.size)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 32) {
                         if !features.isEmpty {
-                            FeatureCarousel(features: features, index: index, selection: $selection,
-                                            actions: actions, size: proxy.size)
+                            VStack(spacing: 18) {
+                                #if os(macOS)
+                                FeaturePosition(index: index, count: features.count)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .padding(.horizontal, ShelfMetrics.margin)
+                                #endif
+                                FeatureCarousel(features: features, index: index, selection: $selection,
+                                                actions: actions, size: proxy.size)
+                            }
+                            .frame(minHeight: isShort ? proxy.size.height + proxy.safeAreaInsets.bottom : proxy.size.height * 0.7,
+                                   alignment: isShort ? .top : .center)
                         } else {
                             Button("Library", systemImage: "square.grid.2x2") { app.open(.section(.library)) }
                                 .buttonStyle(.glass)
@@ -67,15 +74,23 @@ private struct HomeView: View {
                         }
                         .animation(reduceMotion ? nil : .easeInOut(duration: 0.38), value: features[index].id)
                         .ignoresSafeArea()
-                    } else {
-                        Color.black.ignoresSafeArea()
                     }
                 }
                 .onChange(of: features.map(\.id)) { _, ids in
                     if let selection, !ids.contains(selection) { self.selection = ids.first }
                 }
+                #if os(iOS)
+                .toolbar {
+                    if !features.isEmpty {
+                        ToolbarItem(placement: .topBarLeading) {
+                            FeaturePosition(index: index, count: features.count)
+                                .fixedSize()
+                        }
+                        .sharedBackgroundVisibility(.hidden)
+                    }
+                }
+                #endif
             }
-            .environment(\.colorScheme, .dark)
         }
     }
 
