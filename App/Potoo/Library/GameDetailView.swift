@@ -20,11 +20,13 @@ struct GameDetailView: View {
                     header(game)
                     friends
                     details(game)
+                    #if os(iOS)
                     Section {
                         NavigationLink(value: LibraryDestination.installOptions(game.id)) {
                             Label("Version and Storage", systemImage: "slider.horizontal.3")
                         }
                     }
+                    #endif
                 }
                 .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 72 } action: { _, scrolledPast in
                     showsTitle = scrolledPast
@@ -42,7 +44,7 @@ struct GameDetailView: View {
             if model.game != nil {
                 ToolbarItem {
                     Button("Game Settings", systemImage: "gearshape") {
-                        app.push(.gameSettings(model.title))
+                        app.showGameSettings(model.title)
                     }
                 }
             }
