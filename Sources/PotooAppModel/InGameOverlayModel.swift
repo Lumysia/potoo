@@ -68,9 +68,10 @@ public final class InGameOverlayModel: Identifiable {
         }
     }
 
-    /// Whether Invite is offered for this friend: this device hosts a room and they are not in it.
+    /// Whether Invite is offered for this friend: this device hosts a room, they are not in it
+    /// and have not been invited from this menu yet.
     public func canInvite(_ person: PersonID) -> Bool {
-        guard let hostedRoom else { return false }
+        guard let hostedRoom, !invited.contains(person) else { return false }
         return !hostedRoom.seats.seats.contains { $0.person == person }
     }
 
