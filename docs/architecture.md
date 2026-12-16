@@ -4,7 +4,7 @@ Potoo is one Swift app for iPhone, iPad and Mac: a game library, a launcher and 
 
 This document is design only: what each part is responsible for, what it gives and needs, who owns which data, and how failures recover. Function-level detail lives in the code; once code and tests state a part of this document, that part is removed. Where a decision had a real alternative, a "Considered" line says what it was and why it lost.
 
-One rule runs through the whole design: each kind of thing has one mechanism. Every transfer between the app and the outside world uses Burrow's five things (messages, personal records, short-lived state, files, rooms and live channels); saves are the one exception and go through iCloud.
+One rule runs through the whole design: each kind of thing has one mechanism. Every transfer between the app and the outside world uses Burrow's five things (messages, personal records, short-lived state, files, rooms and live channels); saves are the one exception and go through iCloud, and the amiibo and cheats a person's devices share ride beside them in the same container.
 
 ## 1. Goals
 
@@ -63,7 +63,7 @@ flowchart LR
 | Engine runtime | Runs an installed game on this device and reports the session; hides every engine-specific switch and format | One interface: what this game can do here, start and end a session | Installed artifacts, the engine host |
 | Build service (one per engine) | Turns a build manifest into downloadable artifacts, caching and timing every step | Capabilities, submit, progress, cancel, download, signing | The engine's build pipeline, game sources, keys, toolchain |
 | nxroomserver | Plays the game's official online service (NEX, NPLN) on the host's device | Start, stop, logs | The host process and the app's virtual LAN |
-| iCloud | Saves only | File sync and conflict versions | An Apple account |
+| iCloud | Saves, and beside them the amiibo and cheats a person's devices share | File sync and conflict versions | An Apple account |
 
 **One source for the engine version.** The app and the build service identify the engine by one commit on the nxnative branch that carries the patches the app needs. Considered: keeping a patch queue in the app repo and naming the engine by "upstream commit + patch digest"; every build would apply patches first, conflicts would surface late, and two repos would need aligning.
 
@@ -154,6 +154,9 @@ A device has players, like a console's users: each has a name and a picture (a r
 | Playing now, room joinable | Play sessions | Memory | The player and friends | Burrow short-lived state |
 | Saves | Saves | Local, through the engine's sync folder into iCloud | The player | iCloud only |
 | User-id policy, slot owners | Saves | Local database | This device | Not synced |
+| Console keys, system data | The engine's console files | The app's folder and the engine's system folder | This device | Never leave the device |
+| Amiibo collection; each game's cheat files and the player's choices | The engine's console files | Shared files: the iCloud container beside saves, or the device without iCloud | Every player on the Apple account's devices | iCloud, as plain files |
+| Amiibo catalog | The engine's console files | Caches | This device | Each device fetches its own stamped copy from the public source |
 | Settings, mappings, touch layouts | Settings and input | Local database | The player | Personal records; touch layouts per device class |
 | Friend activity (started playing, finished) | Play sessions | Local database | The player and friends | Grow-only personal record visible to friends, kept 30 days; each kind can be turned off |
 | Save lineage | Saves | One append-only file per device in the game's cloud folder | The player | iCloud, with the saves |
