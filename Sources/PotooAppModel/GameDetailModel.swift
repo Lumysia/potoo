@@ -38,6 +38,10 @@ public final class GameDetailModel {
         return game.install.preparation == nil
     }
 
+    public var canUpdate: Bool {
+        game?.hasUpdate == true && !canRetry
+    }
+
     public var canRetry: Bool {
         if case .failed = game?.install.preparation { true } else { false }
     }

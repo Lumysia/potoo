@@ -100,6 +100,10 @@ struct GameDetailView: View {
                 AsyncButton("Install") { await model.install() }
                     .buttonStyle(.borderedProminent)
             }
+            if model.canUpdate {
+                AsyncButton("Update") { await model.install() }
+                    .buttonStyle(.bordered)
+            }
             if model.canRetry {
                 AsyncButton("Try Again") { await model.install() }
                     .buttonStyle(.borderedProminent)

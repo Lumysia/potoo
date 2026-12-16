@@ -231,8 +231,13 @@ public struct InstallState: Hashable, Sendable {
     /// Why `current` can't launch even though it is installed: the engine or the app's interface
     /// moved on (needs an update) or the device isn't new enough (incompatible).
     public var blocked: Reason?
+    /// True when the game's host now builds with another engine commit than `current` was made
+    /// with and no new build is on its way: `Installer.prepare` gets it, while `current` stays
+    /// playable until the new one is in.
+    public var updateAvailable: Bool
 
-    public init(title: TitleID, current: InstalledBuild? = nil, awaitingFirstLaunch: Bool = false, fallback: InstalledBuild? = nil, preparation: Preparation? = nil, blocked: Reason? = nil) {
+    public init(title: TitleID, current: InstalledBuild? = nil, awaitingFirstLaunch: Bool = false, fallback: InstalledBuild? = nil, preparation: Preparation? = nil, blocked: Reason? = nil, updateAvailable: Bool = false) {
+        self.updateAvailable = updateAvailable
         self.title = title
         self.current = current
         self.awaitingFirstLaunch = awaitingFirstLaunch

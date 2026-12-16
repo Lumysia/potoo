@@ -5,18 +5,28 @@ import Testing
 @testable import PotooInstall
 
 @Suite(.timeLimit(.minutes(1))) struct CatalogFollowTests {
-    @Test("a newer engine in the host's catalog updates the installed game, keeping the old build until the new one plays")
-    func newerEngineUpdatesTheGame() async throws {
+    @Test("a newer engine in the host's catalog offers an update, and the old build plays until the player takes it")
+    func newerEngineOffersAnUpdate() async throws {
         let rig = try await Rig.make()
         let first = try await rig.install()
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        #expect(await rig.state().updateAvailable == false)
+        let builds = await rig.host.buildsRun
 
         await rig.host.moveEngine(to: "engine-2")
         try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.state().updateAvailable }
+        try await Task.sleep(for: .milliseconds(300))
+        let offered = await rig.state()
+        #expect(offered.current?.request == first.request && offered.preparation == nil)
+        #expect(await rig.host.buildsRun == builds)
+
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { await rig.settled(after: first.request) }
         let state = await rig.state()
         #expect(state.current?.artifact.engineCommit == "engine-2")
         #expect(state.fallback?.request == first.request && state.awaitingFirstLaunch)
+        #expect(state.updateAvailable == false)
 
         let second = try #require(state.current?.request)
         try await rig.host.publish(to: [Rig.person])

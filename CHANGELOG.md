@@ -4,6 +4,7 @@
 
 - A photo whose file hasn't arrived yet shows blurred with a sign that it is loading, instead of its small preview stretched into a mosaic. After you post a moment or send a photo from an iPhone or iPad, the app stays reachable for a short while in the background so friends can fetch it.
 - On a Mac, the text of a new moment, a recovery phrase and a cheat's code starts at the left of its box; the cursor used to sit at the far right.
+- When a build host moves to a newer engine, games you have installed from it say Update Available instead of rebuilding by themselves. Update one from its page or its menu, or all of them with Update All in the Library; a game keeps playing its installed build until the new one is in.
 - A build host's owner can have a game built ahead of time, so the first device that asks only downloads.
 - A game being prepared keeps its progress bar the whole time, in the Library, in Downloads and on its page, and the line under it says what the build host is doing and how far: the step, what it has counted (such as shaders compiled) and how long the step has run, or the bytes downloaded. The bar no longer comes and goes between steps or runs back when a new step starts.
 - A build host reports what a build is doing and how far it is in numbers: the step, what it is working on, how many of how many, and the time left in that step. The Build Host window shows it, with one bar for the whole job that never jumps back.
