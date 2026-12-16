@@ -1,12 +1,12 @@
 {
-  "originHash" : "f6cdddfba6efe608709d76661f5bb6d56122c655b3aad07e7df8d059236bb5e1",
+  "originHash" : "8f83b91c31f6539e5e4f98e96b3be0679ac9e124e5b4db126599bacd1e3e5530",
   "pins" : [
     {
       "identity" : "burrow",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Lumysia/burrow.git",
       "state" : {
-        "revision" : "0859cc33b4d027dfad60346fbe45979325316ecd"
+        "revision" : "a6b6adda800939a4fca5841bb9e48d683b1485e4"
       }
     },
     {
@@ -23,8 +23,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Lumysia/nxroomserver.git",
       "state" : {
-        "revision" : "8f7b4432a83b80f7781299d5fa678f2ca931553a",
-        "version" : "0.4.1"
+        "revision" : "4ba8e7f21bba9f51f23a448885e9a9b1e26c8bae",
+        "version" : "0.5.0"
       }
     },
     {
