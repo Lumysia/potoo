@@ -128,7 +128,7 @@ let package = Package(
         .testTarget(name: "PotooSavesTests", dependencies: ["PotooSaves", "PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .target(name: "PotooICloud", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooConsole", dependencies: ["PotooInterface", .product(name: "Crypto", package: "swift-crypto"), .product(name: "CryptoExtras", package: "swift-crypto")], swiftSettings: concurrency),
-        .testTarget(name: "PotooConsoleTests", dependencies: ["PotooConsole", "PotooInterface", .product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
+        .testTarget(name: "PotooConsoleTests", dependencies: ["PotooConsole", "PotooFakes", "PotooInterface", .product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
         .target(name: "PotooPlayers", dependencies: ["PotooInterface", .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .testTarget(name: "PotooPlayersTests", dependencies: ["PotooPlayers", "PotooInterface", .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .testTarget(name: "PotooICloudTests", dependencies: ["PotooICloud"], swiftSettings: concurrency),

@@ -1453,6 +1453,66 @@
         }
       }
     },
+    "Cheats": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金手指"
+          }
+        }
+      }
+    },
+    "Cheats come from a community collection and can break a game or its save data. A game you’re playing follows a change within a moment.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金手指来自社区整理的合集，可能让游戏出错或损坏存档。正在玩的游戏会马上跟着开关变化。"
+          }
+        }
+      }
+    },
+    "Checked %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@检查过"
+          }
+        }
+      }
+    },
+    "No Cheats": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有金手指"
+          }
+        }
+      }
+    },
+    "The collection has no cheats for this version of the game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合集里没有适用于这个游戏版本的金手指。"
+          }
+        }
+      }
+    },
+    "Check Again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新检查"
+          }
+        }
+      }
+    },
     "Console Keys": {
       "localizations": {
         "zh-Hans": {

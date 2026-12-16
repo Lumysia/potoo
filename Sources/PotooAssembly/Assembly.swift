@@ -31,6 +31,7 @@ struct DeviceParts: Sendable {
     let workshopKinds: Registry<WorkshopKind>
     let players: PlayersModule
     let systemFiles: ConsoleSystemFiles
+    let cheats: ConsoleCheats
 }
 
 public enum Assembly {
@@ -75,7 +76,8 @@ public enum Assembly {
             workshop: UnbuiltWorkshop(),
             workshopKinds: try Registry(WorkshopKind.standard),
             players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
-            systemFiles: ConsoleSystemFiles(keysFile: console(root: root).appendingPathComponent("prod.keys"), systemFolder: places.system)
+            systemFiles: ConsoleSystemFiles(keysFile: console(root: root).appendingPathComponent("prod.keys"), systemFolder: places.system),
+            cheats: ConsoleCheats(files: LocalSharedFiles(root: console(root: root)))
         )
     }
 

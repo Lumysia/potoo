@@ -32,6 +32,11 @@ struct SettingsView: View {
                 }
                 PendingEffect(model: model)
             }
+            if let cheats = model.cheats {
+                Section {
+                    NavigationLink("Cheats") { CheatsView(model: cheats) }
+                }
+            }
         }
         .animation(.default, value: model.page)
         .navigationTitle(title)

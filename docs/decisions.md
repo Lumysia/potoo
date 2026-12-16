@@ -194,6 +194,11 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - An import replaces the earlier one only once every archive is unpacked; software newer than the keys fails whole (`consoleKeysTooOld`) instead of leaving a mix of two versions.
 - Keys and system data stay on the device they were imported on: the keys file in the app's own folder (owner-only, out of backups), never in iCloud, a message or a log. System data is about 275 MB, too much of a person's iCloud space for something each device can import in seconds.
 - Nothing of the console maker's is in this repository or fetched by the app: system software and keys come from the player's own console through the system's file importer.
+- Cheats come from switch-cheats-db (github.com/HamletDuFromage/switch-cheats-db, the collection the common console tools use, still updated; it states no licence, so the app only fetches from it at run time and the repository holds its address alone). One JSON file per game carries every build's cheats; each build's is written as the `<build>.txt` the engine reads, so every device of a person has the files for whichever version it runs.
+- A fetched copy is stamped (the source's ETag and the time it was compared) in `source.json` beside the files. Opening a game's Cheats page compares again only when the stamp is over a day old, with the ETag so an unchanged file costs no download; Check Again compares at once. Nothing polls.
+- The player's choices are the engine's own `<build>.enabled` file, written whole and renamed into place, so the engine, the page and (once the folder is in iCloud) the other devices read one file, and a running game follows a change by itself.
+- A cheat's id is the engine's key for it (its name, `Name #2` for a second of that name); the name shown spells out the console font's private button characters, which no Apple font draws.
+- Cheats and the amiibo library go through `SharedFiles`, one folder tree a person's devices share: on the device today, in the app's iCloud container once that is on, the same way saves travel.
 
 ## Build service
 
