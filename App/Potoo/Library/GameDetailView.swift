@@ -83,9 +83,21 @@ struct GameDetailView: View {
         .listRowBackground(Color.clear)
     }
 
-    @ViewBuilder
+    /// The game's buttons side by side, or one under another where the column beside the cover is
+    /// too narrow for two: squeezed together, a label wraps a letter to a line.
     private var actions: some View {
-        HStack {
+        ViewThatFits(in: .horizontal) {
+            HStack { actionButtons }
+            VStack(alignment: .leading) { actionButtons }
+        }
+        .lineLimit(1)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        Group {
             if model.game?.install.launch.isAvailable == true {
                 AsyncButton {
                     await app.play.play(model.title)
@@ -113,8 +125,6 @@ struct GameDetailView: View {
                     .buttonStyle(.bordered)
             }
         }
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
     }
 
     @ViewBuilder
