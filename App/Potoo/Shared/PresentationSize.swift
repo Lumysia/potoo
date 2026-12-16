@@ -10,6 +10,12 @@ enum PresentationSize {
     static let maximumHeight: CGFloat = 640
     /// A floating panel's height before its content has said how tall it is.
     static let panelStartingHeight: CGFloat = 320
+    /// The Mac's main window the first time it opens: room for the sidebar, a row of covers and
+    /// the Home banner on a laptop display, about what the App Store and Games open at. After
+    /// that the system brings back the size it was left at.
+    static let mainWindow = CGSize(width: 1200, height: 800)
+    /// The smallest the Mac's main window gets, where the sidebar and one column still fit.
+    static let mainWindowMinimum = CGSize(width: 800, height: 540)
 }
 
 extension View {
