@@ -2,6 +2,8 @@ import BurrowCore
 import PotooAppModel
 import SwiftUI
 
+/// A group's info: its name, which an admin can change, whether it is muted, who is in it, and
+/// the way out.
 struct GroupProfileView: View {
     let id: BurrowCore.GroupID
     @State var model: FriendsModel

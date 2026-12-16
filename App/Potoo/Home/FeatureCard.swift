@@ -122,17 +122,6 @@ struct FeaturePosition: View {
     }
 }
 
-struct ArtworkPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.966 : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(reduceMotion ? nil : .spring(duration: configuration.isPressed ? 0.16 : 0.32), value: configuration.isPressed)
-    }
-}
-
 /// A game's art blurred across the page behind it and washed with the page's own background,
 /// lightly behind the artwork and almost whole further down, so text keeps its usual colours
 /// over it in light and dark.
@@ -256,6 +245,7 @@ private struct FeatureActions: View {
     }
 }
 
+/// A game's wide art, always 16:9, or its cover over a blurred fill of itself while it has none.
 struct FeatureArt: View {
     let game: Game
     @State private var artwork = GameArtwork()

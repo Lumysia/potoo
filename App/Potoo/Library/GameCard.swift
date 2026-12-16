@@ -3,6 +3,8 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
+/// A game in the Library's list: its cover, name and where it stands, and one button for what
+/// to do with it next.
 struct GameRow: View {
     let game: Game
     let primary: GameActions
@@ -91,6 +93,18 @@ struct CoverButton: View {
     }
 }
 
+/// How a game's art answers a press wherever it is a button: it gives a little and dims.
+struct ArtworkPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.966 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(reduceMotion ? nil : .spring(duration: configuration.isPressed ? 0.16 : 0.32), value: configuration.isPressed)
+    }
+}
+
 struct GameMenu: View {
     let game: Game
     let primary: GameActions
@@ -105,6 +119,8 @@ struct GameMenu: View {
     }
 }
 
+/// A game's decoded picture, shared by every view that shows the same file, so a cover is on
+/// screen at once when its page opens and never decoded twice.
 @MainActor
 struct GameArtwork {
     private static let images: NSCache<NSURL, CGImage> = {

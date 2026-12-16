@@ -55,18 +55,3 @@ struct RootView: View {
         .launchFeedback(play, inFront: play.panel == nil)
     }
 }
-
-extension View {
-    func sectionSearch(text: Binding<String>) -> some View {
-        #if os(iOS)
-        searchable(text: text, placement: .navigationBarDrawer(displayMode: .automatic))
-        #else
-        safeAreaBar(edge: .top) {
-            SectionSearchField(text: text)
-                .frame(maxWidth: 320)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-        }
-        #endif
-    }
-}
