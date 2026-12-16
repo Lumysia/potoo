@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tap a moment to open it on a page with all its comments; there you swipe a comment to delete or answer it, and in the feed you swipe your own moment to delete it. A long press anywhere on a moment opens its menu, and the stray line under the last moment is gone.
 - Tapping a group's picture at the top of its chat opens the group's info on iPhone; it did nothing.
 - amiibo: Generate All makes every figure a game reads and you don't have yet in one tap, with progress and a count when it's done. The amiibo page in Settings can be narrowed to one game first, your own games at the top of the list.
 - Home follows light and dark: the art behind the page fades into a light background by day and a dark one by night. With the phone on its side the banner stays large and centred with the game's name and Play on one line under it, and nothing is cut off beside the tab bar. Going back from a game's page no longer drags a black band under the banner, and the Library's Play button is the usual grey capsule with coloured text.

@@ -2,14 +2,16 @@ import PotooAppModel
 import SwiftUI
 import BurrowCore
 
+/// A moment as the feed shows it, with its latest comments underneath and a tap opening its
+/// page, and as the head of that page, where the comments follow as rows of their own.
 struct MomentCard: View {
     let moment: Moment
     let model: MomentsModel
+    var open: (() -> Void)?
     let compose: (MomentComposer.Mode) -> Void
     let view: (MediaViewing) -> Void
     let delete: (Moment) -> Void
-    @State private var showsAllComments = false
-    @State private var deleteComment: MomentComment?
+    @State private var deletingComment: MomentComment?
     @Environment(PlayersModel.self) private var players
 
     private var ownName: String? { players.active?.name }
@@ -29,14 +31,17 @@ struct MomentCard: View {
                     MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
                 }
                 actions
-                comments
+                if let open { latestComments(open: open) }
             }
         }
         .padding(.vertical, 6)
-        .contextMenu { momentActions }
-        .confirmationDialog("Delete this comment?", isPresented: Binding(get: { deleteComment != nil }, set: { if !$0 { deleteComment = nil } }), titleVisibility: .visible, presenting: deleteComment) { comment in
-            Button("Delete Comment", role: .destructive) { Task { await model.delete(comment, in: moment) } }
+        .contentShape(.rect)
+        .onTapGesture { open?() }
+        .accessibilityActions {
+            if let open { Button("Show Comments", action: open) }
         }
+        .contextMenu { momentActions }
+        .commentDeletion($deletingComment, in: moment, by: model)
     }
 
     @ViewBuilder private var momentActions: some View {
@@ -108,23 +113,42 @@ struct MomentCard: View {
         .padding(.top, 2)
     }
 
-    @ViewBuilder private var comments: some View {
-        let hidden = model.hiddenCommentCount(of: moment, expanded: showsAllComments)
+    @ViewBuilder
+    private func latestComments(open: @escaping () -> Void) -> some View {
         if !moment.comments.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                if hidden > 0 {
-                    Button("View all \(moment.comments.count) comments") {
-                        withAnimation { showsAllComments = true }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                if model.hiddenCommentCount(of: moment) > 0 {
+                    Button("View all \(moment.comments.count) comments", action: open)
+                        .buttonStyle(.borderless)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                ForEach(model.shownComments(of: moment, expanded: showsAllComments)) { comment in
-                    CommentRow(comment: comment, moment: moment, model: model, ownName: ownName, reply: { compose(.reply(moment, comment)) }, delete: { deleteComment = comment }, view: view)
+                ForEach(model.previewComments(of: moment)) { comment in
+                    CommentRow(comment: comment, moment: moment, model: model, reply: { compose(.reply(moment, comment)) }, delete: { deletingComment = comment }, view: view)
                 }
             }
             .padding(.top, 2)
+        }
+    }
+}
+
+extension View {
+    /// Asks before deleting a moment, which leaves the friends' feeds too.
+    func momentDeletion(_ moment: Binding<Moment?>, by model: MomentsModel) -> some View {
+        confirmationDialog("Delete this moment?", isPresented: Binding(get: { moment.wrappedValue != nil }, set: { if !$0 { moment.wrappedValue = nil } }), titleVisibility: .visible, presenting: moment.wrappedValue) { moment in
+            Button("Delete Moment", role: .destructive) { Task { await model.delete(moment) } }
+        } message: { _ in
+            Text("It disappears for your friends too.")
+        }
+    }
+
+    /// Asks before deleting a comment on a moment.
+    func commentDeletion(_ comment: Binding<MomentComment?>, in moment: Moment?, by model: MomentsModel) -> some View {
+        confirmationDialog("Delete this comment?", isPresented: Binding(get: { comment.wrappedValue != nil }, set: { if !$0 { comment.wrappedValue = nil } }), titleVisibility: .visible, presenting: comment.wrappedValue) { comment in
+            Button("Delete Comment", role: .destructive) {
+                guard let moment else { return }
+                Task { await model.delete(comment, in: moment) }
+            }
         }
     }
 }
@@ -186,14 +210,18 @@ private struct SnugLabelStyle: LabelStyle {
     }
 }
 
-private struct CommentRow: View {
+/// A comment: who wrote it, to whom when it answers someone, when, and what. A tap answers it;
+/// a long press offers that with Copy and, to whoever may, Delete.
+struct CommentRow: View {
     let comment: MomentComment
     let moment: Moment
     let model: MomentsModel
-    let ownName: String?
     let reply: () -> Void
     let delete: () -> Void
     let view: (MediaViewing) -> Void
+    @Environment(PlayersModel.self) private var players
+
+    private var ownName: String? { players.active?.name }
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {

@@ -70,12 +70,13 @@ public final class MomentsModel {
         }
     }
 
-    public func shownComments(of moment: Moment, expanded: Bool) -> [MomentComment] {
-        expanded ? moment.comments : Array(moment.comments.suffix(Self.commentPreview))
+    /// The latest comments, which the feed shows under a moment; the moment's own page has them all.
+    public func previewComments(of moment: Moment) -> [MomentComment] {
+        Array(moment.comments.suffix(Self.commentPreview))
     }
 
-    public func hiddenCommentCount(of moment: Moment, expanded: Bool) -> Int {
-        expanded ? 0 : max(0, moment.comments.count - Self.commentPreview)
+    public func hiddenCommentCount(of moment: Moment) -> Int {
+        max(0, moment.comments.count - Self.commentPreview)
     }
 
     public func repliedTo(_ comment: MomentComment, in moment: Moment) -> PersonID? {

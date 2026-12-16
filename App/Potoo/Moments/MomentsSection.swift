@@ -32,6 +32,7 @@ private struct MomentsView: View {
     @State private var composing: MomentComposer.Mode?
     @State private var viewing: MediaViewing?
     @State private var deleting: Moment?
+    @State private var opened: Moment.ID?
     @Environment(\.sheetOrigins) private var origins
 
     /// A moment's column is no wider than this, centred, so its text and photos stay a
@@ -48,7 +49,7 @@ private struct MomentsView: View {
         let shown = model.shown
         List {
             ForEach(shown) { moment in
-                MomentCard(moment: moment, model: model, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
+                MomentCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
                     .frame(maxWidth: Self.readableWidth, alignment: .leading)
                     .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden, edges: moment.id == shown.last?.id ? .all : .top)
@@ -101,12 +102,9 @@ private struct MomentsView: View {
                 .growsFrom(mode.origin, in: origins)
         }
         .mediaViewer(item: $viewing, store: model.media)
-        .confirmationDialog("Delete this moment?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { moment in
-            Button("Delete Moment", role: .destructive) { Task { await model.delete(moment) } }
-        } message: { _ in
-            Text("It disappears for your friends too.")
-        }
-        .failureAlert(model.failure, covered: composing != nil) { model.failure = nil }
+        .momentDeletion($deleting, by: model)
+        .navigationDestination(item: $opened) { MomentPage(id: $0, model: model) }
+        .failureAlert(model.failure, covered: composing != nil || opened != nil) { model.failure = nil }
     }
 }
 
