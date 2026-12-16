@@ -32,7 +32,7 @@ struct GameSettingsSheet: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        HStack(spacing: 0) {
             List(selection: Binding<GameSettingsRequest.Pane?>(get: { pane }, set: { if let chosen = $0 { pane = chosen } })) {
                 Label("Settings", systemImage: "gearshape").tag(GameSettingsRequest.Pane.settings)
                 Label("Version and Storage", systemImage: "internaldrive").tag(GameSettingsRequest.Pane.storage)
@@ -49,9 +49,9 @@ struct GameSettingsSheet: View {
                     Label("amiibo", systemImage: "dot.radiowaves.left.and.right").tag(GameSettingsRequest.Pane.amiibo)
                 }
             }
-            .navigationSplitViewColumnWidth(min: 210, ideal: 210, max: 210)
-            .toolbar(removing: .sidebarToggle)
-        } detail: {
+            .listStyle(.sidebar)
+            .frame(width: 220)
+            Divider()
             NavigationStack {
                 part
                     .toolbar {
