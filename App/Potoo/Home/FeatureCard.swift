@@ -160,8 +160,11 @@ private struct FeatureActions: View {
     let isInline: Bool
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let ink: Color = colorScheme == .dark ? .white : .black
+        let paper: Color = colorScheme == .dark ? .black : .white
         let layout = isInline ? AnyLayout(HStackLayout(spacing: 24)) : AnyLayout(VStackLayout(spacing: 22))
         layout {
             VStack(alignment: isInline ? .leading : .center, spacing: isInline ? 2 : 5) {
@@ -186,19 +189,19 @@ private struct FeatureActions: View {
                         Label(buttonTitle, systemImage: symbol)
                             .labelStyle(.titleAndIcon)
                             .font(.headline)
-                            .foregroundStyle(.background)
+                            .foregroundStyle(paper)
                             .frame(minWidth: 100)
                             #if os(macOS)
                             .padding(.horizontal, 24)
                             .frame(minHeight: 44)
-                            .background(.primary, in: .capsule)
+                            .background(ink, in: .capsule)
                             #endif
                     }
                     #if os(macOS)
                     .buttonStyle(ArtworkPressStyle())
                     #else
                     .buttonStyle(.glassProminent)
-                    .tint(Color.primary)
+                    .tint(ink)
                     #endif
                     Button("Game Settings", systemImage: "slider.horizontal.3") {
                         app.push(.gameSettings(feature.id))
