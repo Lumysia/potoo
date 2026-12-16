@@ -14,19 +14,19 @@ public struct CodeSigner: Codable, Sendable {
         self.passwordFile = passwordFile
     }
 
-    public func sign(_ bundle: URL, path: String) async throws(Reason) {
-        _ = try await Tool.output(rcodesign, ["sign", "--p12-file", p12, "--p12-password-file", passwordFile, bundle.path], path: path)
+    public func sign(_ bundle: URL, environment: ToolEnvironment) async throws(Reason) {
+        _ = try await Tool.output(rcodesign, ["sign", "--p12-file", p12, "--p12-password-file", passwordFile, bundle.path], environment: environment)
     }
 
     /// When the certificate, and with it every signature made now, stops being valid.
-    public func expiry(path: String) async throws(Reason) -> Date {
-        let pem = try await Tool.output("/usr/bin/openssl", ["pkcs12", "-in", p12, "-nokeys", "-clcerts", "-passin", "file:\(passwordFile)"], path: path)
+    public func expiry(environment: ToolEnvironment) async throws(Reason) -> Date {
+        let pem = try await Tool.output("/usr/bin/openssl", ["pkcs12", "-in", p12, "-nokeys", "-clcerts", "-passin", "file:\(passwordFile)"], environment: environment)
         let certificate = FileManager.default.temporaryDirectory.appending(path: "signer-\(UUID().uuidString).pem")
         defer { try? FileManager.default.removeItem(at: certificate) }
         guard FileManager.default.createFile(atPath: certificate.path, contents: Data(pem.utf8)) else {
             throw Reason.unexpected.with(["operation": "certificate"])
         }
-        let line = try await Tool.output("/usr/bin/openssl", ["x509", "-in", certificate.path, "-noout", "-enddate"], path: path)
+        let line = try await Tool.output("/usr/bin/openssl", ["x509", "-in", certificate.path, "-noout", "-enddate"], environment: environment)
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "GMT")

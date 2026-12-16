@@ -27,15 +27,15 @@ public struct NXNativeBuilder: EngineBuilder {
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
         let sdk = manifest.target.platform == .iOS ? "iphoneos" : "macosx"
         return Toolchain([
-            "xcode": try await Tool.output("/usr/bin/xcodebuild", ["-version"], path: config.path).split(separator: "\n").joined(separator: " "),
-            "metal": String(try await Tool.output("/usr/bin/xcrun", ["metal", "--version"], path: config.path).split(separator: "\n").first ?? ""),
-            "sdk": "\(sdk) " + (try await Tool.output("/usr/bin/xcrun", ["--sdk", sdk, "--show-sdk-build-version"], path: config.path)),
+            "xcode": try await Tool.output("/usr/bin/xcodebuild", ["-version"], environment: config.environment).split(separator: "\n").joined(separator: " "),
+            "metal": String(try await Tool.output("/usr/bin/xcrun", ["metal", "--version"], environment: config.environment).split(separator: "\n").first ?? ""),
+            "sdk": "\(sdk) " + (try await Tool.output("/usr/bin/xcrun", ["--sdk", sdk, "--show-sdk-build-version"], environment: config.environment)),
         ])
     }
 
     public func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?] {
         let extractor = try await checkout(config.engineCommit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
-        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", control.path], path: config.path, success: Self.someUnreadable)
+        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", control.path], environment: config.environment, success: Self.someUnreadable)
         return Self.descriptions(fromContents: listing, count: files.count).enumerated().map { index, description in
             description.map { found in
                 let folder = control.appending(path: "\(index)", directoryHint: .isDirectory)
@@ -126,8 +126,8 @@ public struct NXNativeBuilder: EngineBuilder {
             if target.teamSigned, let signer = config.signer {
                 let started = ContinuousClock.now
                 events(.stepStarted(name: "sign", index: 0, count: 0))
-                try await signer.sign(output.code, path: config.path)
-                expires = try await signer.expiry(path: config.path)
+                try await signer.sign(output.code, environment: config.environment)
+                expires = try await signer.expiry(environment: config.environment)
                 events(.stepEnded(StepOutcome(name: "sign", ok: true, summary: "team certificate", elapsed: ContinuousClock.now - started)))
             }
         } catch {
@@ -174,7 +174,7 @@ public struct NXNativeBuilder: EngineBuilder {
         var made = false
         if let checkout = try? await checkout(job.manifest.engineCommit) {
             let log = job.workFolder.appending(path: "prewarm-host.log")
-            made = (try? await Tool.execute("/usr/bin/make", ["-s", "-C", checkout.appending(path: "dm/host").path, "GAME=\(game)", "gen/\(game)/dmhost"], path: config.path, log: log)) != nil
+            made = (try? await Tool.execute("/usr/bin/make", ["-s", "-C", checkout.appending(path: "dm/host").path, "GAME=\(game)", "gen/\(game)/dmhost"], environment: config.environment, log: log)) != nil
         }
         events(.stepEnded(StepOutcome(name: "prewarm host", ok: true, warning: !made, summary: made ? "the game's Mac host" : "no Mac host of this game: the device compiles the prewarm pipelines", elapsed: ContinuousClock.now - started)))
     }
@@ -191,7 +191,7 @@ public struct NXNativeBuilder: EngineBuilder {
         } catch {
             throw EngineFailure(step: "prepare", logTail: [], reason: Reason(error))
         }
-        return try await NSPScript.run(python: config.python, script: checkout.appending(path: "scripts/build_ipa_from_nsp.py"), arguments: arguments, in: checkout, path: config.path, events: events)
+        return try await NSPScript.run(python: config.python, script: checkout.appending(path: "scripts/build_ipa_from_nsp.py"), arguments: arguments, in: checkout, environment: config.environment, events: events)
     }
 
     func arguments(for job: EngineJob, gpu: String) throws(Reason) -> [String] {
@@ -220,8 +220,8 @@ public struct NXNativeBuilder: EngineBuilder {
         guard commit.count >= 7, commit.allSatisfy(\.isHexDigit) else { throw Reason.malformed.with(["commit": commit]) }
         let folder = checkouts.appending(path: commit)
         if FileManager.default.fileExists(atPath: folder.appending(path: "scripts").path) { return folder }
-        let full = try await Tool.output("/usr/bin/git", ["-C", config.repository, "rev-parse", "--verify", "\(commit)^{commit}"], path: config.path)
-        _ = try await Tool.output("/usr/bin/git", ["-C", config.repository, "worktree", "add", "--detach", folder.path, full], path: config.path)
+        let full = try await Tool.output("/usr/bin/git", ["-C", config.repository, "rev-parse", "--verify", "\(commit)^{commit}"], environment: config.environment)
+        _ = try await Tool.output("/usr/bin/git", ["-C", config.repository, "worktree", "add", "--detach", folder.path, full], environment: config.environment)
         return folder
     }
 }

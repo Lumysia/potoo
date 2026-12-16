@@ -14,16 +14,26 @@ public struct NXNativeConfig: Codable, Sendable {
     public var keys: String
     /// The program search path builds run with; nothing else of the host's environment reaches them.
     public var path: String
+    /// The Xcode builds use, as the path of its `Contents/Developer`; nil is the one the Mac
+    /// has selected. A host that names its own keeps building the same way when the Mac's
+    /// Xcode is updated under it.
+    public var developerDir: String?
     /// Signs the game's code with the team's certificate; without it the code stays unsigned.
     public var signer: CodeSigner?
 
-    public init(repository: String, engineCommit: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", signer: CodeSigner? = nil) {
+    public init(repository: String, engineCommit: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", developerDir: String? = nil, signer: CodeSigner? = nil) {
         self.repository = repository
         self.engineCommit = engineCommit
         self.python = python
         self.keys = keys
         self.path = path
+        self.developerDir = developerDir
         self.signer = signer
+    }
+
+    /// What the engine's tools run with.
+    public var environment: ToolEnvironment {
+        ToolEnvironment(path: path, variables: developerDir.map { ["DEVELOPER_DIR": $0] } ?? [:])
     }
 
     public static func load(from root: URL) throws(Reason) -> NXNativeConfig {

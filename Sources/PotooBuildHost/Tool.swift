@@ -7,15 +7,31 @@ import System
 import SystemPackage
 #endif
 
+/// What a host lets its tools see: a program search path and the few variables its setup names,
+/// nothing else of the host's own environment.
+public struct ToolEnvironment: Hashable, Sendable {
+    public var path: String
+    public var variables: [String: String]
+
+    public init(path: String, variables: [String: String] = [:]) {
+        self.path = path
+        self.variables = variables
+    }
+
+    public var all: [String: String] {
+        variables.merging(["PATH": path, "HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8"]) { $1 }
+    }
+}
+
 /// Runs a short helper command in a clean environment and returns its standard output.
 public enum Tool {
     /// `success` lists the exit codes that mean the tool did its job.
-    public static func output(_ program: String, _ arguments: [String], in folder: URL? = nil, path: String, success: Set<Int32> = [0]) async throws(Reason) -> String {
+    public static func output(_ program: String, _ arguments: [String], in folder: URL? = nil, environment: ToolEnvironment, success: Set<Int32> = [0]) async throws(Reason) -> String {
         do {
             let result = try await run(
                 .path(FilePath(program)),
                 arguments: Arguments(arguments),
-                environment: .custom(["PATH": path, "HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8"]),
+                environment: .custom(Dictionary(uniqueKeysWithValues: environment.all.map { (Environment.Key(rawValue: $0.key)!, $0.value) })),
                 workingDirectory: folder.map { FilePath($0.path) },
                 output: .string(limit: 1 << 20),
                 error: .string(limit: 1 << 16)
@@ -32,7 +48,7 @@ public enum Tool {
     }
 
     /// Runs a command whose output only matters when it fails, writing both streams to `log`.
-    public static func execute(_ program: String, _ arguments: [String], in folder: URL? = nil, path: String, log: URL) async throws(Reason) {
+    public static func execute(_ program: String, _ arguments: [String], in folder: URL? = nil, environment: ToolEnvironment, log: URL) async throws(Reason) {
         let descriptor: FileDescriptor
         do {
             descriptor = try FileDescriptor.open(FilePath(log.path), .writeOnly, options: [.create, .truncate], permissions: [.ownerReadWrite, .groupRead, .otherRead])
@@ -44,7 +60,7 @@ public enum Tool {
             let result = try await Subprocess.run(
                 .path(FilePath(program)),
                 arguments: Arguments(arguments),
-                environment: .custom(["PATH": path, "HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8"]),
+                environment: .custom(Dictionary(uniqueKeysWithValues: environment.all.map { (Environment.Key(rawValue: $0.key)!, $0.value) })),
                 workingDirectory: folder.map { FilePath($0.path) },
                 output: .fileDescriptor(descriptor, closeAfterSpawningProcess: false),
                 error: .fileDescriptor(descriptor, closeAfterSpawningProcess: false)
