@@ -160,3 +160,4 @@ Known leftovers, each with what would close it.
 - A build folder that gets a newer export is noticed at the next library reload, not at once: `FolderBuildClient` sends no change when its folder's index file changes.
 - On 2026-12-16 a running Mac app did not react to its host's new catalog for at least two and a half minutes after the host restarted on another engine commit, and did at its own next start. Whether the catalog message was late or the client's change was not sent is unknown.
 - A report of kept chunks that fails to send (`GameInstaller.reportHeld`) is not tried again by itself: the change stays marked and goes out with the next install event or app start. Rare, since Burrow queues a send while offline; a retry with a delay would close it.
+- A video is sent as picked, with no smaller copy for showing; one over 16 MiB is fetched only when opened.
