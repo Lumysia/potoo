@@ -160,10 +160,6 @@ public final class AppModel {
         DevicesModel(burrow: burrow, services: services)
     }
 
-    public func workshop(for title: TitleID) -> WorkshopModel {
-        WorkshopModel(title: title, services: services)
-    }
-
     public func addGame() -> AddGameModel {
         AddGameModel(services: services)
     }

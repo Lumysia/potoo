@@ -11,6 +11,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooFakes` | An in-memory fake for every protocol in `PotooInterface`, wired together so modules and screens run without devices, hosts or network |
 | `Tests/PotooInterfaceTests` | Wire-format round trips and registry behaviour |
 | `Tests/PotooFakesTests` | The main flows (add and prepare a game, play, play together, continue on another device, achievements, mods) run end to end on fakes |
+| `Sources/PotooWorkshop` | The mods on a device: a folder per game and per mod, read through an engine's layout (`PotooConsole.ConsoleMods`) |
 | `Sources/PotooAppModel` | The app layer: page models, cross-module actions, routes for every entry point |
 | `Sources/PotooAssembly` | The one place that picks the implementation of every module and service for the app |
 | `App/` | The app: `project.yml` (XcodeGen) for the one multiplatform target, with its views and String Catalog in `App/Potoo` |

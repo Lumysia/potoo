@@ -30,6 +30,13 @@ public final class SettingsModel {
         return CheatsModel(title: title, library: library, installer: services.installer, sessions: services.sessions)
     }
 
+    /// The game's mods page, on a game's own settings outside a game: a mod takes effect at the
+    /// next start at the earliest.
+    public var mods: ModsModel? {
+        guard let title, live == nil else { return nil }
+        return ModsModel(title: title, services: services)
+    }
+
     /// The amiibo page with this game's figures first, on a game's own settings outside a game;
     /// in a game its menu has Scan Amiibo.
     public var amiibo: AmiiboModel? {

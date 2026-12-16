@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Mods: a game's settings have a Mods page beside Cheats. Add a mod's folder or .zip file as you downloaded it and switch it on. One that replaces game files works from the next start; one that patches the game's code goes to your build host, which prepares the game again. Mods made for another version of the game say so, and two that replace the same file can't be on together.
 - The in-game menu has Cheats as a row of its own, next to Find a Value and Scan Amiibo, instead of inside Adjustments.
 - In a chat, tapping the name under the picture opens the friend's page or the group's info too, and in a group a sender's picture or name opens that person's page.
 - Home no longer lists friends; they are in the Friends tab. The Library's title sits where the other tabs' titles do, and tapping a game's cover there opens its page instead of starting it.

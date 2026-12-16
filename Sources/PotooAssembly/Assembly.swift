@@ -13,6 +13,7 @@ import PotooLibrary
 import PotooNxnative
 import PotooPlayers
 import PotooSystem
+import PotooWorkshop
 
 /// What a device opens once and every player shares: the players themselves, the library and
 /// installed games, the engine and its caches, build folders and the system's services.
@@ -28,7 +29,7 @@ struct DeviceParts: Sendable {
     let folders: FolderBuildClient
     let library: DatabaseQueue
     let installs: DatabaseQueue
-    let workshop: any Workshop
+    let workshop: WorkshopModule
     let workshopKinds: Registry<WorkshopKind>
     let players: PlayersModule
     let systemFiles: ConsoleSystemFiles
@@ -37,7 +38,7 @@ struct DeviceParts: Sendable {
 }
 
 public enum Assembly {
-    public static let unavailable: Set<AppFeature> = [.workshop]
+    public static let unavailable: Set<AppFeature> = []
 
     /// Opens the device; each player's part opens through the stacks it returns.
     /// `firstPlayerName` names the player a new device starts with; `pictures` draws players'
@@ -52,7 +53,9 @@ public enum Assembly {
     /// The active player's stores without starting anything, for a tool run beside the app.
     public static func open(root: URL, deviceClass: DeviceClass, firstPlayerName: String) async throws(Reason) -> OpenedApp {
         let device = try device(root: root, deviceClass: deviceClass, iCloudContainer: nil, firstPlayerName: firstPlayerName, pictures: NoPlayerPictures())
-        return try OpenedApp.open(await device.players.active(), on: device)
+        let app = try OpenedApp.open(await device.players.active(), on: device)
+        await app.attachWorkshop()
+        return app
     }
 
     static func device(root: URL, deviceClass: DeviceClass, iCloudContainer: String?, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> DeviceParts {
@@ -63,6 +66,7 @@ public enum Assembly {
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let places = NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root))
         let engine = NxnativeRuntime(places: places)
+        let workshopKinds = try Registry(WorkshopKind.standard)
         let shared = ICloudSharedFiles(container: iCloudContainer, local: console(root: root))
         return DeviceParts(
             root: root,
@@ -76,8 +80,8 @@ public enum Assembly {
             folders: try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json")),
             library: try database("library", in: databases),
             installs: try database("install", in: databases),
-            workshop: UnbuiltWorkshop(),
-            workshopKinds: try Registry(WorkshopKind.standard),
+            workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layout: ConsoleMods(), kinds: workshopKinds, platform: deviceClass.platform),
+            workshopKinds: workshopKinds,
             players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
             systemFiles: ConsoleSystemFiles(keysFile: console(root: root).appendingPathComponent("prod.keys"), systemFolder: places.system),
             cheats: ConsoleCheats(files: shared),
@@ -92,6 +96,16 @@ public enum Assembly {
         URL.documentsDirectory.appendingPathComponent("Builds", isDirectory: true)
         #else
         root.appendingPathComponent("Builds", isDirectory: true)
+        #endif
+    }
+
+    /// Where mods lie, a folder per game: in the Files app's Potoo folder on iPhone and iPad, so
+    /// a mod can be put there by hand, beside the app's data on the Mac.
+    public static func mods(root: URL) -> URL {
+        #if os(iOS)
+        URL.documentsDirectory.appendingPathComponent("Mods", isDirectory: true)
+        #else
+        root.appendingPathComponent("Mods", isDirectory: true)
         #endif
     }
 
@@ -145,6 +159,7 @@ struct LiveStacks: PlayerStacks {
         let app = try OpenedApp.open(player, on: device)
         done("stores")
         await app.registerModuleSettings()
+        await app.attachWorkshop()
         done("settings")
         await app.installer.start()
         done("installer")

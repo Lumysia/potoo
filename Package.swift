@@ -34,6 +34,7 @@ let package = Package(
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
         .package(url: "https://github.com/Lumysia/nxroomserver.git", exact: "0.4.1"),
+        .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.21"),
     ],
     targets: [
         .target(name: "PotooInterface", dependencies: [.product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
@@ -88,7 +89,7 @@ let package = Package(
         .target(name: "PotooTestWorld", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
         .target(
             name: "PotooAssembly",
-            dependencies: ["PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooConsole", "PotooNxnative", "PotooPlayers", "PotooRooms", "PotooRoomServer", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
+            dependencies: ["PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooConsole", "PotooWorkshop", "PotooNxnative", "PotooPlayers", "PotooRooms", "PotooRoomServer", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: appLayer
         ),
         .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooInterface"], swiftSettings: concurrency),
@@ -126,6 +127,8 @@ let package = Package(
         .testTarget(name: "PotooConvertTests", dependencies: ["PotooConvert", "PotooFakes"], resources: [.copy("Fixtures")], swiftSettings: concurrency),
         .target(name: "PotooSaves", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .testTarget(name: "PotooSavesTests", dependencies: ["PotooSaves", "PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
+        .target(name: "PotooWorkshop", dependencies: ["PotooInterface", .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
+        .testTarget(name: "PotooWorkshopTests", dependencies: ["PotooWorkshop", "PotooConsole", "PotooFakes", "PotooInterface", .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .target(name: "PotooICloud", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooConsole", dependencies: ["PotooInterface", .product(name: "Crypto", package: "swift-crypto"), .product(name: "CryptoExtras", package: "swift-crypto")], swiftSettings: concurrency),
         .testTarget(name: "PotooConsoleTests", dependencies: ["PotooConsole", "PotooFakes", "PotooInterface", .product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),

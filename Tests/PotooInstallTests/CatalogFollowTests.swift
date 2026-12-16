@@ -26,6 +26,24 @@ import Testing
         await rig.finish()
     }
 
+    @Test("turning on a mod that is laid over the game at launch asks the host for nothing")
+    func resourceModNeedsNoBuild() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        let builds = await rig.host.buildsRun
+
+        var choice = Rig.choice()
+        choice.mods = [ModSelection(entry: "night-sky", version: 1, kind: .resourceMod, files: ["sha256:1"])]
+        choice.chosen = Date(timeIntervalSince1970: 2_000)
+        try await rig.library.choose(choice)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(await rig.state().current?.request == first.request)
+        #expect(await rig.state().preparation == nil)
+        #expect(await rig.host.buildsRun == builds)
+        await rig.finish()
+    }
+
     @Test("a choice made before its host's catalog arrived is prepared once the catalog does")
     func choiceWaitsForTheCatalog() async throws {
         let rig = try await Rig.make()

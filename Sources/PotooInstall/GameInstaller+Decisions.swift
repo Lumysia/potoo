@@ -153,11 +153,20 @@ extension GameInstaller {
     /// or the host's catalog now builds with another engine commit than the newest build or
     /// preparation was made for.
     private func isBehind(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async -> Bool {
-        guard choice == cursor else { return true }
+        guard let cursor, buildInputs(of: choice) == buildInputs(of: cursor) else { return true }
         guard let made = preparation?.request.manifest.engineCommit ?? record?.current?.artifact.engineCommit,
               let catalog = await client.catalog(of: choice.host)
         else { return false }
         return catalog.engineCommit != made
+    }
+
+    /// What of a play choice a build is made from. A choice that differs only in mods laid over
+    /// the game at launch needs no new build.
+    private func buildInputs(of choice: PlayChoice) -> PlayChoice {
+        var inputs = choice
+        inputs.mods = codeMods(of: choice)
+        inputs.chosen = .distantPast
+        return inputs
     }
 
     /// Every game this device has, prepares or is asked to have.

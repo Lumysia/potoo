@@ -49,6 +49,7 @@ extension BuildService {
             try SourceRow.filter(BuildKeys.sources(of: manifest).map(\.rawValue).contains(Column("digest"))).fetchAll(db)
         }
         let extensions = Dictionary(uniqueKeysWithValues: names.map { (Digest($0.digest), URL(filePath: $0.name).pathExtension.lowercased()) })
+        let fileNames = Dictionary(uniqueKeysWithValues: names.map { (Digest($0.digest), URL(filePath: $0.name).lastPathComponent) })
         for digest in BuildKeys.sources(of: manifest) where extensions[digest] == nil || !layout.sources.contains(digest) {
             throw Reason.notFound.with(["source": digest.rawValue])
         }
@@ -58,7 +59,7 @@ extension BuildService {
         let packageFolder = try staging.packages(packages, extensions: extensions)
         var codeMods: [URL] = []
         for mod in manifest.codeMods {
-            codeMods.append(try staging.codeMod(mod, extension: extensions[mod] ?? ""))
+            codeMods.append(try staging.codeMod(mod, name: fileNames[mod] ?? ""))
         }
         return (packageFolder, codeMods)
     }

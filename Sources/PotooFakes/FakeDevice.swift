@@ -129,7 +129,7 @@ public struct FakeScenario: Sendable {
         } catch {
             throw Reason(error)
         }
-        _ = try await friend.workshop.publish(WorkshopEntry(kind: .resourceMod, author: Self.friend, name: "Autumn Valley", summary: "Every season is autumn.", games: [lantern.title], files: [], published: Date()), files: [pack], to: .people([player]))
+        _ = try await friend.workshop.publish(WorkshopEntry(parts: [WorkshopPart(kind: .resourceMod)], author: Self.friend, name: "Autumn Valley", summary: "Every season is autumn.", games: [lantern.title], published: Date()), files: [pack], to: .people([player]))
 
         let racers = FakeSamples.harborRacers
         try await phone.library.add(racers, from: hostPerson)

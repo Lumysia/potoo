@@ -71,6 +71,15 @@ public struct OpenedApp: Sendable {
         await EngineSettings.register(installer: installer, engines: parts.engines, settings: settings)
     }
 
+    /// Gives the device's workshop this player's library and what each installed game can do.
+    func attachWorkshop() async {
+        let installer = installer, engines = parts.engines, device = parts.device
+        await parts.workshop.use(library) { title in
+            guard let build = await installer.state(of: title).current, let runtime = try? engines.runtime(for: build) else { return nil }
+            return await runtime.capabilities(of: build, on: device)
+        }
+    }
+
     func registerModuleSettings() async {
         await settings.register(SavesModule.settings, from: "saves", for: nil)
     }

@@ -120,3 +120,11 @@ Known leftovers, each with what would close it.
 - Console Files reads system software from a folder of content archives only; a `.zip` as downloaded has to be expanded first (Files and Finder do it in one tap). Reading the archive in place needs a zip reader on every platform the package builds on.
 - A console's own Miis (`save/8000000000000030/MiiDatabase.dat` in the engine's system folder) have no import row yet; the file comes from a console's system save, not from system software.
 - This Mac's build host reads its keys from the path in its own setup; it could default to the keys imported in Console Files (`Console/prod.keys` under the app's folder) so a person imports them once.
+- Sharing a mod with friends or one's own other devices isn't built: `WorkshopModule.publish`, `withdraw`, `subscribe` and `unsubscribe` answer `unsupported`. The plan is an entry message with the mod's files attached (game files as one archive), fetched into the same mods folder, with the entry shown in the game's Mods page.
+- A mod's whole code modules (`exefs/subsdk*`) are refused. On the Mac the engine can load them after `scripts/prepare_mod.py`; the build host would run that step and the runtime would offer `Capability.codePlugins`.
+- A mod's `cheats` folder is ignored; its files could be offered to the game's Cheats page as cheats of the player's own.
+- A code patch for a module other than the game's main one (an `sdk` patch) names that module's build id, so it shows as made for another version.
+- Two code patches that write the same place are found only by the engine during the build, which then fails; the Mods page could say so before sending them.
+- Two mods that replace the same file can't be on together; choosing which one wins a file would let overlapping packs be combined.
+- Archives other than `.zip` have to be expanded first.
+- The Mods page isn't in the in-game menu, and it lists mods in name order with no search.

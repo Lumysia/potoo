@@ -453,8 +453,8 @@ struct FlowTests {
         try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
         try Data("night textures".utf8).write(to: files.appendingPathComponent("night.pak"))
         try Data("patch: faster boats".utf8).write(to: files.appendingPathComponent("boats.ips"))
-        let textures = try await author.workshop.publish(WorkshopEntry(kind: .resourceMod, author: FakeScenario.friend, name: "Night Sky", games: [game.title], files: [], published: Date()), files: [files.appendingPathComponent("night.pak")], to: .people([FakeScenario.player]))
-        let patch = try await author.workshop.publish(WorkshopEntry(kind: .codePatch, author: FakeScenario.friend, name: "Fast Boats", games: [game.title], dependencies: [textures.id], files: [], published: Date()), files: [files.appendingPathComponent("boats.ips")], to: .people([FakeScenario.player]))
+        let textures = try await author.workshop.publish(WorkshopEntry(parts: [WorkshopPart(kind: .resourceMod)], author: FakeScenario.friend, name: "Night Sky", games: [game.title], published: Date()), files: [files.appendingPathComponent("night.pak")], to: .people([FakeScenario.player]))
+        let patch = try await author.workshop.publish(WorkshopEntry(parts: [WorkshopPart(kind: .codePatch)], author: FakeScenario.friend, name: "Fast Boats", games: [game.title], dependencies: [textures.id], published: Date()), files: [files.appendingPathComponent("boats.ips")], to: .people([FakeScenario.player]))
 
         try await phone.workshop.subscribe(textures.id)
         try await phone.workshop.subscribe(patch.id)
@@ -479,8 +479,8 @@ struct FlowTests {
         try await eventually { await scenario.host.buildsRun == 2 }
         try await eventually { await phone.installer.state(of: game.title).awaitingFirstLaunch }
         let request = try #require(await scenario.world.messages(BuildRequest.self, for: FakeScenario.hostPerson).last)
-        #expect(request.content.manifest.codeMods == patch.files)
-        #expect(request.attachments == patch.files)
+        #expect(request.content.manifest.codeMods == patch.parts[0].files)
+        #expect(request.attachments == patch.parts[0].files)
         await phone.installer.waitUntilIdle(game.title)
     }
 }
