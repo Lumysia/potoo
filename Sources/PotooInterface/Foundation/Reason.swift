@@ -97,6 +97,11 @@ extension Reason {
 
     public static let notUnlocked = declare("not-unlocked")
 
+    public static let notConsoleKeys = declare("not-console-keys")
+    public static let consoleKeysNeeded = declare("console-keys-needed")
+    public static let consoleKeysTooOld = declare("console-keys-too-old")
+    public static let notSystemSoftware = declare("not-system-software")
+
     public static let unknownWorkshopKind = declare("unknown-workshop-kind")
     public static let unknownMod = declare("unknown-mod")
     public static let modWithdrawn = declare("mod-withdrawn")
