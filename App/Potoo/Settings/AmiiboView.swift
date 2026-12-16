@@ -65,6 +65,24 @@ struct AmiiboView: View {
 
     @ViewBuilder
     private var sections: some View {
+        if model.title == nil, !model.catalog.games.isEmpty {
+            Section {
+                Picker("Game", selection: Binding(get: { model.picked }, set: { game in Task { await model.pick(game) } })) {
+                    Text("All Games").tag(TitleID?.none)
+                    if !model.games.mine.isEmpty {
+                        Section("Your Games") {
+                            ForEach(model.games.mine) { Text(verbatim: $0.name).tag(TitleID?.some($0.id)) }
+                        }
+                    }
+                    Section(model.games.mine.isEmpty ? "Games" : "Other Games") {
+                        ForEach(model.games.others) { Text(verbatim: $0.name).tag(TitleID?.some($0.id)) }
+                    }
+                }
+                #if os(iOS)
+                .pickerStyle(.navigationLink)
+                #endif
+            }
+        }
         if !model.owned.isEmpty {
             Section("My amiibo") {
                 ForEach(model.owned) { amiibo in
@@ -77,6 +95,13 @@ struct AmiiboView: View {
         }
         if !model.forGame.isEmpty {
             Section {
+                if let progress = model.generating {
+                    ProgressView(value: Double(progress.done), total: Double(progress.total)) {
+                        Text("Generating \(progress.done) of \(progress.total)")
+                    }
+                } else {
+                    AsyncButton("Generate All \(model.forGame.count)", systemImage: "sparkles") { await model.generateAllForGame() }
+                }
                 ForEach(model.forGame) { catalogRow($0) }
             } header: {
                 Text("For This Game")
@@ -84,11 +109,17 @@ struct AmiiboView: View {
                 generateNote
             }
         }
+        if let generated = model.generated, model.generating == nil {
+            Section {
+            } footer: {
+                Text("Generated \(generated) amiibo. They’re in My amiibo.")
+            }
+        }
         if !model.others.isEmpty {
             Section {
                 ForEach(model.others) { catalogRow($0) }
             } header: {
-                Text(model.title == nil ? "All amiibo" : "More amiibo")
+                Text(model.game == nil ? "All amiibo" : "More amiibo")
             } footer: {
                 if model.forGame.isEmpty { generateNote }
             }

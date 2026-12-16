@@ -24,16 +24,27 @@ enum AmiiboSource {
         return figures.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
     }
 
-    /// The figures the console's games read, by game.
-    static func uses(in games: Data) -> [TitleID: Set<String>] {
-        guard let root = try? JSONSerialization.jsonObject(with: games) as? [String: Any], let amiibos = root["amiibos"] as? [String: Any] else { return [:] }
-        var uses: [TitleID: Set<String>] = [:]
+    struct Uses {
+        var figures: [TitleID: Set<String>] = [:]
+        var names: [TitleID: String] = [:]
+
+        var games: [AmiiboGame] {
+            names.map { AmiiboGame(id: $0.key, name: $0.value) }.sorted { ($0.name, $0.id.rawValue) < ($1.name, $1.id.rawValue) }
+        }
+    }
+
+    /// The figures the console's games read, by game, and each game's name.
+    static func uses(in games: Data) -> Uses {
+        guard let root = try? JSONSerialization.jsonObject(with: games) as? [String: Any], let amiibos = root["amiibos"] as? [String: Any] else { return Uses() }
+        var uses = Uses()
         for (key, value) in amiibos {
             guard let id = plain(key), let entry = value as? [String: Any] else { continue }
             for list in ["gamesSwitch", "gamesSwitch2"] {
                 for game in entry[list] as? [[String: Any]] ?? [] {
                     for title in game["gameID"] as? [String] ?? [] {
-                        uses[TitleID(title.uppercased()), default: []].insert(id)
+                        let title = TitleID(title.uppercased())
+                        uses.figures[title, default: []].insert(id)
+                        if let name = game["gameName"] as? String, uses.names[title] == nil { uses.names[title] = name }
                     }
                 }
             }

@@ -51,6 +51,7 @@ struct AmiiboTests {
         #expect(catalog.figures.map(\.series) == ["Other Series", "Made-Up Series", "Made-Up Series"])
         #expect(catalog.figures[1].picture?.absoluteString.hasSuffix("/images/icon_01230000-00450702.png") == true)
         #expect(catalog.forGame == ["0123000000450702", "09990000007a0c02"])
+        #expect(catalog.games == [AmiiboGame(id: "0100000000001234", name: "Made-Up Game"), AmiiboGame(id: "0100000000005678", name: "Made-Up Game")])
         #expect(catalog.checked == clock.now)
         #expect(await library.catalog(for: "0100000000009999").forGame.isEmpty)
 

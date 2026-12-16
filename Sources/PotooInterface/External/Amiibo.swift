@@ -35,18 +35,32 @@ public struct StoredAmiibo: Hashable, Sendable, Identifiable {
     }
 }
 
+/// A game the catalog knows amiibo for.
+public struct AmiiboGame: Hashable, Sendable, Identifiable {
+    public var id: TitleID
+    public var name: String
+
+    public init(id: TitleID, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
 /// The catalog as a page shows it.
 public struct AmiiboCatalog: Hashable, Sendable {
     /// Every figure, by name.
     public var figures: [AmiiboFigure]
     /// The figures the asked-about game reads.
     public var forGame: Set<AmiiboFigure.ID>
+    /// Every game the catalog knows amiibo for, by name; ids are written in capitals.
+    public var games: [AmiiboGame]
     /// When the catalog was last compared with its source; nil when never fetched.
     public var checked: Date?
 
-    public init(figures: [AmiiboFigure] = [], forGame: Set<AmiiboFigure.ID> = [], checked: Date? = nil) {
+    public init(figures: [AmiiboFigure] = [], forGame: Set<AmiiboFigure.ID> = [], games: [AmiiboGame] = [], checked: Date? = nil) {
         self.figures = figures
         self.forGame = forGame
+        self.games = games
         self.checked = checked
     }
 }

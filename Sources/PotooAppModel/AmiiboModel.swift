@@ -3,22 +3,49 @@ import Observation
 import PotooInterface
 
 /// The amiibo page: the player's collection, and the catalog to add from. Opened for a game, it
-/// lists the figures that game reads first.
+/// lists the figures that game reads first; opened on its own, the player may pick a game and
+/// see only that game's figures.
 @Observable
 public final class AmiiboModel {
+    /// The game the page was opened for; nil on the page that keeps the collection.
     public let title: TitleID?
+    /// The game picked on the page opened for none.
+    public private(set) var picked: TitleID?
+    /// The catalog's games that are in the player's library, then the rest.
+    public private(set) var games: (mine: [AmiiboGame], others: [AmiiboGame]) = ([], [])
     public private(set) var collection: [StoredAmiibo] = []
     public private(set) var catalog = AmiiboCatalog()
     public private(set) var isLoaded = false
     public private(set) var isFetching = false
+    /// How far making every figure of the game has come, while it runs.
+    public private(set) var generating: Progress?
+    /// How many amiibo the last "generate all" made, until the page says so.
+    public private(set) var generated: Int?
     public var search = ""
     public var failure: Reason?
 
-    private let library: any AmiiboLibrary
+    public struct Progress: Hashable, Sendable {
+        public var done: Int
+        public var total: Int
+    }
 
-    public init(title: TitleID?, library: any AmiiboLibrary) {
+    private let library: any AmiiboLibrary
+    private let gameLibrary: (any GameLibrary)?
+
+    public init(title: TitleID?, library: any AmiiboLibrary, games: (any GameLibrary)? = nil) {
         self.title = title
         self.library = library
+        gameLibrary = games
+    }
+
+    /// The game whose figures lead the page.
+    public var game: TitleID? { title ?? picked }
+
+    /// Shows only the figures `game` reads, or the whole catalog again for nil.
+    public func pick(_ game: TitleID?) async {
+        picked = game
+        generated = nil
+        await reload()
     }
 
     /// The collection's amiibo the search keeps.
@@ -31,9 +58,9 @@ public final class AmiiboModel {
         addable.filter { catalog.forGame.contains($0.id) }
     }
 
-    /// Every other catalog figure not in the collection.
+    /// Every other catalog figure not in the collection; none while a picked game narrows the page.
     public var others: [AmiiboFigure] {
-        addable.filter { !catalog.forGame.contains($0.id) }
+        picked == nil ? addable.filter { !catalog.forGame.contains($0.id) } : []
     }
 
     private var addable: [AmiiboFigure] {
@@ -57,6 +84,26 @@ public final class AmiiboModel {
 
     public func add(_ figure: AmiiboFigure) async -> StoredAmiibo? {
         await adding { try await self.library.add(figure.id) }
+    }
+
+    /// Makes an amiibo for every figure the game reads that the collection lacks, whatever the
+    /// search shows, and stops at the first one that fails.
+    public func generateAllForGame() async {
+        let held = Set(collection.compactMap(\.figure?.id))
+        let missing = catalog.figures.filter { catalog.forGame.contains($0.id) && !held.contains($0.id) }
+        guard !missing.isEmpty, generating == nil else { return }
+        generated = nil
+        generating = Progress(done: 0, total: missing.count)
+        var made = 0
+        for figure in missing {
+            failure = await attempt { _ = try await self.library.add(figure.id) }
+            guard failure == nil, !Task.isCancelled else { break }
+            made += 1
+            generating?.done = made
+        }
+        generating = nil
+        generated = made
+        await reload()
     }
 
     public func add(file: URL) async -> StoredAmiibo? {
@@ -90,7 +137,9 @@ public final class AmiiboModel {
 
     private func reload() async {
         collection = await library.collection()
-        catalog = await library.catalog(for: title)
+        catalog = await library.catalog(for: game)
+        let inLibrary = Set((await gameLibrary?.items() ?? []).map { $0.entry.title.rawValue.uppercased() })
+        games = (catalog.games.filter { inLibrary.contains($0.id.rawValue.uppercased()) }, catalog.games.filter { !inLibrary.contains($0.id.rawValue.uppercased()) })
         isLoaded = true
     }
 }
