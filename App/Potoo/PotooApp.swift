@@ -9,7 +9,7 @@ struct PotooApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: Self.mainWindow) {
             Group {
                 switch startup {
                 case .starting:
@@ -24,8 +24,14 @@ struct PotooApp: App {
                     StartFailure(reason: reason)
                 }
             }
+            #if os(macOS)
+            .frame(minWidth: PresentationSize.mainWindowMinimum.width, minHeight: PresentationSize.mainWindowMinimum.height)
+            #endif
             .task { await start() }
         }
+        #if os(macOS)
+        .defaultSize(PresentationSize.mainWindow)
+        #endif
         #if os(macOS)
         Window("Build Host", id: BuildHostWindow.id) {
             if case .ready(let players) = startup, let app = players.app, let model = app.buildHostActivity() {
@@ -43,6 +49,11 @@ struct PotooApp: App {
         }
         #endif
     }
+
+    /// The main window's name. With a name of its own the system keeps the window's size and
+    /// place under it from one version of the app to the next; without one it keeps them under
+    /// the name of the window's content type, which is a new name in every build.
+    private static let mainWindow = "main"
 
     private func start() async {
         guard case .starting = startup else { return }
