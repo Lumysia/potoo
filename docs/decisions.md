@@ -131,6 +131,18 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - An online player's name and picture are read from their identity's profile (`myProfile`, refreshed on `profileChanged(me)`), and `PlayersModel.active` reads through the players list: the identity owns them, the players store keeps only a mirror for offline display, and a name typed in identity setup is never overwritten by the default "Player N".
 - The runtime rewrites the engine's user registry (`<DM_SAVE>.users`) before every session from the device's players instead of letting the engine register users: an unregistered slot would fall back to the first user's saves.
 
+## Games' own online data (leaderboards)
+
+What was looked at: the room server logs of real sessions, nxroomserver's services, and Burrow's records.
+
+- What the games call, from logs. Super Mario Party Jamboree (NPLN) calls the leaderboard service once it touches rankings (`UpdateHolder` first, which answered "holder not found" and showed "connecting to ranking failed"), the UGC store for the player's profile document (`GetDocument`, `CommitDocuments`) and gamesync for the session's documents. Pokémon Scarlet and Violet (NPLN) calls the UGC store and gamesync in the sessions seen. Clubhouse Games (NEX) called only sign-in, matchmaking, NAT traversal and one utility setting in every session recorded; its Ranking and DataStore calls, and whatever the globe's friends page fetches with its update button, were never captured. Mario Kart has not been run in a room.
+- What is the same for every game: NEX Ranking 2 (scores by category and player, one common-data blob per player) and the NPLN leaderboard service (holders, scores under seasons) and UGC store (documents and attachments under resource names). The server answers them without knowing the game, and their records name their player. Gamesync documents belong to one session and end with it. NEX DataStore is generic on the wire too, but the server keeps nothing there yet and no call of it has been seen, so nothing is built on it.
+- Records outlive the room through one path for every game: the room server tells each change to a kept record with the account that owns it (nxroomserver's kept records), the rooms module sends it to that player's device, and that device writes it into its person's Burrow records (`GameRecord`, latest per key, read by friends). Whoever opens the next room gives the server its own records and every friend's. So a friend's score is on the game's own board while they are away, and nobody writes another person's data. The app never reads a record: keys and values are the server's.
+- A guest also hands the host its own records when it is seated, since Burrow may not have brought them yet; the host takes only records under that seat's account.
+- Public rooms keep no records: their players sit under accounts made for that room, so nothing would match the next time.
+- No list of games and no per-game rules: a game whose services are kept has its data kept. No global board; friends read the records and nobody else.
+- Burrow needed one thing: a call to read what a friend shares (`AppData.of(_:)`), since friends' copies were held but not readable.
+
 ## Library and install
 
 - Removing a game from the library doesn't delete its installs; the app layer's "remove game" calls both, so a library sync arriving late on a new device never deletes files.

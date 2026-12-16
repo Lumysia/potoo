@@ -128,3 +128,11 @@ Known leftovers, each with what would close it.
 - Two mods that replace the same file can't be on together; choosing which one wins a file would let overlapping packs be combined.
 - Archives other than `.zip` have to be expanded first.
 - The Mods page isn't in the in-game menu, and it lists mods in name order with no search.
+- Clubhouse Games' friends page (the globe) stays empty: which service its update button calls was never captured. One capture closes the question: two friends in a room, both press the update button on that page, and the room server's log names the calls (`112`, `115` or `122` and a method number). If it is DataStore, nxroomserver has to keep DataStore objects first.
+- Game records are kept for NEX Ranking 2 and the NPLN leaderboard and UGC store only. NPLN's datastore service, global counters and per-title services (Scarlet and Violet's timber) still end with the room; each needs its records listed in nxroomserver.
+- A game record over Burrow's size for one record (120 KB, a large UGC attachment) is not stored and logs `records phase=store`; it would have to travel as a Burrow file the record points to.
+- A record that changes for a player who already left the room is dropped, since only that player's device may store it.
+- The host's server gets friends' records when the room opens; a friend's record that arrives during the room waits for the next one.
+- Nothing lets a person stop sharing game records with friends or see and delete what is stored; a row per game on the game's page would do both.
+- A friend could share a record under another player's account; the server would then count it as that player's. Checking the account against the sharer's own needs the runtime's account of a person at the place records are read.
+- Jamboree's ranking and Clubhouse Games' boards have not been played against kept records on real devices yet.

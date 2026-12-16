@@ -9,6 +9,7 @@ import RoomServerKit
 public actor EmbeddedRoomServer: PotooInterface.RoomServer {
     private var running: (room: RoomID, port: UInt16)?
     private let hub = EventHub<RoomServerLog>()
+    private let changes = EventHub<PotooInterface.KeptRecord>(keepingNewest: 4096)
     private let queue = DispatchQueue(label: "potoo.room-server")
 
     public init() {}
@@ -20,7 +21,11 @@ public actor EmbeddedRoomServer: PotooInterface.RoomServer {
         }
         guard let title = UInt64(configuration.title.rawValue, radix: 16) else { throw Reason.malformed.with(["title": configuration.title.rawValue]) }
         let hub = hub
-        guard let port = RoomServerKit.RoomServer.start(titleID: title, log: { hub.send(RoomServerLog(at: Date(), event: $0)) }) else { throw .unexpected }
+        let changes = changes
+        let started = RoomServerKit.RoomServer.start(titleID: title, log: { hub.send(RoomServerLog(at: Date(), event: $0)) }, kept: { record in
+            changes.send(PotooInterface.KeptRecord(account: Self.account(record.account), key: record.key, value: record.value))
+        })
+        guard let port = started else { throw .unexpected }
         running = (configuration.room, port)
     }
 
@@ -45,7 +50,23 @@ public actor EmbeddedRoomServer: PotooInterface.RoomServer {
 
     public func matched() async -> Set<String> {
         guard running != nil else { return [] }
-        return Set(RoomServerKit.RoomServer.matched().map { String(format: "%016llx", $0) })
+        return Set(RoomServerKit.RoomServer.matched().map(Self.account))
+    }
+
+    public func keep(_ records: [PotooInterface.KeptRecord]) async {
+        guard running != nil else { return }
+        for record in records {
+            guard let account = UInt64(record.account, radix: 16) else { continue }
+            RoomServerKit.RoomServer.keep(RoomServerKit.KeptRecord(account: account, key: record.key, value: record.value))
+        }
+    }
+
+    public nonisolated func kept() -> AsyncStream<PotooInterface.KeptRecord> {
+        changes.subscribe()
+    }
+
+    private static func account(_ number: UInt64) -> String {
+        String(format: "%016llx", number)
     }
 
     public nonisolated func logs() -> AsyncStream<RoomServerLog> {

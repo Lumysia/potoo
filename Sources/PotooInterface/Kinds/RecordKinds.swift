@@ -173,6 +173,33 @@ public struct WorkshopSubscription: RecordKind {
     public var recordKey: String { entry.rawValue }
 }
 
+/// One of the person's records in a game's own online services (a score, a board entry, a
+/// stored document), as the room server keeps it (`KeptRecord`). Friends read it, so whoever
+/// hosts the next room has everyone's.
+public struct GameRecord: RecordKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.game-record", version: 1, category: .record(.latestPerKey, .ownAndFriends), maximumBytes: DataKindDescriptor.largestBytes)
+
+    public var title: TitleID
+    public var account: String
+    public var key: String
+    public var value: Data
+
+    public init(title: TitleID, account: String, key: String, value: Data) {
+        self.title = title
+        self.account = account
+        self.key = key
+        self.value = value
+    }
+
+    public var recordKey: String { Self.recordKey(title: title, account: account, key: key) }
+
+    public static func recordKey(title: TitleID, account: String, key: String) -> String {
+        "\(title.rawValue)/\(account)/\(key)"
+    }
+
+    public var kept: KeptRecord { KeptRecord(account: account, key: key, value: value) }
+}
+
 public enum ActivityKindTag {}
 /// A kind of friend activity; each kind can be turned off for friends on its own.
 public typealias ActivityKind = Identifier<ActivityKindTag>
