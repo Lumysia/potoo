@@ -198,8 +198,11 @@ struct SettingsHome: View {
     var body: some View {
         List {
             NavigationLink("Game Defaults") { SettingsView(model: app.settings(for: nil)) }
+            if let amiibo = app.amiibo() {
+                NavigationLink("amiibo") { AmiiboView(model: amiibo) }
+            }
             if let console = app.systemFiles() {
-                NavigationLink("Console Files") { ConsoleFilesView(model: console, amiibo: app.amiibo()) }
+                NavigationLink("Console Files") { ConsoleFilesView(model: console) }
             }
             if let burrow = app.identity.burrow {
                 NavigationLink("Network") { NetworkView(model: app.network(on: burrow)) }

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Scan Amiibo in the in-game menu opens your amiibo: the ones you used, the figures the game reads, and the whole catalog to search. Choosing one holds it to the game. Settings › Console Files keeps the same collection, and you can add amiibo files of your own.
+- amiibo: Settings and each game's settings have an amiibo page with your collection, the figures that game reads and the whole catalog to search; Generate makes any figure's amiibo on the device, and you can add amiibo files of your own. In a game, Scan Amiibo in its menu opens the same page and holds the one you choose to the game.
 - A game's settings have Cheats: the list for the version you have is fetched from a community collection, each cheat has a switch, and a game you're playing follows it at once. In the in-game menu they are under Adjustments.
 - Settings has Console Files: import the keys file and the system software of your own console, and games get its Mii characters and other system data. Both stay on the device; nothing is uploaded.
 

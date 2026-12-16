@@ -17,7 +17,12 @@ struct MacSettings: View {
             }
             if let console = app.systemFiles() {
                 Tab("Console", systemImage: "externaldrive") {
-                    NavigationStack { ConsoleFilesView(model: console, amiibo: app.amiibo()) }
+                    NavigationStack { ConsoleFilesView(model: console) }
+                }
+            }
+            if let amiibo = app.amiibo() {
+                Tab("amiibo", systemImage: "dot.radiowaves.left.and.right") {
+                    NavigationStack { AmiiboView(model: amiibo) }
                 }
             }
             if let burrow = app.identity.burrow {
