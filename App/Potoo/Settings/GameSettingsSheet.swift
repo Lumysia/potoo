@@ -63,6 +63,7 @@ struct GameSettingsSheet: View {
             .id(pane)
         }
         .frame(width: 820, height: 560)
+        .onExitCommand { dismiss() }
         .task { await settings.followSession() }
     }
 
