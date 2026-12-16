@@ -3,6 +3,7 @@
 ## Unreleased
 
 - On a Mac the main window opens at a comfortable size the first time and no smaller than its sidebar and a column need, and it now comes back at the size and place you left it after an update. Before, every update forgot them and opened a small window again.
+- Build step names are shown in the app's language, in Downloads and in the Build Host window.
 - Find a Value reads more clearly: the number field has its name beside it, Search and Narrow Down sit apart from the fields with Start Over next to them, and the bar keeps its title.
 - A Mac that builds games has a Build Host window (Window menu, or Show Jobs and Builds in Settings › Build Host): what is building and waiting with its step and who asked, the latest finished and failed jobs with the log of a failure, and the builds it keeps with their sizes. You can cancel a job, build a failed one again and delete a stored build. Builds made with an earlier engine are marked, and archive jobs that wait while archives are off stay out of the list.
 - A chat on an iPhone held sideways leaves the height to the messages: the picture and name share one line in the bar, the bar steps aside while you type, and the newest message stays in view when the keyboard comes up. The chat inside the in-game menu does the same.
