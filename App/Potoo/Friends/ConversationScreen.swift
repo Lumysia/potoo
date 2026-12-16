@@ -314,23 +314,25 @@ private struct SendButton: View {
     let isVisible: Bool
     let action: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        ZStack {
-            if isVisible {
-                Button(action: action) {
-                    Label("Send", systemImage: "arrow.up")
-                        .labelStyle(.iconOnly)
-                        .font(.body.weight(.bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 32, height: 32)
-                        .glassEffect(.regular.tint(.accentColor).interactive(), in: .circle)
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.return, modifiers: .command)
-                .transition(.scale(scale: 0.4).combined(with: .opacity))
-            }
+        Button(action: action) {
+            Label("Send", systemImage: "arrow.up")
+                .labelStyle(.iconOnly)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(.white)
+                .frame(width: 32, height: 32)
+                .background(Color.accentColor, in: .circle)
         }
-        .animation(.spring(duration: 0.25, bounce: 0.25), value: isVisible)
+        .buttonStyle(.plain)
+        .keyboardShortcut(.return, modifiers: .command)
+        .disabled(!isVisible)
+        .allowsHitTesting(isVisible)
+        .accessibilityHidden(!isVisible)
+        .scaleEffect(isVisible || reduceMotion ? 1 : 0.55)
+        .opacity(isVisible ? 1 : 0)
+        .animation(reduceMotion ? .easeOut(duration: 0.12) : .snappy(duration: 0.22), value: isVisible)
     }
 }
 

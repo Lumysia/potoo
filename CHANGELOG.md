@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Send arrow in chat stays centred as it appears and disappears. With Reduce Motion on, it fades in and out.
+
 - Tap a group chat’s title to see its members, mute the chat or leave the group. Admins can rename it there too.
 - The four tabs on Mac stay in place as you switch sections or search. Friend Requests and Blocked open beside the chat list.
 - Search games in Library and posts or authors in Moments. Pull down to search on iPhone and iPad, or use the field below the toolbar on Mac. Add Game is now the plus button in Library, and Installed is in the filter menu.
