@@ -88,6 +88,7 @@ public struct OpenedApp: Sendable {
         let data = burrow.data
         try await data.register(DataKinds.all)
         await connected.hold(burrow)
+        await burrow.files.keepAttachments(MediaLimits.kept)
         await library.connect(data)
         await installer.connect(data)
         await settings.attach(data)
