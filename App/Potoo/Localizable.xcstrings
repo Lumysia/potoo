@@ -6938,6 +6938,16 @@
           }
         }
       }
+    },
+    "Hide Log": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏日志"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
