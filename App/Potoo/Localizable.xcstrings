@@ -261,16 +261,6 @@
         }
       }
     },
-    "Getting Ready": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在准备"
-          }
-        }
-      }
-    },
     "Toggle Sidebar": {
       "localizations": {
         "zh-Hans": {
@@ -619,16 +609,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "刚装到这台设备"
-          }
-        }
-      }
-    },
-    "New Version": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新版本"
           }
         }
       }
@@ -2523,16 +2503,6 @@
         }
       }
     },
-    "Chats and history return as friends’ devices that still have them share them again.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聊天和历史记录会在仍保存着它们的好友设备重新同步后回来。"
-          }
-        }
-      }
-    },
     "Chats come back from your friends’ devices.": {
       "localizations": {
         "zh-Hans": {
@@ -2813,16 +2783,6 @@
         }
       }
     },
-    "Devices": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设备"
-          }
-        }
-      }
-    },
     "Devices and Hosts": {
       "localizations": {
         "zh-Hans": {
@@ -3033,16 +2993,6 @@
         }
       }
     },
-    "Friends, chats and rooms need an online identity. Your games and saves work without one.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好友、聊天和房间需要联机身份。没有它，你的游戏和存档也照常能用。"
-          }
-        }
-      }
-    },
     "Friends, rooms and build hosts need an online identity. This device becomes your main device.": {
       "localizations": {
         "zh-Hans": {
@@ -3119,16 +3069,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "装在这台设备上的游戏会显示在这里。"
-          }
-        }
-      }
-    },
-    "Games you add from a build host appear here, ready to install on this device.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从构建主机添加的游戏会显示在这里，可以装到这台设备上。"
           }
         }
       }
@@ -3823,16 +3763,6 @@
         }
       }
     },
-    "Moments are posts you share with friends. They need an online identity.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "动态是你分享给好友的帖子，需要联机身份。"
-          }
-        }
-      }
-    },
     "Moments need an online identity.": {
       "localizations": {
         "zh-Hans": {
@@ -4143,16 +4073,6 @@
         }
       }
     },
-    "Picture": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "头像"
-          }
-        }
-      }
-    },
     "Pink": {
       "localizations": {
         "zh-Hans": {
@@ -4389,16 +4309,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Potoo 这次打开得比平时久，还在继续，可以先放着别关。"
-          }
-        }
-      }
-    },
-    "Potoo tests an address before adding it. This only changes this device.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo 会先测试地址再添加。这只影响这台设备。"
           }
         }
       }
@@ -5613,16 +5523,6 @@
         }
       }
     },
-    "Where offline messages and public room notices are left for others to pick up.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "离线消息和公开房间公告存放在这里，供他人取用。"
-          }
-        }
-      }
-    },
     "Where your devices publish how to reach them.": {
       "localizations": {
         "zh-Hans": {
@@ -5799,16 +5699,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "最新存档还没到"
-          }
-        }
-      }
-    },
-    "Your main device approves new devices and can remove them.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "主设备负责批准新设备，也可以移除设备。"
           }
         }
       }

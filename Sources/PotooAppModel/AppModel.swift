@@ -5,6 +5,7 @@ import class BurrowCore.Burrow
 import enum BurrowCore.Scope
 import typealias BurrowCore.PersonID
 
+/// A page of Friends: a chat, or the people asking to be friends, or those blocked.
 public enum FriendsDestination: Hashable, Sendable {
     case chat(Scope)
     case requests
@@ -21,6 +22,7 @@ public final class AppModel {
     public var isAddingGame = false
     /// The person whose page is open over the app, if any.
     public var friendProfile: PotooInterface.PersonID?
+    /// What Friends shows beside or over its list, if anything.
     public var friendsDestination: FriendsDestination?
     public let library: LibraryModel
     public let downloads: DownloadsModel
