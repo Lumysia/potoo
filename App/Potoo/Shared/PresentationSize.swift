@@ -54,6 +54,14 @@ extension View {
     }
 }
 
+extension View {
+    /// Tells a presentation sized to its content that this page takes all the height it may
+    /// have, as a chat does, whose messages have no height of their own to fit.
+    func fillsPresentationHeight() -> some View {
+        modifier(FillsPresentationHeight())
+    }
+}
+
 @MainActor @Observable
 private final class ContentFit {
     /// How much taller the content in front is than the room it has; negative when it has room to spare.
@@ -124,5 +132,13 @@ private struct FloatingPanelSize: ViewModifier {
             .frame(maxWidth: PresentationSize.popoverWidth)
             .frame(height: min(fit.contentHeight?.rounded(.up) ?? PresentationSize.panelStartingHeight, maximumHeight))
             .animation(.spring(duration: 0.4, bounce: 0.2), value: fit.contentHeight)
+    }
+}
+
+private struct FillsPresentationHeight: ViewModifier {
+    @Environment(\.contentFit) private var fit
+
+    func body(content: Content) -> some View {
+        content.onAppear { fit?.contentHeight = .infinity }
     }
 }

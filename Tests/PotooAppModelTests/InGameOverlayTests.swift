@@ -89,6 +89,45 @@ struct InGameOverlayTests {
         #expect(Array(await game.received.suffix(2)) == [.scanAmiibo(dump), .overlay(.hidden)])
     }
 
+    @Test func aFriendIsInvitedOnceIntoTheRoomTheGameHosts() async throws {
+        let scenario = try await FakeScenario.standard()
+        let model = PlayModel(services: TestWorld.services(on: scenario.device))
+        let following = Task { await model.followOverlay() }
+        defer { following.cancel() }
+        await model.play(lantern.title)
+        let room = try #require(await model.openRoom(access: .allFriends, capacity: 4))
+        await model.startHosting(room)
+        await scenario.device.sessions.requestOverlay()
+        try await waitUntil { model.overlay != nil }
+        let overlay = try #require(model.overlay)
+
+        await overlay.refreshHostedRoom()
+        #expect(overlay.hostedRoom?.id == room)
+        #expect(overlay.canInvite(FakeScenario.friend))
+
+        await overlay.invite(FakeScenario.friend)
+        #expect(overlay.failure == nil)
+        #expect(overlay.invited == [FakeScenario.friend])
+        #expect(!overlay.canInvite(FakeScenario.friend))
+        #expect(await scenario.world.messages(RoomInvite.self, for: FakeScenario.friend).last?.content.pass.room == room)
+    }
+
+    @Test func aGameStartedAloneHasNoRoomToInviteInto() async throws {
+        let scenario = try await FakeScenario.standard()
+        let model = PlayModel(services: TestWorld.services(on: scenario.device))
+        let following = Task { await model.followOverlay() }
+        defer { following.cancel() }
+        await model.play(lantern.title)
+        await model.playOffline()
+        await scenario.device.sessions.requestOverlay()
+        try await waitUntil { model.overlay != nil }
+        let overlay = try #require(model.overlay)
+
+        await overlay.refreshHostedRoom()
+        #expect(overlay.hostedRoom == nil)
+        #expect(!overlay.canInvite(FakeScenario.friend))
+    }
+
     @Test func quittingEndsTheSessionAndTheOverlayWithIt() async throws {
         let device = try await FakeScenario.standard().device
         let model = PlayModel(services: TestWorld.services(on: device))

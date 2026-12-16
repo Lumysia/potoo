@@ -11,6 +11,7 @@ struct InGameOverlayView: View {
     let play: PlayModel
     @State private var isShown = false
     @State private var isConfirmingQuit = false
+    @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
@@ -84,6 +85,11 @@ struct InGameOverlayView: View {
                 Label("Room", systemImage: "person.2")
             }
         }
+        if app.identity.burrow != nil {
+            NavigationLink(value: InGameOverlayModel.Page.friends) {
+                Label("Friends", systemImage: "person.2")
+            }
+        }
         if overlay.adjustments != nil {
             NavigationLink(value: InGameOverlayModel.Page.adjustments) {
                 Label("Adjustments", systemImage: "slider.horizontal.3")
@@ -122,6 +128,17 @@ struct InGameOverlayView: View {
             if let adjustments = overlay.adjustments {
                 SettingsView(model: adjustments)
                     .onGlassPage()
+            }
+        case .friends:
+            if let burrow = app.identity.burrow {
+                InGameFriendsView(overlay: overlay, model: app.friends(on: burrow))
+                    .onGlassPage(title: Text("Friends"))
+            }
+        case .chat(let scope):
+            if let burrow = app.identity.burrow {
+                ConversationScreen(friends: app.friends(on: burrow), scope: scope)
+                    .onGlassPage()
+                    .fillsPresentationHeight()
             }
         case .cheats:
             if let cheats = overlay.cheats {
