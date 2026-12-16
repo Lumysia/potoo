@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Settings has Console Files: import the keys file and the system software of your own console, and games get its Mii characters and other system data. Both stay on the device; nothing is uploaded.
+
 - The Send arrow in chat stays centred as it appears and disappears. With Reduce Motion on, it fades in and out.
 
 - Tap a group chat’s title to see its members, mute the chat or leave the group. Admins can rename it there too.

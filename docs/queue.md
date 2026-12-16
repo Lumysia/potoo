@@ -104,3 +104,6 @@ Known leftovers, each with what would close it.
 - The photo on an iPhone or iPad comes through `UIImagePickerController`; a cropping step in `PhotosPicker` (none in iOS 26) would let both platforms use one picker.
 - A game gets a player's photo only for players whose file is on this device; an online player's photo chosen on another device is fetched when a view first draws it, so a game started before that shows the animal.
 - A comment has no trailing swipe to delete: comments are not rows of the Moments list, so Delete is in the comment menu only.
+- Console Files reads system software from a folder of content archives only; a `.zip` as downloaded has to be expanded first (Files and Finder do it in one tap). Reading the archive in place needs a zip reader on every platform the package builds on.
+- A console's own Miis (`save/8000000000000030/MiiDatabase.dat` in the engine's system folder) have no import row yet; the file comes from a console's system save, not from system software.
+- This Mac's build host reads its keys from the path in its own setup; it could default to the keys imported in Console Files (`Console/prod.keys` under the app's folder) so a person imports them once.

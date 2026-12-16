@@ -27,4 +27,7 @@ The core words of the interface in each language. A new term goes here before it
 | What a GPU needs to draw a game quickly | Pipeline | 管线 | |
 | A build host's ready-made pipelines | Pipeline Archive | 管线归档 | |
 | A game's saved progress | Save Data | 存档 | Nintendo |
+| The keys file of the player's own console | Console Keys | 主机密钥 | |
+| A console's operating system as files | System Software | 系统软件 | Nintendo |
+| What games read from the system software | System Data | 系统数据 | Nintendo |
 | The identity for friends and rooms | Online Identity | 联机身份 | |
