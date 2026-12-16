@@ -32,6 +32,17 @@ struct SourceRow: Codable, FetchableRecord, PersistableRecord {
 
 extension SourceDescription.Kind: DatabaseValueConvertible {}
 
+/// A game file in one of the host's game folders, read where it is: `digest` is what its bytes
+/// were when it had this size and date.
+struct SourceFileRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "sourceFile"
+    var path: String
+    var folder: String
+    var size: Int64
+    var modified: Double
+    var digest: String
+}
+
 struct BuildRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "build"
     var buildKey: String
@@ -269,6 +280,15 @@ enum HostDatabase {
             try db.create(table: "banner") { t in
                 t.primaryKey("title", .text)
                 t.column("stored", .text)
+            }
+        }
+        migrator.registerMigration("buildhost.source-files") { db in
+            try db.create(table: "sourceFile") { t in
+                t.primaryKey("path", .text)
+                t.column("folder", .text).notNull().indexed()
+                t.column("size", .integer).notNull()
+                t.column("modified", .double).notNull()
+                t.column("digest", .text).notNull().indexed()
             }
         }
         return migrator

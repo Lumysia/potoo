@@ -141,6 +141,10 @@ public struct SourceDescription: Codable, Hashable, Sendable {
 public protocol EngineBuilder: Sendable {
     var engine: EngineID { get }
 
+    /// The file extensions, in lower case, of the game files this engine builds from; a host
+    /// looks for these in its game folders.
+    var packageExtensions: Set<String> { get }
+
     /// The toolchain a build of `manifest` would use if it started now.
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain
 

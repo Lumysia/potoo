@@ -46,9 +46,11 @@ public actor BuildService {
         return digest
     }
 
-    /// What this host can build, as the catalog message every allowed person gets.
+    /// What this host can build now, as the catalog message every allowed person gets: the games
+    /// whose files it can read, so a game on a drive that isn't connected is left out until it is.
     public func catalog(settings: [SettingDefinition] = []) throws(Reason) -> HostCatalog {
-        let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }
+        let readable = try readableSources()
+        let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }.filter { readable.contains($0.digest) }
         let art = try covers()
         let banners = try banners()
         let shown = try displayVersions()

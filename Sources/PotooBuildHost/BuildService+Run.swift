@@ -44,6 +44,7 @@ extension BuildService {
     }
 
     func stagedInputs(for manifest: BuildManifest) throws(Reason) -> (packages: URL, codeMods: [URL]) {
+        try freeze(BuildKeys.sources(of: manifest))
         let names = try database.reading { db in
             try SourceRow.filter(BuildKeys.sources(of: manifest).map(\.rawValue).contains(Column("digest"))).fetchAll(db)
         }

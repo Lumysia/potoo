@@ -90,7 +90,7 @@ public actor BuildHostServer {
         }
     }
 
-    static func log(_ line: String) {
+    public static func log(_ line: String) {
         FileHandle.standardError.write(Data("\(Date().formatted(.iso8601)) \(line)\n".utf8))
     }
 
@@ -124,6 +124,11 @@ public actor BuildHostServer {
 
     func history(with friend: BurrowCore.PersonID) async -> [Message] {
         await burrow.conversations.open(.pair(friend)).everything()
+    }
+
+    /// Sends every friend the catalog when what the host offers has changed.
+    public func catalogChanged() async {
+        for friend in await friends() { await sendCatalog(to: friend) }
     }
 
     func sendCatalog(to friend: BurrowCore.PersonID) async {

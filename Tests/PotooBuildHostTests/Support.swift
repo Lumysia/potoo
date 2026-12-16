@@ -6,6 +6,7 @@ import Testing
 
 final class TestEngine: EngineBuilder {
     let engine: EngineID = "test-engine"
+    let packageExtensions: Set<String> = ["nsp", "xci"]
     private let state = Mutex(State())
 
     struct State {
@@ -24,7 +25,10 @@ final class TestEngine: EngineBuilder {
         var banners: [TitleID: Data] = [:]
         var bannersOffline = false
         var bannerAsks: [TitleID] = []
+        var described: [String] = []
     }
+
+    var described: [String] { state.withLock { $0.described } }
 
     var builds: [EngineJob] { state.withLock { $0.builds } }
     var bannerAsks: [TitleID] { state.withLock { $0.bannerAsks } }
@@ -98,7 +102,8 @@ final class TestEngine: EngineBuilder {
     func plannedSteps(for manifest: BuildManifest) -> [String] { ["unpack", "compile"] }
 
     func describe(_ files: [URL], control art: URL) async throws(Reason) -> [SourceDescription?] {
-        files.enumerated().map { index, file in
+        state.withLock { $0.described += files.map(\.lastPathComponent) }
+        return files.enumerated().map { index, file in
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
             let fields = text.split(separator: " ")
             guard fields.count >= 3, let kind = SourceDescription.Kind(rawValue: String(fields[1])), let version = Int64(fields[2]) else { return nil }
@@ -231,6 +236,12 @@ struct HostFixture {
         let file = folder.appending(path: name)
         try Data(contents.utf8).write(to: file)
         return try await host.importSource(file)
+    }
+
+    func file(_ path: String, _ contents: String, in folder: URL) throws {
+        let file = folder.appending(path: path)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(contents.utf8).write(to: file)
     }
 
     func manifest(base: Digest, update: Digest? = nil, codeMods: [Digest] = [], engineCommit: String = "abc1234") -> BuildManifest {
