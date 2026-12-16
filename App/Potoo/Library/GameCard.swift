@@ -16,9 +16,15 @@ struct GameRow: View {
             : AnyLayout(HStackLayout(spacing: 12))
         layout {
             HStack(spacing: 12) {
-                CoverButton(game: game, primary: primary)
-                    .frame(width: 62)
-                    .coverTransitionSource(game.id)
+                Button {
+                    primary.showDetail(game.id)
+                } label: {
+                    GameCover(game: game)
+                }
+                .buttonStyle(ArtworkPressStyle())
+                .accessibilityHidden(true)
+                .frame(width: 62)
+                .coverTransitionSource(game.id)
                 NavigationLink(value: LibraryDestination.game(game.id)) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(game.name).font(.headline).lineLimit(3)
