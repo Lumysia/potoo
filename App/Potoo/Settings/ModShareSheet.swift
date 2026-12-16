@@ -63,7 +63,7 @@ struct ModShareSheet: View {
             }
         }
         let others = directory.friends.map { Scope.pair($0.id) }.filter { !listed.contains($0) }
-        return [.own] + listed + others
+        return ([.own] + listed + others).filter { !app.hostPeople.contains($0) }
     }
 
     private func title(of scope: Scope) -> ChatTitle {

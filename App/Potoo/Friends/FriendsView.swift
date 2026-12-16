@@ -478,6 +478,10 @@ extension Message {
         if case .text(let text) = content { text } else { nil }
     }
 
+    var isTraffic: Bool {
+        if case .app(let payload) = content { DataKinds.isTraffic(named: payload.kind.rawValue) } else { false }
+    }
+
     var preview: String {
         switch content {
         case .text(let text): text.isEmpty ? attachmentSummary : text

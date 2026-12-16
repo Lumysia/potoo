@@ -112,4 +112,12 @@ struct DataKindTests {
         let data = try Wire.encode(["engine.fake.frame-rate": SettingValue.int(60)] as [SettingID: SettingValue])
         #expect(String(decoding: data, as: UTF8.self) == #"{"engine.fake.frame-rate":{"int":60}}"#)
     }
+
+    @Test func onlyKindsWithACardShowInAChat() {
+        #expect(DataKinds.isTraffic(named: BuildRequest.descriptor.name))
+        #expect(DataKinds.isTraffic(named: HostCatalog.descriptor.name))
+        #expect(!DataKinds.isTraffic(named: RoomInvite.descriptor.name))
+        #expect(!DataKinds.isTraffic(named: WorkshopEntry.descriptor.name))
+        #expect(!DataKinds.isTraffic(named: "a-kind-of-a-newer-app"))
+    }
 }

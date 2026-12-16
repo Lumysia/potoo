@@ -27,7 +27,10 @@ public final class MomentsModel {
     public private(set) var page = 0
     public private(set) var loadingFailed = false
 
-    public init(burrow: Burrow, media: AttachmentStore) {
+    private let hosts: BuildHostPeople
+
+    public init(burrow: Burrow, media: AttachmentStore, hosts: BuildHostPeople) {
+        self.hosts = hosts
         self.burrow = burrow
         self.media = media
     }
@@ -61,7 +64,7 @@ public final class MomentsModel {
     public func share(of moment: Moment) -> MomentShare? {
         switch moment.audience {
         case .friends(let people)?:
-            let friends = Set(burrow.friends.directory.friends.map(\.id))
+            let friends = Set(burrow.friends.directory.friends.map(\.id)).subtracting(hosts.ids)
             return !friends.isEmpty && friends.isSubset(of: people) ? .allFriends : .friends(people.count)
         case .group(let id)?:
             return burrow.friends.directory.groups[id].map { .group($0.name) }
@@ -117,7 +120,7 @@ public final class MomentsModel {
         guard canSend(text: text, media: selection) else { return false }
         failure = nil
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let everyone = MomentAudience.friends(Set(burrow.friends.directory.friends.map(\.id)))
+        let everyone = MomentAudience.friends(Set(burrow.friends.directory.friends.map(\.id)).subtracting(hosts.ids))
         let drafts = selection.attachmentDrafts
         await run { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, to: everyone) }
         return finished(selection)
