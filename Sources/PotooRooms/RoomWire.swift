@@ -36,6 +36,10 @@ enum RoomNotice: Codable, Equatable {
     /// What one seat has heard from each other seat, and from the host the seats whose games
     /// matched on its room server.
     case heard(seat: Int, from: [Int: Int], matched: Set<Int>)
+    /// A guest's own kept records of the game, for the host's room server.
+    case records([KeptRecord])
+    /// From the host: the receiving player's record changed on the room server.
+    case kept(KeptRecord)
 }
 
 /// One room message: a notice, or a piece of a stream between two seats. A stream is named by

@@ -24,6 +24,23 @@ public struct RoomServerLog: Hashable, Sendable {
     }
 }
 
+/// A player's record on the room server that outlives the room: a score, a board entry, a
+/// stored document. The key and value are the server's own, for one game; the app stores and
+/// returns them unread.
+public struct KeptRecord: Codable, Hashable, Sendable {
+    /// The account (`Seat.account`) of the player it belongs to.
+    public var account: String
+    public var key: String
+    /// Nil when the record is gone.
+    public var value: Data?
+
+    public init(account: String, key: String, value: Data?) {
+        self.account = account
+        self.key = key
+        self.value = value
+    }
+}
+
 /// The game's official online services, played on the host's device for one room at a time,
 /// and the answers every member's device gives its own game (`responder`). Only one server can
 /// run per process; on iOS it starts before the game. The server trusts whoever reaches it:
@@ -41,6 +58,13 @@ public protocol RoomServer: Sendable {
     /// The accounts (`Seat.account`) whose games share a game session on the running server with
     /// another player; empty when none runs.
     func matched() async -> Set<String>
+    /// Gives the running server records kept from earlier rooms of the same game, so its boards
+    /// and stored data hold them again; a record it can't read is skipped, and none is told
+    /// back through `kept`.
+    func keep(_ records: [KeptRecord]) async
+    /// Every change the games make to a kept record while a server runs, under the account
+    /// that owns it.
+    func kept() -> AsyncStream<KeptRecord>
     func logs() -> AsyncStream<RoomServerLog>
 }
 

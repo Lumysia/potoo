@@ -162,6 +162,7 @@ public actor RoomsModule: Rooms {
         if case .friends = kind, let friendRoom = room as? any BurrowCore.FriendRoom { state.pass = pass(for: state, ticket: friendRoom.ticket) }
         var entry = Entry(state: state, room: room, hosted: room, link: link, network: RoomNetwork(link: link, server: serving ? server : nil))
         entry.tasks = listen(to: room, in: id)
+        if serving, case .friends = kind { entry.tasks.append(await keepRecords(of: spec.title, in: id)) }
         if let publicRoom = room as? any PublicRoomHost {
             entry.tasks.append(Task { [weak self] in
                 for await request in publicRoom.requests { await self?.asked(request, in: id) }
@@ -257,6 +258,7 @@ public actor RoomsModule: Rooms {
             rooms[id]?.mySeat = seat
             await rooms[id]?.network.seated(seat, host: Self.hostSeat)
             hub.send(.state(id))
+            await offerRecords(as: request.account, in: id)
             return try parameters(in: id)
         case .failure(let reason):
             Self.log.problem("seat room=\(id.rawValue) phase=failed reason=\(reason.code) ms=\((ContinuousClock.now - asked).milliseconds)")

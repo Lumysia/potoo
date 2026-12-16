@@ -25,6 +25,7 @@ public enum DataKinds {
         SettingChoice.self,
         WorkshopSubscription.self,
         FriendActivity.self,
+        GameRecord.self,
     ]
 
     /// The kind in `all` with this name.

@@ -32,6 +32,12 @@ extension RoomsModule {
             rooms[id]?.flows[seat] = from
             if sender == Self.hostSeat, !entry.state.isHost { rooms[id]?.matched = matched }
             hub.send(.diagnostics(id))
+        case .records(let records):
+            guard let sender else { return }
+            await offered(records, by: sender, in: id)
+        case .kept(let record):
+            guard sender == Self.hostSeat else { return }
+            await told(record, in: id)
         }
     }
 

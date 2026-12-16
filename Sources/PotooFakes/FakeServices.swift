@@ -88,7 +88,9 @@ public actor FakeRoomServer: RoomServer {
     public private(set) var configuration: RoomServerConfiguration?
     public private(set) var clients: [any LANStream] = []
     private var matchedAccounts: Set<String> = []
+    public private(set) var held: [KeptRecord] = []
     private let hub = EventHub<RoomServerLog>()
+    private let changes = EventHub<KeptRecord>(keepingNewest: 4096)
 
     public init() {}
 
@@ -101,6 +103,7 @@ public actor FakeRoomServer: RoomServer {
     public func stop() async {
         configuration = nil
         matchedAccounts = []
+        held = []
         hub.send(RoomServerLog(at: Date(), event: "stopped"))
     }
 
@@ -123,6 +126,27 @@ public actor FakeRoomServer: RoomServer {
     /// Plays games of these accounts finding each other's session.
     public func match(_ accounts: Set<String>) {
         if configuration != nil { matchedAccounts = accounts }
+    }
+
+    public func keep(_ records: [KeptRecord]) {
+        guard configuration != nil else { return }
+        for record in records { hold(record) }
+    }
+
+    /// Plays a game changing a player's record on the running server.
+    public func change(_ record: KeptRecord) {
+        guard configuration != nil else { return }
+        hold(record)
+        changes.send(record)
+    }
+
+    private func hold(_ record: KeptRecord) {
+        held.removeAll { $0.account == record.account && $0.key == record.key }
+        if record.value != nil { held.append(record) }
+    }
+
+    public nonisolated func kept() -> AsyncStream<KeptRecord> {
+        changes.subscribe()
     }
 
     public nonisolated func logs() -> AsyncStream<RoomServerLog> {
