@@ -116,7 +116,7 @@ private struct HostJobRow<Actions: View>: View {
                 icon.frame(width: 18)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: job.name)
-                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                    detail.font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 status.font(.callout).foregroundStyle(.secondary)
