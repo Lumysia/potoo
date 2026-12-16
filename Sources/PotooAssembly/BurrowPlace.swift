@@ -9,7 +9,7 @@ enum BurrowPlace {
     static func configuration(_ place: PlayerPlace, storage: LiveStorage) -> BurrowConfiguration {
         BurrowConfiguration(
             folder: place.burrowFolder,
-            secrets: secrets,
+            secrets: place.holdsFileSecrets ? .files : secrets,
             identityName: place.identityName,
             fileRoots: fileRoots(storage: storage)
         )
