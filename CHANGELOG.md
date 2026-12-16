@@ -3,6 +3,7 @@
 ## Unreleased
 
 - A game being prepared keeps its progress bar the whole time, in the Library, in Downloads and on its page, and the line under it says what the build host is doing and how far: the step, what it has counted (such as shaders compiled) and how long the step has run, or the bytes downloaded. The bar no longer comes and goes between steps or runs back when a new step starts.
+- A build host reports what a build is doing and how far it is in numbers: the step, what it is working on, how many of how many, and the time left in that step. The Build Host window shows it, with one bar for the whole job that never jumps back.
 - An invitation in a chat no longer offers Join for a room that is gone. The card turns grey and says the room has closed when its host is offline, and a host whose app ended under an open room closes that room's invitations the next time the app starts. A join that can't reach the room leaves the card saying so, with Try Again. Join, Show Room and a mod's Get are glass capsules.
 - A build host no longer shows up among your friends with a chat full of messages the app can't show. It is under Devices and Hosts, where it belongs.
 - On a Mac the main window opens at a comfortable size the first time and no smaller than its sidebar and a column need, and it now comes back at the size and place you left it after an update. Before, every update forgot them and opened a small window again.

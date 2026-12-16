@@ -18,6 +18,7 @@ public actor BuildService {
     var readyChunks: [BuildJobID: [Chunk]] = [:]
     var progress: BuildProgress?
     var cursor = StepCursor()
+    var overall = OverallProgress()
     var lastStatus = ContinuousClock.now - .seconds(10)
     var worker: Task<Void, Never>?
     /// One element whenever the host's jobs or stored builds may have changed.

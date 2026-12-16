@@ -41,18 +41,15 @@ public struct HostJob: Codable, Hashable, Sendable, Identifiable {
     public var created: Date
     public var started: Date?
     public var finished: Date?
-    /// The running step, its place among the planned steps and how far it is, where known.
-    public var step: String?
-    public var stepIndex: Int?
-    public var stepCount: Int?
-    public var fraction: Double?
+    /// Where a running job is, as its host reports it to the devices that wait for it.
+    public var progress: BuildProgress?
     public var steps: [Step]
     /// Where a failed job stopped, the engine's last lines and the reason's code.
     public var failedStep: String?
     public var logTail: [String]
     public var reason: String?
 
-    public init(id: String, kind: Kind, state: State, title: TitleID, name: String, platform: Platform, engineCommit: String, askedBy: [String] = [], created: Date, started: Date? = nil, finished: Date? = nil, step: String? = nil, stepIndex: Int? = nil, stepCount: Int? = nil, fraction: Double? = nil, steps: [Step] = [], failedStep: String? = nil, logTail: [String] = [], reason: String? = nil) {
+    public init(id: String, kind: Kind, state: State, title: TitleID, name: String, platform: Platform, engineCommit: String, askedBy: [String] = [], created: Date, started: Date? = nil, finished: Date? = nil, progress: BuildProgress? = nil, steps: [Step] = [], failedStep: String? = nil, logTail: [String] = [], reason: String? = nil) {
         self.id = id
         self.kind = kind
         self.state = state
@@ -64,10 +61,7 @@ public struct HostJob: Codable, Hashable, Sendable, Identifiable {
         self.created = created
         self.started = started
         self.finished = finished
-        self.step = step
-        self.stepIndex = stepIndex
-        self.stepCount = stepCount
-        self.fraction = fraction
+        self.progress = progress
         self.steps = steps
         self.failedStep = failedStep
         self.logTail = logTail

@@ -140,8 +140,18 @@ private struct HostJobRow<Actions: View>: View {
                 status.font(.callout).foregroundStyle(.secondary)
                 actions
             }
-            if job.state == .running, let fraction = job.fraction {
-                ProgressView(value: fraction).padding(.leading, 28)
+            if job.state == .running {
+                VStack(alignment: .leading, spacing: 3) {
+                    if let bar = job.progress?.bar {
+                        ProgressView(value: bar)
+                    } else {
+                        ProgressView().progressViewStyle(.linear)
+                    }
+                    if let left = job.progress?.timeLeft {
+                        left.font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.leading, 28)
             }
             if job.state == .failed, !job.logTail.isEmpty {
                 Button(showsLog ? "Hide Log" : "Show Log") { showsLog.toggle() }
@@ -181,11 +191,7 @@ private struct HostJobRow<Actions: View>: View {
         case .queued:
             Text("Waiting")
         case .running:
-            if let step = job.step, let index = job.stepIndex, let count = job.stepCount, count > 0 {
-                Text("Step \(index + 1) of \(count): \(Text(buildStep: step))")
-            } else {
-                Text("Starting…")
-            }
+            job.progress?.line ?? Text("Starting…")
         case .built:
             finished(Text("Built"))
         case .failed:

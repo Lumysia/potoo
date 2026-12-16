@@ -19,13 +19,15 @@ struct NXNativeBuildTests {
         ]
         for line in lines { reader.read(line) }
         let events = seen.withLock { $0 }
-        #expect(events.count == 5)
+        #expect(events.count == 6)
         guard case let .stepStarted(name, index, count) = events[0] else { Issue.record("no start"); return }
         #expect((name, index, count) == ("extract v65536", 0, 6))
         guard case let .stepProgress(work) = events[1] else { Issue.record("no progress"); return }
-        #expect(work == WorkProgress(done: 512, total: 1024))
+        #expect(work == EngineStepProgress(work: WorkProgress(done: 512, total: 1024), countsBytes: true, remaining: .seconds(3)))
         guard case let .stepEnded(outcome) = events[2] else { Issue.record("no end"); return }
         #expect(outcome.ok && outcome.elapsed == .milliseconds(250) && outcome.reused == nil)
+        guard case let .stepProgress(doing) = events[5] else { Issue.record("no detail"); return }
+        #expect(doing == EngineStepProgress(detail: "checking the inputs"))
         #expect(reader.currentStep == "rewrite")
         #expect(reader.tail == ["extract v65536: 2.1 GB, reused (inputs unchanged)", "[RED] something failed"])
     }

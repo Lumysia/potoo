@@ -295,10 +295,22 @@ public struct BuildProgress: Codable, Hashable, Sendable {
     public var step: BuildStep
     public var stepIndex: Int
     public var stepCount: Int
+    /// What the step has counted so far, nil while it counts nothing.
     public var progress: WorkProgress?
     public var elapsed: Duration
+    /// What the step is doing right now, in the engine's words, when it says.
+    public var detail: String?
+    /// True when `progress` counts bytes, not things.
+    public var countsBytes: Bool
+    /// True when the total of `progress` is the engine's estimate.
+    public var totalIsEstimate: Bool
+    /// How far the whole job is, 0 to 1, each planned step weighing the same. It never goes
+    /// down while a job runs; nil until the engine says how many steps there are.
+    public var overall: Double?
+    /// The time left in this step at the rate of its last minute, when the engine can tell.
+    public var stepRemaining: Duration?
 
-    public init(job: BuildJobID, requests: [BuildRequestID], step: BuildStep, stepIndex: Int, stepCount: Int, progress: WorkProgress? = nil, elapsed: Duration) {
+    public init(job: BuildJobID, requests: [BuildRequestID], step: BuildStep, stepIndex: Int, stepCount: Int, progress: WorkProgress? = nil, elapsed: Duration, detail: String? = nil, countsBytes: Bool = false, totalIsEstimate: Bool = false, overall: Double? = nil, stepRemaining: Duration? = nil) {
         self.job = job
         self.requests = requests
         self.step = step
@@ -306,6 +318,27 @@ public struct BuildProgress: Codable, Hashable, Sendable {
         self.stepCount = stepCount
         self.progress = progress
         self.elapsed = elapsed
+        self.detail = detail
+        self.countsBytes = countsBytes
+        self.totalIsEstimate = totalIsEstimate
+        self.overall = overall
+        self.stepRemaining = stepRemaining
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        job = try values.decode(BuildJobID.self, forKey: .job)
+        requests = try values.decode([BuildRequestID].self, forKey: .requests)
+        step = try values.decode(BuildStep.self, forKey: .step)
+        stepIndex = try values.decode(Int.self, forKey: .stepIndex)
+        stepCount = try values.decode(Int.self, forKey: .stepCount)
+        progress = try values.decodeIfPresent(WorkProgress.self, forKey: .progress)
+        elapsed = try values.decode(Duration.self, forKey: .elapsed)
+        detail = try values.decodeIfPresent(String.self, forKey: .detail)
+        countsBytes = try values.decodeIfPresent(Bool.self, forKey: .countsBytes) ?? false
+        totalIsEstimate = try values.decodeIfPresent(Bool.self, forKey: .totalIsEstimate) ?? false
+        overall = try values.decodeIfPresent(Double.self, forKey: .overall)
+        stepRemaining = try values.decodeIfPresent(Duration.self, forKey: .stepRemaining)
     }
 }
 

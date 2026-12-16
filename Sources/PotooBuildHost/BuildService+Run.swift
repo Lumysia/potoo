@@ -171,12 +171,20 @@ extension BuildService {
         switch event {
         case let .stepStarted(name, index, count):
             cursor.begin()
-            progress = BuildProgress(job: job, requests: waitingRequests(of: job).map { BuildRequestID($0.id) }, step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero)
+            progress = BuildProgress(job: job, requests: waitingRequests(of: job).map { BuildRequestID($0.id) }, step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero, overall: overall.reach(job: job, index: index, count: count, fraction: nil))
             await publishStatus(force: true)
-        case let .stepProgress(work):
-            progress?.progress = work
-            progress?.elapsed = ContinuousClock.now - cursor.started
-            await publishStatus(force: false)
+        case let .stepProgress(step):
+            guard var running = progress else { return }
+            let stepChanged = running.detail != step.detail
+            running.progress = step.work
+            running.detail = step.detail
+            running.countsBytes = step.countsBytes
+            running.totalIsEstimate = step.totalIsEstimate
+            running.stepRemaining = step.remaining
+            running.elapsed = ContinuousClock.now - cursor.started
+            running.overall = overall.reach(job: job, index: running.stepIndex, count: running.stepCount, fraction: step.work?.fraction)
+            progress = running
+            await publishStatus(force: stepChanged)
         case let .stepEnded(outcome):
             let row = StepRow(job: job.rawValue, idx: cursor.index, name: outcome.name, startedAt: cursor.startedAt, elapsedSeconds: outcome.elapsed.seconds, ok: outcome.ok, warning: outcome.warning, reused: outcome.reused, summary: cursor.summary(outcome.summary))
             try? database.writing { db in try row.insert(db) }
@@ -290,6 +298,25 @@ struct AnsweredRequest {
     var id: BuildRequestID
     var person: PersonID
     var device: DeviceInfo
+}
+
+/// How far a whole job is, each of its planned steps weighing the same. It only ever grows
+/// while the same job runs, whatever the engine reports next: a step count that grows, a
+/// count that restarts inside a step, or a step the engine runs outside its numbered ones.
+struct OverallProgress {
+    private var job: BuildJobID?
+    private var reached: Double?
+
+    mutating func reach(job: BuildJobID, index: Int, count: Int, fraction: Double?) -> Double? {
+        if self.job != job {
+            self.job = job
+            reached = nil
+        }
+        guard count > 0 else { return reached }
+        let now = (Double(index) + min(max(fraction ?? 0, 0), 1)) / Double(count)
+        reached = min(max(reached ?? 0, now), 0.99)
+        return reached
+    }
 }
 
 struct StepCursor {

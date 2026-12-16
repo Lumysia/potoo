@@ -22,12 +22,7 @@ extension BuildService {
                 job.steps = try StepRow.filter(Column("job") == row.id).order(Column("idx")).fetchAll(db).map {
                     HostJob.Step(name: $0.name, seconds: $0.elapsedSeconds, ok: $0.ok, summary: $0.summary)
                 }
-                if let running, running.job.rawValue == row.id {
-                    job.step = running.step.name
-                    job.stepIndex = running.stepIndex
-                    job.stepCount = running.stepCount
-                    if let work = running.progress, let total = work.total, total > 0 { job.fraction = Double(work.done) / Double(total) }
-                }
+                if let running, running.job.rawValue == row.id { job.progress = running }
                 if let data = row.failure, case .failed(let step, let logTail, let reason)? = try? Wire.decode(BuildFinished.Result.self, from: data) {
                     job.failedStep = step
                     job.logTail = logTail

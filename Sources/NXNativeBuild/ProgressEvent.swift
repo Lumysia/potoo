@@ -6,6 +6,10 @@ struct ProgressEvent: Decodable, Equatable {
     var k: Int?
     var n: Int?
     var name: String?
+    var step: String?
+    var unit: String?
+    var est: Bool?
+    var eta: Double?
     var done: Double?
     var total: Double?
     var ok: Bool?
@@ -17,7 +21,7 @@ struct ProgressEvent: Decodable, Equatable {
     var reason: String?
 
     private enum CodingKeys: String, CodingKey {
-        case ev, k, n, name, done, total, ok, warn, summary, elapsed, msg, version, reason
+        case ev, k, n, name, step, unit, est, eta, done, total, ok, warn, summary, elapsed, msg, version, reason
     }
 
     static func parse(_ line: String) -> ProgressEvent? {
