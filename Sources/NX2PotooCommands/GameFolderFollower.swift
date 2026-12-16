@@ -18,8 +18,8 @@ struct GameFolderFollower {
     func run(_ games: [String]) async {
         var games = games
         let report = ReportFile(url: places.home.appending(path: HostReport.fileName))
-        let answers = places.home.appending(path: HostAnswer.folderName, directoryHint: .isDirectory)
-        try? FileManager.default.createDirectory(at: answers, withIntermediateDirectories: true)
+        let orders = places.home.appending(path: HostOrder.folderName, directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: orders, withIntermediateDirectories: true)
         let people = Task {
             report.write(await server.people())
             for await _ in server.peopleChanges { report.write(await server.people()) }
@@ -28,9 +28,9 @@ struct GameFolderFollower {
         while !Task.isCancelled {
             let folders = games.map { URL(filePath: $0, directoryHint: .isDirectory) }
             #if os(macOS)
-            let signals = FolderSignals(trees: folders.filter { FolderPresence.of($0) == .connected }, directories: [places.home, places.output, answers] + folders.compactMap(Self.nearestFolder(above:)))
+            let signals = FolderSignals(trees: folders.filter { FolderPresence.of($0) == .connected }, directories: [places.home, places.output, orders] + folders.compactMap(Self.nearestFolder(above:)))
             #endif
-            await take(answers)
+            await take(orders)
             do {
                 let found = try await service.scan(folders) { report.write($0) }
                 await server.catalogChanged()
@@ -58,13 +58,13 @@ struct GameFolderFollower {
         }
     }
 
-    /// Carries out every answer the owner's app left, oldest first, and removes each once done.
-    private func take(_ answers: URL) async {
-        let files = (try? FileManager.default.contentsOfDirectory(at: answers, includingPropertiesForKeys: [.creationDateKey])) ?? []
+    /// Carries out every order the owner's app left, oldest first, and removes each once done.
+    private func take(_ orders: URL) async {
+        let files = (try? FileManager.default.contentsOfDirectory(at: orders, includingPropertiesForKeys: [.creationDateKey])) ?? []
         let dated = files.map { ($0, (try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
         for (file, _) in dated.sorted(by: { $0.1 < $1.1 }) {
-            if let data = try? Data(contentsOf: file), let answer = try? JSONDecoder().decode(HostAnswer.self, from: data) {
-                await server.answer(answer)
+            if let data = try? Data(contentsOf: file), let order = try? JSONDecoder().decode(HostOrder.self, from: data) {
+                await server.carryOut(order)
             }
             try? FileManager.default.removeItem(at: file)
         }
@@ -111,6 +111,30 @@ final class ReportFile: Sendable {
             try? data.write(to: url, options: .atomic)
             written = report
             return true
+        }
+    }
+}
+
+/// Writes what the host is doing for the app beside it, into a folder of its own so that a
+/// build's progress, which changes every second, wakes nobody who follows the host's home.
+struct ActivityFile {
+    let server: BuildHostServer
+    let service: BuildService
+    let home: URL
+
+    func run() async {
+        let folder = home.appending(path: HostActivity.folderName, directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = folder.appending(path: HostActivity.fileName)
+        var written: HostActivity?
+        await write()
+        for await _ in service.activityChanges { await write() }
+
+        func write() async {
+            let activity = await server.activity()
+            guard activity != written, let data = try? JSONEncoder().encode(activity) else { return }
+            try? data.write(to: file, options: .atomic)
+            written = activity
         }
     }
 }

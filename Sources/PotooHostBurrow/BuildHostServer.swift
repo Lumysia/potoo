@@ -145,12 +145,39 @@ public actor BuildHostServer {
         }
     }
 
-    /// Carries out the owner's answer about a person: a waiting request is taken or declined,
-    /// and someone allowed before is removed. The owner is never removed this way.
-    public func answer(_ answer: HostAnswer) async {
-        guard let person = BurrowCore.PersonID(answer.person), answer.person != owner() else { return }
+    /// Carries out an order of the owner's: one about a person here, the rest by the service.
+    public func carryOut(_ order: HostOrder) async {
+        if case .answer(let person, let allow) = order {
+            await answer(person, allow: allow)
+        } else {
+            do {
+                try await service.carryOut(order)
+            } catch {
+                Self.log("order failed: \(error)")
+            }
+        }
+    }
+
+    /// What the host is doing and holds, with the people who asked named as its friends list
+    /// names them.
+    public func activity() async -> HostActivity {
+        guard var activity = try? await service.activity() else { return HostActivity() }
+        let ids = Set(activity.jobs.flatMap(\.askedBy))
+        let names = await MainActor.run { [burrow] in
+            Dictionary(uniqueKeysWithValues: ids.map { id in (id, BurrowCore.PersonID(id).flatMap { burrow.friends.directory.person($0)?.profile.name } ?? String(id.prefix(8))) })
+        }
+        for index in activity.jobs.indices {
+            activity.jobs[index].askedBy = activity.jobs[index].askedBy.map { names[$0] ?? $0 }
+        }
+        return activity
+    }
+
+    /// A waiting request is taken or declined, and someone allowed before is removed. The owner
+    /// is never removed this way.
+    func answer(_ asked: String, allow: Bool) async {
+        guard let person = BurrowCore.PersonID(asked), asked != owner() else { return }
         do throws(BurrowError) {
-            switch (await relation(of: person), answer.allow) {
+            switch (await relation(of: person), allow) {
             case (.requestReceived, true):
                 try await burrow.friends.accept(person)
                 Self.log("\(person.shortCode) allowed")
