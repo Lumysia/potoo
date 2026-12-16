@@ -76,15 +76,29 @@ struct AmiiboView: View {
             }
         }
         if !model.forGame.isEmpty {
-            Section("For This Game") {
+            Section {
                 ForEach(model.forGame) { catalogRow($0) }
+            } header: {
+                Text("For This Game")
+            } footer: {
+                generateNote
             }
         }
         if !model.others.isEmpty {
-            Section(model.title == nil ? "All amiibo" : "More amiibo") {
+            Section {
                 ForEach(model.others) { catalogRow($0) }
+            } header: {
+                Text(model.title == nil ? "All amiibo" : "More amiibo")
+            } footer: {
+                if model.forGame.isEmpty { generateNote }
             }
         }
+    }
+
+    private var generateNote: Text {
+        scan == nil
+            ? Text("Generate makes the amiibo on this device and adds it to My amiibo.")
+            : Text("Generate makes the amiibo on this device and holds it to the game.")
     }
 
     @ViewBuilder
@@ -102,21 +116,19 @@ struct AmiiboView: View {
         }
     }
 
+    /// A figure the collection doesn't hold yet: Generate makes its amiibo on this device, and
+    /// in a game holds it to the reader at once.
     private func catalogRow(_ figure: AmiiboFigure) -> some View {
-        AsyncButton {
-            guard let added = await model.add(figure) else { return }
-            await scan?(added)
-        } label: {
-            HStack {
-                AmiiboRow(name: figure.name, series: figure.series, picture: figure.picture)
-                if scan == nil {
-                    Image(systemName: "plus.circle")
-                        .foregroundStyle(.tint)
-                        .accessibilityLabel("Add")
-                }
+        HStack {
+            AmiiboRow(name: figure.name, series: figure.series, picture: figure.picture)
+            AsyncButton("Generate") {
+                guard let added = await model.add(figure) else { return }
+                await scan?(added)
             }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.small)
         }
-        .buttonStyle(.plain)
     }
 }
 

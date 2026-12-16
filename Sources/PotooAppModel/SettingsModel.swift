@@ -29,6 +29,13 @@ public final class SettingsModel {
         return CheatsModel(title: title, library: library, installer: services.installer)
     }
 
+    /// The amiibo page with this game's figures first, on a game's own settings outside a game;
+    /// in a game its menu has Scan Amiibo.
+    public var amiibo: AmiiboModel? {
+        guard let title, live == nil, let library = services.amiibo else { return nil }
+        return AmiiboModel(title: title, library: library)
+    }
+
     public func follow() async {
         let changes = services.settings.changes()
         await reload()

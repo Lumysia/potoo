@@ -13,11 +13,8 @@ struct ConsoleFilesView: View {
         case keys, systemSoftware
     }
 
-    private let amiibo: AmiiboModel?
-
-    init(model: SystemFilesModel, amiibo: AmiiboModel?) {
+    init(model: SystemFilesModel) {
         _model = State(initialValue: model)
-        self.amiibo = amiibo
     }
 
     var body: some View {
@@ -51,13 +48,6 @@ struct ConsoleFilesView: View {
                 }
             } footer: {
                 Text("Choose the folder that holds your console’s system software. Games read Mii characters and other system data from it. It stays on this device.")
-            }
-            if let amiibo {
-                Section {
-                    NavigationLink("amiibo") { AmiiboView(model: amiibo) }
-                } footer: {
-                    Text("Your amiibo for every game. In a game, choose Scan Amiibo in its menu to use one.")
-                }
             }
         }
         .navigationTitle("Console Files")
