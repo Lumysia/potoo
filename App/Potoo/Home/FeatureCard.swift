@@ -193,7 +193,7 @@ private struct FeatureActions: View {
                     .tint(ink)
                     #endif
                     Button("Game Settings", systemImage: "slider.horizontal.3") {
-                        app.push(.gameSettings(feature.id))
+                        app.showGameSettings(feature.id)
                     }
                     .labelStyle(.iconOnly)
                     .buttonBorderShape(.circle)

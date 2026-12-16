@@ -16,19 +16,10 @@ struct GameDetailView: View {
     var body: some View {
         Group {
             if model.isLoaded, let game = model.game {
-                SettingsForm {
-                    header(game)
-                    friends
-                    details(game)
-                    Section {
-                        NavigationLink(value: LibraryDestination.installOptions(game.id)) {
-                            Label("Version and Storage", systemImage: "slider.horizontal.3")
-                        }
+                page(game)
+                    .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 72 } action: { _, scrolledPast in
+                        showsTitle = scrolledPast
                     }
-                }
-                .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 72 } action: { _, scrolledPast in
-                    showsTitle = scrolledPast
-                }
             } else if model.isLoaded {
                 ContentUnavailableView("Game Not in Library", systemImage: "questionmark.square.dashed")
             } else {
@@ -42,7 +33,7 @@ struct GameDetailView: View {
             if model.game != nil {
                 ToolbarItem {
                     Button("Game Settings", systemImage: "gearshape") {
-                        app.push(.gameSettings(model.title))
+                        app.showGameSettings(model.title)
                     }
                 }
             }
@@ -53,6 +44,79 @@ struct GameDetailView: View {
             AsyncButton("Stop Preparing", role: .destructive) { await model.cancel() }
         } message: {
             Text("Only this device stops. What’s already installed stays as it is.")
+        }
+    }
+
+    #if os(macOS)
+    /// The page in a Mac window: the game across the top, then what friends are doing beside the
+    /// game's details. A form's single column in the middle of a wide window is a phone's page
+    /// with empty space on both sides; a narrow window stacks the two boxes instead.
+    private func page(_ game: Game) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                HStack(alignment: .top, spacing: 24) {
+                    GameCover(game: game)
+                        .frame(width: 176)
+                        .shadow(color: .black.opacity(0.14), radius: 10, y: 4)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(game.name)
+                            .font(.largeTitle.bold())
+                            .lineLimit(3)
+                        GameStatus(game: game, isHeader: true)
+                            .frame(maxWidth: 420, alignment: .leading)
+                        failure(of: game)
+                        Spacer(minLength: 14)
+                        actions
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 176, alignment: .topLeading)
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 20) {
+                        if model.playsTogether { friendsBox.frame(minWidth: 380) }
+                        detailsBox(game).frame(minWidth: 300, maxWidth: model.playsTogether ? 380 : 520)
+                    }
+                    VStack(spacing: 20) {
+                        if model.playsTogether { friendsBox }
+                        detailsBox(game)
+                    }
+                }
+            }
+            .frame(maxWidth: 1080, alignment: .leading)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 24)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var friendsBox: some View {
+        GroupBox {
+            DividedRows { friendRows }
+        } label: {
+            Text("Play with Friends").font(.headline)
+        }
+    }
+
+    private func detailsBox(_ game: Game) -> some View {
+        GroupBox {
+            DividedRows { detailRows(game) }
+                .labeledContentStyle(SpreadLabeledContentStyle())
+        } label: {
+            Text("Details").font(.headline)
+        }
+    }
+    #else
+    private func page(_ game: Game) -> some View {
+        SettingsForm {
+            header(game)
+            if model.playsTogether {
+                Section("Play with Friends") { friendRows }
+            }
+            Section("Details") { detailRows(game) }
+            Section {
+                NavigationLink(value: LibraryDestination.installOptions(game.id)) {
+                    Label("Version and Storage", systemImage: "slider.horizontal.3")
+                }
+            }
         }
     }
 
@@ -69,11 +133,7 @@ struct GameDetailView: View {
                         .font(.title2.bold())
                         .lineLimit(4)
                     GameStatus(game: game, isHeader: true)
-                    if case .failed(let reason) = game.install.preparation {
-                        Text(reason.message)
-                            .font(.footnote)
-                            .foregroundStyle(.red)
-                    }
+                    failure(of: game)
                     actions
                         .padding(.top, 8)
                 }
@@ -81,6 +141,16 @@ struct GameDetailView: View {
             }
         }
         .listRowBackground(Color.clear)
+    }
+    #endif
+
+    @ViewBuilder
+    private func failure(of game: Game) -> some View {
+        if case .failed(let reason) = game.install.preparation {
+            Text(reason.message)
+                .font(.footnote)
+                .foregroundStyle(.red)
+        }
     }
 
     /// The game's buttons side by side, or one under another where the column beside the cover is
@@ -128,23 +198,20 @@ struct GameDetailView: View {
     }
 
     @ViewBuilder
-    private var friends: some View {
-        if model.playsTogether {
-            Section("Play with Friends") {
-                Button {
-                    Task { await app.play.playTogether(model.title) }
-                } label: {
-                    Label("Play Together", systemImage: "person.2")
-                }
-                ForEach(model.friendRooms, id: \.room.pass.room) { entry in
-                    FriendRoomRow(entry: entry) { model.failure = await app.play.join(entry.room.pass) }
-                }
-            }
+    private var friendRows: some View {
+        Button {
+            Task { await app.play.playTogether(model.title) }
+        } label: {
+            Label("Play Together", systemImage: "person.2")
+        }
+        ForEach(model.friendRooms, id: \.room.pass.room) { entry in
+            FriendRoomRow(entry: entry) { model.failure = await app.play.join(entry.room.pass) }
         }
     }
 
-    private func details(_ game: Game) -> some View {
-        Section("Details") {
+    @ViewBuilder
+    private func detailRows(_ game: Game) -> some View {
+        Group {
             if let source = model.source {
                 let version = source.version?.shown ?? String(localized: "Original Release")
                 LabeledContent("Version", value: version)

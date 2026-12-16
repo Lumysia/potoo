@@ -14,6 +14,24 @@ public enum LibraryDestination: Hashable, Sendable {
     case gameSettings(TitleID)
 }
 
+/// A game's settings opened over the window, where they are one sheet and not pages in a stack,
+/// and the part of them to show first.
+public struct GameSettingsRequest: Hashable, Identifiable, Sendable {
+    public enum Pane: Hashable, Sendable {
+        case settings, storage, mods, cheats, valueSearch, amiibo
+    }
+
+    public var title: TitleID
+    public var pane: Pane
+
+    public var id: TitleID { title }
+
+    public init(title: TitleID, pane: Pane = .settings) {
+        self.title = title
+        self.pane = pane
+    }
+}
+
 public enum AppRoute: Hashable, Sendable {
     case section(AppSection)
     case me

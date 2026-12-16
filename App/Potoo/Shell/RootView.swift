@@ -49,6 +49,11 @@ struct RootView: View {
             PlayPanelView(panel: panel, play: play)
                 .sheetSize()
         }
+        #if os(macOS)
+        .sheet(item: $model.gameSettings) { request in
+            GameSettingsSheet(request: request, app: model)
+        }
+        #endif
         #if os(iOS)
         .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, app: model, players: players) }
         #endif

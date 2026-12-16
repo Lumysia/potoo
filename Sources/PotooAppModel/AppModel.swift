@@ -20,6 +20,8 @@ public final class AppModel {
     public var isShowingMe = false
     public var isShowingDownloads = false
     public var isAddingGame = false
+    /// The game whose settings are open over the window, on a system that shows them as a sheet.
+    public var gameSettings: GameSettingsRequest?
     /// The person whose page is open over the app, if any.
     public var friendProfile: PotooInterface.PersonID?
     /// What Friends shows beside or over its list, if anything.

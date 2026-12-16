@@ -5,9 +5,14 @@ import SwiftUI
 
 struct SettingsView: View {
     @State private var model: SettingsModel
+    private let showsTools: Bool
 
-    init(model: SettingsModel) {
+    /// - Parameter showsTools: Whether the page links to the game's mods, cheats and amiibo and
+    ///   follows the running game for them. A place that has those beside the settings, as the
+    ///   Mac's sheet does, passes `false` and does that itself.
+    init(model: SettingsModel, showsTools: Bool = true) {
         _model = State(initialValue: model)
+        self.showsTools = showsTools
     }
 
     private var title: String {
@@ -30,7 +35,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                if model.mods != nil || model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
+                if showsTools, model.mods != nil || model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
                     Section {
                         if let mods = model.mods {
                             NavigationLink("Mods") { ModsView(model: mods) }
@@ -52,7 +57,7 @@ struct SettingsView: View {
         .animation(.default, value: model.page)
         .navigationTitle(title)
         .task { await model.follow() }
-        .task { await model.followSession() }
+        .task { if showsTools { await model.followSession() } }
         .failureAlert($model.failure)
     }
 }
