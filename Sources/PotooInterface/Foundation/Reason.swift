@@ -108,6 +108,12 @@ extension Reason {
     public static let cheatNameTaken = declare("cheat-name-taken")
     /// `line` is the first line that isn't code, counted from 1; 0 when there is no code at all.
     public static let cheatCodeInvalid = declare("cheat-code-invalid")
+    /// Text that is no number of the kind searched for.
+    public static let valueInvalid = declare("value-invalid")
+    /// A search matched more places than the engine keeps; it has to be narrowed by a value first.
+    public static let tooManyPlaces = declare("too-many-places")
+    /// The game no longer has the memory a found place was in.
+    public static let placeGone = declare("place-gone")
 
     public static let unknownWorkshopKind = declare("unknown-workshop-kind")
     public static let unknownMod = declare("unknown-mod")

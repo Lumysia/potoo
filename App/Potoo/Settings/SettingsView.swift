@@ -30,10 +30,13 @@ struct SettingsView: View {
                         }
                     }
                 }
-                if model.cheats != nil || model.amiibo != nil {
+                if model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
                     Section {
                         if let cheats = model.cheats {
                             NavigationLink("Cheats") { CheatsView(model: cheats) }
+                        }
+                        if let search = model.valueSearch {
+                            NavigationLink("Find a Value") { ValueSearchView(model: search) }
                         }
                         if let amiibo = model.amiibo {
                             NavigationLink("amiibo") { AmiiboView(model: amiibo) }
@@ -46,6 +49,7 @@ struct SettingsView: View {
         .animation(.default, value: model.page)
         .navigationTitle(title)
         .task { await model.follow() }
+        .task { await model.followSession() }
         .failureAlert($model.failure)
     }
 }

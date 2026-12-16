@@ -36,6 +36,31 @@ public final class SettingsModel {
         return AmiiboModel(title: title, library: library)
     }
 
+    /// Find a Value for this game while it runs beside the app (a game in its own window); in a
+    /// game that fills the screen its menu has the page.
+    public private(set) var valueSearch: ValueSearchModel?
+
+    /// Keeps `valueSearch` to whether this game is the one running now.
+    public func followSession() async {
+        guard let title, live == nil else { return }
+        let changes = services.sessions.changes()
+        await findValueSearch(of: title)
+        for await change in changes {
+            switch change {
+            case .playable, .ended: await findValueSearch(of: title)
+            case .started, .overlayRequested: break
+            }
+        }
+    }
+
+    private func findValueSearch(of title: TitleID) async {
+        guard let session = await services.sessions.current(), session.title == title, let search = await services.sessions.valueSearch() else {
+            valueSearch = nil
+            return
+        }
+        if valueSearch == nil { valueSearch = ValueSearchModel(title: title, search: search, services: services) }
+    }
+
     public func follow() async {
         let changes = services.settings.changes()
         await reload()

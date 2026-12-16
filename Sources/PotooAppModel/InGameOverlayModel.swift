@@ -17,6 +17,7 @@ public final class InGameOverlayModel: Identifiable {
         case room(RoomID)
         case adjustments
         case amiibo
+        case valueSearch
     }
 
     private let services: AppServices
@@ -25,12 +26,15 @@ public final class InGameOverlayModel: Identifiable {
     public var offersScreenshot: Bool { session.capabilities.contains(.screenshots) }
     /// The amiibo page, when the game reads amiibo and the engine can show it one.
     public let amiibo: AmiiboModel?
+    /// Find a Value, when the running game's engine can search its memory.
+    public let valueSearch: ValueSearchModel?
 
-    init(session: ActiveSession, gameName: String, live: Set<SettingID>, services: AppServices) {
+    init(session: ActiveSession, gameName: String, live: Set<SettingID>, search: (any ValueSearch)?, services: AppServices) {
         self.session = session
         self.gameName = gameName
         self.services = services
         adjustments = live.isEmpty ? nil : SettingsModel(title: session.title, live: live, services: services)
+        valueSearch = search.map { ValueSearchModel(title: session.title, search: $0, services: services) }
         amiibo = session.capabilities.contains(.amiibo) ? services.amiibo.map { AmiiboModel(title: session.title, library: $0) } : nil
     }
 

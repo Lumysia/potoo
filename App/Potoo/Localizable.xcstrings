@@ -1803,6 +1803,446 @@
         }
       }
     },
+    "Find a Value": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找数值"
+          }
+        }
+      }
+    },
+    "Stored As": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储方式"
+          }
+        }
+      }
+    },
+    "Find Places": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查找"
+          }
+        }
+      }
+    },
+    "Value": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数值"
+          }
+        }
+      }
+    },
+    "Narrow Down": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩小范围"
+          }
+        }
+      }
+    },
+    "Enter a number you see in the game, such as your coins. Most numbers are stored as 4 bytes; try Decimal when nothing is found.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入你在游戏里看到的数字，比如金币数。大多数数字按 4 字节存储；找不到时试试小数。"
+          }
+        }
+      }
+    },
+    "Go back to the game and change the number, then come back and narrow down with its new value, or by how it changed.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到游戏里让这个数字变一变，再回来用新的数值或它的变化方式缩小范围。"
+          }
+        }
+      }
+    },
+    "%lld Found": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找到 %lld 处"
+          }
+        }
+      }
+    },
+    "Held": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已锁定"
+          }
+        }
+      }
+    },
+    "Release": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解除锁定"
+          }
+        }
+      }
+    },
+    "A held place keeps its value until you release it or quit the game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定的位置会一直保持这个数值，直到你解除锁定或退出游戏。"
+          }
+        }
+      }
+    },
+    "Start Over": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新开始"
+          }
+        }
+      }
+    },
+    "Read Again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新读取"
+          }
+        }
+      }
+    },
+    "Nothing matches. Start over, or try another way the number might be stored.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有符合的位置。重新开始，或者换一种存储方式试试。"
+          }
+        }
+      }
+    },
+    "Too many places to keep track of. Change the number in the game, then search for its new value.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "符合的位置太多，没法逐个记录。在游戏里让数字变一变，再搜索它的新数值。"
+          }
+        }
+      }
+    },
+    "Change the number in the game, then narrow down again. The places are listed once %lld or fewer are left.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在游戏里让数字变一变，再缩小范围。剩下不超过 %lld 处时会列出来。"
+          }
+        }
+      }
+    },
+    "Value Now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前数值"
+          }
+        }
+      }
+    },
+    "New Value": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新数值"
+          }
+        }
+      }
+    },
+    "Set Once": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写入一次"
+          }
+        }
+      }
+    },
+    "Hold at This Value": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定为这个数值"
+          }
+        }
+      }
+    },
+    "Changing a game’s memory can break the game or its save data. A held value stays until you release it or quit the game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改游戏内存可能会弄坏游戏或存档。锁定的数值会一直保持，直到你解除锁定或退出游戏。"
+          }
+        }
+      }
+    },
+    "Cheat Name": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金手指名称"
+          }
+        }
+      }
+    },
+    "Save as Cheat": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存为金手指"
+          }
+        }
+      }
+    },
+    "Saved and turned on. You’ll find it with this game’s cheats.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存并开启，可以在这款游戏的金手指里找到。"
+          }
+        }
+      }
+    },
+    "A cheat keeps the value there every time you play this version of the game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存为金手指后，每次玩这个版本的游戏都会保持这个数值。"
+          }
+        }
+      }
+    },
+    "The game hands this memory out anew each time it starts, so after a restart the cheat may stop working or change something else. Turn it off if the game misbehaves.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这块内存在游戏每次启动时都会重新分配，所以重启后这条金手指可能失效，或者改到别的东西。游戏不对劲时请把它关掉。"
+          }
+        }
+      }
+    },
+    "1 Byte": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 字节"
+          }
+        }
+      }
+    },
+    "2 Bytes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 字节"
+          }
+        }
+      }
+    },
+    "4 Bytes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 字节"
+          }
+        }
+      }
+    },
+    "8 Bytes": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "8 字节"
+          }
+        }
+      }
+    },
+    "Decimal": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小数"
+          }
+        }
+      }
+    },
+    "Decimal, Double Precision": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小数（双精度）"
+          }
+        }
+      }
+    },
+    "Equal To": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等于"
+          }
+        }
+      }
+    },
+    "Not Equal To": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不等于"
+          }
+        }
+      }
+    },
+    "Greater Than": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大于"
+          }
+        }
+      }
+    },
+    "Less Than": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小于"
+          }
+        }
+      }
+    },
+    "That Increased": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "增加了的"
+          }
+        }
+      }
+    },
+    "That Decreased": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "减少了的"
+          }
+        }
+      }
+    },
+    "That Stayed the Same": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有变的"
+          }
+        }
+      }
+    },
+    "That Changed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "变了的"
+          }
+        }
+      }
+    },
+    "That isn’t a number this kind of value can hold.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这种存储方式放不下这个数。"
+          }
+        }
+      }
+    },
+    "Too many places are left to compare. Narrow down with the number’s new value first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩下的位置太多，没法比较。先用数字的新数值缩小范围。"
+          }
+        }
+      }
+    },
+    "The game no longer uses this place.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏已经不再使用这个位置。"
+          }
+        }
+      }
+    },
+    "The game is no longer running.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏已经不在运行。"
+          }
+        }
+      }
+    },
     "The collection has no cheats for this version of the game.": {
       "localizations": {
         "zh-Hans": {

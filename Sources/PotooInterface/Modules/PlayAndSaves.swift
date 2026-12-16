@@ -184,6 +184,11 @@ public protocol PlaySessions: Sendable {
     /// is no amiibo dump, `busy` while the game is still reading the last one, `unsupported`
     /// when the build can't.
     func scanAmiibo(_ file: URL) async throws(Reason)
+    /// The value search of the game running now; nil when nothing runs or its engine has none.
+    func valueSearch() async -> (any ValueSearch)?
+    /// Tells a running session of `title` that its cheats changed on disk, so a cheat added or
+    /// edited counts at once; nothing happens when the game isn't running or can't take it.
+    func cheatsChanged(of title: TitleID) async
     /// Settled sessions from every device of the person, newest first.
     func records(of title: TitleID?) async -> [PlayRecord]
     /// Play time across devices, with overlapping time counted once.

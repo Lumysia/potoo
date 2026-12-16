@@ -94,6 +94,11 @@ struct InGameOverlayView: View {
                 Label("Scan Amiibo", systemImage: "dot.radiowaves.left.and.right")
             }
         }
+        if overlay.valueSearch != nil {
+            NavigationLink(value: InGameOverlayModel.Page.valueSearch) {
+                Label("Find a Value", systemImage: "magnifyingglass")
+            }
+        }
         if overlay.offersScreenshot {
             AsyncButton("Take Screenshot", systemImage: "camera") { await play.takeScreenshot() }
         }
@@ -112,6 +117,10 @@ struct InGameOverlayView: View {
             if let adjustments = overlay.adjustments {
                 SettingsView(model: adjustments)
                     .onGlassPage()
+            }
+        case .valueSearch:
+            if let search = overlay.valueSearch {
+                ValueSearchView(model: search)
             }
         case .amiibo:
             if let amiibo = overlay.amiibo {
