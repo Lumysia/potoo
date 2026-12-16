@@ -98,6 +98,8 @@ public actor FakeThisMacHost: ThisMacHost {
             again.state = .queued
             again.askedBy = []
             shown.jobs.insert(again, at: 0)
+        case .build(let title, let platform):
+            shown.jobs.insert(HostJob(id: UUID().uuidString, kind: .game, state: .queued, title: title, name: title.rawValue, platform: platform, engineCommit: shown.engineCommit, created: Date()), at: 0)
         case .delete(let build):
             shown.builds.removeAll { $0.id == build }
             shown.storedBytes = shown.builds.map(\.bytes).reduce(0, +)

@@ -50,6 +50,7 @@ extension BuildService {
         switch order {
         case .cancel(let job): try await cancel(job: BuildJobID(job))
         case .buildAgain(let job): try buildAgain(BuildJobID(job))
+        case .build(let title, let platform): try await buildAhead(title, for: platform)
         case .delete(let build): try delete(build: Digest(build))
         case .answer: break
         }
@@ -84,6 +85,20 @@ extension BuildService {
             return true
         }
         if queued { startWorker() }
+    }
+
+    func buildAhead(_ title: TitleID, for platform: Platform) async throws(Reason) {
+        guard let game = try catalog().games.first(where: { $0.title == title }), let target = offer.targets.first(where: { $0.platform == platform }) else {
+            throw Reason.notFound.with(["title": title.rawValue])
+        }
+        let manifest = BuildManifest(title: title, engine: offer.engine, engineCommit: offer.engineCommit, target: target, base: game.base, update: game.versions.last?.update, dlc: game.dlc.map(\.digest))
+        let digest = try BuildKeys.manifestDigest(manifest)
+        guard try openJob(for: digest) == nil, try await finishedArtifact(for: manifest, manifestDigest: digest) == nil else { return }
+        let bytes = try manifest.canonicalBytes()
+        try database.writing { db in
+            try JobRow(id: BuildJobID.random().rawValue, manifestDigest: digest.rawValue, manifest: bytes, buildKey: nil, state: .queued, createdAt: Date()).insert(db)
+        }
+        startWorker()
     }
 
     /// Forgets a stored build and removes its kept folder and every stored file nothing else

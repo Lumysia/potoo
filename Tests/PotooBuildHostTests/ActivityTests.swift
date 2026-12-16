@@ -102,4 +102,21 @@ struct ActivityTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: chunks.path).filter { !$0.hasPrefix(".") }.isEmpty)
         #expect(((try? FileManager.default.contentsOfDirectory(atPath: fixture.host.layout.snapshots.path)) ?? []).isEmpty)
     }
+
+    @Test func aGameBuiltAheadIsReadyForTheDeviceThatAsksNext() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let base = try await fixture.source("Puzzle Game [v0].nsp", "0100000000010000 base 0")
+        try await fixture.host.carryOut(.build(title: "0100000000010000", platform: .iOS))
+        try await fixture.host.carryOut(.build(title: "0100000000010000", platform: .iOS))
+        await fixture.host.waitUntilIdle()
+        let built = try await fixture.host.activity()
+        #expect(built.jobs.map(\.state) == [.built])
+        #expect(built.jobs[0].askedBy.isEmpty)
+
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: base)), from: "alice")
+        await fixture.host.waitUntilIdle()
+        #expect(try await fixture.host.activity().jobs.count == 1)
+        await #expect(throws: Reason.self) { try await fixture.host.carryOut(.build(title: "0100000000099999", platform: .iOS)) }
+    }
 }

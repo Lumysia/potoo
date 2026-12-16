@@ -154,3 +154,4 @@ Known leftovers, each with what would close it.
 - People pickers outside the app model (rooms' invite lists, friends playing) read Burrow's friend list directly and would still list a build host; they show nothing for it today because a host has no room or play status.
 - A build shows the time left in its current step only. A time for the whole build needs what each step took the last time this game was built for this platform (`step` rows by job), and a way to tell a cached step from a cold one.
 - What a step is doing right now shows in English when the engine puts a value in it (`arm64: compiling`, `prewarm (arm64)`); only fixed wording has a row in `BuildSteps.xcstrings`.
+- The owner's order to build a game ahead of any device (`HostOrder.build`) has no button yet: it is a file dropped into the host's `orders` folder. The Build Host window could offer it per game and platform.
