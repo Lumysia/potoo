@@ -76,10 +76,40 @@ public actor FakeThisMacHost: ThisMacHost {
         if case .on = current { asking } else { [] }
     }
 
-    public func answer(_ person: HostPerson.ID, allow: Bool) async throws(Reason) {
-        guard let index = asking.firstIndex(where: { $0.id == person }) else { return }
-        if allow { asking[index].isAllowed = true } else { asking.remove(at: index) }
+    private var shown = HostActivity()
+
+    /// Plays the host reporting what it does and holds.
+    public func report(_ activity: HostActivity) {
+        shown = activity
         changed()
+    }
+
+    public func order(_ order: HostOrder) async throws(Reason) {
+        switch order {
+        case .answer(let person, let allow):
+            guard let index = asking.firstIndex(where: { $0.id == person }) else { return }
+            if allow { asking[index].isAllowed = true } else { asking.remove(at: index) }
+        case .cancel(let job):
+            guard let index = shown.jobs.firstIndex(where: { $0.id == job && $0.state.isOpen }) else { return }
+            shown.jobs[index].state = .cancelled
+        case .buildAgain(let job):
+            guard var again = shown.jobs.first(where: { $0.id == job && !$0.state.isOpen }) else { return }
+            again.id = UUID().uuidString
+            again.state = .queued
+            again.askedBy = []
+            shown.jobs.insert(again, at: 0)
+        case .delete(let build):
+            shown.builds.removeAll { $0.id == build }
+        }
+        changed()
+    }
+
+    public func activity() async -> HostActivity {
+        if case .on = current { shown } else { HostActivity() }
+    }
+
+    public func activityChanges() async -> AsyncStream<Void> {
+        await changes()
     }
 
     public func changes() async -> AsyncStream<Void> {

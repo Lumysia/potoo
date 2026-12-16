@@ -263,6 +263,7 @@ extension BuildService {
     func publishStatus(force: Bool) async {
         guard force || ContinuousClock.now - lastStatus >= .seconds(1) else { return }
         lastStatus = ContinuousClock.now
+        activityChanged.yield()
         let queued = (try? database.reading { db in try JobRow.filter(Column("state") == JobState.queued.rawValue).fetchCount(db) }) ?? 0
         let free = (try? FileManager.default.attributesOfFileSystem(forPath: layout.root.path)[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
         let status = HostStatus(engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, freeBytes: free, queued: queued, jobs: progress.map { [$0] } ?? [])

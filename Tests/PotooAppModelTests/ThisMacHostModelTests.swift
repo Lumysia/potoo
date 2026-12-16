@@ -72,3 +72,32 @@ extension ThisMacHostModelTests {
         #expect(model.failure == nil)
     }
 }
+
+extension ThisMacHostModelTests {
+    @Test func theWindowShowsWhatTheHostDoesAndSendsItsOwnersOrders() async {
+        let host = FakeThisMacHost()
+        let model = BuildHostActivityModel(host: host)
+        let now = Date()
+        let running = HostJob(id: "one", kind: .game, state: .running, title: "0100000000010000", name: "Lantern Valley", platform: .iOS, engineCommit: "abc1234", askedBy: ["Mika"], created: now, step: "compile", stepIndex: 1, stepCount: 2)
+        let failed = HostJob(id: "two", kind: .game, state: .failed, title: "0100000000020000", name: "Harbor Racers", platform: .macOS, engineCommit: "abc1234", created: now, finished: now, failedStep: "compile", logTail: ["boom"])
+        let kept = StoredBuild(id: "sha256:kept", title: "0100000000010000", name: "Lantern Valley", platform: .macOS, engineCommit: "abc1234", bytes: 2_000_000, finished: now, lastUsed: now)
+        await host.report(HostActivity(jobs: [running, failed], builds: [kept]))
+        await model.reload()
+        #expect(model.isOn == false)
+        #expect(model.jobs.isEmpty)
+
+        try? await host.turnOn()
+        await model.reload()
+        #expect(model.open.map(\.id) == ["one"])
+        #expect(model.recent.map(\.id) == ["two"])
+        #expect(model.storedBytes == 2_000_000)
+
+        await model.cancel(running)
+        #expect(model.open.isEmpty)
+        await model.buildAgain(failed)
+        #expect(model.open.map(\.name) == ["Harbor Racers"])
+        await model.delete(kept)
+        #expect(model.builds.isEmpty)
+        #expect(model.failure == nil)
+    }
+}

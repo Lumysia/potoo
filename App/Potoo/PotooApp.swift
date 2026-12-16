@@ -27,6 +27,14 @@ struct PotooApp: App {
             .task { await start() }
         }
         #if os(macOS)
+        Window("Build Host", id: BuildHostWindow.id) {
+            if case .ready(let players) = startup, let app = players.app, let model = app.buildHostActivity() {
+                BuildHostWindow(model: model)
+                    .appModels(app, players: players)
+            }
+        }
+        .keyboardShortcut("b", modifiers: [.command, .shift])
+        .defaultSize(width: 720, height: 520)
         Settings {
             if case .ready(let players) = startup, let app = players.app {
                 MacSettings(app: app)

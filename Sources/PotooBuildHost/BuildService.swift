@@ -20,6 +20,9 @@ public actor BuildService {
     var cursor = StepCursor()
     var lastStatus = ContinuousClock.now - .seconds(10)
     var worker: Task<Void, Never>?
+    /// One element whenever the host's jobs or stored builds may have changed.
+    public nonisolated let activityChanges: AsyncStream<Void>
+    let activityChanged: AsyncStream<Void>.Continuation
 
     /// `pipelineArchives` is the host owner's choice to compile pipeline archives for the devices it
     /// builds for; off, a device that asks gets none and no archive job runs, and the games play
@@ -31,6 +34,7 @@ public actor BuildService {
         self.transport = transport
         self.offer = offer
         self.pipelineArchives = pipelineArchives
+        (activityChanges, activityChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         self.database = try HostDatabase.open(at: layout.database)
     }
 
@@ -243,6 +247,7 @@ public actor BuildService {
             await task.value
             running = nil
             await flush()
+            activityChanged.yield()
         }
         worker = nil
     }

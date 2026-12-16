@@ -59,7 +59,11 @@ struct Serve: AsyncParsableCommand {
         FileHandle.standardError.write(Data("serving as \(card.name), friend code \(card.friendCode)\n".utf8))
         let server = BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: places.home.appending(path: "burrow/owner.json"))
         let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places).run(games) }
-        defer { follower.cancel() }
+        let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }
+        defer {
+            follower.cancel()
+            activity.cancel()
+        }
         try await server.run(owner: owner)
     }
 }

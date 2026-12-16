@@ -139,6 +139,10 @@ public final class AppModel {
         SettingsModel(title: title, services: services)
     }
 
+    public func buildHostActivity() -> BuildHostActivityModel? {
+        services.thisMac.map { BuildHostActivityModel(host: $0) }
+    }
+
     public func thisMacHost() -> ThisMacHostModel? {
         services.thisMac.map { ThisMacHostModel(host: $0) }
     }

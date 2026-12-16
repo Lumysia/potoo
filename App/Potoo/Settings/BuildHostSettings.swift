@@ -12,6 +12,7 @@ struct BuildHostSettings: View {
     @State private var model: ThisMacHostModel
     @State private var choosing = false
     @State private var choice = Choice.games
+    @Environment(\.openWindow) private var openWindow
 
     init(model: ThisMacHostModel) {
         _model = State(initialValue: model)
@@ -42,6 +43,11 @@ struct BuildHostSettings: View {
                 }
             } footer: {
                 Text("Keeps building while Potoo is closed. To build for someone else, they add this friend code in Friends, then you allow them in Devices and Hosts.")
+            }
+            if case .on = model.state {
+                Section {
+                    Button("Show Jobs and Builds…") { openWindow(id: BuildHostWindow.id) }
+                }
             }
             if let folders = model.folders {
                 Section {

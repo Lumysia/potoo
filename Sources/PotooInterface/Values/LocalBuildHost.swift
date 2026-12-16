@@ -124,21 +124,6 @@ public struct HostPerson: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// The owner's answer about one person, dropped by the app into the `answers` folder of the
-/// host's home; the host acts on it and removes it. Allowing takes a waiting request; not
-/// allowing declines a request or removes someone allowed before.
-public struct HostAnswer: Codable, Hashable, Sendable {
-    public static let folderName = "answers"
-
-    public var person: String
-    public var allow: Bool
-
-    public init(person: String, allow: Bool) {
-        self.person = person
-        self.allow = allow
-    }
-}
-
 /// The host's report to the app beside it, written into its home whenever what it says changes:
 /// what its game folders hold, and who asks for or has its service besides the owner.
 public struct HostReport: Codable, Hashable, Sendable {
