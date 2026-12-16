@@ -100,6 +100,7 @@ public actor FakeThisMacHost: ThisMacHost {
             shown.jobs.insert(again, at: 0)
         case .delete(let build):
             shown.builds.removeAll { $0.id == build }
+            shown.storedBytes = shown.builds.map(\.bytes).reduce(0, +)
         }
         changed()
     }

@@ -90,13 +90,18 @@ struct BuildHostWindow: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(verbatim: build.name)
-                            Text("\(build.platform.label) · Last used \(build.lastUsed, format: .relative(presentation: .named))")
+                            (model.isCurrent(build)
+                                ? Text("\(build.platform.label) · Last used \(build.lastUsed, format: .relative(presentation: .named))")
+                                : Text("\(build.platform.label) · Earlier Engine · Last used \(build.lastUsed, format: .relative(presentation: .named))"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
             } footer: {
+                if model.builds.contains(where: { !model.isCurrent($0) }) {
+                    Text("Builds made with an earlier engine are no longer offered to devices and can be deleted.")
+                }
                 if let available = model.availableBytes {
                     Text("\(model.storedBytes.formatted(.byteCount(style: .file))) in builds, \(available.formatted(.byteCount(style: .file))) available")
                 }

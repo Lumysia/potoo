@@ -79,6 +79,8 @@ public final class BuildHostActivityModel {
     public private(set) var isOn = false
     public private(set) var jobs: [HostJob] = []
     public private(set) var builds: [StoredBuild] = []
+    public private(set) var storedBytes: Int64 = 0
+    public private(set) var engineCommit = ""
     public private(set) var availableBytes: Int64?
     public var failure: Reason?
     private let host: any ThisMacHost
@@ -90,13 +92,20 @@ public final class BuildHostActivityModel {
     /// Running first, then waiting ones in the order they will run.
     public var open: [HostJob] { jobs.filter(\.state.isOpen) }
     public var recent: [HostJob] { jobs.filter { !$0.state.isOpen } }
-    public var storedBytes: Int64 { builds.map(\.bytes).reduce(0, +) }
+
+    /// Whether the host still offers this build: one made with an earlier engine is kept but no
+    /// device asks for it anymore.
+    public func isCurrent(_ build: StoredBuild) -> Bool {
+        build.engineCommit == engineCommit
+    }
 
     public func reload() async {
         if case .off = await host.state() { isOn = false } else { isOn = true }
         let activity = await host.activity()
         jobs = activity.jobs
         builds = activity.builds
+        storedBytes = activity.storedBytes
+        engineCommit = activity.engineCommit
         availableBytes = await host.folders().outputAvailableBytes
     }
 

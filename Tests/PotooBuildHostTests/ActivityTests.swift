@@ -80,8 +80,11 @@ struct ActivityTests {
         fixture.engine.setToolchain("2")
         try await fixture.host.receive(fixture.request(manifest, device: "tablet"), from: "alice")
         await fixture.host.waitUntilIdle()
-        let builds = try await fixture.host.activity().builds.sorted { $0.finished < $1.finished }
+        let stored = try await fixture.host.activity()
+        let builds = stored.builds.sorted { $0.finished < $1.finished }
         #expect(builds.count == 2)
+        #expect(stored.storedBytes == builds[0].bytes)
+        #expect(stored.engineCommit == "abc1234")
         let chunks = fixture.host.layout.chunks.folder
         let before = try FileManager.default.contentsOfDirectory(atPath: chunks.path).filter { !$0.hasPrefix(".") }.count
         #expect(before > 0)
