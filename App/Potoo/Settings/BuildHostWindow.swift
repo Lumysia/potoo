@@ -142,11 +142,7 @@ private struct HostJobRow<Actions: View>: View {
             }
             if job.state == .running {
                 VStack(alignment: .leading, spacing: 3) {
-                    if let bar = job.progress?.bar {
-                        ProgressView(value: bar)
-                    } else {
-                        ProgressView().progressViewStyle(.linear)
-                    }
+                    PreparationBar(fraction: job.progress?.bar)
                     if let left = job.progress?.timeLeft {
                         left.font(.caption).foregroundStyle(.secondary)
                     }

@@ -6,7 +6,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@/%2$@"
+            "value": "%1$@ / %2$@"
           }
         }
       }
@@ -6969,16 +6969,6 @@
         }
       }
     },
-    "%@ of %@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ / %2$@"
-          }
-        }
-      }
-    },
     "%@ of about %@": {
       "localizations": {
         "zh-Hans": {
@@ -6995,6 +6985,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "这一步大约还需 %@"
+          }
+        }
+      }
+    },
+    "Step %lld of %lld: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %1$lld 步（共 %2$lld 步）：%3$@"
           }
         }
       }
