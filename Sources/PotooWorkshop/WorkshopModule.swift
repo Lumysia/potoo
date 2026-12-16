@@ -1,3 +1,4 @@
+import BurrowCore
 import Foundation
 import PotooInterface
 
@@ -6,13 +7,15 @@ import PotooInterface
 /// as one added through the app. Which mods a game uses is the library's play choice.
 public actor WorkshopModule: Workshop {
     private let folder: URL
-    private let scratch: URL
-    private let layout: any ModLayout
+    let scratch: URL
+    let layout: any ModLayout
     private let kinds: Registry<WorkshopKind>
     private let platform: Platform
+    var sharing: Sharing?
+    var shared: [WorkshopEntryID: SharedMod] = [:]
     private var library: (any GameLibrary)?
     private var capabilities: (@Sendable (TitleID) async -> Set<Capability>?)?
-    private let hub = EventHub<WorkshopChange>()
+    let hub = EventHub<WorkshopChange>()
 
     public init(folder: URL, scratch: URL, layout: any ModLayout, kinds: Registry<WorkshopKind>, platform: Platform) {
         self.folder = folder
@@ -36,10 +39,15 @@ public actor WorkshopModule: Workshop {
 
     public func items(for title: TitleID?) async -> [WorkshopItem] {
         var items: [WorkshopItem] = []
-        for mod in mods(of: title) {
-            items.append(WorkshopItem(entry: mod.entry, subscribed: true, ready: true, problem: await problem(of: mod)))
+        let stored = mods(of: title)
+        for mod in stored {
+            items.append(WorkshopItem(entry: mod.entry, onDevice: true, problem: await problem(of: mod)))
         }
-        return items
+        let here = Dictionary(stored.map { ($0.identity.id, $0.entry.parts) }) { first, _ in first }
+        let offered = shared.values.map(\.entry).filter { entry in
+            here[entry.id] != entry.parts && (title == nil || entry.games.contains(title!))
+        }
+        return items + offered.sorted { $0.published > $1.published }.map { WorkshopItem(entry: $0, onDevice: false) }
     }
 
     public func add(from source: URL, to title: TitleID) async throws(Reason) -> [WorkshopEntry] {
@@ -52,7 +60,7 @@ public actor WorkshopModule: Workshop {
         }
         var entries: [WorkshopEntry] = []
         for mod in found {
-            entries.append(try place(mod, in: folder(of: title), of: title).entry)
+            entries.append(try place(mod, of: title).entry)
         }
         hub.send(.items)
         return entries
@@ -67,11 +75,6 @@ public actor WorkshopModule: Workshop {
         }
         hub.send(.items)
     }
-
-    public func publish(_ entry: WorkshopEntry, files: [URL], to audience: Audience) async throws(Reason) -> WorkshopEntry { throw .unsupported }
-    public func withdraw(_ entry: WorkshopEntryID) async throws(Reason) { throw .unsupported }
-    public func subscribe(_ entry: WorkshopEntryID) async throws(Reason) { throw .unsupported }
-    public func unsubscribe(_ entry: WorkshopEntryID) async throws(Reason) { throw .unsupported }
 
     public func modSet(_ ids: [WorkshopEntryID], for title: TitleID, build: GameBuildID) async throws(Reason) -> [ModSelection] {
         let stored = mods(of: title)
@@ -114,7 +117,7 @@ public actor WorkshopModule: Workshop {
         hub.subscribe()
     }
 
-    private func mods(of title: TitleID?) -> [StoredMod] {
+    func mods(of title: TitleID?) -> [StoredMod] {
         let titles = title.map { [$0] } ?? Self.folders(in: folder).map { TitleID($0.lastPathComponent) }
         return titles.flatMap { title in
             Self.folders(in: folder(of: title)).compactMap { try? StoredMod.read($0, of: title, layout: layout) }
@@ -136,19 +139,27 @@ public actor WorkshopModule: Workshop {
     }
 
     /// Copies a found mod into a game's folder. One of the same name is replaced and keeps its
-    /// id, so a newer copy of a mod stays the mod the game uses.
-    private func place(_ found: FoundMod, in games: URL, of title: TitleID) throws(Reason) -> StoredMod {
-        let name = found.name.replacingOccurrences(of: "/", with: "-")
+    /// id, so a newer copy of a mod stays the mod the game uses; a mod a friend shared arrives
+    /// with the id it has everywhere and replaces the copy of that id.
+    func place(_ found: FoundMod, of title: TitleID, as shared: WorkshopEntry? = nil) throws(Reason) -> StoredMod {
+        let games = folder(of: title)
+        let earlier = shared.flatMap { entry in mods(of: title).first { $0.identity.id == entry.id } }
+        let name = (earlier?.name ?? found.name).replacingOccurrences(of: "/", with: "-")
         let destination = games.appendingPathComponent(name, isDirectory: true)
         let incoming = games.appendingPathComponent(".incoming-\(UUID().uuidString)", isDirectory: true)
         do {
             try FileManager.default.createDirectory(at: games, withIntermediateDirectories: true)
             try FileManager.default.copyItem(at: found.folder, to: incoming)
-            if let kept = ModIdentity.read(in: destination) {
-                try ModIdentity(id: kept.id, added: kept.added).write(in: incoming)
+            try? FileManager.default.removeItem(at: incoming.appendingPathComponent(ModIdentity.fileName))
+            let kept = ModIdentity.read(in: destination)
+            if let shared {
+                guard kept == nil || kept?.id == shared.id else { throw Reason.modNameTaken.with(["mod": name]) }
+                try ModIdentity(id: shared.id, added: kept?.added ?? Date(), author: shared.author).write(in: incoming)
+            } else if let kept {
+                try ModIdentity(id: kept.id, added: kept.added, author: kept.author).write(in: incoming)
+            }
+            if kept != nil || FileManager.default.fileExists(atPath: destination.path) {
                 try FileManager.default.removeItem(at: destination)
-            } else {
-                try? FileManager.default.removeItem(at: incoming.appendingPathComponent(ModIdentity.fileName))
             }
             try FileManager.default.moveItem(at: incoming, to: destination)
         } catch {

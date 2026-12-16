@@ -23,7 +23,6 @@ public enum DataKinds {
         InstallIntent.self,
         PlayRecord.self,
         SettingChoice.self,
-        WorkshopSubscription.self,
         FriendActivity.self,
         GameRecord.self,
     ]

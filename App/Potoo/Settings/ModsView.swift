@@ -1,3 +1,4 @@
+import BurrowCore
 import PotooAppModel
 import PotooInterface
 import SwiftUI
@@ -9,6 +10,8 @@ struct ModsView: View {
     @State private var model: ModsModel
     @State private var isChoosing = false
     @State private var confirming: WorkshopItem?
+    @State private var sharing: WorkshopItem?
+    @Environment(AppModel.self) private var app
 
     init(model: ModsModel) {
         _model = State(initialValue: model)
@@ -16,9 +19,9 @@ struct ModsView: View {
 
     var body: some View {
         SettingsForm {
-            if !model.items.isEmpty {
+            if !onDevice.isEmpty {
                 Section {
-                    ForEach(model.items, id: \.entry.id) { item in
+                    ForEach(onDevice, id: \.entry.id) { item in
                         row(item)
                     }
                 } footer: {
@@ -27,6 +30,13 @@ struct ModsView: View {
                         if model.build == nil {
                             Text("Mods can be turned on once this game is on this device.")
                         }
+                    }
+                }
+            }
+            if !offered.isEmpty {
+                Section("Shared with You") {
+                    ForEach(offered, id: \.entry.id) { item in
+                        offer(item)
                     }
                 }
             }
@@ -75,6 +85,9 @@ struct ModsView: View {
         } message: { _ in
             Text("This mod changes the game’s code, so its patch files go to your build host and the game is prepared again. Only use mods from people you trust.")
         }
+        .sheet(item: $sharing) { item in
+            ModShareSheet(model: model, item: item)
+        }
         .refreshable { await model.reload() }
         .task { await model.follow() }
         .followsGlass()
@@ -100,13 +113,49 @@ struct ModsView: View {
                 Text(verbatim: model.kinds(of: item).map { $0.name.resolved(for: Locale.preferredLanguages) }.formatted(.list(type: .and, width: .narrow)))
             }
         }
-        .disabled(model.build == nil || item.problem != nil || !item.ready || (!model.fits(item) && !model.isEnabled(item)))
+        .disabled(model.build == nil || item.problem != nil || (!model.fits(item) && !model.isEnabled(item)))
         .rowActions {
-            if item.subscribed {
-                AsyncButton("Delete", systemImage: "trash", role: .destructive) { await model.remove(item) }
+            if model.canShare {
+                Button("Share…", systemImage: "square.and.arrow.up") { sharing = item }
+            }
+            AsyncButton("Delete", systemImage: "trash", role: .destructive) { await model.remove(item) }
+        }
+    }
+
+    private var onDevice: [WorkshopItem] { model.items.filter(\.onDevice) }
+    private var offered: [WorkshopItem] { model.items.filter { !$0.onDevice } }
+
+    private func offer(_ item: WorkshopItem) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: item.entry.name.resolved(for: Locale.preferredLanguages))
+                if let sender = sender(of: item) {
+                    Text("From \(sender)")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("From your other device")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if model.isFetching(item) {
+                ProgressView()
             } else {
-                AsyncButton("Get", systemImage: "arrow.down.circle") { await model.subscribe(item) }
+                AsyncButton("Get") { await model.subscribe(item) }
+                    .buttonStyle(.bordered)
             }
         }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The friend who shared a mod, or nil when it came from the player's own devices.
+    private func sender(of item: WorkshopItem) -> String? {
+        guard let burrow = app.identity.burrow, let author = item.entry.author, author.rawValue != burrow.identity.me.description,
+              let person = BurrowCore.PersonID(author.rawValue)
+        else { return nil }
+        return burrow.friends.directory.name(of: person).text
+    }
     }
 }

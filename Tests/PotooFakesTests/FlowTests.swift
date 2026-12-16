@@ -453,15 +453,15 @@ struct FlowTests {
         try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
         try Data("night textures".utf8).write(to: files.appendingPathComponent("night.pak"))
         try Data("patch: faster boats".utf8).write(to: files.appendingPathComponent("boats.ips"))
-        let textures = try await author.workshop.publish(WorkshopEntry(parts: [WorkshopPart(kind: .resourceMod)], author: FakeScenario.friend, name: "Night Sky", games: [game.title], published: Date()), files: [files.appendingPathComponent("night.pak")], to: .people([FakeScenario.player]))
-        let patch = try await author.workshop.publish(WorkshopEntry(parts: [WorkshopPart(kind: .codePatch)], author: FakeScenario.friend, name: "Fast Boats", games: [game.title], dependencies: [textures.id], published: Date()), files: [files.appendingPathComponent("boats.ips")], to: .people([FakeScenario.player]))
+        let textures = try #require(try await author.workshop.add(from: files.appendingPathComponent("night.pak"), to: game.title).first)
+        let patch = try #require(try await author.workshop.add(from: files.appendingPathComponent("boats.ips"), to: game.title).first)
+        try await author.workshop.publish(textures.id, to: .people([FakeScenario.player]))
+        try await author.workshop.publish(patch.id, to: .people([FakeScenario.player]))
 
+        #expect(await phone.workshop.items(for: game.title).map(\.onDevice) == [false, false])
         try await phone.workshop.subscribe(textures.id)
         try await phone.workshop.subscribe(patch.id)
         let build = try #require(await phone.installer.state(of: game.title).current?.artifact.gameBuild)
-        await #expect(throws: Reason.modDependencyOrder.with(["entry": patch.id.rawValue, "needs": textures.id.rawValue])) {
-            try await phone.workshop.modSet([patch.id, textures.id], for: game.title, build: build)
-        }
 
         var choice = try #require(await phone.library.choice(for: game.title))
         choice.mods = try await phone.workshop.modSet([textures.id], for: game.title, build: build)

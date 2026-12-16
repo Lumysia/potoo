@@ -96,6 +96,7 @@ public struct OpenedApp: Sendable {
         await sessions.attach(data, as: me, directory: burrow.friends.directory, events: burrow.events)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))
         await buildClient.burrow.connect(burrow)
+        await parts.workshop.connect(burrow, incoming: AppFolder.temporary.rawValue, at: parts.storage.folder(.temporary))
         #if os(macOS)
         await thisMac.connect(burrow)
         #endif
@@ -109,6 +110,7 @@ public struct OpenedApp: Sendable {
         }
         following.cancel()
         await installer.stop()
+        await parts.workshop.disconnect()
         #if os(macOS)
         await thisMac.disconnect()
         #endif

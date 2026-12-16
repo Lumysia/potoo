@@ -160,19 +160,6 @@ public struct SettingChoice: RecordKind {
     }
 }
 
-/// A workshop entry the person subscribes to.
-public struct WorkshopSubscription: RecordKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.workshop-subscription", version: 1, category: .record(.addRemoveSet, .own))
-
-    public var entry: WorkshopEntryID
-
-    public init(entry: WorkshopEntryID) {
-        self.entry = entry
-    }
-
-    public var recordKey: String { entry.rawValue }
-}
-
 /// One of the person's records in a game's own online services (a score, a board entry, a
 /// stored document), as the room server keeps it (`KeptRecord`). Friends read it, so whoever
 /// hosts the next room has everyone's.

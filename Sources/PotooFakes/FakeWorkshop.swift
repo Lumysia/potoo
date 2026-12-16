@@ -1,8 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// The workshop on one device: entries arrive as messages, files are placed in and fetched from
-/// the fake world, and the library's play choice decides which overlays a launch gets.
+/// The workshop on one device: a mod is one file, added from a file or fetched from the fake
+/// world after a friend shared it as a message, and the library's play choice decides which
+/// overlays a launch gets.
 public actor FakeWorkshop: Workshop {
     private let world: FakeWorld
     private let person: PersonID
@@ -10,9 +11,10 @@ public actor FakeWorkshop: Workshop {
     private let kinds: Registry<WorkshopKind>
     private let storage: any AppStorage
     private var library: (any GameLibrary)?
-    private var published: [WorkshopEntryID: (entry: WorkshopEntry, audience: [PersonID], messages: [String])] = [:]
-    private var added: [WorkshopEntryID: WorkshopEntry] = [:]
+    private var onDevice: [WorkshopEntryID: WorkshopEntry] = [:]
     private let hub = EventHub<WorkshopChange>()
+
+    private static let patchExtensions: Set<String> = ["ips", "pchtxt"]
 
     public init(world: FakeWorld, person: PersonID, platform: Platform, kinds: Registry<WorkshopKind>, storage: any AppStorage) {
         self.world = world
@@ -28,10 +30,9 @@ public actor FakeWorkshop: Workshop {
     }
 
     public func items(for title: TitleID?) async -> [WorkshopItem] {
-        let subscriptions = Set(await world.records(WorkshopSubscription.self, of: person).map(\.entry)).union(added.keys)
-        return await latestEntries().filter { title == nil || $0.games.contains(title!) }.map { entry in
-            WorkshopItem(entry: entry, subscribed: subscriptions.contains(entry.id), ready: isReady(entry), problem: entry.withdrawn ? Reason.modWithdrawn : nil)
-        }
+        let shared = await sharedEntries().filter { onDevice[$0.id] != $0 }
+        let all = onDevice.values.map { WorkshopItem(entry: $0, onDevice: true) } + shared.map { WorkshopItem(entry: $0, onDevice: false) }
+        return all.filter { title == nil || $0.entry.games.contains(title!) }.sorted { $0.entry.id < $1.entry.id }
     }
 
     public nonisolated func folder(of title: TitleID) -> URL {
@@ -40,89 +41,48 @@ public actor FakeWorkshop: Workshop {
 
     public func add(from source: URL, to title: TitleID) async throws(Reason) -> [WorkshopEntry] {
         guard let data = FileManager.default.contents(atPath: source.path) else { throw .noModFound }
+        let kind: WorkshopKindID = Self.patchExtensions.contains(source.pathExtension.lowercased()) ? .codePatch : .resourceMod
         let digest = await world.put(data)
-        let entry = WorkshopEntry(parts: [WorkshopPart(kind: .resourceMod, files: [digest])], name: LocalizedText(["en": source.deletingPathExtension().lastPathComponent]), games: [title], published: Date())
-        do {
-            try FileManager.default.createDirectory(at: location(of: digest).deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: location(of: digest))
-        } catch {
-            throw Reason(error)
-        }
-        added[entry.id] = entry
+        let entry = WorkshopEntry(parts: [WorkshopPart(kind: kind, files: [digest])], name: LocalizedText(["en": source.deletingPathExtension().lastPathComponent]), games: [title], published: Date())
+        try keep(data, as: digest)
+        onDevice[entry.id] = entry
         hub.send(.items)
         return [entry]
     }
 
     public func remove(_ id: WorkshopEntryID) async throws(Reason) {
-        guard let entry = added.removeValue(forKey: id) else { throw .unknownMod }
-        for digest in entry.parts.flatMap(\.files) {
+        guard let entry = onDevice.removeValue(forKey: id) else { throw .unknownMod }
+        let inUse = Set(onDevice.values.flatMap { $0.parts.flatMap(\.files) })
+        for digest in entry.parts.flatMap(\.files) where !inUse.contains(digest) {
             try? FileManager.default.removeItem(at: location(of: digest))
         }
         hub.send(.items)
     }
 
-    public func publish(_ entry: WorkshopEntry, files: [URL], to audience: Audience) async throws(Reason) -> WorkshopEntry {
+    public func publish(_ id: WorkshopEntryID, to audience: Audience) async throws(Reason) {
         guard case .people(let people) = audience else { throw .unsupported }
-        guard entry.parts.count == 1, kinds[entry.parts[0].kind] != nil else { throw .unknownWorkshopKind }
-        var entry = entry
+        guard var entry = onDevice[id] else { throw .unknownMod }
         entry.author = person
-        entry.parts[0].files = []
-        for url in files {
-            guard let data = FileManager.default.contents(atPath: url.path) else { throw .notFound }
-            entry.parts[0].files.append(await world.put(data))
-        }
-        let id = try await world.send(entry, from: person, to: people + [person])
-        published[entry.id] = (entry, people, [id])
-        hub.send(.item(entry.id))
-        return entry
-    }
-
-    public func withdraw(_ id: WorkshopEntryID) async throws(Reason) {
-        guard var record = published[id] else { throw .notFound }
-        record.entry.withdrawn = true
-        record.entry.version += 1
-        record.messages.append(try await world.send(record.entry, from: person, to: record.audience + [person]))
-        published[id] = record
+        onDevice[id] = entry
+        _ = try await world.send(entry, from: person, to: people)
         hub.send(.item(id))
     }
 
     public func subscribe(_ id: WorkshopEntryID) async throws(Reason) {
-        guard let entry = await latestEntries().first(where: { $0.id == id }), !entry.withdrawn else { throw .notFound }
-        try await world.write(WorkshopSubscription(entry: id), for: person)
+        guard let entry = await sharedEntries().first(where: { $0.id == id }) else { throw .unknownMod }
         for digest in entry.parts.flatMap(\.files) {
             guard let data = await world.file(digest), FakeDigest.of(data) == digest else { throw .damagedFile }
-            let url = location(of: digest)
-            do {
-                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try data.write(to: url)
-            } catch {
-                throw Reason(error)
-            }
+            try keep(data, as: digest)
         }
-        hub.send(.item(id))
-    }
-
-    public func unsubscribe(_ id: WorkshopEntryID) async throws(Reason) {
-        await world.remove(WorkshopSubscription.self, key: id.rawValue, for: person)
-        let inUse = Set(await (library?.items() ?? []).flatMap { $0.choice?.mods ?? [] }.flatMap(\.files))
-        for digest in await latestEntries().first(where: { $0.id == id })?.parts.flatMap(\.files) ?? [] where !inUse.contains(digest) {
-            try? FileManager.default.removeItem(at: location(of: digest))
-        }
+        onDevice[id] = entry
         hub.send(.item(id))
     }
 
     public func modSet(_ ids: [WorkshopEntryID], for title: TitleID, build: GameBuildID) async throws(Reason) -> [ModSelection] {
-        let entries = await latestEntries()
-        var placed: Set<WorkshopEntryID> = []
         var selections: [ModSelection] = []
         for id in ids {
-            guard let entry = entries.first(where: { $0.id == id }), !entry.withdrawn else { throw Reason.unknownMod.with(["entry": id.rawValue]) }
+            guard let entry = onDevice[id] else { throw Reason.unknownMod.with(["entry": id.rawValue]) }
             guard entry.fits(title, build: build) else { throw Reason.modDoesNotFit.with(["entry": id.rawValue]) }
-            guard isReady(entry) else { throw Reason.modNotDownloaded.with(["entry": id.rawValue]) }
-            if let missing = entry.dependencies.first(where: { !placed.contains($0) }) {
-                throw (ids.contains(missing) ? Reason.modDependencyOrder : Reason.modMissingDependency).with(["entry": id.rawValue, "needs": missing.rawValue])
-            }
-            placed.insert(id)
             selections += entry.selections
         }
         return selections
@@ -146,17 +106,23 @@ public actor FakeWorkshop: Workshop {
         hub.subscribe()
     }
 
-    private func latestEntries() async -> [WorkshopEntry] {
+    /// The latest message of each entry friends shared with this person, from its own author.
+    private func sharedEntries() async -> [WorkshopEntry] {
         var latest: [WorkshopEntryID: WorkshopEntry] = [:]
-        for message in await world.messages(WorkshopEntry.self, for: person) where (latest[message.content.id]?.version ?? 0) < message.content.version {
-            guard message.content.author == message.from else { continue }
+        for message in await world.messages(WorkshopEntry.self, for: person) where message.content.author == message.from && message.from != person {
             latest[message.content.id] = message.content
         }
-        return (Array(latest.values) + added.values).sorted { $0.id < $1.id }
+        return Array(latest.values)
     }
 
-    private func isReady(_ entry: WorkshopEntry) -> Bool {
-        entry.parts.flatMap(\.files).allSatisfy { FileManager.default.fileExists(atPath: location(of: $0).path) }
+    private func keep(_ data: Data, as digest: Digest) throws(Reason) {
+        let url = location(of: digest)
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url)
+        } catch {
+            throw Reason(error)
+        }
     }
 
     private func location(of digest: Digest) -> URL {

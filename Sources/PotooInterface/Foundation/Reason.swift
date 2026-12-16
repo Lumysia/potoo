@@ -117,11 +117,8 @@ extension Reason {
 
     public static let unknownWorkshopKind = declare("unknown-workshop-kind")
     public static let unknownMod = declare("unknown-mod")
-    public static let modWithdrawn = declare("mod-withdrawn")
     public static let modDoesNotFit = declare("mod-does-not-fit")
     public static let modNotDownloaded = declare("mod-not-downloaded")
-    public static let modMissingDependency = declare("mod-missing-dependency")
-    public static let modDependencyOrder = declare("mod-dependency-order")
     /// Two mods bring the same game file; details name both and the file.
     public static let modConflict = declare("mod-conflict")
     /// The picked folder or archive holds nothing the engine reads as a mod.
@@ -130,6 +127,8 @@ extension Reason {
     public static let modForAnotherGame = declare("mod-for-another-game")
     /// The mod brings a kind of content this device can't use yet; details name the kind.
     public static let modPartUnsupported = declare("mod-part-unsupported")
+    /// A mod a friend shared has the name of another mod already on this device.
+    public static let modNameTaken = declare("mod-name-taken")
     /// A picked file that is no archive the app can open.
     public static let archiveUnreadable = declare("archive-unreadable")
 }
