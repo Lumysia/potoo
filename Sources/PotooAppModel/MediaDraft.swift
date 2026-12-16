@@ -1,5 +1,6 @@
 import Foundation
 import struct BurrowCore.AttachmentDraft
+import struct BurrowCore.AttachmentKeeping
 import enum BurrowCore.Limits
 
 public enum MediaLimits {
@@ -9,6 +10,7 @@ public enum MediaLimits {
     public static let fileBytes: Int64 = 256 * 1024 * 1024
     public static let previewBytes = 6 * 1024
     public static let previewPixels = 192
+    public static let kept = AttachmentKeeping(mediaTypes: ["image/", "video/"], largestFile: 16 * 1024 * 1024, space: 2 * 1024 * 1024 * 1024)
 }
 
 public enum MediaKind: Hashable, Sendable {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Photos and short videos in chats and moments arrive with their message, up to 16 MiB each and the newest 2 GiB per device, and your devices pass them on; before, a photo could only be opened while its sender had Potoo open.
 - A photo whose file hasn't arrived yet shows blurred with a sign that it is loading, instead of its small preview stretched into a mosaic. After you post a moment or send a photo from an iPhone or iPad, the app stays reachable for a short while in the background so friends can fetch it.
 - On a Mac, the text of a new moment, a recovery phrase and a cheat's code starts at the left of its box; the cursor used to sit at the far right.
 - When a build host moves to a newer engine, games you have installed from it say Update Available instead of rebuilding by themselves. Update one from its page or its menu, or all of them with Update All in the Library; a game keeps playing its installed build until the new one is in.
