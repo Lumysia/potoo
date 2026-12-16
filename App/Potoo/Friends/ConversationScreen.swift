@@ -158,6 +158,7 @@ private struct ChatHeader: View {
             .glassEffect(.regular.interactive(), in: .capsule)
         }
         .frame(height: Self.barHeight, alignment: .top)
+        .contentShape(.rect)
     }
 
     static let barHeight: CGFloat = 44
