@@ -17,6 +17,8 @@ public final class GameDetailModel {
     public private(set) var playsTogether = false
     public private(set) var friendRooms: [FriendRoomEntry] = []
     public private(set) var isLoaded = false
+    /// How many screenshots and recordings the game's album holds.
+    public private(set) var albumCount = 0
     public var failure: Reason?
 
     private let services: AppServices
@@ -49,6 +51,7 @@ public final class GameDetailModel {
         let client = services.buildClient.changes()
         let covers = services.covers.changes()
         let rooms = services.rooms.changes()
+        let media = services.media.changes()
         await reload()
         await withTaskGroup { group in
             group.addTask {
@@ -67,6 +70,7 @@ public final class GameDetailModel {
             group.addTask { for await _ in client { await self.reload() } }
             group.addTask { for await _ in covers { await self.reload() } }
             group.addTask { for await change in rooms where change == .friendRooms { await self.reloadFriendRooms() } }
+            group.addTask { for await title in media where title == self.title { await self.reloadAlbum() } }
         }
     }
 
@@ -86,7 +90,12 @@ public final class GameDetailModel {
         self.playTime = await playTime
         source = await source(of: item)
         await reloadFriendRooms()
+        await reloadAlbum()
         isLoaded = true
+    }
+
+    private func reloadAlbum() async {
+        albumCount = await services.media.items(of: title).count
     }
 
     public func install() async {

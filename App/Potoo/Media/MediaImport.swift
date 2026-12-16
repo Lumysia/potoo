@@ -13,7 +13,7 @@ struct PickedFile: Transferable {
         FileRepresentation(importedContentType: .image) { PickedFile(url: try copy($0.file)) }
     }
 
-    private static func copy(_ file: URL) throws -> URL {
+    static func copy(_ file: URL) throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("picked-media", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let target = folder.appendingPathComponent("\(UUID().uuidString)-\(file.lastPathComponent)")
@@ -28,6 +28,16 @@ enum MediaImport {
         for item in items {
             guard let picked = try? await item.loadTransferable(type: PickedFile.self) else { continue }
             drafts.append(await draft(at: picked.url))
+        }
+        return drafts
+    }
+
+    /// Drafts of files the app holds itself, each from a copy, since a sent draft's file is discarded.
+    static func drafts(copying files: [URL]) async -> [MediaDraft] {
+        var drafts: [MediaDraft] = []
+        for file in files {
+            guard let copy = try? PickedFile.copy(file) else { continue }
+            drafts.append(await draft(at: copy))
         }
         return drafts
     }

@@ -21,6 +21,15 @@ struct GameDetailView: View {
                     friends
                     details(game)
                     Section {
+                        if model.albumCount > 0 {
+                            NavigationLink(value: LibraryDestination.album(game.id)) {
+                                LabeledContent {
+                                    Text(model.albumCount, format: .number)
+                                } label: {
+                                    Label("Screenshots", systemImage: "photo.on.rectangle")
+                                }
+                            }
+                        }
                         NavigationLink(value: LibraryDestination.installOptions(game.id)) {
                             Label("Version and Storage", systemImage: "slider.horizontal.3")
                         }

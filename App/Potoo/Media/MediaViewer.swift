@@ -156,9 +156,9 @@ private struct Loading: View {
     }
 }
 
-private struct ZoomableImage: View {
+struct ZoomableImage: View {
     let url: URL
-    let preview: Data?
+    var preview: Data?
     @State private var image: Image?
     @State private var zoom: CGFloat = 1
     @State private var settledZoom: CGFloat = 1
@@ -209,7 +209,7 @@ private struct ZoomableImage: View {
     }
 }
 
-private struct VideoPage: View {
+struct VideoPage: View {
     let url: URL
     let isCurrent: Bool
     @State private var player: AVPlayer?

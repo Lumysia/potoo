@@ -6528,6 +6528,86 @@
           }
         }
       }
+    },
+    "Screenshots": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截图"
+          }
+        }
+      }
+    },
+    "No Screenshots": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有截图"
+          }
+        }
+      }
+    },
+    "Screenshots you take while playing this game appear here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩这款游戏时截的图会出现在这里。"
+          }
+        }
+      }
+    },
+    "Delete This Screenshot?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要删除这张截图吗？"
+          }
+        }
+      }
+    },
+    "It’s removed from this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它会从这台设备上移除。"
+          }
+        }
+      }
+    },
+    "Screenshot, %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "截图，%@"
+          }
+        }
+      }
+    },
+    "Post to Moments": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发到动态"
+          }
+        }
+      }
+    },
+    "Actions": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

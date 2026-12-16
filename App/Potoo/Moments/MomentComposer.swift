@@ -20,6 +20,7 @@ struct MomentComposer: View {
 
     let model: MomentsModel
     let mode: Mode
+    var attaching: [URL] = []
     @Environment(\.dismiss) private var dismiss
     @Environment(PlayersModel.self) private var players
     @State private var text = ""
@@ -27,9 +28,10 @@ struct MomentComposer: View {
     @State private var isConfirmingDiscard = false
     @FocusState private var isFocused: Bool
 
-    init(model: MomentsModel, mode: Mode) {
+    init(model: MomentsModel, mode: Mode, attaching: [URL] = []) {
         self.model = model
         self.mode = mode
+        self.attaching = attaching
         if case .post = mode {
             _picker = State(initialValue: MediaPicker(limit: MediaLimits.momentItems))
         } else {
@@ -76,6 +78,7 @@ struct MomentComposer: View {
         }
         .defaultFocus($isFocused, true)
         .task { isFocused = true }
+        .task { await picker.attach(attaching) }
     }
 
     private func close() {

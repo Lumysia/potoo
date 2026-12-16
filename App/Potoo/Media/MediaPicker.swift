@@ -24,6 +24,15 @@ final class MediaPicker {
         isImporting = false
     }
 
+    func attach(_ files: [URL]) async {
+        guard !files.isEmpty else { return }
+        isImporting = true
+        let drafts = await MediaImport.drafts(copying: files)
+        problems = selection.add(drafts)
+        MediaImport.discard(drafts.filter { draft in !selection.items.contains { $0.id == draft.id } })
+        isImporting = false
+    }
+
     func remove(_ item: MediaDraft) {
         selection.remove(item.id)
         MediaImport.discard([item])

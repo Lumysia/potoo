@@ -107,6 +107,10 @@ public final class AppModel {
         GameDetailModel(title: title, services: services)
     }
 
+    public func album(of title: TitleID) -> AlbumModel {
+        AlbumModel(title: title, services: services)
+    }
+
     public func installOptions(of title: TitleID) -> InstallOptionsModel {
         InstallOptionsModel(title: title, services: services)
     }

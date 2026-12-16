@@ -143,6 +143,18 @@ What was looked at: the room server logs of real sessions, nxroomserver's servic
 - No list of games and no per-game rules: a game whose services are kept has its data kept. No global board; friends read the records and nobody else.
 - Burrow needed one thing: a call to read what a friend shares (`AppData.of(_:)`), since friends' copies were held but not readable.
 
+## Screenshots
+
+What was looked at: where the engine puts screenshots on each platform, the console's own album, and what saving to Photos asks of an app.
+
+- An album per game, as on the console, whose album also groups by game. The album is a folder (`media/<title>/`), listed from disk each time: the engine writes the files, the album module (`PotooMedia`) only lists and deletes, so no index can disagree with the files, and a picture dropped in by hand counts.
+- The engine already writes every screenshot as a PNG into a folder the front end names: the in-game Take Screenshot, a controller's Capture button, the Mac game window's own menu command, and pictures a game saves to the console's album itself. A session's plan carries its game's album folder (`SessionPlan.album`) and the runtime passes it on; nothing is copied afterwards and nothing is per game.
+- The album is shared by the players of a device, like a console's.
+- An album says it changed from a watch on its folder (a dispatch source per game folder), so a screenshot taken while the game's page is open appears without the app asking again.
+- Posting to Moments reuses the moment composer with the picture attached from a copy, since a sent attachment's file is discarded.
+- No photo library usage string, on purpose: with one, the engine on iPhone and iPad sends every screenshot straight to Photos and the album stays empty. So the share sheet there is the system's with Save Image left out (that action aborts an app without the string), wrapped in one representable because `ShareLink` can't leave an action out. On the Mac the share menu already offers Photos without any permission.
+- The Mac in-game menu has no Take Screenshot: the engine has no command for it from another process. The game window's own command and the Capture button work there.
+
 ## Library and install
 
 - Removing a game from the library doesn't delete its installs; the app layer's "remove game" calls both, so a library sync arriving late on a new device never deletes files.

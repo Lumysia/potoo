@@ -116,7 +116,7 @@ The working rules that follow from this (one writer, persist then notify, events
 | Saves | Compare cloud and local before a session, let the player choose on conflict, snapshots and rollback, user-id policy | Sync baselines, snapshot history, policies | Check, choose, roll back, list snapshots by commit; "save committed" | Save cloud, engine runtime |
 | Rooms | Open, join, seats, virtual LAN, room server, diagnostics | Rooms and seat tables (host writes), local membership | Open, invite, enter, leave, kick; state and diagnostics | Burrow rooms and channels, room server, engine runtime |
 | Workshop and mods | Publish and subscribe within a circle, verify origin, resolve dependencies and conflicts, build ordered mod sets | Index, subscriptions, downloaded file digests | Publish, subscribe, enable; "mod set changed"; launch overlays | Burrow messages and files, library |
-| Media | Collect engine screenshots, tie them to sessions, share | Local media index | Browse, share | Photos, Burrow files |
+| Media | An album per game that its sessions write screenshots into | The album folders | Browse, delete; "album changed" | Engine runtime, Burrow moments and files when shared |
 | Settings and input | The settings registry, layered values, controller mappings and touch layouts | Values per layer, layouts | Register, read, write, resolve per session; "value changed" | Registrants, Burrow records |
 
 ### 4.2 Platform differences
@@ -165,7 +165,7 @@ A device has players, like a console's users: each has a name and a picture (a r
 | Subscriptions | Workshop | Local database | The player | Add/remove personal record |
 | Rooms, seat tables | Rooms | Host memory, members cache | Room members | Host sends versioned tables over Burrow live channels |
 | Friends, groups, chat, identity, devices | Burrow | Burrow's database | Burrow's rules | Burrow |
-| Screenshots | Media | Photos or Documents | The player; recipients once shared | Burrow files when shared |
+| Screenshots | Media | The media folder, a folder per game | Every player on this device; friends once posted | Not synced; Burrow files when posted or shared |
 
 **Rooms are open to all friends by default.** A host picks "All Friends" (the default) or "Invite Only" when opening and can switch later. In an all-friends room Burrow puts the room ticket into the status friends see, so friends find the room on the host's row and join with one tap, no approval. In an invite-only room only invite messages and links carry the ticket, and they can reach people who aren't the host's friends. Entry is a valid ticket plus a real Burrow identity; if a ticket leaks, the host gets a new link, the old ticket stops working and people inside stay. Seat limits, kicking and blocking work in both. A person hiding from friends shows no ticket. Approving each request is only for public rooms, which run under a temporary identity, relay only, after the host and each guest accept what playing with strangers reveals; anyone can hide a listed room or block a member on their own device.
 

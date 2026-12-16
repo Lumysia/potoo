@@ -136,3 +136,9 @@ Known leftovers, each with what would close it.
 - Nothing lets a person stop sharing game records with friends or see and delete what is stored; a row per game on the game's page would do both.
 - A friend could share a record under another player's account; the server would then count it as that player's. Checking the account against the sharer's own needs the runtime's account of a person at the place records are read.
 - Jamboree's ranking and Clubhouse Games' boards have not been played against kept records on real devices yet.
+- Save to Photos on iPhone and iPad isn't offered. It needs the photo library usage string, and with that string today's engine saves every screenshot to Photos itself and not to the album. The engine needs a switch that keeps screenshots in the front end's folder whatever the app declares (a line in `front_ios.m`'s `shot_import_photos`); then the app declares the string, adds Save to Photos to the album's actions and stops leaving Save Image out of its share sheet. The same string would let the moment viewer's share sheet save a friend's picture, which it can't do safely today.
+- Take Screenshot is missing from the Mac in-game menu: the engine's command lines (`dm_control`) have no word for it. With one, `Capability.screenshots` covers the Mac too.
+- The engine's own notice after a screenshot on iPhone reads "Screenshot saved to Files" in English; a front end can't word or translate it.
+- Screenshots taken before albums existed stay in the app's `Documents/album` folder on iPhone and iPad and in `~/Pictures/nxnative/<title>` on the Mac; they are not brought into the album.
+- The album shows recordings if a file is there, but nothing records yet.
+- An album has no multi-select; items are shared and deleted one at a time.
