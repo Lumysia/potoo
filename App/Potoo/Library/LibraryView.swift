@@ -22,9 +22,6 @@ struct LibraryView: View {
             }
         }
         .navigationTitle("Library")
-        #if os(iOS)
-        .toolbarTitleDisplayMode(.inlineLarge)
-        #endif
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
             if app.services.isAvailable(.buildHosts), !model.games.isEmpty {

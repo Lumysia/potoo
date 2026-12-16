@@ -2,13 +2,12 @@ import Foundation
 import Observation
 import PotooInterface
 
-/// The Home tab: a few of the player's own games worth a look now, what else they played
-/// lately, and their friends. Everything is derived from the library's and friends' models.
+/// The Home tab: a few of the player's own games worth a look now and what else they played
+/// lately. Everything is derived from the library's and friends' models.
 @Observable
 public final class HomeModel {
     public static let featureLimit = 5
     public static let continuePlayingLimit = 12
-    public static let friendLimit = 24
 
     public let library: LibraryModel
     public let friends: FriendsModel?
@@ -19,34 +18,23 @@ public final class HomeModel {
     }
 
     public var features: [Feature] {
-        let rooms = friendsPlaying.compactMap { activity in
-            activity.canJoin ? activity.row.room.map { Feature.OpenRoom(room: $0, host: activity.row.person.displayName) } : nil
+        Feature.pick(from: library.games, rooms: joinableRooms, limit: Self.featureLimit)
+    }
+
+    /// Friends' rooms with a free seat for a game the player has.
+    private var joinableRooms: [Feature.OpenRoom] {
+        guard let friends else { return [] }
+        let owned = Set(library.games.map(\.id))
+        return friends.sections.flatMap(\.rows).compactMap { row in
+            guard row.canJoin, let room = row.room, owned.contains(room.pass.title) else { return nil }
+            return Feature.OpenRoom(room: room, host: row.person.displayName)
         }
-        return Feature.pick(from: library.games, rooms: rooms, limit: Self.featureLimit)
     }
 
     /// The games played most recently that the cards above don't already show, so no game is
     /// on Home twice.
     public var continuePlaying: [Game] {
         Feature.recentlyPlayed(library.games, besides: features, limit: Self.continuePlayingLimit)
-    }
-
-    /// Friends who are playing or have a room open, those whose room the player can join first.
-    public var friendsPlaying: [FriendPlaying] {
-        guard let friends else { return [] }
-        let games = Dictionary(library.games.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return friends.sections.flatMap(\.rows)
-            .filter { $0.status == .playing || $0.room != nil }
-            .map { row in FriendPlaying(row: row, game: (row.room?.pass.title ?? row.person.playing?.title).flatMap { games[$0] }) }
-            .sorted { $0.canJoin && !$1.canJoin }
-    }
-
-    /// The friends who aren't playing or hosting, those online first, as the Friends tab orders
-    /// them.
-    public var otherFriends: [FriendRow] {
-        guard let friends else { return [] }
-        let playing = Set(friendsPlaying.map(\.id))
-        return Array(friends.sections.flatMap(\.rows).filter { !playing.contains($0.id) }.prefix(Self.friendLimit))
     }
 
     public func follow() async {
@@ -120,16 +108,6 @@ public struct Feature: Identifiable, Hashable, Sendable {
         let featured = Set(features.map(\.id))
         return Array(recentlyPlayed(games).filter { !featured.contains($0.id) }.prefix(limit))
     }
-}
-
-/// A friend who is playing or has a room open, with the player's own copy of that game if they
-/// have it.
-public struct FriendPlaying: Identifiable, Hashable, Sendable {
-    public let row: FriendRow
-    public let game: Game?
-
-    public var id: FriendRow.ID { row.id }
-    public var canJoin: Bool { row.canJoin && game != nil }
 }
 
 extension Game {

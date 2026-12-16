@@ -13,7 +13,6 @@ struct HomeModelTests {
         let home = HomeModel(library: library, friends: nil)
         #expect(home.features.isEmpty)
         #expect(home.continuePlaying.isEmpty)
-        #expect(home.friendsPlaying.isEmpty)
     }
 
     @Test func theLastPlayedGameLeadsAndContinuesPlaying() async throws {

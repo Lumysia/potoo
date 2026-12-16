@@ -251,16 +251,6 @@
         }
       }
     },
-    "Friends Playing Now": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好友正在玩"
-          }
-        }
-      }
-    },
     "Toggle Sidebar": {
       "localizations": {
         "zh-Hans": {
@@ -799,16 +789,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "房间已开"
-          }
-        }
-      }
-    },
-    "Room open for %@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 的房间开着"
           }
         }
       }

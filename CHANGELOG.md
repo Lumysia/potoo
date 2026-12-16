@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home no longer lists friends; they are in the Friends tab. The Library's title sits where the other tabs' titles do.
 - A moment's page has a field at the bottom to write a comment, the tab bar steps aside there, and the line between the moment and its comments is gone.
 - A cheat you write, edit or delete while playing counts in the game at once.
 - The games your build hosts have show in Library under your own, with Get: pick the version and add-ons and the game is built and installed, without opening Add Game.
