@@ -122,6 +122,16 @@ extension Reason {
     public static let modNotDownloaded = declare("mod-not-downloaded")
     public static let modMissingDependency = declare("mod-missing-dependency")
     public static let modDependencyOrder = declare("mod-dependency-order")
+    /// Two mods bring the same game file; details name both and the file.
+    public static let modConflict = declare("mod-conflict")
+    /// The picked folder or archive holds nothing the engine reads as a mod.
+    public static let noModFound = declare("no-mod-found")
+    /// The mod's own folders name another game.
+    public static let modForAnotherGame = declare("mod-for-another-game")
+    /// The mod brings a kind of content this device can't use yet; details name the kind.
+    public static let modPartUnsupported = declare("mod-part-unsupported")
+    /// An archive in a format the app can't open.
+    public static let archiveUnsupported = declare("archive-unsupported")
 }
 
 /// Whether an action is offered, and if not, why.

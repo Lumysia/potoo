@@ -4,7 +4,6 @@ import enum BurrowCore.Opened
 public enum AppFeature: Hashable, Sendable, CaseIterable {
     case buildHosts
     case rooms
-    case workshop
 }
 
 public struct AppServices: Sendable {

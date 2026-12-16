@@ -30,7 +30,7 @@ struct DataKindTests {
         RoomInvite(pass: pass, expires: when, state: .open(players: 1, capacity: 4)),
         PlayingStatus(title: "0100aaaa00010000", gameName: "Made-up Game", since: when),
         RoomStatus(room: "room-1", title: "0100aaaa00010000", gameName: "Made-up Game", compatibility: pass.compatibility, phase: .waiting, players: 2, capacity: 4, since: when),
-        WorkshopEntry(id: "e1", version: 2, kind: .resourceMod, author: "p2", name: "Night Sky", summary: "Darker nights", games: ["0100aaaa00010000"], builds: ["b1"], dependencies: ["e0"], files: ["file:7"], buildingAllowed: false, settings: [setting], published: when),
+        WorkshopEntry(id: "e1", version: 2, parts: [WorkshopPart(kind: .resourceMod, files: ["file:7"])], author: "p2", name: "Night Sky", summary: "Darker nights", games: ["0100aaaa00010000"], builds: ["b1"], dependencies: ["e0"], buildingAllowed: false, settings: [setting], published: when),
         CollectionMembership(collection: CollectionMembership.favorites, title: "0100aaaa00010000"),
         SavePolicy(title: "0100aaaa00010000", userIDs: .followsPerson, consoleUser: "00112233aabbccdd", chosen: when),
         InstallIntent(device: "device-a", title: "0100aaaa00010000", wanted: true, at: when),

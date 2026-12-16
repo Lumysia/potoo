@@ -13,6 +13,8 @@ extension Identifier where Tag == CapabilityTag {
     public static let cheats: Capability = "cheats"
     public static let resourceMods: Capability = "resource-mods"
     public static let codeMods: Capability = "code-mods"
+    /// Code a mod brings as whole modules, loaded beside the game's own.
+    public static let codePlugins: Capability = "code-plugins"
     public static let hdr: Capability = "hdr"
     public static let inGameOverlay: Capability = "in-game-overlay"
     public static let screenshots: Capability = "screenshots"

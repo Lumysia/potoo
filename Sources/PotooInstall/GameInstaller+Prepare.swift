@@ -6,11 +6,10 @@ import Synchronization
 extension GameInstaller {
     func makePreparation(_ title: TitleID, _ choice: PlayChoice) async throws(Reason) -> PreparationRecord {
         guard let catalog = await client.catalog(of: choice.host) else { throw .unknownHost }
-        let codeMods = choice.mods.filter { workshopKinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
         let manifest = BuildManifest(
             title: title, engine: catalog.engine, engineCommit: catalog.engineCommit,
             target: BuildTarget(platform: device.deviceClass.platform, minimumOS: minimumOS),
-            base: choice.base, update: choice.update, dlc: choice.dlc, codeMods: codeMods.flatMap(\.files)
+            base: choice.base, update: choice.update, dlc: choice.dlc, codeMods: codeMods(of: choice).flatMap(\.files)
         )
         let records = (try? await transact { db in try InstallTables.records(db) }) ?? []
         let held = Set(records.flatMap { $0.builds.flatMap { digests(of: $0) } }).filter { folder.has($0) }
@@ -61,9 +60,14 @@ extension GameInstaller {
         }
     }
 
+    /// The mods of a choice that go into the build; the others are laid over the game at launch.
+    func codeMods(of choice: PlayChoice) -> [ModSelection] {
+        choice.mods.filter { workshopKinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
+    }
+
     private func attachments(for choice: PlayChoice) async throws(Reason) -> [URL] {
         var files: [URL] = []
-        for mod in choice.mods where workshopKinds[mod.kind]?.effect[device.deviceClass.platform] == .build {
+        for mod in codeMods(of: choice) {
             guard let workshop else { throw .modNotDownloaded }
             files += try await workshop.files(of: mod)
         }

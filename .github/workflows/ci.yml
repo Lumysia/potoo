@@ -58,7 +58,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - run: apt-get update && apt-get install -y libsqlite3-dev
+      - run: apt-get update && apt-get install -y libsqlite3-dev zlib1g-dev
       - uses: actions/cache@v6
         with:
           path: .build

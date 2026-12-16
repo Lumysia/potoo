@@ -183,6 +183,18 @@ public struct PublicRoomDetails: Codable, Hashable, Sendable {
     }
 }
 
+/// One part of a workshop entry: what kind of content it is and the files it brings.
+public struct WorkshopPart: Codable, Hashable, Sendable {
+    public var kind: WorkshopKindID
+    /// The part's content as digests, in the order they apply.
+    public var files: [Digest]
+
+    public init(kind: WorkshopKindID, files: [Digest] = []) {
+        self.kind = kind
+        self.files = files
+    }
+}
+
 /// Message publishing one version of a workshop entry to the author's chosen circle.
 /// A newer version of the same entry replaces the older; a withdrawn entry stops spreading.
 public struct WorkshopEntry: DataKind {
@@ -190,16 +202,17 @@ public struct WorkshopEntry: DataKind {
 
     public var id: WorkshopEntryID
     public var version: Int
-    public var kind: WorkshopKindID
-    public var author: PersonID
+    /// What the entry brings. A mod that changes both the game's files and its code has a part
+    /// for each, and is used or left out as a whole.
+    public var parts: [WorkshopPart]
+    /// Who shared it; nil for one the player added on this device.
+    public var author: PersonID?
     public var name: LocalizedText
     public var summary: LocalizedText
     public var games: [TitleID]
     /// The game builds it fits; empty fits every build.
     public var builds: [GameBuildID]
     public var dependencies: [WorkshopEntryID]
-    /// The entry's files as Burrow file ids, in the order they apply.
-    public var files: [Digest]
     /// Whether subscribers may hand the files to a build host to build with.
     public var buildingAllowed: Bool
     /// Settings the entry offers, such as variants of a resource pack.
@@ -207,24 +220,38 @@ public struct WorkshopEntry: DataKind {
     public var withdrawn: Bool
     public var published: Date
 
-    public init(id: WorkshopEntryID = .random(), version: Int = 1, kind: WorkshopKindID, author: PersonID, name: LocalizedText, summary: LocalizedText = "", games: [TitleID], builds: [GameBuildID] = [], dependencies: [WorkshopEntryID] = [], files: [Digest], buildingAllowed: Bool = true, settings: [SettingDefinition] = [], withdrawn: Bool = false, published: Date) {
+    public init(id: WorkshopEntryID = .random(), version: Int = 1, parts: [WorkshopPart], author: PersonID? = nil, name: LocalizedText, summary: LocalizedText = "", games: [TitleID], builds: [GameBuildID] = [], dependencies: [WorkshopEntryID] = [], buildingAllowed: Bool = true, settings: [SettingDefinition] = [], withdrawn: Bool = false, published: Date) {
         self.id = id
         self.version = version
-        self.kind = kind
+        self.parts = parts
         self.author = author
         self.name = name
         self.summary = summary
         self.games = games
         self.builds = builds
         self.dependencies = dependencies
-        self.files = files
         self.buildingAllowed = buildingAllowed
         self.settings = settings
         self.withdrawn = withdrawn
         self.published = published
     }
 
+    /// Whether the entry is for this game at this build. A build the entry names fits when one
+    /// id starts with the other, whatever the case: files name a build by as many digits as
+    /// their format keeps.
     public func fits(_ title: TitleID, build: GameBuildID) -> Bool {
-        games.contains(title) && (builds.isEmpty || builds.contains(build))
+        games.contains(title) && (builds.isEmpty || builds.contains { $0.names(build) })
+    }
+
+    /// One selection for each part, in order.
+    public var selections: [ModSelection] {
+        parts.map { ModSelection(entry: id, version: version, kind: $0.kind, files: $0.files) }
+    }
+}
+
+extension Identifier where Tag == GameBuildTag {
+    func names(_ other: GameBuildID) -> Bool {
+        let mine = rawValue.lowercased(), theirs = other.rawValue.lowercased()
+        return !mine.isEmpty && !theirs.isEmpty && (mine.hasPrefix(theirs) || theirs.hasPrefix(mine))
     }
 }

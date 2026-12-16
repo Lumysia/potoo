@@ -25,8 +25,6 @@ struct GameStack<Root: View>: View {
                             InstallOptionsView(model: app.installOptions(of: title))
                         case .gameSettings(let title):
                             SettingsView(model: app.settings(for: title))
-                        case .workshop(let title):
-                            WorkshopView(model: app.workshop(for: title))
                         }
                     }
                     .toolbarTitleDisplayMode(.inline)
