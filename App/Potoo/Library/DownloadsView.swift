@@ -81,8 +81,8 @@ private struct DownloadDetail: View {
                     LabeledContent("Step") {
                         Text("\(progress.stepIndex + 1) of \(progress.stepCount): \(Text(buildStep: progress.step.name))")
                     }
-                    if let count = progress.countText {
-                        LabeledContent("Done in This Step") { count.monospacedDigit() }
+                    if let counted = progress.counted {
+                        LabeledContent("Done in This Step") { counted.monospacedDigit() }
                     }
                     LabeledContent("Time on This Step", value: progress.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
                 case .downloading(let transfer):
