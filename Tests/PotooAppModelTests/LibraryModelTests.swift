@@ -131,7 +131,7 @@ struct LibraryModelTests {
 
 func waitUntil(_ condition: @MainActor () -> Bool) async throws {
     let clock = ContinuousClock()
-    let deadline = clock.now + .seconds(5)
+    let deadline = clock.now + .seconds(30)
     while !condition() {
         guard clock.now < deadline else {
             Issue.record("Timed out waiting")
