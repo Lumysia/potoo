@@ -16,6 +16,7 @@ public final class InGameOverlayModel: Identifiable {
     public enum Page: Hashable, Sendable {
         case room(RoomID)
         case adjustments
+        case cheats
         case amiibo
         case valueSearch
     }
@@ -26,6 +27,8 @@ public final class InGameOverlayModel: Identifiable {
     public var offersScreenshot: Bool { session.capabilities.contains(.screenshots) }
     /// The amiibo page, when the game reads amiibo and the engine can show it one.
     public let amiibo: AmiiboModel?
+    /// The game's cheats, where cheats exist.
+    public let cheats: CheatsModel?
     /// Find a Value, when the running game's engine can search its memory.
     public let valueSearch: ValueSearchModel?
 
@@ -34,6 +37,7 @@ public final class InGameOverlayModel: Identifiable {
         self.gameName = gameName
         self.services = services
         adjustments = live.isEmpty ? nil : SettingsModel(title: session.title, live: live, services: services)
+        cheats = services.cheats.map { CheatsModel(title: session.title, library: $0, installer: services.installer, sessions: services.sessions) }
         valueSearch = search.map { ValueSearchModel(title: session.title, search: $0, services: services) }
         amiibo = session.capabilities.contains(.amiibo) ? services.amiibo.map { AmiiboModel(title: session.title, library: $0) } : nil
     }

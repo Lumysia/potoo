@@ -103,20 +103,6 @@ private struct HomeView: View {
                 }
             }
         }
-        if !model.friendsPlaying.isEmpty {
-            Shelf("Friends Playing Now") {
-                ForEach(model.friendsPlaying) { activity in
-                    FriendPlayingCard(activity: activity)
-                }
-            }
-        }
-        if !model.otherFriends.isEmpty {
-            Shelf("Friends") {
-                ForEach(model.otherFriends) { row in
-                    FriendButton(row: row)
-                }
-            }
-        }
     }
 
     private var actions: GameActions {
@@ -180,68 +166,5 @@ private struct ContinuePlayingCover: View {
         #else
         100
         #endif
-    }
-}
-
-private struct FriendPlayingCard: View {
-    let activity: FriendPlaying
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let person = activity.row.person
-        VStack(spacing: 8) {
-            ProfileButton(person: PersonID(person.id.description)) {
-                VStack(spacing: 6) {
-                    PersonAvatarView(person: person, size: 56, showsPresence: true)
-                    Text(verbatim: person.displayName)
-                        .font(.headline)
-                        .lineLimit(1)
-                    Text(doing)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2, reservesSpace: true)
-                }
-                .frame(maxWidth: .infinity)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            if let room = activity.row.room, activity.canJoin {
-                Button("Join") { app.open(.join(room.pass)) }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
-                    .accessibilityLabel(Text("Join \(person.displayName)’s Room"))
-            }
-        }
-        .frame(width: 150)
-        .padding(12)
-        .background(.fill.quaternary, in: .rect(cornerRadius: 20, style: .continuous))
-    }
-
-    private var doing: String {
-        if let game = activity.row.person.playingGame {
-            return String(localized: "Playing \(game)")
-        }
-        return String(localized: "Room open for \(activity.row.room?.pass.gameName ?? "")")
-    }
-}
-
-/// A friend as Home's row shows them: their picture and name, opening their page.
-private struct FriendButton: View {
-    let row: FriendRow
-
-    var body: some View {
-        let person = row.person
-        ProfileButton(person: PersonID(person.id.description)) {
-            VStack(spacing: 6) {
-                PersonAvatarView(person: person, size: 64, showsPresence: true)
-                Text(verbatim: person.displayName)
-                    .font(.caption)
-                    .lineLimit(1)
-            }
-            .frame(width: 76)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
     }
 }

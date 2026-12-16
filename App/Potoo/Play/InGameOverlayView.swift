@@ -89,14 +89,19 @@ struct InGameOverlayView: View {
                 Label("Adjustments", systemImage: "slider.horizontal.3")
             }
         }
-        if overlay.amiibo != nil {
-            NavigationLink(value: InGameOverlayModel.Page.amiibo) {
-                Label("Scan Amiibo", systemImage: "dot.radiowaves.left.and.right")
+        if overlay.cheats != nil {
+            NavigationLink(value: InGameOverlayModel.Page.cheats) {
+                Label("Cheats", systemImage: "wand.and.stars")
             }
         }
         if overlay.valueSearch != nil {
             NavigationLink(value: InGameOverlayModel.Page.valueSearch) {
                 Label("Find a Value", systemImage: "magnifyingglass")
+            }
+        }
+        if overlay.amiibo != nil {
+            NavigationLink(value: InGameOverlayModel.Page.amiibo) {
+                Label("Scan Amiibo", systemImage: "dot.radiowaves.left.and.right")
             }
         }
         if overlay.offersScreenshot {
@@ -117,6 +122,10 @@ struct InGameOverlayView: View {
             if let adjustments = overlay.adjustments {
                 SettingsView(model: adjustments)
                     .onGlassPage()
+            }
+        case .cheats:
+            if let cheats = overlay.cheats {
+                CheatsView(model: cheats)
             }
         case .valueSearch:
             if let search = overlay.valueSearch {

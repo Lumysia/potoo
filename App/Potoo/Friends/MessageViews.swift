@@ -83,10 +83,17 @@ struct MessageRow: View {
             }
             VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 2) {
                 if bubble.showsSender, case .friend(let name) = sender {
-                    Text(verbatim: name)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .padding(.horizontal, 12)
+                    Button {
+                        app.open(.friend(PotooInterface.PersonID(message.sender.description)))
+                    } label: {
+                        Text(verbatim: name)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 12)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Profile"))
                 }
                 VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 2) {
                     if let quoted = message.replyTo { QuotedMessage(quoted: view.messages.first { $0.id == quoted }, view: view, isMine: bubble.isMine) }
@@ -141,7 +148,11 @@ struct MessageRow: View {
     @ViewBuilder
     private var avatar: some View {
         if bubble.showsAvatar, let person = app.identity.burrow?.friends.directory.person(message.sender) {
-            PersonAvatarView(person: person, size: 28)
+            ProfileButton(person: PotooInterface.PersonID(person.id.description)) {
+                PersonAvatarView(person: person, size: 28)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("\(person.displayName), Profile"))
         } else {
             Color.clear.frame(width: 28, height: 28)
         }
