@@ -61,6 +61,9 @@ public actor FakeInstaller: Installer {
         var state = installs[title] ?? InstallState(title: title)
         if let current = state.current {
             state.blocked = await (try? engines.runtime(for: current))?.launchBlocker(of: current, on: device)
+            if state.preparation == nil, let choice = await library.choice(for: title), let catalog = await client.catalog(of: choice.host) {
+                state.updateAvailable = catalog.engineCommit != current.artifact.engineCommit
+            }
         }
         return state
     }

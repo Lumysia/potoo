@@ -149,11 +149,14 @@ extension GameInstaller {
         }
     }
 
-    /// Whether the last request no longer answers `choice`: the choice is newer than the cursor,
-    /// or the host's catalog now builds with another engine commit than the newest build or
-    /// preparation was made for.
+    /// Whether a new request has to start by itself: the player's choice is newer than the
+    /// cursor, or the host's catalog now builds with another engine commit than a preparation
+    /// under way or than a request that installed nothing yet. A host that moved on from an
+    /// installed, playable build starts nothing: that is an update the player asks for
+    /// (`InstallState.updateAvailable`).
     private func isBehind(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async -> Bool {
         guard let cursor, buildInputs(of: choice) == buildInputs(of: cursor) else { return true }
+        guard record?.current == nil || preparation?.isRunning == true else { return false }
         guard let made = preparation?.request.manifest.engineCommit ?? record?.current?.artifact.engineCommit,
               let catalog = await client.catalog(of: choice.host)
         else { return false }

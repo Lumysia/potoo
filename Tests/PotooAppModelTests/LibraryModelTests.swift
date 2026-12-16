@@ -102,6 +102,31 @@ struct LibraryModelTests {
         #expect(try Data(contentsOf: banner) == FakeSamples.bannerArt(of: FakeSamples.lanternValley))
         #expect(model.games.first { $0.id == FakeSamples.harborRacers.title }?.banner == nil)
     }
+
+    @Test func aHostThatMovedToANewerEngineOffersUpdatesThePlayerTakes() async throws {
+        let scenario = try await FakeScenario.preview(deviceClass: .iPhone)
+        let model = LibraryModel(services: TestWorld.services(on: scenario.device))
+        await model.reload()
+        let installed = model.games.filter(\.isInstalled).map(\.id)
+        try #require(!installed.isEmpty)
+        #expect(model.updates.isEmpty)
+
+        await scenario.host.moveEngine(to: "engine-2")
+        try await scenario.host.publish(to: [FakeScenario.player])
+        await model.reload()
+        #expect(Set(model.updates.map(\.id)) == Set(installed))
+        #expect(model.games.filter(\.hasUpdate).allSatisfy { $0.install.launch.isAvailable || $0.install.blocked != nil })
+
+        await scenario.host.hold(false)
+        #expect(await model.updateAll() == nil)
+        let updated = { model.games.filter { installed.contains($0.id) }.allSatisfy { $0.install.current?.artifact.engineCommit == "engine-2" && $0.install.preparation == nil } }
+        for _ in 0..<300 where !updated() {
+            try await Task.sleep(for: .milliseconds(20))
+            await model.reload()
+        }
+        #expect(updated())
+        #expect(model.updates.isEmpty)
+    }
 }
 
 func waitUntil(_ condition: @MainActor () -> Bool) async throws {

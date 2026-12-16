@@ -100,6 +100,23 @@ public final class LibraryModel {
         }
     }
 
+    /// The installed games whose host now makes a newer build, by name.
+    public var updates: [Game] {
+        games.filter(\.hasUpdate).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// Asks for the newer build of every game that has one; each keeps playing its installed
+    /// build until its new one is in. Returns the first reason one couldn't start.
+    public func updateAll() async -> Reason? {
+        var failure: Reason?
+        for game in updates {
+            let reason = await install(game.id)
+            failure = failure ?? reason
+        }
+        await reload()
+        return failure
+    }
+
     /// Starts preparing a game on this device; returns why it couldn't start.
     public func install(_ title: TitleID) async -> Reason? {
         await attempt { try await self.services.installer.prepare(title, on: nil) }

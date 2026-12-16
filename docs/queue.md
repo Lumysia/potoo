@@ -155,3 +155,7 @@ Known leftovers, each with what would close it.
 - A build shows the time left in its current step only. A time for the whole build needs what each step took the last time this game was built for this platform (`step` rows by job), and a way to tell a cached step from a cold one.
 - What a step is doing right now shows in English when the engine puts a value in it (`arm64: compiling`, `prewarm (arm64)`); only fixed wording has a row in `BuildSteps.xcstrings`.
 - The owner's order to build a game ahead of any device (`HostOrder.build`) has no button yet: it is a file dropped into the host's `orders` folder. The Build Host window could offer it per game and platform.
+- Updates are only ever taken by hand. An "Update Games Automatically" setting (off by default) could bring back the old behaviour for people whose host is always on.
+- An update is offered only for a newer engine commit. A host whose builder or toolchain changed without a new engine commit, or whose game got a newer version or add-on, offers nothing by itself: the game page's version choice covers the second, nothing covers the first.
+- A build folder that gets a newer export is noticed at the next library reload, not at once: `FolderBuildClient` sends no change when its folder's index file changes.
+- On 2026-12-16 a running Mac app did not react to its host's new catalog for at least two and a half minutes after the host restarted on another engine commit, and did at its own next start. Whether the catalog message was late or the client's change was not sent is unknown.

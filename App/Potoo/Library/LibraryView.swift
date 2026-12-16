@@ -7,6 +7,7 @@ struct LibraryView: View {
     @Environment(AppModel.self) private var app
     @State private var confirmingInstall: Game?
     @State private var getting: LibraryModel.Offer?
+    @State private var updateFailure: Reason?
     @Environment(\.sheetOrigins) private var origins
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -54,6 +55,7 @@ struct LibraryView: View {
                     .accessibilityAddTraits(.isHeader)
                 #endif
                 downloads
+                updates
                 if !model.games.isEmpty {
                 VStack(spacing: 14) {
                     HStack {
@@ -113,6 +115,34 @@ struct LibraryView: View {
             .padding(.vertical, 12)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: model.filter)
             .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: model.order)
+        }
+    }
+
+    @ViewBuilder
+    private var updates: some View {
+        let waiting = model.updates
+        if !waiting.isEmpty {
+            HStack(spacing: 14) {
+                Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
+                    .font(.title)
+                    .foregroundStyle(.green.gradient)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(waiting.count == 1 ? "Update Available" : "Updates Available").font(.headline)
+                    Text(waiting.map(\.name).formatted(.list(type: .and))).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                AsyncButton {
+                    updateFailure = await model.updateAll()
+                } label: {
+                    Text(waiting.count == 1 ? "Update" : "Update All").fontWeight(.semibold).frame(minWidth: 48)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+            }
+            .padding(16)
+            .background(.green.opacity(0.1), in: .rect(cornerRadius: 22))
+            .failureAlert($updateFailure)
         }
     }
 

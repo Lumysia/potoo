@@ -121,6 +121,9 @@ struct GameMenu: View {
         } else if game.canRequestInstall {
             Button("Install", systemImage: "arrow.down") { primary.install(game.id) }
         }
+        if game.hasUpdate {
+            Button("Update", systemImage: "arrow.down.circle") { primary.install(game.id) }
+        }
         Button("Show Details", systemImage: "info.circle") { primary.showDetail(game.id) }
     }
 }
@@ -274,6 +277,8 @@ struct GameStatus: View {
                     Text("Not on This Device")
                 } else if game.install.blocked != nil {
                     Text("Can’t Play on This Device")
+                } else if game.hasUpdate {
+                    Text("Update Available")
                 } else if !isHeader, let lastPlayed = game.lastPlayed {
                     Text("Played \(lastPlayed, format: .relative(presentation: .named))")
                 } else if !isHeader {

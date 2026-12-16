@@ -275,13 +275,19 @@ public actor GameInstaller: Installer {
         if let current {
             blocked = await blocker(of: current)
         }
+        var updateAvailable = false
+        if let made = record?.current?.artifact.engineCommit, preparation?.isRunning != true, let choice = await library.choice(for: title),
+           let catalog = await client.catalog(of: choice.host) {
+            updateAvailable = catalog.engineCommit != made
+        }
         return InstallState(
             title: title,
             current: current,
             awaitingFirstLaunch: record?.awaitingFirstLaunch ?? false,
             fallback: record?.fallback.map { folder.installed($0, on: device) },
             preparation: phases[title]?.preparation ?? (preparation?.failure ?? record?.rolledBack).map { .failed($0) },
-            blocked: blocked
+            blocked: blocked,
+            updateAvailable: updateAvailable
         )
     }
 
