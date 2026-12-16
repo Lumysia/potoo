@@ -23,12 +23,17 @@ struct ValueSearchView: View {
                 if model.comparison.takesValue {
                     NumberField("Value", text: $model.text)
                 }
-                AsyncButton(model.state == nil ? "Search" : "Narrow Down") { await model.go() }
-                    .disabled(!model.canSearch)
             } footer: {
                 Text(model.state == nil
                     ? "Enter a number you see in the game, such as your coins. Most numbers are stored as 4 bytes; try Decimal when nothing is found."
                     : "Go back to the game and change the number, then come back and narrow down with its new value, or by how it changed.")
+            }
+            Section {
+                AsyncButton(model.state == nil ? "Search" : "Narrow Down") { await model.go() }
+                    .disabled(!model.canSearch)
+                if model.state != nil {
+                    AsyncButton("Start Over") { await model.startOver() }
+                }
             }
             if let state = model.state {
                 Section {
@@ -68,9 +73,8 @@ struct ValueSearchView: View {
         }
         .navigationTitle("Find a Value")
         .toolbar {
-            ToolbarItemGroup {
+            ToolbarItem {
                 if model.state != nil {
-                    AsyncButton("Start Over") { await model.startOver() }
                     AsyncButton("Read Again", systemImage: "arrow.clockwise") { await model.refresh() }
                 }
             }
@@ -108,7 +112,8 @@ private struct PlaceRow: View {
     }
 }
 
-/// A field for a number that may be negative or have a decimal point.
+/// A field for a number that may be negative or have a decimal point, with its name beside it
+/// so an empty field does not read as one more button of the form.
 private struct NumberField: View {
     private let title: LocalizedStringKey
     @Binding private var text: String
@@ -119,12 +124,18 @@ private struct NumberField: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        LabeledContent(title) {
+            TextField(title, text: $text, prompt: Text(verbatim: "0"))
+                .multilineTextAlignment(.trailing)
+                .autocorrectionDisabled()
+                .keyboardType(.numbersAndPunctuation)
+                .textInputAutocapitalization(.never)
+        }
+        #else
         TextField(title, text: $text)
             .autocorrectionDisabled()
-            #if os(iOS)
-            .keyboardType(.numbersAndPunctuation)
-            .textInputAutocapitalization(.never)
-            #endif
+        #endif
     }
 }
 
@@ -152,6 +163,8 @@ private struct FoundPlaceView: View {
             Section {
                 LabeledContent("Value Now") { Text(verbatim: current.current ?? "—") }
                 NumberField("New Value", text: $value)
+            }
+            Section {
                 AsyncButton("Set Once") { problem = await model.write(value, to: place) }
                     .disabled(hasNoValue)
                 if isHeld {
