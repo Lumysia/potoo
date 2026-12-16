@@ -6,6 +6,7 @@ struct LibraryView: View {
     @Bindable var model: LibraryModel
     @Environment(AppModel.self) private var app
     @State private var confirmingInstall: Game?
+    @State private var getting: LibraryModel.Offer?
     @Environment(\.sheetOrigins) private var origins
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -14,7 +15,7 @@ struct LibraryView: View {
         Group {
             if !model.isLoaded {
                 ProgressView()
-            } else if model.games.isEmpty {
+            } else if model.games.isEmpty, model.offers.isEmpty {
                 NoGamesYet()
             } else {
                 library
@@ -35,6 +36,9 @@ struct LibraryView: View {
             }
         }
         .installConfirmation($confirmingInstall)
+        .sheet(item: $getting) { offer in
+            GetGameSheet(offer: offer, model: model).sheetSize()
+        }
         .sheet(isPresented: $app.isAddingGame) {
             AddGameView(model: app.addGame())
                 .sheetSize()
@@ -53,6 +57,7 @@ struct LibraryView: View {
                     .accessibilityAddTraits(.isHeader)
                 #endif
                 downloads
+                if !model.games.isEmpty {
                 VStack(spacing: 14) {
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
@@ -82,6 +87,25 @@ struct LibraryView: View {
                             ForEach(games) { game in
                                 GameRow(game: game, primary: actions)
                                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
+                            }
+                        }
+                    }
+                }
+                }
+                ForEach(model.shelves) { shelf in
+                    VStack(spacing: 14) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Available from \(shelf.host.name)")
+                                .font(.title2.bold())
+                                .accessibilityAddTraits(.isHeader)
+                            Text("\(shelf.offers.count) Not Installed")
+                                .font(.headline.weight(.regular))
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        LazyVStack(spacing: 22) {
+                            ForEach(shelf.offers) { offer in
+                                OfferRow(offer: offer) { getting = offer }
                             }
                         }
                     }
@@ -172,6 +196,68 @@ private struct LibraryViewOptions: View {
             }
         } label: {
             Label("View Options", systemImage: "line.3.horizontal.decrease")
+        }
+    }
+}
+
+private struct OfferRow: View {
+    let offer: LibraryModel.Offer
+    let get: () -> Void
+    @State private var artwork = GameArtwork()
+
+    var body: some View {
+        HStack(spacing: 12) {
+            let shape = RoundedRectangle(cornerRadius: GameCover.defaultRadius, style: .continuous)
+            shape
+                .fill(.gray.gradient)
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    if let image = artwork.image(for: offer.cover) {
+                        Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFill()
+                    } else {
+                        Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(.white.opacity(0.9))
+                    }
+                }
+                .clipShape(shape)
+                .gameArtwork(offer.cover, into: $artwork)
+                .frame(width: 62)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(offer.game.name).font(.headline).lineLimit(3)
+                if let version = offer.game.versions.last {
+                    Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: get) {
+                Text("Get").fontWeight(.semibold).frame(minWidth: 48)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .accessibilityLabel(Text("Get \(offer.game.name)"))
+        }
+    }
+}
+
+private struct GetGameSheet: View {
+    let offer: LibraryModel.Offer
+    let model: LibraryModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var failure: Reason?
+
+    var body: some View {
+        NavigationStack {
+            InstallPlanView(plan: offer.plan, hostName: offer.host.name) { plan in
+                failure = await model.get(plan)
+                if failure == nil { dismiss() }
+            }
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+            .failureAlert($failure)
         }
     }
 }

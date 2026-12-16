@@ -3,6 +3,8 @@
 ## Unreleased
 
 - A cheat you write, edit or delete while playing counts in the game at once.
+- The games your build hosts have show in Library under your own, with Get: pick the version and add-ons and the game is built and installed, without opening Add Game.
+- Someone else can use your Mac's build host once you allow them: they add the host's friend code (shown in Settings › Build Host) as a friend, and their request appears under Devices and Hosts › Build Hosts on that Mac with Allow and Decline. You can remove them there again.
 - Find a Value: while a game runs, search its memory for a number you see on screen (coins, health), narrow the places down as the number changes, then set it once, hold it at a value until you quit, or save it as a cheat of your own. It's in the in-game menu on iPhone and iPad and on the game's settings on a Mac. Games prepared before this need to be prepared again to offer it.
 - Tap a moment to open it on a page with all its comments; there you swipe a comment to delete or answer it, and in the feed you swipe your own moment to delete it. A long press anywhere on a moment opens its menu, and the stray line under the last moment is gone.
 - Tapping a group's picture at the top of its chat opens the group's info on iPhone; it did nothing.

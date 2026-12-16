@@ -6468,6 +6468,46 @@
           }
         }
       }
+    },
+    "Available from %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可从“%@”获取"
+          }
+        }
+      }
+    },
+    "%lld Not Installed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 款未安装"
+          }
+        }
+      }
+    },
+    "Get": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取"
+          }
+        }
+      }
+    },
+    "Get %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取《%@》"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

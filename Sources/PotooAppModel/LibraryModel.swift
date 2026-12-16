@@ -14,7 +14,26 @@ public final class LibraryModel {
         case name
     }
 
+    /// A game one of the person's build hosts has that isn't in the library yet: listed with
+    /// the library's own games, and getting it adds, builds and installs it.
+    public struct Offer: Identifiable, Hashable, Sendable {
+        public var id: TitleID { game.title }
+        public var game: HostGame
+        public var host: BuildHost
+        public var cover: URL?
+
+        public var plan: InstallPlan { InstallPlan(game: game, host: host.id) }
+    }
+
+    /// One host's offers, as the library shows them together.
+    public struct Shelf: Identifiable, Hashable, Sendable {
+        public var id: PersonID { host.id }
+        public var host: BuildHost
+        public var offers: [Offer]
+    }
+
     public private(set) var games: [Game] = []
+    public private(set) var offers: [Offer] = []
     public private(set) var isLoaded = false
     public var searchText = ""
     public var filter = Filter.all
@@ -33,6 +52,27 @@ public final class LibraryModel {
         }.sorted(by: order.areInIncreasingOrder)
     }
 
+    /// The offers that fit the search, by host; none while only installed games are shown.
+    public var shelves: [Shelf] {
+        guard filter == .all else { return [] }
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fitting = offers.filter { query.isEmpty || $0.game.name.localizedStandardContains(query) }
+        return Dictionary(grouping: fitting, by: \.host).map { Shelf(host: $0.key, offers: $0.value) }
+            .sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
+    }
+
+    /// Adds an offered game with the chosen version and add-ons and starts preparing it here;
+    /// returns why it couldn't.
+    public func get(_ plan: InstallPlan) async -> Reason? {
+        let failure = await attempt {
+            try await self.services.library.add(plan.game, from: plan.host)
+            try await self.services.library.choose(plan.choice())
+            try await self.services.installer.prepare(plan.game.title, on: nil)
+        }
+        await reload()
+        return failure
+    }
+
     public func follow() async {
         let library = services.library.changes()
         let installer = services.installer.changes()
@@ -46,7 +86,10 @@ public final class LibraryModel {
             group.addTask { for await _ in covers { await self.reload() } }
             group.addTask {
                 for await change in catalogs {
-                    if case .catalog = change { await self.reload() }
+                    switch change {
+                    case .catalog, .hosts: await self.reload()
+                    default: break
+                    }
                 }
             }
             group.addTask {
@@ -75,6 +118,15 @@ public final class LibraryModel {
             games.append(Game(item: item, install: installs[title], records: played[title] ?? [], cover: await images.cover(of: item), banner: await images.banner(of: item)))
         }
         self.games = games
+        var offers: [Offer] = []
+        var listed = Set(games.map(\.id))
+        let hosts = await services.buildClient.hosts().sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        for host in hosts {
+            for game in await services.buildClient.catalog(of: host.id)?.games ?? [] where listed.insert(game.title).inserted {
+                offers.append(Offer(game: game, host: host, cover: await services.covers.cover(of: game, from: host.id)))
+            }
+        }
+        self.offers = offers.sorted { $0.game.name.localizedStandardCompare($1.game.name) == .orderedAscending }
         isLoaded = true
     }
 }
