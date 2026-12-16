@@ -13,7 +13,7 @@ struct PersonAvatarView: View {
     var body: some View {
         PlayerAvatarView(avatar: PlayerAvatar(of: person), size: size)
             .clipShape(.circle)
-            .pictureOrigin()
+            .pictureOrigin(size: size)
             .overlay(alignment: .bottomTrailing) {
                 if showsPresence, person.presence.isOnline {
                     Circle()
@@ -47,7 +47,7 @@ struct ChatAvatarView: View {
                         .font(.system(size: size * 0.42))
                         .foregroundStyle(.secondary)
                 }
-                .pictureOrigin()
+                .pictureOrigin(size: size)
                 .accessibilityHidden(true)
         }
     }

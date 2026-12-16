@@ -43,9 +43,9 @@ extension ToolbarContent {
 }
 
 extension View {
-    /// Marks this picture as where the sheet of the button around it grows from.
-    func pictureOrigin() -> some View {
-        modifier(PictureOrigin())
+    /// Marks this round picture as where the sheet of the button around it grows from.
+    func pictureOrigin(size: CGFloat) -> some View {
+        modifier(PictureOrigin(size: size))
     }
 
     /// Lets this sheet grow out of the toolbar item or picture marked with the same origin.
@@ -64,12 +64,13 @@ extension View {
 }
 
 private struct PictureOrigin: ViewModifier {
+    let size: CGFloat
     @Environment(\.pictureOrigin) private var origin
 
     func body(content: Content) -> some View {
         #if os(iOS)
         if let origin {
-            content.matchedTransitionSource(id: SheetOrigin.picture, in: origin) { $0.clipShape(.circle) }
+            content.matchedTransitionSource(id: SheetOrigin.picture, in: origin) { $0.clipShape(.rect(cornerRadius: size / 2)) }
         } else {
             content
         }
