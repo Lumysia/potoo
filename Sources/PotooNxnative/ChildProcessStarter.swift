@@ -14,7 +14,7 @@ struct ChildProcessStarter: GameStarter {
 
     func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
         guard FileManager.default.isExecutableFile(atPath: layout.launcher.path) else { throw Reason.notInstalled.with(["missing": "launcher"]) }
-        let child = ChildProcess()
+        let child = ChildProcess(control: environment[LaunchEnvironment.Switch.control.rawValue].map(ControlSocket.init(path:)))
         let process = Process()
         process.executableURL = layout.launcher
         process.environment = LaunchEnvironment.childEnvironment(environment, inheriting: ProcessInfo.processInfo.environment)
@@ -23,6 +23,7 @@ struct ChildProcessStarter: GameStarter {
         process.standardError = FileHandle.nullDevice
         process.terminationHandler = { process in
             child.ended()
+            child.control?.remove()
             let kind: ExitRecord.Kind = process.terminationReason == .uncaughtSignal ? .signalled : .exited
             exited(ExitRecord(kind: kind, status: process.terminationStatus, at: Date()))
         }
@@ -43,6 +44,15 @@ final class ChildProcess: GameControl {
     }
 
     private let state = Mutex(State())
+    let control: ControlSocket?
+
+    init(control: ControlSocket?) {
+        self.control = control
+    }
+
+    func command(_ line: String) async -> String? {
+        await control?.ask(line)
+    }
 
     func started(_ pid: pid_t) {
         state.withLock { state in

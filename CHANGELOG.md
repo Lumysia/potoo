@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Find a Value: while a game runs, search its memory for a number you see on screen (coins, health), narrow the places down as the number changes, then set it once, hold it at a value until you quit, or save it as a cheat of your own. It's in the in-game menu on iPhone and iPad and on the game's settings on a Mac. Games prepared before this need to be prepared again to offer it.
 - Tap a moment to open it on a page with all its comments; there you swipe a comment to delete or answer it, and in the feed you swipe your own moment to delete it. A long press anywhere on a moment opens its menu, and the stray line under the last moment is gone.
 - Tapping a group's picture at the top of its chat opens the group's info on iPhone; it did nothing.
 - amiibo: Generate All makes every figure a game reads and you don't have yet in one tap, with progress and a count when it's done. The amiibo page in Settings can be narrowed to one game first, your own games at the top of the list.

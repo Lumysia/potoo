@@ -71,7 +71,7 @@ public actor NxnativeRuntime: EngineRuntime {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
-        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.of(plan, places: places), relay: relay?.port)
+        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.of(plan, places: places), relay: relay?.port, control: Self.controlPath(of: plan.id))
         let alive: FileHandle
         do throws(Reason) {
             try prepareFolders(environment)

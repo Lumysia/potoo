@@ -119,6 +119,9 @@ public protocol EngineSession: Sendable {
     /// The engine settings this session can change while it runs, so the in-game menu offers
     /// only those. Empty where the engine can change none mid-game.
     func liveSettings() async -> Set<SettingID>
+
+    /// The running game's value search; nil when its engine has none.
+    func valueSearch() async -> (any ValueSearch)?
 }
 
 /// A registered engine.

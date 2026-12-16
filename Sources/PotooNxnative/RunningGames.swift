@@ -21,7 +21,7 @@ extension NxnativeRuntime {
 
     private func adopt(_ folder: SessionFolder, facts: SessionFacts) -> RunningSession {
         let session = NxnativeSession(id: facts.session, base: facts.commitBase)
-        session.attach(AdoptedGame(pid: folder.readProcessID()))
+        session.attach(AdoptedGame(pid: folder.readProcessID(), control: Self.controlSocket(of: facts.session)))
         let tail = follow(session, in: folder, endsWithEndLine: false)
         tail.drain()
         running[facts.session] = Running(session: session, folder: folder, tail: tail, heartbeat: heartbeat(folder), title: facts.title)
@@ -41,6 +41,11 @@ extension NxnativeRuntime {
 
 struct AdoptedGame: GameControl {
     let pid: Int32?
+    var control: (@Sendable (String) async -> String?)?
+
+    func command(_ line: String) async -> String? {
+        await control?(line)
+    }
 
     var processID: Int32? { pid }
 

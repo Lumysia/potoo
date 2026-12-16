@@ -116,6 +116,15 @@ public actor PlaySessionsModule: PlaySessions {
         await running?.connection.liveSettings() ?? []
     }
 
+    public func valueSearch() async -> (any ValueSearch)? {
+        await running?.connection.valueSearch()
+    }
+
+    public func cheatsChanged(of title: TitleID) async {
+        guard let running, running.summary.title == title else { return }
+        try? await running.connection.send(.cheatsChanged)
+    }
+
     public func applyLive(_ value: SettingValue, to setting: SettingID) async throws(Reason) {
         guard let running else { throw .sessionEnded }
         try await running.connection.send(.setting(setting, value))

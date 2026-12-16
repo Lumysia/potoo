@@ -350,6 +350,13 @@ public actor FakeEngineSession: EngineSession {
         running ? await runtime.live : []
     }
 
+    /// The session's memory, the same one for as long as it runs.
+    public let memory = FakeValueSearch()
+
+    public func valueSearch() async -> (any ValueSearch)? {
+        running ? memory : nil
+    }
+
     func begin(at date: Date) async {
         await emit(.started(date))
     }

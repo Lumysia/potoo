@@ -322,6 +322,8 @@ public enum EngineCommand: Hashable, Sendable {
     case scanAmiibo(URL)
     /// Changes one engine setting in the running game; only the ones `liveSettings()` names.
     case setting(SettingID, SettingValue)
+    /// The game's cheats changed on disk (one added, edited or removed): read them again.
+    case cheatsChanged
     case stop
 }
 

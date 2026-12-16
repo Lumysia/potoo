@@ -118,6 +118,13 @@ struct FrameworkControl: GameControl {
     func scanAmiibo(_ path: String) async -> AmiiboScan? {
         game.scanAmiibo(path)
     }
+
+    func command(_ line: String) async -> String? {
+        let game = game
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: game.command(line)) }
+        }
+    }
 }
 
 struct GameFramework: @unchecked Sendable {
@@ -128,6 +135,7 @@ struct GameFramework: @unchecked Sendable {
     private typealias Plain = @convention(c) () -> Void
     private typealias Live = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>?) -> Bool
     private typealias Scan = @convention(c) (UnsafePointer<CChar>) -> Int32
+    private typealias Command = @convention(c) (UnsafePointer<CChar>, UnsafeMutablePointer<CChar>, Int) -> Int32
     private typealias Handler = @convention(c) (UnsafeMutableRawPointer?) -> Void
     private typealias SetHandler = @convention(c) (Handler?, UnsafeMutableRawPointer?) -> Void
 
@@ -143,6 +151,8 @@ struct GameFramework: @unchecked Sendable {
     private let liveCall: Live?
     private let screenshotCall: Plain?
     private let amiiboCall: Scan?
+    private let commandCall: Command?
+    private static let longestAnswer = 1 << 18
 
     init(_ framework: URL) throws(Reason) {
         let binary = framework.appendingPathComponent("DmGame").path
@@ -164,6 +174,7 @@ struct GameFramework: @unchecked Sendable {
         liveCall = dlsym(image, "dm_setting_live").map { unsafeBitCast($0, to: Live.self) }
         screenshotCall = dlsym(image, "front_screenshot_take").map { unsafeBitCast($0, to: Plain.self) }
         amiiboCall = dlsym(image, "dm_amiibo_scan").map { unsafeBitCast($0, to: Scan.self) }
+        commandCall = dlsym(image, "dm_control").map { unsafeBitCast($0, to: Command.self) }
     }
 
     @MainActor func start() -> String? {
@@ -215,6 +226,14 @@ struct GameFramework: @unchecked Sendable {
         guard let screenshotCall else { return false }
         screenshotCall()
         return true
+    }
+
+    /// A search of all the game's memory answers only when it is done, so this runs off the main thread.
+    func command(_ line: String) -> String? {
+        guard let commandCall else { return nil }
+        var answer = [CChar](repeating: 0, count: Self.longestAnswer)
+        _ = line.withCString { commandCall($0, &answer, answer.count) }
+        return String(cString: answer)
     }
 
     func scanAmiibo(_ path: String) -> AmiiboScan? {

@@ -13,6 +13,8 @@ protocol GameControl: Sendable {
     func screenshot() async -> Bool
     /// Puts the amiibo dump at `path` on the game's reader; nil when the game can't.
     func scanAmiibo(_ path: String) async -> AmiiboScan?
+    /// Carries one command line to the game and brings back its answer; nil when the game takes none.
+    func command(_ line: String) async -> String?
 }
 
 enum AmiiboScan: Sendable {
@@ -26,6 +28,7 @@ extension GameControl {
     func live(_ env: String, value: String?) async -> Bool { false }
     func screenshot() async -> Bool { false }
     func scanAmiibo(_ path: String) async -> AmiiboScan? { nil }
+    func command(_ line: String) async -> String? { nil }
 }
 
 protocol GameStarter: Sendable {
@@ -106,6 +109,8 @@ final class NxnativeSession: EngineSession {
             case .readerBusy: throw Reason.busy
             case nil: throw Reason.unsupported.with(["command": "scan-amiibo"])
             }
+        case .cheatsChanged:
+            guard await control.command("cheats reload")?.hasPrefix("ok") ?? false else { throw Reason.unsupported.with(["command": "cheats-changed"]) }
         case .seats(let table):
             guard let friends, try friends.seats(table) else { throw Reason.unsupported.with(["command": "seats"]) }
         case .friends(let list):
@@ -122,6 +127,13 @@ final class NxnativeSession: EngineSession {
 
     func lan() async -> (any LANPort)? {
         relay
+    }
+
+    func valueSearch() async -> (any ValueSearch)? {
+        let control = state.withLock { $0.control }
+        guard let control, !log.isFinished else { return nil }
+        let ask: @Sendable (String) async -> String? = { [log] line in log.isFinished ? nil : await control.command(line) }
+        return await GameValueSearch.isSpoken(by: ask) ? GameValueSearch(ask: ask) : nil
     }
 
     func liveSettings() async -> Set<SettingID> {

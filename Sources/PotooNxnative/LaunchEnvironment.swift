@@ -101,13 +101,14 @@ enum LaunchEnvironment {
         case roomName = "DM_ROOM_NICK"
         case picture = "DM_ROOM_PICTURE"
         case onlineFriends = "DM_ONLINE_FRIENDS"
+        case control = "DM_CONTROL"
     }
 
     static let owned = Set(Switch.allCases.map(\.rawValue))
     /// Every engine switch starts with it.
     static let prefix = "DM_"
 
-    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil) -> [String: String] {
+    static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil, control: String? = nil) -> [String: String] {
         var switches: [Switch: String] = [
             .deviceUID: deviceUID,
             .launcher: "0",
@@ -129,6 +130,7 @@ enum LaunchEnvironment {
         if picture(of: plan) != nil { switches[.picture] = folder.picture.path }
         if hasFriendList(plan) { switches[.onlineFriends] = folder.friends.path }
         if let online = plan.online, let relay { switches.merge(room(online, relay: relay)) { $1 } }
+        switches[.control] = control
         let own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }

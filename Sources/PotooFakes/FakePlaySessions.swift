@@ -121,6 +121,15 @@ public actor FakePlaySessions: PlaySessions {
         await activeSession?.liveSettings() ?? []
     }
 
+    public func valueSearch() async -> (any ValueSearch)? {
+        await activeSession?.valueSearch()
+    }
+
+    public func cheatsChanged(of title: TitleID) async {
+        guard let active, active.title == title else { return }
+        try? await activeSession?.send(.cheatsChanged)
+    }
+
     public func applyLive(_ value: SettingValue, to setting: SettingID) async throws(Reason) {
         guard let activeSession else { throw .sessionEnded }
         try await activeSession.send(.setting(setting, value))
