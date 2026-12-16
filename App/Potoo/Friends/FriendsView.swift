@@ -111,12 +111,13 @@ private struct FriendsView: View {
         #else
         NavigationSplitView {
             chatList
-                .onAppear { isReturningToChats = coversTabBar }
+                .toolbar(tabBar, for: .tabBar)
+                .onAppear { isReturningToChats = fillsScreenWithChat }
                 .onDisappear { isReturningToChats = false }
         } detail: {
             detail
                 .meButton(sizeClass != .compact)
-                .toolbar(coversTabBar && !isReturningToChats ? .hidden : .automatic, for: .tabBar)
+                .toolbar(tabBar, for: .tabBar)
         }
         .searchable(text: $model.searchText, placement: .sidebar)
         .onChange(of: app.friendsDestination) { isReturningToChats = false }
@@ -124,11 +125,16 @@ private struct FriendsView: View {
     }
 
     #if os(iOS)
-    /// Whether an open chat fills the screen, its message field where the tab bar would be. The
-    /// bar comes back as the list of chats starts to return, not once the chat has left.
-    private var coversTabBar: Bool {
+    private var fillsScreenWithChat: Bool {
         guard sizeClass == .compact, case .chat = app.friendsDestination else { return false }
         return true
+    }
+
+    /// Hidden while a chat fills the screen, its message field where the bar would be, and back
+    /// as the list of chats starts to return. Both columns say the same, since a bar hidden by
+    /// the chat alone comes back only once the chat has left.
+    private var tabBar: Visibility {
+        fillsScreenWithChat && !isReturningToChats ? .hidden : .visible
     }
     #endif
 
