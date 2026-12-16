@@ -98,14 +98,27 @@ struct BuildHostWindow: View {
                         }
                     }
                 }
-            } footer: {
-                if model.builds.contains(where: { !model.isCurrent($0) }) {
-                    Text("Builds made with an earlier engine are no longer offered to devices and can be deleted.")
-                }
-                if let available = model.availableBytes {
-                    Text("\(model.storedBytes.formatted(.byteCount(style: .file))) in builds, \(available.formatted(.byteCount(style: .file))) available")
-                }
             }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                Divider()
+                VStack(spacing: 2) {
+                    if let available = model.availableBytes {
+                        Text("\(model.storedBytes.formatted(.byteCount(style: .file))) in builds, \(available.formatted(.byteCount(style: .file))) available")
+                    }
+                    if model.builds.contains(where: { !model.isCurrent($0) }) {
+                        Text("Builds made with an earlier engine are no longer offered to devices and can be deleted.")
+                    }
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
+            .background(.bar)
         }
     }
 }
@@ -131,13 +144,18 @@ private struct HostJobRow<Actions: View>: View {
                 ProgressView(value: fraction).padding(.leading, 28)
             }
             if job.state == .failed, !job.logTail.isEmpty {
-                DisclosureGroup("Show Log", isExpanded: $showsLog) {
+                Button(showsLog ? "Hide Log" : "Show Log") { showsLog.toggle() }
+                    .buttonStyle(.link)
+                    .font(.caption)
+                    .padding(.leading, 28)
+                if showsLog {
                     Text(verbatim: job.logTail.joined(separator: "\n"))
                         .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 28)
                 }
-                .padding(.leading, 28)
             }
         }
         .padding(.vertical, 2)
