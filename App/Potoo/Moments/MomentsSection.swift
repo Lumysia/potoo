@@ -76,6 +76,8 @@ private struct MomentsView: View {
         .listStyle(.plain)
         #if os(macOS)
         .contentMargins(.horizontal, 16, for: .scrollContent)
+        #else
+        .toolbar(opened == nil ? .visible : .hidden, for: .tabBar)
         #endif
         .overlay {
             if !feed.hasOlder, shown.isEmpty, !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
