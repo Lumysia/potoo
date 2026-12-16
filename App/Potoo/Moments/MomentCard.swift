@@ -21,7 +21,9 @@ struct MomentCard: View {
                 header
                 if !moment.text.isEmpty {
                     Text(moment.text)
+                        #if os(macOS)
                         .textSelection(.enabled)
+                        #endif
                 }
                 if !moment.attachments.isEmpty {
                     MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true) { view(MediaViewing(attachments: moment.attachments, index: $0)) }

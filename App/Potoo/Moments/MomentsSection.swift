@@ -51,7 +51,13 @@ private struct MomentsView: View {
                 MomentCard(moment: moment, model: model, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
                     .frame(maxWidth: Self.readableWidth, alignment: .leading)
                     .frame(maxWidth: .infinity)
-                    .listRowSeparator(.hidden, edges: .top)
+                    .listRowSeparator(.hidden, edges: moment.id == shown.last?.id ? .all : .top)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        if model.isMine(moment.author) {
+                            Button("Delete Moment", systemImage: "trash") { deleting = moment }
+                                .tint(.red)
+                        }
+                    }
             }
             if feed.hasOlder {
                 Group {
