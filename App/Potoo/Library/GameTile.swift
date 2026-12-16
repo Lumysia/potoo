@@ -8,6 +8,8 @@ import SwiftUI
 enum LibraryGrid {
     static let columns = [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 22, alignment: .top)]
     static let rowSpacing: CGFloat = 26
+    /// As wide as a banner over the grid gets: a line of text, not a stripe across the window.
+    static let bannerWidth: CGFloat = 520
 }
 
 /// A game in the Library's grid: its cover, with the next thing to do on it, then its name and

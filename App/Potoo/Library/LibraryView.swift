@@ -69,8 +69,18 @@ struct LibraryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
                 #endif
-                downloads
-                updates
+                if isWide {
+                    if hasBanner {
+                        HStack(alignment: .top, spacing: 16) {
+                            downloads
+                            updates
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else {
+                    downloads
+                    updates
+                }
                 if !model.games.isEmpty {
                 VStack(spacing: 14) {
                     HStack {
@@ -172,8 +182,7 @@ struct LibraryView: View {
             }
             .padding(16)
             .background(.green.opacity(0.1), in: .rect(cornerRadius: 22))
-            .frame(maxWidth: isWide ? 560 : .infinity)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: isWide ? LibraryGrid.bannerWidth : .infinity)
             .failureAlert($updateFailure)
         }
     }
@@ -207,10 +216,20 @@ struct LibraryView: View {
                 .contentShape(.rect(cornerRadius: 22))
             }
             .buttonStyle(ArtworkPressStyle())
+            .frame(maxWidth: isWide ? LibraryGrid.bannerWidth : .infinity)
             .popover(isPresented: $app.isShowingDownloads) {
                 DownloadsView(model: app.downloads).popoverSize()
             }
         }
+        #endif
+    }
+
+    /// Whether anything stands above the games: a download under way here, an update waiting.
+    private var hasBanner: Bool {
+        #if os(iOS)
+        app.downloads.tasks.first != nil || !model.updates.isEmpty
+        #else
+        !model.updates.isEmpty
         #endif
     }
 
