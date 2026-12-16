@@ -13,6 +13,7 @@ import SystemPackage
 /// `--work-dir`, `--platform ios-framework` and `--progress json` (nxnative docs/frontends.md).
 public struct NXNativeBuilder: EngineBuilder {
     public static let id: EngineID = "nxnative"
+    public let packageExtensions: Set<String> = ["nsp", "nsz", "xci", "xcz"]
 
     public var engine: EngineID { Self.id }
     let config: NXNativeConfig

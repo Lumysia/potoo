@@ -1,38 +1,52 @@
 import Foundation
 
-/// What the Potoo app on a Mac tells the build host running beside it: which folder to serve
-/// and whose host it is. The app writes it when its build host switch is turned on.
+/// What the Potoo app on a Mac tells the build host running beside it: whose host it is, where
+/// its games are and where its builds go. The app writes it; the host follows it.
 public struct LocalHostSettings: Codable, Hashable, Sendable {
-    public static let fileName = "build-host.json"
+    public static let fileName = "settings.json"
 
-    /// The host's folder, holding nxnative.json, its sources, chunks and database.
-    public var root: String
     /// An invite link from the person the host belongs to, which the host answers with its
-    /// friend request.
-    public var owner: String
+    /// friend request; nil until the host is first turned on.
+    public var owner: String?
     /// Which build of the app's host program the system was last told to run, so an updated
     /// app registers its new one.
     public var program: String?
     /// Whether the host compiles pipeline archives for the devices it builds for. Off unless the
     /// owner turns it on.
     public var pipelineArchives: Bool
+    /// The folders the host looks for game files in, in the order they were added.
+    public var gameFolders: [String]
+    /// The folder the host builds in and keeps its builds in; nil is `defaultOutput`.
+    public var output: String?
 
-    public init(root: String, owner: String, program: String?, pipelineArchives: Bool = false) {
-        self.root = root
+    public init(owner: String? = nil, program: String? = nil, pipelineArchives: Bool = false, gameFolders: [String] = [], output: String? = nil) {
         self.owner = owner
         self.program = program
         self.pipelineArchives = pipelineArchives
+        self.gameFolders = gameFolders
+        self.output = output
     }
 
-    /// The Potoo app's own folder on this Mac, where it keeps these settings.
+    /// The Potoo app's own folder on this Mac.
     public static var appFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Potoo", isDirectory: true)
     }
 
-    public static var file: URL { appFolder.appendingPathComponent(fileName) }
+    /// What the host is whatever it builds: these settings, its engine setup, who it is in
+    /// Burrow and its log. Small, and always on the Mac's own disk.
+    public static var home: URL { appFolder.appendingPathComponent("BuildHost", isDirectory: true) }
+
+    public static var file: URL { home.appendingPathComponent(fileName) }
+
+    /// Where builds go unless the person chooses another folder.
+    public static var defaultOutput: URL { home.appendingPathComponent("Builds", isDirectory: true) }
+
+    public var outputFolder: URL {
+        output.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? Self.defaultOutput
+    }
 }
 
-/// Who a running host is in Burrow, written into its folder so the owner's app on the same Mac
+/// Who a running host is in Burrow, written into its home so the owner's app on the same Mac
 /// can recognise the host's friend request.
 public struct HostCard: Codable, Hashable, Sendable {
     public static let fileName = "host-card.json"
@@ -48,5 +62,87 @@ public struct HostCard: Codable, Hashable, Sendable {
         self.person = person
         self.friendCode = friendCode
         self.name = name
+    }
+}
+
+/// Whether a folder the person chose can be read right now.
+public enum FolderPresence: String, Codable, Hashable, Sendable {
+    case connected
+    /// The folder is on a drive that isn't connected; what was read from it is kept.
+    case disconnected
+    /// The drive is there and the folder isn't: moved, renamed or deleted.
+    case missing
+
+    /// Where the system mounts drives.
+    public static let volumes = URL(fileURLWithPath: "/Volumes", isDirectory: true)
+
+    /// A folder below `volumes/<name>` whose `<name>` isn't there is on a drive that isn't connected.
+    public static func of(_ folder: URL, volumes: URL = volumes) -> FolderPresence {
+        var isDirectory: ObjCBool = false
+        if FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue { return .connected }
+        let parts = folder.standardizedFileURL.pathComponents
+        let mounts = volumes.standardizedFileURL.pathComponents
+        if parts.count > mounts.count, Array(parts.prefix(mounts.count)) == mounts,
+           !FileManager.default.fileExists(atPath: volumes.appendingPathComponent(parts[mounts.count]).path) {
+            return .disconnected
+        }
+        return .missing
+    }
+}
+
+/// What the host found in one of its game folders, as of its last look.
+public struct GameFolderReport: Codable, Hashable, Sendable {
+    public var path: String
+    /// Game files the host knows in the folder and its subfolders.
+    public var files: Int
+    /// Games among them: titles with a base game file.
+    public var games: Int
+    /// Files the host has found and not read yet.
+    public var pending: Int
+
+    public init(path: String, files: Int = 0, games: Int = 0, pending: Int = 0) {
+        self.path = path
+        self.files = files
+        self.games = games
+        self.pending = pending
+    }
+}
+
+/// The host's report to the app beside it, written into its home after each look at the folders.
+public struct HostReport: Codable, Hashable, Sendable {
+    public static let fileName = "host-report.json"
+
+    public var folders: [GameFolderReport]
+
+    public init(folders: [GameFolderReport] = []) {
+        self.folders = folders
+    }
+}
+
+/// The list of game folders as a person edits it: one entry per folder, however it is spelled,
+/// and never a folder inside another, since a folder is read with its subfolders.
+public enum GameFolderList {
+    public static func normalized(_ path: String) -> String {
+        let standard = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL.path
+        return standard.count > 1 && standard.hasSuffix("/") ? String(standard.dropLast()) : standard
+    }
+
+    /// `folders` with `path` at the end. A folder already covered by one in the list changes
+    /// nothing; a folder that covers others replaces them.
+    public static func adding(_ path: String, to folders: [String]) -> [String] {
+        let new = normalized(path)
+        guard !folders.contains(where: { covers($0, new) }) else { return folders }
+        return folders.filter { !covers(new, $0) } + [new]
+    }
+
+    public static func removing(_ path: String, from folders: [String]) -> [String] {
+        let gone = normalized(path)
+        return folders.filter { normalized($0) != gone }
+    }
+
+    static func covers(_ outer: String, _ inner: String) -> Bool {
+        let outer = normalized(outer)
+        let inner = normalized(inner)
+        return inner == outer || inner.hasPrefix(outer == "/" ? outer : outer + "/")
     }
 }

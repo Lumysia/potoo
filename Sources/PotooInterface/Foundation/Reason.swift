@@ -62,6 +62,8 @@ extension Reason {
     public static let firstLaunchFailed = declare("first-launch-failed")
     public static let signatureExpired = declare("signature-expired")
     public static let buildFailed = declare("build-failed")
+    /// This machine has no engine set up to build with, so it can't be a build host yet.
+    public static let engineNotSetUp = declare("engine-not-set-up")
 
     public static let sessionEnded = declare("session-ended")
     public static let launchFailed = declare("launch-failed")

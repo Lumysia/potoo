@@ -10,7 +10,7 @@ public struct NX2Potoo: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
         commandName: "nx2potoo",
         abstract: "The nxnative build service for Potoo.",
-        subcommands: [Import.self, Catalog.self, Build.self, Export.self, Jobs.self, Serve.self]
+        subcommands: [Import.self, Scan.self, Catalog.self, Build.self, Export.self, Jobs.self, Serve.self]
     )
 
     public init() {}
@@ -21,20 +21,45 @@ public struct NX2Potoo: AsyncParsableCommand {
     }
 }
 
-struct HostOptions: ParsableArguments {
-    @Option(help: "The host's folder: sources, chunks, build folders, its database and nxnative.json.")
-    var root: String
+/// Where a host keeps what it is (its engine setup, its Burrow identity, its log) and where it
+/// builds. A host started with `--root` keeps both in that one folder; the Potoo app's host
+/// keeps the first in the app's own folder and builds where the person chose.
+struct HostPlaces {
+    var home: URL
+    var output: URL
+    var settings: LocalHostSettings?
 
     func host(transport: any HostTransport = PrintTransport(), pipelineArchives: Bool = false) throws -> BuildService {
-        try Self.host(root: root, transport: transport, pipelineArchives: pipelineArchives)
+        guard FolderPresence.of(output) != .disconnected else {
+            throw ValidationError("the builds folder's drive isn't connected: \(output.path)")
+        }
+        let config = try NXNativeConfig.load(from: home)
+        let builder = NXNativeBuilder(config: config, root: output)
+        let offer = HostOffer(engine: NXNativeBuilder.id, engineCommit: config.engineCommit, targets: Platform.allCases.map { BuildTarget(platform: $0, minimumOS: OSVersion(26)) })
+        return try BuildService(layout: HostLayout(root: output), engine: builder, transport: transport, offer: offer, pipelineArchives: pipelineArchives)
+    }
+}
+
+struct HostOptions: ParsableArguments {
+    @Option(help: "The host's folder: its builds, chunks, sources, database and nxnative.json.")
+    var root: String?
+    @Flag(help: "Be the host of the Potoo app on this Mac: its engine setup, and the game folders and builds folder chosen in the app.")
+    var app = false
+
+    func places() throws -> HostPlaces {
+        if app {
+            guard let data = try? Data(contentsOf: LocalHostSettings.file), let settings = try? JSONDecoder().decode(LocalHostSettings.self, from: data) else {
+                throw ValidationError("the Potoo app hasn't set up a build host on this Mac")
+            }
+            return HostPlaces(home: LocalHostSettings.home, output: settings.outputFolder, settings: settings)
+        }
+        guard let root else { throw ValidationError("--root or --app is required") }
+        let folder = URL(filePath: root, directoryHint: .isDirectory)
+        return HostPlaces(home: folder, output: folder)
     }
 
-    static func host(root: String, transport: any HostTransport, pipelineArchives: Bool = false) throws -> BuildService {
-        let root = URL(filePath: root, directoryHint: .isDirectory)
-        let config = try NXNativeConfig.load(from: root)
-        let builder = NXNativeBuilder(config: config, root: root)
-        let offer = HostOffer(engine: NXNativeBuilder.id, engineCommit: config.engineCommit, targets: Platform.allCases.map { BuildTarget(platform: $0, minimumOS: OSVersion(26)) })
-        return try BuildService(layout: HostLayout(root: root), engine: builder, transport: transport, offer: offer, pipelineArchives: pipelineArchives)
+    func host(transport: any HostTransport = PrintTransport(), pipelineArchives: Bool = false) throws -> BuildService {
+        try places().host(transport: transport, pipelineArchives: pipelineArchives)
     }
 }
 
@@ -50,6 +75,23 @@ struct Import: AsyncParsableCommand {
         for file in files {
             let digest = try await host.importSource(URL(filePath: file))
             print("\(digest.rawValue)\t\(URL(filePath: file).lastPathComponent)")
+        }
+    }
+}
+
+struct Scan: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(abstract: "Read folders of game files where they are and print what the host found in each.")
+
+    @OptionGroup var options: HostOptions
+    @Argument(help: "Folders of game files, read with their subfolders; none with --app reads the folders chosen in the app.")
+    var folders: [String] = []
+
+    func run() async throws {
+        let places = try options.places()
+        let folders = folders.isEmpty ? places.settings?.gameFolders ?? [] : folders
+        let reports = try await places.host().scan(folders.map { URL(filePath: $0, directoryHint: .isDirectory) })
+        for report in reports {
+            print("\(report.games) games in \(report.files) files\t\(report.path)")
         }
     }
 }
@@ -75,8 +117,8 @@ struct BuildOptions: ParsableArguments {
     @Flag(help: "Build the Mac app instead of the iOS framework.") var mac = false
     @Option(help: "The asking devices' GPU architecture (MTLDevice.architecture), which their pipeline archive is made for.") var gpu = "applegpu_g17p"
 
-    func manifest(root: String) throws -> BuildManifest {
-        BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: try engineCommit ?? NXNativeConfig.load(from: URL(filePath: root, directoryHint: .isDirectory)).engineCommit, target: BuildTarget(platform: mac ? .macOS : .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) })
+    func manifest(home: URL) throws -> BuildManifest {
+        BuildManifest(title: TitleID(title), engine: NXNativeBuilder.id, engineCommit: try engineCommit ?? NXNativeConfig.load(from: home).engineCommit, target: BuildTarget(platform: mac ? .macOS : .iOS, minimumOS: OSVersion(26)), base: Digest(base), update: update.map { Digest($0) }, dlc: dlc.map { Digest($0) }, codeMods: codeMod.map { Digest($0) })
     }
 
     func device(_ index: Int) -> DeviceInfo {
@@ -112,7 +154,7 @@ struct Build: AsyncParsableCommand {
 
     func run() async throws {
         let host = try options.host()
-        let manifest = try build.manifest(root: options.root)
+        let manifest = try build.manifest(home: try options.places().home)
         let started = ContinuousClock.now
         try await serve(host, (0..<requests).map { BuildRequest(manifest: manifest, device: build.device($0)) })
         let elapsed = ContinuousClock.now - started
@@ -131,8 +173,9 @@ struct Export: AsyncParsableCommand {
 
     func run() async throws {
         let transport = ExportTransport()
-        let host = try options.host(transport: transport, pipelineArchives: pipelines)
-        let manifest = try build.manifest(root: options.root)
+        let places = try options.places()
+        let host = try places.host(transport: transport, pipelineArchives: pipelines)
+        let manifest = try build.manifest(home: places.home)
         let request = BuildRequest(manifest: manifest, device: build.device(0))
         let serving = Task { try await serve(host, [request]) }
         if !pipelines {
@@ -152,7 +195,7 @@ struct Export: AsyncParsableCommand {
         } else if let failed = await transport.message(PipelineFailed.self, where: { $0.request == request.id }) {
             FileHandle.standardError.write(Data("no pipeline archive: \(failed.reason)\n".utf8))
         }
-        let chunks = HostLayout(root: URL(filePath: options.root, directoryHint: .isDirectory)).chunks
+        let chunks = HostLayout(root: places.output).chunks
         let folder = BuildFolder(url: URL(filePath: to, directoryHint: .isDirectory))
         try await host.describeControl()
         try folder.add(BuildFolder.Build(manifest: manifest, artifact: artifact, pipelines: pipelines), host: name, catalog: try await host.catalog()) { digest throws(Reason) in

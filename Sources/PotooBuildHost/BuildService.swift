@@ -46,9 +46,11 @@ public actor BuildService {
         return digest
     }
 
-    /// What this host can build, as the catalog message every allowed person gets.
+    /// What this host can build now, as the catalog message every allowed person gets: the games
+    /// whose files it can read, so a game on a drive that isn't connected is left out until it is.
     public func catalog(settings: [SettingDefinition] = []) throws(Reason) -> HostCatalog {
-        let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }
+        let readable = try readableSources()
+        let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }.filter { readable.contains($0.digest) }
         let art = try covers()
         let banners = try banners()
         let shown = try displayVersions()
@@ -66,7 +68,7 @@ public actor BuildService {
     /// id, version, region, update label); other bracketed words, like a DLC's name, stay.
     static func displayName(of fileName: String) -> String {
         let stem = (fileName as NSString).deletingPathExtension
-        let untagged = stem.replacingOccurrences(of: #"\[(?:[0-9A-Fa-f]{16}|v\d+|[A-Z]{2,3}|UPD[^\]]*)\]"#, with: " ", options: .regularExpression)
+        let untagged = stem.replacingOccurrences(of: #"\[(?:[0-9A-Fa-f]{16}|v\d+|[A-Z]{2,3}|\d+|UPD[^\]]*)\]"#, with: " ", options: .regularExpression)
         let name = untagged.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return name.isEmpty ? stem : name
     }

@@ -1,11 +1,16 @@
 import Foundation
 import PotooInterface
 
-/// A Mac build host switch that turns on and off in memory; `refusal` makes the next turn-on fail.
+/// A Mac build host that turns on and off and keeps its folders in memory; `refusal` makes the
+/// next turn-on fail, and `find` plays the host reporting what a folder holds.
 public actor FakeThisMacHost: ThisMacHost {
+    public static let defaultOutput = URL(fileURLWithPath: "/Fake/Builds", isDirectory: true)
+
     public private(set) var current: ThisMacHostState = .off
     public var refusal: Reason?
     public private(set) var archives = false
+    private var kept = HostFolders(output: FakeThisMacHost.defaultOutput)
+    private var followers: [UUID: AsyncStream<Void>.Continuation] = [:]
 
     public init() {}
 
@@ -13,17 +18,58 @@ public actor FakeThisMacHost: ThisMacHost {
         refusal = reason
     }
 
+    public func find(_ report: GameFolderReport, presence: FolderPresence = .connected) {
+        guard let index = kept.games.firstIndex(where: { $0.folder.path == report.path }) else { return }
+        kept.games[index].found = report
+        kept.games[index].presence = presence
+        changed()
+    }
+
     public func state() async -> ThisMacHostState {
         current
     }
 
-    public func turnOn(folder: URL) async throws(Reason) {
+    public func turnOn() async throws(Reason) {
         if let refusal { throw refusal }
-        current = .on(folder: folder, name: "Fake build host")
+        current = .on(name: "Fake build host")
+        changed()
     }
 
     public func turnOff() async throws(Reason) {
         current = .off
+        changed()
+    }
+
+    public func folders() async -> HostFolders {
+        kept
+    }
+
+    public func addGameFolders(_ folders: [URL]) async throws(Reason) {
+        let paths = folders.reduce(kept.games.map(\.folder.path)) { GameFolderList.adding($1.path, to: $0) }
+        kept.games = paths.map { path in
+            kept.games.first { $0.folder.path == path } ?? HostGameFolder(folder: URL(fileURLWithPath: path, isDirectory: true), presence: .connected)
+        }
+        changed()
+    }
+
+    public func removeGameFolder(_ folder: URL) async throws(Reason) {
+        let paths = GameFolderList.removing(folder.path, from: kept.games.map(\.folder.path))
+        kept.games.removeAll { !paths.contains($0.folder.path) }
+        changed()
+    }
+
+    public func setOutput(_ folder: URL?) async throws(Reason) {
+        kept.output = folder ?? Self.defaultOutput
+        kept.outputIsDefault = folder == nil
+        changed()
+    }
+
+    public func changes() async -> AsyncStream<Void> {
+        let id = UUID()
+        let (stream, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+        followers[id] = continuation
+        continuation.onTermination = { [weak self] _ in Task { await self?.forget(id) } }
+        return stream
     }
 
     public func makesPipelineArchives() async -> Bool {
@@ -32,5 +78,13 @@ public actor FakeThisMacHost: ThisMacHost {
 
     public func setMakesPipelineArchives(_ on: Bool) async throws(Reason) {
         archives = on
+    }
+
+    private func forget(_ id: UUID) {
+        followers[id] = nil
+    }
+
+    private func changed() {
+        followers.values.forEach { $0.yield() }
     }
 }

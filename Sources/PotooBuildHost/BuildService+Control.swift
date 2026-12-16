@@ -9,7 +9,9 @@ extension BuildService {
         let missing = try database.reading { db in
             try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL AND digest NOT IN (SELECT source FROM control)")
         }
-        if !missing.isEmpty { _ = try await describe(missing.map { Digest($0) }) }
+        let readable = try readableSources()
+        let waiting = missing.filter { readable.contains($0) }
+        if !waiting.isEmpty { _ = try await describe(waiting.map { Digest($0) }) }
         try await findBanners()
         let offered = try offeredImages()
         let stored = try storedCovers().values.flatMap(\.values).map(\.digest) + storedBanners().values
@@ -50,7 +52,7 @@ extension BuildService {
     func describe(_ sources: [Digest]) async throws(Reason) -> [SourceDescription?] {
         let control = layout.staged.appending(path: "control-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: control) }
-        let found = try await engine.describe(try sources.map { source throws(Reason) in try layout.sources.url(of: source) }, control: control)
+        let found = try await engine.describe(try sources.map { source throws(Reason) in try location(of: source) }, control: control)
         for (source, description) in zip(sources, found) {
             guard let images = description?.covers else { continue }
             var covers: [String: CoverImage] = [:]

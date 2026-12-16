@@ -24,6 +24,8 @@ The core words of the interface in each language. A new term goes here before it
 | The 16-character code | Friend Code | 好友码 | |
 | Posts to friends | Moments | 动态 | |
 | A machine that prepares games | Build Host | 构建主机 | |
+| Folders a build host reads game files from | Game Folders | 游戏文件夹 | |
+| What a build host has prepared, and the folder it keeps them in | Builds | 构建结果 | |
 | What a GPU needs to draw a game quickly | Pipeline | 管线 | |
 | A build host's ready-made pipelines | Pipeline Archive | 管线归档 | |
 | A game's saved progress | Save Data | 存档 | Nintendo |
