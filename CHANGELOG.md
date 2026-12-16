@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A chat on an iPhone held sideways leaves the height to the messages: the picture and name share one line in the bar, the bar steps aside while you type, and the newest message stays in view when the keyboard comes up. The chat inside the in-game menu does the same.
 - Screenshots go to Photos on iPhone and iPad (you're asked once, at the first one) and to the Pictures folder, in a Potoo folder, on the Mac.
 - A game's own online scores and stored data outlive the room: yours are kept with your identity, your friends can read them, and whoever opens the next room has everyone's, so the game's own leaderboard still shows a friend who is away. Works for the games whose services the room server keeps (rankings and stored documents); public rooms keep nothing.
 - Fixed: opening Cheats from the in-game menu for a game with no cheats could freeze the app or leave only the page's bar. A page with nothing to list keeps the menu at its usual size and shows its empty state.
