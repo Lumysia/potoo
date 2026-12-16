@@ -38,7 +38,6 @@ public enum TestWorld {
             workshop: device.workshop,
             workshopKinds: device.workshopKinds,
             settings: device.settings,
-            media: device.media,
             system: device.system,
             burrow: burrow,
             player: player,

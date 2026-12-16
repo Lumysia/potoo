@@ -140,3 +140,6 @@ Known leftovers, each with what would close it.
 - Nothing lets a person stop sharing game records with friends or see and delete what is stored; a row per game on the game's page would do both.
 - A friend could share a record under another player's account; the server would then count it as that player's. Checking the account against the sharer's own needs the runtime's account of a person at the place records are read.
 - Jamboree's ranking and Clubhouse Games' boards have not been played against kept records on real devices yet.
+- Take Screenshot is missing from the Mac in-game menu: the engine's command lines (`dm_control`) have no word for it. With one, `Capability.screenshots` covers the Mac too. The game window's own command and a controller's Capture button work today.
+- A picture a game saves to the console's album itself (a photo mode) is written as a file under the engine's folder on iPhone and iPad, where nobody sees it; the engine would have to add those to Photos as it does its own screenshots.
+- The engine's notices after a screenshot ("Screenshot saved to Photos") are in English; a front end can't word or translate them.

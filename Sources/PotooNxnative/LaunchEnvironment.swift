@@ -5,10 +5,14 @@ import PotooInterface
 public struct NxnativePlaces: Sendable {
     public var root: URL
     public var caches: URL
+    /// The folder games write the screenshots they take into; nil leaves them where the engine
+    /// puts them by itself.
+    public var screenshots: URL?
 
-    public init(root: URL, caches: URL) {
+    public init(root: URL, caches: URL, screenshots: URL? = nil) {
         self.root = root
         self.caches = caches
+        self.screenshots = screenshots
     }
 
     func cache(of title: TitleID) -> URL {
@@ -102,6 +106,7 @@ enum LaunchEnvironment {
         case picture = "DM_ROOM_PICTURE"
         case onlineFriends = "DM_ONLINE_FRIENDS"
         case control = "DM_CONTROL"
+        case album = "DM_ALBUM_DIR"
     }
 
     static let owned = Set(Switch.allCases.map(\.rawValue))
@@ -131,6 +136,7 @@ enum LaunchEnvironment {
         if hasFriendList(plan) { switches[.onlineFriends] = folder.friends.path }
         if let online = plan.online, let relay { switches.merge(room(online, relay: relay)) { $1 } }
         switches[.control] = control
+        if case .play = plan.purpose { switches[.album] = places.screenshots?.path }
         let own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }

@@ -136,7 +136,6 @@ public struct OpenedApp: Sendable {
             workshop: parts.workshop,
             workshopKinds: parts.workshopKinds,
             settings: settings,
-            media: UnbuiltMedia(),
             system: parts.system,
             burrow: burrow,
             player: player,

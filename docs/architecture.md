@@ -81,7 +81,7 @@ flowchart TB
   end
   subgraph L3["Modules (each owns its data)"]
     M1["Library"] ~~~ M2["Install"] ~~~ M3["Play sessions"] ~~~ M4["Saves"] ~~~ M5["Rooms"]
-    M7["Workshop and mods"] ~~~ M8["Media"] ~~~ M9["Settings and input"]
+    M7["Workshop and mods"] ~~~ M9["Settings and input"]
   end
   subgraph L4["Interface layer (protocols only)"]
     P1["Engine runtime"] ~~~ P2["Build service client"] ~~~ P3["Room server"] ~~~ P4["Save cloud"] ~~~ P5["System services"]
@@ -116,7 +116,6 @@ The working rules that follow from this (one writer, persist then notify, events
 | Saves | Compare cloud and local before a session, let the player choose on conflict, snapshots and rollback, user-id policy | Sync baselines, snapshot history, policies | Check, choose, roll back, list snapshots by commit; "save committed" | Save cloud, engine runtime |
 | Rooms | Open, join, seats, virtual LAN, room server, diagnostics | Rooms and seat tables (host writes), local membership | Open, invite, enter, leave, kick; state and diagnostics | Burrow rooms and channels, room server, engine runtime |
 | Workshop and mods | Keep a game's mods, share them within a circle, verify origin, stop conflicts, build mod sets | The mods folder | Add, share, get, enable; "mods changed"; launch overlays | Burrow messages and files, library |
-| Media | Collect engine screenshots, tie them to sessions, share | Local media index | Browse, share | Photos, Burrow files |
 | Settings and input | The settings registry, layered values, controller mappings and touch layouts | Values per layer, layouts | Register, read, write, resolve per session; "value changed" | Registrants, Burrow records |
 
 ### 4.2 Platform differences
@@ -164,7 +163,7 @@ A device has players, like a console's users: each has a name and a picture (a r
 | Shared mods | Workshop | The conversations they were sent in | The people of that conversation | Burrow messages (the entry) and files (its archive) |
 | Rooms, seat tables | Rooms | Host memory, members cache | Room members | Host sends versioned tables over Burrow live channels |
 | Friends, groups, chat, identity, devices | Burrow | Burrow's database | Burrow's rules | Burrow |
-| Screenshots | Media | Photos or Documents | The player; recipients once shared | Burrow files when shared |
+| Screenshots | The engine | The device's photo library on iPhone and iPad, files in the Pictures folder on a Mac | The player | Not synced by the app |
 
 **Rooms are open to all friends by default.** A host picks "All Friends" (the default) or "Invite Only" when opening and can switch later. In an all-friends room Burrow puts the room ticket into the status friends see, so friends find the room on the host's row and join with one tap, no approval. In an invite-only room only invite messages and links carry the ticket, and they can reach people who aren't the host's friends. Entry is a valid ticket plus a real Burrow identity; if a ticket leaks, the host gets a new link, the old ticket stops working and people inside stay. Seat limits, kicking and blocking work in both. A person hiding from friends shows no ticket. Approving each request is only for public rooms, which run under a temporary identity, relay only, after the host and each guest accept what playing with strangers reveals; anyone can hide a listed room or block a member on their own device.
 

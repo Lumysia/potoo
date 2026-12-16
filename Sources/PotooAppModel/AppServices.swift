@@ -17,7 +17,6 @@ public struct AppServices: Sendable {
     public var workshop: any Workshop
     public var workshopKinds: Registry<WorkshopKind>
     public var settings: any SettingsStore
-    public var media: any Media
     public var system: SystemServices
     public var burrow: Opened
     /// Who plays now; the services above are theirs.
@@ -43,7 +42,6 @@ public struct AppServices: Sendable {
         workshop: any Workshop,
         workshopKinds: Registry<WorkshopKind>,
         settings: any SettingsStore,
-        media: any Media,
         system: SystemServices,
         burrow: Opened,
         player: Player,
@@ -64,7 +62,6 @@ public struct AppServices: Sendable {
         self.workshop = workshop
         self.workshopKinds = workshopKinds
         self.settings = settings
-        self.media = media
         self.system = system
         self.burrow = burrow
         self.player = player

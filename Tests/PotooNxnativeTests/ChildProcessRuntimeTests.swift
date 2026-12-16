@@ -46,7 +46,7 @@ struct FakeGame {
     }
 
     static func runtime(at root: URL, starter: any GameStarter = ChildProcessStarter(), saves: (any SaveCalls)? = nil) -> NxnativeRuntime {
-        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true)), starter: starter, heartbeat: .milliseconds(50), saves: saves)
+        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true), screenshots: root.appendingPathComponent("screenshots", isDirectory: true)), starter: starter, heartbeat: .milliseconds(50), saves: saves)
     }
 
     func plan(_ steps: String, saves: SavePlan = .localOnly) -> SessionPlan {
