@@ -99,9 +99,8 @@ struct MomentsModelTests {
         for number in 1...5 { #expect(await model.comment("Comment \(number)", media: MediaSelection(limit: 1), on: moment)) }
         try await waitUntil { model.moments.first { $0.id == moment.id }?.comments.count == 5 }
         let current = try #require(model.moments.first { $0.id == moment.id })
-        #expect(model.shownComments(of: current, expanded: false).map(\.text) == ["Comment 3", "Comment 4", "Comment 5"])
-        #expect(model.hiddenCommentCount(of: current, expanded: false) == 2)
-        #expect(model.shownComments(of: current, expanded: true).count == 5 && model.hiddenCommentCount(of: current, expanded: true) == 0)
+        #expect(model.previewComments(of: current).map(\.text) == ["Comment 3", "Comment 4", "Comment 5"])
+        #expect(model.hiddenCommentCount(of: current) == 2)
     }
 
     @Test func theOwnerSeesWhoCanSeeAMomentAndOthersSeeNothing() async throws {
