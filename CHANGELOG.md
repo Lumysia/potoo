@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tapping a group's picture at the top of its chat opens the group's info on iPhone; it did nothing.
 - A Mac that builds games reads them from the folders you add in Settings › Build Host: any number of folders, with their subfolders and however they are arranged, and updates and add-on content find their games by themselves. The files stay where they are, and a drive that is unplugged just takes its games off the list until it is back. Builds go to a folder of the app unless you choose another, on any drive.
 - Write your own cheats: New Cheat on a game's Cheats page takes a name and code lines and says which line isn't code. Touch and hold any cheat to edit or duplicate it; a collection cheat you edit becomes yours and stays through updates, and deleting yours brings the original back.
 - Your amiibo, each game's cheats and which cheats are on now sync through iCloud with your saves, so every device you own has the same.

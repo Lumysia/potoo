@@ -13,6 +13,8 @@ struct ConversationScreen: View {
     @State private var picker = MediaPicker(limit: MediaLimits.messageItems)
     @State private var viewing: MediaViewing?
     @State private var mode = ComposerMode.message
+    @State private var showsGroupInfo = false
+    @Namespace private var picture
     @Environment(\.scenePhase) private var scenePhase
 
     private var burrow: Burrow { friends.burrow }
@@ -32,7 +34,7 @@ struct ConversationScreen: View {
         #if os(macOS)
         .safeAreaBar(edge: .top) {
             HStack {
-                ChatHeader(title: title, person: counterpart, scope: scope, burrow: burrow)
+                header
                 Spacer()
                 if let room = openRoom {
                     JoinRoomButton(room: room)
@@ -44,7 +46,7 @@ struct ConversationScreen: View {
         }
         #else
         .toolbar {
-            ToolbarItem(placement: .principal) { ChatHeader(title: title, person: counterpart, scope: scope, burrow: burrow) }
+            ToolbarItem(placement: .principal) { header }
                 .sharedBackgroundVisibility(.hidden)
             if let room = openRoom {
                 ToolbarItem(placement: .primaryAction) { JoinRoomButton(room: room) }
@@ -55,6 +57,13 @@ struct ConversationScreen: View {
             Composer(friends: friends, picker: picker, mode: $mode, view: view) { text, media in await friends.send(text, media: media, to: scope, replying: mode.replyTarget) }
         }
         .mediaViewer(item: $viewing, store: friends.attachments)
+        .sheet(isPresented: $showsGroupInfo) {
+            if let activeGroup {
+                GroupProfileView(id: activeGroup, model: friends)
+                    .sheetSize()
+                    .growsFrom(.picture, in: picture)
+            }
+        }
         .task { view = await friends.open(scope) }
         .task(id: scenePhase == .active ? view?.unread.map(\.id) : nil) {
             guard scenePhase == .active, let view else { return }
@@ -63,6 +72,17 @@ struct ConversationScreen: View {
     }
 
     private var title: ChatTitle { burrow.conversations.list.title(of: scope) }
+
+    private var header: some View {
+        ChatHeader(title: title, person: counterpart, showGroupInfo: activeGroup == nil ? nil : { showsGroupInfo = true })
+            .environment(\.pictureOrigin, picture)
+    }
+
+    /// The group this chat is in, while the player is still a member.
+    private var activeGroup: BurrowCore.GroupID? {
+        guard case .group(let id) = scope, burrow.friends.directory.groups[id]?.myRole != nil else { return nil }
+        return id
+    }
 
     /// The room the friend is in, while it has a free seat.
     private var openRoom: PotooInterface.FriendRoom? {
@@ -77,20 +97,12 @@ struct ConversationScreen: View {
 /// Who a chat is with, the way Messages shows it on each platform: on iPhone and iPad the
 /// picture in the bar with the name on glass hanging under it, on the Mac the picture, name and
 /// presence in one line above the messages. A friend's opens their page and an active group's
-/// its info, each growing out of the picture on iPhone and iPad.
+/// its info, each growing out of the picture on iPhone and iPad. The chat presents the group's
+/// info itself: a sheet declared here, inside the bar, never opens.
 private struct ChatHeader: View {
     let title: ChatTitle
     let person: Person?
-    let scope: Scope
-    let burrow: Burrow
-    @Environment(AppModel.self) private var app
-    @State private var showsGroup = false
-    @Namespace private var picture
-
-    private var group: BurrowCore.GroupID? {
-        guard case .group(let id) = scope, burrow.friends.directory.groups[id]?.myRole != nil else { return nil }
-        return id
-    }
+    let showGroupInfo: (() -> Void)?
 
     var body: some View {
         if let person {
@@ -99,16 +111,11 @@ private struct ChatHeader: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(person.displayName), Profile"))
-        } else if let group {
-            Button { showsGroup = true } label: { label.environment(\.pictureOrigin, picture) }
+        } else if let showGroupInfo {
+            Button(action: showGroupInfo) { label }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Group Info"))
                 .accessibilityValue(Text(verbatim: title.text))
-                .sheet(isPresented: $showsGroup) {
-                    GroupProfileView(id: group, model: app.friends(on: burrow))
-                        .sheetSize()
-                        .growsFrom(.picture, in: picture)
-                }
         } else {
             label
                 .accessibilityElement(children: .combine)
@@ -140,7 +147,7 @@ private struct ChatHeader: View {
                 Text(verbatim: title.text)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
-                if person != nil || group != nil {
+                if person != nil || showGroupInfo != nil {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(.secondary)
@@ -151,6 +158,7 @@ private struct ChatHeader: View {
             .glassEffect(.regular.interactive(), in: .capsule)
         }
         .frame(height: Self.barHeight, alignment: .top)
+        .contentShape(.rect)
     }
 
     static let barHeight: CGFloat = 44
