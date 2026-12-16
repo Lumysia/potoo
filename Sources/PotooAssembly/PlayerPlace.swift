@@ -36,6 +36,14 @@ nonisolated struct PlayerPlace: Sendable {
         burrowFolder.appendingPathComponent(identityName, isDirectory: true)
     }
 
+    /// Whether this player's identity keeps its secrets in Burrow's own files beside its
+    /// database, as a build that couldn't use the Keychain made it. Such an identity is opened
+    /// from those files by every later build, however it is signed.
+    var holdsFileSecrets: Bool {
+        let secrets = identityFolder.appendingPathComponent("secrets", isDirectory: true).appendingPathComponent(identityName, isDirectory: true)
+        return !((try? FileManager.default.contentsOfDirectory(atPath: secrets.path)) ?? []).isEmpty
+    }
+
     /// Removes everything this player had on the device. Their online identity must have been
     /// forgotten through Burrow first, which also clears its secrets.
     func erase() throws(Reason) {
