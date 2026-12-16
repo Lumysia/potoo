@@ -1,10 +1,9 @@
 import PotooAppModel
 import SwiftUI
 
-/// A toolbar button whose sheet grows out of it and returns into it, the way the system's own
-/// sheets leave their buttons on iPhone and iPad. The Mac presents its sheets as it always has.
 enum SheetOrigin: Hashable {
     case me(AppSection)
+    case chatAvatar
     case addFriend
     case newGroup
     case newMoment
@@ -36,7 +35,6 @@ extension ToolbarContent {
 }
 
 extension View {
-    /// Lets this sheet grow out of the toolbar item marked with the same origin.
     @ViewBuilder
     func growsFrom(_ origin: SheetOrigin?, in namespace: Namespace.ID?) -> some View {
         #if os(iOS)

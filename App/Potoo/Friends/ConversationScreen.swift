@@ -19,16 +19,17 @@ struct ConversationScreen: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
             if let view {
                 MessagesList(view: view, friends: friends, mode: $mode, me: burrow.identity.me, isGroup: isGroup) { viewing = $0 }
             } else {
                 ProgressView()
             }
         }
-        .navigationTitle(title.text)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .toolbarTitleDisplayMode(.inline)
         #if os(macOS)
+        .navigationTitle(title.text)
         .safeAreaBar(edge: .top) {
             HStack {
                 ChatHeader(title: title, person: counterpart, scope: scope, burrow: burrow)
@@ -42,9 +43,14 @@ struct ConversationScreen: View {
             .padding(.vertical, 8)
         }
         #else
+        .navigationTitle("")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            ChatHeader(title: title, person: counterpart, scope: scope, burrow: burrow)
+                .padding(.horizontal, 76)
+                .padding(.top, -44)
+                .padding(.bottom, 6)
+        }
         .toolbar {
-            ToolbarItem(placement: .principal) { ChatHeader(title: title, person: counterpart, scope: scope, burrow: burrow) }
-                .sharedBackgroundVisibility(.hidden)
             if let room = openRoom {
                 ToolbarItem(placement: .primaryAction) { JoinRoomButton(room: room) }
             }
@@ -74,16 +80,16 @@ struct ConversationScreen: View {
     }
 }
 
-/// Who a chat is with, the way Messages shows it on each platform: on iPhone and iPad the
-/// picture in the bar with the name on glass hanging under it, on the Mac the picture, name and
-/// presence in one line above the messages. A friend's opens their page.
 private struct ChatHeader: View {
     let title: ChatTitle
     let person: Person?
     let scope: Scope
     let burrow: Burrow
     @Environment(AppModel.self) private var app
-    @State private var showsGroup = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var avatar
+    @State private var showsProfile = false
+    private var origin: SheetOrigin? { reduceMotion ? nil : .chatAvatar }
 
     private var group: BurrowCore.GroupID? {
         guard case .group(let id) = scope, burrow.friends.directory.groups[id]?.myRole != nil else { return nil }
@@ -92,20 +98,34 @@ private struct ChatHeader: View {
 
     var body: some View {
         if let person {
+            let id = PotooInterface.PersonID(person.id.description)
             Button {
-                app.open(.friend(PotooInterface.PersonID(person.id.description)))
+                #if os(macOS)
+                app.open(.friend(id))
+                #else
+                showsProfile = true
+                #endif
             } label: {
                 label
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(person.displayName), Profile"))
+            #if os(iOS)
+            .sheet(isPresented: $showsProfile) {
+                FriendProfileSheet(person: id)
+                    .sheetSize()
+                    .growsFrom(origin, in: avatar)
+            }
+            #endif
         } else if let group {
-            Button { showsGroup = true } label: { label }
+            Button { showsProfile = true } label: { label }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Group Info"))
                 .accessibilityValue(Text(verbatim: title.text))
-                .sheet(isPresented: $showsGroup) {
-                    GroupProfileView(id: group, model: app.friends(on: burrow)).sheetSize()
+                .sheet(isPresented: $showsProfile) {
+                    GroupProfileView(id: group, model: app.friends(on: burrow))
+                        .sheetSize()
+                        .growsFrom(origin, in: avatar)
                 }
         } else {
             label
@@ -134,6 +154,9 @@ private struct ChatHeader: View {
     private var label: some View {
         VStack(spacing: -5) {
             ChatAvatarView(title: title, person: person, size: 48)
+                .matchedTransitionSource(id: SheetOrigin.chatAvatar, in: avatar) { source in
+                    source.clipShape(.rect(cornerRadius: 24))
+                }
             HStack(spacing: 3) {
                 Text(verbatim: title.text)
                     .font(.caption.weight(.semibold))
@@ -148,11 +171,8 @@ private struct ChatHeader: View {
             .padding(.vertical, 4)
             .glassEffect(.regular.interactive(), in: .capsule)
         }
-        .frame(height: Self.barHeight, alignment: .top)
+        .contentShape(.rect)
     }
-
-    static let barHeight: CGFloat = 44
-    static let overhang: CGFloat = 26
     #endif
 }
 
@@ -368,9 +388,6 @@ private struct MessagesList: View {
                 .padding(.horizontal)
             }
             .defaultScrollAnchor(.bottom)
-            #if os(iOS)
-            .contentMargins(.top, ChatHeader.overhang, for: .scrollContent)
-            #endif
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: rows.last?.id) { _, last in
                 if let last { withAnimation { proxy.scrollTo(last, anchor: .bottom) } }

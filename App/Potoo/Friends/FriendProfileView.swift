@@ -14,7 +14,7 @@ extension View {
     }
 }
 
-private struct FriendProfileSheet: View {
+struct FriendProfileSheet: View {
     let person: PotooInterface.PersonID
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
@@ -168,11 +168,13 @@ private struct Header: View {
 private struct Actions: View {
     let model: FriendProfileModel
     @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         GlassEffectContainer {
             HStack(alignment: .top, spacing: 28) {
                 ProfileAction(title: "Message", systemImage: "message.fill", isProminent: true) {
+                    dismiss()
                     app.open(.chat(model.id))
                 }
                 if model.canJoin, let room = model.room {
