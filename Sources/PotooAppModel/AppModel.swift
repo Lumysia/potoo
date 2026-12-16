@@ -141,6 +141,10 @@ public final class AppModel {
         services.thisMac.map { ThisMacHostModel(host: $0) }
     }
 
+    public func systemFiles() -> SystemFilesModel? {
+        services.systemFiles.map { SystemFilesModel(files: $0) }
+    }
+
     public func network(on burrow: Burrow) -> NetworkModel {
         NetworkModel(burrow: burrow)
     }

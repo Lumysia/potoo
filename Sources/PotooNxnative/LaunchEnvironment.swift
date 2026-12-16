@@ -24,7 +24,8 @@ public struct NxnativePlaces: Sendable {
     }
 
     var sessions: URL { root.appendingPathComponent("sessions", isDirectory: true) }
-    var system: URL { root.appendingPathComponent("system", isDirectory: true) }
+    /// Where the engine reads the files of a player's own console from.
+    public var system: URL { root.appendingPathComponent("system", isDirectory: true) }
 
     func title(_ title: TitleID) -> URL {
         root.appendingPathComponent("titles", isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)

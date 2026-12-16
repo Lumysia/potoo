@@ -27,6 +27,8 @@ public struct AppServices: Sendable {
     public var unavailable: Set<AppFeature>
     /// This Mac as a build host; nil where the app can't run one.
     public var thisMac: (any ThisMacHost)?
+    /// The player's own console files; nil where no engine reads any.
+    public var systemFiles: (any SystemFiles)?
 
     public init(
         library: any GameLibrary,
@@ -44,7 +46,8 @@ public struct AppServices: Sendable {
         player: Player,
         players: any Players,
         unavailable: Set<AppFeature> = [],
-        thisMac: (any ThisMacHost)? = nil
+        thisMac: (any ThisMacHost)? = nil,
+        systemFiles: (any SystemFiles)? = nil
     ) {
         self.library = library
         self.installer = installer
@@ -63,6 +66,7 @@ public struct AppServices: Sendable {
         self.players = players
         self.unavailable = unavailable
         self.thisMac = thisMac
+        self.systemFiles = systemFiles
     }
 
     public func isAvailable(_ feature: AppFeature) -> Bool {
