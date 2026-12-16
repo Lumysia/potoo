@@ -122,6 +122,9 @@ Known leftovers, each with what would close it.
 - This Mac's build host reads its keys from the path in its own setup; it could default to the keys imported in Console Files (`Console/prod.keys` under the app's folder) so a person imports them once.
 - Sharing a mod has run between two modules on Burrow's fake only, not yet between two real devices.
 - A shared mod can't be taken back except by deleting its message, and nothing tells the people who fetched it that a newer copy exists unless it is shared again.
+- `ConversationView.loadOlder()` in Burrow returns at once while another load is in flight, so every loop over it has to yield (`everything()` does); awaiting the load in flight inside Burrow would make the loop safe by construction.
+- A code-patch mod has not been through a real rebuild on a build host yet: the patch reaching the host under its own name and the engine picking it for the game's build are checked, the rebuilt game is not.
+- The mod card in a chat has only been built, not looked at on a screen.
 - Every conversation is read whole at connect to find shared mods; a query for one message kind in Burrow would replace that.
 - Each share copies the mod's archive into Burrow's store, so a large mod shared to three chats is stored once per distinct archive and stays until its messages go.
 - A mod that depends on another, per-mod settings and an author's "don't build with this" have no place in the entry anymore; they come back with the screen that sets them.
