@@ -29,7 +29,7 @@ struct ModSource {
             }
         } catch {
             try? FileManager.default.removeItem(at: work)
-            throw Self.isArchive(source) ? Reason.damagedFile.with(["file": source.lastPathComponent]) : Reason(error)
+            throw Self.isArchive(source) ? Reason.archiveUnreadable : Reason(error)
         }
         folder = inside
         self.scratch = work

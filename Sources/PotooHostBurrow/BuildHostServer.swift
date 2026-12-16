@@ -223,11 +223,11 @@ public actor BuildHostServer {
     /// must be one the manifest names.
     func importMods(of request: BuildRequest, from attachments: [Attachment]) async throws(Reason) {
         for attachment in attachments {
-            let location = FileLocation(root: Self.incomingRoot, path: attachment.file.id.description)
+            let location = FileLocation(root: Self.incomingRoot, path: "\(attachment.file.id.description)/\(URL(filePath: attachment.name).lastPathComponent)")
             let fetch = burrow.files.fetch(attachment.file, to: location)
             try await Self.finish(fetch)
             let file = incoming.appending(path: location.path)
-            defer { try? FileManager.default.removeItem(at: file) }
+            defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
             let digest = try await service.importSource(file)
             guard request.manifest.codeMods.contains(digest) else {
                 throw Reason.malformed.with(["mod": digest.rawValue])

@@ -130,8 +130,8 @@ extension Reason {
     public static let modForAnotherGame = declare("mod-for-another-game")
     /// The mod brings a kind of content this device can't use yet; details name the kind.
     public static let modPartUnsupported = declare("mod-part-unsupported")
-    /// An archive in a format the app can't open.
-    public static let archiveUnsupported = declare("archive-unsupported")
+    /// A picked file that is no archive the app can open.
+    public static let archiveUnreadable = declare("archive-unreadable")
 }
 
 /// Whether an action is offered, and if not, why.

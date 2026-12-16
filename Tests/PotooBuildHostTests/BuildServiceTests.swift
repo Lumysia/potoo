@@ -213,6 +213,7 @@ struct BuildServiceTests {
         let date = try FileManager.default.attributesOfItem(atPath: staged.path)[.modificationDate] as? Date
         #expect(date == Date(timeIntervalSince1970: 946_684_800))
         #expect(builds[1].codeMods.map(\.lastPathComponent) == [try ContentStore.fileName(of: mod)])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: builds[1].codeMods[0].path) == ["fast.ips"], "a patch keeps the name it came with, which says what it is for")
         let steps = try await fixture.host.steps(of: try await fixture.host.jobs()[1].id)
         #expect(steps.first { !$0.summary.hasPrefix("host") }?.reused == true)
     }

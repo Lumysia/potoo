@@ -48,10 +48,10 @@ extension Identifier where Tag == WorkshopKindTag {
 extension WorkshopKind {
     /// The kinds the first version knows.
     public static let standard: [WorkshopKind] = [
-        WorkshopKind(id: .resourceMod, name: "Resource mod", effect: Varying(.overlay(.gameFiles)), needs: [.resourceMods]),
-        WorkshopKind(id: .codePatch, name: "Code patch", effect: Varying(.build), needs: [.codeMods]),
-        WorkshopKind(id: .codePlugin, name: "Code plugin", effect: Varying(.build, exceptions: [.macOS: .overlay("plugins")]), needs: [.codePlugins]),
-        WorkshopKind(id: .cheats, name: "Cheats", effect: Varying(.overlay(.cheats)), needs: [.cheats]),
+        WorkshopKind(id: .resourceMod, name: LocalizedText(["en": "Game Files", "zh": "游戏文件"]), effect: Varying(.overlay(.gameFiles)), needs: [.resourceMods]),
+        WorkshopKind(id: .codePatch, name: LocalizedText(["en": "Code Patch", "zh": "代码补丁"]), effect: Varying(.build), needs: [.codeMods]),
+        WorkshopKind(id: .codePlugin, name: LocalizedText(["en": "Code Plugin", "zh": "代码插件"]), effect: Varying(.build, exceptions: [.macOS: .overlay("plugins")]), needs: [.codePlugins]),
+        WorkshopKind(id: .cheats, name: LocalizedText(["en": "Cheats", "zh": "金手指"]), effect: Varying(.overlay(.cheats)), needs: [.cheats]),
     ]
 }
 

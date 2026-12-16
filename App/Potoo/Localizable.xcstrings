@@ -3723,16 +3723,6 @@
         }
       }
     },
-    "Mods your friends share for this game appear here.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "好友为这款游戏分享的 Mod 会显示在这里。"
-          }
-        }
-      }
-    },
     "Moments": {
       "localizations": {
         "zh-Hans": {
@@ -3929,16 +3919,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有正在下载的游戏"
-          }
-        }
-      }
-    },
-    "Nothing in the Workshop": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "创意工坊里还没有内容"
           }
         }
       }
@@ -4903,16 +4883,6 @@
         }
       }
     },
-    "Subscribe": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "订阅"
-          }
-        }
-      }
-    },
     "Switch": {
       "localizations": {
         "zh-Hans": {
@@ -5203,16 +5173,6 @@
         }
       }
     },
-    "This mod changes the game’s code, so its files go to your build host and the game is prepared again. Only use mods from people you trust.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个 Mod 会修改游戏代码，所以它的文件会交给你的构建主机，游戏会重新准备。只使用你信任的人发布的 Mod。"
-          }
-        }
-      }
-    },
     "This needs a newer version of Potoo.": {
       "localizations": {
         "zh-Hans": {
@@ -5293,42 +5253,12 @@
         }
       }
     },
-    "Unsubscribe": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退订"
-          }
-        }
-      }
-    },
     "Up to %lld devices. Your main device approves and removes them.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "最多 %lld 台设备，由主设备批准和移除。"
-          }
-        }
-      }
-    },
-    "Use from Next Launch": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下次启动时使用"
-          }
-        }
-      }
-    },
-    "Use in This Game (Prepares It Again)": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在这款游戏中使用（需重新准备）"
           }
         }
       }
@@ -5539,16 +5469,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "谁来玩？"
-          }
-        }
-      }
-    },
-    "Workshop": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "创意工坊"
           }
         }
       }
@@ -6385,6 +6305,176 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加评论"
+          }
+        }
+      }
+    },
+    "Mods": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模组"
+          }
+        }
+      }
+    },
+    "No Mods": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有模组"
+          }
+        }
+      }
+    },
+    "Add Mod…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加模组…"
+          }
+        }
+      }
+    },
+    "Adding…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在添加…"
+          }
+        }
+      }
+    },
+    "Add a mod’s folder or its .zip file. Mods made for the console or an emulator work as they are.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加模组的文件夹或 .zip 文件。为主机或模拟器制作的模组可以直接使用。"
+          }
+        }
+      }
+    },
+    "A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code is sent to your build host, which prepares the game again. Two mods that replace the same file can’t be on together.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换游戏文件的模组在下次启动游戏时生效。修改游戏代码的模组会发送到你的构建主机，由它重新准备游戏。替换同一个文件的两个模组不能同时打开。"
+          }
+        }
+      }
+    },
+    "Mods can be turned on once this game is on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏装到这台设备上以后，才能打开模组。"
+          }
+        }
+      }
+    },
+    "Made for another version of this game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为这款游戏的其他版本制作"
+          }
+        }
+      }
+    },
+    "This mod changes the game’s code, so its patch files go to your build host and the game is prepared again. Only use mods from people you trust.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个模组会修改游戏的代码，所以它的补丁文件会发送到你的构建主机，游戏要重新准备。只使用你信任的人提供的模组。"
+          }
+        }
+      }
+    },
+    "No mod was found there. A mod is a folder with a romfs or exefs folder inside, or a .zip file of one.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那里没有找到模组。模组是一个里面有 romfs 或 exefs 文件夹的文件夹，或者它的 .zip 文件。"
+          }
+        }
+      }
+    },
+    "That file couldn’t be opened. Only .zip archives work here. Expand other archives first, then add the folder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法打开这个文件。这里只支持 .zip 压缩包，其他压缩包请先解压，再添加文件夹。"
+          }
+        }
+      }
+    },
+    "“%@” is made for another game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”是为另一款游戏制作的。"
+          }
+        }
+      }
+    },
+    "“%@” and “%@” both replace %@, so they can’t be on together. Turn one of them off first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@”和“%2$@”都会替换 %3$@，不能同时打开。请先关掉其中一个。"
+          }
+        }
+      }
+    },
+    "This mod is made for another version of this game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个模组是为这款游戏的其他版本制作的。"
+          }
+        }
+      }
+    },
+    "This mod brings code of its own, which Potoo can’t load yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个模组带有自己的代码，Potoo 还不能加载。"
+          }
+        }
+      }
+    },
+    "This mod is no longer on this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个模组已经不在这台设备上了。"
+          }
+        }
+      }
+    },
+    "This mod’s files changed or are missing. Turn it off and on again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个模组的文件有变化或缺失。请把它关掉再打开。"
           }
         }
       }

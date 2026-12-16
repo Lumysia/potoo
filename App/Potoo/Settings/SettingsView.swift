@@ -30,8 +30,11 @@ struct SettingsView: View {
                         }
                     }
                 }
-                if model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
+                if model.mods != nil || model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
                     Section {
+                        if let mods = model.mods {
+                            NavigationLink("Mods") { ModsView(model: mods) }
+                        }
                         if let cheats = model.cheats {
                             NavigationLink("Cheats") { CheatsView(model: cheats) }
                         }
