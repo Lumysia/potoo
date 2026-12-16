@@ -89,7 +89,7 @@ let package = Package(
         .target(name: "PotooTestWorld", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
         .target(
             name: "PotooAssembly",
-            dependencies: ["PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooConsole", "PotooWorkshop", "PotooNxnative", "PotooPlayers", "PotooRooms", "PotooRoomServer", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
+            dependencies: ["PotooBuildClient", "PotooAppModel", "PotooSystem", "PotooLibrary", "PotooInstall", "PotooPlay", "PotooSaves", "PotooSettings", "PotooICloud", "PotooConsole", "PotooWorkshop", "PotooNxnative", "PotooPlayers", "PotooRooms", "PotooMedia", "PotooRoomServer", "PotooBurrow", "PotooBuildFolder", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")],
             swiftSettings: appLayer
         ),
         .testTarget(name: "PotooInterfaceTests", dependencies: ["PotooInterface"], swiftSettings: concurrency),
@@ -119,6 +119,8 @@ let package = Package(
             swiftSettings: concurrency
         ),
         .testTarget(name: "PotooRoomServerTests", dependencies: ["PotooRoomServer", "PotooInterface"], swiftSettings: concurrency),
+        .target(name: "PotooMedia", dependencies: ["PotooInterface"], swiftSettings: concurrency),
+        .testTarget(name: "PotooMediaTests", dependencies: ["PotooMedia"], swiftSettings: concurrency),
         .target(name: "PotooRooms", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooRoomsTests", dependencies: ["PotooRooms", "PotooFakes", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .target(name: "PotooSettings", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),

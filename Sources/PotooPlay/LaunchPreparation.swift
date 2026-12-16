@@ -48,7 +48,7 @@ struct LaunchPreparation: Sendable {
             log.note("room phase=entered room=\(online?.seats.room.rawValue ?? "-") seat=\(online?.seat ?? 0) seats=\(online?.seats.seats.count ?? 0) ms=\((ContinuousClock.now - entering).milliseconds)")
         }
         let policy = await parts.saves.policy(of: request.title)
-        let plan = SessionPlan(build: build, userSlot: users.slot, users: users.users, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, friends: friends, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
+        let plan = SessionPlan(build: build, userSlot: users.slot, users: users.users, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, friends: friends, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser, album: try? await parts.media?.folder(of: request.title))
         let followed = Followed(
             id: plan.id, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
             gameName: await parts.library.item(request.title)?.entry.name ?? request.title.rawValue,

@@ -51,6 +51,7 @@ public struct FakeDevice: Sendable {
         let workshopKinds = try Registry(WorkshopKind.standard)
         let client = FakeBuildServiceClient(world: world, person: person, hosts: hosts)
         let roomServer = FakeRoomServer()
+        let media = FakeMedia(root: storage.folder(.media))
         let library = FakeGameLibrary(world: world, person: person)
         let workshop = FakeWorkshop(world: world, person: person, platform: deviceClass.platform, kinds: workshopKinds, storage: storage)
         await workshop.use(library)
@@ -66,7 +67,7 @@ public struct FakeDevice: Sendable {
             person: person, info: info, storage: storage, notifier: FakeNotifier(), deviceStatus: FakeDeviceStatus(device: info),
             controllers: FakeControllers(), engine: engine, engines: engines, workshopKinds: workshopKinds,
             client: client, roomServer: roomServer, library: library, installer: installer, settings: settings, saves: saves,
-            workshop: workshop, rooms: rooms, sessions: sessions, media: FakeMedia(world: world, person: person)
+            workshop: workshop, rooms: rooms, sessions: sessions, media: media
         )
     }
 }

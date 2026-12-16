@@ -8,6 +8,7 @@ import PotooInstall
 import PotooInterface
 import PotooLibrary
 import PotooNxnative
+import PotooMedia
 import PotooPlay
 import PotooRoomServer
 import PotooRooms
@@ -32,6 +33,7 @@ public struct OpenedApp: Sendable {
     let thisMac = LocalBuildHost()
     #endif
     let rooms: RoomsModule
+    let media: AlbumModule
     let connected = ConnectedBurrow()
 
     static func open(_ player: Player, on parts: DeviceParts) throws(Reason) -> OpenedApp {
@@ -53,14 +55,15 @@ public struct OpenedApp: Sendable {
             settings: settings
         )
         let rooms = RoomsModule(server: EmbeddedRoomServer())
+        let media = AlbumModule(root: parts.storage.folder(.media))
         let sessions = try PlaySessionsModule(
             database: try Assembly.database("play", in: place.databases),
             device: parts.device,
-            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: JoinedOverlays([parts.workshop, parts.cheats]), engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures, photos: parts.system.photos)
+            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: JoinedOverlays([parts.workshop, parts.cheats]), engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures, photos: parts.system.photos, media: media)
         )
         return OpenedApp(
             player: player, engine: parts.engine, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
-            settings: settings, parts: parts, buildClient: client, rooms: rooms
+            settings: settings, parts: parts, buildClient: client, rooms: rooms, media: media
         )
     }
 
@@ -134,7 +137,7 @@ public struct OpenedApp: Sendable {
             workshop: parts.workshop,
             workshopKinds: parts.workshopKinds,
             settings: settings,
-            media: UnbuiltMedia(),
+            media: media,
             system: parts.system,
             burrow: burrow,
             player: player,

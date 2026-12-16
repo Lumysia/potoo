@@ -1,6 +1,7 @@
 import Foundation
 
-public struct MediaItem: Hashable, Sendable {
+/// A screenshot or recording in a game's album.
+public struct MediaItem: Hashable, Identifiable, Sendable {
     public enum Kind: String, Hashable, Sendable {
         case screenshot
         case recording
@@ -9,26 +10,28 @@ public struct MediaItem: Hashable, Sendable {
     public var id: MediaID
     public var kind: Kind
     public var title: TitleID
-    public var session: SessionID?
     public var captured: Date
     public var location: URL
 
-    public init(id: MediaID = .random(), kind: Kind, title: TitleID, session: SessionID?, captured: Date, location: URL) {
+    public init(id: MediaID, kind: Kind, title: TitleID, captured: Date, location: URL) {
         self.id = id
         self.kind = kind
         self.title = title
-        self.session = session
         self.captured = captured
         self.location = location
     }
 }
 
-/// Screenshots and recordings the engine exported, tied to their sessions.
+/// The albums: one folder of screenshots and recordings per game, which the game's sessions
+/// write into and the player browses, shares from and deletes in. The files are the album;
+/// nothing else lists them.
 public protocol Media: Sendable {
+    /// The folder a session of this game exports its screenshots and recordings into
+    /// (`SessionPlan.album`), made if missing.
+    func folder(of title: TitleID) async throws(Reason) -> URL
+    /// An album's items, or every album's for nil, newest first.
     func items(of title: TitleID?) async -> [MediaItem]
-    /// Takes in what a session exported into `folder`.
-    func collect(from folder: URL, session: SessionID, title: TitleID) async throws(Reason) -> [MediaItem]
-    func share(_ item: MediaID, with person: PersonID) async throws(Reason)
     func remove(_ item: MediaID) async throws(Reason)
-    func changes() -> AsyncStream<MediaID>
+    /// The games whose album gained or lost an item.
+    func changes() -> AsyncStream<TitleID>
 }

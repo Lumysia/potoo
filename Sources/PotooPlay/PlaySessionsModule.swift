@@ -29,8 +29,11 @@ public actor PlaySessionsModule: PlaySessions {
         public var pictures: (any PlayerPictures)?
         /// The players' photos: a player with one shows it to the game instead of the drawn picture.
         public var photos: (any PlayerPhotos)?
+        /// The albums: a session writes its screenshots into its game's; without them the
+        /// engine keeps them where it does by itself.
+        public var media: (any Media)?
 
-        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil, pictures: (any PlayerPictures)? = nil, photos: (any PlayerPhotos)? = nil) {
+        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil, pictures: (any PlayerPictures)? = nil, photos: (any PlayerPhotos)? = nil, media: (any Media)? = nil) {
             self.library = library
             self.installer = installer
             self.saves = saves
@@ -42,6 +45,7 @@ public actor PlaySessionsModule: PlaySessions {
             self.player = player
             self.pictures = pictures
             self.photos = photos
+            self.media = media
         }
     }
 

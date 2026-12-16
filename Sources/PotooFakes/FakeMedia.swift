@@ -1,48 +1,38 @@
 import Foundation
 import PotooInterface
 
-/// Screenshots and recordings on one device.
+/// Albums in memory on one device. `export` plays a game saving a screenshot.
 public actor FakeMedia: Media {
-    private let world: FakeWorld
-    private let person: PersonID
+    private let root: URL
     private var kept: [MediaID: MediaItem] = [:]
-    public private(set) var sharedWith: [MediaID: [PersonID]] = [:]
-    private let hub = EventHub<MediaID>()
+    private let hub = EventHub<TitleID>()
 
-    public init(world: FakeWorld, person: PersonID) {
-        self.world = world
-        self.person = person
+    public init(root: URL) {
+        self.root = root
     }
 
-    public func items(of title: TitleID?) async -> [MediaItem] {
+    public func folder(of title: TitleID) -> URL {
+        root.appendingPathComponent(title.rawValue, isDirectory: true)
+    }
+
+    public func items(of title: TitleID?) -> [MediaItem] {
         kept.values.filter { title == nil || $0.title == title }.sorted { $0.captured > $1.captured }
     }
 
-    public func collect(from folder: URL, session: SessionID, title: TitleID) async throws(Reason) -> [MediaItem] {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        let items = files.sorted { $0.path < $1.path }.map { url in
-            MediaItem(kind: url.pathExtension == "mp4" ? .recording : .screenshot, title: title, session: session, captured: Date(), location: url)
-        }
-        for item in items {
-            kept[item.id] = item
-            hub.send(item.id)
-        }
-        return items
+    @discardableResult
+    public func export(_ name: String, of title: TitleID, at captured: Date = Date()) -> MediaItem {
+        let item = MediaItem(id: MediaID("\(title.rawValue)/\(name)"), kind: .screenshot, title: title, captured: captured, location: folder(of: title).appendingPathComponent(name))
+        kept[item.id] = item
+        hub.send(title)
+        return item
     }
 
-    public func share(_ id: MediaID, with friend: PersonID) async throws(Reason) {
-        guard let item = kept[id], let data = FileManager.default.contents(atPath: item.location.path) else { throw .notFound }
-        _ = await world.put(data)
-        sharedWith[id, default: []].append(friend)
-        hub.send(id)
+    public func remove(_ id: MediaID) throws(Reason) {
+        guard let item = kept.removeValue(forKey: id) else { throw .notFound }
+        hub.send(item.title)
     }
 
-    public func remove(_ id: MediaID) async throws(Reason) {
-        guard kept.removeValue(forKey: id) != nil else { throw .notFound }
-        hub.send(id)
-    }
-
-    public nonisolated func changes() -> AsyncStream<MediaID> {
+    public nonisolated func changes() -> AsyncStream<TitleID> {
         hub.subscribe()
     }
 }

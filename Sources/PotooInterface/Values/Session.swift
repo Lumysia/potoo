@@ -37,8 +37,11 @@ public struct SessionPlan: Hashable, Sendable {
     /// in the island save, so a converted island keeps the id it was played with. Comes from the
     /// title's `SavePolicy`; nil lets `userIDPolicy` decide. The runtime ignores a malformed one.
     public var consoleUser: String?
+    /// The game's album (`Media.folder(of:)`): where the session writes the screenshots and
+    /// recordings it takes. Nil keeps them wherever the engine puts them by itself.
+    public var album: URL?
 
-    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: SessionUser] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, friends: [SessionFriend] = [], offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
+    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: SessionUser] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, friends: [SessionFriend] = [], offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil, album: URL? = nil) {
         self.id = id
         self.purpose = purpose
         self.build = build
@@ -53,6 +56,7 @@ public struct SessionPlan: Hashable, Sendable {
         self.offline = offline
         self.userIDPolicy = userIDPolicy
         self.consoleUser = consoleUser
+        self.album = album
     }
 }
 
