@@ -11,7 +11,7 @@ public actor WorkshopModule: Workshop {
     private let kinds: Registry<WorkshopKind>
     private let platform: Platform
     private var library: (any GameLibrary)?
-    private var capabilities: (@Sendable (TitleID) async -> Set<Capability>)?
+    private var capabilities: (@Sendable (TitleID) async -> Set<Capability>?)?
     private let hub = EventHub<WorkshopChange>()
 
     public init(folder: URL, scratch: URL, layout: any ModLayout, kinds: Registry<WorkshopKind>, platform: Platform) {
@@ -23,8 +23,8 @@ public actor WorkshopModule: Workshop {
     }
 
     /// The library whose play choices decide the launch overlays, and what each game's installed
-    /// build can do.
-    public func use(_ library: any GameLibrary, capabilities: @escaping @Sendable (TitleID) async -> Set<Capability>) {
+    /// build can do, nil while the game isn't installed.
+    public func use(_ library: any GameLibrary, capabilities: @escaping @Sendable (TitleID) async -> Set<Capability>?) {
         self.library = library
         self.capabilities = capabilities
     }
@@ -124,12 +124,15 @@ public actor WorkshopModule: Workshop {
     /// Why a mod can't be used on this device at all: a part of a kind nobody registered, or one
     /// the game's installed build can't take.
     private func problem(of mod: StoredMod) async -> Reason? {
-        let able = await capabilities?(mod.title) ?? []
+        guard !mod.contents.parts.isEmpty else { return Reason.noModFound }
+        let able = await capabilities?(mod.title)
         for part in mod.contents.parts {
             guard let kind = kinds[part.kind] else { return Reason.unknownWorkshopKind.with(["kind": part.kind.rawValue]) }
-            guard kind.needs.isSubset(of: able) else { return Reason.modPartUnsupported.with(["kind": part.kind.rawValue, "mod": mod.name]) }
+            if let able, !kind.needs.isSubset(of: able) {
+                return Reason.modPartUnsupported.with(["kind": part.kind.rawValue, "mod": mod.name])
+            }
         }
-        return mod.contents.parts.isEmpty ? Reason.noModFound : nil
+        return nil
     }
 
     /// Copies a found mod into a game's folder. One of the same name is replaced and keeps its

@@ -53,7 +53,9 @@ public enum Assembly {
     /// The active player's stores without starting anything, for a tool run beside the app.
     public static func open(root: URL, deviceClass: DeviceClass, firstPlayerName: String) async throws(Reason) -> OpenedApp {
         let device = try device(root: root, deviceClass: deviceClass, iCloudContainer: nil, firstPlayerName: firstPlayerName, pictures: NoPlayerPictures())
-        return try OpenedApp.open(await device.players.active(), on: device)
+        let app = try OpenedApp.open(await device.players.active(), on: device)
+        await app.attachWorkshop()
+        return app
     }
 
     static func device(root: URL, deviceClass: DeviceClass, iCloudContainer: String?, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> DeviceParts {
@@ -157,6 +159,7 @@ struct LiveStacks: PlayerStacks {
         let app = try OpenedApp.open(player, on: device)
         done("stores")
         await app.registerModuleSettings()
+        await app.attachWorkshop()
         done("settings")
         await app.installer.start()
         done("installer")
