@@ -57,7 +57,7 @@ import Testing
         for await _ in stream {}
         let environment = try game.launchEnvironment(plan.id)
         let picture = folder.appendingPathComponent("picture.jpg")
-        for line in ["DM_ONLINE_FRIENDS=\(friends.path)", "DM_ROOM_PICTURE=\(picture.path)", "DM_NSA_ID=\(LaunchEnvironment.networkAccount(of: "me"))"] {
+        for line in ["DM_ONLINE_FRIENDS=\(friends.path)", "DM_ROOM_PICTURE=\(picture.path)", "DM_NSA_ID=\(LaunchEnvironment.networkAccount(of: "me"))", "DM_ALBUM_DIR=\(game.root.path)/screenshots"] {
             #expect(environment.contains(line + "\n"), "\(line)")
         }
     }

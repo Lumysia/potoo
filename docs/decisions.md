@@ -143,6 +143,13 @@ What was looked at: the room server logs of real sessions, nxroomserver's servic
 - No list of games and no per-game rules: a game whose services are kept has its data kept. No global board; friends read the records and nobody else.
 - Burrow needed one thing: a call to read what a friend shares (`AppData.of(_:)`), since friends' copies were held but not readable.
 
+## Screenshots
+
+- No album inside the app. The maintainer's words: "screenshot居然我们不是直接加入Photos？" and then "我们自己没必要做相册吧？全删了就行 / 发动态难道系统Photos不能用". A screenshot goes where the device's own screenshots live, and a moment's pictures come from the system photo picker as before. The media module, which was only a stub, is gone with it.
+- iPhone and iPad: the engine itself adds each screenshot to Photos (the in-game Take Screenshot and a controller's Capture button), and does so only in an app that declares the add-only usage string, so the app declares it. The system asks once, at the first screenshot. If the player says no, the engine saves the picture as a file in the app's Documents folder instead and says "Screenshot saved to Files".
+- No "Potoo" album inside Photos: add-only access can't read the library, so the app couldn't find its own album again, and asking to read all of someone's photos for that is a poor trade. Photos already says which app a picture came from in its info.
+- Mac: a file in `~/Pictures/Potoo`, named by date and time (the game window's Take Screenshot command or a controller's Capture button). Not the Photos library, because on a Mac screenshots are files, and not the Desktop, where the system's own go, because writing there makes macOS ask for access to the Desktop folder in the middle of a game and a no would lose the picture. The runtime names the folder to the engine (`NxnativePlaces.screenshots`); without it the engine uses a folder named after itself and the game's id.
+
 ## Library and install
 
 - Removing a game from the library doesn't delete its installs; the app layer's "remove game" calls both, so a library sync arriving late on a new device never deletes files.

@@ -62,6 +62,7 @@ targets:
         INFOPLIST_KEY_GCSupportsControllerUserInteraction: YES
         INFOPLIST_KEY_NSCameraUsageDescription: Potoo uses the camera to scan the code a new device of yours shows, so it can join your identity.
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: Potoo looks for your friends’ devices on the same network, so you can chat and play together directly.
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Potoo adds the screenshots you take in a game to your photo library. It can’t see your photos.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         "INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace[sdk=iphone*]": YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

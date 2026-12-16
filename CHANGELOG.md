@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Screenshots go to Photos on iPhone and iPad (you're asked once, at the first one) and to the Pictures folder, in a Potoo folder, on the Mac.
+- A game's own online scores and stored data outlive the room: yours are kept with your identity, your friends can read them, and whoever opens the next room has everyone's, so the game's own leaderboard still shows a friend who is away. Works for the games whose services the room server keeps (rankings and stored documents); public rooms keep nothing.
 - Fixed: opening Cheats from the in-game menu for a game with no cheats could freeze the app or leave only the page's bar. A page with nothing to list keeps the menu at its usual size and shows its empty state.
 - The in-game menu has Friends: see who is around, chat with them without leaving the game, and invite them into your room when you host one.
 - Mods: a game's settings have a Mods page beside Cheats. Add a mod's folder or .zip file as you downloaded it and switch it on. One that replaces game files works from the next start; one that patches the game's code goes to your build host, which prepares the game again. Mods made for another version of the game say so, and two that replace the same file can't be on together.

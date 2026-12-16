@@ -64,7 +64,7 @@ public enum Assembly {
         let system = SystemServices(storage: storage, notifier: LiveNotifier(), device: LiveDeviceStatus(device: device), controllers: LiveControllers(), pictures: pictures, photos: LivePlayerPhotos(storage: storage))
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
-        let places = NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root))
+        let places = NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root), screenshots: screenshots)
         let engine = NxnativeRuntime(places: places)
         let workshopKinds = try Registry(WorkshopKind.standard)
         let shared = ICloudSharedFiles(container: iCloudContainer, local: console(root: root))
@@ -112,6 +112,16 @@ public enum Assembly {
     /// What the player brought from their own console and what was fetched for it, on this device.
     static func console(root: URL) -> URL {
         root.appendingPathComponent("Console", isDirectory: true)
+    }
+
+    /// On a Mac, games save their screenshots as files in the Pictures folder; an iPhone or iPad
+    /// has no folder for them, and the engine adds them to Photos.
+    static var screenshots: URL? {
+        #if os(macOS)
+        return URL.picturesDirectory.appendingPathComponent("Potoo", isDirectory: true)
+        #else
+        return nil
+        #endif
     }
 
     static func caches(root: URL) -> URL {

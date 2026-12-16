@@ -22,7 +22,6 @@ public struct FakeDevice: Sendable {
     public let workshop: FakeWorkshop
     public let rooms: FakeRooms
     public let sessions: FakePlaySessions
-    public let media: FakeMedia
 
     public var system: SystemServices {
         SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers, pictures: FakePlayerPictures(), photos: FakePlayerPhotos())
@@ -66,7 +65,7 @@ public struct FakeDevice: Sendable {
             person: person, info: info, storage: storage, notifier: FakeNotifier(), deviceStatus: FakeDeviceStatus(device: info),
             controllers: FakeControllers(), engine: engine, engines: engines, workshopKinds: workshopKinds,
             client: client, roomServer: roomServer, library: library, installer: installer, settings: settings, saves: saves,
-            workshop: workshop, rooms: rooms, sessions: sessions, media: FakeMedia(world: world, person: person)
+            workshop: workshop, rooms: rooms, sessions: sessions
         )
     }
 }

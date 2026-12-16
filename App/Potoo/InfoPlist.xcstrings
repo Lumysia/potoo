@@ -34,6 +34,23 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Potoo adds the screenshots you take in a game to your photo library. It can’t see your photos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 会把你在游戏里截的图存进照片图库。它看不到你的照片。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
