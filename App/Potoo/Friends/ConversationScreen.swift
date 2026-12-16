@@ -14,10 +14,12 @@ struct ConversationScreen: View {
     @State private var viewing: MediaViewing?
     @State private var mode = ComposerMode.message
     @State private var showsGroupInfo = false
+    @FocusState private var isTyping: Bool
     @Namespace private var picture
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.profileOrigin) private var profileOrigin
     @Environment(\.isOnGlass) private var isInGameMenu
+    @Environment(\.verticalSizeClass) private var height
     @Environment(AppModel.self) private var app
 
     private var burrow: Burrow { friends.burrow }
@@ -28,15 +30,15 @@ struct ConversationScreen: View {
     var body: some View {
         ZStack {
             if let view {
-                MessagesList(view: view, friends: friends, mode: $mode, me: burrow.identity.me, isGroup: isGroup) { viewing = $0 }
+                MessagesList(view: view, friends: friends, mode: $mode, me: burrow.identity.me, isGroup: isGroup, topMargin: headerOverhang) { viewing = $0 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         #if os(iOS)
         .overlay(alignment: .top) {
-            if let openHeader {
+            if let openHeader, headerOverhang > 0 {
                 Color.clear
-                    .frame(width: ChatHeader.nameReach, height: ChatHeader.overhang)
+                    .frame(width: ChatHeader.nameReach, height: headerOverhang)
                     .contentShape(.rect)
                     .onTapGesture(perform: openHeader)
                     .accessibilityHidden(true)
@@ -66,9 +68,10 @@ struct ConversationScreen: View {
                 ToolbarItem(placement: .primaryAction) { JoinRoomButton(room: room) }
             }
         }
+        .toolbarVisibility(isTyping && height == .compact ? .hidden : .automatic, for: .navigationBar)
         #endif
         .safeAreaBar(edge: .bottom) {
-            Composer(friends: friends, picker: picker, mode: $mode, view: view) { text, media in await friends.send(text, media: media, to: scope, replying: mode.replyTarget) }
+            Composer(friends: friends, picker: picker, mode: $mode, view: view, isFocused: $isTyping) { text, media in await friends.send(text, media: media, to: scope, replying: mode.replyTarget) }
         }
         .mediaViewer(item: $viewing, store: friends.attachments)
         .sheet(isPresented: $showsGroupInfo) {
@@ -90,7 +93,10 @@ struct ConversationScreen: View {
     private var header: some View {
         ChatHeader(title: title, person: counterpart, isGroup: activeGroup != nil, open: openHeader)
             .environment(\.pictureOrigin, picture)
+            .environment(\.verticalSizeClass, height)
     }
+
+    private var headerOverhang: CGFloat { ChatHeader.overhang(in: height) }
 
     /// What a tap on the header does: the friend's page or the group's info, grown out of the
     /// header's picture; nothing for Saved Messages or a group the player has left.
@@ -123,10 +129,11 @@ struct ConversationScreen: View {
 
 /// Who a chat is with, the way Messages shows it on each platform: on iPhone and iPad the
 /// picture in the bar with the name on glass hanging under it, on the Mac the picture, name and
-/// presence in one line above the messages. A tap opens the friend's page or an active group's
-/// info, which the chat presents: a sheet declared here, inside the bar, never opens. The name
-/// hangs below the bar, where the bar takes no touches, so the chat lays a tap target of its own
-/// under it.
+/// presence in one line above the messages. Where height is short, as on an iPhone held
+/// sideways, picture and name share one line inside the bar and leave the height to the
+/// messages. A tap opens the friend's page or an active group's info, which the chat presents:
+/// a sheet declared here, inside the bar, never opens. The hanging name is below the bar, where
+/// the bar takes no touches, so the chat lays a tap target of its own under it.
 private struct ChatHeader: View {
     let title: ChatTitle
     let person: Person?
@@ -162,31 +169,53 @@ private struct ChatHeader: View {
         }
         .contentShape(.rect)
     }
+
+    static func overhang(in height: UserInterfaceSizeClass?) -> CGFloat { 0 }
     #else
+    @Environment(\.verticalSizeClass) private var height
+
+    @ViewBuilder
     private var label: some View {
-        VStack(spacing: -5) {
-            ChatAvatarView(title: title, person: person, size: 48)
-            HStack(spacing: 3) {
-                Text(verbatim: title.text)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                if open != nil {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(.secondary)
-                }
+        if Self.overhang(in: height) == 0 {
+            HStack(spacing: 6) {
+                ChatAvatarView(title: title, person: person, size: 28)
+                name
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
+            .padding(EdgeInsets(top: 3, leading: 3, bottom: 3, trailing: 10))
             .glassEffect(.regular.interactive(), in: .capsule)
+        } else {
+            VStack(spacing: -5) {
+                ChatAvatarView(title: title, person: person, size: 48)
+                name
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+            }
+            .frame(height: Self.barHeight, alignment: .top)
+            .contentShape(.rect)
         }
-        .frame(height: Self.barHeight, alignment: .top)
-        .contentShape(.rect)
+    }
+
+    private var name: some View {
+        HStack(spacing: 3) {
+            Text(verbatim: title.text)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+            if open != nil {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 
     static let barHeight: CGFloat = 44
-    static let overhang: CGFloat = 26
     static let nameReach: CGFloat = 220
+
+    /// How far the header hangs below the bar, which the messages keep clear.
+    static func overhang(in height: UserInterfaceSizeClass?) -> CGFloat {
+        height == .compact ? 0 : 26
+    }
     #endif
 }
 
@@ -217,9 +246,9 @@ private struct Composer: View {
     let picker: MediaPicker
     @Binding var mode: ComposerMode
     let view: ConversationView?
+    let isFocused: FocusState<Bool>.Binding
     let send: (String, MediaSelection) async -> Bool
     @State private var draft = ""
-    @FocusState private var focused: Bool
     @Namespace private var glass
 
     private var canSend: Bool { friends.canSend(text: draft, media: picker.selection) && !picker.isImporting }
@@ -267,14 +296,14 @@ private struct Composer: View {
 
     private var field: some View {
         TextField("Message", text: $draft, axis: .vertical)
-            .focused($focused)
+            .focused(isFocused)
             .onChange(of: mode) { _, mode in
                 switch mode {
                 case .message: break
-                case .reply: focused = true
+                case .reply: isFocused.wrappedValue = true
                 case .edit(let message):
                     if case .text(let text) = message.content { draft = text }
-                    focused = true
+                    isFocused.wrappedValue = true
                 }
             }
             .lineLimit(1...5)
@@ -378,6 +407,7 @@ private struct MessagesList: View {
     @Binding var mode: ComposerMode
     let me: BurrowCore.PersonID
     let isGroup: Bool
+    let topMargin: CGFloat
     let open: (MediaViewing) -> Void
 
     var body: some View {
@@ -404,14 +434,26 @@ private struct MessagesList: View {
                 .padding(.horizontal)
             }
             .defaultScrollAnchor(.bottom)
-            #if os(iOS)
-            .contentMargins(.top, ChatHeader.overhang, for: .scrollContent)
-            #endif
+            .contentMargins(.top, topMargin, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: rows.last?.id) { _, last in
                 if let last { withAnimation { proxy.scrollTo(last, anchor: .bottom) } }
             }
+            .onScrollGeometryChange(for: Viewport.self) { geometry in
+                Viewport(height: geometry.visibleRect.height, reachesEnd: geometry.visibleRect.maxY >= geometry.contentSize.height - 1)
+            } action: { old, new in
+                if new.height < old.height, old.reachesEnd, !new.reachesEnd, let last = rows.last?.id {
+                    proxy.scrollTo(last, anchor: .bottom)
+                }
+            }
         }
+    }
+
+    /// The part of the messages in view. When it gets shorter (the keyboard comes up, the panel
+    /// around the chat shrinks) while the newest message was in view, the newest stays in view.
+    private struct Viewport: Equatable {
+        var height: CGFloat
+        var reachesEnd: Bool
     }
 }
 
