@@ -63,6 +63,7 @@ struct GameDetailView: View {
                             .font(.largeTitle.bold())
                             .lineLimit(3)
                         GameStatus(game: game, isHeader: true)
+                            .frame(maxWidth: 420, alignment: .leading)
                         failure(of: game)
                         Spacer(minLength: 14)
                         actions
