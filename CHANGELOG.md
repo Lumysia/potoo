@@ -5,6 +5,7 @@
 - A game's settings have Cheats: the list for the version you have is fetched from a community collection, each cheat has a switch, and a game you're playing follows it at once. In the in-game menu they are under Adjustments.
 - Settings has Console Files: import the keys file and the system software of your own console, and games get its Mii characters and other system data. Both stay on the device; nothing is uploaded.
 
+- In a chat, the friend's picture and name arrive with the page instead of half a second later, the Send button is a solid circle again, and the tab bar comes back together with the list when you go back. A friend's page and a group's info open out of the picture you tapped and return into it.
 - The Send arrow in chat stays centred as it appears and disappears. With Reduce Motion on, it fades in and out.
 
 - Tap a group chat’s title to see its members, mute the chat or leave the group. Admins can rename it there too.

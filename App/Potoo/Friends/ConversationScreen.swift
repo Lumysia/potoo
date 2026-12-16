@@ -24,8 +24,6 @@ struct ConversationScreen: View {
         ZStack {
             if let view {
                 MessagesList(view: view, friends: friends, mode: $mode, me: burrow.identity.me, isGroup: isGroup) { viewing = $0 }
-            } else {
-                ProgressView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
