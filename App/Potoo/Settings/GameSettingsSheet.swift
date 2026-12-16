@@ -49,7 +49,7 @@ struct GameSettingsSheet: View {
                     Label("amiibo", systemImage: "dot.radiowaves.left.and.right").tag(GameSettingsRequest.Pane.amiibo)
                 }
             }
-            .navigationSplitViewColumnWidth(200)
+            .navigationSplitViewColumnWidth(min: 210, ideal: 210, max: 210)
             .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack {
@@ -62,7 +62,7 @@ struct GameSettingsSheet: View {
             }
             .id(pane)
         }
-        .frame(width: 780, height: 540)
+        .frame(width: 820, height: 560)
         .task { await settings.followSession() }
     }
 
