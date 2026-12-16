@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A moment's page has a field at the bottom to write a comment, the tab bar steps aside there, and the line between the moment and its comments is gone.
 - A cheat you write, edit or delete while playing counts in the game at once.
 - The games your build hosts have show in Library under your own, with Get: pick the version and add-ons and the game is built and installed, without opening Add Game.
 - Someone else can use your Mac's build host once you allow them: they add the host's friend code (shown in Settings › Build Host) as a friend, and their request appears under Devices and Hosts › Build Hosts on that Mac with Allow and Decline. You can remove them there again.

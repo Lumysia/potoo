@@ -6398,6 +6398,16 @@
           }
         }
       }
+    },
+    "Add a comment": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加评论"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
