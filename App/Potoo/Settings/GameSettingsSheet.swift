@@ -15,8 +15,8 @@ extension AppModel {
 }
 
 #if os(macOS)
-/// Everything about a game that is set and not played, on a Mac: one sheet with a tab for each
-/// part, where an iPhone pushes page after page. The window behind keeps the game's page.
+/// Everything about a game that is set and not played, on a Mac: one sheet with its parts in a
+/// sidebar, where an iPhone pushes page after page. The window behind keeps the game's page.
 struct GameSettingsSheet: View {
     private let title: TitleID
     private let app: AppModel
@@ -32,46 +32,55 @@ struct GameSettingsSheet: View {
     }
 
     var body: some View {
-        TabView(selection: $pane) {
-            Tab("Settings", systemImage: "gearshape", value: .settings) {
-                page { SettingsView(model: settings, showsTools: false) }
-            }
-            Tab("Version and Storage", systemImage: "internaldrive", value: .storage) {
-                page { InstallOptionsView(model: app.installOptions(of: title)) }
-            }
-            if let mods = settings.mods {
-                Tab("Mods", systemImage: "puzzlepiece.extension", value: .mods) {
-                    page { ModsView(model: mods) }
+        NavigationSplitView {
+            List(selection: Binding<GameSettingsRequest.Pane?>(get: { pane }, set: { if let chosen = $0 { pane = chosen } })) {
+                Label("Settings", systemImage: "gearshape").tag(GameSettingsRequest.Pane.settings)
+                Label("Version and Storage", systemImage: "internaldrive").tag(GameSettingsRequest.Pane.storage)
+                if settings.mods != nil {
+                    Label("Mods", systemImage: "puzzlepiece.extension").tag(GameSettingsRequest.Pane.mods)
+                }
+                if settings.cheats != nil {
+                    Label("Cheats", systemImage: "wand.and.stars").tag(GameSettingsRequest.Pane.cheats)
+                }
+                if settings.valueSearch != nil {
+                    Label("Find a Value", systemImage: "magnifyingglass").tag(GameSettingsRequest.Pane.valueSearch)
+                }
+                if settings.amiibo != nil {
+                    Label("amiibo", systemImage: "dot.radiowaves.left.and.right").tag(GameSettingsRequest.Pane.amiibo)
                 }
             }
-            if let cheats = settings.cheats {
-                Tab("Cheats", systemImage: "wand.and.stars", value: .cheats) {
-                    page { CheatsView(model: cheats) }
-                }
+            .navigationSplitViewColumnWidth(200)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            NavigationStack {
+                part
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { dismiss() }
+                        }
+                    }
             }
-            if let search = settings.valueSearch {
-                Tab("Find a Value", systemImage: "magnifyingglass", value: .valueSearch) {
-                    page { ValueSearchView(model: search) }
-                }
-            }
-            if let amiibo = settings.amiibo {
-                Tab("amiibo", systemImage: "dot.radiowaves.left.and.right", value: .amiibo) {
-                    page { AmiiboView(model: amiibo) }
-                }
-            }
+            .id(pane)
         }
-        .frame(width: 640, height: 520)
+        .frame(width: 780, height: 540)
         .task { await settings.followSession() }
     }
 
-    private func page(@ViewBuilder _ content: () -> some View) -> some View {
-        NavigationStack {
-            content()
-                .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { dismiss() }
-                    }
-                }
+    @ViewBuilder
+    private var part: some View {
+        switch pane {
+        case .settings:
+            SettingsView(model: settings, showsTools: false)
+        case .storage:
+            InstallOptionsView(model: app.installOptions(of: title))
+        case .mods:
+            if let mods = settings.mods { ModsView(model: mods) }
+        case .cheats:
+            if let cheats = settings.cheats { CheatsView(model: cheats) }
+        case .valueSearch:
+            if let search = settings.valueSearch { ValueSearchView(model: search) }
+        case .amiibo:
+            if let amiibo = settings.amiibo { AmiiboView(model: amiibo) }
         }
     }
 }
