@@ -23,10 +23,13 @@ struct GameFolderFollower {
             let signals = FolderSignals(trees: folders.filter { FolderPresence.of($0) == .connected }, directories: [places.home, places.output] + folders.compactMap(Self.nearestFolder(above:)))
             #endif
             do {
-                report.write(try await service.scan(folders) { report.write($0) })
+                let found = try await service.scan(folders) { report.write($0) }
                 await server.catalogChanged()
-                try await service.describeControl()
-                await server.catalogChanged()
+                if report.write(found) {
+                    BuildHostServer.log("game folders: \(found.map(\.games).reduce(0, +)) games in \(found.map(\.files).reduce(0, +)) files, \(folders.count) folders")
+                    try await service.findBanners()
+                    await server.catalogChanged()
+                }
             } catch {
                 BuildHostServer.log("game folders not read: \(error)")
             }
@@ -68,11 +71,14 @@ final class ReportFile: Sendable {
         self.url = url
     }
 
-    func write(_ folders: [GameFolderReport]) {
+    /// True when the report said something new.
+    @discardableResult
+    func write(_ folders: [GameFolderReport]) -> Bool {
         written.withLock { written in
-            guard written != folders, let data = try? JSONEncoder().encode(HostReport(folders: folders)) else { return }
+            guard written != folders, let data = try? JSONEncoder().encode(HostReport(folders: folders)) else { return false }
             try? data.write(to: url, options: .atomic)
             written = folders
+            return true
         }
     }
 }

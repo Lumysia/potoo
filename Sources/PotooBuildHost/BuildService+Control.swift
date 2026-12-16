@@ -23,7 +23,7 @@ extension BuildService {
     /// Asks the engine for the wide art of every game that has no answer yet, storing and
     /// offering what it finds. An unknown answer (no network) ends the round; the rest are asked
     /// again next time.
-    func findBanners() async throws(Reason) {
+    public func findBanners() async throws(Reason) {
         let titles = try database.reading { db in
             try String.fetchAll(db, sql: "SELECT DISTINCT title FROM source WHERE kind = 'base' AND title NOT IN (SELECT title FROM banner) ORDER BY title")
         }
