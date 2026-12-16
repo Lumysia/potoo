@@ -292,7 +292,7 @@ struct RowTrailing: View {
     }
 }
 
-private struct ChatRow: View {
+struct ChatRow: View {
     let chat: ChatListItem
     let person: Person?
 
@@ -333,25 +333,7 @@ private struct FriendRowView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(row.person.displayName), Profile"))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: row.person.displayName)
-                    .font(.headline)
-                if let game = row.person.playingGame {
-                    Label("Playing \(game)", systemImage: "gamecontroller.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.green)
-                }
-                if let last = row.chat?.last {
-                    Text(last.preview)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(row.person.playingGame == nil ? 2 : 1)
-                } else if row.person.playingGame == nil {
-                    PresenceText(presence: row.person.presence)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            FriendSummary(row: row)
             Spacer()
             if row.canJoin, let room = row.room {
                 AsyncButton("Join") { app.play.failure = await app.play.join(room.pass) }
@@ -361,6 +343,34 @@ private struct FriendRowView: View {
         }
         .rowActions {
             Button("Profile", systemImage: "person.crop.circle") { app.open(.friend(profile)) }
+        }
+    }
+}
+
+/// A friend in a list: their name, what they play, and their last message or how lately they
+/// were around.
+struct FriendSummary: View {
+    let row: FriendRow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: row.person.displayName)
+                .font(.headline)
+            if let game = row.person.playingGame {
+                Label("Playing \(game)", systemImage: "gamecontroller.fill")
+                    .font(.subheadline)
+                    .foregroundStyle(.green)
+            }
+            if let last = row.chat?.last {
+                Text(last.preview)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(row.person.playingGame == nil ? 2 : 1)
+            } else if row.person.playingGame == nil {
+                PresenceText(presence: row.person.presence)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

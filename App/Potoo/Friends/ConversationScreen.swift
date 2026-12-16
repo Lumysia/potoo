@@ -17,6 +17,7 @@ struct ConversationScreen: View {
     @Namespace private var picture
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.profileOrigin) private var profileOrigin
+    @Environment(\.isOnGlass) private var isInGameMenu
     @Environment(AppModel.self) private var app
 
     private var burrow: Burrow { friends.burrow }
@@ -95,6 +96,7 @@ struct ConversationScreen: View {
     /// header's picture; nothing for Saved Messages or a group the player has left.
     private var openHeader: (() -> Void)? {
         if let counterpart {
+            if isInGameMenu { return nil }
             return {
                 profileOrigin?.wrappedValue = picture
                 app.open(.friend(PotooInterface.PersonID(counterpart.id.description)))

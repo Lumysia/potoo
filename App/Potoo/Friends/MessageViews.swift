@@ -83,9 +83,7 @@ struct MessageRow: View {
             }
             VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 2) {
                 if bubble.showsSender, case .friend(let name) = sender {
-                    Button {
-                        app.open(.friend(PotooInterface.PersonID(message.sender.description)))
-                    } label: {
+                    ProfileButton(person: PotooInterface.PersonID(message.sender.description)) {
                         Text(verbatim: name)
                             .font(.caption)
                             .foregroundStyle(.secondary)
