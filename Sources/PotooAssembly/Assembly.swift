@@ -118,9 +118,9 @@ public enum Assembly {
     /// has no folder for them, and the engine adds them to Photos.
     static var screenshots: URL? {
         #if os(macOS)
-        URL.picturesDirectory.appendingPathComponent("Potoo", isDirectory: true)
+        return URL.picturesDirectory.appendingPathComponent("Potoo", isDirectory: true)
         #else
-        nil
+        return nil
         #endif
     }
 
