@@ -25,6 +25,7 @@ struct MomentPage: View {
                     Section("Comments") {
                         ForEach(moment.comments) { comment in
                             CommentRow(comment: comment, moment: moment, model: model, reply: { composing = .reply(moment, comment) }, delete: { deletingComment = comment }, view: { viewing = $0 })
+                                .listRowSeparator(comment.id == moment.comments.last?.id ? .hidden : .automatic, edges: .bottom)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     if model.canDelete(comment, in: moment) {
                                         Button("Delete Comment", systemImage: "trash") { deletingComment = comment }
