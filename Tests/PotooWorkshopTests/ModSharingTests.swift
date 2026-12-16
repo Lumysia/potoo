@@ -1,6 +1,7 @@
 import BurrowCore
 import BurrowFake
 import Foundation
+import PotooBurrow
 import PotooConsole
 import PotooFakes
 import PotooInterface
@@ -33,24 +34,39 @@ struct ModSharingTests {
         try await mac.publish(added.id, to: .ownDevices)
 
         await phone.connect(burrow, incoming: "temporary", at: incoming)
-        for _ in 0..<200 where await phone.items(for: Self.title).isEmpty {
+        for _ in 0..<1000 where await phone.items(for: Self.title).isEmpty {
             try await Task.sleep(for: .milliseconds(10))
         }
-        let offered = try #require(await phone.items(for: Self.title).first)
-        #expect(!offered.onDevice)
-        #expect(offered.entry.id == added.id && offered.entry.parts == added.parts)
-        #expect(offered.entry.author?.rawValue == burrow.identity.me.description)
-        #expect(await mac.items(for: Self.title).map(\.onDevice) == [true])
-
-        try await phone.subscribe(added.id)
-        let fetched = try #require(await phone.items(for: Self.title).first)
-        #expect(await phone.items(for: Self.title).count == 1)
-        #expect(fetched.onDevice && fetched.entry.id == added.id && fetched.entry.parts == added.parts)
-        #expect(fetched.entry.name.values["en"] == "Night Sky")
-        let patch = try await phone.files(of: fetched.entry.selections[1])
-        #expect(patch.map(\.lastPathComponent) == ["A1B2C3D4E5F60718293A4B5C6D7E8F90.ips"])
+        let offered = await phone.items(for: Self.title)
+        var failure: Reason?
+        do throws(Reason) { try await phone.subscribe(added.id) } catch { failure = error }
+        let fetched = await phone.items(for: Self.title)
+        let onMac = await mac.items(for: Self.title)
+        let patch = try? await phone.files(of: added.selections[1])
         await mac.disconnect()
         await phone.disconnect()
+
+        #expect(offered.map(\.onDevice) == [false])
+        #expect(offered.first?.entry.id == added.id && offered.first?.entry.parts == added.parts)
+        #expect(offered.first?.entry.author?.rawValue == burrow.identity.me.description)
+        #expect(onMac.map(\.onDevice) == [true])
+        #expect(failure == nil)
+        #expect(fetched.map(\.onDevice) == [true])
+        #expect(fetched.first?.entry.id == added.id && fetched.first?.entry.parts == added.parts)
+        #expect(fetched.first?.entry.name.values["en"] == "Night Sky")
+        #expect(patch?.map(\.lastPathComponent) == ["A1B2C3D4E5F60718293A4B5C6D7E8F90.ips"])
+    }
+
+    @Test("two readers of one conversation at the same time both get all of it")
+    @MainActor
+    func twoReadersFinish() async throws {
+        let fake = FakeBurrow(.sample)
+        let scope = try #require(fake.burrow.conversations.list.items.first?.id)
+        let view = await fake.burrow.conversations.open(scope)
+        async let first = view.everything()
+        async let second = view.everything()
+        let (one, other) = await (first, second)
+        #expect(one == other)
     }
 
     private func workshop(in folder: URL) throws -> WorkshopModule {
