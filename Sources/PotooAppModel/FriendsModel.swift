@@ -33,8 +33,10 @@ public final class FriendsModel {
     private let services: AppServices
 
     public let attachments: AttachmentStore
+    private let hosts: BuildHostPeople
 
-    public init(burrow: Burrow, services: AppServices, attachments: AttachmentStore) {
+    public init(burrow: Burrow, services: AppServices, attachments: AttachmentStore, hosts: BuildHostPeople) {
+        self.hosts = hosts
         self.burrow = burrow
         self.services = services
         self.attachments = attachments
@@ -65,7 +67,7 @@ public final class FriendsModel {
     public var otherChats: [ChatListItem] {
         let friendIDs = Set(burrow.friends.directory.friends.map(\.id))
         return burrow.conversations.list.items.filter { chat in
-            if chat.id == .own { return false }
+            if chat.id == .own || hosts.contains(chat.id) { return false }
             if case .pair(let person) = chat.id, friendIDs.contains(person) { return false }
             return matches(Self.name(in: chat.title) ?? "")
         }
@@ -74,7 +76,12 @@ public final class FriendsModel {
     public var hasAnyone: Bool { !sections.isEmpty || !otherChats.isEmpty }
 
     private var friends: [Person] {
-        burrow.friends.directory.friends.filter { matches($0.displayName) }
+        people.filter { matches($0.displayName) }
+    }
+
+    /// The friends who are people: a build host is in Burrow's friend list without being one.
+    public var people: [Person] {
+        burrow.friends.directory.friends.filter { !hosts.ids.contains($0.id) }
     }
 
     public var requests: [Person] { burrow.friends.directory.requests }
@@ -139,7 +146,7 @@ public final class FriendsModel {
 
     /// Every friend, whatever the search says: who a new group can be made of.
     public var groupCandidates: [Person] {
-        burrow.friends.directory.friends.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        people.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
     }
 
     /// Makes a group of the friends picked and returns its chat; the player is its admin.

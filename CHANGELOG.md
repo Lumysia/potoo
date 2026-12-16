@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A build host no longer shows up among your friends with a chat full of messages the app can't show. It is under Devices and Hosts, where it belongs.
 - On a Mac the main window opens at a comfortable size the first time and no smaller than its sidebar and a column need, and it now comes back at the size and place you left it after an update. Before, every update forgot them and opened a small window again.
 - Build step names are shown in the app's language, in Downloads and in the Build Host window.
 - Find a Value reads more clearly: the number field has its name beside it, Search and Narrow Down sit apart from the fields with Start Over next to them, and the bar keeps its title.

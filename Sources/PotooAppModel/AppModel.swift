@@ -29,6 +29,7 @@ public final class AppModel {
     public let play: PlayModel
     public let identity: IdentityModel
     public let services: AppServices
+    public let hostPeople: BuildHostPeople
     /// Opens this player's part of the app again and then goes to the route; set by whoever
     /// opened it, so an identity set up here takes effect everywhere.
     public var reopen: ((AppRoute?) -> Void)?
@@ -36,6 +37,7 @@ public final class AppModel {
 
     public init(services: AppServices) {
         self.services = services
+        hostPeople = BuildHostPeople(builds: services.buildClient)
         library = LibraryModel(services: services)
         downloads = DownloadsModel(services: services)
         play = PlayModel(services: services)
@@ -54,7 +56,8 @@ public final class AppModel {
     /// What waits for the player in Friends: unread messages and friend requests.
     public var friendsBadge: Int {
         guard let burrow = identity.burrow else { return 0 }
-        return burrow.conversations.list.unreadTotal + burrow.friends.directory.requests.count
+        let unread = burrow.conversations.list.items.filter { !$0.isMuted && !hostPeople.contains($0.id) }.map(\.unread).reduce(0, +)
+        return unread + burrow.friends.directory.requests.count
     }
 
     public func open(_ route: AppRoute) {
@@ -116,7 +119,7 @@ public final class AppModel {
     }
 
     public func friends(on burrow: Burrow) -> FriendsModel {
-        FriendsModel(burrow: burrow, services: services, attachments: attachments(on: burrow))
+        FriendsModel(burrow: burrow, services: services, attachments: attachments(on: burrow), hosts: hostPeople)
     }
 
     public func profile(of person: PotooInterface.PersonID, on burrow: Burrow) -> FriendProfileModel {
@@ -124,7 +127,7 @@ public final class AppModel {
     }
 
     public func moments(on burrow: Burrow) -> MomentsModel {
-        MomentsModel(burrow: burrow, media: attachments(on: burrow))
+        MomentsModel(burrow: burrow, media: attachments(on: burrow), hosts: hostPeople)
     }
 
     public func attachments(on burrow: Burrow) -> AttachmentStore {
