@@ -160,7 +160,7 @@ struct MessageRow: View {
     private var content: some View {
         if case .app(let payload) = message.content, payload.kind.rawValue == RoomInvite.descriptor.name,
            let invite = try? RoomInvite.decoded(from: payload.bytes, version: payload.version) {
-            InviteCard(invite: invite, isMine: bubble.isMine)
+            InviteCard(invite: invite, isMine: bubble.isMine, hostIsOnline: app.identity.burrow?.friends.directory.person(message.sender)?.presence.isOnline ?? true)
         } else if case .app(let payload) = message.content, payload.kind.rawValue == WorkshopEntry.descriptor.name,
                   let entry = try? WorkshopEntry.decoded(from: payload.bytes, version: payload.version) {
             ModCard(entry: entry, isMine: bubble.isMine)
@@ -261,26 +261,31 @@ private struct StatusText: View {
     }
 }
 
-/// An invitation to a room as a card in a chat: the game's own picture and name, what state
-/// the room is in, and the one thing its reader can do. A friend joins while there is room; the
-/// sender, on the device that hosts the room, is shown the room, since nobody joins their own.
+/// An invitation to a room as a card in a chat: the game's own picture and name, how the room
+/// stands, and the one thing its reader can do. A friend joins while there is room; the sender,
+/// on the device that hosts the room, is shown the room, since nobody joins their own. Once
+/// there is nothing to join the card goes quiet: grey, one line saying why, no button.
 struct InviteCard: View {
     let invite: RoomInvite
     let isMine: Bool
+    /// Whether the friend who sent it is online. A room is gone with its host, so for a host
+    /// who isn't, the card says closed without waiting for a message that host can't send.
+    var hostIsOnline = true
     @Environment(AppModel.self) private var app
     @State private var problem: Reason?
+    @State private var now = Date()
 
     private static let artworkSide: CGFloat = 44
     private static let artworkCorner: CGFloat = 10
 
     private var play: PlayModel { app.play }
 
-    private var closure: Reason? {
-        switch invite.state {
-        case .closed: .roomClosed
-        case .full: .roomFull
-        case .open: invite.expires > .now ? nil : .inviteExpired
-        }
+    private var standing: InviteStanding {
+        InviteStanding(invite, hostIsOnline: isMine || hostIsOnline, tried: isMine ? nil : play.missedRooms[invite.pass.room], now: now)
+    }
+
+    private var isOver: Bool {
+        if case .over = standing { true } else { false }
     }
 
     var body: some View {
@@ -288,10 +293,12 @@ struct InviteCard: View {
             HStack(spacing: 12) {
                 artwork
                     .frame(width: Self.artworkSide, height: Self.artworkSide)
+                    .saturation(isOver ? 0 : 1)
+                    .opacity(isOver ? 0.6 : 1)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: invite.pass.gameName)
                         .font(.headline)
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(isOver ? .secondary : .primary)
                     status
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
@@ -299,10 +306,17 @@ struct InviteCard: View {
             }
             .accessibilityElement(children: .combine)
             action
+                .buttonBorderShape(.capsule)
         }
         .padding(12)
         .background(.fill.tertiary, in: .rect(cornerRadius: 18))
         .task { await play.refreshHostedRoom() }
+        .task(id: invite.expires) {
+            let left = invite.expires.timeIntervalSinceNow
+            guard left > 0 else { return }
+            try? await Task.sleep(for: .seconds(left))
+            now = Date()
+        }
         .failureAlert($problem)
     }
 
@@ -324,23 +338,27 @@ struct InviteCard: View {
 
     @ViewBuilder
     private var status: some View {
-        if let closure {
-            Text(closure.message)
-        } else if case .open(let players, let capacity) = invite.state {
-            Text("Invitation to play · \(players) of \(capacity) players")
+        switch standing {
+        case .open(let players, let capacity): Text("Invitation to play · \(players) of \(capacity) players")
+        case .over(let reason): Text(reason.message)
+        case .unreachable: Text(Reason.roomUnreachable.message)
         }
     }
 
     @ViewBuilder
     private var action: some View {
-        if closure == nil {
-            if !isMine {
-                AsyncButton("Join") { problem = await play.join(invite.pass) }
-                    .buttonStyle(.borderedProminent)
-            } else if play.hostedRoom?.id == invite.pass.room {
-                AsyncButton("Show Room") { await play.showHostedRoom() }
-                    .buttonStyle(.bordered)
-            }
+        switch standing {
+        case .open where !isMine:
+            AsyncButton("Join") { problem = await play.join(invite.pass) }
+                .buttonStyle(.glassProminent)
+        case .open where play.hostedRoom?.id == invite.pass.room:
+            AsyncButton("Show Room") { await play.showHostedRoom() }
+                .buttonStyle(.glass)
+        case .unreachable where !isMine:
+            AsyncButton("Try Again") { problem = await play.join(invite.pass) }
+                .buttonStyle(.glass)
+        default:
+            EmptyView()
         }
     }
 }

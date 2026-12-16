@@ -8,7 +8,6 @@ struct ModCard: View {
     let isMine: Bool
     @Environment(AppModel.self) private var app
     @State private var offer: ModOffer?
-    @State private var isGetting = false
     @State private var problem: Reason?
 
     private static let symbolSide: CGFloat = 44
@@ -57,24 +56,12 @@ struct ModCard: View {
     private var action: some View {
         switch offer {
         case .offered:
-            Button {
-                Task {
-                    isGetting = true
-                    problem = await app.get(entry)
-                    offer = await app.offer(of: entry)
-                    isGetting = false
-                }
-            } label: {
-                if isGetting {
-                    ProgressView()
-                        .frame(maxWidth: .infinity)
-                } else {
-                    Text("Get")
-                        .frame(maxWidth: .infinity)
-                }
+            AsyncButton("Get") {
+                problem = await app.get(entry)
+                offer = await app.offer(of: entry)
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(isGetting)
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
         case .onDevice:
             Text("On this device. Turn it on in the game’s settings, under Mods.")
                 .font(.footnote)

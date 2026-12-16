@@ -265,6 +265,44 @@ import Testing
         await host.rooms.close(room.id)
     }
 
+    @Test func aHostThatStartsAgainClosesTheInvitationsItsRoomLeftOpen() async throws {
+        let board = Switchboard()
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("sent-invites-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let host = await Device(board, name: "Mira", scenario: .sample, sentInvites: file)
+        let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
+        let room = try await host.rooms.open(Self.spec)
+        _ = try await host.rooms.invite(PotooInterface.PersonID(friend.description), to: room.id)
+        let chat = await host.burrow.burrow.conversations.open(.pair(friend))
+        try await eventually { await MainActor.run { Self.invite(in: chat.messages.last)?.state == .open(players: 0, capacity: Self.spec.capacity) } }
+
+        let startedAgain = RoomsModule(server: FakeRoomServer(), sentInvites: file)
+        await startedAgain.connect(await host.parts(on: board))
+        try await eventually { await MainActor.run { Self.invite(in: chat.messages.last)?.state == .closed } }
+        try await eventually { !FileManager.default.fileExists(atPath: file.path) }
+    }
+
+    @Test func aRoomItsHostClosesLeavesNoInvitationToCloseLater() async throws {
+        let board = Switchboard()
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("sent-invites-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let host = await Device(board, name: "Mira", scenario: .sample, sentInvites: file)
+        let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
+        let room = try await host.rooms.open(Self.spec)
+        _ = try await host.rooms.invite(PotooInterface.PersonID(friend.description), to: room.id)
+        #expect(FileManager.default.fileExists(atPath: file.path))
+        let chat = await host.burrow.burrow.conversations.open(.pair(friend))
+
+        await host.rooms.close(room.id)
+        try await eventually { await MainActor.run { Self.invite(in: chat.messages.last)?.state == .closed } }
+        try await eventually { !FileManager.default.fileExists(atPath: file.path) }
+    }
+
+    private static func invite(in message: Message?) -> RoomInvite? {
+        guard case .app(let payload)? = message?.content else { return nil }
+        return try? RoomInvite.decoded(from: payload.bytes, version: payload.version)
+    }
+
     @Test func roomsWaitForABurrow() async {
         let rooms = RoomsModule(server: FakeRoomServer())
         await #expect(throws: Reason.noOnlineIdentity) { try await rooms.open(Self.spec) }
@@ -294,11 +332,15 @@ struct Device {
     let server = FakeRoomServer()
     let rooms: RoomsModule
 
-    @MainActor init(_ board: Switchboard, name: String, scenario: BurrowFake.FakeScenario? = nil) async {
+    @MainActor init(_ board: Switchboard, name: String, scenario: BurrowFake.FakeScenario? = nil, sentInvites: URL? = nil) async {
         burrow = FakeBurrow(scenario ?? .fresh(name))
         me = PeerDevice(person: burrow.me, device: burrow.thisDevice)
-        rooms = RoomsModule(server: server)
-        await rooms.connect(.init(live: board.live(for: me), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: me, events: burrow.burrow.events))
+        rooms = RoomsModule(server: server, sentInvites: sentInvites)
+        await rooms.connect(parts(on: board))
+    }
+
+    @MainActor func parts(on board: Switchboard) -> RoomsModule.Parts {
+        .init(live: board.live(for: me), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: me, events: burrow.burrow.events)
     }
 }
 

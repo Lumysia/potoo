@@ -52,7 +52,7 @@ public struct OpenedApp: Sendable {
             storage: parts.storage,
             settings: settings
         )
-        let rooms = RoomsModule(server: EmbeddedRoomServer())
+        let rooms = RoomsModule(server: EmbeddedRoomServer(), sentInvites: place.folder.appendingPathComponent("sent-invites.json"))
         let sessions = try PlaySessionsModule(
             database: try Assembly.database("play", in: place.databases),
             device: parts.device,
