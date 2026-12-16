@@ -1,14 +1,16 @@
 import PotooAppModel
 import SwiftUI
 
-/// A toolbar button whose sheet grows out of it and returns into it, the way the system's own
-/// sheets leave their buttons on iPhone and iPad. The Mac presents its sheets as it always has.
+/// What a sheet grows out of and returns into on iPhone and iPad, the way the system's own
+/// sheets leave what was tapped: a toolbar button, or the picture of a person or a group. The
+/// Mac presents its sheets as it always has.
 enum SheetOrigin: Hashable {
     case me(AppSection)
     case addFriend
     case newGroup
     case newMoment
     case addGame
+    case picture
 }
 
 extension EnvironmentValues {
@@ -17,6 +19,11 @@ extension EnvironmentValues {
     @Entry var sheetOrigins: Namespace.ID?
     /// The section a view sits in, for what differs from tab to tab.
     @Entry var tabSection: AppSection?
+    /// The namespace of the button around a picture, so the picture is what the button's sheet
+    /// grows from.
+    @Entry var pictureOrigin: Namespace.ID?
+    /// Where the app's root keeps which picture the person's page it shows grows from.
+    @Entry var profileOrigin: Binding<Namespace.ID?>?
 }
 
 extension ToolbarContent {
@@ -36,7 +43,12 @@ extension ToolbarContent {
 }
 
 extension View {
-    /// Lets this sheet grow out of the toolbar item marked with the same origin.
+    /// Marks this picture as where the sheet of the button around it grows from.
+    func pictureOrigin() -> some View {
+        modifier(PictureOrigin())
+    }
+
+    /// Lets this sheet grow out of the toolbar item or picture marked with the same origin.
     @ViewBuilder
     func growsFrom(_ origin: SheetOrigin?, in namespace: Namespace.ID?) -> some View {
         #if os(iOS)
@@ -47,6 +59,22 @@ extension View {
         }
         #else
         self
+        #endif
+    }
+}
+
+private struct PictureOrigin: ViewModifier {
+    @Environment(\.pictureOrigin) private var origin
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if let origin {
+            content.matchedTransitionSource(id: SheetOrigin.picture, in: origin) { $0.clipShape(.circle) }
+        } else {
+            content
+        }
+        #else
+        content
         #endif
     }
 }
