@@ -26,7 +26,7 @@ public final class SettingsModel {
     /// The game's cheats page, on a game's own settings where cheats exist.
     public var cheats: CheatsModel? {
         guard let title, let library = services.cheats else { return nil }
-        return CheatsModel(title: title, library: library, installer: services.installer)
+        return CheatsModel(title: title, library: library, installer: services.installer, sessions: services.sessions)
     }
 
     /// The amiibo page with this game's figures first, on a game's own settings outside a game;

@@ -13,7 +13,7 @@ struct CheatsModelTests {
         let installed = try #require(await device.installer.states().first { $0.current != nil })
         let build = try #require(installed.current?.artifact.gameBuild)
         let library = FakeCheatLibrary(source: [installed.title: [build: ["Full Health", "Moon Jump"]]])
-        let model = CheatsModel(title: installed.title, library: library, installer: device.installer)
+        let model = CheatsModel(title: installed.title, library: library, installer: device.installer, sessions: device.sessions)
 
         await model.load()
         #expect(model.list?.cheats.map(\.name) == ["Full Health", "Moon Jump"])

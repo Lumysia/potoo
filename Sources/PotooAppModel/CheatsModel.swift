@@ -14,11 +14,13 @@ public final class CheatsModel {
 
     private let library: any CheatLibrary
     private let installer: any Installer
+    private let sessions: any PlaySessions
 
-    public init(title: TitleID, library: any CheatLibrary, installer: any Installer) {
+    public init(title: TitleID, library: any CheatLibrary, installer: any Installer, sessions: any PlaySessions) {
         self.title = title
         self.library = library
         self.installer = installer
+        self.sessions = sessions
     }
 
     public func load() async {
@@ -42,6 +44,7 @@ public final class CheatsModel {
     public func save(_ draft: CheatDraft, replacing: Cheat?) async -> Reason? {
         guard let build = await build() else { return .notInstalled }
         let problem = await attempt { try await self.library.save(draft, replacing: replacing?.id, of: self.title, build: build) }
+        if problem == nil { await sessions.cheatsChanged(of: title) }
         await reload()
         return problem
     }
@@ -50,6 +53,7 @@ public final class CheatsModel {
     public func delete(_ cheat: Cheat) async {
         guard let build = await build() else { return }
         failure = await attempt { try await self.library.remove(cheat.id, of: self.title, build: build) }
+        if failure == nil { await sessions.cheatsChanged(of: title) }
         await reload()
     }
 
@@ -57,6 +61,7 @@ public final class CheatsModel {
         isFetching = true
         let problem = await attempt { try await self.library.fetch(self.title, anew: anew) }
         isFetching = false
+        if problem == nil { await sessions.cheatsChanged(of: title) }
         await reload()
         if anew || list?.checked == nil { failure = problem }
     }

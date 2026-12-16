@@ -1523,12 +1523,12 @@
         }
       }
     },
-    "Cheats come from a community collection and can break a game or its save data. A game you’re playing follows a switch within a moment; a new or edited cheat counts from the next time you play. Touch and hold a cheat to edit or duplicate it.": {
+    "Cheats come from a community collection and can break a game or its save data. A game you’re playing follows every change within a moment. Touch and hold a cheat to edit or duplicate it.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "金手指来自社区整理的合集，可能让游戏出错或损坏存档。正在玩的游戏会马上跟着开关变化；新建或修改的金手指从下次开始游戏时生效。按住一条金手指可以编辑或复制。"
+            "value": "金手指来自社区整理的合集，可能让游戏出错或损坏存档。正在玩的游戏会马上跟着每一处改动变化。按住一条金手指可以编辑或复制。"
           }
         }
       }
