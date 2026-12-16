@@ -72,6 +72,7 @@ struct FeatureCarousel: View {
                 .clipShape(shape)
                 .overlay { shape.strokeBorder(.white.opacity(0.16)) }
                 .contentShape(shape)
+                .shadow(color: .black.opacity(0.35), radius: 16, y: 10)
         }
         .buttonStyle(ArtworkPressStyle())
         .accessibilityLabel(Text(feature.game.name))
@@ -79,7 +80,6 @@ struct FeatureCarousel: View {
         .accessibilityHint(position == index ? Text("Shows details") : Text(""))
         .coverTransitionSource(feature.id, shape: shape)
         .contextMenu { GameMenu(game: feature.game, primary: actions) }
-        .shadow(color: .black.opacity(0.35), radius: 16, y: 10)
         .visualEffect { view, proxy in
             let distance = (proxy.frame(in: .named(space)).midX - center) / step
             let turn = flat ? 0 : min(1, max(-1, distance))
