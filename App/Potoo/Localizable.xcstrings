@@ -6918,6 +6918,26 @@
           }
         }
       }
+    },
+    "%@ · Earlier Engine · Last used %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · 旧版引擎 · 上次使用：%2$@"
+          }
+        }
+      }
+    },
+    "Builds made with an earlier engine are no longer offered to devices and can be deleted.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用旧版引擎构建的结果不会再提供给设备，可以删除。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

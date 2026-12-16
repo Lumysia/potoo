@@ -107,10 +107,17 @@ public struct HostActivity: Codable, Hashable, Sendable {
 
     public var jobs: [HostJob]
     public var builds: [StoredBuild]
+    /// The engine commit the host builds with now; a stored build of another one is no longer
+    /// what its catalog offers.
+    public var engineCommit: String
+    /// What the stored builds take together, a file several of them share counted once.
+    public var storedBytes: Int64
 
-    public init(jobs: [HostJob] = [], builds: [StoredBuild] = []) {
+    public init(jobs: [HostJob] = [], builds: [StoredBuild] = [], engineCommit: String = "", storedBytes: Int64 = 0) {
         self.jobs = jobs
         self.builds = builds
+        self.engineCommit = engineCommit
+        self.storedBytes = storedBytes
     }
 }
 

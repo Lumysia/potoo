@@ -81,7 +81,7 @@ extension ThisMacHostModelTests {
         let running = HostJob(id: "one", kind: .game, state: .running, title: "0100000000010000", name: "Lantern Valley", platform: .iOS, engineCommit: "abc1234", askedBy: ["Mika"], created: now, step: "compile", stepIndex: 1, stepCount: 2)
         let failed = HostJob(id: "two", kind: .game, state: .failed, title: "0100000000020000", name: "Harbor Racers", platform: .macOS, engineCommit: "abc1234", created: now, finished: now, failedStep: "compile", logTail: ["boom"])
         let kept = StoredBuild(id: "sha256:kept", title: "0100000000010000", name: "Lantern Valley", platform: .macOS, engineCommit: "abc1234", bytes: 2_000_000, finished: now, lastUsed: now)
-        await host.report(HostActivity(jobs: [running, failed], builds: [kept]))
+        await host.report(HostActivity(jobs: [running, failed], builds: [kept], engineCommit: "abc1234", storedBytes: 2_000_000))
         await model.reload()
         #expect(model.isOn == false)
         #expect(model.jobs.isEmpty)

@@ -4,11 +4,15 @@ import PotooInterface
 
 extension BuildService {
     /// The host's open jobs, its newest `recent` finished ones and the builds it stores. People
-    /// are named by their ids; whoever shows it puts names to them.
+    /// are named by their ids; whoever shows it puts names to them. Archive jobs that wait while
+    /// the owner has archives turned off are left out: they are not about to run.
     public func activity(recent: Int = 40) throws(Reason) -> HostActivity {
         let running = progress
+        let archives = pipelineArchives
+        let commit = offer.engineCommit
         return try database.reading { db in
             let open = try JobRow.filter([JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("createdAt")).fetchAll(db)
+                .filter { archives || $0.kind == .build || $0.state == .running }
             let closed = try JobRow.filter(![JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("finishedAt").desc).limit(recent).fetchAll(db)
             let names = try Self.names(db)
             let jobs = try (open.sorted { ($0.state == .running ? 0 : 1, $0.createdAt) < ($1.state == .running ? 0 : 1, $1.createdAt) } + closed).compactMap { row -> HostJob? in
@@ -31,11 +35,13 @@ extension BuildService {
                 }
                 return job
             }
+            var sizes: [String: Int64] = [:]
             let builds = try BuildRow.order(Column("title"), Column("platform"), Column("finishedAt").desc).fetchAll(db).compactMap { row -> StoredBuild? in
                 guard let artifact = try? Wire.decode(ArtifactManifest.self, from: row.artifact), let platform = Platform(rawValue: row.platform) else { return nil }
+                for chunk in artifact.chunks { sizes[chunk.digest.rawValue] = chunk.size }
                 return StoredBuild(id: row.buildKey, title: TitleID(row.title), name: names[row.title] ?? row.title, platform: platform, engineCommit: row.engineCommit, bytes: artifact.chunks.map(\.size).reduce(0, +), finished: row.finishedAt, lastUsed: row.lastUsedAt)
             }
-            return HostActivity(jobs: jobs, builds: builds)
+            return HostActivity(jobs: jobs, builds: builds, engineCommit: commit, storedBytes: sizes.values.reduce(0, +))
         }
     }
 
