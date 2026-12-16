@@ -31,6 +31,9 @@ struct ValueSearchView: View {
             Section {
                 AsyncButton(model.state == nil ? "Search" : "Narrow Down") { await model.go() }
                     .disabled(!model.canSearch)
+                if model.state != nil {
+                    AsyncButton("Start Over") { await model.startOver() }
+                }
             }
             if let state = model.state {
                 Section {
@@ -70,9 +73,8 @@ struct ValueSearchView: View {
         }
         .navigationTitle("Find a Value")
         .toolbar {
-            ToolbarItemGroup {
+            ToolbarItem {
                 if model.state != nil {
-                    AsyncButton("Start Over") { await model.startOver() }
                     AsyncButton("Read Again", systemImage: "arrow.clockwise") { await model.refresh() }
                 }
             }
