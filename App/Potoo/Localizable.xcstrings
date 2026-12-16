@@ -1683,6 +1683,46 @@
         }
       }
     },
+    "The amiibo database doesn’t say which amiibo %@ reads. Try any amiibo below.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amiibo 数据库里没有写《%@》能读取哪些 amiibo，可以试试下面任意一个。"
+          }
+        }
+      }
+    },
+    "The amiibo database doesn’t say which amiibo this game reads. Try any amiibo below.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amiibo 数据库里没有写这个游戏能读取哪些 amiibo，可以试试下面任意一个。"
+          }
+        }
+      }
+    },
+    "The amiibo database lists no amiibo for %@. It may not use amiibo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amiibo 数据库里没有《%@》可用的 amiibo，这个游戏可能不支持 amiibo。"
+          }
+        }
+      }
+    },
+    "The amiibo database lists no amiibo for this game. It may not use amiibo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amiibo 数据库里没有这个游戏可用的 amiibo，它可能不支持 amiibo。"
+          }
+        }
+      }
+    },
     "All amiibo": {
       "localizations": {
         "zh-Hans": {

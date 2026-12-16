@@ -41,7 +41,7 @@ public final class SettingsModel {
     /// in a game its menu has Scan Amiibo.
     public var amiibo: AmiiboModel? {
         guard let title, live == nil, let library = services.amiibo else { return nil }
-        return AmiiboModel(title: title, library: library)
+        return AmiiboModel(title: title, library: library, games: services.library)
     }
 
     /// Find a Value for this game while it runs beside the app (a game in its own window); in a

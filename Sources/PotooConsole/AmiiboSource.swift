@@ -12,14 +12,24 @@ enum AmiiboSource {
         base.appendingPathComponent("images/icon_\(figure.prefix(8))-\(figure.suffix(8)).png")
     }
 
-    /// The figures in the database's list, by name. A figure's id ends with the number of its series.
+    /// The figures in the database's list, by name. A figure's id holds its kind (figure, card),
+    /// its number and, at the end, the number of its series. Figures that share a name and a
+    /// series carry kind and number after the series, so two rows never read the same.
     static func figures(in list: Data) -> [AmiiboFigure] {
         guard let root = try? JSONSerialization.jsonObject(with: list) as? [String: Any], let amiibos = root["amiibos"] as? [String: Any] else { return [] }
         let series = root["amiibo_series"] as? [String: String] ?? [:]
-        let figures = amiibos.compactMap { key, value -> AmiiboFigure? in
+        let kinds = root["types"] as? [String: String] ?? [:]
+        var figures = amiibos.compactMap { key, value -> AmiiboFigure? in
             guard let id = plain(key), id.count == 16, let name = (value as? [String: Any])?["name"] as? String else { return nil }
             let line = series.first { plain($0.key) == String(id.dropFirst(12).prefix(2)) }?.value ?? ""
             return AmiiboFigure(id: id, name: name, series: line, picture: picture(of: id))
+        }
+        let shared = Dictionary(grouping: figures) { [$0.name, $0.series] }.filter { $0.value.count > 1 }
+        for index in figures.indices where shared[[figures[index].name, figures[index].series]] != nil {
+            let id = figures[index].id
+            let kind = kinds.first { plain($0.key) == String(id.dropFirst(6).prefix(2)) }?.value
+            let mark = [kind, String(id.dropFirst(8).prefix(4)).uppercased()].compactMap { $0 }.joined(separator: " ")
+            figures[index].series = [figures[index].series, mark].filter { !$0.isEmpty }.joined(separator: " · ")
         }
         return figures.sorted { ($0.name, $0.id) < ($1.name, $1.id) }
     }

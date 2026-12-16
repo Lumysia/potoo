@@ -36,6 +36,15 @@ struct AmiiboTests {
     }
 
     @Test
+    func figuresThatShareANameAndSeriesAreToldApart() {
+        let figures = AmiiboSource.figures(in: Data("""
+        {"amiibos": {"0x0123000100450702": {"name": "Twin"}, "0x0123000000460702": {"name": "Twin"}, "0x0999000000470702": {"name": "Single"}},
+         "amiibo_series": {"0x07": "Made-Up Series"}, "types": {"0x00": "Figure", "0x01": "Card"}}
+        """.utf8))
+        #expect(figures.map(\.series) == ["Made-Up Series", "Made-Up Series · Figure 0046", "Made-Up Series · Card 0045"])
+    }
+
+    @Test
     func theCatalogIsFetchedOnceADayAndMarksAGamesFigures() async throws {
         let web = CheatTests.Web(), clock = CheatTests.Clock()
         web.answers = [.file(Self.figures, mark: "a"), .file(Self.games, mark: "b"), .unchanged, .unchanged]
