@@ -23,9 +23,10 @@ public final class SettingsModel {
         self.services = services
     }
 
-    /// The game's cheats page, on a game's own settings where cheats exist.
+    /// The game's cheats page, on a game's own settings where cheats exist. In a running game
+    /// the in-game menu has it as a row of its own, not among the adjustments.
     public var cheats: CheatsModel? {
-        guard let title, let library = services.cheats else { return nil }
+        guard live == nil, let title, let library = services.cheats else { return nil }
         return CheatsModel(title: title, library: library, installer: services.installer, sessions: services.sessions)
     }
 
