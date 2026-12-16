@@ -64,9 +64,13 @@ public protocol ThisMacHost: Sendable {
     /// The people besides the owner who asked to use the host or were allowed to; empty while
     /// the host is off.
     func people() async -> [HostPerson]
-    /// The owner's answer about a person: allowing takes their waiting request, not allowing
-    /// declines it or removes someone allowed before. The host acts on it when it next runs.
-    func answer(_ person: HostPerson.ID, allow: Bool) async throws(Reason)
+    /// Tells the host what its owner decided: about a person, a job or a stored build. The host
+    /// carries it out when it next runs.
+    func order(_ order: HostOrder) async throws(Reason)
+    /// The host's jobs and stored builds as it last wrote them; empty while it is off.
+    func activity() async -> HostActivity
+    /// One element whenever the host's jobs or stored builds may have changed.
+    func activityChanges() async -> AsyncStream<Void>
     /// One element whenever the state, the folders or the people may have changed.
     func changes() async -> AsyncStream<Void>
     /// Whether the host compiles pipeline archives for the devices it builds for; off until the person turns it on.

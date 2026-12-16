@@ -1,0 +1,189 @@
+#if os(macOS)
+import PotooAppModel
+import PotooInterface
+import SwiftUI
+
+struct BuildHostWindow: View {
+    static let id = "build-host"
+
+    private enum Pane: Hashable {
+        case activity, stored
+    }
+
+    @State private var model: BuildHostActivityModel
+    @State private var pane = Pane.activity
+    @State private var deleting: StoredBuild?
+
+    init(model: BuildHostActivityModel) {
+        _model = State(initialValue: model)
+    }
+
+    var body: some View {
+        Group {
+            if !model.isOn {
+                ContentUnavailableView("Build Host Is Off", systemImage: "hammer", description: Text("Turn on Use This Mac to Build Games in Settings › Build Host."))
+            } else if pane == .activity {
+                activity
+            } else {
+                stored
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Picker("View", selection: $pane) {
+                    Text("Activity").tag(Pane.activity)
+                    Text("Stored Builds").tag(Pane.stored)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
+        }
+        .frame(minWidth: 520, minHeight: 360)
+        .task { await model.follow() }
+        .failureAlert($model.failure)
+        .confirmationDialog("Delete This Build?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { build in
+            Button("Delete", role: .destructive) { Task { await model.delete(build) } }
+        } message: { _ in
+            Text("A device that asks for it again waits for a new build.")
+        }
+    }
+
+    private var activity: some View {
+        List {
+            Section("Now") {
+                if model.open.isEmpty {
+                    Text("Nothing is building.").foregroundStyle(.secondary)
+                }
+                ForEach(model.open) { job in
+                    HostJobRow(job: job) {
+                        Button("Cancel") { Task { await model.cancel(job) } }
+                    }
+                }
+            }
+            Section("Recent") {
+                if model.recent.isEmpty {
+                    Text("No recent jobs.").foregroundStyle(.secondary)
+                }
+                ForEach(model.recent) { job in
+                    HostJobRow(job: job) {
+                        if job.kind == .game, job.state != .built {
+                            Button("Build Again") { Task { await model.buildAgain(job) } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var stored: some View {
+        List {
+            Section {
+                if model.builds.isEmpty {
+                    Text("Games this Mac has built are kept here.").foregroundStyle(.secondary)
+                }
+                ForEach(model.builds) { build in
+                    LabeledContent {
+                        HStack(spacing: 12) {
+                            Text(build.bytes, format: .byteCount(style: .file)).foregroundStyle(.secondary)
+                            Button("Delete", role: .destructive) { deleting = build }
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: build.name)
+                            Text("\(build.platform.label) · Last used \(build.lastUsed, format: .relative(presentation: .named))")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            } footer: {
+                if let available = model.availableBytes {
+                    Text("\(model.storedBytes.formatted(.byteCount(style: .file))) in builds, \(available.formatted(.byteCount(style: .file))) available")
+                }
+            }
+        }
+    }
+}
+
+private struct HostJobRow<Actions: View>: View {
+    let job: HostJob
+    @ViewBuilder let actions: Actions
+    @State private var showsLog = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                icon.frame(width: 18)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: job.name)
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                status.font(.callout).foregroundStyle(.secondary)
+                actions
+            }
+            if job.state == .running, let fraction = job.fraction {
+                ProgressView(value: fraction).padding(.leading, 28)
+            }
+            if job.state == .failed, !job.logTail.isEmpty {
+                DisclosureGroup("Show Log", isExpanded: $showsLog) {
+                    Text(verbatim: job.logTail.joined(separator: "\n"))
+                        .font(.caption.monospaced())
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.leading, 28)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    @ViewBuilder private var icon: some View {
+        switch job.state {
+        case .running: ProgressView().controlSize(.small)
+        case .queued: Image(systemName: "clock").foregroundStyle(.secondary)
+        case .built: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .failed: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+        case .cancelled: Image(systemName: "minus.circle").foregroundStyle(.secondary)
+        }
+    }
+
+    private var detail: Text {
+        let what = job.kind == .pipelines ? Text("Pipeline Archive · \(job.platform.label)") : Text(job.platform.label)
+        return job.askedBy.isEmpty ? what : Text("\(what) · For \(job.askedBy.formatted(.list(type: .and)))")
+    }
+
+    @ViewBuilder private var status: some View {
+        switch job.state {
+        case .queued:
+            Text("Waiting")
+        case .running:
+            if let step = job.step, let index = job.stepIndex, let count = job.stepCount, count > 0 {
+                Text("Step \(index + 1) of \(count): \(step)")
+            } else {
+                Text("Starting…")
+            }
+        case .built:
+            finished(Text("Built"))
+        case .failed:
+            finished(job.failedStep.map { Text("Failed at \($0)") } ?? Text("Failed"))
+        case .cancelled:
+            finished(Text("Cancelled"))
+        }
+    }
+
+    private func finished(_ outcome: Text) -> Text {
+        guard let finished = job.finished else { return outcome }
+        return Text("\(outcome) · \(finished, format: .relative(presentation: .named))")
+    }
+}
+
+private extension Platform {
+    var label: LocalizedStringResource {
+        switch self {
+        case .iOS: "iPhone and iPad"
+        case .macOS: "Mac"
+        }
+    }
+}
+#endif

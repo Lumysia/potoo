@@ -114,19 +114,38 @@ actor LocalBuildHost: ThisMacHost {
         return Self.report()?.people ?? []
     }
 
-    func answer(_ person: HostPerson.ID, allow: Bool) async throws(Reason) {
-        let folder = LocalHostSettings.home.appending(path: HostAnswer.folderName, directoryHint: .isDirectory)
+    func order(_ order: HostOrder) async throws(Reason) {
+        let folder = LocalHostSettings.home.appending(path: HostOrder.folderName, directoryHint: .isDirectory)
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try JSONEncoder().encode(HostAnswer(person: person, allow: allow)).write(to: folder.appending(path: UUID().uuidString), options: .atomic)
+            try JSONEncoder().encode(order).write(to: folder.appending(path: UUID().uuidString), options: .atomic)
         } catch {
-            throw Reason.unexpected.with(["operation": "answer-host-person", "error": String(describing: error)])
+            throw Reason.unexpected.with(["operation": "order-host", "error": String(describing: error)])
         }
     }
 
+    func activity() async -> HostActivity {
+        guard case .on = await state(),
+              let data = try? Data(contentsOf: Self.activityFolder.appending(path: HostActivity.fileName)),
+              let activity = try? JSONDecoder().decode(HostActivity.self, from: data) else { return HostActivity() }
+        return activity
+    }
+
+    func activityChanges() async -> AsyncStream<Void> {
+        Self.signals(in: Self.activityFolder)
+    }
+
     func changes() async -> AsyncStream<Void> {
-        try? FileManager.default.createDirectory(at: LocalHostSettings.home, withIntermediateDirectories: true)
-        let signals = FolderSignals(directories: [LocalHostSettings.home])
+        Self.signals(in: LocalHostSettings.home)
+    }
+
+    private static var activityFolder: URL {
+        LocalHostSettings.home.appending(path: HostActivity.folderName, directoryHint: .isDirectory)
+    }
+
+    private static func signals(in folder: URL) -> AsyncStream<Void> {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let signals = FolderSignals(directories: [folder])
         return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let following = Task {
                 while !Task.isCancelled {

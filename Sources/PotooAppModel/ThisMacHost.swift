@@ -63,12 +63,65 @@ public final class ThisMacHostModel {
     /// The owner's answer about someone at the host: allow a request, or decline it or remove
     /// a person allowed before.
     public func answer(_ person: HostPerson, allow: Bool) async {
-        failure = await attempt { try await self.host.answer(person.id, allow: allow) }
+        failure = await attempt { try await self.host.order(.answer(person: person.id, allow: allow)) }
         await reload()
     }
 
     public func setOutput(_ folder: URL?) async {
         failure = await attempt { try await self.host.setOutput(folder) }
+        await reload()
+    }
+}
+
+/// The Build Host window: what this Mac's host is doing, what it did lately and what it keeps.
+@Observable
+public final class BuildHostActivityModel {
+    public private(set) var isOn = false
+    public private(set) var jobs: [HostJob] = []
+    public private(set) var builds: [StoredBuild] = []
+    public private(set) var availableBytes: Int64?
+    public var failure: Reason?
+    private let host: any ThisMacHost
+
+    public init(host: any ThisMacHost) {
+        self.host = host
+    }
+
+    /// Running first, then waiting ones in the order they will run.
+    public var open: [HostJob] { jobs.filter(\.state.isOpen) }
+    public var recent: [HostJob] { jobs.filter { !$0.state.isOpen } }
+    public var storedBytes: Int64 { builds.map(\.bytes).reduce(0, +) }
+
+    public func reload() async {
+        if case .off = await host.state() { isOn = false } else { isOn = true }
+        let activity = await host.activity()
+        jobs = activity.jobs
+        builds = activity.builds
+        availableBytes = await host.folders().outputAvailableBytes
+    }
+
+    public func follow() async {
+        let changes = await host.activityChanges()
+        await reload()
+        for await _ in changes {
+            await reload()
+        }
+    }
+
+    public func cancel(_ job: HostJob) async {
+        await send(.cancel(job: job.id))
+    }
+
+    public func buildAgain(_ job: HostJob) async {
+        await send(.buildAgain(job: job.id))
+    }
+
+    public func delete(_ build: StoredBuild) async {
+        await send(.delete(build: build.id))
+    }
+
+    private func send(_ order: HostOrder) async {
+        failure = await attempt { try await self.host.order(order) }
         await reload()
     }
 }
