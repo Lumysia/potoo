@@ -11,7 +11,7 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     private let cache: URL
     private let web: WebSource
     private let now: @Sendable () -> Date
-    private var loaded: (figures: [AmiiboFigure], uses: [TitleID: Set<String>])?
+    private var loaded: (figures: [AmiiboFigure], uses: AmiiboSource.Uses)?
 
     /// `cache` holds this device's copy of the database; it can be deleted at any time.
     public init(files: any SharedFiles, cache: URL, web: WebSource = .live, now: @escaping @Sendable () -> Date = { Date() }) {
@@ -37,7 +37,8 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     public func catalog(for title: TitleID?) async -> AmiiboCatalog {
         let catalog = catalog()
         let checked = SourceStamp.read(stamp(AmiiboSource.figures))?.checked
-        return AmiiboCatalog(figures: catalog.figures, forGame: title.flatMap { catalog.uses[TitleID($0.rawValue.uppercased())] } ?? [], checked: checked)
+        let forGame = title.flatMap { catalog.uses.figures[TitleID($0.rawValue.uppercased())] } ?? []
+        return AmiiboCatalog(figures: catalog.figures, forGame: forGame, games: catalog.uses.games, checked: checked)
     }
 
     public func fetchCatalog(anew: Bool) async throws(Reason) {
@@ -104,10 +105,10 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         return StoredAmiibo(id: name, name: shown, file: file, figure: figure)
     }
 
-    private func catalog() -> (figures: [AmiiboFigure], uses: [TitleID: Set<String>]) {
+    private func catalog() -> (figures: [AmiiboFigure], uses: AmiiboSource.Uses) {
         if let loaded { return loaded }
         let figures = (try? Data(contentsOf: copy(AmiiboSource.figures))).map(AmiiboSource.figures) ?? []
-        let uses = (try? Data(contentsOf: copy(AmiiboSource.games))).map(AmiiboSource.uses) ?? [:]
+        let uses = (try? Data(contentsOf: copy(AmiiboSource.games))).map(AmiiboSource.uses) ?? AmiiboSource.Uses()
         if !figures.isEmpty { loaded = (figures, uses) }
         return (figures, uses)
     }

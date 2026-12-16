@@ -143,7 +143,7 @@ public final class AppModel {
 
     /// The amiibo collection as settings keeps it, outside any game.
     public func amiibo() -> AmiiboModel? {
-        services.amiibo.map { AmiiboModel(title: nil, library: $0) }
+        services.amiibo.map { AmiiboModel(title: nil, library: $0, games: services.library) }
     }
 
     public func systemFiles() -> SystemFilesModel? {

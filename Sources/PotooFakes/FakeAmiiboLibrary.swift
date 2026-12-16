@@ -27,7 +27,8 @@ public actor FakeAmiiboLibrary: AmiiboLibrary {
     }
 
     public func catalog(for title: TitleID?) async -> AmiiboCatalog {
-        AmiiboCatalog(figures: figures, forGame: title.flatMap { uses[$0] } ?? [], checked: checked)
+        let games = figures.isEmpty ? [] : uses.keys.map { AmiiboGame(id: $0, name: "Game \($0.rawValue.suffix(4))") }.sorted { $0.name < $1.name }
+        return AmiiboCatalog(figures: figures, forGame: title.flatMap { uses[$0] } ?? [], games: games, checked: checked)
     }
 
     public func fetchCatalog(anew: Bool) async throws(Reason) {

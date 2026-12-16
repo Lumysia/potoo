@@ -1,16 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Your Games": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的游戏"
-          }
-        }
-      }
-    },
     "%lld Total": {
       "localizations": {
         "zh-Hans": {
@@ -1243,16 +1233,6 @@
         }
       }
     },
-    "All Games": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全部游戏"
-          }
-        }
-      }
-    },
     "All your friends can see and join this room.": {
       "localizations": {
         "zh-Hans": {
@@ -1629,6 +1609,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "生成"
+          }
+        }
+      }
+    },
+    "Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏"
+          }
+        }
+      }
+    },
+    "All Games": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有游戏"
+          }
+        }
+      }
+    },
+    "Your Games": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的游戏"
+          }
+        }
+      }
+    },
+    "Other Games": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他游戏"
+          }
+        }
+      }
+    },
+    "Games": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏"
+          }
+        }
+      }
+    },
+    "Generate All %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部生成（%lld 个）"
+          }
+        }
+      }
+    },
+    "Generating %lld of %lld": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在生成 %lld / %lld"
+          }
+        }
+      }
+    },
+    "Generated %lld amiibo. They’re in My amiibo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已生成 %lld 个 amiibo，都在“我的 amiibo”里。"
           }
         }
       }
@@ -2599,16 +2659,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "游戏设置"
-          }
-        }
-      }
-    },
-    "Games": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "游戏"
           }
         }
       }
