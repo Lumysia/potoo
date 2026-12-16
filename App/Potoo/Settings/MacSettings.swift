@@ -20,6 +20,11 @@ struct MacSettings: View {
                     NavigationStack { ConsoleFilesView(model: console) }
                 }
             }
+            if let amiibo = app.amiibo() {
+                Tab("amiibo", systemImage: "dot.radiowaves.left.and.right") {
+                    NavigationStack { AmiiboView(model: amiibo) }
+                }
+            }
             if let burrow = app.identity.burrow {
                 Tab("Network", systemImage: "network") {
                     NavigationStack { NetworkView(model: app.network(on: burrow)) }

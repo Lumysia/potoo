@@ -103,6 +103,7 @@ extension Reason {
     public static let consoleKeysNeeded = declare("console-keys-needed")
     public static let consoleKeysTooOld = declare("console-keys-too-old")
     public static let notSystemSoftware = declare("not-system-software")
+    public static let notAmiibo = declare("not-amiibo")
 
     public static let unknownWorkshopKind = declare("unknown-workshop-kind")
     public static let unknownMod = declare("unknown-mod")

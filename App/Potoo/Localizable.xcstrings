@@ -1463,6 +1463,136 @@
         }
       }
     },
+    "Scan Amiibo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描 amiibo"
+          }
+        }
+      }
+    },
+    "amiibo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amiibo"
+          }
+        }
+      }
+    },
+    "My amiibo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的 amiibo"
+          }
+        }
+      }
+    },
+    "Generate": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成"
+          }
+        }
+      }
+    },
+    "Generate makes the amiibo on this device and adds it to My amiibo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“生成”会在这台设备上做出这个 amiibo，并加入“我的 amiibo”。"
+          }
+        }
+      }
+    },
+    "Generate makes the amiibo on this device and holds it to the game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“生成”会在这台设备上做出这个 amiibo，并马上让游戏读取。"
+          }
+        }
+      }
+    },
+    "For This Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "适用于这个游戏"
+          }
+        }
+      }
+    },
+    "All amiibo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部 amiibo"
+          }
+        }
+      }
+    },
+    "More amiibo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更多 amiibo"
+          }
+        }
+      }
+    },
+    "No amiibo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有 amiibo"
+          }
+        }
+      }
+    },
+    "The amiibo list couldn’t be fetched. You can still add an amiibo file of your own.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能获取 amiibo 列表。你仍然可以添加自己的 amiibo 文件。"
+          }
+        }
+      }
+    },
+    "Add from File…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从文件添加…"
+          }
+        }
+      }
+    },
+    "That file isn’t an amiibo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件不是 amiibo。"
+          }
+        }
+      }
+    },
     "Cheats come from a community collection and can break a game or its save data. A game you’re playing follows a change within a moment.": {
       "localizations": {
         "zh-Hans": {
@@ -5239,16 +5369,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "游戏里还没存档的进度会丢失。"
-          }
-        }
-      }
-    },
-    "Scan Amiibo…": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "扫描 amiibo…"
           }
         }
       }

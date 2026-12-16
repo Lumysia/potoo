@@ -30,12 +30,17 @@ struct SettingsView: View {
                         }
                     }
                 }
-                PendingEffect(model: model)
-            }
-            if let cheats = model.cheats {
-                Section {
-                    NavigationLink("Cheats") { CheatsView(model: cheats) }
+                if model.cheats != nil || model.amiibo != nil {
+                    Section {
+                        if let cheats = model.cheats {
+                            NavigationLink("Cheats") { CheatsView(model: cheats) }
+                        }
+                        if let amiibo = model.amiibo {
+                            NavigationLink("amiibo") { AmiiboView(model: amiibo) }
+                        }
+                    }
                 }
+                PendingEffect(model: model)
             }
         }
         .animation(.default, value: model.page)
