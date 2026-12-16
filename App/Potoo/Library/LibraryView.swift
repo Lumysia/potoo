@@ -119,7 +119,6 @@ struct LibraryView: View {
     }
 
     @ViewBuilder
-    @ViewBuilder
     private var updates: some View {
         let waiting = model.updates
         if !waiting.isEmpty {
@@ -147,6 +146,7 @@ struct LibraryView: View {
         }
     }
 
+    @ViewBuilder
     private var downloads: some View {
         @Bindable var app = app
         if let task = app.downloads.tasks.first {
