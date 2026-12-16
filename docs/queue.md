@@ -49,6 +49,7 @@ Known leftovers, each with what would close it.
 - The Build Host window shows each stored build's download size, not what its kept folder takes on disk; its total counts a file several builds share once, so the rows add up to more than the total.
 - A job's steps are in the host's activity report but the window shows only the running one and a failed job's last lines; a detail view with every step's time would use what is there.
 - The Build Host window has run on fakes and compiled; with a real long build its once-a-second updates and a list of many jobs are unchecked.
+- Build step names that carry a value (`extract v393216`, `check v393216 files`) match no row of `BuildSteps.xcstrings` and show in English everywhere; the engine's events would have to give the step and its value apart.
 - Build Host settings show the free space of the builds folder's drive but not how much the builds use; the host could report it per game.
 - The host doesn't check free space before a build starts; a build that fills the drive fails late.
 - Game folders: a game dumped as split parts (a folder of numbered pieces) isn't recognised, only single package files.

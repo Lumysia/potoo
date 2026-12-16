@@ -81,7 +81,7 @@ private struct DownloadDetail: View {
                 switch task.preparation {
                 case .building(let progress?):
                     LabeledContent("Step") {
-                        Text("\(progress.stepIndex + 1) of \(progress.stepCount): \(progress.step.name)")
+                        Text("\(progress.stepIndex + 1) of \(progress.stepCount): \(Text(buildStep: progress.step.name))")
                     }
                     LabeledContent("Time on This Step", value: progress.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
                 case .downloading(let transfer):

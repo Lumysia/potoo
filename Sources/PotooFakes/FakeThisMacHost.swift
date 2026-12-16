@@ -9,7 +9,7 @@ public actor FakeThisMacHost: ThisMacHost {
     public private(set) var current: ThisMacHostState = .off
     public var refusal: Reason?
     public private(set) var archives = false
-    private var kept = HostFolders(output: FakeThisMacHost.defaultOutput)
+    private var kept = HostFolders(output: FakeThisMacHost.defaultOutput, outputAvailableBytes: 412_000_000_000)
     private var followers: [UUID: AsyncStream<Void>.Continuation] = [:]
 
     public init() {}

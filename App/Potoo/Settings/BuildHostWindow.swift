@@ -182,14 +182,14 @@ private struct HostJobRow<Actions: View>: View {
             Text("Waiting")
         case .running:
             if let step = job.step, let index = job.stepIndex, let count = job.stepCount, count > 0 {
-                Text("Step \(index + 1) of \(count): \(step)")
+                Text("Step \(index + 1) of \(count): \(Text(buildStep: step))")
             } else {
                 Text("Starting…")
             }
         case .built:
             finished(Text("Built"))
         case .failed:
-            finished(job.failedStep.map { Text("Failed at \($0)") } ?? Text("Failed"))
+            finished(job.failedStep.map { Text("Failed at \(Text(buildStep: $0))") } ?? Text("Failed"))
         case .cancelled:
             finished(Text("Cancelled"))
         }
