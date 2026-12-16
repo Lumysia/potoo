@@ -16,6 +16,8 @@ struct ConversationScreen: View {
     @State private var showsGroupInfo = false
     @Namespace private var picture
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.profileOrigin) private var profileOrigin
+    @Environment(AppModel.self) private var app
 
     private var burrow: Burrow { friends.burrow }
     private var counterpart: Person? {
@@ -29,6 +31,17 @@ struct ConversationScreen: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        #if os(iOS)
+        .overlay(alignment: .top) {
+            if let openHeader {
+                Color.clear
+                    .frame(width: ChatHeader.nameReach, height: ChatHeader.overhang)
+                    .contentShape(.rect)
+                    .onTapGesture(perform: openHeader)
+                    .accessibilityHidden(true)
+            }
+        }
+        #endif
         .navigationTitle(title.text)
         .toolbarTitleDisplayMode(.inline)
         #if os(macOS)
@@ -74,8 +87,20 @@ struct ConversationScreen: View {
     private var title: ChatTitle { burrow.conversations.list.title(of: scope) }
 
     private var header: some View {
-        ChatHeader(title: title, person: counterpart, showGroupInfo: activeGroup == nil ? nil : { showsGroupInfo = true })
+        ChatHeader(title: title, person: counterpart, isGroup: activeGroup != nil, open: openHeader)
             .environment(\.pictureOrigin, picture)
+    }
+
+    /// What a tap on the header does: the friend's page or the group's info, grown out of the
+    /// header's picture; nothing for Saved Messages or a group the player has left.
+    private var openHeader: (() -> Void)? {
+        if let counterpart {
+            return {
+                profileOrigin?.wrappedValue = picture
+                app.open(.friend(PotooInterface.PersonID(counterpart.id.description)))
+            }
+        }
+        return activeGroup == nil ? nil : { showsGroupInfo = true }
     }
 
     /// The group this chat is in, while the player is still a member.
@@ -96,26 +121,22 @@ struct ConversationScreen: View {
 
 /// Who a chat is with, the way Messages shows it on each platform: on iPhone and iPad the
 /// picture in the bar with the name on glass hanging under it, on the Mac the picture, name and
-/// presence in one line above the messages. A friend's opens their page and an active group's
-/// its info, each growing out of the picture on iPhone and iPad. The chat presents the group's
-/// info itself: a sheet declared here, inside the bar, never opens.
+/// presence in one line above the messages. A tap opens the friend's page or an active group's
+/// info, which the chat presents: a sheet declared here, inside the bar, never opens. The name
+/// hangs below the bar, where the bar takes no touches, so the chat lays a tap target of its own
+/// under it.
 private struct ChatHeader: View {
     let title: ChatTitle
     let person: Person?
-    let showGroupInfo: (() -> Void)?
+    let isGroup: Bool
+    let open: (() -> Void)?
 
     var body: some View {
-        if let person {
-            ProfileButton(person: PotooInterface.PersonID(person.id.description)) {
-                label
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text("\(person.displayName), Profile"))
-        } else if let showGroupInfo {
-            Button(action: showGroupInfo) { label }
+        if let open {
+            Button(action: open) { label }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Group Info"))
-                .accessibilityValue(Text(verbatim: title.text))
+                .accessibilityLabel(isGroup ? Text("Group Info") : Text("\(title.text), Profile"))
+                .accessibilityValue(isGroup ? Text(verbatim: title.text) : Text(verbatim: ""))
         } else {
             label
                 .accessibilityElement(children: .combine)
@@ -147,7 +168,7 @@ private struct ChatHeader: View {
                 Text(verbatim: title.text)
                     .font(.caption.weight(.semibold))
                     .lineLimit(1)
-                if person != nil || showGroupInfo != nil {
+                if open != nil {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 8, weight: .bold))
                         .foregroundStyle(.secondary)
@@ -163,6 +184,7 @@ private struct ChatHeader: View {
 
     static let barHeight: CGFloat = 44
     static let overhang: CGFloat = 26
+    static let nameReach: CGFloat = 220
     #endif
 }
 

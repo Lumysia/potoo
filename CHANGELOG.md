@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- In a chat, tapping the name under the picture opens the friend's page or the group's info too, and in a group a sender's picture or name opens that person's page.
 - Home no longer lists friends; they are in the Friends tab. The Library's title sits where the other tabs' titles do, and tapping a game's cover there opens its page instead of starting it.
 - A moment's page has a field at the bottom to write a comment, the tab bar steps aside there, and the line between the moment and its comments is gone.
 - A cheat you write, edit or delete while playing counts in the game at once.
