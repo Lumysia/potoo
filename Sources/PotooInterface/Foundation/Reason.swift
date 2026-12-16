@@ -104,6 +104,10 @@ extension Reason {
     public static let consoleKeysTooOld = declare("console-keys-too-old")
     public static let notSystemSoftware = declare("not-system-software")
     public static let notAmiibo = declare("not-amiibo")
+    public static let cheatNameInvalid = declare("cheat-name-invalid")
+    public static let cheatNameTaken = declare("cheat-name-taken")
+    /// `line` is the first line that isn't code, counted from 1; 0 when there is no code at all.
+    public static let cheatCodeInvalid = declare("cheat-code-invalid")
 
     public static let unknownWorkshopKind = declare("unknown-workshop-kind")
     public static let unknownMod = declare("unknown-mod")

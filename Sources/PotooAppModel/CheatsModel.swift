@@ -37,6 +37,22 @@ public final class CheatsModel {
         await reload()
     }
 
+    /// Keeps a cheat the player typed, new or in place of `replacing`; returns what is wrong with
+    /// it, for the editor to say beside the field.
+    public func save(_ draft: CheatDraft, replacing: Cheat?) async -> Reason? {
+        guard let build = await build() else { return .notInstalled }
+        let problem = await attempt { try await self.library.save(draft, replacing: replacing?.id, of: self.title, build: build) }
+        await reload()
+        return problem
+    }
+
+    /// Deletes a cheat of the player's own.
+    public func delete(_ cheat: Cheat) async {
+        guard let build = await build() else { return }
+        failure = await attempt { try await self.library.remove(cheat.id, of: self.title, build: build) }
+        await reload()
+    }
+
     private func fetch(anew: Bool) async {
         isFetching = true
         let problem = await attempt { try await self.library.fetch(self.title, anew: anew) }

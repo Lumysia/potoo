@@ -1,12 +1,14 @@
 import Foundation
 import PotooInterface
 
-/// Cheats held in memory. `source` is what a fetch finds for each game: names per build.
+/// Cheats held in memory. `source` is what a fetch finds for each game: names per build. A
+/// draft needs a name and code; any text is code here.
 public actor FakeCheatLibrary: CheatLibrary {
     public var source: [TitleID: [GameBuildID: [String]]]
     public var isOffline = false
     public private(set) var fetches = 0
     private var stored: [TitleID: [GameBuildID: [String]]] = [:]
+    private var own: [TitleID: [GameBuildID: [CheatDraft]]] = [:]
     private var on: [TitleID: [GameBuildID: Set<String>]] = [:]
     private var checked: [TitleID: Date] = [:]
     private let folder: URL
@@ -22,7 +24,12 @@ public actor FakeCheatLibrary: CheatLibrary {
 
     public func cheats(of title: TitleID, build: GameBuildID) async -> CheatList {
         let chosen = on[title]?[build] ?? []
-        return CheatList(cheats: (stored[title]?[build] ?? []).map { Cheat(id: $0, name: $0, isOn: chosen.contains($0)) }, checked: checked[title])
+        let mine = own[title]?[build] ?? []
+        let fromSource = (stored[title]?[build] ?? []).map { name in
+            mine.first { $0.name == name }.map { Cheat(id: name, name: name, isOn: chosen.contains(name), isOwn: true, code: $0.code) } ?? Cheat(id: name, name: name, isOn: chosen.contains(name), code: "source code")
+        }
+        let added = mine.filter { draft in !fromSource.contains { $0.id == draft.name } }.map { Cheat(id: $0.name, name: $0.name, isOn: chosen.contains($0.name), isOwn: true, code: $0.code) }
+        return CheatList(cheats: fromSource + added, checked: checked[title])
     }
 
     public func fetch(_ title: TitleID, anew: Bool) async throws(Reason) {
@@ -34,30 +41,28 @@ public actor FakeCheatLibrary: CheatLibrary {
     }
 
     public func turn(_ cheat: Cheat.ID, on isOn: Bool, of title: TitleID, build: GameBuildID) async throws(Reason) {
-        guard stored[title]?[build]?.contains(cheat) == true else { throw .notFound }
+        guard await cheats(of: title, build: build).cheats.contains(where: { $0.id == cheat }) else { throw .notFound }
         if isOn { on[title, default: [:]][build, default: []].insert(cheat) } else { on[title]?[build]?.remove(cheat) }
     }
 
+    public func save(_ draft: CheatDraft, replacing: Cheat.ID?, of title: TitleID, build: GameBuildID) async throws(Reason) {
+        guard !draft.name.isEmpty else { throw .cheatNameInvalid }
+        guard !draft.code.isEmpty else { throw Reason.cheatCodeInvalid.with(["line": "0"]) }
+        let known = await cheats(of: title, build: build).cheats
+        if let replacing, !known.contains(where: { $0.id == replacing }) { throw .notFound }
+        guard !known.contains(where: { $0.id == draft.name && $0.id != replacing }) else { throw .cheatNameTaken }
+        var mine = own[title]?[build] ?? []
+        if let index = mine.firstIndex(where: { $0.name == replacing }) { mine[index] = draft } else { mine.append(draft) }
+        own[title, default: [:]][build] = mine
+    }
+
+    public func remove(_ cheat: Cheat.ID, of title: TitleID, build: GameBuildID) async throws(Reason) {
+        guard own[title]?[build]?.contains(where: { $0.name == cheat }) == true else { throw .notFound }
+        own[title]?[build]?.removeAll { $0.name == cheat }
+        if stored[title]?[build]?.contains(cheat) != true { on[title]?[build]?.remove(cheat) }
+    }
+
     public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
-        stored[title]?[build] == nil ? [] : [LaunchOverlay(entry: "cheats", role: .cheats, location: folder.appendingPathComponent(title.rawValue, isDirectory: true))]
-    }
-}
-
-/// Shared files in a folder of this device.
-public struct FakeSharedFiles: SharedFiles {
-    public let root: URL
-
-    public init(root: URL = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-shared-\(UUID().uuidString)", isDirectory: true)) {
-        self.root = root
-    }
-
-    public func folder(_ name: String) async throws(Reason) -> URL {
-        let folder = root.appendingPathComponent(name, isDirectory: true)
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        } catch {
-            throw Reason(error)
-        }
-        return folder
+        await cheats(of: title, build: build).cheats.isEmpty ? [] : [LaunchOverlay(entry: "cheats", role: .cheats, location: folder.appendingPathComponent(title.rawValue, isDirectory: true))]
     }
 }
