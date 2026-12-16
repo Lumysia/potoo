@@ -47,8 +47,10 @@ extension View {
 
 extension View {
     /// Tells the presentation around this scroll view (a form or a list) how tall its content is,
-    /// so a presentation sized to its content can fit it. Outside such a presentation it does
-    /// nothing.
+    /// so a presentation sized to its content can fit it. A scroll view with nothing in it, as
+    /// while a page loads or shows only its empty state, has no height to fit, and the
+    /// presentation keeps its own size instead of closing around the bars alone. Outside such a
+    /// presentation it does nothing.
     func reportsContentHeight() -> some View {
         modifier(ReportsContentHeight())
     }
@@ -70,9 +72,11 @@ private final class ContentFit {
     var contentHeight: CGFloat?
 }
 
-private struct ContentExtent: Equatable {
-    var height: CGFloat
-    var overflow: CGFloat
+/// What a scroll view holds: nothing, or content `height` tall with its bars, which is
+/// `overflow` more than the room it has.
+private enum ContentExtent: Equatable {
+    case empty
+    case filled(height: CGFloat, overflow: CGFloat)
 }
 
 private extension EnvironmentValues {
@@ -104,8 +108,9 @@ private struct ReportsContentHeight: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: ContentExtent.self) { geometry in
+                guard geometry.contentSize.height > 0 else { return .empty }
                 let height = geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
-                return ContentExtent(height: height, overflow: height - geometry.containerSize.height)
+                return .filled(height: height, overflow: height - geometry.containerSize.height)
             } action: { _, new in
                 extent = new
                 report(new)
@@ -116,9 +121,16 @@ private struct ReportsContentHeight: ViewModifier {
     /// A page says its size again when it comes back to the front, since the page that covered
     /// it said its own meanwhile.
     private func report(_ extent: ContentExtent?) {
-        guard let extent else { return }
-        fit?.overflow = extent.overflow
-        fit?.contentHeight = extent.height
+        switch extent {
+        case .filled(let height, let overflow):
+            fit?.overflow = overflow
+            fit?.contentHeight = height
+        case .empty:
+            fit?.overflow = nil
+            fit?.contentHeight = nil
+        case nil:
+            break
+        }
     }
 }
 
