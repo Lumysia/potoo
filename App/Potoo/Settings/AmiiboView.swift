@@ -174,7 +174,8 @@ private struct AmiiboRow: View {
                 image.resizable().scaledToFit()
             } placeholder: {
                 Image(systemName: "figure.stand")
-                    .foregroundStyle(.tertiary)
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
             }
             .frame(width: 44, height: 44)
             .accessibilityHidden(true)

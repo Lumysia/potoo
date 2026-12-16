@@ -30,15 +30,15 @@ struct CheatEditor: View {
                     TextField("Name", text: $draft.name)
                 }
                 Section {
-                    TextEditor(text: $draft.code)
+                    TextField("Code", text: $draft.code, axis: .vertical)
+                        .lineLimit(4...)
+                        .labelsHidden()
                         .font(.body.monospaced())
-                        .frame(minHeight: 180)
                         .autocorrectionDisabled()
                         #if os(iOS)
                         .textInputAutocapitalization(.characters)
                         .keyboardType(.asciiCapable)
                         #endif
-                        .accessibilityLabel("Code")
                 } header: {
                     Text("Code")
                 } footer: {
