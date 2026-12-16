@@ -160,6 +160,7 @@ A device has players, like a console's users: each has a name and a picture (a r
 | Settings, mappings, touch layouts | Settings and input | Local database | The player | Personal records; touch layouts per device class |
 | Friend activity (started playing, finished) | Play sessions | Local database | The player and friends | Grow-only personal record visible to friends, kept 30 days; each kind can be turned off |
 | Save lineage | Saves | One append-only file per device in the game's cloud folder | The player | iCloud, with the saves |
+| A game's mods on the device | Workshop | The mods folder, a folder per game and per mod | Every player on this device | Not synced; shared as workshop entries |
 | Workshop content | Workshop | Files by digest | The author's chosen circle | Burrow messages (index) and files (content) |
 | Subscriptions | Workshop | Local database | The player | Add/remove personal record |
 | Rooms, seat tables | Rooms | Host memory, members cache | Room members | Host sends versioned tables over Burrow live channels |
