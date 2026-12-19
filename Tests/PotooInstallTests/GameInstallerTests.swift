@@ -18,7 +18,7 @@ struct GameInstallerTests {
         let build = try await rig.install()
         let state = await rig.state()
         #expect(state.awaitingFirstLaunch && state.fallback == nil && state.launch == .available)
-        #expect(build.files.count == build.artifact.chunks(for: rig.device).count)
+        #expect(build.files.count == build.artifact.chunks(for: rig.device).count + build.joined.count)
         #expect(build.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
         #expect(FileManager.default.fileExists(atPath: build.folder.appending(path: "placed").path))
         let phases = await watched.phases()
