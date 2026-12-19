@@ -87,7 +87,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         guard let data = await world.file(chunk.digest) else { throw .notFound }
         guard FakeDigest.of(data) == chunk.digest else { throw .damagedFile }
         if onlyByRelay, !relayAllowed.contains(request) {
-            progress(TransferProgress(toDownload: chunk.size, waitingForDirectPathSince: Date()))
+            progress(TransferProgress(toDownload: chunk.size, waiting: TransferWait(.directPath, since: Date())))
             while onlyByRelay, !relayAllowed.contains(request) {
                 do { try await Task.sleep(for: .milliseconds(10)) } catch { throw .cancelled }
             }

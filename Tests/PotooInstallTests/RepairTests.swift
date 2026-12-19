@@ -94,11 +94,30 @@ struct RepairTests {
         let folder = try InstallFolder(root: root)
         let digest: Digest = "fake:same"
         for _ in 0..<2 {
-            try Data("bytes".utf8).write(to: folder.download(digest))
+            try Data("bytes".utf8).write(to: folder.startDownload(digest))
             try folder.keep(digest)
             #expect(folder.has(digest))
         }
         #expect(!FileManager.default.fileExists(atPath: folder.download(digest).path))
+    }
+
+    @Test("cleanup keeps everything a wanted download left to resume from and drops an unwanted one whole")
+    func cleanupKeepsResumableDownloads() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "potoo-partial-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = try InstallFolder(root: root)
+        let wanted: Digest = "fake:wanted"
+        let unwanted: Digest = "fake:unwanted"
+        var resumable: [URL] = []
+        for digest in [wanted, unwanted] {
+            let download = try folder.startDownload(digest)
+            let partial = download.deletingLastPathComponent().appending(path: ".chunk.transport-id.partial")
+            try Data("half".utf8).write(to: partial)
+            resumable.append(partial)
+        }
+        folder.collect(keeping: InstallFolder.Protected(digests: [wanted]))
+        #expect(FileManager.default.fileExists(atPath: resumable[0].path))
+        #expect(!FileManager.default.fileExists(atPath: resumable[1].deletingLastPathComponent().path))
     }
 
     @Test("two roles carrying the same bytes are one chunk")

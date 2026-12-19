@@ -174,15 +174,14 @@ public struct TransferProgress: Codable, Hashable, Sendable {
     public var reused: Int64
     public var downloaded: Int64
     public var toDownload: Int64
-    /// Since when the transfer waits because its sources are reachable only through a relay,
-    /// which big files don't use until the player allows it; nil while it isn't waiting for that.
-    public var waitingForDirectPathSince: Date?
+    /// Why the transfer isn't moving now, and since when; nil while it moves.
+    public var waiting: TransferWait?
 
-    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64, waitingForDirectPathSince: Date? = nil) {
+    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64, waiting: TransferWait? = nil) {
         self.reused = reused
         self.downloaded = downloaded
         self.toDownload = toDownload
-        self.waitingForDirectPathSince = waitingForDirectPathSince
+        self.waiting = waiting
     }
 
     public var fraction: Double? {
@@ -196,13 +195,41 @@ public struct TransferProgress: Codable, Hashable, Sendable {
 
     /// Whether the player should be offered to download the rest through a relay at `now`.
     public func offersRelay(at now: Date) -> Bool {
-        waitingForDirectPathSince.map { now.timeIntervalSince($0) >= Self.relayOfferDelay } ?? false
+        guard let waiting, waiting.kind == .directPath else { return false }
+        return now.timeIntervalSince(waiting.since) >= Self.relayOfferDelay
     }
 
     /// The bytes still to download and roughly how long they'd take through a relay.
     public var relayEstimate: (bytes: Int64, duration: Duration) {
         let bytes = max(toDownload - downloaded, 0)
         return (bytes, .seconds(bytes / Self.relayBytesPerSecond))
+    }
+}
+
+/// A transfer that stopped moving without failing, and since when. It goes on by itself once
+/// what it waits for changes.
+public struct TransferWait: Codable, Hashable, Sendable {
+    public enum Kind: String, Codable, Hashable, Sendable {
+        /// No source has the file within reach: the build host is offline, unreachable or no
+        /// longer offers it.
+        case source = "source"
+        /// Sources are reachable only through a relay, which big files don't use until the
+        /// player allows it.
+        case directPath = "direct-path"
+    }
+
+    public var kind: Kind
+    public var since: Date
+
+    public init(_ kind: Kind, since: Date) {
+        self.kind = kind
+        self.since = since
+    }
+
+    /// The wait after a transfer reports `kind` (nil once it moves), keeping the start of a wait
+    /// that goes on.
+    public func continued(as kind: Kind?, at now: Date) -> TransferWait? {
+        kind.map { $0 == self.kind ? self : TransferWait($0, since: now) }
     }
 }
 

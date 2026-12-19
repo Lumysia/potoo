@@ -75,7 +75,7 @@ public protocol BuildServiceClient: Sendable {
     func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason)
 
     /// Lets the request's big chunks come through a relay when no direct path to their sources
-    /// exists; until then they wait for one (`TransferProgress.waitingForDirectPathSince`).
+    /// exists; until then they wait for one (`TransferProgress.waiting`).
     func allowRelay(for request: BuildRequestID) async
 
     /// Fetches one of a game's cover images (`HostGame.covers`) from the host that offers it.

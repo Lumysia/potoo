@@ -50,7 +50,7 @@ extension GameInstaller {
         let digest = chunk.digest
         let task = Task<Void, any Error> {
             defer { self.endTransfer(digest) }
-            let destination = self.folder.download(digest)
+            let destination = try self.folder.startDownload(digest)
             let latest = LatestProgress()
             try await self.client.fetch(chunk, of: request, to: destination) { progress in
                 latest.set(progress)
@@ -163,7 +163,7 @@ extension GameInstaller {
             phases[title] = nil
         }
         restores[title] = Task { [weak self] in
-            await self?.retrying(title) { () async throws(Reason) in
+            await self?.retrying(title, "restore") { () async throws(Reason) in
                 guard let self else { return }
                 try await self.restore(title, checkingStore: false)
             }
@@ -181,7 +181,7 @@ extension GameInstaller {
     func startRollback(_ title: TitleID) {
         guard rollbacks[title] == nil else { return }
         rollbacks[title] = Task { [weak self] in
-            await self?.retrying(title) { () async throws(Reason) in
+            await self?.retrying(title, "rollback") { () async throws(Reason) in
                 guard let self else { return }
                 try await self.completeRollback(title)
             }
@@ -215,7 +215,7 @@ extension GameInstaller {
 
     /// Runs `attempt` until it succeeds or the task is cancelled, waiting longer after each
     /// failure (one second, doubling, at most ten minutes) and showing the latest reason.
-    private func retrying(_ title: TitleID, _ attempt: () async throws(Reason) -> Void) async {
+    private func retrying(_ title: TitleID, _ work: String, _ attempt: () async throws(Reason) -> Void) async {
         var delay = Duration.seconds(1)
         while !Task.isCancelled {
             do throws(Reason) {
@@ -223,8 +223,10 @@ extension GameInstaller {
                 if phases[title]?.owner == nil {
                     phases[title] = nil
                 }
+                log.note("title=\(title.rawValue) phase=\(work)-done")
                 return
             } catch {
+                log.problem("title=\(title.rawValue) phase=\(work)-failed reason=\(error.logged) retry-s=\(delay.components.seconds)")
                 if phases[title] == nil || phases[title]?.owner == nil {
                     phases[title] = Phase(owner: nil, preparation: .failed(error))
                     hub.send(title)

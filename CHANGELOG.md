@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A download that fills the disk now stops with Not Enough Space instead of sitting at the same percentage forever, and Try Again goes on from what it already has. A download whose build host is offline or no longer offers it says Waiting for the Build Host, and since when, and goes on by itself once the host is back.
+- A game being downloaded when Potoo quits goes on after the next start instead of failing as if there were no online identity, and keeps what it had downloaded.
 - On a Mac a game's settings open as one sheet over the window, with Settings, Version and Storage, Mods, Cheats and amiibo in its sidebar, instead of replacing the whole window page after page. The game's page stays where it was behind it.
 - On a Mac a game's page uses the window: the cover, name and buttons across the top, then Play with Friends beside Details, instead of a phone's single column in the middle.
 - On a Mac and on an iPad the Library fills the window with a grid of covers, more columns the wider it is, each with its name and state underneath, instead of one narrow list in the middle. On a Mac the Play or Install button appears on a cover under the pointer and Downloads is a toolbar button. An iPhone keeps its list.

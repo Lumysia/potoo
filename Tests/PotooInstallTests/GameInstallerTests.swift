@@ -142,7 +142,7 @@ struct GameInstallerTests {
         let installing = Task { try await rig.install() }
         try await eventually {
             guard case .downloading(let transfer) = await rig.state().preparation else { return false }
-            return transfer.waitingForDirectPathSince != nil
+            return transfer.waiting?.kind == .directPath
         }
         #expect(await rig.state().current == nil)
         await rig.installer.allowRelay(rig.title)

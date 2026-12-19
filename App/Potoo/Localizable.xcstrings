@@ -7048,6 +7048,36 @@
           }
         }
       }
+    },
+    "Waiting for the Build Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待构建主机"
+          }
+        }
+      }
+    },
+    "Waiting Since": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始等待"
+          }
+        }
+      }
+    },
+    "The build host is offline or doesn’t offer this download right now. It goes on by itself once the host is back.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机现在离线，或者暂时没有提供这个下载。主机回来后会自动继续。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -2,8 +2,9 @@ import Foundation
 import PotooInterface
 
 /// Everything installed lives under one root, kept out of backups because every byte of it can
-/// be fetched again: verified chunks by digest, downloads in progress, and the folder each build
-/// is laid out in. Chunks never change once verified, so current and fallback builds share the
+/// be fetched again: verified chunks by digest, downloads in progress (each in a folder of its
+/// own, which the transport may fill with its partial files), and the folder each build is laid
+/// out in. Chunks never change once verified, so current and fallback builds share the
 /// ones they have in common, and switching builds touches no file. Nothing here is stored as an
 /// absolute path: the root moves with every iOS app update.
 struct InstallFolder: Sendable {
@@ -29,8 +30,24 @@ struct InstallFolder: Sendable {
         chunks.appending(path: Self.fileName(digest.rawValue))
     }
 
+    /// Where a chunk is downloaded to before it is verified and kept.
     func download(_ digest: Digest) -> URL {
-        partial.appending(path: Self.fileName(digest.rawValue))
+        downloadFolder(digest).appending(path: "chunk")
+    }
+
+    /// Makes the folder a chunk's download lands in and returns where the download goes. What the
+    /// transport keeps there to resume stays as long as the download is wanted.
+    func startDownload(_ digest: Digest) throws(Reason) -> URL {
+        do {
+            try FileManager.default.createDirectory(at: downloadFolder(digest), withIntermediateDirectories: true)
+        } catch {
+            throw Reason(error)
+        }
+        return download(digest)
+    }
+
+    private func downloadFolder(_ digest: Digest) -> URL {
+        partial.appending(path: Self.fileName(digest.rawValue), directoryHint: .isDirectory)
     }
 
     func build(_ request: BuildRequestID) -> URL {
@@ -49,11 +66,6 @@ struct InstallFolder: Sendable {
         FileManager.default.fileExists(atPath: build(request).path)
     }
 
-    /// Bytes of a chunk already downloaded towards it.
-    func downloadedBytes(_ digest: Digest) -> Int64 {
-        Self.size(of: download(digest))
-    }
-
     /// Moves a verified download into the chunk store. A chunk already there is the same bytes
     /// and stays; the download is dropped.
     func keep(_ digest: Digest) throws(Reason) {
@@ -65,8 +77,8 @@ struct InstallFolder: Sendable {
             try FileManager.default.moveItem(at: download(digest), to: chunk(digest))
         } catch {
             guard has(digest) else { throw Reason(error) }
-            removeDownload(digest)
         }
+        removeDownload(digest)
     }
 
     /// Moves a build laid out in `placing` to its final folder.
@@ -94,7 +106,7 @@ struct InstallFolder: Sendable {
     }
 
     func removeDownload(_ digest: Digest) {
-        try? FileManager.default.removeItem(at: download(digest))
+        try? FileManager.default.removeItem(at: downloadFolder(digest))
     }
 
     func removeBuild(_ request: BuildRequestID) {
@@ -102,8 +114,8 @@ struct InstallFolder: Sendable {
         try? FileManager.default.removeItem(at: placing(request))
     }
 
-    /// What cleanup must leave alone: chunks (stored or downloading) and build folders (placed
-    /// or being placed).
+    /// What cleanup must leave alone: chunks (stored or downloading, with everything in their
+    /// download folder) and build folders (placed or being placed).
     struct Protected: Sendable {
         var digests: Set<Digest> = []
         var requests: Set<BuildRequestID> = []
