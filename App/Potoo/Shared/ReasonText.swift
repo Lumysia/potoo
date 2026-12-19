@@ -19,6 +19,7 @@ extension Reason {
         case Reason.launchFailed.code: "The game couldn’t start."
         case Reason.playingElsewhere.code: "You’re playing this game on another device."
         case Reason.noOnlineIdentity.code: "This needs an online identity."
+        case Reason.gamesLocationDisconnected.code: "Connect “\(details["volume"] ?? "")” to play the games kept on it."
         case Reason.tooManyPlayers.code: "This device already has 8 players, the most it can hold."
         case Reason.lastPlayer.code: "A device always keeps at least one player."
         case Reason.identityInUse.code: "Another player on this device already uses this online identity."

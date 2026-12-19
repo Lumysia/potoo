@@ -7078,6 +7078,16 @@
           }
         }
       }
+    },
+    "Connect “%@” to play the games kept on it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接“%@”后才能玩存放在上面的游戏。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

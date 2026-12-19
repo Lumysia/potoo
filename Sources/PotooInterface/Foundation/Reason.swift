@@ -35,7 +35,7 @@ public struct Reason: Error, Hashable, Codable, Sendable, CustomStringConvertibl
         Self.passing.contains(code)
     }
 
-    private static let passing: Set<String> = Set([offline, notEnoughSpace, noOnlineIdentity, unknownHost].map(\.code))
+    private static let passing: Set<String> = Set([offline, notEnoughSpace, noOnlineIdentity, unknownHost, gamesLocationDisconnected].map(\.code))
 
     /// The code with only the details that are numbers (sizes, counts), for log lines, which
     /// carry no names or text.
@@ -85,6 +85,8 @@ extension Reason {
     public static let launchFailed = declare("launch-failed")
     public static let playingElsewhere = declare("playing-elsewhere")
     public static let noOnlineIdentity = declare("no-online-identity")
+    /// The games are on a drive that isn't connected; `volume` names it.
+    public static let gamesLocationDisconnected = declare("games-location-disconnected")
     public static let tooManyPlayers = declare("too-many-players")
     public static let lastPlayer = declare("last-player")
     public static let invalidName = declare("invalid-name")

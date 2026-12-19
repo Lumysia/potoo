@@ -172,10 +172,14 @@ struct LiveStacks: PlayerStacks {
         await app.attachWorkshop()
         done("settings")
         await app.installer.start()
+        let installer = app.installer
+        let drives = Task {
+            for await _ in DriveChanges.stream() { await installer.drivesChanged() }
+        }
         done("installer")
         await app.sessions.settleUnfinished()
         done("sessions")
-        let following = EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)
+        let following = [drives, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
         let opened: Opened
         do {
             let place = PlayerPlace(root: device.root, player: player.id)
