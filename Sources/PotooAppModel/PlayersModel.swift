@@ -53,6 +53,11 @@ public final class PlayersModel {
         if case .ready(let app) = phase { app } else { nil }
     }
 
+    /// The move of the games under way, if one is.
+    public var moving: GamesMoving? {
+        if case .movingGames(let moving) = phase { moving } else { nil }
+    }
+
     public var active: Player? {
         guard let opened = app?.services.player else { return nil }
         return players.first { $0.id == opened.id } ?? opened

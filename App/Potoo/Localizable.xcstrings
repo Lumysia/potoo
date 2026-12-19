@@ -141,6 +141,16 @@
         }
       }
     },
+    "Choose who plays, and their settings show here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选好谁来玩，这里就会显示这位玩家的设置。"
+          }
+        }
+      }
+    },
     "Comment": {
       "localizations": {
         "zh-Hans": {
@@ -277,6 +287,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %1$lld 个文件，共 %2$lld 个"
+          }
+        }
+      }
+    },
+    "Games Are Moving": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在移动游戏"
+          }
+        }
+      }
+    },
+    "These settings come back when the move is done.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏移动完成后，这里的设置就会回来。"
           }
         }
       }

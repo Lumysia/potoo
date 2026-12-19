@@ -1,15 +1,20 @@
 import SwiftUI
 
-/// How sheets, popovers and the Mac's Settings window are sized, following Apple's guidance on
-/// each platform. iPhone sheets rest at the system's large detent, iPad sheets use the form sheet
-/// size, and where Apple asks only for a size that suits the content (Mac sheets, popovers, the
-/// Settings window) the presentation fits its content, grows up to a cap and then scrolls.
+/// How sheets, popovers, floating panels and the Mac's Settings window are sized, following
+/// Apple's guidance on each platform. iPhone sheets rest at the system's large detent, iPad sheets
+/// use the form sheet size, and where Apple asks only for a size that suits the content (Mac
+/// sheets, popovers, the Settings window's panes) the presentation fits its content, grows up to
+/// a cap and then scrolls.
 enum PresentationSize {
     static let width: CGFloat = 520
     static let popoverWidth: CGFloat = 360
     static let maximumHeight: CGFloat = 640
-    /// A floating panel's height before its content has said how tall it is.
-    static let panelStartingHeight: CGFloat = 320
+    /// A presentation's height before its content has said how tall it is, and the height of
+    /// content that never says, such as a placeholder.
+    static let startingHeight: CGFloat = 320
+    /// The shortest a pane of the Mac's Settings window gets, so a pane with little in it still
+    /// reads as a window.
+    static let settingsPaneMinimumHeight: CGFloat = 240
     /// The Mac's main window the first time it opens: room for the sidebar, a row of covers and
     /// the Home banner on a laptop display, about what the App Store and Games open at. After
     /// that the system brings back the size it was left at.
@@ -35,9 +40,14 @@ extension View {
             .presentationCompactAdaptation(.sheet)
     }
 
-    /// Sizes a window such as the Mac's Settings window to its content.
-    func windowSize() -> some View {
-        fittedToContent(width: PresentationSize.width)
+    /// Sizes a pane of the Mac's Settings window. The window takes the size of the pane in front
+    /// and people don't resize it, as Apple's guidance for settings windows asks: the pane is
+    /// `width` wide and as tall as its content, between `settingsPaneMinimumHeight` and
+    /// `maximumHeight`, past which it scrolls. Since the pane's size is exact, the window never
+    /// keeps a size the pane doesn't have, whatever size the system saved for it earlier.
+    func settingsPaneSize() -> some View {
+        frame(width: PresentationSize.width)
+            .modifier(FitsContentHeight(heights: PresentationSize.settingsPaneMinimumHeight...PresentationSize.maximumHeight, animation: nil))
     }
 
     private func fittedToContent(width: CGFloat) -> some View {
@@ -47,7 +57,8 @@ extension View {
     /// Sizes a panel that floats over other content (the in-game menu) to the page it shows,
     /// never taller than `maximumHeight`, growing and shrinking on a spring as its pages change.
     func floatingPanelSize(maximumHeight: CGFloat) -> some View {
-        modifier(FloatingPanelSize(maximumHeight: min(maximumHeight, PresentationSize.maximumHeight)))
+        frame(maxWidth: PresentationSize.popoverWidth)
+            .modifier(FitsContentHeight(heights: 0...min(maximumHeight, PresentationSize.maximumHeight), animation: .spring(duration: 0.4, bounce: 0.2)))
     }
 }
 
@@ -140,16 +151,23 @@ private struct ReportsContentHeight: ViewModifier {
     }
 }
 
-private struct FloatingPanelSize: ViewModifier {
-    let maximumHeight: CGFloat
+/// Makes content exactly as tall as the scroll content it shows, within `heights`, so whatever
+/// presents it takes that height and nothing else.
+private struct FitsContentHeight: ViewModifier {
+    let heights: ClosedRange<CGFloat>
+    let animation: Animation?
     @State private var fit = ContentFit()
 
     func body(content: Content) -> some View {
         content
             .environment(\.contentFit, fit)
-            .frame(maxWidth: PresentationSize.popoverWidth)
-            .frame(height: min(fit.contentHeight?.rounded(.up) ?? PresentationSize.panelStartingHeight, maximumHeight))
-            .animation(.spring(duration: 0.4, bounce: 0.2), value: fit.contentHeight)
+            .frame(height: height)
+            .animation(animation, value: fit.contentHeight)
+    }
+
+    private var height: CGFloat {
+        let wanted = fit.contentHeight?.rounded(.up) ?? PresentationSize.startingHeight
+        return min(max(wanted, heights.lowerBound), heights.upperBound)
     }
 }
 
