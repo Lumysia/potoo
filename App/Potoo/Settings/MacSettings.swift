@@ -52,7 +52,7 @@ struct MacSettings: View {
         .environment(players.pictures)
     }
 
-    private func pane(@ViewBuilder _ page: () -> some View) -> some View {
+    private func pane<Page: View>(@ViewBuilder _ page: () -> Page) -> some View {
         NavigationStack(root: page)
             .settingsPaneSize()
     }
