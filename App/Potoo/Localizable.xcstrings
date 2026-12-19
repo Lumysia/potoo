@@ -2773,16 +2773,6 @@
         }
       }
     },
-    "Copy Link": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拷贝链接"
-          }
-        }
-      }
-    },
     "Couldn’t Finish": {
       "localizations": {
         "zh-Hans": {
@@ -3313,12 +3303,12 @@
         }
       }
     },
-    "Link from Clipboard": {
+    "Link from the New Device": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "来自剪贴板的链接"
+            "value": "新设备上的链接"
           }
         }
       }
@@ -3333,12 +3323,22 @@
         }
       }
     },
-    "On the new device, choose “Use the Identity from Another Device”. It shows a code to scan and a link to copy.": {
+    "On the new device, choose “Use the Identity from Another Device”, then paste its link here.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在新设备上选择“使用另一台设备上的身份”，它会显示一个二维码和一条可以拷贝的链接。"
+            "value": "在新设备上选择“使用另一台设备上的身份”，然后把它的链接粘贴到这里。"
+          }
+        }
+      }
+    },
+    "On the new device, choose “Use the Identity from Another Device”, then scan its code or paste its link here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在新设备上选择“使用另一台设备上的身份”，然后扫描它显示的二维码，或把它的链接粘贴到这里。"
           }
         }
       }

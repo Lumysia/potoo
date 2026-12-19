@@ -135,6 +135,14 @@ private struct AddDeviceSheet: View {
     let model: DevicesModel
     @Environment(\.dismiss) private var dismiss
     @State private var path: [AddDevicePage] = []
+    @State private var link = ""
+
+    private var canAdd: Bool { model.adding == nil && !model.isLinking && !link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    private func add() {
+        guard canAdd else { return }
+        Task { await model.add(link: link) }
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -181,6 +189,12 @@ private struct AddDeviceSheet: View {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
                     }
+                    if model.adding == nil {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Add", action: add)
+                                .disabled(!canAdd)
+                        }
+                    }
                 }
             }
             #if os(iOS)
@@ -204,15 +218,19 @@ private struct AddDeviceSheet: View {
                 }
             }
             #endif
-            LabeledContent {
-                PasteButton(payloadType: String.self) { texts in
-                    Task { await model.add(link: texts.joined()) }
-                }
-            } label: {
-                Label("Link from Clipboard", systemImage: "link")
-            }
+            TextField("Link from the New Device", text: $link)
+                .font(.body.monospaced())
+                .autocorrectionDisabled()
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                #endif
+                .onSubmit(add)
         } footer: {
-            Text("On the new device, choose “Use the Identity from Another Device”. It shows a code to scan and a link to copy.")
+            #if os(iOS)
+            Text("On the new device, choose “Use the Identity from Another Device”, then scan its code or paste its link here.")
+            #else
+            Text("On the new device, choose “Use the Identity from Another Device”, then paste its link here.")
+            #endif
         }
     }
 }

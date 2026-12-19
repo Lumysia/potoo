@@ -27,6 +27,7 @@ public final class DevicesModel {
 
     private let services: AppServices
     private var linking: (any Linking)?
+    public var isLinking: Bool { linking != nil }
 
     public init(burrow: Burrow, services: AppServices) {
         self.burrow = burrow
