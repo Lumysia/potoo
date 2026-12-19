@@ -171,7 +171,7 @@ extension Identifier where Tag == OverlayRoleTag {
     /// Files laid over the game's data, in order.
     public static let gameFiles: OverlayRole = "game-files"
     public static let cheats: OverlayRole = "cheats"
-    /// The player's amiibo collection, where the game's own Scan Amiibo looks first.
+    /// The player's amiibo collection, which the game's own amiibo menu offers to scan.
     public static let amiibo: OverlayRole = "amiibo"
 }
 

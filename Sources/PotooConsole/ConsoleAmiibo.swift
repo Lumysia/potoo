@@ -68,7 +68,7 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     public func add(_ figure: AmiiboFigure.ID) async throws(Reason) -> StoredAmiibo {
         if let known = await collection().first(where: { $0.figure?.id == figure }) { return known }
         guard let found = catalog().figures.first(where: { $0.id == figure }), let image = AmiiboDump.make(figure: figure) else { throw .notFound }
-        let name = Self.fileName("\(found.name) (\(figure))")
+        let name = try await freeName([found.name, found.series.isEmpty ? nil : "\(found.name) (\(found.series))", "\(found.name) (\(figure))"])
         return try await store(image, as: name, figure: found, shown: found.name)
     }
 
@@ -77,7 +77,8 @@ public actor ConsoleAmiibo: AmiiboLibrary {
               let image = try? Data(contentsOf: file), let figure = AmiiboDump.figure(of: image) else { throw .notAmiibo }
         let found = catalog().figures.first { $0.id == figure }
         let stem = file.deletingPathExtension().lastPathComponent
-        return try await store(image, as: Self.fileName(stem), figure: found, shown: found?.name ?? stem)
+        let name = try await freeName([stem, "\(stem) (\(figure))"])
+        return try await store(image, as: name, figure: found, shown: found?.name ?? stem)
     }
 
     public func remove(_ amiibo: StoredAmiibo.ID) async throws(Reason) {
@@ -97,6 +98,15 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     public func used(_ amiibo: StoredAmiibo.ID) async {
         guard let folder = try? await files.folder(Self.folderName) else { return }
         try? FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: folder.appendingPathComponent(amiibo).path)
+    }
+
+    /// The first of `stems` no file in the collection already has, as a file name: a figure is
+    /// named as players know it, and only a clash with another file adds what tells them apart.
+    private func freeName(_ stems: [String?]) async throws(Reason) -> String {
+        let folder = try await files.folder(Self.folderName)
+        let taken = Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).map { $0.lowercased() })
+        let names = stems.compactMap { $0.map(Self.fileName) }
+        return names.first { !taken.contains($0.lowercased()) } ?? names[names.count - 1]
     }
 
     private func store(_ image: Data, as name: String, figure: AmiiboFigure?, shown: String) async throws(Reason) -> StoredAmiibo {

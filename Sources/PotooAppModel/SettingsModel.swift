@@ -40,7 +40,7 @@ public final class SettingsModel {
 
     /// The amiibo page with this game's figures first, on a game's own settings outside a game.
     /// While the game runs beside the app (a game in its own window) the page holds amiibo to its
-    /// reader; in a game that fills the screen its menu has Scan Amiibo.
+    /// reader; in a game that fills the screen its menu has Scan Amiibo, and a game in its own window lists the collection in its Amiibo menu.
     public let amiibo: AmiiboModel?
 
     /// Find a Value for this game while it runs beside the app (a game in its own window); in a
