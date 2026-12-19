@@ -25,6 +25,14 @@ struct CheatFile {
         var text: String {
             ([isAlways ? "{\(name)}" : "[\(name)]"] + lines).joined(separator: "\n") + "\n"
         }
+
+        /// What makes two entries the same cheat: the same code, however each names it and
+        /// spaces its words; a label is the same as another of its name.
+        var sameness: String {
+            guard hasCode else { return "label " + name }
+            let words = lines.map { $0.split { $0 == " " || $0 == "\t" }.joined(separator: " ").uppercased() }
+            return (isAlways ? "always\n" : "choice\n") + words.joined(separator: "\n")
+        }
     }
 
     struct Choice: Equatable {
@@ -70,6 +78,15 @@ struct CheatFile {
 
     var text: String {
         entries.map(\.text).joined(separator: "\n")
+    }
+
+    /// Several collections' files for one build as one: each file's entries in turn, leaving out
+    /// any entry that is the same cheat as one already taken.
+    static func merged(_ files: [CheatFile]) -> CheatFile {
+        var seen: Set<String> = []
+        var merged = CheatFile("")
+        merged.entries = files.flatMap(\.entries).filter { seen.insert($0.sameness).inserted }
+        return merged
     }
 
     /// The file the engine reads for a build: the collection's entries with the player's own in

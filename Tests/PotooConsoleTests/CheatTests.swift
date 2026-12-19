@@ -26,6 +26,53 @@ struct CheatTests {
         }
     }
 
+    /// The collections as a web server holds them: each file with its ETag, answering a request
+    /// that names the current one as unchanged.
+    final class Server: @unchecked Sendable {
+        private let lock = NSLock()
+        private var held: [URL: (data: Data, mark: String)] = [:]
+        private var unreachable: Set<URL> = []
+        private var log: [(url: URL, mark: String?)] = []
+
+        var asked: [(url: URL, mark: String?)] {
+            lock.withLock { log }
+        }
+
+        func put(_ text: String, mark: String, _ document: CheatCollection.Document, of collection: Int = 0) {
+            lock.withLock { held[CheatTests.url(document, of: collection)] = (Data(text.utf8), mark) }
+        }
+
+        func cut(_ document: CheatCollection.Document, of collection: Int) {
+            lock.withLock { _ = unreachable.insert(CheatTests.url(document, of: collection)) }
+        }
+
+        func cutAll() {
+            for collection in CheatCollection.all.indices {
+                for document in CheatCollection.Document.allCases { cut(document, of: collection) }
+            }
+        }
+
+        var source: WebSource {
+            WebSource { [self] url, mark throws(Reason) in
+                let (file, isCut) = lock.withLock {
+                    log.append((url, mark))
+                    return (held[url], unreachable.contains(url))
+                }
+                if isCut { throw .offline }
+                guard let file else { return .missing }
+                return file.mark == mark ? .unchanged : .file(file.data, mark: file.mark)
+            }
+        }
+    }
+
+    static func url(_ document: CheatCollection.Document, of collection: Int) -> URL {
+        CheatCollection.all[collection].url(of: document, for: title)
+    }
+
+    static func asks(_ web: Server, for document: CheatCollection.Document, of collection: Int) -> [String?] {
+        web.asked.filter { $0.url == url(document, of: collection) }.map(\.mark)
+    }
+
     final class Clock: @unchecked Sendable {
         var now = Date(timeIntervalSince1970: 1_000_000)
     }
@@ -63,8 +110,8 @@ struct CheatTests {
     func thePlayersOwnCheatsStayThroughAFetchAndStandForTheCollections() async throws {
         let files = FakeSharedFiles()
         defer { try? FileManager.default.removeItem(at: files.root) }
-        let web = Web()
-        web.answers = [.file(Data(Self.collection.utf8), mark: "a"), .file(Data(Self.collection.utf8), mark: "b")]
+        let web = Server()
+        web.put(Self.collection, mark: "a", .cheats)
         let cheats = ConsoleCheats(files: files, web: web.source)
         let engineFile = files.root.appendingPathComponent("Cheats/0100000000001234/0A1B2C3D4E5F6071.txt")
 
@@ -112,22 +159,25 @@ struct CheatTests {
     func fetchesOnceADayAndKeepsChoicesBesideTheFiles() async throws {
         let files = FakeSharedFiles()
         defer { try? FileManager.default.removeItem(at: files.root) }
-        let web = Web(), clock = Clock()
-        web.answers = [.file(Data(Self.collection.utf8), mark: "\"v1\""), .unchanged]
+        let web = Server(), clock = Clock()
+        web.put(Self.collection, mark: "\"v1\"", .cheats)
         let cheats = ConsoleCheats(files: files, web: web.source) { clock.now }
+        let everyFile = CheatCollection.all.count * CheatCollection.Document.allCases.count
 
         #expect(await cheats.cheats(of: Self.title, build: Self.build) == CheatList())
         #expect(try await cheats.overlays(for: Self.title, build: Self.build).isEmpty)
         try await cheats.fetch(Self.title, anew: false)
         try await cheats.fetch(Self.title, anew: false)
-        #expect(web.asked.count == 1)
-        #expect(web.asked[0].url.absoluteString.hasSuffix("/cheats/0100000000001234.json"))
+        #expect(web.asked.count == everyFile)
+        #expect(Self.url(.cheats, of: 0).absoluteString.hasSuffix("/cheats/0100000000001234.json"))
+        #expect(Self.url(.versions, of: 1).absoluteString.hasSuffix("/versions/0100000000001234.json"))
 
         var list = await cheats.cheats(of: Self.title, build: Self.build)
         #expect(list.cheats.map(\.name) == ["Moon Jump X", "Full Health"])
         #expect(list.cheats.map(\.id) == ["Moon Jump \u{e0a2}", "Full Health"])
         #expect(list.cheats.allSatisfy { !$0.isOn })
         #expect(list.checked == clock.now)
+        #expect(list.sources == [CheatCollection.all[0].source])
 
         try await cheats.turn("Full Health", on: true, of: Self.title, build: Self.build)
         await #expect(throws: Reason.notFound) { try await cheats.turn("Other Build", on: true, of: Self.title, build: Self.build) }
@@ -136,30 +186,71 @@ struct CheatTests {
         let folder = files.root.appendingPathComponent("Cheats/0100000000001234")
         #expect(try String(contentsOf: folder.appendingPathComponent("0A1B2C3D4E5F6071.enabled"), encoding: .utf8) == "Full Health\n")
         #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("FFFFFFFFFFFFFFFF.txt").path))
-        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("collection/FFFFFFFFFFFFFFFF.txt").path))
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("collections/switch-cheats-db/FFFFFFFFFFFFFFFF.txt").path))
         #expect(try await cheats.overlays(for: Self.title, build: Self.build) == [LaunchOverlay(entry: "cheats", role: .cheats, location: folder)])
 
         clock.now += 25 * 3600
         try await cheats.fetch(Self.title, anew: false)
-        #expect(web.asked.count == 2)
-        #expect(web.asked[1].mark == "\"v1\"")
+        #expect(web.asked.count == 2 * everyFile)
+        #expect(Self.asks(web, for: .cheats, of: 0) == [nil, "\"v1\""])
         #expect(await cheats.cheats(of: Self.title, build: Self.build).cheats.map(\.isOn) == [false, true])
 
+        web.cutAll()
         await #expect(throws: Reason.offline) { try await cheats.fetch(Self.title, anew: true) }
         #expect(await cheats.cheats(of: Self.title, build: Self.build).cheats.count == 2)
     }
 
     @Test
-    func aGameTheCollectionLacksHasNoCheatsAndIsNotAskedAgainThatDay() async throws {
+    func aGameTheCollectionsLackHasNoCheatsAndIsNotAskedAgainThatDay() async throws {
         let files = FakeSharedFiles()
         defer { try? FileManager.default.removeItem(at: files.root) }
-        let web = Web()
-        web.answers = [.missing]
+        let web = Server()
         let cheats = ConsoleCheats(files: files, web: web.source)
         try await cheats.fetch(Self.title, anew: false)
         try await cheats.fetch(Self.title, anew: false)
-        #expect(web.asked.count == 1)
+        #expect(web.asked.count == CheatCollection.all.count * CheatCollection.Document.allCases.count)
         let list = await cheats.cheats(of: Self.title, build: Self.build)
-        #expect(list.cheats.isEmpty && list.checked != nil)
+        #expect(list.cheats.isEmpty && list.checked != nil && list.sources.isEmpty && list.otherBuilds.isEmpty)
+    }
+
+    @Test
+    func collectionsMergePerBuildWithoutRepeatsAndNameTheVersionsThatHaveCheats() async throws {
+        let files = FakeSharedFiles()
+        defer { try? FileManager.default.removeItem(at: files.root) }
+        let web = Server()
+        web.put("""
+        {"0A1B2C3D4E5F6071": {"[Full Health]": "[Full Health]\\n04000000 0000003A 0000000F\\n", "[Moon Jump]": "[Moon Jump]\\n04000000 00000020 00000002\\n"}}
+        """, mark: "a1", .cheats, of: 0)
+        web.put("""
+        {"0": "1111111111111111", "65536": "3333333333333333", "131072": "0A1B2C3D4E5F6071", "latest": 131072, "title": "Made-Up Game"}
+        """, mark: "a1", .versions, of: 0)
+        let second = """
+        {"0A1B2C3D4E5F60719999999999999999999999990000000000000000000000": {"[Infinite Health]": "[Infinite Health]\\n04000000  0000003a 0000000f\\n", "[Big Jump]": "[Big Jump]\\n04000000 00000060 00000006\\n"}, \
+        "0A1B2C3D4E5F6071": {"[Fly]": "[Fly]\\n04000000 00000070 00000007\\n"}, \
+        "0100000000001234": {"[Not A Build]": "[Not A Build]\\n04000000 00000080 00000008\\n"}, \
+        "1111111111111111": {"[Old Cheat]": "[Old Cheat]\\n04000000 00000090 00000009\\n"}, \
+        "2222222222222222": {"[Credits]": "[Credits]\\n\\n"}, "attribution": {"notes.txt": "thanks"}}
+        """
+        web.put(second, mark: "b1", .cheats, of: 1)
+        let cheats = ConsoleCheats(files: files, web: web.source)
+        let folder = files.root.appendingPathComponent("Cheats/0100000000001234")
+
+        try await cheats.fetch(Self.title, anew: false)
+        var list = await cheats.cheats(of: Self.title, build: Self.build)
+        #expect(list.cheats.map(\.id) == ["Full Health", "Moon Jump", "Big Jump", "Fly"])
+        #expect(list.sources == CheatCollection.all.map(\.source))
+        #expect(list.otherBuilds == [CheatBuild(build: "1111111111111111", version: 0)])
+        let engineFile = try String(contentsOf: folder.appendingPathComponent("0A1B2C3D4E5F6071.txt"), encoding: .utf8)
+        #expect(!engineFile.contains("Infinite Health") && !engineFile.contains("Not A Build"))
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("0100000000001234.txt").path))
+
+        web.put(second.replacingOccurrences(of: "\"1111111111111111\"", with: "\"4444444444444444\""), mark: "b2", .cheats, of: 1)
+        web.cut(.cheats, of: 0)
+        await #expect(throws: Reason.offline) { try await cheats.fetch(Self.title, anew: true) }
+        list = await cheats.cheats(of: Self.title, build: Self.build)
+        #expect(list.cheats.map(\.id) == ["Full Health", "Moon Jump", "Big Jump", "Fly"])
+        #expect(list.otherBuilds == [CheatBuild(build: "4444444444444444")])
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("1111111111111111.txt").path))
+        #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("collections/nx-cheats-db/1111111111111111.txt").path))
     }
 }

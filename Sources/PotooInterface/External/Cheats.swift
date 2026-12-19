@@ -31,27 +31,59 @@ public struct CheatDraft: Hashable, Sendable {
     }
 }
 
-/// The cheats known for one build of a game.
-public struct CheatList: Hashable, Sendable {
-    public var cheats: [Cheat]
-    /// When the game's cheats were last looked up at their source; nil when never.
-    public var checked: Date?
+/// A public cheat collection, named and linked wherever its cheats are shown.
+public struct CheatSource: Hashable, Sendable {
+    public var name: String
+    /// The collection's own page, where its authors are credited.
+    public var page: URL
 
-    public init(cheats: [Cheat] = [], checked: Date? = nil) {
-        self.cheats = cheats
-        self.checked = checked
+    public init(name: String, page: URL) {
+        self.name = name
+        self.page = page
     }
 }
 
-/// Cheats for the engine's games: looked up at a public source by each device, kept as a stamped
-/// copy, joined with the cheats the player wrote, and laid over the game at launch. The copy, the
-/// player's own cheats and their choices are in shared files, so every device of the person has
-/// the same.
+/// Another build of a game that the collections have cheats for. Cheats are bound to the
+/// addresses of the build they were made for, so these never apply to any other build.
+public struct CheatBuild: Hashable, Sendable {
+    public var build: GameBuildID
+    /// The game's version number of that build (`720896`), when a collection names it.
+    public var version: Int64?
+
+    public init(build: GameBuildID, version: Int64? = nil) {
+        self.build = build
+        self.version = version
+    }
+}
+
+/// The cheats known for one build of a game.
+public struct CheatList: Hashable, Sendable {
+    public var cheats: [Cheat]
+    /// When the game's cheats were last looked up at every source; nil until each was looked up once.
+    public var checked: Date?
+    /// The collections this build's cheats come from, in the order their cheats are listed.
+    public var sources: [CheatSource]
+    /// The game's other builds that the collections have cheats for, newest version first.
+    public var otherBuilds: [CheatBuild]
+
+    public init(cheats: [Cheat] = [], checked: Date? = nil, sources: [CheatSource] = [], otherBuilds: [CheatBuild] = []) {
+        self.cheats = cheats
+        self.checked = checked
+        self.sources = sources
+        self.otherBuilds = otherBuilds
+    }
+}
+
+/// Cheats for the engine's games: looked up at several public collections by each device, each
+/// kept as a stamped copy, merged per build, joined with the cheats the player wrote, and laid
+/// over the game at launch. The copies, the player's own cheats and their choices are in shared
+/// files, so every device of the person has the same.
 public protocol CheatLibrary: LaunchOverlays {
-    /// The stored cheats of a build with the player's choices; never asks the source.
+    /// The stored cheats of a build with the player's choices; never asks the sources.
     func cheats(of title: TitleID, build: GameBuildID) async -> CheatList
-    /// Looks the game's cheats up at their source and stores them. Unless `anew`, a copy looked up
-    /// within the last day stands. `offline` when the source can't be reached.
+    /// Looks the game's cheats up at every collection and stores them. Unless `anew`, a copy looked
+    /// up within the last day stands. A collection that can't be reached keeps its last copy while
+    /// the others are still updated, and then `offline` is thrown.
     func fetch(_ title: TitleID, anew: Bool) async throws(Reason)
     /// Turns one cheat on or off; a running game follows within a moment.
     func turn(_ cheat: Cheat.ID, on: Bool, of title: TitleID, build: GameBuildID) async throws(Reason)

@@ -13,7 +13,7 @@ struct CheatsModelTests {
         let installed = try #require(await device.installer.states().first { $0.current != nil })
         let build = try #require(installed.current?.artifact.gameBuild)
         let library = FakeCheatLibrary(source: [installed.title: [build: ["Full Health", "Moon Jump"]]])
-        let model = CheatsModel(title: installed.title, library: library, installer: device.installer, sessions: device.sessions)
+        let model = CheatsModel(title: installed.title, library: library, services: TestWorld.services(on: device))
 
         await model.load()
         #expect(model.list?.cheats.map(\.name) == ["Full Health", "Moon Jump"])
@@ -37,10 +37,34 @@ struct CheatsModelTests {
     }
 
     @Test
+    func namesTheInstalledVersionAndTheOtherVersionsThatHaveCheats() async throws {
+        let device = try await FakeScenario.preview().device
+        let installed = try #require(await device.installer.states().first { $0.current != nil })
+        let choice = try #require(await device.library.choice(for: installed.title))
+        let offer = try #require(await device.client.catalog(of: choice.host)?.games.first { $0.title == installed.title })
+        let chosen = try #require(offer.versions.first { $0.update == choice.update })
+        let named = try #require(offer.versions.first { $0.display != nil })
+        let library = FakeCheatLibrary(
+            source: [installed.title: ["AAAAAAAAAAAAAAAA": ["Moon Jump"], "BBBBBBBBBBBBBBBB": ["Full Health"], "CCCCCCCCCCCCCCCC": ["Fly"]]],
+            versions: ["AAAAAAAAAAAAAAAA": named.number, "BBBBBBBBBBBBBBBB": 9_999_999]
+        )
+        let model = CheatsModel(title: installed.title, library: library, services: TestWorld.services(on: device))
+
+        await model.load()
+        #expect(model.list?.cheats.isEmpty == true)
+        #expect(model.installedVersion == CheatsModel.VersionName(number: chosen.number, display: chosen.display))
+        #expect(model.otherVersions == [
+            CheatsModel.VersionName(number: 9_999_999, build: "BBBBBBBBBBBBBBBB"),
+            CheatsModel.VersionName(number: named.number, display: named.display, build: "AAAAAAAAAAAAAAAA"),
+            CheatsModel.VersionName(build: "CCCCCCCCCCCCCCCC"),
+        ])
+    }
+
+    @Test
     func aGameTheCollectionDoesNotListHasAnEmptyListThatTakesTheFirstCheat() async throws {
         let device = try await FakeScenario.preview().device
         let installed = try #require(await device.installer.states().first { $0.current != nil })
-        let model = CheatsModel(title: installed.title, library: FakeCheatLibrary(), installer: device.installer, sessions: device.sessions)
+        let model = CheatsModel(title: installed.title, library: FakeCheatLibrary(), services: TestWorld.services(on: device))
 
         await model.load()
         #expect(model.list?.cheats.isEmpty == true)

@@ -27,7 +27,7 @@ public final class SettingsModel {
     /// the in-game menu has it as a row of its own, not among the adjustments.
     public var cheats: CheatsModel? {
         guard live == nil, let title, let library = services.cheats else { return nil }
-        return CheatsModel(title: title, library: library, installer: services.installer, sessions: services.sessions)
+        return CheatsModel(title: title, library: library, services: services)
     }
 
     /// The game's mods page, on a game's own settings outside a game: a mod takes effect at the

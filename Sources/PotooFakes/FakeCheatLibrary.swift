@@ -1,10 +1,14 @@
 import Foundation
 import PotooInterface
 
-/// Cheats held in memory. `source` is what a fetch finds for each game: names per build. A
-/// draft needs a name and code; any text is code here.
+/// Cheats held in memory. `source` is what a fetch finds for each game: names per build, from
+/// one made-up collection, with `versions` naming builds' version numbers. A draft needs a name
+/// and code; any text is code here.
 public actor FakeCheatLibrary: CheatLibrary {
+    public static let collection = CheatSource(name: "Made-Up Cheats", page: URL(string: "https://example.com/cheats")!)
+
     public var source: [TitleID: [GameBuildID: [String]]]
+    public var versions: [GameBuildID: Int64]
     public var isOffline = false
     public private(set) var fetches = 0
     private var stored: [TitleID: [GameBuildID: [String]]] = [:]
@@ -13,8 +17,9 @@ public actor FakeCheatLibrary: CheatLibrary {
     private var checked: [TitleID: Date] = [:]
     private let folder: URL
 
-    public init(source: [TitleID: [GameBuildID: [String]]] = [:], folder: URL = URL(fileURLWithPath: "/fake/cheats", isDirectory: true)) {
+    public init(source: [TitleID: [GameBuildID: [String]]] = [:], versions: [GameBuildID: Int64] = [:], folder: URL = URL(fileURLWithPath: "/fake/cheats", isDirectory: true)) {
         self.source = source
+        self.versions = versions
         self.folder = folder
     }
 
@@ -29,7 +34,10 @@ public actor FakeCheatLibrary: CheatLibrary {
             mine.first { $0.name == name }.map { Cheat(id: name, name: name, isOn: chosen.contains(name), isOwn: true, code: $0.code) } ?? Cheat(id: name, name: name, isOn: chosen.contains(name), code: "source code")
         }
         let added = mine.filter { draft in !fromSource.contains { $0.id == draft.name } }.map { Cheat(id: $0.name, name: $0.name, isOn: chosen.contains($0.name), isOwn: true, code: $0.code) }
-        return CheatList(cheats: fromSource + added, checked: checked[title])
+        let others = (stored[title] ?? [:]).filter { $0.key != build && !$0.value.isEmpty }.keys
+            .map { CheatBuild(build: $0, version: versions[$0]) }
+            .sorted { ($0.version ?? -1, $0.build.rawValue) > ($1.version ?? -1, $1.build.rawValue) }
+        return CheatList(cheats: fromSource + added, checked: checked[title], sources: fromSource.isEmpty ? [] : [Self.collection], otherBuilds: others)
     }
 
     public func fetch(_ title: TitleID, anew: Bool) async throws(Reason) {

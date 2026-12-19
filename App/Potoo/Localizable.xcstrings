@@ -1513,16 +1513,6 @@
         }
       }
     },
-    "Cheats come from a community collection and can break a game or its save data. A game you’re playing follows every change within a moment. Touch and hold a cheat to edit or duplicate it.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "金手指来自社区整理的合集，可能让游戏出错或损坏存档。正在玩的游戏会马上跟着每一处改动变化。按住一条金手指可以编辑或复制。"
-          }
-        }
-      }
-    },
     "Give the cheat a name without brackets.": {
       "localizations": {
         "zh-Hans": {
@@ -1819,16 +1809,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@检查过"
-          }
-        }
-      }
-    },
-    "No Cheats": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有金手指"
           }
         }
       }
@@ -2269,16 +2249,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "游戏已经不在运行。"
-          }
-        }
-      }
-    },
-    "The collection has no cheats for this version of the game.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "合集里没有适用于这个游戏版本的金手指。"
           }
         }
       }
@@ -7265,6 +7235,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "请先退出游戏。"
+          }
+        }
+      }
+    },
+    "No Cheats for This Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个版本没有金手指"
+          }
+        }
+      }
+    },
+    "The collections have no cheats for this game yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合集里还没有这个游戏的金手指。"
+          }
+        }
+      }
+    },
+    "The collections have no cheats for version %@ yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合集里还没有适用于 %@ 版本的金手指。"
+          }
+        }
+      }
+    },
+    "The collections have no cheats for this version of the game yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合集里还没有适用于这个游戏版本的金手指。"
+          }
+        }
+      }
+    },
+    "The collections have no cheats for version %@ yet. Cheats are made for one version at a time, and they have some for %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合集里还没有适用于 %1$@ 版本的金手指。金手指只认制作时用的那个版本，合集里有金手指的版本是 %2$@。"
+          }
+        }
+      }
+    },
+    "The collections have no cheats for this version of the game yet. Cheats are made for one version at a time, and they have some for %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合集里还没有适用于这个游戏版本的金手指。金手指只认制作时用的那个版本，合集里有金手指的版本是 %@。"
+          }
+        }
+      }
+    },
+    "Cheats come from community collections and can break a game or its save data. A game you’re playing follows every change within a moment. Touch and hold a cheat to edit or duplicate it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金手指来自社区整理的合集，可能让游戏出错或损坏存档。正在玩的游戏会马上跟着每一处改动变化。按住一条金手指可以编辑或复制。"
           }
         }
       }
