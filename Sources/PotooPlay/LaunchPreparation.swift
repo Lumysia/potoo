@@ -36,7 +36,7 @@ struct LaunchPreparation: Sendable {
 
         var online: OnlineParameters?
         if let entry = request.room, let rooms = parts.rooms {
-            let seat = SeatRequest(userSlot: users.slot, account: await runtime.onlineAccount(for: entry.playsUnder(onlineIdentity)), compatibility: compatibility)
+            let seat = SeatRequest(userSlot: users.slot, account: await runtime.onlineAccount(for: entry.playsUnder(onlineIdentity)), name: users.users[users.slot]?.name, compatibility: compatibility)
             let entering = ContinuousClock.now
             log.note("room phase=entering kind=\(entry.logName)")
             do throws(Reason) {
