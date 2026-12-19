@@ -232,10 +232,11 @@ public final class PlayersModel {
 
     /// Moves the games to `folder` (nil: the default) with the player's part closed, since an
     /// open part reads and writes the games folder, then opens it again. Refused while a game
-    /// runs; returns why it failed, nothing when it moved or was cancelled.
+    /// runs or while a player's part is opening; returns why it failed, nothing when it moved,
+    /// was cancelled or the games were already there.
     func moveGames(to folder: URL?) async -> Reason? {
         if let reason = await switchBlocker() { return reason }
-        guard !opening, let player = active else { return nil }
+        guard !opening, let player = active else { return .busy }
         let plan: GamesMove
         do throws(Reason) {
             guard let found = try await stacks.games.plan(to: folder) else { return nil }

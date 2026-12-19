@@ -10,7 +10,7 @@ struct GamesLocationModelTests {
     static let noor = PlayersModelTests.noor
     static let drive = URL(fileURLWithPath: "/Volumes/Big Drive", isDirectory: true)
 
-    @Test func movingClosesThePlayersPartMovesAndOpensItAgainWhereItWas() async throws {
+    @Test func choosingAFolderMovesTheGamesAtOnceAndOpensThePlayersPartWhereItWas() async throws {
         let games = FakeGamesStorage()
         let stacks = TestStacks(players: [Self.noor], games: games)
         let model = PlayersModel(stacks: stacks)
@@ -18,21 +18,20 @@ struct GamesLocationModelTests {
         model.app?.section = .moments
         let location = model.gamesLocation
         await location.choose(Self.drive)
-        let proposed = try #require(location.proposed)
-        #expect(proposed.volumeName == "Big Drive")
-        #expect(proposed.folder == Self.drive.appendingPathComponent("Potoo Games", isDirectory: true))
-        await location.confirm()
         #expect(location.failure == nil)
-        #expect(location.proposed == nil)
+        #expect(!location.isMoving)
         #expect(await games.moves == [Self.drive])
-        #expect(location.location?.folder == proposed.folder)
+        #expect(location.location?.folder == Self.drive.appendingPathComponent("Potoo Games", isDirectory: true))
+        #expect(location.location?.volumeName == "Big Drive")
         #expect(await stacks.closeCount == 1)
         #expect(await stacks.openCount == 2)
         #expect(model.active?.id == Self.noor.id)
         #expect(model.app?.section == .moments)
 
         await location.choose(Self.drive)
-        #expect(location.proposed == nil)
+        #expect(location.failure == nil)
+        #expect(await games.moves == [Self.drive])
+        #expect(await stacks.closeCount == 1)
     }
 
     @Test func aRunningGameKeepsTheGamesWhereTheyAre() async throws {
@@ -43,7 +42,6 @@ struct GamesLocationModelTests {
         let device = try #require(await stacks.device(of: Self.noor.id))
         _ = try await device.sessions.start(LaunchRequest(title: FakeSamples.lanternValley.title), decisions: FakeLaunchDecisions())
         await model.gamesLocation.choose(Self.drive)
-        await model.gamesLocation.confirm()
         #expect(model.gamesLocation.failure == .gameRunning)
         #expect(await games.moves.isEmpty)
         #expect(await stacks.closeCount == 0)
@@ -58,7 +56,15 @@ struct GamesLocationModelTests {
         await model.start()
         await model.gamesLocation.choose(Self.drive)
         #expect(model.gamesLocation.failure == refusal)
-        #expect(model.gamesLocation.proposed == nil)
+        #expect(await games.moves.isEmpty)
         #expect(await stacks.closeCount == 0)
+    }
+
+    @Test func aMoveWithNothingToCarryItOutSaysSo() async throws {
+        let games = FakeGamesStorage()
+        let location = GamesLocationModel(storage: games)
+        await location.choose(Self.drive)
+        #expect(location.failure?.code == Reason.unexpected.code)
+        #expect(await games.moves.isEmpty)
     }
 }

@@ -7,8 +7,9 @@ import PotooInterface
 @Observable
 public final class GamesLocationModel {
     public private(set) var location: GamesLocation?
-    /// The move waiting for the person's yes.
-    public var proposed: GamesMove?
+    /// Whether a chosen folder is being checked or the games are moving there.
+    public private(set) var isMoving = false
+    /// Why the last move didn't happen, until the next one starts.
     public var failure: Reason?
 
     private let storage: any GamesStorage
@@ -25,21 +26,17 @@ public final class GamesLocationModel {
         for await _ in changes { await reload() }
     }
 
-    /// Asks what moving to `folder` (nil: the default) would do; the answer waits in `proposed`
-    /// for a yes. Nothing waits when the games are there already.
+    /// Moves the games to `folder` (nil: the default) at once: choosing the folder is the yes.
+    /// A refusal or failure stays in `failure`; nothing happens when the games are there already.
     public func choose(_ folder: URL?) async {
-        do throws(Reason) {
-            proposed = try await storage.plan(to: folder)
-        } catch {
-            failure = error
+        guard !isMoving else { return }
+        isMoving = true
+        defer { isMoving = false }
+        failure = nil
+        failure = await attempt { () async throws(Reason) in
+            guard let move else { throw Reason.unexpected.with(["step": "games-move-unavailable"]) }
+            if let reason = await move(folder) { throw reason }
         }
-    }
-
-    /// The yes to `proposed`.
-    public func confirm() async {
-        guard let proposed, let move else { return }
-        self.proposed = nil
-        failure = await move(proposed.chosen)
         await reload()
     }
 

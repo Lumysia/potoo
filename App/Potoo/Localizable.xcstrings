@@ -2603,6 +2603,16 @@
         }
       }
     },
+    "Checking the folder…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在检查文件夹…"
+          }
+        }
+      }
+    },
     "Checking…": {
       "localizations": {
         "zh-Hans": {
@@ -7145,76 +7155,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "安装好的游戏都存放在这里，每个可能占几十 GB。选取别的文件夹后，Potoo 会把游戏移过去。"
-          }
-        }
-      }
-    },
-    "Move Games": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移动游戏"
-          }
-        }
-      }
-    },
-    "Move Games to This Mac?": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要把游戏移到这台 Mac 上吗？"
-          }
-        }
-      }
-    },
-    "Move Games to “%@”?": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要把游戏移到“%@”吗？"
-          }
-        }
-      }
-    },
-    "Potoo copies %@ of games to “%@”, then removes them from where they are now. Games can’t be played until the move is done.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo 会把 %1$@ 的游戏复制到“%2$@”，再从原来的位置删掉。移动完成前不能玩游戏。"
-          }
-        }
-      }
-    },
-    "Potoo copies %@ of games to “%@”, then removes them from where they are now. Games can’t be played until the move is done, and afterwards “%@” needs to be connected to play them.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo 会把 %1$@ 的游戏复制到“%2$@”，再从原来的位置删掉。移动完成前不能玩游戏，之后要连接“%3$@”才能玩。"
-          }
-        }
-      }
-    },
-    "Your games move to “%@”. It only takes a moment.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "游戏会移到“%@”，一会儿就好。"
-          }
-        }
-      }
-    },
-    "Your games move to “%@”. It only takes a moment, and afterwards “%@” needs to be connected to play them.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "游戏会移到“%1$@”，一会儿就好。之后要连接“%2$@”才能玩。"
           }
         }
       }
