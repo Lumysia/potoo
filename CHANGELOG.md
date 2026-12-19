@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cheats now come from two community collections, switch-cheats-db and nx-cheats-db, merged for each version of a game with repeats left out, so newer updates such as Breath of the Wild 1.9.0 have cheats. The Cheats page names the collections it used. When your version has none, it says which versions of the game do, since a cheat only works on the version it was made for.
 - A game that couldn't be prepared because of something passing (no network, a full disk, the online identity not open yet) tries again by itself at the next start of Potoo instead of keeping that old reason on its page. A failure of the build itself still waits for Try Again.
 - An installed game's data is stored once by Potoo itself: the file in the game's folder is the downloaded file, not a copy, so disk tools count it once. Games installed earlier already shared that space on Apple devices and keep their layout until their next update or repair.
 - A download that fills the disk now stops with Not Enough Space instead of sitting at the same percentage forever, and Try Again goes on from what it already has. A download whose build host is offline or no longer offers it says Waiting for the Build Host, and since when, and goes on by itself once the host is back.

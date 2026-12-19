@@ -44,7 +44,7 @@ public final class InGameOverlayModel: Identifiable {
         self.gameName = gameName
         self.services = services
         adjustments = live.isEmpty ? nil : SettingsModel(title: session.title, live: live, services: services)
-        cheats = services.cheats.map { CheatsModel(title: session.title, library: $0, installer: services.installer, sessions: services.sessions) }
+        cheats = services.cheats.map { CheatsModel(title: session.title, library: $0, services: services) }
         valueSearch = search.map { ValueSearchModel(title: session.title, search: $0, services: services) }
         amiibo = session.capabilities.contains(.amiibo) ? services.amiibo.map { AmiiboModel(title: session.title, library: $0, games: services.library) } : nil
     }

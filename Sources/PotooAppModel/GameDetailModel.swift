@@ -103,7 +103,7 @@ public final class GameDetailModel {
 
     private func source(of item: LibraryItem) async -> Source? {
         guard let choice = item.choice else { return nil }
-        let game = await services.buildClient.catalog(of: choice.host)?.games.first { $0.title == title }
+        let game = await services.offer(of: choice, title: title)
         return Source(
             version: game?.versions.first { $0.update == choice.update },
             addOns: game?.dlc.filter { choice.dlc.contains($0.digest) }.map(\.name) ?? []

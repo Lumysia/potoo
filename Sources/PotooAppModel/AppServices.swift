@@ -86,6 +86,11 @@ extension AppServices {
         return build.compatibility(gameplayMods: try mods.gameplayDigest())
     }
 
+    /// The game as the host the library chose it from lists it, while that host's catalog is known.
+    func offer(of choice: PlayChoice, title: TitleID) async -> HostGame? {
+        await buildClient.catalog(of: choice.host)?.games.first { $0.title == title }
+    }
+
     func friendRoomEntries(for title: TitleID) async -> [FriendRoomEntry] {
         guard let compatibility = try? await roomCompatibility(of: title) else { return [] }
         var entries: [FriendRoomEntry] = []
