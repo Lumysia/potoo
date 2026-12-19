@@ -76,6 +76,27 @@ private let start = entry("s0", "s0")
         #expect(decide(local: "s0", cloud: "a1", history, expected: "a1") == ready(.cloud, against: "a1"))
     }
 
+    @Test func aConvertedSaveOnTopOfWhatWasPlayedIsTakenWithoutAsking() {
+        let history = [start, entry("a1", "a1", after: ["s0"], on: mac), entry("c", "c", after: ["a1"], on: mac, origin: .converted)]
+        #expect(decide(local: "c", cloud: nil, history, expected: "a1") == ready(.local, against: nil))
+        #expect(decide(local: "c", cloud: "a1", history, expected: "a1") == ready(.local, against: "a1"))
+    }
+
+    @Test func aRestoredSaveGoesOnFromWhatWasRecorded() {
+        let history = [start, entry("x", "x", after: ["s0"]), entry("y", "y", after: ["x"]), entry("r", "x", after: ["y"], origin: .restored)]
+        #expect(decide(local: "x", cloud: "y", history, expected: "y") == ready(.local, against: "y"))
+    }
+
+    @Test func aCopyBehindWhatWasRecordedIsStillAskedWhateverTheTip() {
+        let history = [start, entry("a1", "a1", after: ["s0"], on: mac), entry("c", "c", after: ["a1"], on: mac, origin: .converted)]
+        #expect(decide(local: "s0", cloud: nil, history, expected: "a1") == .ask(.cloudBehind(expected: "a1", cloud: nil)))
+    }
+
+    @Test func aRecordedSaveTheHistoryDoesNotKnowIsAskedAsBefore() {
+        let history = [start, entry("c", "c", after: ["s0"], origin: .converted)]
+        #expect(decide(local: "c", cloud: nil, history, expected: "n") == .ask(.cloudBehind(expected: "n", cloud: nil)))
+    }
+
     @Test func aMissingCloudSaveIsAskedOnlyWhenTheHistoryWentFurther() {
         #expect(decide(local: "s0", cloud: nil, [start]) == ready(.local, against: nil))
         let history = [start, entry("a1", "a1", after: ["s0"], on: mac)]

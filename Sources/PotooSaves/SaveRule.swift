@@ -3,10 +3,11 @@ import PotooInterface
 
 /// The pre-launch rule. A save is taken without asking only when the history has one line of
 /// play and the copy taken is its tip. A fork, a copy the history doesn't know, or a copy behind
-/// the tip or behind what another device recorded is always a question.
+/// the tip or behind what another device recorded is always a question. What a device recorded
+/// is behind a copy the history made from it: a restored or converted save goes on from there.
 enum SaveRule {
     static func check(local: SaveVersion?, cloud: SaveVersion?, lineage: SaveLineage, expected: Digest?, alwaysAsk: Bool) -> SaveCheck {
-        if let expected, cloud?.digest != expected, local?.digest != expected {
+        if let expected, ![local, cloud].contains(where: { $0.map { lineage.descends($0.digest, from: expected) } ?? false }) {
             return .ask(.cloudBehind(expected: expected, cloud: cloud))
         }
         let heads = lineage.heads

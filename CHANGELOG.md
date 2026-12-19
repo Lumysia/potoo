@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A game whose save was converted from the old app, or restored from a snapshot, starts from that save without the "Your Latest Save Hasn't Arrived Yet" question and uploads it, also when you had played the game on that device before. Before, the question came on every Play, since the last play had recorded an older save, and the only way out was playing offline.
 - A big download no longer closes Potoo seconds after it starts on an iPad or iPhone. Checking a file already on the device, or one just started, took as much memory as the file itself (17 GB for a game's main data file), which a Mac can swap out and an iPad can't. Burrow now reads in small pieces and lets each go.
 - Linking a device now tells you what is happening. After you tap They Match, the words stay up and say they are waiting for the other device, on both devices, instead of looking as if nothing happened. A new device then shows that it is bringing over your friends, chats and settings, and is only ready once they are there; before, it opened empty and stayed empty because the two devices never found each other again after linking, so friends, chats and build hosts never arrived.
 - On a Mac the Settings window keeps a proper size: each pane opens at a set width and as tall as what it shows, and it no longer shrinks to a sliver while games move or players switch. A move of the games shows its progress in Storage, where it was started, and Settings shrunk by an earlier move opens at its full size again.

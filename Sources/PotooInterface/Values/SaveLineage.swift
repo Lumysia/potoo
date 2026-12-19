@@ -109,6 +109,11 @@ public struct SaveLineage: Hashable, Sendable {
         return false
     }
 
+    /// Whether content `digest` is `earlier` or was made from it, by the newest version that holds it.
+    public func descends(_ digest: Digest, from earlier: Digest) -> Bool {
+        digest == earlier || version(of: digest).map { isOnPath(earlier, to: $0) } ?? false
+    }
+
     /// The heads that hold different content: more than one means the save forked and only the
     /// player can choose. Heads with the same bytes are one line.
     public var forked: Bool {

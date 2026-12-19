@@ -34,7 +34,7 @@ public actor FakeSaves: Saves {
         let lineage = try await cloud.lineage(of: title, slot: slot)
         let local = report.local
         let remote = report.cloud
-        if let expected, remote?.digest != expected, local?.digest != expected {
+        if let expected, ![local, remote].contains(where: { $0.map { lineage.descends($0.digest, from: expected) } ?? false }) {
             return .ask(.cloudBehind(expected: expected, cloud: remote))
         }
         let heads = lineage.heads
