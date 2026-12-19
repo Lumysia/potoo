@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A big download no longer closes Potoo seconds after it starts on an iPad or iPhone. Checking a file already on the device, or one just started, took as much memory as the file itself (17 GB for a game's main data file), which a Mac can swap out and an iPad can't. Burrow now reads in small pieces and lets each go.
 - Linking a device now tells you what is happening. After you tap They Match, the words stay up and say they are waiting for the other device, on both devices, instead of looking as if nothing happened. A new device then shows that it is bringing over your friends, chats and settings, and is only ready once they are there; before, it opened empty and stayed empty because the two devices never found each other again after linking, so friends, chats and build hosts never arrived.
 - On a Mac the Settings window keeps a proper size: each pane opens at a set width and as tall as what it shows, and it no longer shrinks to a sliver while games move or players switch. A move of the games shows its progress in Storage, where it was started, and Settings shrunk by an earlier move opens at its full size again.
 - Cheats now come from two community collections, switch-cheats-db and nx-cheats-db, merged for each version of a game with repeats left out, so newer updates such as Breath of the Wild 1.9.0 have cheats. The Cheats page names the collections it used. When your version has none, it says which versions of the game do, since a cheat only works on the version it was made for.
