@@ -153,7 +153,7 @@ public actor NxnativeRuntime: EngineRuntime {
         if device.deviceClass != .mac { capabilities.insert(.screenshots) }
         let switches = (try? LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList))?.rows.map(\.env) ?? []
         if switches.contains("DM_HDR") { capabilities.insert(.hdr) }
-        if device.deviceClass != .mac, switches.contains(Self.amiiboSwitch) { capabilities.insert(.amiibo) }
+        if switches.contains(Self.amiiboSwitch) { capabilities.insert(.amiibo) }
         return capabilities
     }
 

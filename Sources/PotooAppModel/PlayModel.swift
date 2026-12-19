@@ -231,7 +231,9 @@ public final class PlayModel {
         defer { openingOverlay = false }
         guard let session = await services.sessions.current(), session.id == id else { return }
         let name = await services.library.item(session.title)?.entry.name ?? session.title.rawValue
-        let opened = InGameOverlayModel(session: session, gameName: name, live: await services.sessions.liveSettings(), search: await services.sessions.valueSearch(), services: services)
+        let opened = InGameOverlayModel(session: session, gameName: name, live: await services.sessions.liveSettings(), search: await services.sessions.valueSearch(), services: services) { [weak self] file async throws(Reason) in
+            try await self?.scanAmiibo(file)
+        }
         await services.sessions.showOverlay(true)
         overlay = opened
     }
@@ -243,8 +245,8 @@ public final class PlayModel {
     }
 
     /// Holds an amiibo to the game's reader and goes back to the game, which reads it once it runs.
-    public func scanAmiibo(_ file: URL) async {
-        guard let overlay, await overlay.scanAmiibo(file) else { return }
+    private func scanAmiibo(_ file: URL) async throws(Reason) {
+        try await services.sessions.scanAmiibo(file)
         await closeOverlay()
     }
 

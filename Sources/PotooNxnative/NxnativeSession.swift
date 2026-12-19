@@ -27,7 +27,10 @@ extension GameControl {
     func overlay(_ state: OverlayState) async {}
     func live(_ env: String, value: String?) async -> Bool { false }
     func screenshot() async -> Bool { false }
-    func scanAmiibo(_ path: String) async -> AmiiboScan? { nil }
+    func scanAmiibo(_ path: String) async -> AmiiboScan? {
+        guard let request = GameLines.amiiboScan(path) else { return .notADump }
+        return GameLines.amiiboScan(answer: await command(request))
+    }
     func command(_ line: String) async -> String? { nil }
 }
 

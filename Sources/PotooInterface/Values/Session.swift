@@ -171,9 +171,11 @@ extension Identifier where Tag == OverlayRoleTag {
     /// Files laid over the game's data, in order.
     public static let gameFiles: OverlayRole = "game-files"
     public static let cheats: OverlayRole = "cheats"
+    /// The player's amiibo collection, where the game's own Scan Amiibo looks first.
+    public static let amiibo: OverlayRole = "amiibo"
 }
 
-/// Content laid over a game at launch, without a rebuild.
+/// Content laid over a game or handed to it at launch, without a rebuild.
 public struct LaunchOverlay: Codable, Hashable, Sendable {
     public var entry: WorkshopEntryID
     public var role: OverlayRole

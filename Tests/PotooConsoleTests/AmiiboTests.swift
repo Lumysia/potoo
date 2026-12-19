@@ -82,6 +82,7 @@ struct AmiiboTests {
         #expect(rival.id == "A  Rival Friend (09990000007a0c02).bin")
         #expect(rival.name == "A: Rival/Friend")
         #expect(AmiiboDump.figure(of: try Data(contentsOf: rival.file)) == "09990000007a0c02")
+        #expect(try await library.overlays(for: "0100000000001234", build: "build") == [LaunchOverlay(entry: "amiibo", role: .amiibo, location: rival.file.deletingLastPathComponent())])
         #expect(try await library.add("09990000007a0c02").id == rival.id)
         await #expect(throws: Reason.notFound) { try await library.add("0000000000000002") }
 

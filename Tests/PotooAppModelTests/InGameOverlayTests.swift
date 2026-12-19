@@ -81,11 +81,12 @@ struct InGameOverlayTests {
         let game = try #require(await device.engine.session(id))
         await game.requestOverlay()
         try await waitUntil { model.overlay != nil }
-        #expect(model.overlay?.amiibo != nil)
+        let amiibo = try #require(model.overlay?.amiibo)
+        #expect(amiibo.canScan)
 
         let dump = URL(fileURLWithPath: "/tmp/figure.bin")
-        await model.scanAmiibo(dump)
-        #expect(model.overlay == nil)
+        await amiibo.scan(StoredAmiibo(id: "figure.bin", name: "Figure", file: dump))
+        #expect(model.overlay == nil && amiibo.failure == nil)
         #expect(Array(await game.received.suffix(2)) == [.scanAmiibo(dump), .overlay(.hidden)])
     }
 
