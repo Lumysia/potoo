@@ -264,6 +264,7 @@ extension RoomsModule {
         let pass = pass(for: entry.state, ticket: ticket)
         rooms[id]?.state.pass = pass
         hub.send(.state(id))
+        await showRoom()
         return pass
     }
 
