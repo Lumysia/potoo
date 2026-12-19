@@ -15,13 +15,13 @@ extension GameInstaller {
     /// since a partial download may have to start over; one another piece of work already fetches
     /// is counted once, by that work.
     func admit(_ key: String, missing: [Chunk], layout: Int64) async throws(Reason) {
-        let free = try await storage.availableBytes()
+        let free = try await storage.availableBytes(in: .installs)
         let others = reservations.filter { $0.key != key }.values
         let claimed = others.reduce(into: Set<Digest>()) { $0.formUnion($1.digests) }
         let own = missing.filter { !claimed.contains($0.digest) }.reduce(Int64(0)) { $0 + $1.size } + layout
         let available = free - others.reduce(0) { $0 + $1.bytes }
-        guard own + Self.reserve <= available else {
-            throw Reason.notEnoughSpace.with(["needed": String(own + Self.reserve), "available": String(available)])
+        guard own + FreeSpace.reserve <= available else {
+            throw Reason.notEnoughSpace(needed: own + FreeSpace.reserve, available: available, volume: folder.volumeName)
         }
         reservations[key] = Reservation(bytes: own, digests: Set(missing.map(\.digest)))
     }

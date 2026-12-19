@@ -212,12 +212,12 @@ struct GameInstallerTests {
         await rig.installer.firstLaunchEnded(rig.title, request: second.request, playable: true)
         #expect(await rig.state().fallback == nil)
 
-        rig.storage.setAvailableBytes(GameInstaller.reserve)
+        rig.storage.setAvailableBytes(FreeSpace.reserve)
         try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update, dlc: [Rig.game.dlc[0].digest]))
         try await eventually { if case .failed(let reason) = await rig.state().preparation { reason.code == Reason.notEnoughSpace.code } else { false } }
         guard case .failed(let reason) = await rig.state().preparation else { return }
-        #expect(Int64(reason.details["available"] ?? "") == GameInstaller.reserve)
-        #expect((Int64(reason.details["needed"] ?? "") ?? 0) > GameInstaller.reserve)
+        #expect(Int64(reason.details["available"] ?? "") == FreeSpace.reserve)
+        #expect((Int64(reason.details["needed"] ?? "") ?? 0) > FreeSpace.reserve)
         #expect(await rig.state().current?.request == second.request)
         let installedFiles = await rig.state().current?.files.count
         #expect(rig.chunkFiles().count == installedFiles)

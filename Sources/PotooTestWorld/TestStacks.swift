@@ -12,6 +12,7 @@ public actor TestStacks: PlayerStacks {
     public nonisolated let photos: any PlayerPhotos
     /// The folder the photos are kept in, which the players' fake Burrow also reads files from.
     public nonisolated let photosFolder: URL
+    public nonisolated let games: any GamesStorage
     private let world = FakeWorld()
     private let deviceClass: DeviceClass
     private let make: (@Sendable (Player) async throws(Reason) -> AppServices)?
@@ -22,8 +23,9 @@ public actor TestStacks: PlayerStacks {
 
     /// `services` builds a player's services instead of the default fake devices, for a
     /// screen that needs a particular world.
-    public init(players: [Player], deviceClass: DeviceClass = .iPhone, services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil) {
+    public init(players: [Player], deviceClass: DeviceClass = .iPhone, games: any GamesStorage = FakeGamesStorage(), services: (@Sendable (Player) async throws(Reason) -> AppServices)? = nil) {
         self.players = FakePlayers(players)
+        self.games = games
         let photos = FakePlayerPhotos()
         self.photos = photos
         photosFolder = photos.folder

@@ -284,7 +284,7 @@ public actor FakeInstaller: Installer {
         let folder = storage.folder(.installs)
         let missing = needed.filter { !FileManager.default.fileExists(atPath: folder.appendingPathComponent($0.digest.rawValue).path) }
         let total = missing.reduce(Int64(0)) { $0 + $1.size }
-        let available = try await storage.availableBytes()
+        let available = try await storage.availableBytes(in: .installs)
         try claim(title, owner)
         guard total <= available else {
             throw Reason.notEnoughSpace.with(["needed": String(total), "available": String(available)])

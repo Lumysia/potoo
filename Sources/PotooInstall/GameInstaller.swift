@@ -53,9 +53,6 @@ public actor GameInstaller: Installer {
     var joinAgain = false
     var folderOpen = false
 
-    /// Space kept free beyond what a download needs, so the device never fills to the last byte.
-    public static let reserve: Int64 = 512 * 1024 * 1024
-
     /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
     public static let signatureMargin: TimeInterval = 3 * 86_400
 

@@ -7,6 +7,8 @@ nonisolated public protocol PlayerStacks: Sendable {
     var players: any Players { get }
     /// The photos on this device, every player's.
     var photos: any PlayerPhotos { get }
+    /// The folder installed games are kept in; it moves only while no player's part is open.
+    var games: any GamesStorage { get }
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer
     /// Removes what a player left on this device. Their identity, if any, is forgotten first.
     func erase(_ player: PlayerID) async throws(Reason)

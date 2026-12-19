@@ -147,11 +147,13 @@ struct LiveStacks: PlayerStacks {
     let device: DeviceParts
     nonisolated let players: any Players
     nonisolated let photos: any PlayerPhotos
+    nonisolated let games: any GamesStorage
 
     init(device: DeviceParts) {
         self.device = device
         players = device.players
         photos = device.system.photos
+        games = LiveGamesStorage(storage: device.storage)
     }
 
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer {

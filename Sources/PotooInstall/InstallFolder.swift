@@ -39,10 +39,7 @@ struct InstallFolder: Sendable {
 
     /// The name of the drive the root is on, as the system mounts it, or empty for the start-up disk.
     var volumeName: String {
-        let parts = root.standardizedFileURL.pathComponents
-        let mounts = volumes.standardizedFileURL.pathComponents
-        guard parts.count > mounts.count, Array(parts.prefix(mounts.count)) == mounts else { return "" }
-        return parts[mounts.count]
+        FolderPresence.volumeName(of: root, volumes: volumes)
     }
 
     var chunks: URL { root.appending(path: "chunks", directoryHint: .isDirectory) }
