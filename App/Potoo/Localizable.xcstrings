@@ -2773,16 +2773,6 @@
         }
       }
     },
-    "Copy Link": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拷贝链接"
-          }
-        }
-      }
-    },
     "Couldn’t Finish": {
       "localizations": {
         "zh-Hans": {

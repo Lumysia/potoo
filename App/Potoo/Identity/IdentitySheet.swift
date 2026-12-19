@@ -146,10 +146,10 @@ private struct LinkCodeView: View {
                 Text("On a device that has your identity, open Me › Devices › Add Device and scan this code, or paste its link there.")
             }
             Section {
-                Button("Copy Link", systemImage: "doc.on.doc") { Pasteboard.copy(link, sensitive: false) }
                 ShareLink(item: link) {
                     Label("Share Link", systemImage: "square.and.arrow.up")
                 }
+                .copyable(link)
             }
         }
         .navigationTitle("Link This Device")
