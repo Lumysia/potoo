@@ -36,6 +36,7 @@ import Testing
         ])
         let manifest = ArtifactManifest(engine: .nxnative, engineCommit: "4660126b", title: "0100000000010000", gameBuild: "b1", buildKey: "k", chunks: [], engineData: try artifact.engineData())
         let files: [Digest: URL] = ["code": chunks.appendingPathComponent("code"), "romfs": chunks.appendingPathComponent("romfs"), "pso": chunks.appendingPathComponent("pso")]
+        for file in files.values { try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: file.path) }
         let build = InstalledBuild(request: "r1", artifact: manifest, files: files, folder: root.appendingPathComponent("placed", isDirectory: true))
         try await NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches", isDirectory: true))).place(build)
         let layout = GameLayout(folder: build.folder)
@@ -53,7 +54,11 @@ import Testing
         #expect(await runtime.launchBlocker(of: build, on: DeviceInfo(id: "old", deviceClass: .mac, os: OSVersion(15), gpuArchitecture: "g15")) != nil)
         #expect(await runtime.capabilities(of: build, on: mac).contains(.cloudSaves))
         #expect(await !runtime.capabilities(of: build, on: mac).contains(.hdr))
-        try Data("changed".utf8).write(to: layout.romfs)
+        let placed = try FileManager.default.attributesOfItem(atPath: layout.romfs.path)
+        let stored = try FileManager.default.attributesOfItem(atPath: chunks.appendingPathComponent("romfs").path)
+        #expect(placed[.systemFileNumber] as? Int == stored[.systemFileNumber] as? Int)
+        #expect(placed[.referenceCount] as? Int == 2)
+        #expect(throws: (any Error).self) { try FileHandle(forWritingTo: layout.romfs) }
         #expect(try String(contentsOf: chunks.appendingPathComponent("romfs"), encoding: .utf8) == "romfs")
     }
 

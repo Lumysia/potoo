@@ -101,6 +101,20 @@ struct InstallFolder: Sendable {
         digests.reduce(0) { $0 + Self.size(of: chunk($1)) }
     }
 
+    /// Makes stored chunks read-only. A build's files are links to them, so nothing writing into a
+    /// build may ever change the store.
+    func seal(_ files: some Sequence<URL>) throws(Reason) {
+        do {
+            for file in files where try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int != Self.sealed {
+                try FileManager.default.setAttributes([.posixPermissions: Self.sealed], ofItemAtPath: file.path)
+            }
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    static let sealed = 0o444
+
     func remove(_ digest: Digest) {
         try? FileManager.default.removeItem(at: chunk(digest))
     }

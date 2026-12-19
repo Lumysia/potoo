@@ -143,7 +143,7 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
 public struct InstalledBuild: Hashable, Sendable {
     public var request: BuildRequestID
     public var artifact: ArtifactManifest
-    /// Where each chunk lives, by digest.
+    /// Where each chunk lives, by digest; read-only, on the same volume as `folder`.
     public var files: [Digest: URL]
     /// The folder the engine runtime laid the chunks out in, as it loads them (a framework
     /// bundle, say); the installer owns its placement and deletion.

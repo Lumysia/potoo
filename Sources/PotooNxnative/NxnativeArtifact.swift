@@ -57,7 +57,7 @@ enum Placement {
             case .file:
                 do {
                     try manager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-                    try manager.copyItem(at: source, to: target)
+                    try manager.linkItem(at: source, to: target)
                 } catch {
                     throw Reason(error)
                 }
