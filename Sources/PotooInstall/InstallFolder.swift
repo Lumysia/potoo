@@ -7,19 +7,39 @@ import PotooInterface
 /// out in. Chunks never change once verified, so current and fallback builds share the
 /// ones they have in common, and switching builds touches no file. Nothing here is stored as an
 /// absolute path: the root moves with every iOS app update.
+///
+/// The root may be on a drive that isn't connected. Then nothing is created, written, deleted or
+/// collected there: every change first asks `available()`, which is the one check.
 struct InstallFolder: Sendable {
     let root: URL
+    let volumes: URL
 
-    init(root: URL) throws(Reason) {
+    init(root: URL, volumes: URL = FolderPresence.volumes) {
         self.root = root
+        self.volumes = volumes
+    }
+
+    /// Why nothing may change in the folder now: its drive isn't connected.
+    var unavailable: Reason? {
+        FolderPresence.of(root, volumes: volumes) == .disconnected ? Reason.gamesLocationDisconnected.with(["volume": volumeName]) : nil
+    }
+
+    /// Makes the folders when the root's drive is connected; otherwise throws why it can't.
+    func available() throws(Reason) {
+        if let unavailable { throw unavailable }
         do {
-            for folder in [chunks, partial, builds] {
+            for folder in [chunks, partial, builds] where !FileManager.default.fileExists(atPath: folder.path) {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             }
             try Self.excludeFromBackup(root)
         } catch {
             throw Reason(error)
         }
+    }
+
+    /// The name of the drive the root is on, as the system mounts it, or empty for the start-up disk.
+    var volumeName: String {
+        FolderPresence.volumeName(of: root, volumes: volumes)
     }
 
     var chunks: URL { root.appending(path: "chunks", directoryHint: .isDirectory) }
@@ -38,6 +58,7 @@ struct InstallFolder: Sendable {
     /// Makes the folder a chunk's download lands in and returns where the download goes. What the
     /// transport keeps there to resume stays as long as the download is wanted.
     func startDownload(_ digest: Digest) throws(Reason) -> URL {
+        try available()
         do {
             try FileManager.default.createDirectory(at: downloadFolder(digest), withIntermediateDirectories: true)
         } catch {
@@ -69,6 +90,7 @@ struct InstallFolder: Sendable {
     /// Moves a verified download into the chunk store. A chunk already there is the same bytes
     /// and stays; the download is dropped.
     func keep(_ digest: Digest) throws(Reason) {
+        try available()
         guard !has(digest) else {
             removeDownload(digest)
             return
@@ -140,8 +162,10 @@ struct InstallFolder: Sendable {
         }
     }
 
-    /// Deletes every chunk, download and build folder nothing refers to any more.
+    /// Deletes every chunk, download and build folder nothing refers to any more, and nothing
+    /// while the drive isn't connected.
     func collect(keeping protected: Protected) {
+        guard (try? available()) != nil else { return }
         let digests = Set(protected.digests.map { Self.fileName($0.rawValue) })
         let requests = Set(protected.requests.map { Self.fileName($0.rawValue) })
         let keep = [

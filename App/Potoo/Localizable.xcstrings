@@ -4413,16 +4413,6 @@
         }
       }
     },
-    "Quit the game first, then switch players.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "先退出游戏，再切换玩家。"
-          }
-        }
-      }
-    },
     "Rabbit": {
       "localizations": {
         "zh-Hans": {
@@ -7075,6 +7065,206 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建主机现在离线，或者暂时没有提供这个下载。主机回来后会自动继续。"
+          }
+        }
+      }
+    },
+    "Connect “%@” to play the games kept on it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连接“%@”后才能玩存放在上面的游戏。"
+          }
+        }
+      }
+    },
+    "Storage": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储空间"
+          }
+        }
+      }
+    },
+    "Games Location": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏位置"
+          }
+        }
+      }
+    },
+    "Change…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更改…"
+          }
+        }
+      }
+    },
+    "Installed games are kept here and can take tens of gigabytes each. When you choose another folder, Potoo moves your games there.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装好的游戏都存放在这里，每个可能占几十 GB。选取别的文件夹后，Potoo 会把游戏移过去。"
+          }
+        }
+      }
+    },
+    "Move Games": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动游戏"
+          }
+        }
+      }
+    },
+    "Move Games to This Mac?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要把游戏移到这台 Mac 上吗？"
+          }
+        }
+      }
+    },
+    "Move Games to “%@”?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要把游戏移到“%@”吗？"
+          }
+        }
+      }
+    },
+    "Potoo copies %@ of games to “%@”, then removes them from where they are now. Games can’t be played until the move is done.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 会把 %1$@ 的游戏复制到“%2$@”，再从原来的位置删掉。移动完成前不能玩游戏。"
+          }
+        }
+      }
+    },
+    "Potoo copies %@ of games to “%@”, then removes them from where they are now. Games can’t be played until the move is done, and afterwards “%@” needs to be connected to play them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 会把 %1$@ 的游戏复制到“%2$@”，再从原来的位置删掉。移动完成前不能玩游戏，之后要连接“%3$@”才能玩。"
+          }
+        }
+      }
+    },
+    "Your games move to “%@”. It only takes a moment.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏会移到“%@”，一会儿就好。"
+          }
+        }
+      }
+    },
+    "Your games move to “%@”. It only takes a moment, and afterwards “%@” needs to be connected to play them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏会移到“%1$@”，一会儿就好。之后要连接“%2$@”才能玩。"
+          }
+        }
+      }
+    },
+    "Moving Games to This Mac": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在把游戏移到这台 Mac 上"
+          }
+        }
+      }
+    },
+    "Moving Games to “%@”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在把游戏移到“%@”"
+          }
+        }
+      }
+    },
+    "Games can’t be played until the move is done.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移动完成前不能玩游戏。"
+          }
+        }
+      }
+    },
+    "There isn’t enough free space on “%@”.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”的可用空间不足。"
+          }
+        }
+      }
+    },
+    "Games can’t move into the folder they’re already in.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不能把游戏移到它们自己所在的文件夹里。"
+          }
+        }
+      }
+    },
+    "“%@” already exists and has files in it. Choose another folder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”已经存在，里面还有文件。请换一个文件夹。"
+          }
+        }
+      }
+    },
+    "“%@” can’t hold games. Its format doesn’t support hard links, which Potoo uses to store each file once. Choose a drive formatted as APFS or Mac OS Extended.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不能存放游戏。它的格式不支持硬链接，而 Potoo 要靠硬链接让每个文件只存一份。请选用 APFS 或 Mac OS 扩展格式的磁盘。"
+          }
+        }
+      }
+    },
+    "Quit the game first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先退出游戏。"
           }
         }
       }

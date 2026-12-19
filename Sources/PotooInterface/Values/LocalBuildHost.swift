@@ -80,13 +80,19 @@ public enum FolderPresence: String, Codable, Hashable, Sendable {
     public static func of(_ folder: URL, volumes: URL = volumes) -> FolderPresence {
         var isDirectory: ObjCBool = false
         if FileManager.default.fileExists(atPath: folder.path, isDirectory: &isDirectory), isDirectory.boolValue { return .connected }
-        let parts = folder.standardizedFileURL.pathComponents
-        let mounts = volumes.standardizedFileURL.pathComponents
-        if parts.count > mounts.count, Array(parts.prefix(mounts.count)) == mounts,
-           !FileManager.default.fileExists(atPath: volumes.appendingPathComponent(parts[mounts.count]).path) {
+        let volume = volumeName(of: folder, volumes: volumes)
+        if !volume.isEmpty, !FileManager.default.fileExists(atPath: volumes.appendingPathComponent(volume).path) {
             return .disconnected
         }
         return .missing
+    }
+
+    /// The name of the drive a folder is on, as the system mounts it, or empty for the start-up disk.
+    public static func volumeName(of folder: URL, volumes: URL = volumes) -> String {
+        let parts = folder.standardizedFileURL.pathComponents
+        let mounts = volumes.standardizedFileURL.pathComponents
+        guard parts.count > mounts.count, Array(parts.prefix(mounts.count)) == mounts else { return "" }
+        return parts[mounts.count]
     }
 }
 
@@ -159,7 +165,8 @@ public enum GameFolderList {
         return folders.filter { normalized($0) != gone }
     }
 
-    static func covers(_ outer: String, _ inner: String) -> Bool {
+    /// Whether `inner` is `outer` or inside it.
+    public static func covers(_ outer: String, _ inner: String) -> Bool {
         let outer = normalized(outer)
         let inner = normalized(inner)
         return inner == outer || inner.hasPrefix(outer == "/" ? outer : outer + "/")

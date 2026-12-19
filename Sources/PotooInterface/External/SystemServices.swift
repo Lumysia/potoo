@@ -23,7 +23,13 @@ public enum AppFolder: String, Hashable, Sendable, CaseIterable {
 /// Files and space.
 public protocol AppStorage: Sendable {
     func folder(_ folder: AppFolder) -> URL
-    func availableBytes() async throws(Reason) -> Int64
+    /// The free space on the volume `folder` is on, which a write can really use.
+    func availableBytes(in folder: AppFolder) async throws(Reason) -> Int64
+}
+
+public enum FreeSpace {
+    /// Space kept free beyond what a download or a move needs, so a volume never fills to the last byte.
+    public static let reserve: Int64 = 512 * 1024 * 1024
 }
 
 /// A local notification. Tapping it opens `link`, which the app layer routes like any other entry point.

@@ -51,9 +51,7 @@ public actor GameInstaller: Installer {
     var absorbAgain = false
     var joining = false
     var joinAgain = false
-
-    /// Space kept free beyond what a download needs, so the device never fills to the last byte.
-    public static let reserve: Int64 = 512 * 1024 * 1024
+    var folderOpen = false
 
     /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
     public static let signatureMargin: TimeInterval = 3 * 86_400
@@ -68,10 +66,11 @@ public actor GameInstaller: Installer {
         workshopKinds: Registry<WorkshopKind>,
         workshop: (any Workshop)? = nil,
         minimumOS: OSVersion = OSVersion(26),
+        volumes: URL = FolderPresence.volumes,
         now: @escaping @Sendable () -> Date = Date.init
     ) throws(Reason) {
         self.database = database
-        self.folder = try InstallFolder(root: storage.folder(.installs))
+        self.folder = InstallFolder(root: storage.folder(.installs), volumes: volumes)
         self.device = device
         self.library = library
         self.client = client
@@ -90,7 +89,9 @@ public actor GameInstaller: Installer {
 
     /// Follows the library, settles every game against the latest play choice, resumes what was
     /// under way and repairs builds whose files went missing. Call once at startup, before any
-    /// session runs; archives waiting to join their builds are laid out after it returns.
+    /// session runs; archives waiting to join their builds are laid out after it returns. While
+    /// the games' drive isn't connected only the records are followed; the rest waits for
+    /// `drivesChanged()`.
     public func start() async {
         let changes = library.changes()
         listeners.append(Task { [weak self] in
@@ -113,6 +114,26 @@ public actor GameInstaller: Installer {
                 await self?.archiveArrived(chunk, for: request)
             }
         })
+        await openFolder()
+        pumpRecords()
+    }
+
+    /// Call when a drive was connected or ejected; the startup work on the files runs once the
+    /// games' drive is there.
+    public func drivesChanged() async {
+        await openFolder()
+        for title in await knownTitles() { hub.send(title) }
+    }
+
+    private func openFolder() async {
+        guard !folderOpen else { return }
+        do throws(Reason) {
+            try folder.available()
+        } catch {
+            log.problem("phase=location-unavailable reason=\(error.logged)")
+            return
+        }
+        folderOpen = true
         for title in await knownTitles() {
             await settle(title)
         }
@@ -120,7 +141,6 @@ public actor GameInstaller: Installer {
         await clearPendingCaches()
         listeners.append(Task { [weak self] in await self?.joinArchives() })
         pumpHeld()
-        pumpRecords()
     }
 
     /// Stops every task this installer runs; for an app shutting down and for tests.
@@ -274,7 +294,11 @@ public actor GameInstaller: Installer {
         let current = record?.current.map { folder.installed($0, on: device) }
         var blocked: Reason?
         if let current {
-            blocked = await blocker(of: current)
+            if let unavailable = folder.unavailable {
+                blocked = unavailable
+            } else {
+                blocked = await blocker(of: current)
+            }
         }
         var updateAvailable = false
         if let made = record?.current?.artifact.engineCommit, preparation?.isRunning != true, let choice = await library.choice(for: title),

@@ -178,10 +178,4 @@ private struct GameFolderRow: View {
         }
     }
 }
-
-private extension URL {
-    var abbreviatedPath: String {
-        (path as NSString).abbreviatingWithTildeInPath
-    }
-}
 #endif

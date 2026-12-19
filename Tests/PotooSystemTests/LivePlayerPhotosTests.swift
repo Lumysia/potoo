@@ -7,7 +7,7 @@ struct LivePlayerPhotosTests {
     private struct Storage: AppStorage {
         let root: URL
         func folder(_ folder: AppFolder) -> URL { root.appendingPathComponent(folder.rawValue, isDirectory: true) }
-        func availableBytes() async throws(Reason) -> Int64 { 0 }
+        func availableBytes(in folder: AppFolder) async throws(Reason) -> Int64 { 0 }
     }
 
     private func photos() throws -> (LivePlayerPhotos, URL) {

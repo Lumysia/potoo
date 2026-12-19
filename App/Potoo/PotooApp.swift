@@ -42,9 +42,14 @@ struct PotooApp: App {
         .keyboardShortcut("b", modifiers: [.command, .shift])
         .defaultSize(width: 720, height: 520)
         Settings {
-            if case .ready(let players) = startup, let app = players.app {
-                MacSettings(app: app)
-                    .appModels(app, players: players)
+            if case .ready(let players) = startup {
+                if let app = players.app {
+                    MacSettings(app: app, players: players)
+                        .appModels(app, players: players)
+                } else if case .movingGames(let moving) = players.phase {
+                    GamesMovingView(moving: moving)
+                        .windowSize()
+                }
             }
         }
         #endif
@@ -86,6 +91,8 @@ struct PlayersRoot: View {
                 .onOpenURL { app.open($0) }
                 .appModels(app, players: players)
                 .playerSwitching(players, isInFront: !app.isShowingMe)
+        case .movingGames(let moving):
+            GamesMovingView(moving: moving)
         case .failed(let reason):
             StartFailure(reason: reason)
         }

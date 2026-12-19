@@ -6,7 +6,8 @@ extension Reason {
     var message: LocalizedStringResource {
         switch code {
         case Reason.offline.code: "You’re offline. Try again when you’re connected."
-        case Reason.notEnoughSpace.code: "There isn’t enough free space on this device."
+        case Reason.notEnoughSpace.code:
+            if let volume = details["volume"] { "There isn’t enough free space on “\(volume)”." } else { "There isn’t enough free space on this device." }
         case Reason.damagedFile.code: "Some of the game’s files are damaged. Verifying the files fetches them again."
         case Reason.unknownHost.code: "This build host isn’t available to you anymore."
         case Reason.noPlayChoice.code: "Choose a version of this game first."
@@ -19,10 +20,14 @@ extension Reason {
         case Reason.launchFailed.code: "The game couldn’t start."
         case Reason.playingElsewhere.code: "You’re playing this game on another device."
         case Reason.noOnlineIdentity.code: "This needs an online identity."
+        case Reason.gamesLocationDisconnected.code: "Connect “\(details["volume"] ?? "")” to play the games kept on it."
+        case Reason.gamesLocationInside.code: "Games can’t move into the folder they’re already in."
+        case Reason.gamesFolderTaken.code: "“\(details["folder"] ?? "")” already exists and has files in it. Choose another folder."
+        case Reason.gamesLocationNoHardLinks.code: "“\(details["volume"] ?? "")” can’t hold games. Its format doesn’t support hard links, which Potoo uses to store each file once. Choose a drive formatted as APFS or Mac OS Extended."
         case Reason.tooManyPlayers.code: "This device already has 8 players, the most it can hold."
         case Reason.lastPlayer.code: "A device always keeps at least one player."
         case Reason.identityInUse.code: "Another player on this device already uses this online identity."
-        case Reason.gameRunning.code: "Quit the game first, then switch players."
+        case Reason.gameRunning.code: "Quit the game first."
         case Reason.keeperHasDevices.code: "This is your main device and you have other devices. Make another one your main device in Devices and Hosts first."
         case Reason.cloudUnavailable.code: "iCloud isn’t available, so saves stay on this device."
         case Reason.notConsoleKeys.code: "That file isn’t a console keys file."

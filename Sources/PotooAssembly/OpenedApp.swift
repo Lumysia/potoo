@@ -105,11 +105,11 @@ public struct OpenedApp: Sendable {
 
     /// Ends everything this player's part runs: rooms are left (a hosted one closes for its
     /// guests), the installer's work stops where it can resume, and Burrow closes.
-    func close(following: Task<Void, Never>) async {
+    func close(following: [Task<Void, Never>]) async {
         for room in await rooms.joined() {
             await rooms.leave(room)
         }
-        following.cancel()
+        for task in following { task.cancel() }
         await installer.stop()
         await parts.workshop.disconnect()
         #if os(macOS)

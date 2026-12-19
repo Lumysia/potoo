@@ -51,13 +51,13 @@ struct Rig {
         return rig
     }
 
-    static func makeInstaller(database: DatabaseQueue, device: DeviceInfo, library: Library, client: any BuildServiceClient, engines: EngineRegistry, storage: FakeStorage, clock: TestClock) throws -> GameInstaller {
-        try GameInstaller(database: database, device: device, library: library, client: client, engines: engines, storage: storage, workshopKinds: try Registry(WorkshopKind.standard), now: { clock.now })
+    static func makeInstaller(database: DatabaseQueue, device: DeviceInfo, library: Library, client: any BuildServiceClient, engines: EngineRegistry, storage: FakeStorage, clock: TestClock, volumes: URL = FolderPresence.volumes) throws -> GameInstaller {
+        try GameInstaller(database: database, device: device, library: library, client: client, engines: engines, storage: storage, workshopKinds: try Registry(WorkshopKind.standard), volumes: volumes, now: { clock.now })
     }
 
     /// The same device after the app was killed and opened again: same tables and files, a fresh installer.
-    func reopened(client: (any BuildServiceClient)? = nil) async throws -> GameInstaller {
-        let installer = try Rig.makeInstaller(database: installDatabase, device: device, library: library, client: client ?? FakeBuildServiceClient(world: world, person: Rig.person, hosts: [host]), engines: engines, storage: storage, clock: clock)
+    func reopened(client: (any BuildServiceClient)? = nil, volumes: URL = FolderPresence.volumes) async throws -> GameInstaller {
+        let installer = try Rig.makeInstaller(database: installDatabase, device: device, library: library, client: client ?? FakeBuildServiceClient(world: world, person: Rig.person, hosts: [host]), engines: engines, storage: storage, clock: clock, volumes: volumes)
         opened.add(installer)
         await installer.start()
         return installer

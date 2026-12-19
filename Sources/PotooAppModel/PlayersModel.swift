@@ -19,6 +19,8 @@ public final class PlayersModel {
         /// The app asks who plays before opening anyone's part.
         case choosing
         case ready(AppModel)
+        /// The games move to another folder while no player's part is open.
+        case movingGames(GamesMoving)
         case failed(Reason)
     }
 
@@ -32,6 +34,8 @@ public final class PlayersModel {
 
     /// The photos people use as their pictures, for every screen that draws one.
     public let pictures: Pictures
+    /// Where the device keeps its games, for Settings.
+    public let gamesLocation: GamesLocationModel
 
     private let stacks: any PlayerStacks
     private var opened: OpenedPlayer?
@@ -41,6 +45,8 @@ public final class PlayersModel {
     public init(stacks: any PlayerStacks) {
         self.stacks = stacks
         pictures = Pictures(photos: stacks.photos)
+        gamesLocation = GamesLocationModel(storage: stacks.games)
+        gamesLocation.move = { [weak self] folder in await self?.moveGames(to: folder) }
     }
 
     public var app: AppModel? {
@@ -224,10 +230,49 @@ public final class PlayersModel {
         }
     }
 
+    /// Moves the games to `folder` (nil: the default) with the player's part closed, since an
+    /// open part reads and writes the games folder, then opens it again. Refused while a game
+    /// runs; returns why it failed, nothing when it moved or was cancelled.
+    func moveGames(to folder: URL?) async -> Reason? {
+        if let reason = await switchBlocker() { return reason }
+        guard !opening, let player = active else { return nil }
+        let plan: GamesMove
+        do throws(Reason) {
+            guard let found = try await stacks.games.plan(to: folder) else { return nil }
+            plan = found
+        } catch {
+            return error
+        }
+        opening = true
+        defer { opening = false }
+        let section = await closePart()
+        let moving = GamesMoving(plan: plan)
+        phase = .movingGames(moving)
+        let games = stacks.games
+        let task = Task { () async -> Reason? in
+            do throws(Reason) {
+                try await games.move(to: folder) { bytes in Task { @MainActor in moving.report(bytes) } }
+                return nil
+            } catch {
+                return error
+            }
+        }
+        moving.task = task
+        let failure = await task.value
+        phase = .opening
+        await openPart(player, resuming: nil, section: section)
+        return failure == .cancelled ? nil : failure
+    }
+
     private func open(_ player: Player, resuming route: AppRoute?) async {
         guard !opening else { return }
         opening = true
         defer { opening = false }
+        await openPart(player, resuming: route, section: await closePart())
+    }
+
+    /// Closes the open player's part and returns the section it showed.
+    private func closePart() async -> AppSection? {
         let section = app?.section
         mirroring?.cancel()
         mirroring = nil
@@ -237,6 +282,10 @@ public final class PlayersModel {
             pictures.burrow = nil
             await opened.close()
         }
+        return section
+    }
+
+    private func openPart(_ player: Player, resuming route: AppRoute?, section: AppSection?) async {
         do throws(Reason) {
             try await stacks.players.activate(player.id)
             let opened = try await stacks.open(await stacks.players.active())

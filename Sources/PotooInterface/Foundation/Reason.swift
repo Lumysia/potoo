@@ -35,7 +35,7 @@ public struct Reason: Error, Hashable, Codable, Sendable, CustomStringConvertibl
         Self.passing.contains(code)
     }
 
-    private static let passing: Set<String> = Set([offline, notEnoughSpace, noOnlineIdentity, unknownHost].map(\.code))
+    private static let passing: Set<String> = Set([offline, notEnoughSpace, noOnlineIdentity, unknownHost, gamesLocationDisconnected].map(\.code))
 
     /// The code with only the details that are numbers (sizes, counts), for log lines, which
     /// carry no names or text.
@@ -46,6 +46,12 @@ public struct Reason: Error, Hashable, Codable, Sendable, CustomStringConvertibl
 
     public var description: String {
         details.isEmpty ? code : "\(code) \(details.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))"
+    }
+
+    /// Not enough space on the drive named `volume` (empty for the start-up disk).
+    public static func notEnoughSpace(needed: Int64, available: Int64, volume: String) -> Reason {
+        let sizes = ["needed": String(needed), "available": String(available)]
+        return notEnoughSpace.with(volume.isEmpty ? sizes : sizes.merging(["volume": volume]) { $1 })
     }
 
     private static func declare(_ code: String) -> Reason {
@@ -66,6 +72,7 @@ extension Reason {
     /// Data from a newer app version: an unknown kind or a format version above ours.
     public static let needsNewerApp = declare("needs-newer-app")
     public static let offline = declare("offline")
+    /// `needed` and `available` in bytes; `volume` names the drive when it isn't the start-up disk.
     public static let notEnoughSpace = declare("not-enough-space")
     public static let damagedFile = declare("damaged-file")
     public static let missingCapability = declare("missing-capability")
@@ -85,6 +92,14 @@ extension Reason {
     public static let launchFailed = declare("launch-failed")
     public static let playingElsewhere = declare("playing-elsewhere")
     public static let noOnlineIdentity = declare("no-online-identity")
+    /// The games are on a drive that isn't connected; `volume` names it.
+    public static let gamesLocationDisconnected = declare("games-location-disconnected")
+    /// The games can't move into their own folder, or into a folder they hold.
+    public static let gamesLocationInside = declare("games-location-inside")
+    /// The chosen folder already has a games folder with something in it; `folder` is its path.
+    public static let gamesFolderTaken = declare("games-folder-taken")
+    /// The drive can't hold the games because its format has no hard links; `volume` names it.
+    public static let gamesLocationNoHardLinks = declare("games-location-no-hard-links")
     public static let tooManyPlayers = declare("too-many-players")
     public static let lastPlayer = declare("last-player")
     public static let invalidName = declare("invalid-name")

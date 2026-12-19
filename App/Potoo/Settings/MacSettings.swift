@@ -4,11 +4,15 @@ import SwiftUI
 
 struct MacSettings: View {
     let app: AppModel
+    let players: PlayersModel
 
     var body: some View {
         TabView {
             Tab("Games", systemImage: "gamecontroller") {
                 NavigationStack { SettingsView(model: app.settings(for: nil)) }
+            }
+            Tab("Storage", systemImage: "internaldrive") {
+                NavigationStack { GamesLocationSettings(model: players.gamesLocation) }
             }
             if let host = app.thisMacHost() {
                 Tab("Build Host", systemImage: "hammer") {

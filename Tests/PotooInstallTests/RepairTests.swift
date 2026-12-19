@@ -91,7 +91,7 @@ struct RepairTests {
     func keepTwice() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "potoo-keep-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let folder = try InstallFolder(root: root)
+        let folder = InstallFolder(root: root)
         let digest: Digest = "fake:same"
         for _ in 0..<2 {
             try Data("bytes".utf8).write(to: folder.startDownload(digest))
@@ -105,7 +105,7 @@ struct RepairTests {
     func cleanupKeepsResumableDownloads() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: "potoo-partial-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let folder = try InstallFolder(root: root)
+        let folder = InstallFolder(root: root)
         let wanted: Digest = "fake:wanted"
         let unwanted: Digest = "fake:unwanted"
         var resumable: [URL] = []

@@ -185,7 +185,7 @@ public final class FakeStorage: AppStorage {
         root.appendingPathComponent(folder.rawValue)
     }
 
-    public func availableBytes() async throws(Reason) -> Int64 {
+    public func availableBytes(in folder: AppFolder) async throws(Reason) -> Int64 {
         await withCheckedContinuation { (check: CheckedContinuation<Void, Never>) in
             let waits = hold.withLock { hold in
                 if hold.on { hold.waiting.append(check) }

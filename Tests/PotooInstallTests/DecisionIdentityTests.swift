@@ -106,7 +106,7 @@ struct DecisionIdentityTests {
 
     @Test("a preparation stopped by a passing reason resumes its own request at the next start")
     func passingFailureResumes() async throws {
-        let rig = try await Rig.make(availableBytes: GameInstaller.reserve)
+        let rig = try await Rig.make(availableBytes: FreeSpace.reserve)
         try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { if case .failed(let reason) = await rig.state().preparation { reason.code == Reason.notEnoughSpace.code } else { false } }
         let requests = await rig.world.messages(BuildRequest.self, for: rig.host.id).map(\.content.id)

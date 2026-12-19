@@ -147,11 +147,13 @@ struct LiveStacks: PlayerStacks {
     let device: DeviceParts
     nonisolated let players: any Players
     nonisolated let photos: any PlayerPhotos
+    nonisolated let games: any GamesStorage
 
     init(device: DeviceParts) {
         self.device = device
         players = device.players
         photos = device.system.photos
+        games = LiveGamesStorage(storage: device.storage)
     }
 
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
@@ -172,10 +174,14 @@ struct LiveStacks: PlayerStacks {
         await app.attachWorkshop()
         done("settings")
         await app.installer.start()
+        let installer = app.installer
+        let drives = Task {
+            for await _ in DriveChanges.stream() { await installer.drivesChanged() }
+        }
         done("installer")
         await app.sessions.settleUnfinished()
         done("sessions")
-        let following = EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)
+        let following = [drives, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
         let opened: Opened
         do {
             let place = PlayerPlace(root: device.root, player: player.id)
