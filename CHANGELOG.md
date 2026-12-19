@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A download that was waiting for the build host after the iPad woke from its lock now goes on as soon as the connection is back, instead of waiting for the next retry.
 - A download no longer waits half a minute at every step for a device of yours that is offline. Small files that took a minute to arrive now come at once, and a big game's file list no longer sits through the wait several times before the download starts.
 - A game whose save was converted from the old app, or restored from a snapshot, starts from that save without the "Your Latest Save Hasn't Arrived Yet" question and uploads it, also when you had played the game on that device before. Before, the question came on every Play, since the last play had recorded an older save, and the only way out was playing offline.
 - A big download no longer closes Potoo seconds after it starts on an iPad or iPhone. Checking a file already on the device, or one just started, took as much memory as the file itself (17 GB for a game's main data file), which a Mac can swap out and an iPad can't. Burrow now reads in small pieces and lets each go.
