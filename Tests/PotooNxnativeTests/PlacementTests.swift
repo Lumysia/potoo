@@ -58,7 +58,7 @@ import Testing
         let stored = try FileManager.default.attributesOfItem(atPath: chunks.appendingPathComponent("romfs").path)
         #expect(placed[.systemFileNumber] as? Int == stored[.systemFileNumber] as? Int)
         #expect(placed[.referenceCount] as? Int == 2)
-        #expect(throws: (any Error).self) { try FileHandle(forWritingTo: layout.romfs) }
+        #expect(placed[.posixPermissions] as? Int == 0o444)
         #expect(try String(contentsOf: chunks.appendingPathComponent("romfs"), encoding: .utf8) == "romfs")
     }
 
