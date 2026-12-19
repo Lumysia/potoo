@@ -153,6 +153,21 @@ public struct RoomStatus: DataKind {
     }
 }
 
+/// The ticket of the all-friends room a device hosts, for the person's own other devices only.
+/// Burrow puts a ticket into the presence that friends read and doesn't show a person's own
+/// devices' presence, so this is how the person's other devices join the room `RoomStatus` lists.
+public struct RoomTicketStatus: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.room-ticket", version: 1, category: .status(.own, expiry: .seconds(60)))
+
+    public var room: RoomID
+    public var ticket: Data
+
+    public init(room: RoomID, ticket: Data) {
+        self.room = room
+        self.ticket = ticket
+    }
+}
+
 /// What a public room's listing says, carried as the app's bytes in Burrow's public room
 /// announcement: at most `maximumBytes`, so the announcement also fits the DHT.
 public struct PublicRoomDetails: Codable, Hashable, Sendable {

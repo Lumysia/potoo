@@ -70,6 +70,9 @@ public actor RoomsModule: Rooms {
     var statusWatcher: Task<Void, Never>?
     var ticketWatcher: Task<Void, Never>?
     var shownRoom: RoomStatus?
+    var shownTicket: RoomTicketStatus?
+    var ownTickets: [PotooInterface.RoomID: Data] = [:]
+    var ownTicketWatcher: Task<Void, Never>?
     var roomKeeper: Task<Void, Never>?
     private var opening = false
     let hub = EventHub<RoomChange>()
@@ -88,9 +91,13 @@ public actor RoomsModule: Rooms {
         statusWatcher = nil
         ticketWatcher?.cancel()
         ticketWatcher = nil
+        ownTicketWatcher?.cancel()
+        ownTicketWatcher = nil
+        ownTickets = [:]
         roomKeeper?.cancel()
         roomKeeper = nil
         shownRoom = nil
+        shownTicket = nil
         Task { await showRoom() }
         Task { await closeLeftInvites() }
         listingWatchers.values.forEach { $0.cancel() }

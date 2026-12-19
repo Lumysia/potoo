@@ -339,8 +339,9 @@ struct Device {
         await rooms.connect(parts(on: board))
     }
 
-    @MainActor func parts(on board: Switchboard) -> RoomsModule.Parts {
-        .init(live: board.live(for: me), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: me, events: burrow.burrow.events)
+    @MainActor func parts(on board: Switchboard, as device: PeerDevice? = nil) -> RoomsModule.Parts {
+        let device = device ?? me
+        return .init(live: board.live(for: device), conversations: burrow.burrow.conversations, data: burrow.burrow.data, directory: burrow.burrow.friends.directory, me: device, events: burrow.burrow.events)
     }
 }
 

@@ -60,6 +60,7 @@ struct RoomView: View {
     @State private var isConfirmingNewLink = false
     @State private var profile: PotooInterface.PersonID?
     @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
 
     init(model: RoomModel, play: PlayModel, inGame: Bool = false) {
         _model = State(initialValue: model)
@@ -80,9 +81,9 @@ struct RoomView: View {
                                 AsyncButton("Start Game") { await play.startHosting(model.id) }
                                     .bold()
                             }
-                            AsyncButton("Close Room", role: .destructive) { await model.leave() }
+                            AsyncButton("Close Room", role: .destructive) { await model.leave(); dismiss() }
                         } else {
-                            AsyncButton("Leave Room", role: .destructive) { await model.leave() }
+                            AsyncButton("Leave Room", role: .destructive) { await model.leave(); dismiss() }
                         }
                     }
                 }

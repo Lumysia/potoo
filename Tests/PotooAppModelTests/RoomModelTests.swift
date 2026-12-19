@@ -43,7 +43,7 @@ struct RoomModelTests {
         #expect(room.link != first)
 
         await room.leave()
-        #expect(room.state?.isClosed ?? true)
+        #expect(room.state?.isClosed == true)
     }
 
     @Test func aRoomTheHostWalkedAwayFromStaysInThePanelAndASecondOneNamesIt() async throws {

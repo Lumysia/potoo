@@ -79,13 +79,18 @@ extension RoomsModule {
         return .available
     }
 
+    /// The rooms friends host, and those this person's other devices host: a friend's ticket comes
+    /// with Burrow's presence for that friend, an own device's with the status that device publishes
+    /// for its person alone. Rooms this device hosts are not listed.
     public func friendRooms(title: TitleID?) async -> [PotooInterface.FriendRoom] {
-        guard let directory = parts?.directory else { return [] }
+        guard let directory = parts?.directory, let me = parts?.me else { return [] }
         watchStatuses()
         watchTickets()
         let tickets = await MainActor.run { Self.tickets(in: directory) }
         return statuses.compactMap { entry -> PotooInterface.FriendRoom? in
-            guard title == nil || entry.value.title == title, let ticket = tickets[entry.peer.person] else { return nil }
+            guard title == nil || entry.value.title == title, entry.peer != me else { return nil }
+            let own = entry.peer.person == me.person
+            guard let ticket = own ? ownTickets[entry.value.room] : tickets[entry.peer.person] else { return nil }
             let room = entry.value
             return PotooInterface.FriendRoom(host: Self.person(entry.peer.person), pass: RoomPass(status: room, ticket: ticket), phase: room.phase, players: room.players, capacity: room.capacity, since: room.since)
         }
@@ -107,6 +112,10 @@ extension RoomsModule {
         statusWatcher = Task { [weak self] in
             for await list in entries { await self?.seen(list) }
         }
+        let tickets = parts.data.entries(of: Self.roomTicket)
+        ownTicketWatcher = Task { [weak self] in
+            for await list in tickets { await self?.seenTickets(list) }
+        }
     }
 
     /// A friend's room shows once both its status and Burrow's ticket arrived, in either order,
@@ -123,7 +132,13 @@ extension RoomsModule {
     }
 
     private func seen(_ list: [StatusEntry<RoomStatus>]) {
-        statuses = list.filter { $0.peer.person != parts?.me.person }
+        statuses = list
+        hub.send(.friendRooms)
+    }
+
+    private func seenTickets(_ list: [StatusEntry<RoomTicketStatus>]) {
+        guard let me = parts?.me else { return }
+        ownTickets = Dictionary(list.filter { $0.peer.person == me.person && $0.peer != me }.map { ($0.value.room, $0.value.ticket) }, uniquingKeysWith: { first, _ in first })
         hub.send(.friendRooms)
     }
 

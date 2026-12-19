@@ -36,8 +36,14 @@ public final class RoomModel {
         }
     }
 
+    /// A room the page showed and the module has since dropped is closed, never loading again.
     public func reload() async {
-        state = await services.rooms.state(of: id)
+        if let current = await services.rooms.state(of: id) {
+            state = current
+        } else if var gone = state {
+            gone.isClosed = true
+            state = gone
+        }
         diagnostics = await services.rooms.diagnostics(of: id)
         link = try? state?.pass?.link()
     }
