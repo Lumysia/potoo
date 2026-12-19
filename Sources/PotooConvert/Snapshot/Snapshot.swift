@@ -141,8 +141,8 @@ public enum SnapshotLayout {
       old app repository's fork/env_switches.tsv); the class column tells settings from diagnostics.
 
     Conversion day, after the plan's questions are settled:
-      1. Install Potoo on every device and add each game there first: play history and per-game choices are
-         written only for games installed on that device (a later run adds the rest; nothing is written twice).
+      1. Install Potoo on every device and add each game there first: saves, play history and per-game choices
+         are written only for games installed on that device (a later run adds the rest; nothing is written twice).
       2. Quit Potoo everywhere. Run "potoo-convert check-saves <snapshot>": every chosen save and older copy must say ok.
       3. On the Mac: potoo-convert write <snapshot> --person <id> --old-device <the Mac's id>
       4. For an iPhone or iPad, with Potoo installed and quit on it, pull its Potoo folder, write, push back:

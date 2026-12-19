@@ -86,12 +86,12 @@ case "write":
         await app.registerSettings()
         let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-write-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
-        let target = ConversionTarget(person: person, oldDevice: oldDevice, newDevices: [oldDevice: app.device.id])
+        let target = ConversionTarget(person: person, oldDevice: oldDevice, newDevices: [oldDevice: app.device.id], slot: app.player.slot)
         let report = try await ConversionWriter(snapshotAt: snapshot, plan: plan).write(target, runtime: app.engine, saves: app.saves, play: app.sessions, settings: app.settings, engineSetting: { title, name, value in
             guard let build = installed[title] else { return nil }
             return try? await engine.setting(switch: name, value: value, of: build)
         }, gameBuild: { builds[$0] }, scratch: scratch)
-        print("device \(app.device.id.rawValue) (\(deviceClass.rawValue)) at \(root.path)")
+        print("device \(app.device.id.rawValue) (\(deviceClass.rawValue)) at \(root.path), player \(app.player.id.rawValue) in slot \(app.player.slot.rawValue)")
         print("console id: \(report.identity ?? "unchanged")")
         for title in report.saves.keys.sorted() { print("save \(title.rawValue): \(report.saves[title]!.digest.rawValue)") }
         for title in report.kept.keys.sorted() { report.kept[title]!.forEach { print("older copy of \(title.rawValue) kept: \($0.rawValue)") } }
