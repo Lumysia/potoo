@@ -89,6 +89,11 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         }
     }
 
+    public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
+        guard let folder = try? await files.folder(Self.folderName) else { return [] }
+        return [LaunchOverlay(entry: "amiibo", role: .amiibo, location: folder)]
+    }
+
     public func used(_ amiibo: StoredAmiibo.ID) async {
         guard let folder = try? await files.folder(Self.folderName) else { return }
         try? FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: folder.appendingPathComponent(amiibo).path)

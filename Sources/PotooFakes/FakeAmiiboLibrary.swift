@@ -58,6 +58,10 @@ public actor FakeAmiiboLibrary: AmiiboLibrary {
         stored.removeAll { $0.id == amiibo }
     }
 
+    public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
+        [LaunchOverlay(entry: "amiibo", role: .amiibo, location: folder)]
+    }
+
     public func used(_ amiibo: StoredAmiibo.ID) async {
         guard let index = stored.firstIndex(where: { $0.id == amiibo }) else { return }
         stored.insert(stored.remove(at: index), at: 0)

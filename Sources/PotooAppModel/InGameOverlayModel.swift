@@ -39,23 +39,19 @@ public final class InGameOverlayModel: Identifiable {
     /// Find a Value, when the running game's engine can search its memory.
     public let valueSearch: ValueSearchModel?
 
-    init(session: ActiveSession, gameName: String, live: Set<SettingID>, search: (any ValueSearch)?, services: AppServices) {
+    /// `scanAmiibo` holds an amiibo to the game's reader for the amiibo page.
+    init(session: ActiveSession, gameName: String, live: Set<SettingID>, search: (any ValueSearch)?, services: AppServices, scanAmiibo: @escaping AmiiboReader) {
         self.session = session
         self.gameName = gameName
         self.services = services
         adjustments = live.isEmpty ? nil : SettingsModel(title: session.title, live: live, services: services)
         cheats = services.cheats.map { CheatsModel(title: session.title, library: $0, services: services) }
         valueSearch = search.map { ValueSearchModel(title: session.title, search: $0, services: services) }
-        amiibo = session.capabilities.contains(.amiibo) ? services.amiibo.map { AmiiboModel(title: session.title, library: $0, games: services.library) } : nil
+        amiibo = session.capabilities.contains(.amiibo) ? services.amiibo.map { AmiiboModel(title: session.title, library: $0, games: services.library, reader: scanAmiibo) } : nil
     }
 
     func takeScreenshot() async -> Bool {
         failure = await attempt { try await self.services.sessions.takeScreenshot() }
-        return failure == nil
-    }
-
-    func scanAmiibo(_ file: URL) async -> Bool {
-        failure = await attempt { try await self.services.sessions.scanAmiibo(file) }
         return failure == nil
     }
 

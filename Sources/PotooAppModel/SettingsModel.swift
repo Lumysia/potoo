@@ -21,6 +21,7 @@ public final class SettingsModel {
         self.title = title
         self.live = live
         self.services = services
+        amiibo = live == nil ? title.flatMap { title in services.amiibo.map { AmiiboModel(title: title, library: $0, games: services.library) } } : nil
     }
 
     /// The game's cheats page, on a game's own settings where cheats exist. In a running game
@@ -37,32 +38,37 @@ public final class SettingsModel {
         return ModsModel(title: title, services: services)
     }
 
-    /// The amiibo page with this game's figures first, on a game's own settings outside a game;
-    /// in a game its menu has Scan Amiibo.
-    public var amiibo: AmiiboModel? {
-        guard let title, live == nil, let library = services.amiibo else { return nil }
-        return AmiiboModel(title: title, library: library, games: services.library)
-    }
+    /// The amiibo page with this game's figures first, on a game's own settings outside a game.
+    /// While the game runs beside the app (a game in its own window) the page holds amiibo to its
+    /// reader; in a game that fills the screen its menu has Scan Amiibo.
+    public let amiibo: AmiiboModel?
 
     /// Find a Value for this game while it runs beside the app (a game in its own window); in a
     /// game that fills the screen its menu has the page.
     public private(set) var valueSearch: ValueSearchModel?
 
-    /// Keeps `valueSearch` to whether this game is the one running now.
+    /// Keeps `valueSearch` and the amiibo page's reader to whether this game is the one running now.
     public func followSession() async {
         guard let title, live == nil else { return }
         let changes = services.sessions.changes()
-        await findValueSearch(of: title)
+        await findRunningGame(of: title)
         for await change in changes {
             switch change {
-            case .playable, .ended: await findValueSearch(of: title)
+            case .playable, .ended: await findRunningGame(of: title)
             case .started, .overlayRequested: break
             }
         }
     }
 
-    private func findValueSearch(of title: TitleID) async {
-        guard let session = await services.sessions.current(), session.title == title, let search = await services.sessions.valueSearch() else {
+    private func findRunningGame(of title: TitleID) async {
+        let session = await services.sessions.current().flatMap { $0.title == title ? $0 : nil }
+        if session?.capabilities.contains(.amiibo) == true {
+            let sessions = services.sessions
+            amiibo?.reader = { file async throws(Reason) in try await sessions.scanAmiibo(file) }
+        } else {
+            amiibo?.reader = nil
+        }
+        guard session != nil, let search = await services.sessions.valueSearch() else {
             valueSearch = nil
             return
         }

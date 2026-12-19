@@ -1593,6 +1593,86 @@
         }
       }
     },
+    "Generate %lld Missing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成缺少的 %lld 个"
+          }
+        }
+      }
+    },
+    "Generate %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成 %@"
+          }
+        }
+      }
+    },
+    "Scan": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描"
+          }
+        }
+      }
+    },
+    "Scan %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描 %@"
+          }
+        }
+      }
+    },
+    "In My amiibo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在“我的 amiibo”里"
+          }
+        }
+      }
+    },
+    "My Other amiibo": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的其他 amiibo"
+          }
+        }
+      }
+    },
+    "Every amiibo this game reads is in My amiibo, shared by all your games.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个游戏能读取的 amiibo 都已经在“我的 amiibo”里了，所有游戏共用。"
+          }
+        }
+      }
+    },
+    "%@ is on the game’s reader. Go back to the game to use it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已经放到游戏的读取器上，回到游戏里就能用。"
+          }
+        }
+      }
+    },
     "Game": {
       "localizations": {
         "zh-Hans": {
@@ -1643,32 +1723,12 @@
         }
       }
     },
-    "Generate All %lld": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "全部生成（%lld 个）"
-          }
-        }
-      }
-    },
     "Generating %lld of %lld": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "正在生成 %lld / %lld"
-          }
-        }
-      }
-    },
-    "Generated %lld amiibo. They’re in My amiibo.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已生成 %lld 个 amiibo，都在“我的 amiibo”里。"
           }
         }
       }

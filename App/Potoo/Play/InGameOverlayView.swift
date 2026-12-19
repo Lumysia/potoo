@@ -150,7 +150,7 @@ struct InGameOverlayView: View {
             }
         case .amiibo:
             if let amiibo = overlay.amiibo {
-                AmiiboView(model: amiibo) { await play.scanAmiibo($0.file) }
+                AmiiboView(model: amiibo)
             }
         }
     }

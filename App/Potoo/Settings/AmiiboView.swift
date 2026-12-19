@@ -6,17 +6,15 @@ import UniformTypeIdentifiers
 import AppKit
 #endif
 
-/// The player's amiibo and the catalog to add from. With `scan`, choosing one holds it to the
-/// running game's reader; without, the page only keeps the collection.
+/// The player's amiibo and the catalog to add from. While a game that reads amiibo runs, choosing
+/// one holds it to the game's reader; otherwise the page only keeps the collection.
 struct AmiiboView: View {
     @State private var model: AmiiboModel
     @State private var isChoosingFile = false
     @Environment(\.isOnGlass) private var isOnGlass
-    private let scan: ((StoredAmiibo) async -> Void)?
 
-    init(model: AmiiboModel, scan: ((StoredAmiibo) async -> Void)? = nil) {
+    init(model: AmiiboModel) {
         _model = State(initialValue: model)
-        self.scan = scan
     }
 
     var body: some View {
@@ -24,9 +22,10 @@ struct AmiiboView: View {
             sections.listRowBackground(isOnGlass ? Color.clear : nil)
         }
         #if os(macOS)
-        .sectionSearch(text: $model.search)
+        .sectionSearch(text: $model.search) { actions }
         #else
         .searchable(text: $model.search)
+        .toolbar { ToolbarItemGroup { actions } }
         #endif
         .overlay {
             if model.owned.isEmpty, model.forGame.isEmpty, model.others.isEmpty {
@@ -40,31 +39,31 @@ struct AmiiboView: View {
             }
         }
         .navigationTitle("amiibo")
-        .toolbar {
-            ToolbarItemGroup {
-                Button("Add from File…", systemImage: "doc.badge.plus") { isChoosingFile = true }
-                AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
-                    .disabled(model.isFetching)
-                #if os(macOS)
-                if let folder = model.collection.first?.file.deletingLastPathComponent() {
-                    Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.open(folder) }
-                }
-                #endif
-            }
-        }
         .refreshable { await model.refresh() }
         .task { await model.load() }
         .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [UTType(filenameExtension: "bin") ?? .data]) { result in
             guard case .success(let file) = result else { return }
             Task {
                 let opened = file.startAccessingSecurityScopedResource()
-                let added = await model.add(file: file)
+                await model.add(file: file)
                 if opened { file.stopAccessingSecurityScopedResource() }
-                if let added { await scan?(added) }
             }
         }
         .followsGlass()
         .failureAlert($model.failure)
+    }
+
+    /// On a Mac they sit in the page's own bar, so a Settings window's toolbar keeps only its tabs.
+    @ViewBuilder
+    private var actions: some View {
+        Button("Add from File…", systemImage: "doc.badge.plus") { isChoosingFile = true }
+        AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
+            .disabled(model.isFetching)
+        #if os(macOS)
+        if let folder = model.collection.first?.file.deletingLastPathComponent() {
+            Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.open(folder) }
+        }
+        #endif
     }
 
     @ViewBuilder
@@ -87,14 +86,9 @@ struct AmiiboView: View {
                 #endif
             }
         }
-        if !model.owned.isEmpty {
-            Section("My amiibo") {
-                ForEach(model.owned) { amiibo in
-                    ownedRow(amiibo)
-                        .rowActions {
-                            AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(amiibo) }
-                        }
-                }
+        if model.canScan, let scanned = model.scanned {
+            Section {
+                Label("\(scanned.name) is on the game’s reader. Go back to the game to use it.", systemImage: "dot.radiowaves.left.and.right")
             }
         }
         if !model.forGame.isEmpty {
@@ -103,26 +97,31 @@ struct AmiiboView: View {
                     ProgressView(value: Double(progress.done), total: Double(progress.total)) {
                         Text("Generating \(progress.done) of \(progress.total)")
                     }
-                } else {
-                    AsyncButton("Generate All \(model.forGame.count)", systemImage: "sparkles") { await model.generateAllForGame() }
+                } else if !model.missingForGame.isEmpty {
+                    AsyncButton("Generate \(model.missingForGame.count) Missing", systemImage: "sparkles") { await model.generateMissing() }
                 }
-                ForEach(model.forGame) { catalogRow($0) }
+                ForEach(model.forGame) { entry in
+                    if let amiibo = entry.owned {
+                        ownedRow(amiibo, marked: true)
+                    } else {
+                        catalogRow(entry.figure)
+                    }
+                }
             } header: {
                 Text("For This Game")
             } footer: {
-                generateNote
-            }
-        }
-        if let generated = model.generated, model.generating == nil {
-            Section {
-            } footer: {
-                Text("Generated \(generated) amiibo. They’re in My amiibo.")
+                forGameNote
             }
         }
         if model.listsNoneForGame {
             Section("For This Game") {
                 noneForGame
                     .foregroundStyle(.secondary)
+            }
+        }
+        if !model.owned.isEmpty {
+            Section(model.forGame.isEmpty ? "My amiibo" : "My Other amiibo") {
+                ForEach(model.owned) { ownedRow($0, marked: false) }
             }
         }
         if !model.others.isEmpty {
@@ -136,10 +135,10 @@ struct AmiiboView: View {
         }
     }
 
-    /// In a game the engine has said the game reads amiibo, so an empty list means the database
+    /// While a game runs it has said it reads amiibo, so an empty list means the database
     /// doesn't know which; anywhere else the game may simply read none.
     private var noneForGame: Text {
-        switch (scan != nil, model.gameName) {
+        switch (model.canScan, model.gameName) {
         case (true, let name?): Text("The amiibo database doesn’t say which amiibo \(name) reads. Try any amiibo below.")
         case (true, nil): Text("The amiibo database doesn’t say which amiibo this game reads. Try any amiibo below.")
         case (false, let name?): Text("The amiibo database lists no amiibo for \(name). It may not use amiibo.")
@@ -147,39 +146,50 @@ struct AmiiboView: View {
         }
     }
 
-    private var generateNote: Text {
-        scan == nil
-            ? Text("Generate makes the amiibo on this device and adds it to My amiibo.")
-            : Text("Generate makes the amiibo on this device and holds it to the game.")
+    private var forGameNote: Text {
+        model.missingForGame.isEmpty && model.generating == nil
+            ? Text("Every amiibo this game reads is in My amiibo, shared by all your games.")
+            : generateNote
     }
 
-    @ViewBuilder
-    private func ownedRow(_ amiibo: StoredAmiibo) -> some View {
-        if let scan {
-            AsyncButton {
-                await model.used(amiibo)
-                await scan(amiibo)
-            } label: {
-                AmiiboRow(name: amiibo.name, series: amiibo.figure?.series ?? "", picture: amiibo.figure?.picture)
-            }
-            .buttonStyle(.plain)
-        } else {
+    private var generateNote: Text {
+        model.canScan
+            ? Text("Generate makes the amiibo on this device and holds it to the game.")
+            : Text("Generate makes the amiibo on this device and adds it to My amiibo.")
+    }
+
+    /// An amiibo of the collection; `marked` shows that it counts for the page's game. While a game
+    /// runs, choosing it holds it to the reader.
+    private func ownedRow(_ amiibo: StoredAmiibo, marked: Bool) -> some View {
+        HStack {
             AmiiboRow(name: amiibo.name, series: amiibo.figure?.series ?? "", picture: amiibo.figure?.picture)
+            if model.canScan {
+                AsyncButton("Scan") { await model.scan(amiibo) }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.small)
+                    .accessibilityLabel(Text("Scan \(amiibo.name)"))
+            } else if marked {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.tint)
+                    .accessibilityLabel(Text("In My amiibo"))
+            }
+        }
+        .rowActions {
+            AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(amiibo) }
         }
     }
 
     /// A figure the collection doesn't hold yet: Generate makes its amiibo on this device, and
-    /// in a game holds it to the reader at once.
+    /// while a game runs holds it to the reader at once.
     private func catalogRow(_ figure: AmiiboFigure) -> some View {
         HStack {
             AmiiboRow(name: figure.name, series: figure.series, picture: figure.picture)
-            AsyncButton("Generate") {
-                guard let added = await model.add(figure) else { return }
-                await scan?(added)
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .controlSize(.small)
+            AsyncButton("Generate") { await model.generate(figure) }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .accessibilityLabel(Text("Generate \(figure.name)"))
         }
     }
 }

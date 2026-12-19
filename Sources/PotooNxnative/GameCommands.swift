@@ -165,6 +165,22 @@ enum GameLines {
         }
     }
 
+    /// The request that puts the dump at `path` on the reader; the path is the rest of the line, so
+    /// only a line break can't be in it.
+    static func amiiboScan(_ path: String) -> String? {
+        path.contains(where: \.isNewline) ? nil : "amiibo scan \(path)"
+    }
+
+    /// What the reader did with the dump; nil when the game doesn't take the request.
+    static func amiiboScan(answer reply: String?) -> AmiiboScan? {
+        switch reply?.prefix(while: { $0 != "\n" }) {
+        case "ok": .placed
+        case "err busy": .readerBusy
+        case "err not-amiibo": .notADump
+        default: nil
+        }
+    }
+
     static func first(of reply: String) throws(Reason) -> [Substring] {
         let words = reply.prefix { $0 != "\n" }.split(separator: " ")
         guard let verdict = words.first else { throw Reason.unexpected.with(["answer": "empty"]) }

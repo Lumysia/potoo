@@ -67,8 +67,9 @@ public struct AmiiboCatalog: Hashable, Sendable {
 
 /// The player's amiibo. The collection is shared files, the same on every device of the person;
 /// the catalog of figures is looked up at a public source by each device and kept as a stamped
-/// copy. An amiibo added from the catalog is made on the device from the figure's id.
-public protocol AmiiboLibrary: Sendable {
+/// copy. An amiibo added from the catalog is made on the device from the figure's id. Every game
+/// is handed the collection at launch, so the engine's own amiibo menu can open on it.
+public protocol AmiiboLibrary: LaunchOverlays {
     /// The collection, the one used last first.
     func collection() async -> [StoredAmiibo]
     /// The stored catalog, with the figures `title` reads marked; never asks the source.

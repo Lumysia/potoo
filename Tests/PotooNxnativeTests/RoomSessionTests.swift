@@ -42,6 +42,8 @@ import Testing
         plan.onlineIdentity = "me"
         plan.users = [.primary: SessionUser(name: "Wren", picture: Data("jpeg bytes".utf8))]
         plan.friends = [SessionFriend(person: "ash", name: "Ash", online: false)]
+        let collection = game.root.appendingPathComponent("Amiibo", isDirectory: true)
+        plan.overlays = [LaunchOverlay(entry: "amiibo", role: .amiibo, location: collection)]
         let session = try await game.runtime.start(plan)
         let folder = game.root.appendingPathComponent("engine/sessions/\(plan.id.rawValue)")
         let friends = folder.appendingPathComponent("friends.tsv")
@@ -57,7 +59,7 @@ import Testing
         for await _ in stream {}
         let environment = try game.launchEnvironment(plan.id)
         let picture = folder.appendingPathComponent("picture.jpg")
-        for line in ["DM_ONLINE_FRIENDS=\(friends.path)", "DM_ROOM_PICTURE=\(picture.path)", "DM_NSA_ID=\(LaunchEnvironment.networkAccount(of: "me"))", "DM_ALBUM_DIR=\(game.root.path)/screenshots"] {
+        for line in ["DM_ONLINE_FRIENDS=\(friends.path)", "DM_ROOM_PICTURE=\(picture.path)", "DM_NSA_ID=\(LaunchEnvironment.networkAccount(of: "me"))", "DM_ALBUM_DIR=\(game.root.path)/screenshots", "DM_AMIIBO_DIR=\(collection.path)"] {
             #expect(environment.contains(line + "\n"), "\(line)")
         }
     }
