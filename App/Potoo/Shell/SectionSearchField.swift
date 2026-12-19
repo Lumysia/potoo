@@ -16,6 +16,23 @@ extension View {
         }
         #endif
     }
+
+    #if os(macOS)
+    /// A section's search on the Mac with the page's own actions at the other end of its bar: in
+    /// the page, never in the window's toolbar, which a Settings window keeps for its tabs.
+    func sectionSearch<Actions: View>(text: Binding<String>, @ViewBuilder actions: () -> Actions) -> some View {
+        safeAreaBar(edge: .top) {
+            HStack(spacing: 8) {
+                SectionSearchField(text: text)
+                    .frame(maxWidth: 320)
+                Spacer(minLength: 0)
+                actions()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+        }
+    }
+    #endif
 }
 
 #if os(macOS)

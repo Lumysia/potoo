@@ -22,9 +22,10 @@ struct AmiiboView: View {
             sections.listRowBackground(isOnGlass ? Color.clear : nil)
         }
         #if os(macOS)
-        .sectionSearch(text: $model.search)
+        .sectionSearch(text: $model.search) { actions }
         #else
         .searchable(text: $model.search)
+        .toolbar { ToolbarItemGroup { actions } }
         #endif
         .overlay {
             if model.owned.isEmpty, model.forGame.isEmpty, model.others.isEmpty {
@@ -38,18 +39,6 @@ struct AmiiboView: View {
             }
         }
         .navigationTitle("amiibo")
-        .toolbar {
-            ToolbarItemGroup {
-                Button("Add from File…", systemImage: "doc.badge.plus") { isChoosingFile = true }
-                AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
-                    .disabled(model.isFetching)
-                #if os(macOS)
-                if let folder = model.collection.first?.file.deletingLastPathComponent() {
-                    Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.open(folder) }
-                }
-                #endif
-            }
-        }
         .refreshable { await model.refresh() }
         .task { await model.load() }
         .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [UTType(filenameExtension: "bin") ?? .data]) { result in
@@ -62,6 +51,19 @@ struct AmiiboView: View {
         }
         .followsGlass()
         .failureAlert($model.failure)
+    }
+
+    /// On a Mac they sit in the page's own bar, so a Settings window's toolbar keeps only its tabs.
+    @ViewBuilder
+    private var actions: some View {
+        Button("Add from File…", systemImage: "doc.badge.plus") { isChoosingFile = true }
+        AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
+            .disabled(model.isFetching)
+        #if os(macOS)
+        if let folder = model.collection.first?.file.deletingLastPathComponent() {
+            Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.open(folder) }
+        }
+        #endif
     }
 
     @ViewBuilder
