@@ -103,4 +103,39 @@ struct DecisionIdentityTests {
         }
         await rig.finish()
     }
+
+    @Test("a preparation stopped by a passing reason resumes its own request at the next start")
+    func passingFailureResumes() async throws {
+        let rig = try await Rig.make(availableBytes: GameInstaller.reserve)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { if case .failed(let reason) = await rig.state().preparation { reason.code == Reason.notEnoughSpace.code } else { false } }
+        let requests = await rig.world.messages(BuildRequest.self, for: rig.host.id).map(\.content.id)
+        await rig.installer.stop()
+
+        rig.storage.setAvailableBytes(100_000_000_000)
+        let reopened = try await rig.reopened()
+        try await eventually { await reopened.state(of: rig.title).current != nil }
+        #expect(await reopened.state(of: rig.title).current?.request == requests.last)
+        #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).map(\.content.id) == requests)
+        await rig.finish()
+    }
+
+    @Test("a preparation stopped by a lasting reason waits for the player at the next start")
+    func lastingFailureStays() async throws {
+        let rig = try await Rig.make()
+        await rig.host.fail(at: "shaders", .buildFailed)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { if case .failed = await rig.state().preparation { true } else { false } }
+        await rig.installer.stop()
+
+        let reopened = try await rig.reopened()
+        try await Task.sleep(for: .milliseconds(100))
+        guard case .failed(let reason) = await reopened.state(of: rig.title).preparation else {
+            Issue.record("the failure was dropped")
+            return
+        }
+        #expect(!reason.passes)
+        #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 1)
+        await rig.finish()
+    }
 }
