@@ -79,7 +79,7 @@ struct AmiiboTests {
         try await library.fetchCatalog(anew: false)
 
         let rival = try await library.add("09990000007a0c02")
-        #expect(rival.id == "A  Rival Friend (09990000007a0c02).bin")
+        #expect(rival.id == "A  Rival Friend.bin")
         #expect(rival.name == "A: Rival/Friend")
         #expect(AmiiboDump.figure(of: try Data(contentsOf: rival.file)) == "09990000007a0c02")
         #expect(try await library.overlays(for: "0100000000001234", build: "build") == [LaunchOverlay(entry: "amiibo", role: .amiibo, location: rival.file.deletingLastPathComponent())])
@@ -105,5 +105,26 @@ struct AmiiboTests {
         #expect(await library.collection().count == 3)
         try await library.remove(rival.id)
         #expect(await library.collection().map(\.id).contains(rival.id) == false)
+    }
+
+    @Test
+    func aFigureIsNamedAsPlayersKnowItAndAClashAddsWhatTellsItApart() async throws {
+        let web = CheatTests.Web()
+        web.answers = [.file(Self.figures, mark: nil), .file(Self.games, mark: nil)]
+        let (library, files, _) = Self.library(web)
+        defer { try? FileManager.default.removeItem(at: files.root) }
+        try await library.fetchCatalog(anew: false)
+        let folder = try await files.folder("Amiibo")
+        try Data("not a figure".utf8).write(to: folder.appendingPathComponent("made-up hero.bin"))
+
+        let hero = try await library.add("0123000000450702")
+        #expect(hero.id == "Made-Up Hero (Made-Up Series).bin")
+        #expect(try await library.add("0123000100460702").id == "Made-Up Hero - Winter.bin")
+        #expect(try Data(contentsOf: folder.appendingPathComponent("made-up hero.bin")) == Data("not a figure".utf8))
+
+        let own = files.root.appendingPathComponent("Made-Up Hero - Winter.bin")
+        try #require(AmiiboDump.make(figure: "0123000100460702")).write(to: own)
+        #expect(try await library.add(file: own).id == "Made-Up Hero - Winter (0123000100460702).bin")
+        #expect(await library.collection().count == 3)
     }
 }
