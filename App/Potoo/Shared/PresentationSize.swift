@@ -47,7 +47,7 @@ extension View {
     /// keeps a size the pane doesn't have, whatever size the system saved for it earlier.
     func settingsPaneSize() -> some View {
         frame(width: PresentationSize.width)
-            .modifier(FitsContentHeight(heights: PresentationSize.settingsPaneMinimumHeight...PresentationSize.maximumHeight, animation: nil))
+            .modifier(FitsContentHeight(heights: PresentationSize.settingsPaneMinimumHeight...PresentationSize.maximumHeight, countsBars: false, animation: nil))
     }
 
     private func fittedToContent(width: CGFloat) -> some View {
@@ -58,7 +58,7 @@ extension View {
     /// never taller than `maximumHeight`, growing and shrinking on a spring as its pages change.
     func floatingPanelSize(maximumHeight: CGFloat) -> some View {
         frame(maxWidth: PresentationSize.popoverWidth)
-            .modifier(FitsContentHeight(heights: 0...min(maximumHeight, PresentationSize.maximumHeight), animation: .spring(duration: 0.4, bounce: 0.2)))
+            .modifier(FitsContentHeight(heights: 0...min(maximumHeight, PresentationSize.maximumHeight), countsBars: true, animation: .spring(duration: 0.4, bounce: 0.2)))
     }
 }
 
@@ -85,15 +85,17 @@ extension View {
 private final class ContentFit {
     /// How much taller the content in front is than the room it has; negative when it has room to spare.
     var overflow: CGFloat?
-    /// How tall the content in front is with its bars, whatever room it has.
+    /// How tall the content in front is, whatever room it has, without the bars over it.
     var contentHeight: CGFloat?
+    /// How much of the scroll view the bars over the content cover, top and bottom together.
+    var barsHeight: CGFloat = 0
 }
 
-/// What a scroll view holds: nothing, or content `height` tall with its bars, which is
-/// `overflow` more than the room it has.
+/// What a scroll view holds: nothing, or content `height` tall under bars `bars` tall, which
+/// together are `overflow` more than the room it has.
 private enum ContentExtent: Equatable {
     case empty
-    case filled(height: CGFloat, overflow: CGFloat)
+    case filled(height: CGFloat, bars: CGFloat, overflow: CGFloat)
 }
 
 private extension EnvironmentValues {
@@ -126,8 +128,8 @@ private struct ReportsContentHeight: ViewModifier {
         content
             .onScrollGeometryChange(for: ContentExtent.self) { geometry in
                 guard geometry.contentSize.height > 0 else { return .empty }
-                let height = geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom
-                return .filled(height: height, overflow: height - geometry.containerSize.height)
+                let bars = geometry.contentInsets.top + geometry.contentInsets.bottom
+                return .filled(height: geometry.contentSize.height, bars: bars, overflow: geometry.contentSize.height + bars - geometry.containerSize.height)
             } action: { _, new in
                 extent = new
                 report(new)
@@ -139,12 +141,14 @@ private struct ReportsContentHeight: ViewModifier {
     /// it said its own meanwhile.
     private func report(_ extent: ContentExtent?) {
         switch extent {
-        case .filled(let height, let overflow):
+        case .filled(let height, let bars, let overflow):
             fit?.overflow = overflow
             fit?.contentHeight = height
+            fit?.barsHeight = bars
         case .empty:
             fit?.overflow = nil
             fit?.contentHeight = nil
+            fit?.barsHeight = 0
         case nil:
             break
         }
@@ -152,9 +156,13 @@ private struct ReportsContentHeight: ViewModifier {
 }
 
 /// Makes content exactly as tall as the scroll content it shows, within `heights`, so whatever
-/// presents it takes that height and nothing else.
+/// presents it takes that height and nothing else. `countsBars` adds the bars over the content
+/// when they are the presentation's own, as a panel's navigation bar is. A window's toolbar is
+/// not: the window adds its room itself, and the inset it lays over the content changes while
+/// the window resizes, so counting it would resize the window again within the same layout.
 private struct FitsContentHeight: ViewModifier {
     let heights: ClosedRange<CGFloat>
+    let countsBars: Bool
     let animation: Animation?
     @State private var fit = ContentFit()
 
@@ -166,7 +174,7 @@ private struct FitsContentHeight: ViewModifier {
     }
 
     private var height: CGFloat {
-        let wanted = fit.contentHeight?.rounded(.up) ?? PresentationSize.startingHeight
+        let wanted = fit.contentHeight.map { ($0 + (countsBars ? fit.barsHeight : 0)).rounded(.up) } ?? PresentationSize.startingHeight
         return min(max(wanted, heights.lowerBound), heights.upperBound)
     }
 }
