@@ -47,6 +47,24 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         await sessions.waitUntilSettled(id)
     }
 
+    @Test func theHostsSeatCarriesThePlayersName() async throws {
+        let scenario = try await FakeScenario.standard()
+        let device = scenario.device
+        let players = FakePlayers([Player(name: "Mira", avatar: PlayerAvatar(animal: "hare", color: "orange"))])
+        let mira = try #require(await players.all().first)
+        let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
+            library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
+            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: mira.id, pictures: FakePlayerPictures()
+        ))
+        let build = try #require(await device.installer.state(of: lantern).current)
+        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends))
+        let id = try await sessions.start(LaunchRequest(title: lantern, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
+        let plan = try #require(await device.engine.session(id)).plan
+        #expect(plan.online?.mine?.name == "Mira")
+        await device.engine.session(id)?.end(.exited)
+        await sessions.waitUntilSettled(id)
+    }
+
     @Test func aPlayerWithAPhotoShowsItToTheGameAndOneWhosePhotoIsMissingShowsTheirAnimal() async throws {
         let scenario = try await FakeScenario.standard()
         let device = scenario.device
