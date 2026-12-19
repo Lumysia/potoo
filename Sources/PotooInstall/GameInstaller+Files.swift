@@ -91,7 +91,8 @@ extension GameInstaller {
     }
 
     /// Has the engine runtime lay a build out in a staging folder, then moves it into place over
-    /// any older layout of the same build.
+    /// any older layout of the same build. The runtime links stored chunks into the layout, so
+    /// they are made read-only first.
     func place(_ build: InstallRecord.Build) async throws(Reason) {
         let request = build.request
         let staged = InstalledBuild(
@@ -107,6 +108,7 @@ extension GameInstaller {
         placing.insert(request)
         defer { placing.remove(request) }
         try? FileManager.default.removeItem(at: staged.folder)
+        try folder.seal(staged.files.values)
         try await engines.runtime(for: staged).place(staged)
         try folder.keepBuild(request)
         filesEpoch += 1
