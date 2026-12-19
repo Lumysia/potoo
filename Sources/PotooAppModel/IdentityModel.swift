@@ -17,8 +17,9 @@ public final class IdentityModel {
         case choose
         case saveRecoveryPhrase([String])
         case showLinkCode(qr: Data, shortCode: String)
-        case compareWords([String])
+        case compareWords([String], confirmed: Bool)
         case waitingForKeeper(String)
+        case catchingUp
         case recover
     }
 
@@ -27,7 +28,6 @@ public final class IdentityModel {
         case create
         case link
         case recover
-        case compareWords
     }
 
     public private(set) var burrow: Burrow?
@@ -104,9 +104,10 @@ public final class IdentityModel {
                 if working == .link { working = nil }
                 switch step {
                 case .showCode(let code): self.step = .showLinkCode(qr: code.bytes, shortCode: code.shortCode)
-                case .compare(let words): self.step = .compareWords(words)
+                case .compare(let words): self.step = .compareWords(words, confirmed: false)
                 case .waitingForKeeper(let keeper): self.step = .waitingForKeeper(keeper)
                 case .linked: break
+                case .catchingUp: self.step = .catchingUp
                 case .ready(let burrow):
                     if await claim(burrow) { complete() } else { self.step = .choose }
                 }
@@ -120,9 +121,8 @@ public final class IdentityModel {
     }
 
     public func confirmWords(match: Bool) async {
-        working = .compareWords
+        if match, case .compareWords(let words, _) = step { step = .compareWords(words, confirmed: true) }
         await linking?.confirm(wordsMatch: match)
-        working = nil
         if !match { cancel() }
     }
 

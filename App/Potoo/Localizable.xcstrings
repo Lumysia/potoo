@@ -111,6 +111,16 @@
         }
       }
     },
+    "Bringing over your friends, chats and settings from your other devices…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在从你的其他设备带来好友、聊天和设置…"
+          }
+        }
+      }
+    },
     "Can’t Load This": {
       "localizations": {
         "zh-Hans": {
@@ -297,6 +307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在移动游戏"
+          }
+        }
+      }
+    },
+    "Getting Your Data": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在获取数据"
           }
         }
       }
@@ -999,6 +1019,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看全部 %lld 条评论"
+          }
+        }
+      }
+    },
+    "Waiting for the new device…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等新设备确认…"
           }
         }
       }
@@ -1719,6 +1749,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "所有游戏"
+          }
+        }
+      }
+    },
+    "Waiting for your other device…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等另一台设备确认…"
           }
         }
       }

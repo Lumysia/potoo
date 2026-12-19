@@ -150,7 +150,7 @@ private struct AddDeviceSheet: View {
                 switch model.adding {
                 case nil:
                     methods
-                case .compare(let words):
+                case .compare(let words, let confirmed):
                     Section {
                         Text(verbatim: words.joined(separator: "  "))
                             .font(.title3.monospaced())
@@ -160,8 +160,15 @@ private struct AddDeviceSheet: View {
                         Text("Add it only if the new device shows the same words.")
                     }
                     Section {
-                        AsyncButton("They Match") { await model.confirmWords(match: true) }
-                        AsyncButton("They Don’t Match", role: .destructive) { await model.confirmWords(match: false) }
+                        if confirmed {
+                            HStack {
+                                ProgressView()
+                                Text("Waiting for the new device…")
+                            }
+                        } else {
+                            AsyncButton("They Match") { await model.confirmWords(match: true) }
+                            AsyncButton("They Don’t Match", role: .destructive) { await model.confirmWords(match: false) }
+                        }
                     }
                 case .waiting:
                     HStack {
