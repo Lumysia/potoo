@@ -28,6 +28,15 @@ public struct Reason: Error, Hashable, Codable, Sendable, CustomStringConvertibl
         }
     }
 
+    /// Whether the condition behind this reason passes by itself (the network, free space, the
+    /// online identity opening, a host appearing), so work it stopped resumes without the player;
+    /// every other reason holds until the player acts.
+    public var passes: Bool {
+        Self.passing.contains(code)
+    }
+
+    private static let passing: Set<String> = Set([offline, notEnoughSpace, noOnlineIdentity, unknownHost].map(\.code))
+
     /// The code with only the details that are numbers (sizes, counts), for log lines, which
     /// carry no names or text.
     public var logged: String {

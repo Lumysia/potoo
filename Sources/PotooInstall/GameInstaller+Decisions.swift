@@ -96,7 +96,8 @@ extension GameInstaller {
 
     /// Brings one game in line with the latest play choice and the files at startup: a newer
     /// choice than the one last acted on starts a new request, a request for the current choice
-    /// resumes, a cancelled or failed one stays as it is, and a build with missing files is repaired.
+    /// resumes (a failed one too when its reason passes by itself), a cancelled one or one failed
+    /// for a lasting reason stays as it is, and a build with missing files is repaired.
     func settle(_ title: TitleID) async {
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
             let key = self.ownIntentKey(title)
@@ -119,12 +120,27 @@ extension GameInstaller {
                 effects.cancel = await self.begin(title).cancel
             } else if let preparation, preparation.isRunning, wanted {
                 self.follow(preparation)
+            } else if let preparation, let failure = preparation.failure, failure.passes, wanted {
+                if let resumed = try await self.clearFailure(of: preparation) {
+                    self.log.note("title=\(title.rawValue) request=\(resumed.request.id.rawValue) phase=resuming after=\(failure.code)")
+                    self.follow(resumed)
+                }
             } else if wanted, record == nil, preparation == nil, choice != nil {
                 effects.cancel = await self.begin(title).cancel
             }
             return effects
         }
         await apply(effects ?? Effects(), to: title)
+    }
+
+    /// The stored preparation with its failure dropped, while it is still the game's.
+    private func clearFailure(of preparation: PreparationRecord) async throws(Reason) -> PreparationRecord? {
+        try await transact { db in
+            guard var stored = try InstallTables.preparation(preparation.title, db), stored.request.id == preparation.request.id else { return nil }
+            stored.failure = nil
+            try InstallTables.save(stored, db)
+            return stored
+        }
     }
 
     /// Starts a new request when the game's play choice or its host's catalog moved past what
