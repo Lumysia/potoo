@@ -5,14 +5,16 @@ public struct ConversionTarget: Sendable {
     public var person: String
     public var oldDevice: String
     public var newDevices: [String: DeviceID]
+    public var slot: UserSlot
 
     /// One new install taking over an old device: `oldDevice` is the device whose console id it
-    /// keeps, and `newDevices` names the new install of each of the person's old devices, so
-    /// play history keeps the device it was played on.
-    public init(person: String, oldDevice: String, newDevices: [String: DeviceID]) {
+    /// keeps, `newDevices` names the new install of each of the person's old devices, so play
+    /// history keeps the device it was played on, and `slot` is the player's user slot there.
+    public init(person: String, oldDevice: String, newDevices: [String: DeviceID], slot: UserSlot) {
         self.person = person
         self.oldDevice = oldDevice
         self.newDevices = newDevices
+        self.slot = slot
     }
 }
 
@@ -71,15 +73,19 @@ public struct ConversionWriter: Sendable {
         let titles = Dictionary(grouping: person.saves.filter { $0.chosen != nil }, by: \.title)
         for title in titles.keys.sorted() {
             let plans = titles[title]!
-            guard plans.count == 1, let chosen = plans[0].chosen else {
+            guard plans.count == 1, let chosen = plans[0].chosen, let hash = chosen.fingerprint.hash else {
                 report.skipped.append("\(title): \(plans.count) saves planned for one person, none written")
+                continue
+            }
+            guard gameBuild(TitleID(title)) != nil else {
+                report.skipped.append("save of \(title): not installed here; install it and run again")
                 continue
             }
             let folder = scratch.appendingPathComponent(title, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
             try SaveStaging.stage(chosen, from: snapshot, into: folder)
-            report.saves[TitleID(title)] = try await runtime.restoreSave(of: TitleID(title), slot: .primary, from: folder)
-            try await keepOlderCopies(of: plans[0], on: target.oldDevice, in: saves, scratch: scratch, report: &report)
+            report.saves[TitleID(title)] = try await saves.adoptOutsideSave(folder, of: TitleID(title), slot: target.slot, digest: Digest(hash), taken: chosen.fingerprint.saved ?? Date())
+            try await keepOlderCopies(of: plans[0], on: target, in: saves, scratch: scratch, report: &report)
         }
         for (title, shared) in Dictionary(grouping: person.consoleUsers.sharedIDs, by: \.title) {
             let ids = Set(shared.map(\.high))
@@ -116,11 +122,11 @@ public struct ConversionWriter: Sendable {
         return report
     }
 
-    private func keepOlderCopies(of save: SavePlan, on oldDevice: String, in saves: any Saves, scratch: URL, report: inout ConversionReport) async throws {
+    private func keepOlderCopies(of save: SavePlan, on target: ConversionTarget, in saves: any Saves, scratch: URL, report: inout ConversionReport) async throws {
         let title = TitleID(save.title)
         for alternative in save.alternatives {
             let copy = alternative.copy
-            guard copy.origin == .device, copy.source == oldDevice else {
+            guard copy.origin == .device, copy.source == target.oldDevice else {
                 report.skipped.append("\(save.title): the older copy from \(copy.source) is kept on that device's own run")
                 continue
             }
@@ -128,7 +134,7 @@ public struct ConversionWriter: Sendable {
             let folder = scratch.appendingPathComponent("\(save.title)-kept-\(hash)", isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
             try SaveStaging.stage(copy, from: snapshot, into: folder)
-            try await saves.keepOutsideSave(folder, of: title, slot: .primary, digest: Digest(hash), taken: copy.fingerprint.saved ?? Date())
+            try await saves.keepOutsideSave(folder, of: title, slot: target.slot, digest: Digest(hash), taken: copy.fingerprint.saved ?? Date())
             report.kept[title, default: []].append(Digest(hash))
         }
     }

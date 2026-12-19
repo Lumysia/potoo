@@ -153,6 +153,22 @@ public actor SavesModule: Saves {
     public func restore(_ snapshot: SaveSnapshot) async throws(Reason) {
         let engine = try await runtime(snapshot.title)
         let history = try await lineage(of: snapshot.title, slot: snapshot.slot)
+        _ = try await put(snapshot, origin: .restored, gameBuild: snapshot.gameBuild, source: await entry(of: snapshot), engine: engine, history: history)
+    }
+
+    public func adoptOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) -> SaveVersion {
+        let engine = try await runtime(title)
+        let history = try await lineage(of: title, slot: slot)
+        let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: storage.folder(.temporary))
+        if let local = report.local, local.digest == digest, history.version(of: digest) != nil { return local }
+        try await keepOutsideSave(folder, of: title, slot: slot, digest: digest, taken: taken)
+        guard let kept = await snapshots(of: title, slot: slot).first(where: { $0.digest == digest }) else { throw Reason.notFound.with(["save": "outside"]) }
+        return try await put(kept, origin: .converted, gameBuild: nil, source: nil, engine: engine, history: history)
+    }
+
+    /// Puts a kept snapshot in the slot: the save it displaces is kept first, then the lineage
+    /// records the put on top of the slot's current save.
+    private func put(_ snapshot: SaveSnapshot, origin: SaveOrigin, gameBuild: GameBuildID?, source: String?, engine: any EngineRuntime, history: SaveLineage) async throws(Reason) -> SaveVersion {
         let report = try await engine.saveReport(of: snapshot.title, slot: snapshot.slot, cloudFolder: storage.folder(.temporary))
         if let displaced = report.local, displaced.digest != snapshot.digest {
             let known = history.version(of: displaced.digest)
@@ -160,18 +176,18 @@ public actor SavesModule: Saves {
                 try await engine.exportLocalSave(of: snapshot.title, slot: snapshot.slot, to: target)
             }
         }
-        let source = await entry(of: snapshot)
-        let restored = try await engine.restoreSave(of: snapshot.title, slot: snapshot.slot, from: snapshot.location)
+        let put = try await engine.restoreSave(of: snapshot.title, slot: snapshot.slot, from: snapshot.location)
         do {
             try await database.write { [device] db in
                 let parent = try SavesTables.currentEntry(of: snapshot.title, slot: snapshot.slot, in: db)
-                try SavesTables.insert(SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: snapshot.gameBuild, at: Date(), origin: .restored, source: source), in: db)
+                try SavesTables.insert(SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: put.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: Date(), origin: origin, source: source), in: db)
             }
         } catch {
             throw Reason(error)
         }
         await appendWaiting()
         hub.send(.changed(snapshot.title))
+        return put
     }
 
     public func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) {

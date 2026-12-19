@@ -116,6 +116,19 @@ public actor FakeSaves: Saves {
     }
 
     public func restore(_ snapshot: SaveSnapshot) async throws(Reason) {
+        let source = (kept[Self.key(snapshot.title, snapshot.slot)] ?? []).first { $0.snapshot.location == snapshot.location }?.entry
+        _ = try await put(snapshot, origin: .restored, gameBuild: snapshot.gameBuild, source: source)
+    }
+
+    public func adoptOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) -> SaveVersion {
+        let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: URL(fileURLWithPath: "/"))
+        if let local = report.local, local.digest == digest, await lineage(title, slot).version(of: digest) != nil { return local }
+        try await keepOutsideSave(folder, of: title, slot: slot, digest: digest, taken: taken)
+        guard let snapshot = (kept[Self.key(title, slot)] ?? []).first(where: { $0.snapshot.digest == digest })?.snapshot else { throw Reason.notFound }
+        return try await put(snapshot, origin: .converted, gameBuild: nil, source: nil)
+    }
+
+    private func put(_ snapshot: SaveSnapshot, origin: SaveOrigin, gameBuild: GameBuildID?, source: String?) async throws(Reason) -> SaveVersion {
         let key = Self.key(snapshot.title, snapshot.slot)
         let lineage = await lineage(snapshot.title, snapshot.slot)
         let report = try await engine.saveReport(of: snapshot.title, slot: snapshot.slot, cloudFolder: URL(fileURLWithPath: "/"))
@@ -124,12 +137,12 @@ public actor FakeSaves: Saves {
             try await engine.exportLocalSave(of: snapshot.title, slot: snapshot.slot, to: location)
             kept[key, default: []].append(Kept(snapshot: SaveSnapshot(title: snapshot.title, slot: snapshot.slot, commit: 0, gameBuild: lineage.version(of: replaced.digest)?.gameBuild ?? "unknown", digest: replaced.digest, taken: replaced.modified, location: location), entry: lineage.version(of: replaced.digest)?.id))
         }
-        let source = (kept[key] ?? []).first { $0.snapshot.location == snapshot.location }?.entry
         let restored = try await engine.restoreSave(of: snapshot.title, slot: snapshot.slot, from: snapshot.location)
-        let entry = SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: latest[key].map { [$0] } ?? [], device: device, gameBuild: snapshot.gameBuild, at: Date(), origin: .restored, source: source)
+        let entry = SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: latest[key].map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: Date(), origin: origin, source: source)
         try await append(entry)
         latest[key] = entry.id
         hub.send(.changed(snapshot.title))
+        return restored
     }
 
     public func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) {

@@ -20,7 +20,10 @@ private let usual = "Application Support/nxnative/\(title)/save"
         let device = scenario.device
 
         let writer = try ConversionWriter(snapshotAt: snap.root, plan: plan)
-        let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id])
+        let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id], slot: .primary)
+        let notInstalled = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in nil }, scratch: snap.scratch.url("staging"))
+        #expect(notInstalled.saves.isEmpty)
+        #expect(notInstalled.skipped.contains("save of \(title): not installed here; install it and run again"))
         let report = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
 
         #expect(report.identity == "00112233aabbccdd")
@@ -49,18 +52,18 @@ private let usual = "Application Support/nxnative/\(title)/save"
         let writer = try ConversionWriter(snapshotAt: snap.root, plan: plan)
         #expect(writer.checkSaves(scratch: snap.scratch.url("check")).allSatisfy { $0.hasPrefix("ok") })
 
-        let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id])
+        let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id], slot: .primary)
         let report = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
         let digest = Digest(try #require(older.fingerprint.hash))
         #expect(report.kept == [TitleID(title): [digest]])
-        let snapshots = await device.saves.snapshots(of: TitleID(title), slot: .primary)
-        #expect(snapshots.map(\.digest) == [digest])
+        let snapshots = await device.saves.snapshots(of: TitleID(title), slot: .primary).filter { $0.digest == digest }
+        #expect(snapshots.count == 1)
         #expect(snapshots.first?.taken == older.fingerprint.saved)
 
         _ = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
-        #expect(await device.saves.snapshots(of: TitleID(title), slot: .primary).count == 1)
+        #expect(await device.saves.snapshots(of: TitleID(title), slot: .primary).filter { $0.digest == digest }.count == 1)
 
-        let phone = ConversionTarget(person: "ada", oldDevice: "phone", newDevices: ["phone": device.info.id])
+        let phone = ConversionTarget(person: "ada", oldDevice: "phone", newDevices: ["phone": device.info.id], slot: .primary)
         let elsewhere = try await writer.write(phone, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
         #expect(elsewhere.kept.isEmpty)
     }
@@ -87,7 +90,7 @@ private let usual = "Application Support/nxnative/\(title)/save"
             }
         }
         let writer = try ConversionWriter(snapshotAt: snap.root, plan: plan)
-        let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id])
+        let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id], slot: .primary)
 
         let notInstalled = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: engineSetting, gameBuild: { _ in nil }, scratch: snap.scratch.url("staging"))
         #expect(notInstalled.settings.isEmpty)

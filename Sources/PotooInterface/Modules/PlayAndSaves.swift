@@ -260,6 +260,12 @@ public protocol Saves: Sendable {
     /// the engine's save report gives those bytes, and `taken` when they were last written.
     /// Keeping bytes the slot already has a snapshot of adds nothing.
     func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason)
+    /// Makes a save from outside this app's history the slot's save while no session runs, as
+    /// `keepOutsideSave` takes it. It is kept as a snapshot, the save it replaces is kept first,
+    /// and the lineage records it as converted on top of the slot's current save, so the next
+    /// launch takes it without asking and its sync carries it to the cloud. Adopting the save
+    /// the slot already holds changes nothing. Returns the slot's save.
+    func adoptOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) -> SaveVersion
     /// The title's policy, synced across the person's devices; `SavePolicy.standard` when none was chosen.
     func policy(of title: TitleID) async -> SavePolicy
     /// Throws `malformed` for a console user that isn't 16 hex digits.
