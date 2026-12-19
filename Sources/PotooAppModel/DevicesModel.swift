@@ -11,7 +11,7 @@ import protocol BurrowCore.Linking
 @Observable
 public final class DevicesModel {
     public enum Adding: Hashable, Sendable {
-        case compare([String])
+        case compare([String], confirmed: Bool)
         case waiting
         case added(String)
     }
@@ -65,10 +65,10 @@ public final class DevicesModel {
         do {
             for try await step in linking.steps {
                 switch step {
-                case .compare(let words): adding = .compare(words)
+                case .compare(let words): adding = .compare(words, confirmed: false)
                 case .showCode, .waitingForKeeper: adding = .waiting
                 case .linked(let device): adding = .added(device.name)
-                case .ready: break
+                case .ready, .catchingUp: break
                 }
             }
         } catch let error as BurrowError {
@@ -82,6 +82,7 @@ public final class DevicesModel {
     }
 
     public func confirmWords(match: Bool) async {
+        if match, case .compare(let words, _) = adding { adding = .compare(words, confirmed: true) }
         await linking?.confirm(wordsMatch: match)
         if !match { await cancelAdding() }
     }

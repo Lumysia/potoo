@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import PotooAppModel
 import PotooTestWorld
 import PotooInterface
@@ -50,6 +51,23 @@ struct IdentityModelTests {
         #expect(app.identity.working == nil)
         #expect(app.identity.isOnline)
         #expect(app.identity.step == nil)
+    }
+
+    @Test func confirmingTheWordsShowsThatTheOtherDeviceIsAwaited() async throws {
+        let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPad))
+        app.identity.begin()
+        let seen = Seen<Bool>()
+        let watching = Task {
+            for await step in Observations({ app.identity.step }) {
+                if case .compareWords(_, let confirmed) = step { seen.add(confirmed) }
+            }
+        }
+        let linking = Task { await app.identity.link(deviceName: "Test iPad") }
+        try await waitUntil { seen.values == [false] }
+        await app.identity.confirmWords(match: true)
+        await linking.value
+        watching.cancel()
+        #expect(seen.values == [false, true])
     }
 
     @Test func anOnlineDeviceGoesStraightThrough() async throws {

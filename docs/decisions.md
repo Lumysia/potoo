@@ -131,6 +131,7 @@ Implementation choices and their reasons, grouped by system. Product decisions a
 - A player's user slot is assigned once, the lowest free one, and never moves: their saves are under it, so moving a player would move saves. The play-sessions module reads the slot and every player's name from the players module at launch, and `LaunchRequest` carries no slot.
 - An online player's name and picture are read from their identity's profile (`myProfile`, refreshed on `profileChanged(me)`), and `PlayersModel.active` reads through the players list: the identity owns them, the players store keeps only a mirror for offline display, and a name typed in identity setup is never overwritten by the default "Player N".
 - The runtime rewrites the engine's user registry (`<DM_SAVE>.users`) before every session from the device's players instead of letting the engine register users: an unregistered slot would fall back to the first user's saves.
+- Linking a device shows each answer: tapping They Match on either side keeps the words up with a waiting row until the other side answers (`Adding.compare(_, confirmed:)`, `IdentityModel.Step.compareWords(_, confirmed:)`), because Burrow's `confirm` returns at once and the link only moves on when both have. A new device shows `IdentityModel.Step.catchingUp` while Burrow syncs its person's records before `ready`, so the app opens with friends and hosts instead of an empty library.
 
 ## Games' own online data (leaderboards)
 

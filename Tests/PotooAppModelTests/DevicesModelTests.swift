@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import PotooAppModel
 import PotooFakes
 import PotooInterface
@@ -21,6 +22,24 @@ struct DevicesModelTests {
         #expect(model.failure == nil)
         if case .added = model.adding {} else { Issue.record("Expected the device to be added, got \(String(describing: model.adding))") }
         try await waitUntil { model.devices.count == before + 1 }
+    }
+
+    @Test func theWordsStayOnScreenWhileWaitingForTheNewDevice() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        let model = app.devices(on: try #require(app.identity.burrow))
+        let payload = LinkPayload.text(qr: Data([1, 2, 3, 4]), shortCode: "K7Q2-9F3M")
+        let seen = Seen<Bool>()
+        let watching = Task {
+            for await state in Observations({ model.adding }) {
+                if case .compare(_, let confirmed) = state { seen.add(confirmed) }
+            }
+        }
+        let adding = Task { await model.add(link: payload) }
+        try await waitUntil { seen.values == [false] }
+        await model.confirmWords(match: true)
+        await adding.value
+        watching.cancel()
+        #expect(seen.values == [false, true])
     }
 
     @Test func somethingElseScannedIsRefused() async throws {
@@ -69,4 +88,13 @@ struct DevicesModelTests {
         #expect(model.hosts.map(\.name) == ["Studio Mac"])
         #expect(await device.client.hosts().count == 2)
     }
+}
+
+final class Seen<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: [Value] = []
+
+    var values: [Value] { lock.withLock { stored } }
+
+    func add(_ value: Value) { lock.withLock { stored.append(value) } }
 }

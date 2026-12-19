@@ -12,8 +12,9 @@ struct IdentitySheet: View {
                 case .choose, nil: ChooseIdentityView(model: model)
                 case .saveRecoveryPhrase(let words): RecoveryPhraseView(words: words, model: model)
                 case .showLinkCode(let qr, let shortCode): LinkCodeView(qr: qr, shortCode: shortCode)
-                case .compareWords(let words): CompareWordsView(words: words, model: model)
+                case .compareWords(let words, let confirmed): CompareWordsView(words: words, confirmed: confirmed, model: model)
                 case .waitingForKeeper(let keeper): WaitingForKeeperView(keeper: keeper)
+                case .catchingUp: CatchingUpView()
                 case .recover: RecoverView(model: model)
                 }
             }
@@ -158,6 +159,7 @@ private struct LinkCodeView: View {
 
 private struct CompareWordsView: View {
     let words: [String]
+    let confirmed: Bool
     let model: IdentityModel
 
     var body: some View {
@@ -171,14 +173,29 @@ private struct CompareWordsView: View {
                 Text("Continue only if your other device shows the same words.")
             }
             Section {
-                Button { Task { await model.confirmWords(match: true) } } label: {
-                    ProgressLabel(isRunning: model.working == .compareWords) { Text("They Match") }
+                if confirmed {
+                    HStack {
+                        ProgressView()
+                        Text("Waiting for your other device…")
+                    }
+                } else {
+                    Button("They Match") { Task { await model.confirmWords(match: true) } }
+                    Button("They Don’t Match", role: .destructive) { Task { await model.confirmWords(match: false) } }
                 }
-                Button("They Don’t Match", role: .destructive) { Task { await model.confirmWords(match: false) } }
             }
-            .disabled(model.isWorking)
         }
         .navigationTitle("Compare Words")
+    }
+}
+
+private struct CatchingUpView: View {
+    var body: some View {
+        ContentUnavailableView {
+            ProgressView()
+        } description: {
+            Text("Bringing over your friends, chats and settings from your other devices…")
+        }
+        .navigationTitle("Getting Your Data")
     }
 }
 
