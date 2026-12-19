@@ -23,7 +23,7 @@ Later targets (modules, engine runtimes, the build service `nx2potoo`) are added
 
 - `swift build` and `swift test` from the repo root, with the Swift that `.swift-version` names (swiftly picks it up), the same compiler Xcode's CI job uses. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
 - Apple-only targets build on macOS (Xcode 26 or later). Minimum OS everywhere: iOS 26, iPadOS 26, macOS 26.
-- The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. The repo holds no UI test suite or screenshot tour: look at the running app after UI work.
+- The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. The repo holds no UI test suite or screenshot tour. The maintainer reviews the look herself on her devices: make sure UI changes build and their logic is tested, and say in the report that the look wasn't checked.
 - PR titles are Conventional Commit subjects (checked by `.github/workflows/pr-title.yml`).
 
 ## Design rules
@@ -53,7 +53,7 @@ Each rule has its reason; break one only after changing the design in `docs/arch
 - Unit tests use Swift Testing. UI tests (XCUITest) only for what needs the screen, and kept few.
 - Nothing about signing goes in the repo: no team ID, certificates, provisioning profiles or API secrets. Signing settings come from an untracked `Local.xcconfig` (a `Local.xcconfig.example` is committed).
 - Every permission has an honest usage string, and the privacy manifest lists every required-reason API the app and its packages use, updated in the same change that adds the API.
-- The interface follows Apple's Human Interface Guidelines, especially for games: works with a game controller on every screen, Dynamic Type up to the accessibility sizes, light and dark mode, VoiceOver labels on every control, on the smallest and largest supported iPhone, iPad and Mac windows. After UI work, run it and look at screenshots before reporting.
+- The interface follows Apple's Human Interface Guidelines, especially for games: works with a game controller on every screen, Dynamic Type up to the accessibility sizes, light and dark mode, VoiceOver labels on every control, on the smallest and largest supported iPhone, iPad and Mac windows.
 - User-facing strings go in a String Catalog (`Localizable.xcstrings`) from the start.
 - macOS CI minutes are expensive: package tests run on Linux; the macOS job builds what only builds there.
 
