@@ -86,6 +86,9 @@ private struct DownloadDetail: View {
                     }
                     LabeledContent("Time on This Step", value: progress.elapsed.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated)))
                 case .downloading(let transfer):
+                    if let waiting = transfer.waiting, waiting.kind == .source {
+                        LabeledContent("Waiting Since") { Text(waiting.since, style: .time) }
+                    }
                     LabeledContent("Downloaded", value: transfer.downloaded.formatted(.byteCount(style: .file)))
                     LabeledContent("Remaining", value: max(transfer.toDownload - transfer.downloaded, 0).formatted(.byteCount(style: .file)))
                     if transfer.reused > 0 {
@@ -97,8 +100,12 @@ private struct DownloadDetail: View {
                 default:
                     EmptyView()
                 }
+            } footer: {
+                if case .downloading(let transfer) = task.preparation, transfer.waiting?.kind == .source {
+                    Text("The build host is offline or doesn’t offer this download right now. It goes on by itself once the host is back.")
+                }
             }
-            if case .downloading(let transfer) = task.preparation, transfer.waitingForDirectPathSince != nil {
+            if case .downloading(let transfer) = task.preparation, transfer.waiting?.kind == .directPath {
                 RelayOffer(transfer: transfer) { await model.allowRelay(task) }
             }
             Section {
@@ -144,8 +151,10 @@ struct PreparationSummary: View {
         switch preparation {
         case .building: Text("Preparing on Build Host")
         case .downloadable: Text("Ready to Download")
-        case .downloading(let transfer) where transfer.waitingForDirectPathSince != nil:
+        case .downloading(let transfer) where transfer.waiting?.kind == .directPath:
             Text("Waiting for a Direct Connection")
+        case .downloading(let transfer) where transfer.waiting?.kind == .source:
+            Text("Waiting for the Build Host")
         case .downloading(let transfer):
             if let fraction = transfer.fraction {
                 Text("Downloading \(fraction, format: .percent.precision(.fractionLength(0)))")

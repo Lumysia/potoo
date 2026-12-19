@@ -27,10 +27,13 @@ extension GameInstaller {
     private func run(_ preparation: PreparationRecord) async {
         let title = preparation.title
         let request = preparation.request.id
+        let line = "title=\(title.rawValue) request=\(request.rawValue)"
+        log.note("\(line) phase=\(preparation.submitted ? "resumed" : "started") built=\(preparation.artifact != nil)")
         do throws(Reason) {
             if !preparation.submitted {
                 try await client.submit(preparation.request, to: preparation.host, attachments: try await attachments(for: preparation.choice))
                 try await commit(preparation) { $0.submitted = true }
+                log.note("\(line) phase=submitted")
             }
             if let artifact = preparation.artifact {
                 try await install(artifact, preparation)
@@ -40,6 +43,7 @@ extension GameInstaller {
                 try Task.checkCancellation(or: .cancelled)
                 switch update {
                 case .accepted:
+                    log.note("\(line) phase=accepted")
                     setPhase(title, request, .building(nil))
                 case .progress(let progress):
                     setPhase(title, request, .building(progress))
@@ -48,6 +52,7 @@ extension GameInstaller {
                 case .finished(.failed(let step, _, let reason)):
                     throw reason.with(["step": step])
                 case .finished(.built(let artifact)):
+                    log.note("\(line) phase=built chunks=\(artifact.uniqueChunks(for: device).count)")
                     try await commit(preparation) { $0.artifact = artifact }
                     try await install(artifact, preparation)
                     return
@@ -55,7 +60,11 @@ extension GameInstaller {
             }
             throw Reason.cancelled
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else {
+                log.note("\(line) phase=stopped")
+                return
+            }
+            log.problem("\(line) phase=failed reason=\(error.logged)")
             await failPreparation(preparation, error)
         }
     }
@@ -97,8 +106,10 @@ extension GameInstaller {
         let chunks = artifact.uniqueChunks(for: device)
         let missing = chunks.filter { !folder.has($0.digest) }
         let key = request.rawValue
+        let line = "title=\(title.rawValue) request=\(request.rawValue)"
         try await admit(key, missing: missing, layout: layoutBytes(of: artifact))
         defer { reservations[key] = nil }
+        log.note("\(line) phase=downloading chunks=\(missing.count) bytes=\(missing.reduce(0) { $0 + $1.size }) held=\(chunks.count - missing.count)")
         downloads[title] = DownloadProgress(
             reusedLocally: chunks.filter { folder.has($0.digest) }.reduce(0) { $0 + $1.size },
             chunks: Dictionary(uniqueKeysWithValues: missing.map { ($0.digest, TransferProgress(toDownload: $0.size)) })
@@ -110,10 +121,13 @@ extension GameInstaller {
             try Task.checkCancellation(or: .cancelled)
         }
         setPhase(title, request, .placing)
+        let placing = ContinuousClock.now
         let build = InstallRecord.Build(request: request, host: preparation.host, artifact: artifact)
         try await place(build)
+        log.note("\(line) phase=placed ms=\((ContinuousClock.now - placing).milliseconds)")
         try Task.checkCancellation(or: .cancelled)
         try await switchTo(build)
+        log.note("\(line) phase=switched")
     }
 
     private func switchTo(_ build: InstallRecord.Build) async throws(Reason) {
@@ -199,7 +213,7 @@ struct DownloadProgress: Sendable {
                 reused: sum.reused + part.reused,
                 downloaded: sum.downloaded + part.downloaded,
                 toDownload: sum.toDownload + part.toDownload,
-                waitingForDirectPathSince: [sum.waitingForDirectPathSince, part.waitingForDirectPathSince].compactMap { $0 }.min()
+                waiting: [sum.waiting, part.waiting].compactMap { $0 }.min { $0.since < $1.since }
             )
         }
     }

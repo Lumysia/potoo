@@ -27,6 +27,7 @@ public actor GameInstaller: Installer {
     let minimumOS: OSVersion
     let now: @Sendable () -> Date
     let hub = EventHub<TitleID>()
+    let log = Log("install")
 
     var turns = SerialChains<TitleID>()
     var placements = SerialChains<BuildRequestID>()

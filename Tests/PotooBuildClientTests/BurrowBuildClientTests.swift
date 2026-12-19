@@ -1,8 +1,9 @@
 import BurrowCore
 import BurrowFake
 import Foundation
-import PotooBuildClient
+@testable import PotooBuildClient
 import PotooInterface
+import Synchronization
 import Testing
 
 @MainActor
@@ -76,6 +77,41 @@ struct BurrowBuildClientTests {
         #expect(await pipelines.next() == .failed(request: request.id, reason: .unsupported))
     }
 
+    func sentKinds() async -> [String] {
+        await fake.burrow.conversations.open(.pair(host)).messages.compactMap { message -> String? in
+            guard case .app(let payload) = message.content else { return nil }
+            return payload.kind.rawValue
+        }
+    }
+
+    @Test func aRequestMadeBeforeBurrowOpensGoesOutOnceItDoes() async throws {
+        let request = request()
+        let submitting = Task { try await client.submit(request, to: hostID, attachments: []) }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(await sentKinds().isEmpty)
+        await client.connect(fake.burrow)
+        try await submitting.value
+        #expect(await sentKinds() == [BuildRequest.descriptor.name])
+    }
+
+    @Test func aCallWaitingForBurrowEndsWhenItsTaskIsCancelled() async throws {
+        let submitting = Task { try await client.submit(request(), to: hostID, attachments: []) }
+        try await Task.sleep(for: .milliseconds(50))
+        submitting.cancel()
+        await #expect(throws: Reason.cancelled) { try await submitting.value }
+    }
+
+    @Test func aTransferSaysWhatItWaitsForAndSinceWhenUntilItMovesAgain() async throws {
+        let states: [FileProgress.State] = [.running(sources: 1), .waitingForSource, .waitingForSource, .waitingForDirectPath, .running(sources: 1), .done]
+        let fetch = ScriptedFetch(states)
+        let seen = Mutex<[TransferWait?]>([])
+        let last = try await BurrowBuildClient.follow(fetch) { progress in seen.withLock { $0.append(progress.waiting) } }
+        let waits = seen.withLock { $0 }
+        #expect(waits.map { $0?.kind } == [nil, .source, .source, .directPath, nil, nil])
+        #expect(waits[1]?.since == waits[2]?.since)
+        #expect(last.waiting == nil && last.downloaded == 10)
+    }
+
     @Test func anOlderCatalogDoesNotReplaceANewerOne() async throws {
         await client.connect(fake.burrow)
         let newer = catalog(published: Date(timeIntervalSince1970: 2000))
@@ -95,4 +131,23 @@ func eventually(_ condition: @escaping () async -> Bool) async throws {
         try await Task.sleep(for: .milliseconds(10))
     }
     Issue.record("condition never held")
+}
+
+final class ScriptedFetch: FileFetch {
+    let file = FileRef(of: Data(count: 10))
+    let progress: AsyncStream<FileProgress>
+
+    init(_ states: [FileProgress.State]) {
+        let (progress, updates) = AsyncStream<FileProgress>.makeStream()
+        for (index, state) in states.enumerated() {
+            updates.yield(FileProgress(total: 10, reusedLocally: 0, downloaded: index == states.count - 1 ? 10 : UInt64(index), state: state))
+        }
+        updates.finish()
+        self.progress = progress
+    }
+
+    func pause() async {}
+    func resume() async {}
+    func cancel() async {}
+    func allowRelay() async {}
 }

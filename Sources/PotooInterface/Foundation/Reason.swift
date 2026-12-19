@@ -28,6 +28,13 @@ public struct Reason: Error, Hashable, Codable, Sendable, CustomStringConvertibl
         }
     }
 
+    /// The code with only the details that are numbers (sizes, counts), for log lines, which
+    /// carry no names or text.
+    public var logged: String {
+        let numbers = details.filter { Int64($0.value) != nil }.sorted { $0.key < $1.key }
+        return ([code] + numbers.map { "\($0.key)=\($0.value)" }).joined(separator: " ")
+    }
+
     public var description: String {
         details.isEmpty ? code : "\(code) \(details.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))"
     }

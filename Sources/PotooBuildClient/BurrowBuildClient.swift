@@ -40,6 +40,8 @@ public actor BurrowBuildClient: BuildServiceClient {
     public func connect(_ burrow: Burrow) async {
         guard connection == nil else { return }
         connection = Connection(burrow: burrow, me: burrow.identity.me)
+        for waiter in awaitingConnection.values { waiter.resume(returning: burrow) }
+        awaitingConnection = [:]
         let events = burrow.events()
         let statuses = burrow.data.entries(of: StatusKind(HostStatus.self))
         followers.append(Task { [weak self] in
@@ -67,6 +69,7 @@ public actor BurrowBuildClient: BuildServiceClient {
         catalogs[host]
     }
 
+    /// Calls made before `connect` wait for it, since the app starts its modules before Burrow opens.
     public func submit(_ request: BuildRequest, to host: PotooInterface.PersonID, attachments: [URL]) async throws(Reason) {
         _ = log(of: request.id)
         hostOf[request.id] = host
@@ -96,21 +99,27 @@ public actor BurrowBuildClient: BuildServiceClient {
     }
 
     public func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason) {
-        let burrow = try connected()
+        let burrow = try await connected()
         let file = try Self.file(of: chunk)
         let route: FetchRoute = chunk.size >= Self.directOnlyBytes && !relayAllowed.contains(request) ? .directOnly : .any
         let job = burrow.files.fetch(file, to: try location(of: destination), route: route)
         let id = UUID()
         if route == .directOnly { directOnly[request, default: [:]][id] = job }
         defer { directOnly[request]?[id] = nil }
+        let transfer = "request=\(request.rawValue) chunk=\(chunk.digest.rawValue)"
+        let started = ContinuousClock.now
+        transferLog.note("\(transfer) phase=started bytes=\(chunk.size) route=\(route == .directOnly ? "direct-only" : "any")")
         do {
-            try await withTaskCancellationHandler {
-                try await Self.follow(job, progress: progress)
+            let moved = try await withTaskCancellationHandler {
+                try await Self.follow(job, log: transferLog, as: transfer, progress: progress)
             } onCancel: {
                 Task { await job.pause() }
             }
+            transferLog.note("\(transfer) phase=done reused=\(moved.reused) downloaded=\(moved.downloaded) ms=\((ContinuousClock.now - started).milliseconds)")
         } catch {
-            throw Reason(error)
+            let reason = Reason(error)
+            transferLog.problem("\(transfer) phase=\(reason.code == Reason.cancelled.code ? "paused" : "failed") reason=\(reason.logged) ms=\((ContinuousClock.now - started).milliseconds)")
+            throw reason
         }
     }
 
@@ -122,13 +131,20 @@ public actor BurrowBuildClient: BuildServiceClient {
         for job in directOnly[request]?.values ?? [:].values { await job.allowRelay() }
     }
 
-    static func follow(_ job: any FileFetch, progress: @Sendable (TransferProgress) -> Void) async throws(Reason) {
-        var waitingSince: Date?
+    /// Passes on a fetch's progress until it ends, saying what it waits for, and returns its last
+    /// progress.
+    static func follow(_ job: any FileFetch, log: Log? = nil, as transfer: String = "", progress: @Sendable (TransferProgress) -> Void) async throws(Reason) -> TransferProgress {
+        var last = TransferProgress(toDownload: Int64(job.file.size))
         for await state in job.progress {
-            if case .waitingForDirectPath = state.state { waitingSince = waitingSince ?? Date() } else { waitingSince = nil }
-            progress(TransferProgress(reused: Int64(state.reusedLocally), downloaded: Int64(state.downloaded), toDownload: Int64(state.total) - Int64(state.reusedLocally), waitingForDirectPathSince: waitingSince))
+            let kind = waitKind(of: state.state)
+            let waiting = last.waiting?.continued(as: kind, at: Date()) ?? kind.map { TransferWait($0, since: Date()) }
+            if waiting?.kind != last.waiting?.kind {
+                log?.note("\(transfer) phase=\(waiting.map { "waiting-for-\($0.kind.rawValue)" } ?? "moving") downloaded=\(state.downloaded)")
+            }
+            last = TransferProgress(reused: Int64(state.reusedLocally), downloaded: Int64(state.downloaded), toDownload: Int64(state.total) - Int64(state.reusedLocally), waiting: waiting)
+            progress(last)
             switch state.state {
-            case .done: return
+            case .done: return last
             case .failed(let error): throw Reason(burrow: error)
             case .running, .paused, .waitingForSource, .waitingForDirectPath: continue
             }
@@ -136,15 +152,23 @@ public actor BurrowBuildClient: BuildServiceClient {
         throw Reason.cancelled
     }
 
+    static func waitKind(of state: FileProgress.State) -> TransferWait.Kind? {
+        switch state {
+        case .waitingForSource: .source
+        case .waitingForDirectPath: .directPath
+        case .running, .paused, .done, .failed: nil
+        }
+    }
+
     public func fetchCover(_ cover: CoverImage, from host: PotooInterface.PersonID, to destination: URL) async throws(Reason) {
-        let burrow = try connected()
+        let burrow = try await connected()
         guard let id = FileID(cover.digest.rawValue), cover.size >= 0 else { throw Reason.malformed.with(["cover": cover.digest.rawValue]) }
         let job = burrow.files.fetch(FileRef(id: id, size: UInt64(cover.size)), to: try location(of: destination))
-        try await Self.follow(job) { _ in }
+        _ = try await Self.follow(job) { _ in }
     }
 
     public func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {
-        let burrow = try connected()
+        let burrow = try await connected()
         let location = try location(of: file)
         do {
             return try await burrow.files.add(.inPlace(location), readers: .ownDevices).id.description == chunk.digest.rawValue
@@ -173,16 +197,37 @@ public actor BurrowBuildClient: BuildServiceClient {
     }
 
     var captureHosts: [CaptureID: PotooInterface.PersonID] = [:]
+    var awaitingConnection: [UUID: CheckedContinuation<Burrow, any Error>] = [:]
+    let transferLog = Log("transfer")
 }
 
 extension BurrowBuildClient {
-    func connected() throws(Reason) -> Burrow {
-        guard let connection else { throw .noOnlineIdentity }
-        return connection.burrow
+    func connected() async throws(Reason) -> Burrow {
+        if let connection { return connection.burrow }
+        let id = UUID()
+        do {
+            return try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { continuation in
+                    if Task.isCancelled {
+                        continuation.resume(throwing: CancellationError())
+                    } else {
+                        awaitingConnection[id] = continuation
+                    }
+                }
+            } onCancel: {
+                Task { await self.stopAwaiting(id) }
+            }
+        } catch {
+            throw .cancelled
+        }
+    }
+
+    func stopAwaiting(_ id: UUID) {
+        awaitingConnection.removeValue(forKey: id)?.resume(throwing: CancellationError())
     }
 
     func send<Kind: PotooInterface.DataKind>(_ message: Kind, to host: PotooInterface.PersonID, attachments: [AttachmentDraft] = []) async throws(Reason) {
-        let burrow = try connected()
+        let burrow = try await connected()
         guard let friend = BurrowCore.PersonID(host.rawValue) else { throw .unknownHost }
         let content = MessageContent.app(AppPayload(kind: KindName(Kind.descriptor.name), version: Kind.descriptor.version, bytes: try message.encoded()))
         do {
