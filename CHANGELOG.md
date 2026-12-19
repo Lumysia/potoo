@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On a Mac the Settings window keeps a proper size: each pane opens at a set width and as tall as what it shows, and it no longer shrinks to a sliver while games move or players switch. A move of the games shows its progress in Storage, where it was started, and Settings shrunk by an earlier move opens at its full size again.
 - Cheats now come from two community collections, switch-cheats-db and nx-cheats-db, merged for each version of a game with repeats left out, so newer updates such as Breath of the Wild 1.9.0 have cheats. The Cheats page names the collections it used. When your version has none, it says which versions of the game do, since a cheat only works on the version it was made for.
 - A game's amiibo page lists every amiibo the game reads, with a check on the ones already in My amiibo, which every game shares, and Generate Missing makes only the rest. Before, a figure made for one game vanished from the next game's list, and so did its Generate button.
 - On a Mac, while a game runs, its amiibo pane in the game's settings has Scan beside each of your amiibo, and the game window's own Amiibo › Scan Amiibo… opens in your amiibo folder. Games need an Update to a build with the newer engine for both.

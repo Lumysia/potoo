@@ -42,16 +42,16 @@ struct PotooApp: App {
         .keyboardShortcut("b", modifiers: [.command, .shift])
         .defaultSize(width: 720, height: 520)
         Settings {
-            if case .ready(let players) = startup {
-                if let app = players.app {
-                    MacSettings(app: app, players: players)
-                        .appModels(app, players: players)
-                } else if case .movingGames(let moving) = players.phase {
-                    GamesMovingView(moving: moving)
-                        .windowSize()
-                }
+            switch startup {
+            case .starting:
+                MacSettingsStarting(failure: nil)
+            case .ready(let players):
+                MacSettings(players: players)
+            case .failed(let reason):
+                MacSettingsStarting(failure: reason)
             }
         }
+        .windowResizability(.contentSize)
         #endif
     }
 
@@ -121,7 +121,7 @@ private struct OpeningView: View {
     }
 }
 
-private struct StartFailure: View {
+struct StartFailure: View {
     let reason: Reason
 
     var body: some View {
