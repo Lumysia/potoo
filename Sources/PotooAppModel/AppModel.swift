@@ -101,6 +101,17 @@ public final class AppModel {
         paths[section, default: []].append(destination)
     }
 
+    /// Takes a game off this device and closes every page and sheet that was about it; returns
+    /// why it couldn't.
+    public func remove(_ title: TitleID) async -> Reason? {
+        let failure = await library.remove(title)
+        if failure == nil {
+            for section in paths.keys { paths[section]?.removeAll { $0.title == title } }
+            if gameSettings?.title == title { gameSettings = nil }
+        }
+        return failure
+    }
+
     public func run() async {
         async let library: Void = library.follow()
         async let downloads: Void = downloads.follow()

@@ -5,7 +5,7 @@ import SwiftUI
 struct LibraryView: View {
     @Bindable var model: LibraryModel
     @Environment(AppModel.self) private var app
-    @State private var confirmingInstall: Game?
+    @State private var confirming: GameConfirmation?
     @State private var getting: LibraryModel.Offer?
     @State private var updateFailure: Reason?
     @Environment(\.sheetOrigins) private var origins
@@ -48,7 +48,7 @@ struct LibraryView: View {
                 .sheetOrigin(.addGame, in: origins)
             }
         }
-        .installConfirmation($confirmingInstall)
+        .gameConfirmations($confirming)
         .sheet(item: $getting) { offer in
             GetGameSheet(offer: offer, model: model).sheetSize()
         }
@@ -234,7 +234,7 @@ struct LibraryView: View {
     }
 
     private var actions: GameActions {
-        GameActions(app: app, confirmingInstall: $confirmingInstall)
+        GameActions(app: app, confirming: $confirming)
     }
 }
 

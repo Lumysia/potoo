@@ -13,7 +13,7 @@ struct HomeSection: View {
 
 private struct HomeView: View {
     @State private var model: HomeModel
-    @State private var confirmingInstall: Game?
+    @State private var confirming: GameConfirmation?
     @State private var selection: TitleID?
     @ScaledMetric(relativeTo: .title2) private var shelfPeek = HomeMetrics.shelfPeek
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,7 +28,7 @@ private struct HomeView: View {
             .navigationTitle(model.features.isEmpty ? Text("Home") : Text(""))
             .toolbarTitleDisplayMode(.inline)
             .meButton()
-            .installConfirmation($confirmingInstall)
+            .gameConfirmations($confirming)
             .task { await model.follow() }
     }
 
@@ -104,7 +104,7 @@ private struct HomeView: View {
     }
 
     private var actions: GameActions {
-        GameActions(app: app, confirmingInstall: $confirmingInstall)
+        GameActions(app: app, confirming: $confirming)
     }
 }
 

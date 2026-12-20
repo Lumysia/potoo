@@ -12,6 +12,12 @@ public enum LibraryDestination: Hashable, Sendable {
     case game(TitleID)
     case installOptions(TitleID)
     case gameSettings(TitleID)
+
+    public var title: TitleID {
+        switch self {
+        case .game(let title), .installOptions(let title), .gameSettings(let title): title
+        }
+    }
 }
 
 /// A game's settings opened over the window, where they are one sheet and not pages in a stack,

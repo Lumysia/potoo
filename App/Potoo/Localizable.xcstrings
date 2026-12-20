@@ -321,6 +321,46 @@
         }
       }
     },
+    "It stops syncing with your other devices. You can add it again as a new device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它将不再与你的其他设备同步。之后可以把它作为新设备重新添加。"
+          }
+        }
+      }
+    },
+    "Only your main device, %@, can remove devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有你的主设备“%@”可以移除设备。"
+          }
+        }
+      }
+    },
+    "Remove %@ from This Device?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要从这台设备移除%@吗？"
+          }
+        }
+      }
+    },
+    "Remove Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除设备"
+          }
+        }
+      }
+    },
     "These settings come back when the move is done.": {
       "localizations": {
         "zh-Hans": {
@@ -4693,16 +4733,6 @@
         }
       }
     },
-    "Remove This Game from This Device?": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要从这台设备移除这款游戏吗？"
-          }
-        }
-      }
-    },
     "Reset": {
       "localizations": {
         "zh-Hans": {
@@ -5683,16 +5713,6 @@
         }
       }
     },
-    "You can install it again any time from your library.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以后随时可以从游戏库重新安装。"
-          }
-        }
-      }
-    },
     "You can’t join this room.": {
       "localizations": {
         "zh-Hans": {
@@ -5809,6 +5829,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你为《%@》开的房间还开着，先关闭它，再创建新的房间。"
+          }
+        }
+      }
+    },
+    "Your saves stay in iCloud. If a build host still has the game, you can add it again from the Library.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档会保留在 iCloud 中。如果构建主机上还有这款游戏，之后可以从游戏库重新添加。"
           }
         }
       }

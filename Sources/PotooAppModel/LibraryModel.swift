@@ -122,6 +122,25 @@ public final class LibraryModel {
         await attempt { try await self.services.installer.prepare(title, on: nil) }
     }
 
+    /// Takes a game off this device: its install first (a download in flight is cancelled, the
+    /// files and the engine's cache are freed, this device stops wanting it), then its place in
+    /// the library. Returns why it couldn't; a game that is running is refused. Saves stay in
+    /// iCloud, and the player's collections stay, since they belong to the player and sync to
+    /// their other devices.
+    public func remove(_ title: TitleID) async -> Reason? {
+        let failure = await attempt {
+            if await self.services.sessions.current()?.title == title { throw Reason.gameRunning }
+            try await self.services.installer.delete(title)
+            do throws(Reason) {
+                try await self.services.library.remove(title)
+            } catch {
+                if error != .notFound { throw error }
+            }
+        }
+        await reload()
+        return failure
+    }
+
     public func reload() async {
         async let items = services.library.items()
         async let states = services.installer.states()

@@ -3,8 +3,8 @@ import SwiftUI
 
 struct InstallOptionsView: View {
     @State private var model: InstallOptionsModel
-    @State private var isConfirmingRemoval = false
-    @Environment(\.dismiss) private var dismiss
+    @State private var confirming: GameConfirmation?
+    @Environment(AppModel.self) private var app
 
     init(model: InstallOptionsModel) {
         _model = State(initialValue: model)
@@ -43,7 +43,11 @@ struct InstallOptionsView: View {
                         }
                     }
                     .disabled(model.isVerifying)
-                    Button("Remove from This Device", role: .destructive) { isConfirmingRemoval = true }
+                }
+            }
+            if let game = app.library.games.first(where: { $0.id == model.title }) {
+                Section {
+                    Button("Remove from This Device", role: .destructive) { confirming = .remove(game) }
                 } footer: {
                     Text("Only this device. Your saves stay.")
                 }
@@ -52,14 +56,6 @@ struct InstallOptionsView: View {
         .navigationTitle("Version and Storage")
         .task { await model.load() }
         .failureAlert($model.failure)
-        .confirmationDialog("Remove This Game from This Device?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
-            Button("Remove", role: .destructive) {
-                Task {
-                    if await model.remove() { dismiss() }
-                }
-            }
-        } message: {
-            Text("You can install it again any time from your library.")
-        }
+        .gameConfirmations($confirming)
     }
 }

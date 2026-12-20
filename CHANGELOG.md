@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A game can be removed from where you find it: Remove from This Device is at the bottom of its menu (right-click or long press) in the Library and on Home, and in Version and Storage, and it asks first. It deletes the game's files here, cancels a download that is under way and takes the game out of the Library, while your saves stay in iCloud and a build host that still has the game offers it again. A game that is running isn't removed.
+- Tapping a device in Devices and Hosts shows what you can do with it, with Remove Device in plain sight on your main device. On another device it says which one removes devices instead of offering only Rename.
 - A download that was waiting for the build host after the iPad woke from its lock now goes on as soon as the connection is back, instead of waiting for the next retry.
 - A download no longer waits half a minute at every step for a device of yours that is offline. Small files that took a minute to arrive now come at once, and a big game's file list no longer sits through the wait several times before the download starts.
 - A game whose save was converted from the old app, or restored from a snapshot, starts from that save without the "Your Latest Save Hasn't Arrived Yet" question and uploads it, also when you had played the game on that device before. Before, the question came on every Play, since the last play had recorded an older save, and the only way out was playing offline.

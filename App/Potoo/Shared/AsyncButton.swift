@@ -17,7 +17,8 @@ struct AsyncButton<Content: View>: View {
     }
 
     var body: some View {
-        Button(role: role) {
+        let scope = scope
+        return Button(role: role) {
             guard !isRunning, !(scope?.isBusy ?? false) else { return }
             isRunning = true
             scope?.begin()

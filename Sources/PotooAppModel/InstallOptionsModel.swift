@@ -53,10 +53,4 @@ public final class InstallOptionsModel {
         defer { isVerifying = false }
         failure = await attempt { try await self.services.installer.verify(self.title) }
     }
-
-    public func remove() async -> Bool {
-        failure = await attempt { try await self.services.installer.delete(self.title) }
-        install = await services.installer.state(of: title)
-        return failure == nil
-    }
 }
