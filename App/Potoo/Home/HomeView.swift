@@ -114,6 +114,8 @@ private struct HomeView: View {
 private struct Shelf<Content: View>: View {
     let title: LocalizedStringKey?
     @ViewBuilder let content: Content
+    @State private var position = ScrollPosition()
+    @State private var extent = ShelfExtent()
 
     init(_ title: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -137,7 +139,33 @@ private struct Shelf<Content: View>: View {
             .safeAreaPadding(.horizontal, HomeMetrics.margin)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: ShelfExtent.self, of: ShelfExtent.init) { extent = $1 }
+            .hoverArrows(canGoBack: extent.offset > 1, canGoForward: extent.offset < extent.furthest - 1, goBack: { scroll(by: -1) }, goForward: { scroll(by: 1) })
         }
+    }
+
+    private func scroll(by pages: CGFloat) {
+        let target = min(max(0, extent.offset + pages * extent.viewport * 0.8), extent.furthest)
+        withAnimation { position.scrollTo(x: target - extent.inset) }
+    }
+}
+
+private struct ShelfExtent: Equatable {
+    var offset: CGFloat = 0
+    var viewport: CGFloat = 0
+    var content: CGFloat = 0
+    var inset: CGFloat = 0
+
+    var furthest: CGFloat { max(0, content - viewport) }
+
+    init() {}
+
+    init(_ geometry: ScrollGeometry) {
+        inset = geometry.contentInsets.leading
+        offset = geometry.contentOffset.x + inset
+        viewport = geometry.containerSize.width - inset - geometry.contentInsets.trailing
+        content = geometry.contentSize.width
     }
 }
 

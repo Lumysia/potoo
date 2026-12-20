@@ -2193,6 +2193,16 @@
         }
       }
     },
+    "Next": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一个"
+          }
+        }
+      }
+    },
     "Set Once": {
       "localizations": {
         "zh-Hans": {
@@ -4579,6 +4589,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建主机正在准备"
+          }
+        }
+      }
+    },
+    "Previous": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一个"
           }
         }
       }
