@@ -14,9 +14,9 @@ struct PlayerPictureRenderer: PlayerPictures {
     func ringed(_ jpeg: Data, ring: String) async -> Data? {
         guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
         let side = CGFloat(image.width)
-        let color = PlayerAvatarView.colors[ring] ?? .gray
         return await MainActor.run {
-            Self.encode(ImageRenderer(content: Image(decorative: image, scale: 1)
+            let color = PlayerAvatarView.colors[ring] ?? .gray
+            return Self.encode(ImageRenderer(content: Image(decorative: image, scale: 1)
                 .resizable()
                 .frame(width: side, height: side)
                 .overlay { Circle().strokeBorder(color, lineWidth: side * 0.07) }))
