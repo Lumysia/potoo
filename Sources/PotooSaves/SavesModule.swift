@@ -276,6 +276,7 @@ public actor SavesModule: Saves {
     private func send(_ title: TitleID, slot: UserSlot) async {
         guard let cloud = cloud(for: slot), case .available = await cloud.status() else { return }
         do throws(Reason) {
+            try await cloud.download(title)
             let history = try await lineage(of: title, slot: slot)
             guard !history.forked, let tip = history.heads.first else { return }
             let folder = try await cloud.folder(of: title)

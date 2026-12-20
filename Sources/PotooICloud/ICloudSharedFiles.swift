@@ -36,7 +36,7 @@ public actor ICloudSharedFiles: SharedFiles {
         Self.moveIn(here, to: folder) { file, target in
             try FileManager.default.setUbiquitous(true, itemAt: file, destinationURL: target)
         }
-        try CloudFiles.bringDown(CloudFiles.files(under: folder))
+        try await CloudFiles.bringDown(CloudFiles.files(under: folder))
         return folder
     }
 

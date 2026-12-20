@@ -8109,6 +8109,46 @@
         }
       }
     },
+    "iCloud didn’t bring the saves down to this device. Check that it’s online and signed in to iCloud, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 没能把存档下载到这台设备。请确认设备已联网并登录了 iCloud，然后再试一次。"
+          }
+        }
+      }
+    },
+    "iCloud didn’t let Potoo read the saves just now. Try again in a moment.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 刚才没让 Potoo 读取存档，请稍后再试。"
+          }
+        }
+      }
+    },
+    "Potoo couldn’t write to the saves in iCloud just now. Try again in a moment.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 刚才没能写入 iCloud 里的存档，请稍后再试。"
+          }
+        }
+      }
+    },
+    "Potoo’s iCloud folder isn’t there. Check that iCloud Drive is on for Potoo in your Apple Account settings.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "找不到 Potoo 的 iCloud 文件夹。请在 Apple 账户设置里确认已为 Potoo 打开 iCloud 云盘。"
+          }
+        }
+      }
+    },
     "Source": {
       "localizations": {
         "zh-Hans": {
