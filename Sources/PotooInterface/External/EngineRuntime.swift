@@ -73,6 +73,12 @@ public protocol EngineRuntime: Sendable {
     /// is now. Throws `busy` while a session of the game runs.
     func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion
 
+    /// The game saves in `source`, a folder of files brought from elsewhere, each staged in a new
+    /// folder inside `staging` as `restoreSave` takes it. Only a save's committed copy is taken,
+    /// never one half written. `title` is the game when the files don't name it. Empty when the
+    /// folder holds no save the engine can read.
+    func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave]
+
     /// Starts a session. Returns once the session exists; its events tell the rest.
     ///
     /// Save rules every runtime keeps:

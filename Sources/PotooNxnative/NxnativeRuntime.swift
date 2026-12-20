@@ -252,6 +252,13 @@ public actor NxnativeRuntime: EngineRuntime {
         return try await offThePool { () throws(Reason) in try saves.restore(of: title, slot: slot, from: folder) }
     }
 
+    public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {
+        let saves = saves
+        return try await offThePool { () throws(Reason) in
+            try SaveFinder(staging: staging, hash: { save throws(Reason) in try saves.hash(of: save) }).find(in: source, of: title)
+        }
+    }
+
     func lastCommitNumber(of title: TitleID) throws(Reason) -> Int {
         let kept = sessionFolders().compactMap { folder -> Int? in
             guard let facts = folder.readFacts(), facts.title == title else { return nil }

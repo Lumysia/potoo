@@ -289,17 +289,22 @@ public protocol Saves: Sendable {
     /// the engine's save report gives those bytes, and `taken` when they were last written.
     /// Keeping bytes the slot already has a snapshot of adds nothing.
     func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason)
-    /// Makes a save from outside this app's history the slot's save while no session runs, as
-    /// `keepOutsideSave` takes it. It is kept as a snapshot, the save it replaces is kept first,
-    /// and the lineage records it as converted on top of the slot's current save, so the next
-    /// launch takes it without asking, and it goes to the cloud at once. Adopting the save
-    /// the slot already holds changes nothing. Returns the slot's save.
-    func adoptOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) -> SaveVersion
+    /// The game saves in `source`, a folder of files brought from elsewhere, as the engine of
+    /// `title` (or this device's engine) finds them; `title` is the game when the files don't
+    /// name it. Each is staged in a folder of its own that `importSave` takes, until the next
+    /// `findSaves` clears them.
+    func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave]
+    /// Makes a save from outside this app's history the slot's save while no session runs. It is
+    /// kept as a snapshot, the save it replaces is kept first, and the lineage records it as
+    /// converted on top of the slot's current save, so the next launch takes it without asking,
+    /// and it goes to the cloud at once. A save the slot's history already holds is never put
+    /// again: that returns nil and changes nothing. Otherwise returns the slot's save.
+    func importSave(_ save: FoundSave, of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion?
     /// Sends the saves no session ends to send, for every game this device keeps a history of: one
-    /// `restore` or `adoptOutsideSave` put in place while the cloud couldn't be reached, or a
+    /// `restore` or `importSave` put in place while the cloud couldn't be reached, or a
     /// session's the engine couldn't send. A save goes only when it is the tip of its one line of
     /// play and the cloud doesn't hold it, so a fork waits for the player and another device's
-    /// newer save is never replaced. Called at app start; `restore` and `adoptOutsideSave` do the
+    /// newer save is never replaced. Called at app start; `restore` and `importSave` do the
     /// same for their own game as they finish.
     func sendWaiting() async
     /// The title's policy, synced across the person's devices; `SavePolicy.standard` when none was chosen.

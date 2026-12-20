@@ -46,7 +46,7 @@ import Testing
         #expect(await phone.snapshots().contains { $0.digest == current.digest })
     }
 
-    @Test func anAdoptedSaveFromOutsideGoesToTheCloudWithoutAPlayAndAnotherDeviceAsksNothing() async throws {
+    @Test func anImportedSaveFromOutsideGoesToTheCloudWithoutAPlayAndAnotherDeviceAsksNothing() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = try Station(scenario.device, cloud: scenario.cloud)
         let short = try #require(try await phone.play(saving: "a short first run"))
@@ -56,7 +56,9 @@ import Testing
         let old = Data("forty hours from the last launcher".utf8)
         try old.write(to: outside.appendingPathComponent("save"))
 
-        let adopted = try await phone.saves.adoptOutsideSave(outside, of: game.title, slot: .primary, digest: FakeDigest.of(old), taken: Date(timeIntervalSince1970: 1_700_000_000))
+        let found = try #require(try await phone.saves.findSaves(in: outside, of: game.title).first)
+        #expect(found.title == game.title)
+        let adopted = try #require(try await phone.saves.importSave(found, of: game.title, slot: .primary))
         #expect(adopted.digest == FakeDigest.of(old))
         #expect(await phone.fake.engine.localSaveData(of: game.title) == old)
         #expect(await phone.snapshots().contains { $0.digest == short.digest })
@@ -65,7 +67,8 @@ import Testing
         #expect(converted.digest == FakeDigest.of(old))
         #expect(converted.parents == [try #require(lineage.version(of: short.digest)).id])
 
-        _ = try await phone.saves.adoptOutsideSave(outside, of: game.title, slot: .primary, digest: FakeDigest.of(old), taken: Date(timeIntervalSince1970: 1_700_000_000))
+        let again = try #require(try await phone.saves.findSaves(in: outside, of: game.title).first)
+        #expect(try await phone.saves.importSave(again, of: game.title, slot: .primary) == nil)
         #expect(try await phone.lineage().entries.count == lineage.entries.count)
 
         #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest == FakeDigest.of(old))

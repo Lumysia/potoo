@@ -149,11 +149,14 @@ public actor FakeSaves: Saves {
         _ = try await put(snapshot, origin: .restored, gameBuild: snapshot.gameBuild, source: source)
     }
 
-    public func adoptOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) -> SaveVersion {
-        let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: URL(fileURLWithPath: "/"))
-        if let local = report.local, local.digest == digest, await lineage(title, slot).version(of: digest) != nil { return local }
-        try await keepOutsideSave(folder, of: title, slot: slot, digest: digest, taken: taken)
-        guard let snapshot = (kept[Self.key(title, slot)] ?? []).first(where: { $0.snapshot.digest == digest })?.snapshot else { throw Reason.notFound }
+    public func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
+        try await engine.findSaves(in: source, of: title, staging: storage.folder(.temporary).appendingPathComponent("found-saves", isDirectory: true))
+    }
+
+    public func importSave(_ save: FoundSave, of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {
+        guard await lineage(title, slot).version(of: save.digest) == nil else { return nil }
+        try await keepOutsideSave(save.folder, of: title, slot: slot, digest: save.digest, taken: save.saved)
+        guard let snapshot = (kept[Self.key(title, slot)] ?? []).first(where: { $0.snapshot.digest == save.digest })?.snapshot else { throw Reason.notFound }
         return try await put(snapshot, origin: .converted, gameBuild: nil, source: nil)
     }
 
