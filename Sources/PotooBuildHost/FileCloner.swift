@@ -20,6 +20,13 @@ public enum FileCloner {
         }
     }
 
+    public static func hardLink(_ source: URL, to destination: URL) throws(Reason) {
+        try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true, reason: "link")
+        guard link(source.path, destination.path) == 0 else {
+            throw Reason.unexpected.with(["operation": "link", "errno": String(errno)])
+        }
+    }
+
     public static func setModificationDate(_ date: Date, of file: URL) throws(Reason) {
         do {
             try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path)

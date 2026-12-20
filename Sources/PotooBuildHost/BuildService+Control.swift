@@ -40,7 +40,7 @@ extension BuildService {
             guard let found = try? await engine.banner(of: TitleID(title), to: file) else { break }
             var row = BannerRow(title: title, stored: nil)
             if found {
-                let stored = try layout.chunks.add(file)
+                let stored = try layout.chunks.adopt(file)
                 try await offer(stored: stored)
                 row.stored = stored.rawValue
             }
@@ -57,7 +57,7 @@ extension BuildService {
             guard let images = description?.covers else { continue }
             var covers: [String: CoverImage] = [:]
             for (tag, file) in images {
-                let stored = try layout.chunks.add(file)
+                let stored = try layout.chunks.adopt(file)
                 try await offer(stored: stored)
                 covers[tag] = CoverImage(digest: stored, size: try layout.chunks.size(of: stored))
             }

@@ -220,7 +220,7 @@ extension BuildService {
     }
 
     func ingest(_ part: EnginePart) async throws(Reason) -> Chunk {
-        let stored = try layout.chunks.add(part.file)
+        let stored = try layout.chunks.adopt(part.file)
         let fileID = try await transport.offer(try layout.chunks.url(of: stored), sha256: stored)
         try database.writing { db in try ChunkRow(fileID: fileID.rawValue, stored: stored.rawValue).save(db) }
         return Chunk(role: part.role, digest: fileID, size: try layout.chunks.size(of: stored), variant: part.variant)
