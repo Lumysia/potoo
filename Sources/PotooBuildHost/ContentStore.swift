@@ -1,9 +1,11 @@
 import Foundation
 import PotooInterface
 
-/// A folder of immutable files named by the SHA-256 of their bytes. A file enters by being
-/// cloned in and hashed there, so the digest always describes the stored copy, whatever happens
-/// to the original afterwards.
+/// A folder of immutable files named by the SHA-256 of their bytes. A file enters under a name
+/// of its own and is hashed there, so the digest always describes the stored file, and it is
+/// read-only from then on. A file somebody else owns is copied in (cloned where the volume can,
+/// which only saves space); a file the host made and deletes afterwards is linked in, as a second
+/// name of the same file, so nothing is written twice.
 public struct ContentStore: Sendable {
     public let folder: URL
 
@@ -24,13 +26,36 @@ public struct ContentStore: Sendable {
         try Self.size(of: try url(of: digest))
     }
 
-    /// Clones `file` in, hashes the clone and keeps it under its digest; an equal file already
-    /// stored is kept and the new clone dropped. A file that is still an unwritten clone of a
-    /// stored one is that file, so it is not read again.
+    /// Copies `file` in and keeps the copy under its digest; an equal file already stored is kept
+    /// and the new copy dropped. The original is left as it is and may change afterwards.
     public func add(_ file: URL) throws(Reason) -> Digest {
-        if let known = storedClone(of: file) { return known }
-        let incoming = folder.appending(path: ".incoming-\(UUID().uuidString)")
+        let incoming = incomingName()
         try FileCloner.clone(file, to: incoming)
+        return try keep(incoming)
+    }
+
+    /// Links `file` in, a file the host made that nothing writes again, and keeps it under its
+    /// digest, read-only for both names; where a link can't be made (another volume) it is copied.
+    /// An equal file already stored is kept and `file` is left as it is.
+    public func adopt(_ file: URL) throws(Reason) -> Digest {
+        let incoming = incomingName()
+        do throws(Reason) {
+            try FileCloner.hardLink(file.resolvingSymlinksInPath(), to: incoming)
+        } catch {
+            try FileCloner.clone(file, to: incoming)
+        }
+        return try keep(incoming)
+    }
+
+    public func remove(_ digest: Digest) throws(Reason) {
+        try FileCloner.remove(try url(of: digest))
+    }
+
+    private func incomingName() -> URL {
+        folder.appending(path: ".incoming-\(UUID().uuidString)")
+    }
+
+    private func keep(_ incoming: URL) throws(Reason) -> Digest {
         do {
             let digest = try Digest.sha256(ofFile: incoming)
             let stored = try url(of: digest)
@@ -40,33 +65,11 @@ public struct ContentStore: Sendable {
                 try FileCloner.makeReadOnly(incoming)
                 try FileCloner.move(incoming, to: stored)
             }
-            remember(stored, as: digest)
             return digest
         } catch {
             try? FileCloner.remove(incoming)
             throw error
         }
-    }
-
-    public func remove(_ digest: Digest) throws(Reason) {
-        let stored = try url(of: digest)
-        if let identity = CloneIdentity.of(stored) { try FileCloner.remove(clones.appending(path: identity.key)) }
-        try FileCloner.remove(stored)
-    }
-
-    private var clones: URL { folder.appending(path: ".clones") }
-
-    private func storedClone(of file: URL) -> Digest? {
-        guard let identity = CloneIdentity.of(file), let name = try? String(contentsOf: clones.appending(path: identity.key), encoding: .utf8) else { return nil }
-        let digest = Digest("sha256:" + name)
-        guard let stored = try? url(of: digest), CloneIdentity.of(stored) == identity else { return nil }
-        return digest
-    }
-
-    private func remember(_ stored: URL, as digest: Digest) {
-        guard let identity = CloneIdentity.of(stored), let name = try? Self.fileName(of: digest) else { return }
-        try? FileManager.default.createDirectory(at: clones, withIntermediateDirectories: true)
-        try? Data(name.utf8).write(to: clones.appending(path: identity.key))
     }
 
     public static func size(of file: URL) throws(Reason) -> Int64 {
