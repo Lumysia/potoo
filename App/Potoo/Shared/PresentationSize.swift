@@ -4,9 +4,9 @@ import SwiftUI
 /// Apple's guidance on each platform. iPhone sheets rest at the system's large detent, iPad sheets
 /// use the form sheet size, and where Apple asks only for a size that suits the content (Mac
 /// sheets, popovers, the Settings window's panes) the presentation is exactly as tall as the page
-/// in front, up to a cap, and scrolls beyond it. The size is exact and never an ideal one that a
-/// presentation may take once and keep, which is how a pushed page ended up in a sheet cut to the
-/// height of the page under it.
+/// in front, up to a cap, and scrolls beyond it. The size is exact, since an ideal one is taken
+/// once and kept: a Mac sheet that asks for `.fitted` stays as tall as its first page whatever is
+/// pushed on it.
 enum PresentationSize {
     static let width: CGFloat = 520
     static let popoverWidth: CGFloat = 360
@@ -26,11 +26,11 @@ enum PresentationSize {
 }
 
 extension View {
-    /// Sizes a sheet: the form sheet on iPad, as tall as its page on the Mac.
+    /// Sizes a sheet: the form sheet on iPad, as tall as its page on the Mac. The Mac's sheet
+    /// follows the frame it is given, which `.fitted` does not.
     func sheetSize() -> some View {
         #if os(macOS)
         fitsPage(width: PresentationSize.width)
-            .presentationSizing(.fitted)
         #else
         presentationSizing(.form)
         #endif
@@ -83,18 +83,59 @@ extension View {
     }
 }
 
+/// The pages of a presentation that tell it their size, in the order they came to the front, so the
+/// last one is the page in front. A page counts from when it appears until it disappears. On the
+/// Mac a page covered by another one stays where it is and gives no sign when it is in front
+/// again, so its place in the list is what says it is.
 @MainActor @Observable
 private final class ContentFit {
+    private struct Page {
+        let id: UUID
+        var extent: ContentExtent
+    }
+
+    private var pages: [Page] = []
+    /// How much of the scroll view the bars over the content cover, top and bottom together. A
+    /// page doesn't know it until it is laid out, and the next page has the same bars, so the
+    /// presentation doesn't shrink around a new page for the moment before it says so.
+    private(set) var barsHeight: CGFloat = 0
+
     /// How tall the content in front is, whatever room it has, without the bars over it.
-    var contentHeight: CGFloat?
-    /// How much of the scroll view the bars over the content cover, top and bottom together.
-    var barsHeight: CGFloat = 0
+    var contentHeight: CGFloat? {
+        switch pages.last?.extent {
+        case .filled(let height, _): height
+        case .fills: .infinity
+        case .empty, nil: nil
+        }
+    }
+
+    func show(_ id: UUID, _ extent: ContentExtent) {
+        pages.removeAll { $0.id == id }
+        pages.append(Page(id: id, extent: extent))
+        remember(extent)
+    }
+
+    func change(_ id: UUID, _ extent: ContentExtent) {
+        guard let index = pages.firstIndex(where: { $0.id == id }) else { return }
+        pages[index].extent = extent
+        remember(extent)
+    }
+
+    func hide(_ id: UUID) {
+        pages.removeAll { $0.id == id }
+    }
+
+    private func remember(_ extent: ContentExtent) {
+        if case .filled(_, let bars) = extent, bars > 0 { barsHeight = bars }
+    }
 }
 
-/// What a scroll view holds: nothing, or content `height` tall under bars `bars` tall.
+/// What a page holds: nothing, content `height` tall under bars `bars` tall, or as much room as
+/// it can have.
 private enum ContentExtent: Equatable {
     case empty
     case filled(height: CGFloat, bars: CGFloat)
+    case fills
 }
 
 private extension EnvironmentValues {
@@ -103,8 +144,8 @@ private extension EnvironmentValues {
 
 private struct ReportsContentHeight: ViewModifier {
     @Environment(\.contentFit) private var fit
-    @State private var extent: ContentExtent?
-    @State private var isShown = false
+    @State private var page = UUID()
+    @State private var extent = ContentExtent.empty
 
     func body(content: Content) -> some View {
         content
@@ -113,29 +154,10 @@ private struct ReportsContentHeight: ViewModifier {
                 return .filled(height: geometry.contentSize.height, bars: geometry.contentInsets.top + geometry.contentInsets.bottom)
             } action: { _, new in
                 extent = new
-                report()
+                fit?.change(page, new)
             }
-            .onAppear {
-                isShown = true
-                report()
-            }
-            .onDisappear { isShown = false }
-    }
-
-    /// Only the page in front says its size: one under it, which a push leaves alive on iOS,
-    /// would otherwise answer to the resize its neighbour caused and set the size back.
-    private func report() {
-        guard isShown else { return }
-        switch extent {
-        case .filled(let height, let bars):
-            fit?.contentHeight = height
-            fit?.barsHeight = bars
-        case .empty:
-            fit?.contentHeight = nil
-            fit?.barsHeight = 0
-        case nil:
-            break
-        }
+            .onAppear { fit?.show(page, extent) }
+            .onDisappear { fit?.hide(page) }
     }
 }
 
@@ -165,8 +187,11 @@ private struct FitsContentHeight: ViewModifier {
 
 private struct FillsPresentationHeight: ViewModifier {
     @Environment(\.contentFit) private var fit
+    @State private var page = UUID()
 
     func body(content: Content) -> some View {
-        content.onAppear { fit?.contentHeight = .infinity }
+        content
+            .onAppear { fit?.show(page, .fills) }
+            .onDisappear { fit?.hide(page) }
     }
 }
