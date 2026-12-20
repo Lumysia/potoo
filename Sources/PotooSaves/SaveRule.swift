@@ -8,14 +8,13 @@ import PotooInterface
 enum SaveRule {
     static func check(local: SaveVersion?, cloud: SaveVersion?, lineage: SaveLineage, expected: Digest?, alwaysAsk: Bool) -> SaveCheck {
         if let expected, ![local, cloud].contains(where: { $0.map { lineage.descends($0.digest, from: expected) } ?? false }) {
-            return .ask(.cloudBehind(expected: expected, cloud: cloud))
+            return .ask(.cloudBehind(newest: lineage.version(of: expected), cloud: cloud))
         }
         let heads = lineage.heads
         if lineage.forked { return .ask(.fork(heads: heads, local: local, cloud: cloud)) }
-        let tip = heads.first?.digest
         func behind(_ taken: Digest?) -> SaveCheck? {
-            guard let tip, taken != tip else { return nil }
-            return .ask(.cloudBehind(expected: tip, cloud: cloud))
+            guard let tip = heads.first, taken != tip.digest else { return nil }
+            return .ask(.cloudBehind(newest: tip, cloud: cloud))
         }
         guard let cloud else {
             return behind(local?.digest) ?? .ready(SaveDecision(choice: .local))
@@ -32,6 +31,6 @@ enum SaveRule {
         }
         if cloud.digest == head.digest { return .ready(SaveDecision(choice: .cloud, against: cloud.digest)) }
         if local.digest == head.digest { return .ready(SaveDecision(choice: .local, against: cloud.digest)) }
-        return .ask(.cloudBehind(expected: head.digest, cloud: cloud))
+        return .ask(.cloudBehind(newest: head, cloud: cloud))
     }
 }

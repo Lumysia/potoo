@@ -181,7 +181,9 @@ struct LiveStacks: PlayerStacks {
         done("installer")
         await app.sessions.settleUnfinished()
         done("sessions")
-        let following = [drives, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
+        let saves = app.saves
+        let sending = Task { await saves.sendWaiting() }
+        let following = [drives, sending, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
         let opened: Opened
         do {
             let place = PlayerPlace(root: device.root, player: player.id)

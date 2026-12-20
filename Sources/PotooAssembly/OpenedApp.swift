@@ -92,7 +92,7 @@ public struct OpenedApp: Sendable {
         await library.connect(data)
         await installer.connect(data)
         await settings.attach(data)
-        await saves.connect(data)
+        await saves.connect(data, as: burrow.identity.thisDevice.description)
         let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
         await sessions.attach(data, as: me, directory: burrow.friends.directory, events: burrow.events)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))

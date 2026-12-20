@@ -1,3 +1,4 @@
+import PotooAppModel
 import PotooInterface
 import SwiftUI
 
@@ -12,11 +13,27 @@ extension SaveQuestion {
     }
 
     var message: LocalizedStringResource {
+        message(holder: .unknown)
+    }
+
+    func message(holder: LaunchPrompts.Holder) -> LocalizedStringResource {
         switch self {
         case .fork: "This device and iCloud both have progress the other doesn’t. The save you don’t choose is kept as a backup."
-        case .cloudBehind: "Another device saved newer progress and iCloud is still bringing it here. Wait for it, or play offline with this device’s save and choose between the two next time."
+        case .cloudBehind(let newest, _): Self.waiting(for: newest, held: holder)
         case .cloudUnknown: "Its history hasn’t reached this device yet. Wait for it, or choose which save to continue; the other one is kept as a backup."
         case .cloudUnavailable(let reason): "\(reason.message)"
+        }
+    }
+
+    private static func waiting(for newest: SaveLineageEntry?, held: LaunchPrompts.Holder) -> LocalizedStringResource {
+        let when = newest?.at.formatted(date: .abbreviated, time: .shortened) ?? ""
+        switch held {
+        case .device(let name):
+            return "\(name) has newer progress (\(when)) that hasn’t reached iCloud yet. Open Potoo on \(name) so it can send it, then try again. Playing offline uses this device’s save, and you choose between the two next time."
+        case .thisDevice:
+            return "The newest save was made on this device (\(when)), but it isn’t here any more and iCloud doesn’t have it. Playing offline uses the save this device has, and you choose between the two next time."
+        case .unknown:
+            return "Another of your devices has newer progress that hasn’t reached iCloud yet. Open Potoo on it so it can send it, then try again. Playing offline uses this device’s save, and you choose between the two next time."
         }
     }
 }

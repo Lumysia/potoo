@@ -85,6 +85,9 @@ int save_store_acquire(const char *base);
 // (passed to save_store_release(); releasing while persistent ownership is held leaves the persistent lock intact).
 int save_store_acquire_temp(const char *base, uint64_t *token_out);
 void save_store_release(uint64_t token);
+// Give back every lock this process holds, persistent ones included. A session that ends in a process that goes on (a front end that starts the next game in it) registers this
+// as its end, so the next game, a new image with its own locks, mounts the save instead of finding it in use by another process.
+void save_store_release_all(void);
 
 const char *dm_save_title(void);          // the title ID the cloud file is named after (hle_fs.c, from the game's profile): for a front end in the host's process (the iPhone launcher)
 // The game's first save mount (hle_fs.c): acquires store ownership, puts back this device's save from a pull of the cloud's that did not finish (<save>.pull, whatever DM_SAVE_SYNC says),
@@ -103,6 +106,10 @@ int save_sync_flush(int timeout_ms);      // sends now what was committed and no
 void save_sync_confirm(void);              // the game showed its first frame (dm_session_first_frame): what the session committed may go to the cloud from now on
 int save_sync_after_exit(const char *save, const char *title);   // the Mac launcher once the host has exited (a crash included): 1 = in step, 0 = not
 int save_sync_after_exit_user(const char *save, const char *title, int part);
+// The same send for a front end with no session to end (a save it put in place itself: a restore, a conversion), naming the cloud folder as save_sync_report_user does (NULL: DM_SAVE_SYNC).
+// It replaces a cloud save by the rules of the send after the exit: only no save, the one last synced or a damaged file; a cloud save changed since waits for the next start, and so does a
+// session's provisional save. 1 = in step (or the part does not sync), 0 = not: the store is in use, the cloud cannot be read or written now, or it waits for the next start
+int save_sync_send_user(const char *save, const char *title, const char *folder, int part);
 
 // ---- what the platform provides (weak defaults in save_sync.c: plain POSIX; save_sync_apple.m wraps both in NSFileCoordinator on Mac and iOS) ----
 // Identity of the cloud file observed during fetch and checked under per-title write coordination before replacement:

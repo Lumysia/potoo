@@ -39,7 +39,7 @@ extension View {
                 Button("Cancel", role: .cancel) { prompts.decide(false) }
             }
         } message: { prompt in
-            Text(prompt.message)
+            Text(prompt.message(holder: prompts.holder))
         }
     }
 }
@@ -57,9 +57,9 @@ private extension LaunchPrompts.Prompt {
         }
     }
 
-    var message: LocalizedStringResource {
+    func message(holder: LaunchPrompts.Holder) -> LocalizedStringResource {
         switch self {
-        case .save(let question): question.message
+        case .save(let question): question.message(holder: holder)
         case .warning(let reason): "\(reason.message) Both devices’ progress is kept, and you choose which to continue next time."
         }
     }

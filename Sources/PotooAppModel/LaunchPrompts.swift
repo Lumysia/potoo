@@ -9,11 +9,23 @@ public final class LaunchPrompts: LaunchDecisions {
         case warning(Reason)
     }
 
+    /// Which device holds the newest save a waiting question is about, as the person knows it.
+    public enum Holder: Hashable, Sendable {
+        case thisDevice
+        case device(String)
+        case unknown
+    }
+
     public private(set) var current: Prompt?
+    public private(set) var holder = Holder.unknown
     private var pendingSave: CheckedContinuation<SaveChoice?, Never>?
     private var pendingWarning: CheckedContinuation<Bool, Never>?
+    private let holderOf: (String) -> Holder
 
-    public init() {}
+    /// `holderOf` names the device a lineage entry's `peer` stands for.
+    public init(holderOf: @escaping (String) -> Holder = { _ in .unknown }) {
+        self.holderOf = holderOf
+    }
 
     public nonisolated func answer(_ question: SaveQuestion) async -> SaveChoice? {
         await ask(question)
@@ -25,6 +37,9 @@ public final class LaunchPrompts: LaunchDecisions {
 
     private func ask(_ question: SaveQuestion) async -> SaveChoice? {
         dismiss()
+        if case .cloudBehind(let newest, _) = question {
+            holder = newest?.peer.map(holderOf) ?? .unknown
+        }
         current = .save(question)
         return await withCheckedContinuation { continuation in
             MainActor.assumeIsolated { pendingSave = continuation }
