@@ -78,7 +78,7 @@ struct FeatureCarousel: View {
         .accessibilityLabel(Text(feature.game.name))
         .accessibilityAddTraits(position == index ? .isSelected : [])
         .accessibilityHint(position == index ? Text("Shows details") : Text(""))
-        .contextMenu { GameMenu(game: feature.game, primary: actions) }
+        .gameContextMenu(feature.game, primary: actions)
         .visualEffect { view, proxy in
             let distance = (proxy.frame(in: .named(space)).midX - center) / step
             let turn = flat ? 0 : min(1, max(-1, distance))

@@ -65,7 +65,7 @@ struct GameTile: View {
         }
         .onHover { isHovered = $0 }
         .animation(reduceMotion ? nil : .snappy(duration: 0.18), value: isHovered)
-        .contextMenu { GameMenu(game: game, primary: primary) }
+        .gameContextMenu(game, primary: primary)
     }
 
     private var showsAction: Bool {

@@ -51,7 +51,7 @@ struct GameRow: View {
             .contentShape(.rect)
             .accessibilityLabel(game.primaryDescription)
         }
-        .contextMenu { GameMenu(game: game, primary: primary) }
+        .gameContextMenu(game, primary: primary)
     }
 }
 
