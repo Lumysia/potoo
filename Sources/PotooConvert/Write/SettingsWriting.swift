@@ -33,6 +33,10 @@ extension ConversionWriter {
                     report.skipped.append("\(line): the installed build doesn't offer it")
                     continue
                 }
+                if let current = await settings.value(of: mapped.setting, for: game), current.layer > .recommended {
+                    report.skipped.append("\(line): already chosen in Potoo")
+                    continue
+                }
                 do {
                     try await settings.set(mapped.setting, to: mapped.value, layer: write.layer, for: game)
                     report.settings.append("\(line) (\(write.layer))")

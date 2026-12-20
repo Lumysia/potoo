@@ -220,6 +220,10 @@ public actor FakeSaves: Saves {
         var entry: String?
     }
 
+    public func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {
+        await lineage(title, slot)
+    }
+
     private func lineage(_ title: TitleID, _ slot: UserSlot) async -> SaveLineage {
         guard slot.syncsToCloud else { return SaveLineage(localHistory[Self.key(title, slot)] ?? []) }
         return (try? await cloud.lineage(of: title, slot: slot)) ?? SaveLineage([])

@@ -317,7 +317,7 @@ public actor SavesModule: Saves {
 
     /// The slot's history from every device: what the cloud folder holds, and this device's own
     /// entries not yet written there.
-    func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {
+    public func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {
         let own = (try? await database.read { db in try SavesTables.entries(of: title, slot: slot, in: db) }) ?? []
         let shared = (try? await cloud(for: slot)?.lineage(of: title, slot: slot))?.entries ?? []
         let ids = Set(shared.map(\.id))

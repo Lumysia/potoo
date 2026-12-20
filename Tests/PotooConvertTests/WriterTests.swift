@@ -34,9 +34,17 @@ private let usual = "Application Support/nxnative/\(title)/save"
         #expect(report.consoleUsers == [TitleID(title): "0011223344556677"])
         #expect(await device.saves.policy(of: TitleID(title)).consoleUser == "0011223344556677")
         #expect(await device.sessions.playTime(of: TitleID(title)) == .seconds(5400))
-        let again = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
+        let later = snap.scratch.url("later")
+        try FileManager.default.createDirectory(at: later, withIntermediateDirectories: true)
+        try Data("the farm on day 41".utf8).write(to: later.appendingPathComponent("save"))
+        let played = try await device.saves.adoptOutsideSave(later, of: TitleID(title), slot: .primary, digest: "played-on-in-potoo", taken: Date())
+        var asTheEngineHashes = plan
+        asTheEngineHashes.people[0].saves[0].chosen?.fingerprint.hash = try #require(report.saves[TitleID(title)]).digest.rawValue
+        let again = try await ConversionWriter(snapshotAt: snap.root, plan: asTheEngineHashes).write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
         #expect(again.playRecords == 0)
-        #expect(Set(again.saves.keys) == Set(report.saves.keys))
+        #expect(again.saves.isEmpty)
+        #expect(again.skipped.contains("save of \(title): already in Potoo's history"))
+        #expect(try await device.saves.lineage(of: TitleID(title), slot: .primary).heads.map(\.digest) == [played.digest])
     }
 
     @Test func theOlderCopyOfTheWrittenDeviceIsKeptAsASnapshotOnce() async throws {
@@ -102,6 +110,12 @@ private let usual = "Application Support/nxnative/\(title)/save"
         #expect(report.skipped.contains { $0.hasPrefix("app-wide consolePrompt=") && $0.hasSuffix("Potoo has nothing like it") })
         #expect(await device.settings.value(of: "engine.fake.frame-rate", for: TitleID(title)) == ResolvedSetting(value: .int(30), layer: .deviceClass))
         #expect(await device.settings.value(of: "engine.fake.render-scale", for: TitleID(title)) == ResolvedSetting(value: .double(0.5), layer: .person))
+
+        try await device.settings.set("engine.fake.render-scale", to: .double(0.75), layer: .person, for: TitleID(title))
+        let again = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: engineSetting, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
+        #expect(again.settings.isEmpty)
+        #expect(again.skipped.contains("\(title) DM_RENDER_SCALE=0.5: already chosen in Potoo"))
+        #expect(await device.settings.value(of: "engine.fake.render-scale", for: TitleID(title)) == ResolvedSetting(value: .double(0.75), layer: .person))
     }
 
     @Test func aCloudCopyUnpacksToTheSameSave() throws {
