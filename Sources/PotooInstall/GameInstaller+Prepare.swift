@@ -108,7 +108,7 @@ extension GameInstaller {
         let key = request.rawValue
         let line = "title=\(title.rawValue) request=\(request.rawValue)"
         try await admit(key, missing: missing, layout: layoutBytes(of: artifact))
-        defer { reservations[key] = nil }
+        defer { release(key) }
         log.note("\(line) phase=downloading chunks=\(missing.count) bytes=\(missing.reduce(0) { $0 + $1.size }) held=\(chunks.count - missing.count)")
         downloads[title] = DownloadProgress(
             reusedLocally: chunks.filter { folder.has($0.digest) }.reduce(0) { $0 + $1.size },

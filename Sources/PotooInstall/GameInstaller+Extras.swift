@@ -52,7 +52,7 @@ extension GameInstaller {
     private func join(_ chunk: Chunk, to request: BuildRequestID, of title: TitleID) async throws(Reason) {
         let key = "archive/" + request.rawValue
         try await admit(key, missing: folder.has(chunk.digest) ? [] : [chunk], layout: 0)
-        defer { reservations[key] = nil }
+        defer { release(key) }
         try await obtain(chunk, for: request)
         let build = try await turn(title) { () async throws(Reason) -> InstallRecord.Build? in
             try await self.transact { db -> InstallRecord.Build? in

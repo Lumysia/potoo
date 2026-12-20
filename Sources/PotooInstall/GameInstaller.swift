@@ -26,6 +26,7 @@ public actor GameInstaller: Installer {
     let workshop: (any Workshop)?
     let minimumOS: OSVersion
     let now: @Sendable () -> Date
+    let announceCableWants: (@Sendable () -> Void)?
     let hub = EventHub<TitleID>()
     let log = Log("install")
 
@@ -40,6 +41,7 @@ public actor GameInstaller: Installer {
     var transfers: [Digest: Task<Void, any Error>] = [:]
     var transferWaiters: [Digest: Set<UUID>] = [:]
     var reservations: [String: Reservation] = [:]
+    var cableFrom: [Digest: Int64] = [:]
     var placing: Set<BuildRequestID> = []
     var filesEpoch = 0
     var listeners: [Task<Void, Never>] = []
@@ -68,7 +70,8 @@ public actor GameInstaller: Installer {
         workshop: (any Workshop)? = nil,
         minimumOS: OSVersion = OSVersion(26),
         volumes: URL = FolderPresence.volumes,
-        now: @escaping @Sendable () -> Date = Date.init
+        now: @escaping @Sendable () -> Date = Date.init,
+        announceCableWants: (@Sendable () -> Void)? = nil
     ) throws(Reason) {
         self.database = database
         self.folder = InstallFolder(root: storage.folder(.installs), volumes: volumes)
@@ -81,6 +84,7 @@ public actor GameInstaller: Installer {
         self.workshop = workshop
         self.minimumOS = minimumOS
         self.now = now
+        self.announceCableWants = announceCableWants
         do {
             try InstallTables.migrator.migrate(database)
         } catch {
