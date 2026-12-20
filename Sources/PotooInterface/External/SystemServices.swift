@@ -91,6 +91,9 @@ public protocol GameControllers: Sendable {
 public protocol PlayerPictures: Sendable {
     /// The picture as a square JPEG `side` pixels wide, or nil where nothing can draw.
     func jpeg(of avatar: PlayerAvatar, side: Int) async -> Data?
+    /// The same picture with the ring of a device colour (`DeviceRing.colors`) around its edge, as
+    /// a square JPEG of the same size, or nil where nothing can draw.
+    func ringed(_ jpeg: Data, ring: String) async -> Data?
 }
 
 /// The photos on this device: each a square JPEG `PlayerPhoto.side` wide, in the pictures folder

@@ -109,6 +109,44 @@ struct DevicesModelTests {
         #expect(model.hosts.map(\.name) == ["Studio Mac"])
         #expect(await device.client.hosts().count == 2)
     }
+
+    @Test func theListPutsThisDeviceFirstThenTheMainDevice() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        let model = app.devices(on: try #require(app.identity.burrow))
+        let entries = model.entries
+        #expect(entries.first?.device.isThisDevice == true)
+        #expect(Set(entries.map(\.id)) == Set(model.devices.map(\.id)))
+        let others = entries.dropFirst().map(\.device)
+        let mainFirst = others.sorted { ($0.isKeeper ? 1 : 0) > ($1.isKeeper ? 1 : 0) }
+        #expect(others.map(\.id) == mainFirst.map(\.id))
+    }
+
+    @Test func aRingColourIsChosenForADeviceAndShownInTheList() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        let model = app.devices(on: try #require(app.identity.burrow))
+        let device = try #require(model.entries.first?.device)
+        await model.setRing("mint", of: device)
+        #expect(model.failure == nil)
+        try await waitUntil { model.entries.first?.device.color == "mint" }
+    }
+
+    @Test func aHostOnThisMacNeverSaysOfflineWhileItIsOn() {
+        let host = BuildHost(id: PersonID("host-1"), name: "Oria build host", status: nil)
+        let card = HostCard(person: "host-1", friendCode: "AAAA-BBBB-CCCC-DDDD", name: "Oria build host")
+        #expect(HostEntry(host: host, thisMac: .on(card: card)).state == .connecting)
+        #expect(HostEntry(host: host, thisMac: .on(card: card)).isThisMac)
+        #expect(HostEntry(host: host, thisMac: .off).state == .offline)
+        #expect(HostEntry(host: host, thisMac: nil).state == .offline)
+        #expect(HostEntry(host: BuildHost(id: PersonID("host-2"), name: "Friend's", status: nil), thisMac: .on(card: card)).state == .offline)
+    }
+
+    @Test func aHostSaysWhatItIsBuildingAndWhatWaits() {
+        let ready = HostStatus(engine: EngineID("nxnative"), engineCommit: "abc", targets: [], freeBytes: 1)
+        var busy = ready
+        busy.queued = 2
+        #expect(HostEntry(host: BuildHost(id: PersonID("h"), name: "H", status: ready), thisMac: nil).state == .ready)
+        #expect(HostEntry(host: BuildHost(id: PersonID("h"), name: "H", status: busy), thisMac: nil).state == .working(running: 0, waiting: 2))
+    }
 }
 
 final class Seen<Value: Sendable>: @unchecked Sendable {

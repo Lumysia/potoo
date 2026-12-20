@@ -47,6 +47,26 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         await sessions.waitUntilSettled(id)
     }
 
+    @Test func everyPictureTheGameGetsWearsTheRingOfThisDevice() async throws {
+        let scenario = try await FakeScenario.standard()
+        let device = scenario.device
+        let first = Player(name: "Mira", avatar: PlayerAvatar(animal: "hare", color: "orange"))
+        let players = FakePlayers([first])
+        let second = try await players.add(name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "teal"))
+        let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
+            library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
+            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: second.id, pictures: FakePlayerPictures()
+        ))
+        await sessions.showRing { "mint" }
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let plan = try #require(await device.engine.session(id)).plan
+        let ring = Data(" ring mint".utf8)
+        #expect(plan.users[.primary]?.picture == FakePlayerPictures.bytes(of: first.avatar, side: 256) + ring)
+        #expect(plan.users[UserSlot(rawValue: 2)!]?.picture == FakePlayerPictures.bytes(of: second.avatar, side: 256) + ring)
+        await device.engine.session(id)?.end(.exited)
+        await sessions.waitUntilSettled(id)
+    }
+
     @Test func theHostsSeatCarriesThePlayersName() async throws {
         let scenario = try await FakeScenario.standard()
         let device = scenario.device

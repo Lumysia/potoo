@@ -159,7 +159,7 @@ public final class IdentityModel {
             return true
         } catch {
             conflict = await players.all().first { $0.person == person && $0.id != player.id }
-            try? await burrow.identity.forgetThisDevice()
+            _ = try? await burrow.identity.forgetThisDevice()
             await burrow.close()
             if conflict == nil { failure = .invalid }
             return false

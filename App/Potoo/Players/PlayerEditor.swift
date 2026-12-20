@@ -143,7 +143,7 @@ private struct AvatarColorPicker: View {
 
 /// A grid of round choices with a ring around the chosen one, as Reminders offers a list's
 /// colour and icon. It fits as many to a row as the width allows.
-private struct ChoiceGrid<Choice: Hashable, Label: View>: View {
+struct ChoiceGrid<Choice: Hashable, Label: View>: View {
     let choices: [Choice]
     @Binding var chosen: Choice
     let name: (Choice) -> LocalizedStringResource
@@ -174,7 +174,7 @@ private struct ChoiceGrid<Choice: Hashable, Label: View>: View {
     }
 }
 
-private enum ChoiceMetrics {
+enum ChoiceMetrics {
     static let side: CGFloat = 44
     static let ring: CGFloat = 3
 }

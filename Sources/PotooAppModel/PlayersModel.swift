@@ -182,8 +182,9 @@ public final class PlayersModel {
     public func signOut() async {
         guard let app, case .ready(let burrow) = app.services.burrow else { return }
         let player = app.services.player.id
+        let removed: Bool
         do throws(Reason) {
-            try await forget(burrow)
+            removed = try await forget(burrow)
             try await stacks.players.setIdentity(nil, of: player)
         } catch {
             failure = error
@@ -191,6 +192,7 @@ public final class PlayersModel {
         }
         await refresh()
         await reopen(resuming: nil)
+        if !removed { failure = .stillListed }
     }
 
     /// Removes a player and everything they had on this device; an online player is signed out
@@ -205,11 +207,12 @@ public final class PlayersModel {
             return
         }
         let returning = active?.id == player ? players.first { $0.id != player } : active
+        var removed = true
         if target.isOnline {
             if active?.id != player { await open(target, resuming: nil) }
             guard active?.id == player, case .ready(let burrow)? = app?.services.burrow else { return }
             do throws(Reason) {
-                try await forget(burrow)
+                removed = try await forget(burrow)
             } catch {
                 failure = error
                 return
@@ -223,11 +226,12 @@ public final class PlayersModel {
         }) != nil else { return }
         await refresh()
         if let photo = target.avatar.photo { pictures.release(photo, usedBy: players) }
+        if !removed { failure = .stillListed }
     }
 
-    private func forget(_ burrow: Burrow) async throws(Reason) {
+    private func forget(_ burrow: Burrow) async throws(Reason) -> Bool {
         do {
-            try await burrow.identity.forgetThisDevice()
+            return try await burrow.identity.forgetThisDevice()
         } catch .notAllowed {
             throw .keeperHasDevices
         } catch {

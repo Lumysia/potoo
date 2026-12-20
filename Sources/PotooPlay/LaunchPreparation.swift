@@ -10,7 +10,7 @@ struct LaunchPreparation: Sendable {
 
     static let log = Log("launch")
 
-    static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], onlineIdentity: PersonID?, friends: [SessionFriend], playingElsewhere: Bool) async throws(Reason) -> LaunchPreparation {
+    static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], onlineIdentity: PersonID?, friends: [SessionFriend], ring: String?, playingElsewhere: Bool) async throws(Reason) -> LaunchPreparation {
         let started = ContinuousClock.now
         log.note("prepare title=\(request.title.rawValue) room=\(request.room?.logName ?? "none")")
         if case .unavailable(let reason) = await parts.installer.launchAvailability(of: request.title) { throw reason }
@@ -27,7 +27,7 @@ struct LaunchPreparation: Sendable {
             log.note("ask warning=\(Reason.playingElsewhere.code)")
             guard await decisions.proceed(despite: .playingElsewhere) else { throw .cancelled }
         }
-        let users = await Users.of(parts)
+        let users = await Users.of(parts, ring: ring)
 
         let expected = history.first { $0.lastSave?.slot == users.slot }?.lastSave?.digest
         let saves = try await Self.savePlan(for: request, slot: users.slot, expected: expected, saves: parts.saves, decisions: decisions)
@@ -146,18 +146,24 @@ struct Users: Sendable {
 
     static let pictureSide = PlayerPhoto.side
 
-    static func of(_ parts: PlaySessionsModule.Parts) async -> Users {
+    static func of(_ parts: PlaySessionsModule.Parts, ring: String?) async -> Users {
         guard let players = await parts.players?.all(), let me = players.first(where: { $0.id == parts.player }) else { return Users(slot: .primary, users: [:]) }
         var users: [UserSlot: SessionUser] = [:]
         for player in players where users[player.slot] == nil {
-            let picture = await Self.picture(of: player, parts)
+            let picture = await Self.picture(of: player, parts, ring: ring)
             users[player.slot] = SessionUser(name: player.name, picture: picture)
         }
         return Users(slot: me.slot, users: users)
     }
 
-    private static func picture(of player: Player, _ parts: PlaySessionsModule.Parts) async -> Data? {
-        if let photo = player.avatar.photo, let jpeg = parts.photos?.jpeg(of: photo) { return jpeg }
-        return await parts.pictures?.jpeg(of: player.avatar, side: pictureSide)
+    private static func picture(of player: Player, _ parts: PlaySessionsModule.Parts, ring: String?) async -> Data? {
+        let plain: Data?
+        if let photo = player.avatar.photo, let jpeg = parts.photos?.jpeg(of: photo) {
+            plain = jpeg
+        } else {
+            plain = await parts.pictures?.jpeg(of: player.avatar, side: pictureSide)
+        }
+        guard let plain, let ring else { return plain }
+        return await parts.pictures?.ringed(plain, ring: ring) ?? plain
     }
 }
