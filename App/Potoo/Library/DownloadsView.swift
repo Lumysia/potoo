@@ -91,8 +91,8 @@ private struct DownloadDetail: View {
                     }
                     LabeledContent("Downloaded", value: transfer.downloaded.formatted(.byteCount(style: .file)))
                     LabeledContent("Remaining", value: transfer.remaining.formatted(.byteCount(style: .file)))
-                    if let speed = transfer.speedText {
-                        LabeledContent("Speed") { speed }
+                    if let speed = transfer.speedLine {
+                        LabeledContent("Speed", value: speed)
                     }
                     if let timeLeft = transfer.timeLeftValue {
                         LabeledContent("Time Left", value: timeLeft)
@@ -154,21 +154,6 @@ struct PreparationSummary: View {
     let preparation: InstallState.Preparation
 
     var body: some View {
-        switch preparation {
-        case .building: Text("Preparing on Build Host")
-        case .downloadable: Text("Ready to Download")
-        case .downloading(let transfer) where transfer.waiting?.kind == .directPath:
-            Text("Waiting for a Direct Connection")
-        case .downloading(let transfer) where transfer.waiting?.kind == .source:
-            Text("Waiting for the Build Host")
-        case .downloading(let transfer):
-            if let fraction = transfer.fraction {
-                Text("Downloading \(fraction, format: .percent.precision(.fractionLength(0)))")
-            } else {
-                Text("Downloading")
-            }
-        case .placing: Text("Installing")
-        case .failed: Text("Couldn’t Prepare")
-        }
+        Text(preparation.summary)
     }
 }

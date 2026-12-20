@@ -36,9 +36,9 @@ struct PreparationProgress: View {
             }
         case .downloading(let transfer) where transfer.toDownload > 0:
             ViewThatFits(in: .horizontal) {
-                Self.joined([transfer.bytesText, transfer.speedText, transfer.timeLeftText])
-                Self.joined([transfer.bytesText, transfer.speedText])
-                transfer.bytesText
+                Self.joined([transfer.bytesLine, transfer.speedLine, transfer.timeLeftLine])
+                Self.joined([transfer.bytesLine, transfer.speedLine])
+                Text(verbatim: transfer.bytesLine)
             }
         default:
             Text(verbatim: " ")
@@ -49,6 +49,10 @@ struct PreparationProgress: View {
     private static func joined(_ parts: [Text?]) -> Text {
         let parts = parts.compactMap { $0 }
         return parts.dropFirst().reduce(parts.first ?? Text(verbatim: "")) { Text("\($0) · \($1)") }
+    }
+
+    private static func joined(_ parts: [String?]) -> Text {
+        Text(verbatim: parts.compactMap { $0 }.joined(separator: " · "))
     }
 }
 
@@ -84,5 +88,11 @@ extension InstallState.Preparation {
         case .downloading(let transfer): transfer.fraction
         default: nil
         }
+    }
+
+    /// The same as a number the system's progress display can always show: what is downloaded
+    /// is all there when the game is being laid out, and nothing is there before a number exists.
+    var workFraction: Double {
+        if case .placing = self { 1 } else { fraction ?? 0 }
     }
 }

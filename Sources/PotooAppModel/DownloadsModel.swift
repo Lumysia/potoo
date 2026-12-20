@@ -10,6 +10,11 @@ public final class DownloadsModel {
         public var name: String
         public var hostName: String?
         public var preparation: InstallState.Preparation
+
+        /// Whether work on this game is going on, as opposed to a preparation that stopped and waits for a retry.
+        public var isWorking: Bool {
+            if case .failed = preparation { false } else { true }
+        }
     }
 
     public private(set) var tasks: [Task] = []
@@ -23,9 +28,7 @@ public final class DownloadsModel {
     }
 
     public var isActive: Bool {
-        tasks.contains { task in
-            if case .failed = task.preparation { false } else { true }
-        }
+        tasks.contains(where: \.isWorking)
     }
 
     public func follow() async {

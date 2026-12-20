@@ -89,6 +89,7 @@ struct PlayersRoot: View {
                 .id(ObjectIdentifier(app))
                 .task { await app.run() }
                 .onOpenURL { app.open($0) }
+                .keepsWorkGoing(app.downloads)
                 .appModels(app, players: players)
                 .playerSwitching(players, isInFront: !app.isShowingMe)
         case .movingGames(let moving):
