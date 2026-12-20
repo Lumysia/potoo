@@ -65,16 +65,27 @@ public actor ConsoleCheats: CheatLibrary {
             return answers
         }
         var failure: Reason?
+        var unreached: [(collection: CheatCollection, stamp: SourceStamp?)] = []
         for (index, unit) in due.enumerated() {
             do throws(Reason) {
                 let answer = try (answers[index] ?? .failure(.cancelled)).get()
                 try Self.store(answer, unit.document, of: unit.collection, title: title, stamp: unit.stamp, checked: now(), in: folder)
             } catch {
+                if error.code == Reason.offline.code { unreached.append((unit.collection, unit.stamp)) }
                 failure = failure ?? error
             }
         }
         try Self.attempt { for name in Self.builds(in: folder) { try Self.join(name, in: folder) } }
-        if let failure { throw failure }
+        if let failure {
+            throw failure.code == Reason.offline.code ? failure.with(Self.unreached(unreached)) : failure
+        }
+    }
+
+    private static func unreached(_ units: [(collection: CheatCollection, stamp: SourceStamp?)]) -> [String: String] {
+        let names = CheatCollection.all.filter { collection in units.contains { $0.collection.id == collection.id } }.map(\.source.name)
+        var details = ["sources": names.joined(separator: ", ")]
+        if let kept = units.compactMap(\.stamp?.checked).min() { details["kept"] = String(Int(kept.timeIntervalSince1970)) }
+        return details
     }
 
     public func turn(_ cheat: Cheat.ID, on: Bool, of title: TitleID, build: GameBuildID) async throws(Reason) {
