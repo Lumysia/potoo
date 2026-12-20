@@ -15,6 +15,7 @@ private struct HomeView: View {
     @State private var model: HomeModel
     @State private var confirmingInstall: Game?
     @State private var selection: TitleID?
+    @ScaledMetric(relativeTo: .title2) private var shelfPeek = HomeMetrics.shelfPeek
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var app
 
@@ -41,30 +42,21 @@ private struct HomeView: View {
             GeometryReader { proxy in
                 let features = model.features
                 let index = features.firstIndex { $0.id == selection } ?? 0
-                let isShort = FeatureCarousel.isShort(proxy.size)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: HomeMetrics.sectionSpacing) {
                         if !features.isEmpty {
-                            VStack(spacing: 18) {
-                                #if os(macOS)
-                                FeaturePosition(index: index, count: features.count)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, ShelfMetrics.margin)
-                                #endif
-                                FeatureCarousel(features: features, index: index, selection: $selection,
-                                                actions: actions, size: proxy.size)
-                            }
-                            .frame(minHeight: isShort ? proxy.size.height + proxy.safeAreaInsets.bottom : proxy.size.height * 0.7,
-                                   alignment: isShort ? .top : .center)
+                            FeatureCarousel(features: features, index: index, selection: $selection,
+                                            actions: actions, size: proxy.size, height: heroHeight(in: proxy))
                         } else {
                             Button("Library", systemImage: "square.grid.2x2") { app.open(.section(.library)) }
                                 .buttonStyle(.glass)
-                                .padding(.horizontal, ShelfMetrics.margin)
+                                .padding(.horizontal, HomeMetrics.margin)
                         }
                         shelves
                     }
-                    .padding(.vertical, 12)
+                    .padding(.vertical, HomeMetrics.verticalPadding)
                 }
+                .scrollBounceBehavior(.basedOnSize)
                 .background {
                     if !features.isEmpty {
                         ZStack {
@@ -92,6 +84,12 @@ private struct HomeView: View {
                 #endif
             }
         }
+    }
+
+    private func heroHeight(in proxy: GeometryProxy) -> CGFloat {
+        if FeatureCarousel.isShort(proxy.size) { return proxy.size.height + proxy.safeAreaInsets.bottom }
+        let page = proxy.size.height - 2 * HomeMetrics.verticalPadding
+        return model.continuePlaying.isEmpty ? page : page - shelfPeek - HomeMetrics.sectionSpacing
     }
 
     @ViewBuilder
@@ -127,24 +125,27 @@ private struct Shelf<Content: View>: View {
                 Text(title)
                     .font(.title2.bold())
                     .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, ShelfMetrics.margin)
+                    .padding(.horizontal, HomeMetrics.margin)
             }
             ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: ShelfMetrics.spacing) {
+                HStack(alignment: .top, spacing: HomeMetrics.shelfSpacing) {
                     content
                 }
                 .scrollTargetLayout()
             }
-            .safeAreaPadding(.horizontal, ShelfMetrics.margin)
+            .safeAreaPadding(.horizontal, HomeMetrics.margin)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
     }
 }
 
-private enum ShelfMetrics {
+enum HomeMetrics {
     static let margin: CGFloat = 24
-    static let spacing: CGFloat = 12
+    static let shelfSpacing: CGFloat = 12
+    static let sectionSpacing: CGFloat = 32
+    static let verticalPadding: CGFloat = 12
+    static let shelfPeek: CGFloat = 96
 }
 
 /// A recently played game, its cover alone as in Apple's Games: the player knows the game.

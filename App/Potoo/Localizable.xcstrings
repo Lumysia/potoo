@@ -6173,12 +6173,12 @@
         }
       }
     },
-    "Location": {
+    "Folder": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "位置"
+            "value": "文件夹"
           }
         }
       }
@@ -6233,22 +6233,22 @@
         }
       }
     },
-    "Builds": {
+    "Builds for Your Devices": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建结果"
+            "value": "供你的设备下载的构建结果"
           }
         }
       }
     },
-    "Built games are kept here for your devices to download, and can take tens of gigabytes each. Changing the folder restarts the build host; builds already made stay where they are.": {
+    "What this Mac builds for your devices to download is kept here, apart from the games you play on this Mac, and each can take tens of gigabytes. Changing the folder restarts the build host; builds already made stay where they are.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "构建好的游戏保存在这里，供你的设备下载，每款可能占用几十 GB。更改位置会重新启动构建主机，已有的构建结果留在原处。"
+            "value": "这台 Mac 为你的设备构建、供它们下载的游戏存放在这里，与你在本机玩的游戏分开，每款可能占几十 GB。更改文件夹会重新启动构建主机，已有的构建结果留在原处。"
           }
         }
       }
@@ -7199,12 +7199,12 @@
         }
       }
     },
-    "Games Location": {
+    "Games on This Mac": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏位置"
+            "value": "本机上的游戏"
           }
         }
       }
@@ -7219,12 +7219,12 @@
         }
       }
     },
-    "Installed games are kept here and can take tens of gigabytes each. When you choose another folder, Potoo moves your games there.": {
+    "The games you play on this Mac are kept here, and each can take tens of gigabytes. When you choose another folder, Potoo moves them there.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "安装好的游戏都存放在这里，每个可能占几十 GB。选取别的文件夹后，Potoo 会把游戏移过去。"
+            "value": "你在这台 Mac 上玩的游戏存放在这里，每款可能占几十 GB。选取别的文件夹后，Potoo 会把它们移过去。"
           }
         }
       }
@@ -7375,6 +7375,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "金手指来自社区整理的合集，可能让游戏出错或损坏存档。正在玩的游戏会马上跟着每一处改动变化。按住一条金手指可以编辑或复制。"
+          }
+        }
+      }
+    },
+    "Build Folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建文件夹"
           }
         }
       }
