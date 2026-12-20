@@ -55,3 +55,10 @@ extension HostEntry {
         return isThisMac ? "\(String(localized: "This Mac")) · \(state)" : state
     }
 }
+
+extension AppModel {
+    func ownDevice(of seat: Seat) -> Device? {
+        guard let burrow = identity.burrow, seat.person.rawValue == burrow.identity.me.description else { return nil }
+        return burrow.identity.devices.all.first { $0.id.description == seat.device.rawValue }
+    }
+}

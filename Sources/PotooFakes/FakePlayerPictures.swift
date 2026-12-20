@@ -9,6 +9,10 @@ public struct FakePlayerPictures: PlayerPictures {
         Self.bytes(of: avatar, side: side)
     }
 
+    public func ringed(_ jpeg: Data, ring: String) async -> Data? {
+        jpeg + Data(" ring \(ring)".utf8)
+    }
+
     public static func bytes(of avatar: PlayerAvatar, side: Int) -> Data {
         Data("picture \(avatar.animal) \(avatar.color) \(side)".utf8)
     }

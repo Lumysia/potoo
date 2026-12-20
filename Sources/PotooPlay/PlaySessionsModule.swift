@@ -53,6 +53,7 @@ public actor PlaySessionsModule: PlaySessions {
     private let database: any DatabaseWriter
     private let device: DeviceInfo
     private let parts: Parts
+    private var ring: (@Sendable () async -> String?)?
     private var running: Running?
     private var starting = false
     private var watchers: [SessionID: Task<Void, Never>] = [:]
@@ -82,7 +83,7 @@ public actor PlaySessionsModule: PlaySessions {
         defer { starting = false }
         try await settleEvidence(blocking: request.title)
         let elsewhere = await presence.playingElsewhere(request.title)
-        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), onlineIdentity: identity, friends: await currentFriends(), playingElsewhere: elsewhere)
+        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), onlineIdentity: identity, friends: await currentFriends(), ring: await ring?(), playingElsewhere: elsewhere)
         let plan = launch.plan
         let followed = launch.followed
         let connection: any EngineSession
@@ -197,6 +198,10 @@ public actor PlaySessionsModule: PlaySessions {
     /// Starts syncing play records and friend activity through Burrow, hands over what waited,
     /// takes in the records of the person's other devices, publishes "playing" as `me`, and keeps
     /// a running game's friend list to `directory`, nudged by `events`.
+    public func showRing(from provider: @escaping @Sendable () async -> String?) {
+        ring = provider
+    }
+
     public func attach(_ data: AppData, as me: PeerDevice, directory: FriendDirectory, events: @escaping @Sendable () -> AsyncStream<BurrowEvent>) async {
         burrow = data
         identity = PersonID(me.person.description)

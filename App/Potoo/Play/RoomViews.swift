@@ -112,10 +112,20 @@ struct RoomView: View {
                     Button {
                         profile = seat.person
                     } label: {
+                        let own = app.ownDevice(of: seat)
                         Label {
-                            PersonNameText(person: seat.person, fallback: seat.name)
+                            HStack(spacing: 4) {
+                                PersonNameText(person: seat.person, fallback: seat.name)
+                                if let own, !own.isThisDevice {
+                                    Text(verbatim: "· \(own.name)").foregroundStyle(.secondary)
+                                }
+                            }
                         } icon: {
-                            PersonIconView(person: seat.person)
+                            if let own {
+                                DeviceAvatarView(color: own.color, size: 32)
+                            } else {
+                                PersonIconView(person: seat.person)
+                            }
                         }
                     }
                     .buttonStyle(.plain)
