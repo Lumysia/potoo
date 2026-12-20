@@ -3243,6 +3243,26 @@
         }
       }
     },
+    "Paused · open Potoo to continue": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停 · 打开 Potoo 继续"
+          }
+        }
+      }
+    },
+    "Couldn’t finish · open Potoo to retry": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未能完成 · 打开 Potoo 重试"
+          }
+        }
+      }
+    },
     "Less than a minute left": {
       "localizations": {
         "zh-Hans": {
