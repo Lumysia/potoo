@@ -4,15 +4,12 @@ import PotooInterface
 
 extension BuildService {
     /// The host's open jobs, its newest `recent` finished ones and the builds it stores. People
-    /// are named by their ids; whoever shows it puts names to them. Archive jobs that wait while
-    /// the owner has archives turned off are left out: they are not about to run.
+    /// are named by their ids; whoever shows it puts names to them.
     public func activity(recent: Int = 40) throws(Reason) -> HostActivity {
         let running = progress
-        let archives = pipelineArchives
         let commit = offer.engineCommit
         return try database.reading { db in
             let open = try JobRow.filter([JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("createdAt")).fetchAll(db)
-                .filter { archives || $0.kind == .build || $0.state == .running }
             let closed = try JobRow.filter(![JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("finishedAt").desc).limit(recent).fetchAll(db)
             let names = try Self.names(db)
             let jobs = try (open.sorted { ($0.state == .running ? 0 : 1, $0.createdAt) < ($1.state == .running ? 0 : 1, $1.createdAt) } + closed).compactMap { row -> HostJob? in
@@ -72,8 +69,14 @@ extension BuildService {
                 request.state = .answered
                 try request.update(db)
             }
+            for var waiter in try PipelineWaiterRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) {
+                try Self.queue(PipelineFailed(request: BuildRequestID(waiter.request), reason: .cancelled), to: PersonID(waiter.person), in: db)
+                waiter.state = .answered
+                try waiter.update(db)
+            }
         }
         await flush()
+        await publishStatus(force: true)
     }
 
     func buildAgain(_ job: BuildJobID) throws(Reason) {

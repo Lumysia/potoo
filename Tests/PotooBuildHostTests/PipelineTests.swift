@@ -44,6 +44,30 @@ struct PipelineTests {
         #expect(try await fixture.host.jobs().map(\.state) == ["built"])
     }
 
+    @Test func archivesAnEarlierRunQueuedAreCancelledWhenThisRunMakesNone() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.makePipelines()
+        fixture.engine.holdPipelines()
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        try await fixture.host.receive(request, from: "alice")
+        try await eventually { fixture.engine.isPipelineHeld }
+        await fixture.host.stop()
+        #expect(try await fixture.host.jobs().map(\.state) == ["built", "queued"])
+
+        let restarted = try BuildService(layout: HostLayout(root: fixture.root), engine: fixture.engine, transport: fixture.transport, offer: HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: []), pipelineArchives: false)
+        try await restarted.resume()
+        await restarted.waitUntilIdle()
+
+        #expect(try await restarted.jobs().map(\.state) == ["built", "cancelled"])
+        let failed = try #require(fixture.transport.messages(PipelineFailed.self).first)
+        #expect(failed.request == request.id)
+        #expect(failed.reason == .cancelled)
+        #expect(fixture.engine.pipelinesStarted.count == 1)
+        #expect(try await restarted.activity().jobs.filter { $0.state == .queued }.isEmpty)
+        #expect(fixture.transport.statuses.last?.queued == 0)
+    }
+
     @Test func aBuildRunsBeforeAnArchiveAndTheArchiveResumes() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
