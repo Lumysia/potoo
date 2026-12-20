@@ -216,7 +216,7 @@ actor LocalBuildHost: ThisMacHost {
         return try? JSONDecoder().decode(LocalHostSettings.self, from: data)
     }
 
-    private static func card() -> HostCard? {
+    static func card() -> HostCard? {
         guard let data = try? Data(contentsOf: LocalHostSettings.home.appending(path: HostCard.fileName)) else { return nil }
         return try? JSONDecoder().decode(HostCard.self, from: data)
     }

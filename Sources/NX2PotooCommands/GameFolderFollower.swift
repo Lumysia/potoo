@@ -126,7 +126,9 @@ struct ActivityFile {
         let folder = home.appending(path: HostActivity.folderName, directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: HostActivity.fileName)
+        let storeFile = folder.appending(path: HostStoreIndex.fileName)
         var written: HostActivity?
+        var writtenStore: HostStoreIndex?
         let awake = SleepHold(reason: "Building games for friends' devices")
         await write()
         for await _ in service.activityChanges { await write() }
@@ -134,6 +136,10 @@ struct ActivityFile {
         func write() async {
             let activity = await server.activity()
             awake.set(activity.jobs.contains { $0.state.isOpen })
+            if let store = try? await service.storeIndex(), store != writtenStore, let data = try? JSONEncoder().encode(store) {
+                try? data.write(to: storeFile, options: .atomic)
+                writtenStore = store
+            }
             guard activity != written, let data = try? JSONEncoder().encode(activity) else { return }
             try? data.write(to: file, options: .atomic)
             written = activity

@@ -24,6 +24,7 @@ public actor GameInstaller: Installer {
     let storage: any AppStorage
     let workshopKinds: Registry<WorkshopKind>
     let workshop: (any Workshop)?
+    let thisMacChunks: (any ThisMacChunks)?
     let minimumOS: OSVersion
     let now: @Sendable () -> Date
     let announceCableWants: (@Sendable () -> Void)?
@@ -68,6 +69,7 @@ public actor GameInstaller: Installer {
         storage: any AppStorage,
         workshopKinds: Registry<WorkshopKind>,
         workshop: (any Workshop)? = nil,
+        thisMacChunks: (any ThisMacChunks)? = nil,
         minimumOS: OSVersion = OSVersion(26),
         volumes: URL = FolderPresence.volumes,
         now: @escaping @Sendable () -> Date = Date.init,
@@ -82,6 +84,7 @@ public actor GameInstaller: Installer {
         self.storage = storage
         self.workshopKinds = workshopKinds
         self.workshop = workshop
+        self.thisMacChunks = thisMacChunks
         self.minimumOS = minimumOS
         self.now = now
         self.announceCableWants = announceCableWants
@@ -145,7 +148,10 @@ public actor GameInstaller: Installer {
         await collect()
         await clearPendingCaches()
         listeners.append(Task { [weak self] in await self?.joinArchives() })
-        listeners.append(Task { [weak self] in await self?.relink() })
+        listeners.append(Task { [weak self] in
+            await self?.shareWithThisMac()
+            await self?.relink()
+        })
         pumpHeld()
     }
 

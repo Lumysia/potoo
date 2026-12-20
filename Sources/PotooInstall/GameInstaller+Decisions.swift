@@ -201,16 +201,17 @@ extension GameInstaller {
     public func reclaimable() async -> [Reclaimable] {
         let (records, preparations) = (try? await transact { db in (try InstallTables.records(db), try InstallTables.preparations(db)) }) ?? ([], [])
         let preparing = Set(preparations.flatMap { $0.artifact?.uniqueChunks(for: device).map(\.digest) ?? [] })
+        let shared = await sharedWithThisMac(records.flatMap(\.builds))
         var items: [Reclaimable] = []
         for record in records {
             let others = Set(records.filter { $0.title != record.title }.flatMap { $0.builds.flatMap { digests(of: $0) } }).union(preparing)
             if let fallback = record.fallback {
                 let current = record.current.map { Set(digests(of: $0)) } ?? []
-                let bytes = folder.size(of: Set(digests(of: fallback)).subtracting(others).subtracting(current)) + layoutBytes(of: fallback.artifact)
+                let bytes = folder.size(of: Set(digests(of: fallback)).subtracting(others).subtracting(current).subtracting(shared)) + layoutBytes(of: fallback.artifact)
                 items.append(Reclaimable(title: record.title, kind: .fallback, bytes: bytes, builds: [fallback.request]))
             }
             if !record.isEmpty {
-                let bytes = folder.size(of: Set(record.builds.flatMap { digests(of: $0) }).subtracting(others))
+                let bytes = folder.size(of: Set(record.builds.flatMap { digests(of: $0) }).subtracting(others).subtracting(shared))
                     + record.builds.reduce(0) { $0 + layoutBytes(of: $1.artifact) }
                 items.append(Reclaimable(title: record.title, kind: .installed, bytes: bytes, builds: record.requests))
             }

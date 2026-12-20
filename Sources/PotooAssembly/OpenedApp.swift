@@ -30,7 +30,7 @@ public struct OpenedApp: Sendable {
     let parts: DeviceParts
     let buildClient: BuildClients
     #if os(macOS)
-    let thisMac = LocalBuildHost()
+    let thisMac: LocalBuildHost
     #endif
     let rooms: RoomsModule
     let connected = ConnectedBurrow()
@@ -49,7 +49,13 @@ public struct OpenedApp: Sendable {
         let client = BuildClients(burrow: BurrowBuildClient(roots: BurrowPlace.fileRoots(storage: parts.storage)), folders: parts.folders)
         let library = try Library(device: parts.library, player: try Assembly.database("library", in: place.databases))
         let settings = try SettingsModule(database: try Assembly.database("settings", in: place.databases), deviceClass: parts.deviceClass)
-        let installer = try GameInstaller(database: parts.installs, device: parts.device, library: library, client: client, engines: engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop, announceCableWants: Self.cableWants)
+        #if os(macOS)
+        let thisMac = LocalBuildHost()
+        let thisMacChunks: (any ThisMacChunks)? = thisMac
+        #else
+        let thisMacChunks: (any ThisMacChunks)? = nil
+        #endif
+        let installer = try GameInstaller(database: parts.installs, device: parts.device, library: library, client: client, engines: engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop, thisMacChunks: thisMacChunks, announceCableWants: Self.cableWants)
         let saves = try SavesModule(
             database: try Assembly.database("saves", in: place.databases),
             device: parts.device.id,
@@ -67,10 +73,17 @@ public struct OpenedApp: Sendable {
             device: parts.device,
             parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: JoinedOverlays([parts.workshop, parts.cheats, parts.amiibo]), engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures, photos: parts.system.photos)
         )
+        #if os(macOS)
+        return OpenedApp(
+            player: player, engine: parts.engine, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
+            settings: settings, parts: parts, buildClient: client, thisMac: thisMac, rooms: rooms
+        )
+        #else
         return OpenedApp(
             player: player, engine: parts.engine, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
             settings: settings, parts: parts, buildClient: client, rooms: rooms
         )
+        #endif
     }
 
     /// Registers the settings the running app offers: each module's own and every installed

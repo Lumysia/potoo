@@ -42,18 +42,18 @@ extension GameInstaller {
                     }
                     continue
                 }
-                guard !inUse.contains(request) else { continue }
-                try? await join(chunk, to: request, of: record.title)
+                guard !inUse.contains(request), let host = record.builds.first(where: { $0.request == request })?.host else { continue }
+                try? await join(chunk, to: request, of: record.title, from: host)
             }
         } while joinAgain
         joining = false
     }
 
-    private func join(_ chunk: Chunk, to request: BuildRequestID, of title: TitleID) async throws(Reason) {
+    private func join(_ chunk: Chunk, to request: BuildRequestID, of title: TitleID, from host: PersonID) async throws(Reason) {
         let key = "archive/" + request.rawValue
-        try await admit(key, missing: folder.has(chunk.digest) ? [] : [chunk], layout: 0)
+        try await admit(key, missing: folder.has(chunk.digest) ? [] : [chunk], from: host, layout: 0)
         defer { release(key) }
-        try await obtain(chunk, for: request)
+        try await obtain(chunk, from: host, for: request)
         let build = try await turn(title) { () async throws(Reason) -> InstallRecord.Build? in
             try await self.transact { db -> InstallRecord.Build? in
                 var record = try InstallTables.recordOrEmpty(title, db)
