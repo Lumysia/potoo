@@ -81,6 +81,26 @@
         }
       }
     },
+    "Added": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加时间"
+          }
+        }
+      }
+    },
+    "Added %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加于 %@"
+          }
+        }
+      }
+    },
     "Block %@?": {
       "localizations": {
         "zh-Hans": {
@@ -117,6 +137,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在从你的其他设备带来好友、聊天和设置…"
+          }
+        }
+      }
+    },
+    "Building": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建中"
+          }
+        }
+      }
+    },
+    "Building · %lld waiting": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建中 · %lld 个在排队"
           }
         }
       }
@@ -177,6 +217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "评论 %@ 的动态"
+          }
+        }
+      }
+    },
+    "Connecting…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在连接…"
           }
         }
       }
@@ -341,6 +391,26 @@
         }
       }
     },
+    "Kind": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类型"
+          }
+        }
+      }
+    },
+    "Last Seen": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次在线"
+          }
+        }
+      }
+    },
     "Only your main device, %@, can remove devices.": {
       "localizations": {
         "zh-Hans": {
@@ -371,12 +441,62 @@
         }
       }
     },
+    "Ring Color": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外圈颜色"
+          }
+        }
+      }
+    },
+    "Shown around your picture for this device in rooms and games.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在房间和游戏里，这台设备上你的头像外面会显示这个颜色。"
+          }
+        }
+      }
+    },
+    "Signed out. Your main device couldn’t be reached, so it still lists this device. Remove it in Devices and Hosts there.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已退出。没能联系上主设备，它的列表里还有这台设备。请在主设备的“设备与主机”里移除。"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统"
+          }
+        }
+      }
+    },
     "These settings come back when the move is done.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "游戏移动完成后，这里的设置就会回来。"
+          }
+        }
+      }
+    },
+    "This Mac": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac"
           }
         }
       }
@@ -1819,6 +1939,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在等另一台设备确认…"
+          }
+        }
+      }
+    },
+    "Wants to join your devices": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "想加入你的设备"
           }
         }
       }

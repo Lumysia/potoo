@@ -9,7 +9,6 @@ import VisionKit
 struct DevicesView: View {
     @State private var model: DevicesModel
     @State private var isAddingDevice = false
-    @State private var choosing: Device?
     @State private var renaming: Device?
     @State private var draftName = ""
 
@@ -22,8 +21,14 @@ struct DevicesView: View {
             if !model.requests.isEmpty {
                 Section("Waiting for Approval") {
                     ForEach(model.requests) { request in
-                        HStack {
-                            Text(request.name)
+                        HStack(spacing: 12) {
+                            DeviceAvatarView(color: nil)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: request.name)
+                                Text("Wants to join your devices")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
                             Spacer()
                             AsyncButton("Deny") { await model.deny(request) }
                                 .buttonStyle(.bordered)
@@ -34,44 +39,42 @@ struct DevicesView: View {
                 }
             }
             Section {
-                ForEach(model.devices) { device in
-                    Button {
-                        choosing = device
+                ForEach(model.entries) { entry in
+                    NavigationLink {
+                        DevicePage(model: model, id: entry.id)
                     } label: {
-                        DeviceRow(device: device)
+                        DeviceRow(entry: entry)
                     }
-                    .foregroundStyle(.primary)
                     .rowActions {
-                        Button("Rename", systemImage: "pencil") { rename(device) }
-                        if model.canManage(device) {
-                            AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(device) }
-                            AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(device) }
+                        Button("Rename", systemImage: "pencil") { rename(entry.device) }
+                        if model.canManage(entry.device) {
+                            AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(entry.device) }
+                            AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(entry.device) }
                         }
                     }
                 }
                 if model.devices.count < DevicesModel.limit {
-                    Button("Add Device") { isAddingDevice = true }
+                    Button("Add Device", systemImage: "plus") { isAddingDevice = true }
                 }
             } header: {
                 Text("Your Devices")
             } footer: {
                 Text("Up to \(DevicesModel.limit) devices. Your main device approves and removes them.")
             }
-            if !model.hosts.isEmpty || model.thisMac?.people.isEmpty == false {
+            if !model.hostEntries.isEmpty || model.thisMac?.people.isEmpty == false {
                 Section("Build Hosts") {
-                    ForEach(model.hosts, id: \.id) { host in
-                        LabeledContent {
-                            if let status = host.status {
-                                if status.queued > 0 {
-                                    Text("\(status.queued) waiting")
-                                } else {
-                                    Text("Online")
-                                }
-                            } else {
-                                Text("Offline")
+                    ForEach(model.hostEntries) { entry in
+                        HStack(spacing: 12) {
+                            Image(systemName: "desktopcomputer")
+                                .font(.title2)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 40)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: entry.host.name)
+                                Text(verbatim: entry.text)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
                             }
-                        } label: {
-                            Label(host.name, systemImage: "desktopcomputer")
                         }
                     }
                     if let thisMac = model.thisMac {
@@ -89,29 +92,7 @@ struct DevicesView: View {
             AddDeviceSheet(model: model)
                 .sheetSize()
         }
-        .confirmationDialog(
-            choosing.map { Text(verbatim: $0.name) } ?? Text(verbatim: ""),
-            isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
-            titleVisibility: .visible,
-            presenting: choosing
-        ) { device in
-            Button("Rename") { rename(device) }
-            if model.canManage(device) {
-                Button("Make Main Device") { Task { await model.makeMain(device) } }
-                Button("Remove Device", role: .destructive) { Task { await model.remove(device) } }
-            }
-        } message: { device in
-            if model.canManage(device) {
-                Text("It stops syncing with your other devices. You can add it again as a new device.")
-            } else if let main = model.mainDevice, !main.isThisDevice {
-                Text("Only your main device, \(main.name), can remove devices.")
-            }
-        }
-        .alert("Rename Device", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { device in
-            TextField("Name", text: $draftName)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") { Task { await model.rename(device, to: draftName) } }
-        }
+        .renameDeviceAlert($renaming, draft: $draftName, model: model)
         .failureAlert(model.failure, covered: isAddingDevice) { model.failure = nil }
     }
 
@@ -122,27 +103,25 @@ struct DevicesView: View {
 }
 
 private struct DeviceRow: View {
-    let device: Device
+    let entry: DeviceEntry
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: device.name)
-            if let status {
-                Text(verbatim: status)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+        HStack(spacing: 12) {
+            DeviceAvatarView(color: entry.device.color)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: entry.device.name)
+                if let about = entry.about {
+                    Text(verbatim: about)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                if let marks = entry.marks {
+                    Text(verbatim: marks)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
-    }
-
-    private var status: String? {
-        var parts: [String] = []
-        if device.isThisDevice { parts.append(String(localized: "This Device")) }
-        if device.isKeeper { parts.append(String(localized: "Main Device")) }
-        if !device.isThisDevice, let seen = device.lastSeen {
-            parts.append(String(localized: "Last seen \(seen.formatted(.relative(presentation: .named)))"))
-        }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
