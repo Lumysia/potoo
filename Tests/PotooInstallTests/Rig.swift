@@ -26,7 +26,7 @@ struct Rig {
     let clock: TestClock
     let opened = Opened()
 
-    static func make(availableBytes: Int64 = 100_000_000_000, world: FakeWorld = FakeWorld(), otherHosts: [FakeBuildHost] = []) async throws -> Rig {
+    static func make(availableBytes: Int64 = 100_000_000_000, world: FakeWorld = FakeWorld(), otherHosts: [FakeBuildHost] = [], announceCableWants: (@Sendable () -> Void)? = nil) async throws -> Rig {
         let host = FakeBuildHost(id: "build-host", name: "Studio", world: world, catalog: FakeSamples.catalog())
         try await host.publish(to: [person])
         for other in otherHosts { try await other.publish(to: [person]) }
@@ -44,15 +44,15 @@ struct Rig {
         let rig = Rig(
             world: world, host: host, client: client, storage: storage, engine: engine, engines: engines, device: device,
             libraryDatabase: libraryDatabase, installDatabase: installDatabase, library: library,
-            installer: try makeInstaller(database: installDatabase, device: device, library: library, client: client, engines: engines, storage: storage, clock: clock),
+            installer: try makeInstaller(database: installDatabase, device: device, library: library, client: client, engines: engines, storage: storage, clock: clock, announceCableWants: announceCableWants),
             clock: clock
         )
         await rig.installer.start()
         return rig
     }
 
-    static func makeInstaller(database: DatabaseQueue, device: DeviceInfo, library: Library, client: any BuildServiceClient, engines: EngineRegistry, storage: FakeStorage, clock: TestClock, volumes: URL = FolderPresence.volumes) throws -> GameInstaller {
-        try GameInstaller(database: database, device: device, library: library, client: client, engines: engines, storage: storage, workshopKinds: try Registry(WorkshopKind.standard), volumes: volumes, now: { clock.now })
+    static func makeInstaller(database: DatabaseQueue, device: DeviceInfo, library: Library, client: any BuildServiceClient, engines: EngineRegistry, storage: FakeStorage, clock: TestClock, volumes: URL = FolderPresence.volumes, announceCableWants: (@Sendable () -> Void)? = nil) throws -> GameInstaller {
+        try GameInstaller(database: database, device: device, library: library, client: client, engines: engines, storage: storage, workshopKinds: try Registry(WorkshopKind.standard), volumes: volumes, now: { clock.now }, announceCableWants: announceCableWants)
     }
 
     /// The same device after the app was killed and opened again: same tables and files, a fresh installer.

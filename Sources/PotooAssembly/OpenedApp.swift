@@ -35,13 +35,21 @@ public struct OpenedApp: Sendable {
     let rooms: RoomsModule
     let connected = ConnectedBurrow()
 
+    #if os(iOS)
+    static let cableWants: (@Sendable () -> Void)? = {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(CableWantList.changed as CFString), nil, nil, true)
+    }
+    #else
+    static let cableWants: (@Sendable () -> Void)? = nil
+    #endif
+
     static func open(_ player: Player, on parts: DeviceParts) throws(Reason) -> OpenedApp {
         let place = PlayerPlace(root: parts.root, player: player.id)
         let engines = parts.engines
         let client = BuildClients(burrow: BurrowBuildClient(roots: BurrowPlace.fileRoots(storage: parts.storage)), folders: parts.folders)
         let library = try Library(device: parts.library, player: try Assembly.database("library", in: place.databases))
         let settings = try SettingsModule(database: try Assembly.database("settings", in: place.databases), deviceClass: parts.deviceClass)
-        let installer = try GameInstaller(database: parts.installs, device: parts.device, library: library, client: client, engines: engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop)
+        let installer = try GameInstaller(database: parts.installs, device: parts.device, library: library, client: client, engines: engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop, announceCableWants: Self.cableWants)
         let saves = try SavesModule(
             database: try Assembly.database("saves", in: place.databases),
             device: parts.device.id,

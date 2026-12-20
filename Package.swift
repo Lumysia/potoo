@@ -29,7 +29,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
-        .package(url: "https://github.com/Lumysia/burrow.git", revision: "14cc1307114e281652c765e36fa82c76cec50111"),
+        .package(url: "https://github.com/Lumysia/burrow.git", revision: "9e4fa3a313e62bb83247b33745d7077c921a569b"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
@@ -79,7 +79,7 @@ let package = Package(
         ),
         .target(
             name: "NX2PotooCommands",
-            dependencies: ["NXNativeBuild", "PotooBuildHost", "PotooHostBurrow", "PotooBuildFolder", "PotooBurrow", "PotooInterface", "PotooSystem", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "ArgumentParser", package: "swift-argument-parser")],
+            dependencies: ["NXNativeBuild", "PotooBuildHost", "PotooCable", "PotooHostBurrow", "PotooBuildFolder", "PotooBurrow", "PotooInterface", "PotooSystem", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowAssembly", package: "burrow"), .product(name: "ArgumentParser", package: "swift-argument-parser")],
             swiftSettings: concurrency
         ),
         .executableTarget(name: "nx2potoo", dependencies: ["NX2PotooCommands"], swiftSettings: concurrency),
@@ -102,6 +102,8 @@ let package = Package(
             swiftSettings: concurrency
         ),
         .testTarget(name: "PotooBuildHostTests", dependencies: ["PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
+        .target(name: "PotooCable", dependencies: ["PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
+        .testTarget(name: "PotooCableTests", dependencies: ["PotooCable", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "NXNativeBuildTests", dependencies: ["NXNativeBuild", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
         .testTarget(
             name: "PotooInstallTests",

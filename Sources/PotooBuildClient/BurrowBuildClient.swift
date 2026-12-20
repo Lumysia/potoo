@@ -15,6 +15,7 @@ public actor BurrowBuildClient: BuildServiceClient {
     }
 
     let roots: [String: URL]
+    let cableChanges: @Sendable (URL) -> AsyncStream<Void>
     var connection: Connection?
     var catalogs: [PotooInterface.PersonID: HostCatalog] = [:]
     var statuses: [PotooInterface.PersonID: HostStatus] = [:]
@@ -32,8 +33,10 @@ public actor BurrowBuildClient: BuildServiceClient {
 
     /// `roots` are the Burrow file roots the app registered, by name, so a destination folder
     /// inside one can be named to Burrow.
-    public init(roots: [String: URL]) {
+    /// `cableChanges` wakes a fetch when a cable may have written into its download folder.
+    public init(roots: [String: URL], cableChanges: @escaping @Sendable (URL) -> AsyncStream<Void> = CableWatch.changes) {
         self.roots = roots.mapValues(\.standardizedFileURL)
+        self.cableChanges = cableChanges
     }
 
     /// Starts reading hosts from `burrow`; until then there are none.
@@ -109,9 +112,18 @@ public actor BurrowBuildClient: BuildServiceClient {
         let transfer = "request=\(request.rawValue) chunk=\(chunk.digest.rawValue)"
         let started = ContinuousClock.now
         transferLog.note("\(transfer) phase=started bytes=\(chunk.size) route=\(route == .directOnly ? "direct-only" : "any")")
+        let share = CableShare(TransferProgress(toDownload: chunk.size))
+        let folder = destination.deletingLastPathComponent()
+        let files = CableFill.files(in: folder)
+        let cable = CableFill(job: job, files: files, locations: (try location(of: files.part), try location(of: files.whole)), share: share, note: { [transferLog] in transferLog.note("\(transfer) phase=\($0)") }, report: progress)
+        let changes = cableChanges(folder)
+        let watching = Task { await cable.run(changes) }
+        defer { watching.cancel() }
         do {
             let moved = try await withTaskCancellationHandler {
-                try await Self.follow(job, log: transferLog, as: transfer, progress: progress)
+                try await Self.follow(job, log: transferLog, as: transfer) { shown in
+                    if share.fromSources(shown) { progress(shown) }
+                }
             } onCancel: {
                 Task { await job.pause() }
             }
@@ -141,7 +153,7 @@ public actor BurrowBuildClient: BuildServiceClient {
             if waiting?.kind != last.waiting?.kind {
                 log?.note("\(transfer) phase=\(waiting.map { "waiting-for-\($0.kind.rawValue)" } ?? "moving") downloaded=\(state.downloaded)")
             }
-            last = TransferProgress(reused: Int64(state.reusedLocally), downloaded: Int64(state.downloaded), toDownload: Int64(state.total) - Int64(state.reusedLocally), waiting: waiting)
+            last = TransferProgress(reused: Int64(state.reusedLocally), downloaded: Int64(state.downloaded), toDownload: Int64(state.total) - Int64(state.reusedLocally), waiting: waiting, heldFromStart: Int64(state.heldFromStart))
             progress(last)
             switch state.state {
             case .done: return last

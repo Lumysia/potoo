@@ -3,10 +3,12 @@ import GRDB
 import PotooInterface
 import Synchronization
 
-/// Space promised to one piece of work until it ends, and the chunks it will fetch.
+/// Space promised to one piece of work until it ends, and the chunks it will fetch, in order.
 struct Reservation: Sendable {
     var bytes: Int64
-    var digests: Set<Digest>
+    var chunks: [Chunk]
+
+    var digests: Set<Digest> { Set(chunks.map(\.digest)) }
 }
 
 extension GameInstaller {
@@ -23,7 +25,14 @@ extension GameInstaller {
         guard own + FreeSpace.reserve <= available else {
             throw Reason.notEnoughSpace(needed: own + FreeSpace.reserve, available: available, volume: folder.volumeName)
         }
-        reservations[key] = Reservation(bytes: own, digests: Set(missing.map(\.digest)))
+        reservations[key] = Reservation(bytes: own, chunks: missing)
+        wantsChanged()
+    }
+
+    /// Ends the promise `admit` made to a piece of work.
+    func release(_ key: String) {
+        reservations[key] = nil
+        wantsChanged()
     }
 
     /// Makes sure a chunk is in the store. One transfer runs per digest: a second caller waits for
@@ -73,6 +82,8 @@ extension GameInstaller {
     private func endTransfer(_ digest: Digest) {
         transfers[digest] = nil
         transferWaiters[digest] = nil
+        cableFrom[digest] = nil
+        wantsChanged()
     }
 
     private func abandon(_ digest: Digest, _ waiter: UUID) {
@@ -85,6 +96,7 @@ extension GameInstaller {
     }
 
     private func progressed(_ digest: Digest, _ progress: TransferProgress) {
+        heldFromStart(digest, progress)
         let moment = now()
         for title in downloads.keys where downloads[title]?.update(digest, progress, at: moment) == true {
             publishProgress(title)
@@ -288,7 +300,7 @@ extension GameInstaller {
         let key = "restore/" + build.request.rawValue
         let missing = chunks.filter { !folder.has($0.digest) }
         try await admit(key, missing: missing, layout: layoutBytes(of: build.artifact))
-        defer { reservations[key] = nil }
+        defer { release(key) }
         for chunk in missing {
             try await obtain(chunk, for: build.request)
         }

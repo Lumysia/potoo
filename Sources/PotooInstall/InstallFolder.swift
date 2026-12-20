@@ -71,6 +71,23 @@ struct InstallFolder: Sendable {
         partial.appending(path: Self.fileName(digest.rawValue), directoryHint: .isDirectory)
     }
 
+    /// A chunk's download folder as a path under the root.
+    func downloadPath(_ digest: Digest) -> String {
+        "partial/" + Self.fileName(digest.rawValue)
+    }
+
+    var cableWants: URL { root.appending(path: CableWantList.fileName) }
+
+    /// Replaces the list of chunks a Mac on the cable may write.
+    func writeCableWants(_ list: CableWantList) throws(Reason) {
+        do {
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            try JSONEncoder().encode(list).write(to: cableWants, options: .atomic)
+        } catch {
+            throw Reason(error)
+        }
+    }
+
     func build(_ request: BuildRequestID) -> URL {
         builds.appending(path: Self.fileName(request.rawValue), directoryHint: .isDirectory)
     }
