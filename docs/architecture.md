@@ -1,6 +1,6 @@
 # Architecture
 
-Potoo is one Swift app for iPhone, iPad and Mac: a game library, a launcher and friends in one place. Games run natively through nxnative, prepared ahead of time by a remote build service so a phone only downloads and plays. Online play uses our own room server, nxroomserver. Friends, messages and every transfer between devices go through Burrow, a peer-to-peer Swift package.
+Potoo is one Swift app for iPhone, iPad and Mac: a game library, a launcher and friends in one place. Games run natively through nxnative, prepared ahead of time by a remote build service so a phone only downloads and plays. Online play uses our own room server, nxroomserver. Friends, messages and every transfer between devices go through Burrow, a peer-to-peer Swift package, with one exception: a host Mac writes the chunks an iPhone or iPad on its USB cable still needs straight into their downloads.
 
 This document is design only: what each part is responsible for, what it gives and needs, who owns which data, and how failures recover. Function-level detail lives in the code; once code and tests state a part of this document, that part is removed. Where a decision had a real alternative, a "Considered" line says what it was and why it lost.
 
@@ -262,6 +262,7 @@ The install state (`InstallState`) keeps the installed build and a preparation i
 | Host offline or phone disconnected | The job continues; the phone resumes by request id; installed games still play |
 | Build fails | Show the failed step and its log tail; the old version is untouched |
 | Download interrupted | Resume by chunk and offset; verified chunks aren't fetched again |
+| Device plugged into the host Mac | The cable is the only source while it writes; Burrow continues from where it stopped once it is unplugged |
 | Not enough space | Computed from the manifest before starting; suggest what can go |
 | Certificate or profile near expiry | Don't switch versions; remind to renew |
 | Game running | Never replace files in use; wait for the session to end |
