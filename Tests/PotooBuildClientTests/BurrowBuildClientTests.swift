@@ -150,4 +150,5 @@ final class ScriptedFetch: FileFetch {
     func resume() async {}
     func cancel() async {}
     func allowRelay() async {}
+    func feed(from location: FileLocation) async {}
 }

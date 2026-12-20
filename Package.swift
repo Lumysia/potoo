@@ -29,7 +29,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
-        .package(url: "https://github.com/Lumysia/burrow.git", revision: "14cc1307114e281652c765e36fa82c76cec50111"),
+        .package(url: "https://github.com/Lumysia/burrow.git", revision: "9e4fa3a313e62bb83247b33745d7077c921a569b"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),

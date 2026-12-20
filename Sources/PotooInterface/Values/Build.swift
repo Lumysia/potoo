@@ -178,13 +178,17 @@ public struct TransferProgress: Codable, Hashable, Sendable {
     public var waiting: TransferWait?
     /// Bytes arriving per second lately; nil while it waits or has been watched too briefly.
     public var bytesPerSecond: Int64?
+    /// Bytes held from the start of the file without a gap, where another source can take over
+    /// without leaving a hole.
+    public var heldFromStart: Int64
 
-    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64, waiting: TransferWait? = nil, bytesPerSecond: Int64? = nil) {
+    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64, waiting: TransferWait? = nil, bytesPerSecond: Int64? = nil, heldFromStart: Int64 = 0) {
         self.reused = reused
         self.downloaded = downloaded
         self.toDownload = toDownload
         self.waiting = waiting
         self.bytesPerSecond = bytesPerSecond
+        self.heldFromStart = heldFromStart
     }
 
     public var fraction: Double? {
