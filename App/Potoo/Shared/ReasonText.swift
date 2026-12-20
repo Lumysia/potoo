@@ -5,7 +5,13 @@ import SwiftUI
 extension Reason {
     var message: LocalizedStringResource {
         switch code {
-        case Reason.offline.code: "You’re offline. Try again when you’re connected."
+        case Reason.offline.code:
+            switch (details["sources"], details["kept"].flatMap(TimeInterval.init)) {
+            case (let sources?, let kept?):
+                "Potoo couldn’t reach \(sources). The cheats it kept from \(Date(timeIntervalSince1970: kept).formatted(date: .abbreviated, time: .omitted)) are still here. Try again later."
+            case (let sources?, nil): "Potoo couldn’t reach \(sources), so it has no cheats from there yet. Try again later."
+            default: "You’re offline. Try again when you’re connected."
+            }
         case Reason.notEnoughSpace.code:
             if let volume = details["volume"] { "There isn’t enough free space on “\(volume)”." } else { "There isn’t enough free space on this device." }
         case Reason.damagedFile.code: "Some of the game’s files are damaged. Verifying the files fetches them again."

@@ -421,6 +421,26 @@
         }
       }
     },
+    "Potoo couldn’t reach %@, so it has no cheats from there yet. Try again later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 连不上 %@，所以还没有来自那里的金手指。请稍后再试。"
+          }
+        }
+      }
+    },
+    "Potoo couldn’t reach %@. The cheats it kept from %@ are still here. Try again later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 连不上 %@。之前保存的 %@ 的金手指仍然保留。请稍后再试。"
+          }
+        }
+      }
+    },
     "Remove %@ from This Device?": {
       "localizations": {
         "zh-Hans": {

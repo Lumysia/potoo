@@ -182,4 +182,3 @@ Known leftovers, each with what would close it.
 - A transfer that stays silent after the app came back from being suspended could be paused and resumed by the installer; today only Burrow's re-dial of a lost link recovers it, and the download shows "Stalled" meanwhile.
 - Laying a build out ("Installing") has no number, so it shows no speed or time left; the layout is mostly hard links and short.
 - The build host on the same Mac showed Offline while it ran; the app now says Connecting… until a status arrives, but whether Burrow also fails to deliver the local host's status to the app is not checked on a running Mac.
-- The engine's save sync (`save_sync_apple.m`) only waits for the old `.name.icloud` placeholders; on current macOS an evicted file is a dataless entry, so its 60 second wait never runs and the host gives up after 10 seconds. It should treat a dataless file like a placeholder.

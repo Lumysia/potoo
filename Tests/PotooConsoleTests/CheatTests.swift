@@ -196,7 +196,8 @@ struct CheatTests {
         #expect(await cheats.cheats(of: Self.title, build: Self.build).cheats.map(\.isOn) == [false, true])
 
         web.cutAll()
-        await #expect(throws: Reason.offline) { try await cheats.fetch(Self.title, anew: true) }
+        let unreached = Reason.offline.with(["sources": CheatCollection.all.map(\.source.name).joined(separator: ", "), "kept": String(Int(clock.now.timeIntervalSince1970))])
+        await #expect(throws: unreached) { try await cheats.fetch(Self.title, anew: true) }
         #expect(await cheats.cheats(of: Self.title, build: Self.build).cheats.count == 2)
     }
 
@@ -246,7 +247,11 @@ struct CheatTests {
 
         web.put(second.replacingOccurrences(of: "\"1111111111111111\"", with: "\"4444444444444444\""), mark: "b2", .cheats, of: 1)
         web.cut(.cheats, of: 0)
-        await #expect(throws: Reason.offline) { try await cheats.fetch(Self.title, anew: true) }
+        var failure: Reason?
+        do throws(Reason) { try await cheats.fetch(Self.title, anew: true) } catch { failure = error }
+        #expect(failure?.code == Reason.offline.code)
+        #expect(failure?.details["sources"] == CheatCollection.all[0].source.name)
+        #expect(failure?.details["kept"].flatMap(Int.init) != nil)
         list = await cheats.cheats(of: Self.title, build: Self.build)
         #expect(list.cheats.map(\.id) == ["Full Health", "Moon Jump", "Big Jump", "Fly"])
         #expect(list.otherBuilds == [CheatBuild(build: "4444444444444444")])
