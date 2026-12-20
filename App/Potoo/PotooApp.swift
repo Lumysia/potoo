@@ -29,6 +29,7 @@ struct PotooApp: App {
             #endif
             .task { await start() }
         }
+        .commands { AppCommands() }
         #if os(macOS)
         .defaultSize(PresentationSize.mainWindow)
         #endif

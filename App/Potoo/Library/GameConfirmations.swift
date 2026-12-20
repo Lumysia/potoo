@@ -2,12 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// What a game's menu asks the player to confirm before it happens.
-enum GameConfirmation: Hashable {
-    case install(Game)
-    case remove(Game)
-}
-
 extension View {
     /// Asks before installing a game, which can take a while and much space, and before
     /// removing one from this device.

@@ -68,12 +68,16 @@ private struct CoverTransitionSource: ViewModifier {
 extension GameActions {
     /// What a cover and a game's menu do anywhere in the app: play, ask before installing or
     /// removing, or open the game's page in the section shown now.
-    init(app: AppModel, confirming: Binding<GameConfirmation?>) {
+    init(app: AppModel) {
         self.init(
             play: { title in Task { await app.play.play(title) } },
-            install: { title in confirming.wrappedValue = app.library.games.first { $0.id == title }.map(GameConfirmation.install) },
-            remove: { title in confirming.wrappedValue = app.library.games.first { $0.id == title }.map(GameConfirmation.remove) },
-            showDetail: { title in app.push(.game(title)) }
+            install: app.confirmInstall,
+            remove: app.confirmRemoval,
+            showDetail: { title in
+                app.library.select(title)
+                app.push(.game(title))
+            },
+            showSettings: { title, pane in app.showGameSettings(title, pane: pane) }
         )
     }
 }

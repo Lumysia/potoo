@@ -11,7 +11,7 @@ struct AppRouteTests {
         #expect(try AppRoute(url: route.url) == route)
     }
 
-    @Test(arguments: [AppRoute.me, .game("0100f00d00010000"), .downloads, .addGame, .play("0100f00d00010000"), .friend("abcdefgh"), .chat("abcdefgh")])
+    @Test(arguments: [AppRoute.me, .game("0100f00d00010000"), .downloads, .addGame, .addFriend, .newMoment, .play("0100f00d00010000"), .friend("abcdefgh"), .chat("abcdefgh")])
     func everyDestinationRoundTripsThroughItsLink(_ route: AppRoute) throws {
         #expect(try AppRoute(url: route.url) == route)
     }
@@ -39,6 +39,24 @@ struct AppRouteTests {
         model.push(.gameSettings("0100f00d00010000"))
         #expect(model.paths[.home] == [.game("0100f00d00010000"), .gameSettings("0100f00d00010000")])
         #expect(model.paths[.library] == nil)
+    }
+
+    @Test func theGameTheMenuActsOnIsTheOpenPageOrElseHomesLeadOrTheLibrarysSelection() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPad))
+        await app.library.reload()
+        let (lantern, harbor) = (FakeSamples.lanternValley.title, FakeSamples.harborRacers.title)
+        #expect(app.currentGame == nil)
+        app.featured = harbor
+        #expect(app.currentGame?.id == harbor)
+        app.library.select(lantern)
+        #expect(app.currentGame?.id == harbor)
+        app.open(.section(.library))
+        #expect(app.currentGame?.id == lantern)
+        app.push(.game(harbor))
+        #expect(app.currentGame?.id == harbor)
+        app.paths[.library] = []
+        app.open(.section(.moments))
+        #expect(app.currentGame == nil)
     }
 
     @Test(arguments: ["https://library", "potoo://game", "potoo://downloads/now", "potoo://nowhere", "potoo://library/extra", "potoo:library"])

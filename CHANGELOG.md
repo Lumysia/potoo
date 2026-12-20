@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Mac gets its menu bar: File has New Moment, Add Game… and Add Friend…, View switches the four tabs with ⌘1 to ⌘4 and shows Downloads, and a Game menu plays, installs, updates, opens the settings of, or removes the game you are looking at, which is the open page's game, the one Home leads with or the one selected in the Library. In the Library, the arrow keys move a ring from game to game, Return plays, Space opens the page and Delete asks to remove it.
 - More Settings opens in place under its row instead of on a page of its own, in a game's settings, the defaults and the in-game Adjustments, so there is no back button to find, and on a Mac the Settings window no longer grows a large back arrow among its tabs.
 - Moments sit in a reading column on a wide screen: the feed, its dividers and an opened moment keep to a comfortable width in the middle of a Mac window or an iPad, with the comment field at the foot of the same column. An opened moment shows its photo whole instead of cropped.
 - A game can be removed from where you find it: Remove from This Device is at the bottom of its menu (right-click or long press) in the Library and on Home, and in Version and Storage, and it asks first. It deletes the game's files here, cancels a download that is under way and takes the game out of the Library, while your saves stay in iCloud and a build host that still has the game offers it again. A game that is running isn't removed.

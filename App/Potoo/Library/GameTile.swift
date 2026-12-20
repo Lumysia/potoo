@@ -6,8 +6,16 @@ import SwiftUI
 /// window, an iPad. Tiles as wide as a cover reads well fill each row, so a bigger window shows
 /// more games, not a wider gap beside one list.
 enum LibraryGrid {
-    static let columns = [GridItem(.adaptive(minimum: 150, maximum: 210), spacing: 22, alignment: .top)]
+    private static let smallestTile: CGFloat = 150
+    private static let largestTile: CGFloat = 210
+    private static let columnSpacing: CGFloat = 22
+    static let columns = [GridItem(.adaptive(minimum: smallestTile, maximum: largestTile), spacing: columnSpacing, alignment: .top)]
     static let rowSpacing: CGFloat = 26
+
+    static func columnCount(fitting width: CGFloat) -> Int {
+        max(1, Int((width + columnSpacing) / (smallestTile + columnSpacing)))
+    }
+
     /// The page's side margin: the large title's own on an iPhone or iPad, a little more in a Mac
     /// window, whose title is part of the page.
     static var margin: CGFloat {
@@ -27,8 +35,11 @@ enum LibraryGrid {
 struct GameTile: View {
     let game: Game
     let primary: GameActions
+    var isSelected = false
     @State private var isHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let ringGap: CGFloat = 3
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -41,6 +52,13 @@ struct GameTile: View {
             .accessibilityHidden(true)
             .coverTransitionSource(game.id)
             .shadow(color: .black.opacity(isHovered ? 0.22 : 0.1), radius: isHovered ? 12 : 5, y: isHovered ? 6 : 2)
+            .overlay {
+                RoundedRectangle(cornerRadius: GameCover.defaultRadius + Self.ringGap, style: .continuous)
+                    .strokeBorder(Color.accentColor, lineWidth: 3)
+                    .padding(-Self.ringGap - 3)
+                    .opacity(isSelected ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
             .overlay(alignment: .bottomTrailing) {
                 TileAction(isShown: showsAction) {
                     primary.primary(for: game)
@@ -49,7 +67,9 @@ struct GameTile: View {
                 }
                 .accessibilityLabel(game.primaryDescription)
             }
-            NavigationLink(value: LibraryDestination.game(game.id)) {
+            Button {
+                primary.showDetail(game.id)
+            } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(game.name)
                         .font(.headline)

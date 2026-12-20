@@ -74,6 +74,7 @@ struct GameActions {
     var install: (TitleID) -> Void
     var remove: (TitleID) -> Void
     var showDetail: (TitleID) -> Void
+    var showSettings: (TitleID, GameSettingsRequest.Pane) -> Void
 
     func primary(for game: Game) {
         if game.install.launch.isAvailable {
@@ -126,6 +127,10 @@ struct GameMenu: View {
             Button("Update", systemImage: "arrow.down.circle") { primary.install(game.id) }
         }
         Button("Show Details", systemImage: "info.circle") { primary.showDetail(game.id) }
+            .keyboardShortcut("i")
+        Divider()
+        Button("Game Settings…", systemImage: "slider.horizontal.3") { primary.showSettings(game.id, .settings) }
+        Button("Version and Storage…", systemImage: "internaldrive") { primary.showSettings(game.id, .storage) }
         Divider()
         Button("Remove from This Device", systemImage: "trash", role: .destructive) { primary.remove(game.id) }
     }

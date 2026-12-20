@@ -50,6 +50,26 @@ struct LibraryModelTests {
         #expect(model.shown.map(\.id) == [FakeSamples.lanternValley.title])
     }
 
+    @Test func arrowKeysMoveTheSelectionThroughTheShownGames() async throws {
+        let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPad))
+        await model.reload()
+        let (lantern, harbor) = (FakeSamples.lanternValley.title, FakeSamples.harborRacers.title)
+        #expect(model.selectedGame == nil)
+        model.moveSelection(.right, columns: 2)
+        #expect(model.selection == lantern)
+        model.moveSelection(.right, columns: 2)
+        #expect(model.selection == harbor)
+        model.moveSelection(.right, columns: 2)
+        #expect(model.selection == harbor)
+        model.moveSelection(.up, columns: 1)
+        #expect(model.selection == lantern)
+        model.filter = .installed
+        model.select(harbor)
+        #expect(model.selectedGame == nil)
+        model.moveSelection(.down, columns: 1)
+        #expect(model.selection == lantern)
+    }
+
     @Test func gamesCanBeOrderedByName() async throws {
         let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()

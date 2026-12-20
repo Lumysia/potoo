@@ -10,22 +10,22 @@ struct RootView: View {
     var body: some View {
         @Bindable var play = model.play
         TabView(selection: $model.section) {
-            Tab("Home", systemImage: "house.fill", value: AppSection.home) {
+            Tab(AppSection.home.title, systemImage: AppSection.home.systemImage, value: AppSection.home) {
                 GameStack(section: .home) {
                     HomeSection()
                 }
                 .environment(\.tabSection, .home)
             }
-            Tab("Friends", systemImage: "person.2.fill", value: AppSection.friends) {
+            Tab(AppSection.friends.title, systemImage: AppSection.friends.systemImage, value: AppSection.friends) {
                 FriendsSection()
                     .environment(\.tabSection, .friends)
             }
             .badge(model.friendsBadge)
-            Tab("Moments", systemImage: "text.bubble.fill", value: AppSection.moments) {
+            Tab(AppSection.moments.title, systemImage: AppSection.moments.systemImage, value: AppSection.moments) {
                 MomentsSection()
                     .environment(\.tabSection, .moments)
             }
-            Tab("Library", systemImage: "square.grid.2x2.fill", value: AppSection.library) {
+            Tab(AppSection.library.title, systemImage: AppSection.library.systemImage, value: AppSection.library) {
                 GameStack(section: .library) {
                     LibraryView(model: model.library)
                 }
@@ -36,6 +36,8 @@ struct RootView: View {
         #if os(iOS)
         .tabBarMinimizeBehavior(.onScrollDown)
         #endif
+        .focusedSceneValue(model)
+        .gameConfirmations($model.confirming)
         .environment(\.sheetOrigins, sheetOrigins)
         .environment(\.profileOrigin, $profileOrigin)
         .sheet(isPresented: $model.isShowingMe) {
