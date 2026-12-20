@@ -60,6 +60,12 @@ import Testing
         #expect(placed[.referenceCount] as? Int == 2)
         #expect(placed[.posixPermissions] as? Int == 0o444)
         #expect(try String(contentsOf: chunks.appendingPathComponent("romfs"), encoding: .utf8) == "romfs")
+        #expect(await runtime.sharesStore(build))
+        try FileManager.default.removeItem(at: layout.romfs)
+        try FileManager.default.copyItem(at: chunks.appendingPathComponent("romfs"), to: layout.romfs)
+        #expect(await !runtime.sharesStore(build))
+        try FileManager.default.removeItem(at: layout.romfs)
+        #expect(await !runtime.sharesStore(build))
     }
 
     @Test func aPipelineArchiveThatJoinedTheBuildLaterBecomesItsPipelinesFolder() async throws {

@@ -141,6 +141,7 @@ public actor GameInstaller: Installer {
         await collect()
         await clearPendingCaches()
         listeners.append(Task { [weak self] in await self?.joinArchives() })
+        listeners.append(Task { [weak self] in await self?.relink() })
         pumpHeld()
     }
 

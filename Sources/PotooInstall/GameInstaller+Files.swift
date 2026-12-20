@@ -149,6 +149,25 @@ extension GameInstaller {
         }
     }
 
+    /// Lays out again the kept builds whose engine reports their files as copies of the stored
+    /// chunks, from those chunks, so each chunk is stored once whatever put the copies there (a
+    /// build placed before placing linked, a move that wrote what it found in full). Only whole
+    /// builds nothing runs: a missing chunk is the restore's to fetch, not this.
+    func relink() async {
+        guard let records = try? await transact({ db in try InstallTables.records(db) }) else { return }
+        let inUse = await buildsInUse()
+        for build in records.flatMap(\.builds) where !inUse.contains(build.request) && isWhole(build) {
+            let kept = folder.installed(build, on: device)
+            guard let runtime = try? engines.runtime(for: kept), await !runtime.sharesStore(kept) else { continue }
+            do throws(Reason) {
+                try await place(build)
+                log.note("request=\(build.request.rawValue) phase=relinked")
+            } catch {
+                log.problem("request=\(build.request.rawValue) phase=relink-failed reason=\(error.logged)")
+            }
+        }
+    }
+
     /// The builds sessions are running now, by request, across every registered engine.
     func buildsInUse() async -> Set<BuildRequestID> {
         var inUse: Set<BuildRequestID> = []

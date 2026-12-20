@@ -76,6 +76,24 @@ enum Placement {
     }
 }
 
+extension Placement {
+    static func sharesStore(_ build: InstalledBuild) -> Bool {
+        guard let artifact = try? NxnativeArtifact(engineData: build.artifact.engineData) else { return false }
+        let root = build.folder.standardizedFileURL
+        for entry in artifact.entries where entry.form == .file {
+            guard let source = build.files[entry.chunk] else { continue }
+            guard let target = try? RelativePath.resolve(entry.path, in: root), let stored = identity(of: source), identity(of: target) == stored else { return false }
+        }
+        return true
+    }
+
+    private static func identity(of file: URL) -> [UInt64]? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: file.path),
+              let number = (attributes[.systemFileNumber] as? NSNumber)?.uint64Value, let system = (attributes[.systemNumber] as? NSNumber)?.uint64Value else { return nil }
+        return [system, number]
+    }
+}
+
 enum RelativePath {
     static func resolve(_ path: String, in root: URL) throws(Reason) -> URL {
         let parts = path.split(separator: "/", omittingEmptySubsequences: true)
