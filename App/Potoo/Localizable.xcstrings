@@ -7319,16 +7319,6 @@
         }
       }
     },
-    "Updates Available": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有可用更新"
-          }
-        }
-      }
-    },
     "Waiting for the Build Host": {
       "localizations": {
         "zh-Hans": {

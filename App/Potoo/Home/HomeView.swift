@@ -16,6 +16,7 @@ private struct HomeView: View {
     @ScaledMetric(relativeTo: .title2) private var shelfPeek = HomeMetrics.shelfPeek
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var app
+    @State private var updateFailure: Reason?
 
     init(model: HomeModel) {
         _model = State(initialValue: model)
@@ -29,7 +30,10 @@ private struct HomeView: View {
         content
             .navigationTitle(model.features.isEmpty ? Text("Home") : Text(""))
             .toolbarTitleDisplayMode(.inline)
-            .meButton()
+            .toolbarWithMeButton {
+                UpdatesToolbarItem(library: model.library, failure: $updateFailure)
+            }
+            .failureAlert($updateFailure)
             .task { await model.follow() }
     }
 

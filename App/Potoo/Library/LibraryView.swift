@@ -41,6 +41,7 @@ struct LibraryView: View {
                 }
             }
             #endif
+            UpdatesToolbarItem(library: model, failure: $updateFailure)
             if app.services.isAvailable(.buildHosts), !model.games.isEmpty {
                 ToolbarItem {
                     Button("Add Game", systemImage: "plus") { app.open(.addGame) }
@@ -48,6 +49,7 @@ struct LibraryView: View {
                 .sheetOrigin(.addGame, in: origins)
             }
         }
+        .failureAlert($updateFailure)
         .sheet(item: $getting) { offer in
             GetGameSheet(offer: offer, model: model).sheetSize()
         }
@@ -85,18 +87,7 @@ struct LibraryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
                 #endif
-                if isWide {
-                    if hasBanner {
-                        HStack(alignment: .top, spacing: 16) {
-                            downloads
-                            updates
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                } else {
-                    downloads
-                    updates
-                }
+                downloads
                 if !model.games.isEmpty {
                 VStack(spacing: 14) {
                     HStack {
@@ -199,35 +190,6 @@ struct LibraryView: View {
     }
 
     @ViewBuilder
-    private var updates: some View {
-        let waiting = model.updates
-        if !waiting.isEmpty {
-            HStack(spacing: 14) {
-                Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
-                    .font(.title)
-                    .foregroundStyle(.green.gradient)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(waiting.count == 1 ? "Update Available" : "Updates Available").font(.headline)
-                    Text(waiting.map(\.name).formatted(.list(type: .and))).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                AsyncButton {
-                    updateFailure = await model.updateAll()
-                } label: {
-                    Text(waiting.count == 1 ? "Update" : "Update All").fontWeight(.semibold).frame(minWidth: 48)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-            }
-            .padding(16)
-            .background(.green.opacity(0.1), in: .rect(cornerRadius: 22))
-            .frame(maxWidth: isWide ? LibraryGrid.bannerWidth : .infinity)
-            .failureAlert($updateFailure)
-        }
-    }
-
-    @ViewBuilder
     private var downloads: some View {
         #if os(iOS)
         @Bindable var app = app
@@ -257,19 +219,11 @@ struct LibraryView: View {
             }
             .buttonStyle(ArtworkPressStyle())
             .frame(maxWidth: isWide ? LibraryGrid.bannerWidth : .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .popover(isPresented: $app.isShowingDownloads) {
                 DownloadsView(model: app.downloads).popoverSize()
             }
         }
-        #endif
-    }
-
-    /// Whether anything stands above the games: a download under way here, an update waiting.
-    private var hasBanner: Bool {
-        #if os(iOS)
-        app.downloads.tasks.first != nil || !model.updates.isEmpty
-        #else
-        !model.updates.isEmpty
         #endif
     }
 
