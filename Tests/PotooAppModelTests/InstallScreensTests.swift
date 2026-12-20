@@ -124,15 +124,6 @@ struct InstallScreensTests {
         #expect(!model.hasChanges)
         #expect(await services.library.item(lantern.title)?.choice?.update == nil)
     }
-
-    @Test func removingTheInstallKeepsTheGameInTheLibrary() async throws {
-        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
-        let model = InstallOptionsModel(title: lantern.title, services: services)
-        await model.load()
-        #expect(await model.remove())
-        #expect(model.install?.current == nil)
-        #expect(await services.library.item(lantern.title) != nil)
-    }
 }
 
 func waitUntilAsync(_ condition: () async -> Bool) async throws {

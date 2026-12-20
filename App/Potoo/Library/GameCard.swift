@@ -72,6 +72,7 @@ extension Game {
 struct GameActions {
     var play: (TitleID) -> Void
     var install: (TitleID) -> Void
+    var remove: (TitleID) -> Void
     var showDetail: (TitleID) -> Void
 
     func primary(for game: Game) {
@@ -125,6 +126,8 @@ struct GameMenu: View {
             Button("Update", systemImage: "arrow.down.circle") { primary.install(game.id) }
         }
         Button("Show Details", systemImage: "info.circle") { primary.showDetail(game.id) }
+        Divider()
+        Button("Remove from This Device", systemImage: "trash", role: .destructive) { primary.remove(game.id) }
     }
 }
 

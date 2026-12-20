@@ -75,6 +75,27 @@ struct DevicesModelTests {
         #expect(model.devices.first { $0.id == device.id }?.name == "Living Room iPad")
     }
 
+    @Test func onlyTheMainDeviceManagesTheOthers() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        let model = app.devices(on: try #require(app.identity.burrow))
+        let this = try #require(model.devices.first { $0.isThisDevice })
+        let other = try #require(model.devices.first { !$0.isThisDevice })
+        #expect(!model.isMainDevice)
+        #expect(model.mainDevice?.id == other.id)
+        #expect(!model.canManage(other) && !model.canManage(this))
+
+        await model.makeMain(this)
+        try await waitUntil { model.isMainDevice }
+        #expect(model.mainDevice?.id == this.id)
+        #expect(model.canManage(other))
+        #expect(!model.canManage(this))
+
+        await model.remove(other)
+        #expect(model.failure == nil)
+        try await waitUntil { !model.devices.contains { $0.id == other.id } }
+        #expect(model.devices.map(\.id) == [this.id])
+    }
+
     @Test func exportedBuildFoldersAreNotListedAsHosts() async throws {
         let world = FakeWorld()
         let friend = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())

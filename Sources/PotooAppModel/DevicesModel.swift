@@ -37,6 +37,9 @@ public final class DevicesModel {
 
     public var devices: [Device] { burrow.identity.devices.all }
     public var isMainDevice: Bool { burrow.identity.devices.thisDevice?.isKeeper == true }
+    public var mainDevice: Device? { burrow.identity.devices.keeper }
+    /// Only the main device removes devices and hands the role over, and never for itself.
+    public func canManage(_ device: Device) -> Bool { isMainDevice && !device.isThisDevice }
     public static let limit = 12
 
     public func follow() async {

@@ -9,6 +9,7 @@ import VisionKit
 struct DevicesView: View {
     @State private var model: DevicesModel
     @State private var isAddingDevice = false
+    @State private var choosing: Device?
     @State private var renaming: Device?
     @State private var draftName = ""
 
@@ -35,14 +36,14 @@ struct DevicesView: View {
             Section {
                 ForEach(model.devices) { device in
                     Button {
-                        rename(device)
+                        choosing = device
                     } label: {
                         DeviceRow(device: device)
                     }
                     .foregroundStyle(.primary)
                     .rowActions {
                         Button("Rename", systemImage: "pencil") { rename(device) }
-                        if model.isMainDevice, !device.isThisDevice {
+                        if model.canManage(device) {
                             AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(device) }
                             AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(device) }
                         }
@@ -87,6 +88,24 @@ struct DevicesView: View {
         .sheet(isPresented: $isAddingDevice, onDismiss: { Task { await model.cancelAdding() } }) {
             AddDeviceSheet(model: model)
                 .sheetSize()
+        }
+        .confirmationDialog(
+            choosing.map { Text(verbatim: $0.name) } ?? Text(verbatim: ""),
+            isPresented: Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } }),
+            titleVisibility: .visible,
+            presenting: choosing
+        ) { device in
+            Button("Rename") { rename(device) }
+            if model.canManage(device) {
+                Button("Make Main Device") { Task { await model.makeMain(device) } }
+                Button("Remove Device", role: .destructive) { Task { await model.remove(device) } }
+            }
+        } message: { device in
+            if model.canManage(device) {
+                Text("It stops syncing with your other devices. You can add it again as a new device.")
+            } else if let main = model.mainDevice, !main.isThisDevice {
+                Text("Only your main device, \(main.name), can remove devices.")
+            }
         }
         .alert("Rename Device", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { device in
             TextField("Name", text: $draftName)
