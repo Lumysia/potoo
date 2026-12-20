@@ -77,14 +77,20 @@ public struct ConversionWriter: Sendable {
                 report.skipped.append("\(title): \(plans.count) saves planned for one person, none written")
                 continue
             }
+            let inHistory = "save of \(title): already in Potoo's history"
             guard try await saves.lineage(of: TitleID(title), slot: target.slot).version(of: Digest(hash)) == nil else {
-                report.skipped.append("save of \(title): already in Potoo's history")
+                report.skipped.append(inHistory)
                 continue
             }
             let folder = scratch.appendingPathComponent(title, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
             try SaveStaging.stage(chosen, from: snapshot, into: folder)
-            report.saves[TitleID(title)] = try await saves.adoptOutsideSave(folder, of: TitleID(title), slot: target.slot, digest: Digest(hash), taken: chosen.fingerprint.saved ?? Date())
+            let found = FoundSave(title: TitleID(title), source: .nxnative, player: nil, digest: Digest(hash), saved: chosen.fingerprint.saved ?? Date(), bytes: chosen.fingerprint.bytes, folder: folder)
+            guard let put = try await saves.importSave(found, of: TitleID(title), slot: target.slot) else {
+                report.skipped.append(inHistory)
+                continue
+            }
+            report.saves[TitleID(title)] = put
             try await keepOlderCopies(of: plans[0], on: target, in: saves, scratch: scratch, report: &report)
         }
         for (title, shared) in Dictionary(grouping: person.consoleUsers.sharedIDs, by: \.title) {

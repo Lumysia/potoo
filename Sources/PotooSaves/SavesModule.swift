@@ -183,13 +183,20 @@ public actor SavesModule: Saves {
         _ = try await put(snapshot, origin: .restored, gameBuild: snapshot.gameBuild, source: await entry(of: snapshot), engine: engine, history: history)
     }
 
-    public func adoptOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) -> SaveVersion {
+    public func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
+        let staging = storage.folder(.temporary).appendingPathComponent("found-saves", isDirectory: true)
+        try? FileManager.default.removeItem(at: staging)
+        return try await runtime(title ?? Self.anyGame).findSaves(in: source, of: title, staging: staging)
+    }
+
+    private static let anyGame = TitleID("0000000000000000")
+
+    public func importSave(_ save: FoundSave, of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {
         let engine = try await runtime(title)
         let history = try await lineage(of: title, slot: slot)
-        let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: storage.folder(.temporary))
-        if let local = report.local, local.digest == digest, history.version(of: digest) != nil { return local }
-        try await keepOutsideSave(folder, of: title, slot: slot, digest: digest, taken: taken)
-        guard let kept = await snapshots(of: title, slot: slot).first(where: { $0.digest == digest }) else { throw Reason.notFound.with(["save": "outside"]) }
+        guard history.version(of: save.digest) == nil else { return nil }
+        try await keepOutsideSave(save.folder, of: title, slot: slot, digest: save.digest, taken: save.saved)
+        guard let kept = await snapshots(of: title, slot: slot).first(where: { $0.digest == save.digest }) else { throw Reason.notFound.with(["save": "outside"]) }
         return try await put(kept, origin: .converted, gameBuild: nil, source: nil, engine: engine, history: history)
     }
 

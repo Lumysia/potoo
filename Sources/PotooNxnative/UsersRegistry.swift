@@ -15,6 +15,17 @@ enum UsersRegistry {
         return String(format: "nxnative-users-2 %02x\n", mask) + names.joined()
     }
 
+    static func names(of save: URL) -> [Int: String] {
+        guard let text = try? String(contentsOfFile: save.path + ".users", encoding: .utf8) else { return [:] }
+        var names: [Int: String] = [:]
+        for line in text.split(separator: "\n") where line.hasPrefix("name ") {
+            let parts = line.dropFirst(5).split(separator: " ", maxSplits: 1)
+            guard parts.count == 2, let slot = Int(parts[0]) else { continue }
+            names[slot] = String(parts[1]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return names
+    }
+
     static func write(_ users: [UserSlot: String], save: URL) throws(Reason) {
         guard let text = text(users) else { return }
         let file = URL(fileURLWithPath: save.path + ".users")

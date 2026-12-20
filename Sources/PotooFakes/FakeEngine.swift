@@ -150,6 +150,30 @@ public actor FakeEngineRuntime: EngineRuntime {
         return version
     }
 
+    /// Finds `source` itself when it holds a `save`, else each folder in it that does; a folder
+    /// named by a title id names the game.
+    public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {
+        let manager = FileManager.default
+        let candidates = manager.fileExists(atPath: source.appendingPathComponent("save").path)
+            ? [source]
+            : ((try? manager.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)) ?? []).sorted { $0.path < $1.path }
+        var found: [FoundSave] = []
+        for folder in candidates {
+            guard let data = Self.contents(of: folder.appendingPathComponent("save")) else { continue }
+            let staged = staging.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            do {
+                try manager.createDirectory(at: staging, withIntermediateDirectories: true)
+                try manager.copyItem(at: folder, to: staged)
+            } catch {
+                throw Reason(error)
+            }
+            let name = folder.lastPathComponent
+            let named = name.count == 16 && name.allSatisfy(\.isHexDigit) ? TitleID(name.uppercased()) : nil
+            found.append(FoundSave(title: named ?? title, source: .files, player: nil, digest: FakeDigest.of(data), saved: Date(), bytes: Int64(data.count), folder: staged))
+        }
+        return found
+    }
+
     private static func contents(of save: URL) -> Data? {
         if let file = FileManager.default.contents(atPath: save.path) { return file }
         guard let walker = FileManager.default.enumerator(atPath: save.path) else { return nil }

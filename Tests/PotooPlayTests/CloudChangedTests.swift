@@ -43,8 +43,11 @@ private actor ChangingCloudSaves: Saves {
     func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) {
         try await inner.keepOutsideSave(folder, of: title, slot: slot, digest: digest, taken: taken)
     }
-    func adoptOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) -> SaveVersion {
-        try await inner.adoptOutsideSave(folder, of: title, slot: slot, digest: digest, taken: taken)
+    func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
+        try await inner.findSaves(in: source, of: title)
+    }
+    func importSave(_ save: FoundSave, of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {
+        try await inner.importSave(save, of: title, slot: slot)
     }
     func policy(of title: TitleID) async -> SavePolicy { await inner.policy(of: title) }
     func setPolicy(_ policy: SavePolicy) async throws(Reason) { try await inner.setPolicy(policy) }

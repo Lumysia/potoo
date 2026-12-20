@@ -37,7 +37,7 @@ private let usual = "Application Support/nxnative/\(title)/save"
         let later = snap.scratch.url("later")
         try FileManager.default.createDirectory(at: later, withIntermediateDirectories: true)
         try Data("the farm on day 41".utf8).write(to: later.appendingPathComponent("save"))
-        let played = try await device.saves.adoptOutsideSave(later, of: TitleID(title), slot: .primary, digest: "played-on-in-potoo", taken: Date())
+        let played = try #require(try await device.saves.importSave(FoundSave(title: TitleID(title), source: .files, player: nil, digest: "played-on-in-potoo", saved: Date(), bytes: 18, folder: later), of: TitleID(title), slot: .primary))
         var asTheEngineHashes = plan
         asTheEngineHashes.people[0].saves[0].chosen?.fingerprint.hash = try #require(report.saves[TitleID(title)]).digest.rawValue
         let again = try await ConversionWriter(snapshotAt: snap.root, plan: asTheEngineHashes).write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
