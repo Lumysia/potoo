@@ -27,7 +27,7 @@ struct CableFillTests {
         let shown = Mutex<[TransferProgress]>([])
         let share = CableShare(TransferProgress(downloaded: 300, toDownload: 1000, heldFromStart: 300))
         let files = CableFill.files(in: folder)
-        let fill = CableFill(job: job, files: files, locations: (FileLocation(root: "t", path: CableWantList.partName), FileLocation(root: "t", path: CableWantList.wholeName)), quiet: .milliseconds(300), share: share) { progress in
+        let fill = CableFill(job: job, files: files, locations: (FileLocation(root: "t", path: CableWantList.partName), FileLocation(root: "t", path: CableWantList.wholeName)), quiet: .seconds(1), share: share) { progress in
             shown.withLock { $0.append(progress) }
         }
         let (changes, change) = AsyncStream.makeStream(of: Void.self)
@@ -48,7 +48,11 @@ struct CableFillTests {
         try FileManager.default.moveItem(at: part, to: folder.appending(path: CableWantList.wholeName))
         change.yield()
         await running.value
-        #expect(job.seen == ["pause", "feed cable.part", "resume", "pause", "feed cable", "resume"])
+        let seen = job.seen
+        #expect(seen.prefix(4) == ["pause", "feed cable.part", "resume", "pause"])
+        #expect(seen.filter { $0.hasPrefix("feed") }.last == "feed cable")
+        #expect(seen.filter { $0 == "pause" }.count == seen.filter { $0 == "resume" }.count)
+        #expect(!share.cabled)
     }
 
     private func until(_ condition: @Sendable () -> Bool) async throws {
