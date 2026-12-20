@@ -39,6 +39,7 @@ struct DataKindTests {
         SettingChoice(setting: "engine.fake.frame-rate", title: "0100aaaa00010000", layer: .deviceClass(.iPad), value: .int(60)),
         FriendActivity(id: "play/s1", kind: .startedPlaying, title: "0100aaaa00010000", gameName: "Made-up Game", at: when),
         GameRecord(title: "0100aaaa00010000", account: "00000000000000a1", key: "board/rank", value: Data([1, 2, 3])),
+        DeviceDetails(deviceClass: .iPad, os: OSVersion(26), linked: when),
     ]
 
     @Test func everyKindHasASample() throws {
