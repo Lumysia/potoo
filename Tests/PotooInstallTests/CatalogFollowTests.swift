@@ -71,4 +71,25 @@ import Testing
         #expect(await rig.state().current?.artifact.gameBuild == GameBuildID("build-\(Rig.game.versions[1].update!.rawValue)"))
         await rig.finish()
     }
+
+    @Test("moving the game to another host that offers it prepares it there and keeps the old build until the new one has started")
+    func movingToAnotherHost() async throws {
+        var catalog = FakeSamples.catalog()
+        catalog.engineCommit = "engine-b"
+        let world = FakeWorld()
+        let other = FakeBuildHost(id: "other-host", name: "Other", world: world, catalog: catalog)
+        let rig = try await Rig.make(world: world, otherHosts: [other])
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+
+        var choice = Rig.choice()
+        choice.host = "other-host"
+        choice.chosen = Date(timeIntervalSince1970: 2_000)
+        try await rig.library.choose(choice)
+        try await eventually { await rig.settled(after: first.request) }
+        let state = await rig.state()
+        #expect(state.current?.artifact.engineCommit == "engine-b")
+        #expect(state.fallback?.request == first.request && state.awaitingFirstLaunch)
+        await rig.finish()
+    }
 }

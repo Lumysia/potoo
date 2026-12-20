@@ -125,6 +125,59 @@ struct InstallScreensTests {
         #expect(await services.library.item(lantern.title)?.choice?.update == nil)
     }
 
+    @Test func aGameFromAFolderCanMoveToAHostThatOffersTheSameGame() async throws {
+        let world = FakeWorld()
+        var folderCatalog = FakeSamples.catalog()
+        folderCatalog.engineCommit = "folder01"
+        let folder = FakeBuildHost(id: "build-folder:shelf", name: "shelf", world: world, catalog: folderCatalog, origin: .buildFolder)
+        let studio = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
+        await world.befriend(FakeScenario.player, FakeScenario.hostPerson)
+        try await studio.publish(to: [FakeScenario.player])
+        try await folder.publish(to: [FakeScenario.player])
+        let phone = try await FakeDevice.make(world: world, person: FakeScenario.player, cloud: FakeSaveCloud(), hosts: [folder, studio])
+        try await phone.library.add(lantern, from: folder.id)
+        try await phone.library.choose(PlayChoice(title: lantern.title, host: folder.id, base: lantern.base, update: nil, chosen: Date()))
+        try await phone.installer.prepare(lantern.title, on: nil)
+        await phone.installer.waitUntilIdle(lantern.title)
+        #expect(await phone.installer.state(of: lantern.title).current?.artifact.engineCommit == "folder01")
+
+        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.load()
+        #expect(model.source?.name == "shelf")
+        let other = try #require(model.otherSources.first)
+        #expect(model.otherSources.count == 1 && other.host.name == "Studio Mac")
+        #expect(other.plan.choice().update == nil)
+
+        await model.use(other)
+        #expect(model.failure == nil)
+        #expect(await phone.library.choice(for: lantern.title)?.host == studio.id)
+        try await waitUntilAsync { await phone.installer.state(of: lantern.title).current?.artifact.engineCommit == "0123abcd" }
+        await model.load()
+        #expect(model.source?.name == "Studio Mac")
+        #expect(model.otherSources.map(\.host.name) == ["shelf"])
+        #expect(model.install?.awaitingFirstLaunch == true)
+    }
+
+    @Test func aGameIsOnlyOfferedToHostsThatHoldItsVersionAndAddOns() async throws {
+        let world = FakeWorld()
+        var narrow = FakeSamples.lanternValley
+        narrow.versions = [narrow.versions[0]]
+        narrow.dlc = []
+        var catalog = FakeSamples.catalog()
+        catalog.games = [narrow]
+        let other = FakeBuildHost(id: "other-host", name: "Other Mac", world: world, catalog: catalog)
+        let studio = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
+        for host in [FakeScenario.hostPerson, "other-host"] { await world.befriend(FakeScenario.player, host) }
+        try await studio.publish(to: [FakeScenario.player])
+        try await other.publish(to: [FakeScenario.player])
+        let phone = try await FakeDevice.make(world: world, person: FakeScenario.player, cloud: FakeSaveCloud(), hosts: [studio, other])
+        try await phone.library.add(lantern, from: studio.id)
+        try await phone.library.choose(PlayChoice(title: lantern.title, host: studio.id, base: lantern.base, update: lantern.versions.last?.update, chosen: Date()))
+        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.load()
+        #expect(model.otherSources.isEmpty)
+    }
+
     @Test func aGamesStorageIsSplitIntoItsPartsAndEachPartCanBeFreed() async throws {
         let world = try await FakeScenario.standard()
         let phone = world.device
