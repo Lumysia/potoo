@@ -36,12 +36,15 @@ public final class AppModel {
     /// opened it, so an identity set up here takes effect everywhere.
     public var reopen: ((AppRoute?) -> Void)?
     @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
+    private let followingDownloads: Task<Void, Never>
 
     public init(services: AppServices) {
         self.services = services
         hostPeople = BuildHostPeople(builds: services.buildClient)
         library = LibraryModel(services: services)
-        downloads = DownloadsModel(services: services)
+        let downloads = DownloadsModel(services: services)
+        self.downloads = downloads
+        followingDownloads = Task { await downloads.follow() }
         play = PlayModel(services: services)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         identity.onFinish { [weak self] route in
@@ -112,11 +115,14 @@ public final class AppModel {
         return failure
     }
 
+    deinit {
+        followingDownloads.cancel()
+    }
+
     public func run() async {
         async let library: Void = library.follow()
-        async let downloads: Void = downloads.follow()
         async let overlay: Void = play.followOverlay()
-        _ = await (library, downloads, overlay)
+        _ = await (library, overlay)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {
