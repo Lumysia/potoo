@@ -77,6 +77,10 @@ public struct ConversionWriter: Sendable {
                 report.skipped.append("\(title): \(plans.count) saves planned for one person, none written")
                 continue
             }
+            guard try await saves.lineage(of: TitleID(title), slot: target.slot).version(of: Digest(hash)) == nil else {
+                report.skipped.append("save of \(title): already in Potoo's history")
+                continue
+            }
             let folder = scratch.appendingPathComponent(title, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
             try SaveStaging.stage(chosen, from: snapshot, into: folder)

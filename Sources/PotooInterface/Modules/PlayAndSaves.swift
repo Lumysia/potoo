@@ -275,6 +275,9 @@ public protocol Saves: Sendable {
     /// what failed before. Throws when either write failed, so the caller keeps the evidence and
     /// calls again; commits of a session go in order.
     func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID) async throws(Reason)
+    /// The slot's save history from every device, this device's entries the cloud doesn't hold
+    /// yet included.
+    func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage
     /// Snapshots of a slot by commit, oldest first.
     func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot]
     /// Puts a snapshot back while no session runs. The save it replaces is kept as a snapshot
