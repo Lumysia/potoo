@@ -34,10 +34,12 @@ extension View {
         #endif
     }
 
-    /// Sizes a popover to its content; on iPhone it becomes a sheet.
+    /// Sizes a popover to the page it shows, never taller than `maximumHeight`. The size is exact,
+    /// not an ideal one the popover may take or leave: a list has no height of its own to be
+    /// fitted to, so a popover left to ask for one opened as tall as its bar and a clipped row.
     func popoverSize() -> some View {
-        fittedToContent(width: PresentationSize.popoverWidth)
-            .presentationCompactAdaptation(.sheet)
+        frame(width: PresentationSize.popoverWidth)
+            .modifier(FitsContentHeight(heights: 0...PresentationSize.maximumHeight, countsBars: true, animation: nil))
     }
 
     /// Sizes a pane of the Mac's Settings window. The window takes the size of the pane in front

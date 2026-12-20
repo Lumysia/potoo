@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Downloads no longer sit in a card above the games on iPad and iPhone. A Downloads button, with a ring that fills as games download, is in the toolbar of Home and the Library while any game is being prepared; it opens the list under the button on a Mac or iPad and as a sheet on an iPhone. The list on iPad opened as a sliver with one clipped row, and now takes the height of what it shows.
 - Updates no longer sit in a big green card above the games. A small Update All button (Update, when it is one game) is in the top right of Home and the Library, there only while a game has a newer build waiting. Each such game has a down-arrow badge on its cover in the Library and on Home, and Home's lead card says so too.
 - Devices and Hosts is redone: each device is a row with your avatar in its own ring colour, its name, This Device and Main Device marks, when it was last seen, and what it is (iPad, macOS 27). Tapping one opens its page with Rename, Ring Color, Make Main Device and Remove Device, each with its reason, replacing the pop-up from the last version. The same page serves Mac, iPad and iPhone.
 - Every device takes a ring colour of its own the first time Potoo opens on it, and you can change it on its page. The ring shows on the row, in a room next to the name when it is another device of yours in the seat, and around the picture a game gets for you.

@@ -4,6 +4,7 @@ import SwiftUI
 
 struct DownloadsView: View {
     @Bindable var model: DownloadsModel
+    let showsDone: Bool
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -26,8 +27,10 @@ struct DownloadsView: View {
                 DownloadDetailView(model: model, title: title)
             }
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                if showsDone {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                    }
                 }
             }
             .failureAlert($model.failure)
