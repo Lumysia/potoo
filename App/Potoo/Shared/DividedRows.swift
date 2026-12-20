@@ -1,22 +1,23 @@
 import SwiftUI
 
 /// Rows one under another with a hairline between each two, as a grouped form draws them, for a
-/// box that isn't a form: a `GroupBox` in a Mac page laid out in columns.
+/// box that isn't a form: a `GameInfoCard`.
 struct DividedRows<Content: View>: View {
+    static var inset: CGFloat { 14 }
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Group(subviews: content) { rows in
                 ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider() }
+                    if row.id != rows.first?.id { Divider().padding(.leading, Self.inset) }
                     row
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 9)
+                        .padding(.horizontal, Self.inset)
+                        .padding(.vertical, 11)
                 }
             }
         }
-        .padding(.horizontal, 6)
     }
 }
 
@@ -31,5 +32,21 @@ struct SpreadLabeledContentStyle: LabeledContentStyle {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.trailing)
         }
+    }
+}
+
+/// A fact's name small above its value, for facts laid out in a wrapping grid where there is
+/// width for several side by side.
+struct InfoCellLabeledContentStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            configuration.label
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+            configuration.content
+                .font(.title3)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
