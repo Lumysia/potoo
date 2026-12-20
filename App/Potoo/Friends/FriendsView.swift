@@ -28,7 +28,6 @@ struct FriendsSection: View {
 
 private struct FriendsView: View {
     @State private var model: FriendsModel
-    @State private var isAddingFriend = false
     @State private var isAddingGroup = false
     @Environment(AppModel.self) private var app
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -68,7 +67,7 @@ private struct FriendsView: View {
                 } description: {
                     Text("Add a friend with their friend code to chat and play together.")
                 } actions: {
-                    Button("Add Friend") { isAddingFriend = true }
+                    Button("Add Friend") { app.isAddingFriend = true }
                         .buttonStyle(.borderedProminent)
                 }
             }
@@ -139,9 +138,10 @@ private struct FriendsView: View {
     #endif
 
     var body: some View {
+        @Bindable var app = app
         columns
             .task { await model.follow() }
-            .sheet(isPresented: $isAddingFriend) {
+            .sheet(isPresented: $app.isAddingFriend) {
                 AddFriendView(model: model)
                     .sheetSize()
                     .growsFrom(.addFriend, in: origins)
@@ -151,7 +151,7 @@ private struct FriendsView: View {
                     .sheetSize()
                     .growsFrom(.newGroup, in: origins)
             }
-            .failureAlert(model.failure, covered: isAddingFriend || isAddingGroup) { model.failure = nil }
+            .failureAlert(model.failure, covered: app.isAddingFriend || isAddingGroup) { model.failure = nil }
     }
 
     @ViewBuilder
@@ -231,7 +231,7 @@ private struct FriendsView: View {
         .sheetOrigin(.newGroup, in: origins)
         ToolbarItem {
             Button {
-                isAddingFriend = true
+                app.isAddingFriend = true
             } label: {
                 Label("Add Friend", systemImage: "person.badge.plus")
             }

@@ -1233,12 +1233,32 @@
         }
       }
     },
+    "Add Friend…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加好友…"
+          }
+        }
+      }
+    },
     "Add Game": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "添加游戏"
+          }
+        }
+      }
+    },
+    "Add Game…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加游戏…"
           }
         }
       }
@@ -3263,6 +3283,16 @@
         }
       }
     },
+    "Game Settings…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏设置…"
+          }
+        }
+      }
+    },
     "Games from your build hosts appear here.": {
       "localizations": {
         "zh-Hans": {
@@ -4069,6 +4099,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有好友的房间"
+          }
+        }
+      }
+    },
+    "No Game Selected": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有选中的游戏"
           }
         }
       }
@@ -4903,6 +4943,16 @@
         }
       }
     },
+    "Show Downloads": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示下载"
+          }
+        }
+      }
+    },
     "Show Earlier Messages": {
       "localizations": {
         "zh-Hans": {
@@ -5549,6 +5599,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "版本与储存空间"
+          }
+        }
+      }
+    },
+    "Version and Storage…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本与存储…"
           }
         }
       }

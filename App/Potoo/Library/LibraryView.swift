@@ -5,9 +5,10 @@ import SwiftUI
 struct LibraryView: View {
     @Bindable var model: LibraryModel
     @Environment(AppModel.self) private var app
-    @State private var confirming: GameConfirmation?
     @State private var getting: LibraryModel.Offer?
     @State private var updateFailure: Reason?
+    @State private var gridWidth: CGFloat = 0
+    @FocusState private var gridHasFocus: Bool
     @Environment(\.sheetOrigins) private var origins
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var width
@@ -43,12 +44,10 @@ struct LibraryView: View {
             if app.services.isAvailable(.buildHosts), !model.games.isEmpty {
                 ToolbarItem {
                     Button("Add Game", systemImage: "plus") { app.open(.addGame) }
-                        .keyboardShortcut("n")
                 }
                 .sheetOrigin(.addGame, in: origins)
             }
         }
-        .gameConfirmations($confirming)
         .sheet(item: $getting) { offer in
             GetGameSheet(offer: offer, model: model).sheetSize()
         }
@@ -61,7 +60,24 @@ struct LibraryView: View {
 
     private var library: some View {
         let games = model.shown
-        return ScrollView {
+        return ScrollViewReader { scroller in
+            gameScroll(games)
+                .focusable()
+                .focused($gridHasFocus)
+                .focusEffectDisabled()
+                .onKeyPress(phases: [.down, .repeat], action: handle)
+                .onChange(of: model.selection) { _, selection in
+                    if let selection { scroller.scrollTo(selection) }
+                }
+                #if os(macOS)
+                .defaultFocus($gridHasFocus, true)
+                .onAppear { gridHasFocus = true }
+                #endif
+        }
+    }
+
+    private func gameScroll(_ games: [Game]) -> some View {
+        ScrollView {
             VStack(spacing: 32) {
                 #if os(macOS)
                 Text("Library")
@@ -109,7 +125,8 @@ struct LibraryView: View {
                     } else if isWide {
                         LazyVGrid(columns: LibraryGrid.columns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
                             ForEach(games) { game in
-                                GameTile(game: game, primary: actions)
+                                GameTile(game: game, primary: actions, isSelected: gridHasFocus && model.selection == game.id)
+                                    .id(game.id)
                                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
                             }
                         }
@@ -151,11 +168,34 @@ struct LibraryView: View {
                 }
             }
             .frame(maxWidth: isWide ? 1500 : 800)
+            .onGeometryChange(for: CGFloat.self, of: \.size.width) { gridWidth = $0 }
             .padding(.horizontal, LibraryGrid.margin)
             .padding(.vertical, 12)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: model.filter)
             .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: model.order)
         }
+    }
+
+    private func handle(_ press: KeyPress) -> KeyPress.Result {
+        guard isWide, press.modifiers.isEmpty else { return .ignored }
+        let columns = LibraryGrid.columnCount(fitting: gridWidth)
+        switch press.key {
+        case .leftArrow: model.moveSelection(.left, columns: columns)
+        case .rightArrow: model.moveSelection(.right, columns: columns)
+        case .upArrow: model.moveSelection(.up, columns: columns)
+        case .downArrow: model.moveSelection(.down, columns: columns)
+        case .return:
+            guard let game = model.selectedGame else { return .ignored }
+            actions.primary(for: game)
+        case .space:
+            guard let game = model.selectedGame else { return .ignored }
+            actions.showDetail(game.id)
+        case .delete, .deleteForward:
+            guard let game = model.selectedGame else { return .ignored }
+            actions.remove(game.id)
+        default: return .ignored
+        }
+        return .handled
     }
 
     @ViewBuilder
@@ -234,7 +274,7 @@ struct LibraryView: View {
     }
 
     private var actions: GameActions {
-        GameActions(app: app, confirming: $confirming)
+        GameActions(app: app)
     }
 }
 
@@ -250,7 +290,6 @@ struct NoGamesYet: View {
         } actions: {
             if app.services.isAvailable(.buildHosts) {
                 Button("Add Game") { app.open(.addGame) }
-                    .keyboardShortcut("n")
                     .buttonStyle(.borderedProminent)
             } else {
                 Text("Adding games from a build host arrives in a later version of Potoo.")

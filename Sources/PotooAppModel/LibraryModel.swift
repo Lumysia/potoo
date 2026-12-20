@@ -38,6 +38,7 @@ public final class LibraryModel {
     public var searchText = ""
     public var filter = Filter.all
     public var order = Order.recent
+    public private(set) var selection: TitleID?
 
     private let services: AppServices
 
@@ -50,6 +51,24 @@ public final class LibraryModel {
         return games.filter { game in
             (filter == .all || game.isInstalled) && (query.isEmpty || game.name.localizedStandardContains(query))
         }.sorted(by: order.areInIncreasingOrder)
+    }
+
+    /// The game the player pointed at or moved to in the grid, when it is still shown.
+    public var selectedGame: Game? {
+        guard let selection else { return nil }
+        return shown.first { $0.id == selection }
+    }
+
+    public func select(_ title: TitleID?) {
+        selection = title
+    }
+
+    /// Moves the selection through the shown games laid out `columns` to a row; with nothing
+    /// selected, or the selection filtered out, it starts at the first.
+    public func moveSelection(_ direction: GridDirection, columns: Int) {
+        let games = shown
+        let current = selection.flatMap { title in games.firstIndex { $0.id == title } }
+        selection = GridSelection.moved(from: current, direction, columns: columns, count: games.count).map { games[$0].id }
     }
 
     /// The offers that fit the search, by host; none while only installed games are shown.

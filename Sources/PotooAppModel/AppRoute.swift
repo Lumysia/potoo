@@ -44,6 +44,8 @@ public enum AppRoute: Hashable, Sendable {
     case game(TitleID)
     case downloads
     case addGame
+    case addFriend
+    case newMoment
     case play(TitleID)
     case join(RoomPass)
     case friend(PersonID)
@@ -62,6 +64,8 @@ public enum AppRoute: Hashable, Sendable {
         case ("chat", 1): self = .chat(PersonID(path[0]))
         case ("downloads", 0): self = .downloads
         case ("add-game", 0): self = .addGame
+        case ("add-friend", 0): self = .addFriend
+        case ("new-moment", 0): self = .newMoment
         case ("me", 0): self = .me
         case (_, 0):
             guard let section = AppSection(rawValue: host) else { throw .malformed }
@@ -77,6 +81,8 @@ public enum AppRoute: Hashable, Sendable {
         case .game(let title): Self.link("game", title.rawValue)
         case .downloads: Self.link("downloads")
         case .addGame: Self.link("add-game")
+        case .addFriend: Self.link("add-friend")
+        case .newMoment: Self.link("new-moment")
         case .play(let title): Self.link("play", title.rawValue)
         case .join(let pass): (try? pass.link()) ?? Self.link("join")
         case .friend(let person): Self.link("friend", person.rawValue)
@@ -86,7 +92,7 @@ public enum AppRoute: Hashable, Sendable {
 
     public var needsOnlineIdentity: Bool {
         switch self {
-        case .addGame, .join, .friend, .chat: true
+        case .addGame, .addFriend, .newMoment, .join, .friend, .chat: true
         case .section, .me, .game, .downloads, .play: false
         }
     }

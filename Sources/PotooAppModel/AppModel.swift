@@ -5,6 +5,12 @@ import class BurrowCore.Burrow
 import enum BurrowCore.Scope
 import typealias BurrowCore.PersonID
 
+/// What a game's menu asks the player to confirm before it happens.
+public enum GameConfirmation: Hashable, Sendable {
+    case install(Game)
+    case remove(Game)
+}
+
 /// A page of Friends: a chat, or the people asking to be friends, or those blocked.
 public enum FriendsDestination: Hashable, Sendable {
     case chat(Scope)
@@ -20,6 +26,12 @@ public final class AppModel {
     public var isShowingMe = false
     public var isShowingDownloads = false
     public var isAddingGame = false
+    public var isAddingFriend = false
+    public var isComposingMoment = false
+    /// The game Home leads with, which its banners follow and the Game menu acts on.
+    public var featured: TitleID?
+    /// What the window asks before installing a game or taking it off this device.
+    public var confirming: GameConfirmation?
     /// The game whose settings are open over the window, on a system that shows them as a sheet.
     public var gameSettings: GameSettingsRequest?
     /// The person whose page is open over the app, if any.
@@ -82,6 +94,12 @@ public final class AppModel {
         case .addGame:
             section = .library
             isAddingGame = true
+        case .addFriend:
+            section = .friends
+            isAddingFriend = true
+        case .newMoment:
+            section = .moments
+            isComposingMoment = true
         case .play(let title):
             Task { await play.play(title) }
         case .join(let pass):
@@ -94,6 +112,25 @@ public final class AppModel {
             section = .friends
             friendsDestination = .chat(.pair(id))
         }
+    }
+
+    public func confirmInstall(_ title: TitleID) {
+        confirming = library.games.first { $0.id == title }.map(GameConfirmation.install)
+    }
+
+    public func confirmRemoval(_ title: TitleID) {
+        confirming = library.games.first { $0.id == title }.map(GameConfirmation.remove)
+    }
+
+    /// The game the section in front is about: the one whose page is open, else the one Home
+    /// leads with or the Library has selected; what the Game menu acts on.
+    public var currentGame: Game? {
+        let title: TitleID? = switch section {
+        case .home: paths[section]?.last?.title ?? featured
+        case .library: paths[section]?.last?.title ?? library.selectedGame?.id
+        case .friends, .moments: paths[section]?.last?.title
+        }
+        return title.flatMap { title in library.games.first { $0.id == title } }
     }
 
     /// Opens a page on top of the section shown now.

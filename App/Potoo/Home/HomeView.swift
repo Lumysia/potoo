@@ -13,8 +13,6 @@ struct HomeSection: View {
 
 private struct HomeView: View {
     @State private var model: HomeModel
-    @State private var confirming: GameConfirmation?
-    @State private var selection: TitleID?
     @ScaledMetric(relativeTo: .title2) private var shelfPeek = HomeMetrics.shelfPeek
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var app
@@ -23,12 +21,15 @@ private struct HomeView: View {
         _model = State(initialValue: model)
     }
 
+    private var selection: Binding<TitleID?> {
+        Binding(get: { app.featured }, set: { app.featured = $0 })
+    }
+
     var body: some View {
         content
             .navigationTitle(model.features.isEmpty ? Text("Home") : Text(""))
             .toolbarTitleDisplayMode(.inline)
             .meButton()
-            .gameConfirmations($confirming)
             .task { await model.follow() }
     }
 
@@ -41,11 +42,11 @@ private struct HomeView: View {
         } else {
             GeometryReader { proxy in
                 let features = model.features
-                let index = features.firstIndex { $0.id == selection } ?? 0
+                let index = features.firstIndex { $0.id == app.featured } ?? 0
                 ScrollView {
                     VStack(alignment: .leading, spacing: HomeMetrics.sectionSpacing) {
                         if !features.isEmpty {
-                            FeatureCarousel(features: features, index: index, selection: $selection,
+                            FeatureCarousel(features: features, index: index, selection: selection,
                                             actions: actions, size: proxy.size, height: heroHeight(in: proxy))
                         } else {
                             Button("Library", systemImage: "square.grid.2x2") { app.open(.section(.library)) }
@@ -68,8 +69,8 @@ private struct HomeView: View {
                         .ignoresSafeArea()
                     }
                 }
-                .onChange(of: features.map(\.id)) { _, ids in
-                    if let selection, !ids.contains(selection) { self.selection = ids.first }
+                .onChange(of: features.map(\.id), initial: true) { _, ids in
+                    if app.featured.map(ids.contains) != true { app.featured = ids.first }
                 }
                 #if os(iOS)
                 .toolbar {
@@ -104,7 +105,7 @@ private struct HomeView: View {
     }
 
     private var actions: GameActions {
-        GameActions(app: app, confirming: $confirming)
+        GameActions(app: app)
     }
 }
 

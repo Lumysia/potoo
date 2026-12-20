@@ -33,6 +33,7 @@ private struct MomentsView: View {
     @State private var viewing: MediaViewing?
     @State private var deleting: Moment?
     @State private var opened: Moment.ID?
+    @Environment(AppModel.self) private var app
     @Environment(\.sheetOrigins) private var origins
 
     init(model: MomentsModel) {
@@ -42,8 +43,9 @@ private struct MomentsView: View {
     private var feed: MomentFeed { model.burrow.moments.feed }
 
     var body: some View {
+        @Bindable var app = app
         let shown = model.shown
-        List {
+        return List {
             ForEach(shown) { moment in
                 MomentCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
                     .listRowSeparator(.hidden, edges: moment.id == shown.last?.id ? .all : .top)
@@ -84,28 +86,25 @@ private struct MomentsView: View {
         .toolbarWithMeButton {
             ToolbarItem {
                 Button {
-                    composing = .post
+                    app.isComposingMoment = true
                 } label: {
                     Label("New Moment", systemImage: "square.and.pencil")
                 }
             }
             .sheetOrigin(.newMoment, in: origins)
         }
+        .sheet(isPresented: $app.isComposingMoment) {
+            MomentComposer(model: model, mode: .post)
+                .sheetSize()
+                .growsFrom(.newMoment, in: origins)
+        }
         .sheet(item: $composing) { mode in
             MomentComposer(model: model, mode: mode)
                 .sheetSize()
-                .growsFrom(mode.origin, in: origins)
         }
         .mediaViewer(item: $viewing, store: model.media)
         .momentDeletion($deleting, by: model)
         .navigationDestination(item: $opened) { MomentPage(id: $0, model: model) }
-        .failureAlert(model.failure, covered: composing != nil || opened != nil) { model.failure = nil }
-    }
-}
-
-private extension MomentComposer.Mode {
-    /// A new moment starts at the toolbar's button; a comment or reply starts in the feed.
-    var origin: SheetOrigin? {
-        if case .post = self { .newMoment } else { nil }
+        .failureAlert(model.failure, covered: composing != nil || opened != nil || app.isComposingMoment) { model.failure = nil }
     }
 }

@@ -11,6 +11,10 @@ struct MeView: View {
     @State private var editing: Player?
     @State private var isAdding = false
     @State private var isConfirmingSignOut = false
+    #if os(macOS)
+    @Environment(\.openSettings) private var openSettings
+    @Environment(\.dismiss) private var dismiss
+    #endif
 
     private var player: Player {
         players?.players.first { $0.id == identity.player.id } ?? identity.player
@@ -25,17 +29,22 @@ struct MeView: View {
             }
         }
         .navigationTitle("Me")
-        #if !os(macOS)
         .toolbar {
             ToolbarItem {
+                #if os(macOS)
+                Button("Settings", systemImage: "gearshape") {
+                    dismiss()
+                    openSettings()
+                }
+                #else
                 NavigationLink {
                     SettingsHome(app: app)
                 } label: {
                     Label("Settings", systemImage: "gearshape")
                 }
+                #endif
             }
         }
-        #endif
         .sheet(item: $editing) { player in
             if let players { PlayerEditor(players: players, editing: player) }
         }

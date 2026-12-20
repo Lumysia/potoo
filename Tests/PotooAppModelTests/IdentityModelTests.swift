@@ -28,6 +28,20 @@ struct IdentityModelTests {
         #expect(app.isAddingGame)
     }
 
+    @Test func aNewMomentAndAnAddedFriendAlsoAskForAnIdentityFirst() async throws {
+        let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
+        app.open(.newMoment)
+        #expect(app.identity.step == .choose)
+        #expect(!app.isComposingMoment)
+        await app.identity.create(name: "Robin", deviceName: "Test Phone")
+        app.identity.confirmRecoveryPhraseSaved()
+        #expect(app.isComposingMoment)
+        #expect(app.section == .moments)
+        app.open(.addFriend)
+        #expect(app.isAddingFriend)
+        #expect(app.section == .friends)
+    }
+
     @Test func cancellingGoesBackWithoutResuming() async throws {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         app.open(.addGame)
