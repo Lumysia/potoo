@@ -5,6 +5,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @State private var model: SettingsModel
+    @State private var showsMore = false
     private let showsTools: Bool
 
     /// - Parameter showsTools: Whether the page links to the game's mods, cheats and amiibo and
@@ -24,15 +25,9 @@ struct SettingsView: View {
             if let page = model.page {
                 SettingSections(sections: page.sections, model: model)
                 if !page.more.isEmpty {
-                    Section {
-                        NavigationLink("More Settings") {
-                            SettingsForm {
-                                SettingSections(sections: page.more, model: model)
-                                PendingEffect(model: model)
-                            }
-                            .animation(.default, value: model.page)
-                            .navigationTitle("More Settings")
-                        }
+                    MoreSettingsRow(isExpanded: $showsMore)
+                    if showsMore {
+                        SettingSections(sections: page.more, model: model)
                     }
                 }
                 if showsTools, model.mods != nil || model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
@@ -59,6 +54,30 @@ struct SettingsView: View {
         .task { await model.follow() }
         .task { if showsTools { await model.followSession() } }
         .failureAlert($model.failure)
+    }
+}
+
+private struct MoreSettingsRow: View {
+    @Binding var isExpanded: Bool
+
+    var body: some View {
+        Section {
+            Button {
+                withAnimation { isExpanded.toggle() }
+            } label: {
+                HStack {
+                    Text("More Settings")
+                    Spacer()
+                    Image(systemName: "chevron.forward")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
+        }
     }
 }
 
