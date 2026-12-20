@@ -157,7 +157,7 @@ private struct ContinuePlayingCover: View {
         CoverButton(game: game, primary: actions)
             .frame(width: side)
             .coverTransitionSource(game.id)
-            .contextMenu { GameMenu(game: game, primary: actions) }
+            .gameContextMenu(game, primary: actions)
     }
 
     private static var baseSide: CGFloat {
