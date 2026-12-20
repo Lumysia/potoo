@@ -35,10 +35,6 @@ private struct MomentsView: View {
     @State private var opened: Moment.ID?
     @Environment(\.sheetOrigins) private var origins
 
-    /// A moment's column is no wider than this, centred, so its text and photos stay a
-    /// comfortable size in a Mac window, on an iPad and on an opened iPhone Duo.
-    private static let readableWidth: CGFloat = 640
-
     init(model: MomentsModel) {
         _model = State(initialValue: model)
     }
@@ -50,8 +46,6 @@ private struct MomentsView: View {
         List {
             ForEach(shown) { moment in
                 MomentCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
-                    .frame(maxWidth: Self.readableWidth, alignment: .leading)
-                    .frame(maxWidth: .infinity)
                     .listRowSeparator(.hidden, edges: moment.id == shown.last?.id ? .all : .top)
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if model.isMine(moment.author) {
@@ -74,9 +68,8 @@ private struct MomentsView: View {
             }
         }
         .listStyle(.plain)
-        #if os(macOS)
-        .contentMargins(.horizontal, 16, for: .scrollContent)
-        #else
+        .readingColumn()
+        #if os(iOS)
         .toolbar(opened == nil ? .visible : .hidden, for: .tabBar)
         #endif
         .overlay {

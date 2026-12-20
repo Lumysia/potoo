@@ -8,7 +8,10 @@ struct MediaGrid: View {
     let store: AttachmentStore
     var compact = false
     var fillsColumn = false
+    var showsWhole = false
     let open: (Int) -> Void
+
+    private static let tallest: CGFloat = 560
 
     private var columns: Int {
         switch attachments.count {
@@ -21,24 +24,37 @@ struct MediaGrid: View {
     private var spacing: CGFloat { compact ? 3 : 4 }
 
     var body: some View {
-        Group {
-            if attachments.count == 1 {
-                tile(0)
-                    .aspectRatio(compact ? 1 : 4 / 3, contentMode: .fit)
-                    .frame(maxWidth: compact ? 96 : (fillsColumn ? .infinity : 280), alignment: .leading)
-            } else {
-                Grid(horizontalSpacing: spacing, verticalSpacing: spacing) {
-                    ForEach(rows, id: \.first) { row in
-                        GridRow {
-                            ForEach(row, id: \.self) { index in tile(index).aspectRatio(1, contentMode: .fit) }
-                            ForEach(row.count..<columns, id: \.self) { _ in Color.clear.aspectRatio(1, contentMode: .fit) }
-                        }
+        if attachments.count == 1 {
+            single
+        } else {
+            Grid(horizontalSpacing: spacing, verticalSpacing: spacing) {
+                ForEach(rows, id: \.first) { row in
+                    GridRow {
+                        ForEach(row, id: \.self) { index in tile(index).aspectRatio(1, contentMode: .fit) }
+                        ForEach(row.count..<columns, id: \.self) { _ in Color.clear.aspectRatio(1, contentMode: .fit) }
                     }
                 }
-                .frame(maxWidth: compact ? 200 : (fillsColumn ? .infinity : 300), alignment: .leading)
             }
+            .clipShape(.rect(cornerRadius: cornerRadius))
+            .frame(maxWidth: compact ? 200 : (fillsColumn ? .infinity : 300), alignment: .leading)
         }
-        .clipShape(.rect(cornerRadius: compact ? 8 : 12))
+    }
+
+    private var cornerRadius: CGFloat { compact ? 8 : 12 }
+
+    @ViewBuilder
+    private var single: some View {
+        if showsWhole {
+            tile(0)
+                .aspectRatio(attachments[0].previewAspect, contentMode: .fit)
+                .clipShape(.rect(cornerRadius: cornerRadius))
+                .frame(maxWidth: .infinity, maxHeight: Self.tallest, alignment: .leading)
+        } else {
+            tile(0)
+                .aspectRatio(compact ? 1 : 4 / 3, contentMode: .fit)
+                .clipShape(.rect(cornerRadius: cornerRadius))
+                .frame(maxWidth: compact ? 96 : (fillsColumn ? .infinity : 280), alignment: .leading)
+        }
     }
 
     private var rows: [[Int]] {
@@ -54,6 +70,20 @@ struct MediaGrid: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(MediaKind(mediaType: attachment.mediaType).label(index: index + 1, of: attachments.count))
+    }
+}
+
+private extension Attachment {
+    var previewAspect: CGFloat {
+        guard
+            let thumbnail,
+            let source = CGImageSourceCreateWithData(thumbnail as CFData, nil),
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? Double,
+            let height = properties[kCGImagePropertyPixelHeight] as? Double,
+            width > 0, height > 0
+        else { return 4 / 3 }
+        return min(max(width / height, 0.5), 2.4)
     }
 }
 
