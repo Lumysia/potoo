@@ -10,7 +10,9 @@ import UIKit
 /// gets a continued processing task, which keeps Potoo running in the background and shows the
 /// game, its speed and its time left on the Lock Screen and in the Dynamic Island, with the
 /// system's own Stop button. Stopping it, or the system running out of room, ends only that
-/// continuation: the preparation itself goes on whenever Potoo runs.
+/// continuation: the preparation itself goes on whenever Potoo runs. The system shows a task
+/// as failed when it is ended with an error or with its bar short of full, so only a
+/// preparation that really failed ends that way.
 @MainActor
 final class WorkKeeper {
     static let shared = WorkKeeper()
@@ -19,6 +21,10 @@ final class WorkKeeper {
         var name: String
         var line: String
         var units: Int64
+    }
+
+    private enum Ending {
+        case done, paused, failed
     }
 
     private static let units: Int64 = 1000
@@ -93,7 +99,7 @@ final class WorkKeeper {
     private func launched(_ launched: BGTask, for title: TitleID) {
         guard let continued = launched as? BGContinuedProcessingTask else { return }
         guard continuations.started(title) else {
-            continued.setTaskCompleted(success: true)
+            end(continued, title, tasks.contains { $0.title == title } ? .failed : .done)
             return
         }
         continued.expirationHandler = { [weak self] in
@@ -111,20 +117,31 @@ final class WorkKeeper {
         shown[title] = nil
         identifiers[title] = nil
         continuations.ended(title)
-        continued.setTaskCompleted(success: false)
+        end(continued, title, .paused)
     }
 
     private func finish(_ title: TitleID, succeeded: Bool) {
         shown[title] = nil
         let identifier = identifiers.removeValue(forKey: title)
         if let continued = running.removeValue(forKey: title) {
-            if succeeded { continued.progress.completedUnitCount = continued.progress.totalUnitCount }
-            continued.setTaskCompleted(success: succeeded)
+            end(continued, title, succeeded ? .done : .failed)
             log.note("title=\(title.rawValue) phase=finished succeeded=\(succeeded)")
         } else if let identifier {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
             log.note("title=\(title.rawValue) phase=withdrawn")
         }
+    }
+
+    private func end(_ continued: BGContinuedProcessingTask, _ title: TitleID, _ ending: Ending) {
+        if ending != .failed {
+            continued.progress.totalUnitCount = Self.units
+            continued.progress.completedUnitCount = Self.units
+        }
+        let name = tasks.first { $0.title == title }?.name ?? shown[title]?.name
+        if let name, ending != .done {
+            continued.updateTitle(name, subtitle: ending == .paused ? String(localized: "Paused · open Potoo to continue") : String(localized: "Couldn’t finish · open Potoo to retry"))
+        }
+        continued.setTaskCompleted(success: ending != .failed)
     }
 
     private func show(_ task: DownloadsModel.Task) {
