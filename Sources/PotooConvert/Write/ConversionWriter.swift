@@ -77,10 +77,6 @@ public struct ConversionWriter: Sendable {
                 report.skipped.append("\(title): \(plans.count) saves planned for one person, none written")
                 continue
             }
-            guard gameBuild(TitleID(title)) != nil else {
-                report.skipped.append("save of \(title): not installed here; install it and run again")
-                continue
-            }
             let folder = scratch.appendingPathComponent(title, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
             try SaveStaging.stage(chosen, from: snapshot, into: folder)

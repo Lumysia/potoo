@@ -54,8 +54,8 @@ public struct OpenedApp: Sendable {
             database: try Assembly.database("saves", in: place.databases),
             device: parts.device.id,
             cloud: player.person.map { ICloudSaveCloud(container: parts.iCloudContainer, device: parts.device.id, person: $0) },
-            runtime: { title throws(Reason) in
-                guard let build = await installer.state(of: title).current else { throw .notInstalled }
+            runtime: { [engine = parts.engine] title throws(Reason) in
+                guard let build = await installer.state(of: title).current else { return engine }
                 return try engines.runtime(for: build)
             },
             storage: parts.storage,
