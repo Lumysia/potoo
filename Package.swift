@@ -83,7 +83,7 @@ let package = Package(
             swiftSettings: concurrency
         ),
         .executableTarget(name: "nx2potoo", dependencies: ["NX2PotooCommands"], swiftSettings: concurrency),
-        .target(name: "PotooAppModel", dependencies: ["PotooInterface", "PotooSettings", "PotooBurrow", .product(name: "BurrowCore", package: "burrow")], swiftSettings: appLayer),
+        .target(name: "PotooAppModel", dependencies: ["PotooInterface", "PotooSettings", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: appLayer),
         .target(name: "PotooSystem", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooSystemTests", dependencies: ["PotooSystem", "PotooInterface"], swiftSettings: concurrency),
         .target(name: "PotooTestWorld", dependencies: ["PotooAppModel", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),

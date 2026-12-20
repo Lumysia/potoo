@@ -109,6 +109,16 @@ public enum Assembly {
         #endif
     }
 
+    /// Where save files brought from elsewhere wait to be taken in: the Files app's Potoo folder
+    /// on iPhone and iPad, so a save can be put there by hand, beside the app's data on the Mac.
+    public static func importFolder(root: URL) -> URL {
+        #if os(iOS)
+        URL.documentsDirectory.appendingPathComponent("Import", isDirectory: true)
+        #else
+        root.appendingPathComponent("Import", isDirectory: true)
+        #endif
+    }
+
     /// What the player brought from their own console and what was fetched for it, on this device.
     static func console(root: URL) -> URL {
         root.appendingPathComponent("Console", isDirectory: true)

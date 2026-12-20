@@ -1,12 +1,15 @@
 import PotooAppModel
 import PotooInterface
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// A game's saves: how this device's save and the cloud's stand, where the cloud keeps its copy,
 /// and the backups that can be put back.
 struct SavesView: View {
     @State private var model: SavesModel
     @State private var restoring: SaveSnapshot?
+    @State private var isChoosingImport = false
+    @Environment(AppModel.self) private var app
 
     init(model: SavesModel) {
         _model = State(initialValue: model)
@@ -51,8 +54,33 @@ struct SavesView: View {
                     Text("Potoo keeps a backup after each session and whenever a save is replaced. Putting one back keeps the save it replaces as a backup first.")
                 }
             }
+            Section {
+                Button("Import Save…", systemImage: "square.and.arrow.down") { isChoosingImport = true }
+                #if os(macOS)
+                Button("Show Import Folder", systemImage: "folder") {
+                    try? FileManager.default.createDirectory(at: app.saveImport.folder, withIntermediateDirectories: true)
+                    NSWorkspace.shared.activateFileViewerSelecting([app.saveImport.folder])
+                }
+                #endif
+            } header: {
+                Text("Import")
+            } footer: {
+                #if os(macOS)
+                Text("To import a save from another app or emulator, choose Import Save, drop it here, or put it in the Import folder.")
+                #else
+                Text("To import a save from another app or emulator, choose Import Save, share it to Potoo, or put it in the Potoo › Import folder in the Files app.")
+                #endif
+            }
         }
         .navigationTitle("Saves")
+        .fileImporter(isPresented: $isChoosingImport, allowedContentTypes: [.folder, .zip], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result else { return }
+            Task { await app.saveImport.bring(urls, for: model.title) }
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            Task { await app.saveImport.bring(urls, for: model.title) }
+            return !urls.isEmpty
+        }
         .task { await model.follow() }
         .failureAlert($model.failure)
         .confirmationDialog("Put Back This Save?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), titleVisibility: .visible, presenting: restoring) { backup in
