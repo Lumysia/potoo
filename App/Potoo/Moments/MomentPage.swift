@@ -43,6 +43,7 @@ struct MomentPage: View {
             }
         }
         .listStyle(.plain)
+        .readingColumn()
         .navigationTitle("Moment")
         .toolbarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
@@ -50,6 +51,7 @@ struct MomentPage: View {
                 CommentBar(model: model, moment: moment, answering: $answering) {
                     composing = answering.map { .reply(moment, $0) } ?? .comment(moment)
                 }
+                .inReadingColumn()
             }
         }
         .sheet(item: $composing) { mode in

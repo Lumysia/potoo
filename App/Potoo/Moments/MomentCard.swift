@@ -28,7 +28,7 @@ struct MomentCard: View {
                         #endif
                 }
                 if !moment.attachments.isEmpty {
-                    MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
+                    MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true, showsWhole: open == nil) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
                 }
                 actions
                 if let open { latestComments(open: open) }
