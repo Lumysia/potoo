@@ -6,8 +6,8 @@ import SwiftUI
 /// number and moving when there isn't, and the line under it always keeps its place, so a row
 /// never changes height while the host goes from one step to the next. The line says what is
 /// going on and how far: the step, what it has counted and how long it still needs while the
-/// host builds, the bytes while the game downloads. Where the whole line doesn't fit, the time
-/// goes first, then the step's number.
+/// host builds, the bytes with the speed and the time left while the game downloads. Where the
+/// whole line doesn't fit, the time goes first, then the step's number or the speed.
 struct PreparationProgress: View {
     let preparation: InstallState.Preparation
 
@@ -35,7 +35,11 @@ struct PreparationProgress: View {
                 Text(buildStep: progress.step.name)
             }
         case .downloading(let transfer) where transfer.toDownload > 0:
-            Text("\(transfer.downloaded.formatted(.byteCount(style: .file))) of \(transfer.toDownload.formatted(.byteCount(style: .file)))")
+            ViewThatFits(in: .horizontal) {
+                Self.joined([transfer.bytesText, transfer.speedText, transfer.timeLeftText])
+                Self.joined([transfer.bytesText, transfer.speedText])
+                transfer.bytesText
+            }
         default:
             Text(verbatim: " ")
                 .accessibilityHidden(true)

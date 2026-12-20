@@ -90,7 +90,13 @@ private struct DownloadDetail: View {
                         LabeledContent("Waiting Since") { Text(waiting.since, style: .time) }
                     }
                     LabeledContent("Downloaded", value: transfer.downloaded.formatted(.byteCount(style: .file)))
-                    LabeledContent("Remaining", value: max(transfer.toDownload - transfer.downloaded, 0).formatted(.byteCount(style: .file)))
+                    LabeledContent("Remaining", value: transfer.remaining.formatted(.byteCount(style: .file)))
+                    if let speed = transfer.speedText {
+                        LabeledContent("Speed") { speed }
+                    }
+                    if let timeLeft = transfer.timeLeftValue {
+                        LabeledContent("Time Left", value: timeLeft)
+                    }
                     if transfer.reused > 0 {
                         LabeledContent("Already on This Device", value: transfer.reused.formatted(.byteCount(style: .file)))
                     }

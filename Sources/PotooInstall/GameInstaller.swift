@@ -36,6 +36,7 @@ public actor GameInstaller: Installer {
     var rollbacks: [TitleID: Task<Void, Never>] = [:]
     var phases: [TitleID: Phase] = [:]
     var downloads: [TitleID: DownloadProgress] = [:]
+    var rateTicker: Task<Void, Never>?
     var transfers: [Digest: Task<Void, any Error>] = [:]
     var transferWaiters: [Digest: Set<UUID>] = [:]
     var reservations: [String: Reservation] = [:]
@@ -145,9 +146,10 @@ public actor GameInstaller: Installer {
 
     /// Stops every task this installer runs; for an app shutting down and for tests.
     public func stop() {
-        for task in Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners {
+        for task in Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners + [rateTicker].compactMap({ $0 }) {
             task.cancel()
         }
+        rateTicker = nil
         for transfer in transfers.values {
             transfer.cancel()
         }

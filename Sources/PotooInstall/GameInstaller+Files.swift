@@ -85,7 +85,8 @@ extension GameInstaller {
     }
 
     private func progressed(_ digest: Digest, _ progress: TransferProgress) {
-        for title in downloads.keys where downloads[title]?.update(digest, progress) == true {
+        let moment = now()
+        for title in downloads.keys where downloads[title]?.update(digest, progress, at: moment) == true {
             publishProgress(title)
         }
     }
