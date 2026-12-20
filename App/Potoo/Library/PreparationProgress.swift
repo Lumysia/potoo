@@ -6,8 +6,8 @@ import SwiftUI
 /// number and moving when there isn't, and the line under it always keeps its place, so a row
 /// never changes height while the host goes from one step to the next. The line says what is
 /// going on and how far: the step, what it has counted and how long it still needs while the
-/// host builds, the bytes while the game downloads. Where the whole line doesn't fit, the time
-/// goes first, then the step's number.
+/// host builds, the bytes with the speed and the time left while the game downloads. Where the
+/// whole line doesn't fit, the time goes first, then the step's number or the speed.
 struct PreparationProgress: View {
     let preparation: InstallState.Preparation
 
@@ -35,7 +35,11 @@ struct PreparationProgress: View {
                 Text(buildStep: progress.step.name)
             }
         case .downloading(let transfer) where transfer.toDownload > 0:
-            Text("\(transfer.downloaded.formatted(.byteCount(style: .file))) of \(transfer.toDownload.formatted(.byteCount(style: .file)))")
+            ViewThatFits(in: .horizontal) {
+                Self.joined([transfer.bytesLine, transfer.speedLine, transfer.timeLeftLine])
+                Self.joined([transfer.bytesLine, transfer.speedLine])
+                Text(verbatim: transfer.bytesLine)
+            }
         default:
             Text(verbatim: " ")
                 .accessibilityHidden(true)
@@ -45,6 +49,10 @@ struct PreparationProgress: View {
     private static func joined(_ parts: [Text?]) -> Text {
         let parts = parts.compactMap { $0 }
         return parts.dropFirst().reduce(parts.first ?? Text(verbatim: "")) { Text("\($0) · \($1)") }
+    }
+
+    private static func joined(_ parts: [String?]) -> Text {
+        Text(verbatim: parts.compactMap { $0 }.joined(separator: " · "))
     }
 }
 
@@ -80,5 +88,11 @@ extension InstallState.Preparation {
         case .downloading(let transfer): transfer.fraction
         default: nil
         }
+    }
+
+    /// The same as a number the system's progress display can always show: what is downloaded
+    /// is all there when the game is being laid out, and nothing is there before a number exists.
+    var workFraction: Double {
+        if case .placing = self { 1 } else { fraction ?? 0 }
     }
 }

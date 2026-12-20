@@ -4,6 +4,10 @@
 <dict>
 	<key>UIFileSharingEnabled</key>
 	<true/>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).work.*</string>
+	</array>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_burrow._udp</string>

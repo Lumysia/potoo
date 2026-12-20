@@ -24,9 +24,13 @@ extension BuildProgress {
         return totalIsEstimate ? Text("\(done) of about \(amount(total))") : Text("\(done) of \(amount(total))")
     }
 
-    var timeLeft: Text? {
+    var timeLeftLine: String? {
         guard let stepRemaining, stepRemaining > .seconds(5) else { return nil }
-        return Text("About \(stepRemaining.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 1))) left in this step")
+        return String(localized: "About \(stepRemaining.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 1))) left in this step")
+    }
+
+    var timeLeft: Text? {
+        timeLeftLine.map { Text(verbatim: $0) }
     }
 
     var bar: Double? {

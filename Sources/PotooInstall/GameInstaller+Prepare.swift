@@ -112,8 +112,10 @@ extension GameInstaller {
         log.note("\(line) phase=downloading chunks=\(missing.count) bytes=\(missing.reduce(0) { $0 + $1.size }) held=\(chunks.count - missing.count)")
         downloads[title] = DownloadProgress(
             reusedLocally: chunks.filter { folder.has($0.digest) }.reduce(0) { $0 + $1.size },
-            chunks: Dictionary(uniqueKeysWithValues: missing.map { ($0.digest, TransferProgress(toDownload: $0.size)) })
+            chunks: Dictionary(uniqueKeysWithValues: missing.map { ($0.digest, TransferProgress(toDownload: $0.size)) }),
+            startedAt: now()
         )
+        keepPublishingRates()
         setPhase(title, request, .downloadable)
         publishProgress(title)
         for chunk in missing {
@@ -185,9 +187,35 @@ extension GameInstaller {
         hub.send(title)
     }
 
+    /// Has the rate of every running download fall or rise once a second, so a download that went
+    /// quiet shows it without waiting for the next report.
+    func keepPublishingRates() {
+        guard rateTicker == nil else { return }
+        rateTicker = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, await self.republishRates() else { return }
+            }
+        }
+    }
+
+    private func republishRates() -> Bool {
+        let moment = now()
+        for (title, download) in downloads {
+            guard case .downloading(let shown)? = phases[title]?.preparation, let owner = phases[title]?.owner else { continue }
+            let current = download.total(at: moment)
+            if current != shown { setPhase(title, owner, .downloading(current)) }
+        }
+        guard !downloads.isEmpty else {
+            rateTicker = nil
+            return false
+        }
+        return true
+    }
+
     func publishProgress(_ title: TitleID) {
         guard let download = downloads[title], let owner = phases[title]?.owner else { return }
-        setPhase(title, owner, .downloading(download.total))
+        setPhase(title, owner, .downloading(download.total(at: now())))
     }
 }
 
@@ -196,19 +224,31 @@ extension GameInstaller {
 struct DownloadProgress: Sendable {
     var reusedLocally: Int64
     var chunks: [Digest: TransferProgress]
+    private var reported: Set<Digest> = []
+    private var rate = TransferRate()
+
+    init(reusedLocally: Int64, chunks: [Digest: TransferProgress], startedAt now: Date) {
+        self.reusedLocally = reusedLocally
+        self.chunks = chunks
+        rate.moved(0, at: now)
+    }
 
     /// Takes a chunk's newer progress; reports arrive out of order, so a smaller one is ignored.
-    mutating func update(_ digest: Digest, _ progress: TransferProgress) -> Bool {
+    /// A chunk's first report after it started or waited holds the bytes its partial file already
+    /// had, which are in the total but didn't arrive now, so the rate doesn't count them.
+    mutating func update(_ digest: Digest, _ progress: TransferProgress, at now: Date) -> Bool {
         guard let known = chunks[digest],
               progress.reused + progress.downloaded > known.reused + known.downloaded
               || progress.reused + progress.downloaded == known.reused + known.downloaded && progress != known
         else { return false }
+        let found = reported.insert(digest).inserted || known.waiting != nil
+        rate.moved(found ? 0 : progress.downloaded - known.downloaded, at: now)
         chunks[digest] = progress
         return true
     }
 
-    var total: TransferProgress {
-        chunks.values.reduce(TransferProgress(reused: reusedLocally, toDownload: 0)) { sum, part in
+    func total(at now: Date) -> TransferProgress {
+        let sum = chunks.values.reduce(TransferProgress(reused: reusedLocally, toDownload: 0)) { sum, part in
             TransferProgress(
                 reused: sum.reused + part.reused,
                 downloaded: sum.downloaded + part.downloaded,
@@ -216,6 +256,7 @@ struct DownloadProgress: Sendable {
                 waiting: [sum.waiting, part.waiting].compactMap { $0 }.min { $0.since < $1.since }
             )
         }
+        return TransferProgress(reused: sum.reused, downloaded: sum.downloaded, toDownload: sum.toDownload, waiting: sum.waiting, bytesPerSecond: sum.waiting == nil ? rate.bytesPerSecond(at: now) : nil)
     }
 }
 

@@ -176,16 +176,27 @@ public struct TransferProgress: Codable, Hashable, Sendable {
     public var toDownload: Int64
     /// Why the transfer isn't moving now, and since when; nil while it moves.
     public var waiting: TransferWait?
+    /// Bytes arriving per second lately; nil while it waits or has been watched too briefly.
+    public var bytesPerSecond: Int64?
 
-    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64, waiting: TransferWait? = nil) {
+    public init(reused: Int64 = 0, downloaded: Int64 = 0, toDownload: Int64, waiting: TransferWait? = nil, bytesPerSecond: Int64? = nil) {
         self.reused = reused
         self.downloaded = downloaded
         self.toDownload = toDownload
         self.waiting = waiting
+        self.bytesPerSecond = bytesPerSecond
     }
 
     public var fraction: Double? {
         toDownload > 0 ? Double(downloaded) / Double(toDownload) : nil
+    }
+
+    public var remaining: Int64 { max(toDownload - downloaded, 0) }
+
+    /// How long the rest takes at the recent rate; nil while nothing moves or the rate is unknown.
+    public var timeLeft: Duration? {
+        guard let bytesPerSecond, bytesPerSecond > 0 else { return nil }
+        return .seconds((remaining + bytesPerSecond - 1) / bytesPerSecond)
     }
 
     /// How long a transfer waits for a direct path before the player is offered the relay.
@@ -201,8 +212,7 @@ public struct TransferProgress: Codable, Hashable, Sendable {
 
     /// The bytes still to download and roughly how long they'd take through a relay.
     public var relayEstimate: (bytes: Int64, duration: Duration) {
-        let bytes = max(toDownload - downloaded, 0)
-        return (bytes, .seconds(bytes / Self.relayBytesPerSecond))
+        (remaining, .seconds(remaining / Self.relayBytesPerSecond))
     }
 }
 
