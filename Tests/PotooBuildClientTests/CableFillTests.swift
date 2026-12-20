@@ -26,7 +26,8 @@ struct CableFillTests {
         let job = RecordingFetch()
         let shown = Mutex<[TransferProgress]>([])
         let share = CableShare(TransferProgress(downloaded: 300, toDownload: 1000, heldFromStart: 300))
-        let fill = try CableFill(job: job, folder: folder, locate: { FileLocation(root: "t", path: $0.lastPathComponent) }, quiet: .milliseconds(300), share: share) { progress in
+        let files = CableFill.files(in: folder)
+        let fill = CableFill(job: job, files: files, locations: (FileLocation(root: "t", path: CableWantList.partName), FileLocation(root: "t", path: CableWantList.wholeName)), quiet: .milliseconds(300), share: share) { progress in
             shown.withLock { $0.append(progress) }
         }
         let (changes, change) = AsyncStream.makeStream(of: Void.self)

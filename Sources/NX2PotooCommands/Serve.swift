@@ -4,6 +4,7 @@ import BurrowCore
 import Foundation
 import PotooBuildHost
 import PotooBurrow
+import PotooCable
 import PotooHostBurrow
 import PotooInterface
 
@@ -60,15 +61,24 @@ struct Serve: AsyncParsableCommand {
         let server = BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: places.home.appending(path: "burrow/owner.json"))
         let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places).run(games) }
         let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }
+        let cable = Task { await Self.serveCable(from: layout.chunks) }
         defer {
             follower.cancel()
             activity.cancel()
+            cable.cancel()
         }
         try await server.run(owner: owner)
     }
 }
 
 extension Serve {
+    /// Writes the chunks a device on this Mac's cable still needs straight onto it.
+    static func serveCable(from store: ContentStore) async {
+        #if os(macOS)
+        await CablePusher(store: store).serve(MobileDeviceCables())
+        #endif
+    }
+
     static var machineName: String {
         #if os(macOS)
         Host.current().localizedName ?? ProcessInfo.processInfo.hostName

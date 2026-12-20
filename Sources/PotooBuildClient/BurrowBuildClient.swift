@@ -114,7 +114,8 @@ public actor BurrowBuildClient: BuildServiceClient {
         transferLog.note("\(transfer) phase=started bytes=\(chunk.size) route=\(route == .directOnly ? "direct-only" : "any")")
         let share = CableShare(TransferProgress(toDownload: chunk.size))
         let folder = destination.deletingLastPathComponent()
-        let cable = try CableFill(job: job, folder: folder, locate: location(of:), share: share, note: { [transferLog] in transferLog.note("\(transfer) phase=\($0)") }, report: progress)
+        let files = CableFill.files(in: folder)
+        let cable = CableFill(job: job, files: files, locations: (try location(of: files.part), try location(of: files.whole)), share: share, note: { [transferLog] in transferLog.note("\(transfer) phase=\($0)") }, report: progress)
         let changes = cableChanges(folder)
         let watching = Task { await cable.run(changes) }
         defer { watching.cancel() }

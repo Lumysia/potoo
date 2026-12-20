@@ -10,6 +10,10 @@ import Synchronization
 actor CableFill {
     static let quiet = Duration.seconds(30)
 
+    static func files(in folder: URL) -> (part: URL, whole: URL) {
+        (folder.appending(path: CableWantList.partName), folder.appending(path: CableWantList.wholeName))
+    }
+
     private let job: any FileFetch
     private let part: URL
     private let whole: URL
@@ -25,12 +29,11 @@ actor CableFill {
     private var settled = false
     private var quietWatch: Task<Void, Never>?
 
-    init(job: any FileFetch, folder: URL, locate: (URL) throws(Reason) -> FileLocation, quiet: Duration = CableFill.quiet, share: CableShare, note: @escaping @Sendable (String) -> Void = { _ in }, report: @escaping @Sendable (TransferProgress) -> Void) throws(Reason) {
+    /// `locations` are where the fetch finds the two files `files` names in its download folder.
+    init(job: any FileFetch, files: (part: URL, whole: URL), locations: (part: FileLocation, whole: FileLocation), quiet: Duration = CableFill.quiet, share: CableShare, note: @escaping @Sendable (String) -> Void = { _ in }, report: @escaping @Sendable (TransferProgress) -> Void) {
         self.job = job
-        part = folder.appending(path: CableWantList.partName)
-        whole = folder.appending(path: CableWantList.wholeName)
-        partLocation = try locate(part)
-        wholeLocation = try locate(whole)
+        (part, whole) = files
+        (partLocation, wholeLocation) = locations
         self.quiet = quiet
         self.share = share
         self.note = note
