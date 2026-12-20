@@ -67,6 +67,11 @@ import Testing
         await rig.client.fetched.filter { digests.contains($0) }.sorted()
     }
 
+    static func verifiedOnlyInTheStore(by rig: Rig) async -> Bool {
+        let root = rig.storage.folder(.installs).standardizedFileURL.path + "/"
+        return await rig.client.verified.allSatisfy { $0.standardizedFileURL.path.hasPrefix(root) }
+    }
+
     static let otherVolume = URL(fileURLWithPath: "/dev/shm")
 
     static let hasOtherVolume = FileManager.default.fileExists(atPath: otherVolume.path) && identity(otherVolume)?.first != identity(FileManager.default.temporaryDirectory)?.first
@@ -84,6 +89,7 @@ import Testing
             #expect(Self.identity(stored) == Self.identity(try #require(source.files[digest])))
             #expect(Self.linkCount(stored) == 2)
         }
+        #expect(await Self.verifiedOnlyInTheStore(by: rig))
         await rig.finish()
     }
 
@@ -214,11 +220,12 @@ import Testing
         }
         let before = rig.chunkFiles()
 
-        _ = try await rig.reopened(thisMacChunks: source.chunks)
+        _ = try await rig.reopened(client: rig.client, thisMacChunks: source.chunks)
         try await eventually {
             source.digests.allSatisfy { Self.identity(build.files[$0] ?? source.folder) == Self.identity(source.files[$0] ?? source.folder) }
         }
         #expect(rig.chunkFiles() == before)
+        #expect(await Self.verifiedOnlyInTheStore(by: rig))
         await rig.finish()
     }
 

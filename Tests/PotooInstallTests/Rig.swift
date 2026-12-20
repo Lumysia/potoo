@@ -185,6 +185,7 @@ actor Switchboard: BuildServiceClient {
     private(set) var hidesCatalogs = false
     private(set) var fetchDelay: Duration = .zero
     private(set) var fetched: [Digest] = []
+    private(set) var verified: [URL] = []
 
     init(_ base: FakeBuildServiceClient) {
         self.base = base
@@ -272,7 +273,8 @@ actor Switchboard: BuildServiceClient {
     }
 
     func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {
-        try await base.verify(chunk, at: file)
+        verified.append(file)
+        return try await base.verify(chunk, at: file)
     }
 
     func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason) {

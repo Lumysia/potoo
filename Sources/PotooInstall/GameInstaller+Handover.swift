@@ -31,28 +31,41 @@ extension GameInstaller {
     }
 
     /// Replaces stored chunks that are copies of what the host on this Mac holds by links to its
-    /// files, so each is on the disk once. Leaves chunks of a build a session runs and chunks
-    /// being fetched alone; builds laid out from the replaced files are laid out again by
-    /// `relink`.
+    /// files, so each is on the disk once, while no session runs a game and never a chunk being
+    /// fetched. Each is checked as a download is, one at a time, and swapped in whole, so an app
+    /// that quits halfway leaves every chunk either as it was or linked; the next start goes on.
+    /// Builds laid out from the replaced files are laid out again by `relink`.
     func shareWithThisMac() async {
         guard thisMacChunks != nil, let records = try? await transact({ db in try InstallTables.records(db) }) else { return }
-        let inUse = await buildsInUse()
-        let running = Set(records.flatMap(\.builds).filter { inUse.contains($0.request) }.flatMap { digests(of: $0) })
         for build in records.flatMap(\.builds) {
-            let chunks = build.chunks(for: device).filter { folder.has($0.digest) && !running.contains($0.digest) }
+            let chunks = build.chunks(for: device).filter { folder.has($0.digest) }
             let files = await linkable(chunks, from: build.host)
             for chunk in chunks {
-                guard let file = files[chunk.digest], !folder.isShared(chunk.digest, with: file), isIdle(chunk.digest) else { continue }
-                guard (try? await client.verify(chunk, at: file)) == true, isIdle(chunk.digest) else { continue }
+                guard let file = files[chunk.digest], !folder.isShared(chunk.digest, with: file) else { continue }
+                guard await waitForNoSession() else { return }
+                guard isIdle(chunk.digest) else { continue }
                 do throws(Reason) {
-                    try folder.replace(chunk.digest, withLinkTo: file)
+                    try folder.fillDownload(of: chunk.digest, withLinkTo: file)
+                    guard try await client.verify(chunk, at: folder.download(chunk.digest)), isIdle(chunk.digest) else {
+                        folder.removeDownload(chunk.digest)
+                        continue
+                    }
+                    try folder.swapIn(chunk.digest)
                     filesEpoch += 1
                     log.note("chunk=\(chunk.digest.rawValue) phase=shared-with-host")
                 } catch {
+                    folder.removeDownload(chunk.digest)
                     log.problem("chunk=\(chunk.digest.rawValue) phase=share-failed reason=\(error.logged)")
                 }
             }
         }
+    }
+
+    private func waitForNoSession() async -> Bool {
+        while !(await buildsInUse()).isEmpty {
+            do { try await Task.sleep(for: .seconds(30)) } catch { return false }
+        }
+        return !Task.isCancelled
     }
 
     private func isIdle(_ digest: Digest) -> Bool {

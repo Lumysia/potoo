@@ -148,7 +148,7 @@ public actor GameInstaller: Installer {
         await collect()
         await clearPendingCaches()
         listeners.append(Task { [weak self] in await self?.joinArchives() })
-        listeners.append(Task { [weak self] in
+        listeners.append(Task(priority: .utility) { [weak self] in
             await self?.shareWithThisMac()
             await self?.relink()
         })

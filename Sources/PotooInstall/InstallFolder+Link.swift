@@ -20,10 +20,9 @@ extension InstallFolder {
         }
     }
 
-    /// Makes the stored chunk a link to `file`, replacing the file the store held, without a
-    /// moment in which the chunk is missing.
-    func replace(_ digest: Digest, withLinkTo file: URL) throws(Reason) {
-        try fillDownload(of: digest, withLinkTo: file)
+    /// Makes the download of a chunk the stored chunk, replacing the file the store held, without
+    /// a moment in which the chunk is missing.
+    func swapIn(_ digest: Digest) throws(Reason) {
         guard rename(download(digest).path, chunk(digest).path) == 0 else {
             let failure = errno
             removeDownload(digest)
