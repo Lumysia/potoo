@@ -26,6 +26,7 @@ public actor SavesModule: Saves {
         ),
     ]
     static let alwaysAsk: SettingID = "app.saves.always-ask"
+    private static let log = Log("saves")
 
     /// Snapshots kept per slot: the newest commits, and the newest of the other kinds.
     static let keptCommits = 30
@@ -39,6 +40,7 @@ public actor SavesModule: Saves {
     private let settings: (any SettingsStore)?
     private let hub = EventHub<SaveChange>()
     private var burrow: AppData?
+    private var peer: String?
     private var listener: Task<Void, Never>?
 
     deinit {
@@ -135,11 +137,12 @@ public actor SavesModule: Saves {
     public func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID) async throws(Reason) {
         let id = SaveLineageEntry.commitID(session: session, slot: commit.slot, number: commit.number)
         let done: Bool
+        let peer = peer
         do {
             done = try await database.write { db in
                 if let kept = try Bool.fetchOne(db, sql: "SELECT kept FROM \(SavesTables.lineage) WHERE id = ?", arguments: [id]) { return kept }
                 let parent = try SavesTables.currentEntry(of: title, slot: commit.slot, in: db)
-                try SavesTables.insert(SaveLineageEntry(id: id, title: title, slot: commit.slot, digest: commit.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: commit.at, origin: .played), in: db)
+                try SavesTables.insert(SaveLineageEntry(id: id, title: title, slot: commit.slot, digest: commit.digest, parents: parent.map { [$0] } ?? [], device: device, peer: peer, gameBuild: gameBuild, at: commit.at, origin: .played), in: db)
                 return false
             }
         } catch {
@@ -202,14 +205,15 @@ public actor SavesModule: Saves {
         }
         let put = try await engine.restoreSave(of: snapshot.title, slot: snapshot.slot, from: snapshot.location)
         do {
-            try await database.write { [device] db in
+            try await database.write { [device, peer] db in
                 let parent = try SavesTables.currentEntry(of: snapshot.title, slot: snapshot.slot, in: db)
-                try SavesTables.insert(SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: put.digest, parents: parent.map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: Date(), origin: origin, source: source), in: db)
+                try SavesTables.insert(SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: put.digest, parents: parent.map { [$0] } ?? [], device: device, peer: peer, gameBuild: gameBuild, at: Date(), origin: origin, source: source), in: db)
             }
         } catch {
             throw Reason(error)
         }
         await appendWaiting()
+        await send(snapshot.title, slot: snapshot.slot)
         hub.send(.changed(snapshot.title))
         return put
     }
@@ -247,8 +251,9 @@ public actor SavesModule: Saves {
 
     /// Starts syncing title policies through Burrow: hands over what waited and takes in the
     /// person's other devices' choices.
-    public func connect(_ data: AppData) async {
+    public func connect(_ data: AppData, as device: String) async {
         burrow = data
+        peer = device
         listener?.cancel()
         let changes = data.changes(in: LatestRecords<String, SavePolicy>(SavePolicy.self))
         listener = Task { [weak self] in
@@ -256,6 +261,31 @@ public actor SavesModule: Saves {
         }
         await pump()
         await absorbPolicies()
+    }
+
+    public func sendWaiting() async {
+        await appendWaiting()
+        let slots = (try? await database.read { db in try SavesTables.slots(in: db) }) ?? []
+        for (title, slot) in slots { await send(title, slot: slot) }
+    }
+
+    /// Sends the slot's save when it is the tip of the one line of play and the cloud doesn't
+    /// hold it: what a restore or a conversion put in place, or a session couldn't send. A fork
+    /// waits for the player's choice, and the engine's send replaces only the cloud version it
+    /// last saw, so another device's newer save is never overwritten.
+    private func send(_ title: TitleID, slot: UserSlot) async {
+        guard let cloud = cloud(for: slot), case .available = await cloud.status() else { return }
+        do throws(Reason) {
+            let history = try await lineage(of: title, slot: slot)
+            guard !history.forked, let tip = history.heads.first else { return }
+            let folder = try await cloud.folder(of: title)
+            let engine = try await runtime(title)
+            let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: folder)
+            guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
+            _ = try await engine.sendSave(of: title, slot: slot, cloudFolder: folder)
+        } catch {
+            Self.log.problem("send title=\(title.rawValue) reason=\(error.code)")
+        }
     }
 
     private func pump() async {
@@ -301,7 +331,7 @@ public actor SavesModule: Saves {
         var written: SaveLineageEntry?
         if let chosen, !decision.settles.isEmpty || start == nil {
             let picked = history.entries.first { decision.settles.contains($0.id) && $0.digest == chosen } ?? start
-            written = SaveLineageEntry(title: title, slot: slot, digest: chosen, parents: decision.settles, device: device, gameBuild: picked?.gameBuild, at: Date(), origin: .chosen, source: picked?.id)
+            written = SaveLineageEntry(title: title, slot: slot, digest: chosen, parents: decision.settles, device: device, peer: peer, gameBuild: picked?.gameBuild, at: Date(), origin: .chosen, source: picked?.id)
         }
         let entry = written
         let current = written ?? start

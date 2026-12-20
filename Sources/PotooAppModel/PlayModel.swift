@@ -41,7 +41,7 @@ public final class PlayModel {
     /// The overlay over the running game, while the player has it open.
     public private(set) var overlay: InGameOverlayModel?
     public var failure: Reason?
-    public let prompts = LaunchPrompts()
+    public let prompts: LaunchPrompts
     private var launchTask: Task<Reason?, Never>?
     private var openingOverlay = false
 
@@ -49,6 +49,10 @@ public final class PlayModel {
 
     public init(services: AppServices) {
         self.services = services
+        prompts = LaunchPrompts { peer in
+            guard case .ready(let burrow) = services.burrow, let device = burrow.identity.devices.all.first(where: { $0.id.description == peer }) else { return .unknown }
+            return device.isThisDevice ? .thisDevice : .device(device.name)
+        }
     }
 
     public func action(for title: TitleID) async -> PlayAction {

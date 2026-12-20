@@ -31,11 +31,14 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
     /// history hasn't arrived here; the lineage then finds it by digest once it does.
     public var source: String?
     public var device: DeviceID
+    /// The device's id in Burrow when it had an identity, so another device can name it as the
+    /// person knows it.
+    public var peer: String?
     public var gameBuild: GameBuildID?
     public var at: Date
     public var origin: SaveOrigin
 
-    public init(id: String = UUID().uuidString, title: TitleID, slot: UserSlot, digest: Digest, parents: [String], device: DeviceID, gameBuild: GameBuildID?, at: Date, origin: SaveOrigin, source: String? = nil) {
+    public init(id: String = UUID().uuidString, title: TitleID, slot: UserSlot, digest: Digest, parents: [String], device: DeviceID, peer: String? = nil, gameBuild: GameBuildID?, at: Date, origin: SaveOrigin, source: String? = nil) {
         self.id = id
         self.source = source
         self.title = title
@@ -43,6 +46,7 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
         self.digest = digest
         self.parents = parents
         self.device = device
+        self.peer = peer
         self.gameBuild = gameBuild
         self.at = at
         self.origin = origin

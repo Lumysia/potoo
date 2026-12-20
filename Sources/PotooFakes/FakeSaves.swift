@@ -14,6 +14,7 @@ public actor FakeSaves: Saves {
     private var localHistory: [String: [SaveLineageEntry]] = [:]
     private var latest: [String: String] = [:]
     private var recorded: Set<String> = []
+    private var known: [String: (title: TitleID, slot: UserSlot)] = [:]
     private var policies: [TitleID: SavePolicy] = [:]
     private let hub = EventHub<SaveChange>()
 
@@ -63,22 +64,22 @@ public actor FakeSaves: Saves {
         let local = report.local
         let remote = report.cloud
         if let expected, ![local, remote].contains(where: { $0.map { lineage.descends($0.digest, from: expected) } ?? false }) {
-            return .ask(.cloudBehind(expected: expected, cloud: remote))
+            return .ask(.cloudBehind(newest: lineage.version(of: expected), cloud: remote))
         }
         let heads = lineage.heads
         if lineage.forked { return .ask(.fork(heads: heads, local: local, cloud: remote)) }
-        let tip = heads.first?.digest
+        let tip = heads.first
         guard let remote else {
-            if let tip, local?.digest != tip { return .ask(.cloudBehind(expected: tip, cloud: nil)) }
+            if let tip, local?.digest != tip.digest { return .ask(.cloudBehind(newest: tip, cloud: nil)) }
             return .ready(SaveDecision(choice: .local))
         }
         if local?.digest == remote.digest {
-            if let tip, remote.digest != tip { return .ask(.cloudBehind(expected: tip, cloud: remote)) }
+            if let tip, remote.digest != tip.digest { return .ask(.cloudBehind(newest: tip, cloud: remote)) }
             return .ready(SaveDecision(choice: .local, against: remote.digest))
         }
         guard lineage.knows(remote.digest) else { return .ask(.cloudUnknown(heads: heads, local: local, cloud: remote)) }
         guard let local else {
-            if let tip, remote.digest != tip { return .ask(.cloudBehind(expected: tip, cloud: remote)) }
+            if let tip, remote.digest != tip.digest { return .ask(.cloudBehind(newest: tip, cloud: remote)) }
             return .ready(SaveDecision(choice: .cloud, against: remote.digest))
         }
         guard let head = heads.first, lineage.isOnPath(local.digest, to: head), lineage.isOnPath(remote.digest, to: head) else {
@@ -86,7 +87,7 @@ public actor FakeSaves: Saves {
         }
         if remote.digest == head.digest { return .ready(SaveDecision(choice: .cloud, against: remote.digest)) }
         if local.digest == head.digest { return .ready(SaveDecision(choice: .local, against: remote.digest)) }
-        return .ask(.cloudBehind(expected: head.digest, cloud: remote))
+        return .ask(.cloudBehind(newest: head, cloud: remote))
     }
 
     public func plan(_ title: TitleID, slot: UserSlot, decision: SaveDecision) async throws(Reason) -> SavePlan {
@@ -169,6 +170,7 @@ public actor FakeSaves: Saves {
         let entry = SaveLineageEntry(title: snapshot.title, slot: snapshot.slot, digest: restored.digest, parents: latest[key].map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: Date(), origin: origin, source: source)
         try await append(entry)
         latest[key] = entry.id
+        await send(snapshot.title, slot: snapshot.slot)
         hub.send(.changed(snapshot.title))
         return restored
     }
@@ -185,6 +187,18 @@ public actor FakeSaves: Saves {
         }
         kept[key, default: []].append(Kept(snapshot: SaveSnapshot(title: title, slot: slot, commit: 0, gameBuild: "unknown", digest: digest, taken: taken, location: location), entry: nil))
         hub.send(.changed(title))
+    }
+
+    public func sendWaiting() async {
+        for (title, slot) in known.sorted(by: { $0.key < $1.key }).map(\.value) { await send(title, slot: slot) }
+    }
+
+    private func send(_ title: TitleID, slot: UserSlot) async {
+        guard slot.syncsToCloud, case .available = await cloud.status(), let folder = try? await cloud.folder(of: title) else { return }
+        let history = await lineage(title, slot)
+        guard !history.forked, let tip = history.heads.first, let report = try? await engine.saveReport(of: title, slot: slot, cloudFolder: folder) else { return }
+        guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }
+        _ = try? await engine.sendSave(of: title, slot: slot, cloudFolder: folder)
     }
 
     public func policy(of title: TitleID) async -> SavePolicy {
@@ -212,6 +226,7 @@ public actor FakeSaves: Saves {
     }
 
     private func append(_ entry: SaveLineageEntry) async throws(Reason) {
+        known[Self.key(entry.title, entry.slot)] = (entry.title, entry.slot)
         guard entry.slot.syncsToCloud else {
             localHistory[Self.key(entry.title, entry.slot), default: []].append(entry)
             return

@@ -44,6 +44,11 @@ struct SaveStore: Sendable {
         }
     }
 
+    func send(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> Bool {
+        guard slot == .primary else { return true }
+        return save_sync_send_user(folder(of: title, slot: slot).path, title.rawValue, cloudFolder.path, 0) == 1
+    }
+
     func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) {
         try locked(title) { () throws(Reason) in
             let live = folder(of: title, slot: slot)

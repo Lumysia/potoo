@@ -46,7 +46,7 @@ import Testing
         #expect(await phone.snapshots().contains { $0.digest == current.digest })
     }
 
-    @Test func anAdoptedSaveFromOutsideIsPlayedAndUploadedWithoutAQuestion() async throws {
+    @Test func anAdoptedSaveFromOutsideGoesToTheCloudWithoutAPlayAndAnotherDeviceAsksNothing() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = try Station(scenario.device, cloud: scenario.cloud)
         let short = try #require(try await phone.play(saving: "a short first run"))
@@ -68,9 +68,47 @@ import Testing
         _ = try await phone.saves.adoptOutsideSave(outside, of: game.title, slot: .primary, digest: FakeDigest.of(old), taken: Date(timeIntervalSince1970: 1_700_000_000))
         #expect(try await phone.lineage().entries.count == lineage.entries.count)
 
+        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest == FakeDigest.of(old))
+
+        let mac = try await Station.mac(beside: scenario)
+        let elsewhere = RecordedDecisions(choosing: nil)
+        try await mac.play(elsewhere)
+        #expect(await elsewhere.questions.isEmpty)
+        #expect(await mac.fake.engine.localSaveData(of: game.title) == old)
+
         let decisions = RecordedDecisions(choosing: nil)
         try await phone.play(decisions)
         #expect(await decisions.questions.isEmpty)
         #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest == FakeDigest.of(old))
+    }
+
+    @Test func aRestoredSaveWaitsForTheCloudAndGoesWhenItIsBack() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        let a = try #require(try await phone.play(saving: "harvest A"))
+        try await phone.play(saving: "harvest B")
+        let older = try #require(await phone.snapshots().first { $0.digest == a.digest })
+
+        await scenario.cloud.setStatus(.unavailable(.cloudUnavailable))
+        try await phone.saves.restore(older)
+        await scenario.cloud.setStatus(.available(account: "fake-account"))
+        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.data == Data("harvest B".utf8))
+
+        await phone.saves.sendWaiting()
+        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.data == Data("harvest A".utf8))
+    }
+
+    @Test func aForkedHistoryIsNeverSentAndAnotherDevicesNewerSaveIsNeverReplaced() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        let mac = try await Station.mac(beside: scenario)
+        try await phone.play(saving: "first launch")
+        try await mac.play()
+        let newer = try #require(try await mac.play(saving: "harvest on the Mac"))
+        let older = try #require(await phone.snapshots().first)
+
+        try await phone.saves.restore(older)
+        await phone.saves.sendWaiting()
+        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest == newer.digest)
     }
 }

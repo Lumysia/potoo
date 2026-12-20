@@ -73,6 +73,18 @@ public actor FakeEngineRuntime: EngineRuntime {
         SaveReport(local: local(Self.key(title, slot))?.version, cloud: await cloud?.stored(title, slot: slot)?.version)
     }
 
+    public func sendSave(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> Bool {
+        let key = Self.key(title, slot)
+        for session in sessions.values where session.plan.build.title == title {
+            if await session.isRunning { throw .busy }
+        }
+        guard slot.syncsToCloud, let cloud, provisional[key] == nil, pending.contains(key), let save = saves[key] else { return true }
+        guard await cloud.replace(title, slot: slot, ifCurrent: replaceable[key], with: save.data, version: save.version) else { return false }
+        replaceable[key] = save.version.digest
+        pending.remove(key)
+        return true
+    }
+
     public func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason) {
         guard let data = committed[Self.key(title, slot)]?[commit] else { throw .notFound }
         do {

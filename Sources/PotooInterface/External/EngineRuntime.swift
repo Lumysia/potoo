@@ -45,6 +45,13 @@ public protocol EngineRuntime: Sendable {
     /// the seat table, so the game, the room server and the other seats all see this one.
     func onlineAccount(for identity: PersonID) async -> String
 
+    /// Sends a slot's local save to the cloud copy in `cloudFolder` when no session ends to do it:
+    /// one a restore or a conversion put in place. It follows the rules of `start`: only the cloud
+    /// version the engine last saw is replaced, in one cloud operation, and a session's
+    /// provisional save is never sent. Returns whether the cloud is in step afterwards; false
+    /// leaves the save for the next start. `busy` while a session of the game runs.
+    func sendSave(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> Bool
+
     /// Copies the save of one commit of a slot into `folder`, also while a session runs, so a
     /// later commit landing meanwhile can't be filed under this one. `notFound` once the engine
     /// no longer keeps that commit.

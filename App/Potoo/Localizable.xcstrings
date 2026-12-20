@@ -1413,16 +1413,6 @@
         }
       }
     },
-    "Another device saved newer progress and iCloud is still bringing it here. Wait for it, or play offline with this device’s save and choose between the two next time.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "另一台设备存了更新的进度，iCloud 还在同步过来。可以等它到，或者用这台设备的存档离线玩，下次开局时再从两份里选。"
-          }
-        }
-      }
-    },
     "Another player on this device already uses this online identity.": {
       "localizations": {
         "zh-Hans": {
@@ -7865,6 +7855,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "这位玩家的存档只保存在这台设备上，不会同步。"
+          }
+        }
+      }
+    },
+    "%@ has newer progress (%@) that hasn’t reached iCloud yet. Open Potoo on %@ so it can send it, then try again. Playing offline uses this device’s save, and you choose between the two next time.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 上有更新的进度（%2$@），还没传到 iCloud。请在 %3$@ 上打开 Potoo 让它传上来，然后再试一次。离线玩会用这台设备的存档，下次再从两份里选。"
+          }
+        }
+      }
+    },
+    "The newest save was made on this device (%@), but it isn’t here any more and iCloud doesn’t have it. Playing offline uses the save this device has, and you choose between the two next time.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新的存档是在这台设备上存的（%@），但现在这里没有了，iCloud 里也没有。离线玩会用这台设备现有的存档，下次再从两份里选。"
+          }
+        }
+      }
+    },
+    "Another of your devices has newer progress that hasn’t reached iCloud yet. Open Potoo on it so it can send it, then try again. Playing offline uses this device’s save, and you choose between the two next time.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的另一台设备上有更新的进度，还没传到 iCloud。请在那台设备上打开 Potoo 让它传上来，然后再试一次。离线玩会用这台设备的存档，下次再从两份里选。"
           }
         }
       }

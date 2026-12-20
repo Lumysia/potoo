@@ -77,8 +77,10 @@ public enum SaveQuestion: Hashable, Sendable {
     /// The save forked: the heads are the lines of play (each says the device it came from), and
     /// local and cloud are the copies this device can offer, either of which may be missing.
     case fork(heads: [SaveLineageEntry], local: SaveVersion?, cloud: SaveVersion?)
-    /// Another device recorded a newer save than the cloud has yet: wait, or play offline.
-    case cloudBehind(expected: Digest, cloud: SaveVersion?)
+    /// Another device made a newer save than this device and the cloud have: wait for it, or play
+    /// offline. `newest` is the history's entry for that save, nil while the history hasn't
+    /// arrived either; it says which device holds the save and when it was made.
+    case cloudBehind(newest: SaveLineageEntry?, cloud: SaveVersion?)
     /// The cloud holds a save whose history hasn't arrived yet: wait for it, or choose between it
     /// and the line of play this device knows (`heads`).
     case cloudUnknown(heads: [SaveLineageEntry], local: SaveVersion?, cloud: SaveVersion)
@@ -287,9 +289,16 @@ public protocol Saves: Sendable {
     /// Makes a save from outside this app's history the slot's save while no session runs, as
     /// `keepOutsideSave` takes it. It is kept as a snapshot, the save it replaces is kept first,
     /// and the lineage records it as converted on top of the slot's current save, so the next
-    /// launch takes it without asking and its sync carries it to the cloud. Adopting the save
+    /// launch takes it without asking, and it goes to the cloud at once. Adopting the save
     /// the slot already holds changes nothing. Returns the slot's save.
     func adoptOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) -> SaveVersion
+    /// Sends the saves no session ends to send, for every game this device keeps a history of: one
+    /// `restore` or `adoptOutsideSave` put in place while the cloud couldn't be reached, or a
+    /// session's the engine couldn't send. A save goes only when it is the tip of its one line of
+    /// play and the cloud doesn't hold it, so a fork waits for the player and another device's
+    /// newer save is never replaced. Called at app start; `restore` and `adoptOutsideSave` do the
+    /// same for their own game as they finish.
+    func sendWaiting() async
     /// The title's policy, synced across the person's devices; `SavePolicy.standard` when none was chosen.
     func policy(of title: TitleID) async -> SavePolicy
     /// Throws `malformed` for a console user that isn't 16 hex digits.

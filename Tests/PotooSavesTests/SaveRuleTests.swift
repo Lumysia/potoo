@@ -26,6 +26,10 @@ private func decide(local: String?, cloud: String?, _ entries: [SaveLineageEntry
     SaveRule.check(local: local.map { version($0) }, cloud: cloud.map { version($0) }, lineage: SaveLineage(entries), expected: expected.map { Digest($0) }, alwaysAsk: alwaysAsk)
 }
 
+private func held(_ id: String, in history: [SaveLineageEntry]) -> SaveLineageEntry? {
+    history.first { $0.id == id }
+}
+
 private let start = entry("s0", "s0")
 
 @Suite struct SaveRuleTests {
@@ -72,7 +76,7 @@ private let start = entry("s0", "s0")
 
     @Test func aCloudBehindWhatAnotherDeviceRecordedIsAsked() {
         let history = [start, entry("a1", "a1", after: ["s0"], on: mac)]
-        #expect(decide(local: "s0", cloud: "s0", history, expected: "a1") == .ask(.cloudBehind(expected: "a1", cloud: version("s0"))))
+        #expect(decide(local: "s0", cloud: "s0", history, expected: "a1") == .ask(.cloudBehind(newest: held("a1", in: history), cloud: version("s0"))))
         #expect(decide(local: "s0", cloud: "a1", history, expected: "a1") == ready(.cloud, against: "a1"))
     }
 
@@ -89,25 +93,25 @@ private let start = entry("s0", "s0")
 
     @Test func aCopyBehindWhatWasRecordedIsStillAskedWhateverTheTip() {
         let history = [start, entry("a1", "a1", after: ["s0"], on: mac), entry("c", "c", after: ["a1"], on: mac, origin: .converted)]
-        #expect(decide(local: "s0", cloud: nil, history, expected: "a1") == .ask(.cloudBehind(expected: "a1", cloud: nil)))
+        #expect(decide(local: "s0", cloud: nil, history, expected: "a1") == .ask(.cloudBehind(newest: held("a1", in: history), cloud: nil)))
     }
 
     @Test func aRecordedSaveTheHistoryDoesNotKnowIsAskedAsBefore() {
         let history = [start, entry("c", "c", after: ["s0"], origin: .converted)]
-        #expect(decide(local: "c", cloud: nil, history, expected: "n") == .ask(.cloudBehind(expected: "n", cloud: nil)))
+        #expect(decide(local: "c", cloud: nil, history, expected: "n") == .ask(.cloudBehind(newest: nil, cloud: nil)))
     }
 
     @Test func aMissingCloudSaveIsAskedOnlyWhenTheHistoryWentFurther() {
         #expect(decide(local: "s0", cloud: nil, [start]) == ready(.local, against: nil))
         let history = [start, entry("a1", "a1", after: ["s0"], on: mac)]
-        #expect(decide(local: "s0", cloud: nil, history) == .ask(.cloudBehind(expected: "a1", cloud: nil)))
+        #expect(decide(local: "s0", cloud: nil, history) == .ask(.cloudBehind(newest: held("a1", in: history), cloud: nil)))
     }
 
     @Test func aCopyBehindTheTipIsNeverTakenWithoutAsking() {
         let history = [start, entry("a1", "a1", after: ["s0"])]
-        #expect(decide(local: nil, cloud: "s0", history) == .ask(.cloudBehind(expected: "a1", cloud: version("s0"))))
-        #expect(decide(local: "s0", cloud: "s0", history) == .ask(.cloudBehind(expected: "a1", cloud: version("s0"))))
-        #expect(decide(local: "s0", cloud: nil, history) == .ask(.cloudBehind(expected: "a1", cloud: nil)))
+        #expect(decide(local: nil, cloud: "s0", history) == .ask(.cloudBehind(newest: held("a1", in: history), cloud: version("s0"))))
+        #expect(decide(local: "s0", cloud: "s0", history) == .ask(.cloudBehind(newest: held("a1", in: history), cloud: version("s0"))))
+        #expect(decide(local: "s0", cloud: nil, history) == .ask(.cloudBehind(newest: held("a1", in: history), cloud: nil)))
         #expect(decide(local: nil, cloud: "a1", history) == ready(.cloud, against: "a1"))
     }
 

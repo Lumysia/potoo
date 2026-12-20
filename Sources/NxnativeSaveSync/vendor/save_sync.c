@@ -5,6 +5,7 @@
 //   end     "DMSYNCE\n", then the end of the file (a file cut off anywhere is refused)
 // The hash runs over each entry's first 16 header bytes (not the date), its path, its guest name and its contents, in the order pack_save() visits them.
 #include "save_sync.h"
+#include "session_end.h"
 #include <CommonCrypto/CommonDigest.h>
 #include <TargetConditionals.h>
 #include <ctype.h>
@@ -1251,6 +1252,8 @@ done:
 }
 static int send_save(const char *save, const char *title, const char *cloud) { return send_save_user(save, title, cloud, 0); }
 
+// The session's end (hle_dormant.c). This file is also the Mac launcher's, and the tests link it alone: no dm.h, only session_end.h, and a weak fallback for dm_end_on
+__attribute__((weak)) void dm_end_on(int stage, const char *what, void (*fn)(void)) { (void)stage; (void)what; (void)fn; }
 // ---------- process-level save store ownership (nonblocking OS-released flock) ----------
 // Each save store has one stable sibling lock file (<base>.lock), opened with O_CLOEXEC and never unlinked so
 // concurrent openers always synchronize on the same inode. Because BSD flock is per open file description,
@@ -1339,7 +1342,15 @@ static int store_lock_acquire_impl(const char *base, int persistent, uint64_t *t
     };
     if (!persistent && token_out) *token_out = id;
     pthread_mutex_unlock(&g_store_lock_mu);
+    dm_end_on(DM_END_RELEASE, "the save store locks", save_store_release_all);   // once: dm_end_on skips a function it has
     return SS_LOCK_OK;
+}
+
+void save_store_release_all(void) {
+    pthread_mutex_lock(&g_store_lock_mu);
+    for (size_t i = 0; i < g_store_lock_n; i++) close(g_store_locks[i].fd);
+    g_store_lock_n = 0;
+    pthread_mutex_unlock(&g_store_lock_mu);
 }
 
 int save_store_acquire(const char *base) { return store_lock_acquire_impl(base, 1, NULL); }
@@ -1381,6 +1392,7 @@ static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t g_cv = PTHREAD_COND_INITIALIZER;
 static int g_sender_started;
 static int g_confirmed;   // under g_mu: the game showed its first frame (save_sync_confirm)
+static int g_ended;       // under g_mu: the session has ended (sync_end): the sender sends nothing more
 // DM_SAVE_FIRST_FRAME=1: a front end that starts the game in a view asks for a session's saves to wait for its first frame (save_sync.h); a run without one (the tools,
 // a windowless regression run) shows none, so it is off by default
 static int hold_for_frame(void) { const char *e = getenv("DM_SAVE_FIRST_FRAME"); return e && !strcmp(e, "1"); }
@@ -1394,7 +1406,7 @@ static sync_slot_t g_slots[SS_PARTS] = {   // by part_index
 };
 
 static int sender_next_slot_locked(void) {
-    if (!confirmed_locked()) return -1;
+    if (g_ended || !confirmed_locked()) return -1;
     for (int i = 0; i < SS_PARTS; i++) {
         if (atomic_load(&g_slots[i].on) && g_slots[i].want) return i;
     }
@@ -1431,6 +1443,19 @@ static void *sender(void *arg) {
         pthread_cond_broadcast(&g_cv);
     }
     return NULL;
+}
+
+// DM_END_STOP: a send under way finishes (a thread inside the platform's coordinated write cannot be suspended) and the sender starts none after; the wait is bounded
+static void sync_end(void) {
+    pthread_mutex_lock(&g_mu);
+    g_ended = 1;
+    struct timespec ts; deadline(1500, &ts);
+    for (;;) {
+        int busy = 0;
+        for (int i = 0; i < SS_PARTS; i++) busy |= g_slots[i].busy;
+        if (!busy || pthread_cond_timedwait(&g_cv, &g_mu, &ts) == ETIMEDOUT) break;
+    }
+    pthread_mutex_unlock(&g_mu);
 }
 
 // The first save mount of `user`: an interrupted pull put right first, whatever the sync setting (a player may have turned sync off since), before the staging folder is cleared
@@ -1550,6 +1575,7 @@ static int mount_once_user(const char *save, const char *title, int user, int al
         if (pthread_create(&th, NULL, sender, NULL)) { pthread_mutex_unlock(&g_mu); SRED("cannot start the sender: saves are not sent this session"); return 0; }
         pthread_detach(th);
         g_sender_started = 1;
+        dm_end_on(DM_END_STOP, "the save sender", sync_end);
     }
     atomic_store(&sl->on, 1);
     if (want) pthread_cond_broadcast(&g_cv);
@@ -1683,15 +1709,17 @@ void save_sync_confirm(void) {
     pthread_mutex_unlock(&g_mu);
 }
 
-int save_sync_after_exit_user(const char *save, const char *title, int user) {   // save: committed save dir for `user`, trailing slashes stripped (the same <save>.sync and <save>-backups)
+// What this device has committed and not sent goes to the cloud now. `folder` names the cloud folder as DM_SAVE_SYNC would (NULL: DM_SAVE_SYNC itself). Nothing is sent while another
+// process owns the store, a pull did not finish, or a session ended before its first frame (the next start puts its save back); the send itself replaces only what send_save_user may
+static int send_committed(const char *save, const char *title, const char *folder, int user) {
     char cloud[PATH_MAX], dd[PATH_MAX], chosen[SS_HASH + 1];
     if (!save || !*save || !part_ok(user)) return 1;
     snprintf(dd, sizeof dd, "%s", save); size_t L = strlen(dd); while (L > 1 && dd[L - 1] == '/') dd[--L] = 0;
     uint64_t tok = 0;
     int lr = save_store_acquire_temp(dd, &tok);
     if (lr != SS_LOCK_OK) {
-        if (lr == SS_LOCK_BUSY) SLOG("save %s is in use by another process: deferring post-exit send", dd);
-        else SRED("cannot lock save %s before post-exit send (errno=%d): deferring", dd, errno);
+        if (lr == SS_LOCK_BUSY) SLOG("save %s is in use by another process: deferring the send", dd);
+        else SRED("cannot lock save %s before sending (errno=%d): deferring", dd, errno);
         return 0;
     }
     int ok = 0;
@@ -1699,13 +1727,17 @@ int save_sync_after_exit_user(const char *save, const char *title, int user) {  
     if (journal_read(dd, &j)) { SRED("a pull of the cloud's save did not finish: nothing is sent until the next start puts this device's save back"); goto out; }   // what is in place may be half the cloud's
     char started[SS_HASH + 1];
     if (read_pending(dd, started)) { SLOG("the session ended before its first frame: its save is not sent, and the next start puts back the one it started from"); goto out; }
-    if (!cloud_file_user(title, user, cloud, sizeof cloud)) { ok = 1; goto out; }
-    if (read_choice(user, chosen) == CH_OFFLINE) { SLOG("the player chose to play without the cloud's save: not sent after exit"); goto out; }
+    if (!cloud_path_user(folder ? folder : getenv("DM_SAVE_SYNC"), title, user, cloud, sizeof cloud)) { ok = 1; goto out; }
+    if (read_choice(user, chosen) == CH_OFFLINE) { SLOG("the player chose to play without the cloud's save: not sent"); goto out; }
     ok = send_save_user(dd, title, cloud, user);
 out:
     save_store_release(tok);
     return ok;
 }
+
+int save_sync_after_exit_user(const char *save, const char *title, int user) { return send_committed(save, title, NULL, user); }   // save: committed save dir for `user`, trailing slashes stripped (the same <save>.sync and <save>-backups)
+
+int save_sync_send_user(const char *save, const char *title, const char *folder, int user) { return send_committed(save, title, folder, user); }
 
 int save_sync_after_exit(const char *save, const char *title) { return save_sync_after_exit_user(save, title, 0); }
 

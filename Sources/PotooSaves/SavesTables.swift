@@ -97,6 +97,12 @@ enum SavesTables {
         try db.execute(sql: "DELETE FROM \(current) WHERE title = ? AND slot = ?", arguments: [title.rawValue, slot.rawValue])
     }
 
+    static func slots(in db: Database) throws -> [(TitleID, UserSlot)] {
+        try Row.fetchAll(db, sql: "SELECT DISTINCT title, slot FROM \(lineage) ORDER BY title, slot").compactMap { row in
+            UserSlot(rawValue: row["slot"]).map { (TitleID(row["title"] as String), $0) }
+        }
+    }
+
     static func currentEntry(of title: TitleID, slot: UserSlot, in db: Database) throws -> String? {
         try String.fetchOne(db, sql: "SELECT entry FROM \(current) WHERE title = ? AND slot = ?", arguments: [title.rawValue, slot.rawValue])
     }

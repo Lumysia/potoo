@@ -6,6 +6,7 @@ import Testing
 struct DataFileHash: SaveCalls {
     func report(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> SaveReport { SaveReport(local: nil, cloud: nil) }
     func exportCloud(of title: TitleID, slot: UserSlot, cloudFolder: URL, to target: URL) throws(Reason) {}
+    func send(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> Bool { true }
     func restore(of title: TitleID, slot: UserSlot, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
     func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) {}
     func hash(of save: URL) throws(Reason) -> String? {

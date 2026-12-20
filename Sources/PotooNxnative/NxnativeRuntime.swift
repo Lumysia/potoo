@@ -177,6 +177,12 @@ public actor NxnativeRuntime: EngineRuntime {
         try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, slot: slot, cloudFolder: cloudFolder, to: folder) }
     }
 
+    public func sendSave(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> Bool {
+        guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
+        let saves = saves
+        return try await offThePool { () throws(Reason) in try saves.send(of: title, slot: slot, cloudFolder: cloudFolder) }
+    }
+
     public nonisolated func onlineAccount(for identity: PersonID) -> String {
         LaunchEnvironment.networkAccount(of: identity)
     }

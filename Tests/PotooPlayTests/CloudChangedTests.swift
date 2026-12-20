@@ -37,6 +37,7 @@ private actor ChangingCloudSaves: Saves {
     }
 
     func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot] { await inner.snapshots(of: title, slot: slot) }
+    func sendWaiting() async { await inner.sendWaiting() }
     func restore(_ snapshot: SaveSnapshot) async throws(Reason) { try await inner.restore(snapshot) }
     func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) {
         try await inner.keepOutsideSave(folder, of: title, slot: slot, digest: digest, taken: taken)
