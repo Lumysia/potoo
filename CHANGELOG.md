@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Updates no longer sit in a big green card above the games. A small Update All button (Update, when it is one game) is in the top right of Home and the Library, there only while a game has a newer build waiting. Each such game has a down-arrow badge on its cover in the Library and on Home, and Home's lead card says so too.
 - Home's banners and shelves and the photo viewer show an arrow at each end when the pointer is over them, so a mouse can go along them.
 - The Mac gets its menu bar: File has New Moment, Add Game… and Add Friend…, View switches the four tabs with ⌘1 to ⌘4 and shows Downloads, and a Game menu plays, installs, updates, opens the settings of, or removes the game you are looking at, which is the open page's game, the one Home leads with or the one selected in the Library. In the Library, the arrow keys move a ring from game to game, Return plays, Space opens the page and Delete asks to remove it.
 - More Settings opens in place under its row instead of on a page of its own, in a game's settings, the defaults and the in-game Adjustments, so there is no back button to find, and on a Mac the Settings window no longer grows a large back arrow among its tabs.

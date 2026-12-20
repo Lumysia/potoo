@@ -25,6 +25,7 @@ struct GameRow: View {
                 .accessibilityHidden(true)
                 .frame(width: 62)
                 .coverTransitionSource(game.id)
+                .updateBadge(for: game, size: 20)
                 NavigationLink(value: LibraryDestination.game(game.id)) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(game.name).font(.headline).lineLimit(3)
@@ -97,7 +98,9 @@ struct CoverButton: View {
             GameCover(game: game)
         }
         .buttonStyle(ArtworkPressStyle())
+        .updateBadge(for: game, size: 22)
         .accessibilityLabel(game.primaryDescription)
+        .accessibilityValue(game.hasUpdate ? Text("Update Available") : Text(""))
     }
 }
 

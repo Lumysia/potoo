@@ -245,6 +245,12 @@ private struct FeatureActions: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(isInline ? 1 : nil)
+                if feature.game.hasUpdate, feature.game.install.preparation == nil {
+                    Label("Update Available", systemImage: "arrow.down.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
             .frame(maxWidth: isInline ? 320 : 580, alignment: isInline ? .leading : .center)
             .fixedSize(horizontal: isInline, vertical: false)

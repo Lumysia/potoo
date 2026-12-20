@@ -52,6 +52,7 @@ struct GameTile: View {
             .accessibilityHidden(true)
             .coverTransitionSource(game.id)
             .shadow(color: .black.opacity(isHovered ? 0.22 : 0.1), radius: isHovered ? 12 : 5, y: isHovered ? 6 : 2)
+            .updateBadge(for: game)
             .overlay {
                 RoundedRectangle(cornerRadius: GameCover.defaultRadius + Self.ringGap, style: .continuous)
                     .strokeBorder(Color.accentColor, lineWidth: 3)
