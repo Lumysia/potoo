@@ -47,16 +47,17 @@ public actor ICloudSaveCloud: SaveCloud {
     }
 
     public func download(_ title: TitleID) async throws(Reason) {
-        try CloudFiles.bringDown(CloudFiles.files(under: try await folder(of: title)))
+        try await CloudFiles.bringDown(CloudFiles.files(under: try await folder(of: title)))
     }
 
     public func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {
         let folder = try await folder(of: title).appendingPathComponent(LineageFile.folderName, isDirectory: true)
         let files = CloudFiles.files(under: folder).filter { $0.pathExtension == LineageFile.fileExtension }
+        try await CloudFiles.bringDown(files)
         var entries: [SaveLineageEntry] = []
         for file in files {
             try CloudFiles.coordinated(reading: file) { url in
-                entries += LineageFile.entries(in: (try? Data(contentsOf: url)) ?? Data()).filter { $0.slot == slot }
+                entries += LineageFile.entries(in: try Data(contentsOf: url)).filter { $0.slot == slot }
             }
         }
         return SaveLineage(entries)
@@ -67,6 +68,7 @@ public actor ICloudSaveCloud: SaveCloud {
         let file = folder.appendingPathComponent(LineageFile.name(for: device))
         let line = try LineageFile.line(entry)
         let header = try LineageFile.header()
+        if FileManager.default.fileExists(atPath: file.path) { try await CloudFiles.bringDown([file]) }
         try CloudFiles.coordinated(writing: file, options: .forMerging) { url in
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             if !FileManager.default.fileExists(atPath: url.path) {

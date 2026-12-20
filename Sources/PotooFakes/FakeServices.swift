@@ -11,6 +11,8 @@ public actor FakeSaveCloud: SaveCloud {
     private var lineages: [String: [DeviceID: [SaveLineageEntry]]] = [:]
     private var heldDevices: Set<DeviceID> = []
     private let hub = EventHub<TitleID>()
+    /// The games whose folder was brought down, as the real cloud does before anything reads it.
+    public private(set) var downloaded: [TitleID] = []
 
     public init(account: String = "fake-account") {
         state = .available(account: account)
@@ -29,6 +31,7 @@ public actor FakeSaveCloud: SaveCloud {
 
     public func download(_ title: TitleID) async throws(Reason) {
         guard case .available = state else { throw .cloudUnavailable }
+        downloaded.append(title)
     }
 
     public func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {

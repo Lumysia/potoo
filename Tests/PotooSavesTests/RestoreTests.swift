@@ -94,7 +94,9 @@ import Testing
         await scenario.cloud.setStatus(.available(account: "fake-account"))
         #expect(await scenario.cloud.stored(game.title, slot: .primary)?.data == Data("harvest B".utf8))
 
+        let before = await scenario.cloud.downloaded.count
         await phone.saves.sendWaiting()
+        #expect(await scenario.cloud.downloaded.count > before)
         #expect(await scenario.cloud.stored(game.title, slot: .primary)?.data == Data("harvest A".utf8))
     }
 

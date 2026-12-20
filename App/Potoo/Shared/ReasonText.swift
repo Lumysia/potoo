@@ -30,7 +30,14 @@ extension Reason {
         case Reason.gameRunning.code: "Quit the game first."
         case Reason.keeperHasDevices.code: "This is your main device and you have other devices. Make another one your main device in Devices and Hosts first."
         case Reason.stillListed.code: "Signed out. Your main device couldn’t be reached, so it still lists this device. Remove it in Devices and Hosts there."
-        case Reason.cloudUnavailable.code: "iCloud isn’t available, so saves stay on this device."
+        case Reason.cloudUnavailable.code:
+            switch details["step"] {
+            case "download": "iCloud didn’t bring the saves down to this device. Check that it’s online and signed in to iCloud, then try again."
+            case "read": "iCloud didn’t let Potoo read the saves just now. Try again in a moment."
+            case "write": "Potoo couldn’t write to the saves in iCloud just now. Try again in a moment."
+            case "container": "Potoo’s iCloud folder isn’t there. Check that iCloud Drive is on for Potoo in your Apple Account settings."
+            default: "iCloud isn’t available, so saves stay on this device."
+            }
         case Reason.notConsoleKeys.code: "That file isn’t a console keys file."
         case Reason.consoleKeysNeeded.code: "Import your console keys first."
         case Reason.consoleKeysTooOld.code: "This system software is newer than your console keys. Import newer keys, then try again."
