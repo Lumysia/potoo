@@ -134,6 +134,7 @@ private struct FeatureBanners: View {
                 selection = features[position].id
             }
             .coordinateSpace(name: viewport)
+            .hoverArrows(canGoBack: index > 0, canGoForward: index < features.count - 1, goBack: { select(index - 1) }, goForward: { select(index + 1) })
             .frame(height: width / FeatureArt.aspectRatio)
             .padding(.vertical, margin)
         }

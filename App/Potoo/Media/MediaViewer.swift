@@ -48,6 +48,7 @@ private struct MediaViewer: View {
             .scrollTargetBehavior(.paging)
             .scrollIndicators(.hidden)
             .scrollPosition(id: $position)
+            .hoverArrows(canGoBack: current > 0, canGoForward: current < viewing.attachments.count - 1, goBack: { _ = step(-1) }, goForward: { _ = step(1) })
             .background(.black)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
