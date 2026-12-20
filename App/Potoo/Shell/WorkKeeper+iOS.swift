@@ -122,7 +122,7 @@ final class WorkKeeper {
             continued.setTaskCompleted(success: succeeded)
             log.note("title=\(title.rawValue) phase=finished succeeded=\(succeeded)")
         } else if let identifier {
-            BGTaskScheduler.shared.cancelTaskRequest(withIdentifier: identifier)
+            BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
             log.note("title=\(title.rawValue) phase=withdrawn")
         }
     }
