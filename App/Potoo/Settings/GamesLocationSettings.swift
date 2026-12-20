@@ -14,7 +14,7 @@ struct GamesLocationSettings: View {
         SettingsForm {
             Section {
                 if let location = model.location {
-                    LabeledContent("Location") {
+                    LabeledContent("Folder") {
                         Text(verbatim: location.folder.abbreviatedPath)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -55,9 +55,9 @@ struct GamesLocationSettings: View {
                     .disabled(location.presence == .disconnected)
                 }
             } header: {
-                Text("Games Location")
+                Text("Games on This Mac")
             } footer: {
-                Text("Installed games are kept here and can take tens of gigabytes each. When you choose another folder, Potoo moves your games there.")
+                Text("The games you play on this Mac are kept here, and each can take tens of gigabytes. When you choose another folder, Potoo moves them there.")
             }
             if let moving {
                 Section {

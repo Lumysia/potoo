@@ -63,7 +63,7 @@ struct BuildHostSettings: View {
                     Text("Potoo finds NSP and XCI game files in these folders and their subfolders, however they’re arranged, and matches updates and add-on content to their games. Your files are never moved or changed.")
                 }
                 Section {
-                    LabeledContent("Location") {
+                    LabeledContent("Build Folder") {
                         Text(verbatim: folders.output.abbreviatedPath)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -86,9 +86,9 @@ struct BuildHostSettings: View {
                         }
                     }
                 } header: {
-                    Text("Builds")
+                    Text("Builds for Your Devices")
                 } footer: {
-                    Text("Built games are kept here for your devices to download, and can take tens of gigabytes each. Changing the folder restarts the build host; builds already made stay where they are.")
+                    Text("What this Mac builds for your devices to download is kept here, apart from the games you play on this Mac, and each can take tens of gigabytes. Changing the folder restarts the build host; builds already made stay where they are.")
                 }
             }
             if case .on = model.state {

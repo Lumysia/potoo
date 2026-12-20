@@ -4,43 +4,125 @@ import SwiftUI
 
 /// Home's lead: the player's games as a row of banners, the chosen one in the middle with its
 /// neighbours turned away at either side, and under it the game's name, what is new with it and
-/// what to do next. The banner takes what the page can give it: most of the width on a narrow
-/// screen, and on a short one (a phone on its side) everything the height leaves once the name
-/// and the buttons have moved onto one line.
+/// what to do next. The page's height is the hero's: the name and the buttons take what they
+/// need and the banner the rest, as wide as the page lets it, so the lead fills the page
+/// whatever its size, with a peek of the shelves below when there are any. On a short screen (a
+/// phone on its side) the name and the buttons share one line to leave the banner the height.
 struct FeatureCarousel: View {
     let features: [Feature]
     let index: Int
     @Binding var selection: TitleID?
     let actions: GameActions
     let size: CGSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let height: CGFloat
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var target: TitleID?
-    @Namespace private var viewport
 
     static func isShort(_ size: CGSize) -> Bool { size.height < 440 }
 
-    private var isShort: Bool { Self.isShort(size) && !typeSize.isAccessibilitySize }
-
-    private var artWidth: CGFloat {
-        let height = isShort ? size.height - 88 : size.height * 0.44
-        return max(160, min(size.width * (size.width < 600 ? 0.78 : 0.62), height * FeatureArt.aspectRatio, 720))
-    }
+    private var isInline: Bool { Self.isShort(size) && !typeSize.isAccessibilitySize }
 
     var body: some View {
-        let width = artWidth
-        let step = width * (reduceMotion ? 1.04 : 0.74)
-        VStack(spacing: isShort ? 10 : 18) {
+        FeatureLayout(height: height, isInline: isInline) {
+            #if os(macOS)
+            FeaturePosition(index: index, count: features.count)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, HomeMetrics.margin)
+            #endif
+            FeatureBanners(features: features, index: index, selection: $selection, actions: actions, isInline: isInline)
+            FeatureActions(feature: features[index], actions: actions, isInline: isInline)
+                .padding(.horizontal, 20)
+        }
+    }
+}
+
+private nonisolated enum FeatureMetrics {
+    static let minimumArtWidth: CGFloat = 160
+    static let maximumArtWidth: CGFloat = 960
+    static let gap: CGFloat = 18
+    static let inlineGap: CGFloat = 10
+
+    static func gap(isInline: Bool) -> CGFloat { isInline ? inlineGap : gap }
+
+    static func margin(isInline: Bool) -> CGFloat { isInline ? 0 : 24 }
+
+    static func artWidth(pageWidth: CGFloat, room: CGFloat) -> CGFloat {
+        let share = pageWidth < 600 ? 0.78 : 0.62
+        return max(minimumArtWidth, min(pageWidth * share, room * FeatureArt.aspectRatio, maximumArtWidth))
+    }
+}
+
+/// Lays out Home's lead in a height it is given: on a Mac the position line at the top, then the
+/// banners and the name and buttons as one group in the middle of what is left. A page too short for
+/// the group makes the lead taller than it was given, and the page scrolls.
+private struct FeatureLayout: Layout {
+    let height: CGFloat
+    let isInline: Bool
+
+    private struct Plan {
+        var header: CGFloat
+        var row: CGFloat
+        var actions: CGFloat
+        var gap: CGFloat
+
+        var group: CGFloat { row + gap + actions }
+        var needed: CGFloat { (header > 0 ? header + gap : 0) + group }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        let width = proposal.width ?? 600
+        return CGSize(width: width, height: max(height, layoutPlan(width: width, subviews).needed))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        let plan = layoutPlan(width: bounds.width, subviews)
+        var top = bounds.minY
+        if plan.header > 0 {
+            subviews[0].place(at: CGPoint(x: bounds.minX, y: top), anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: plan.header))
+            top += plan.header + plan.gap
+        }
+        top += max(0, (bounds.maxY - top - plan.group) / 2)
+        subviews[subviews.count - 2].place(at: CGPoint(x: bounds.minX, y: top), anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: plan.row))
+        subviews[subviews.count - 1].place(at: CGPoint(x: bounds.midX, y: top + plan.row + plan.gap), anchor: .top, proposal: ProposedViewSize(width: bounds.width, height: plan.actions))
+    }
+
+    private func layoutPlan(width: CGFloat, _ subviews: Subviews) -> Plan {
+        let measure = ProposedViewSize(width: width, height: nil)
+        let gap = FeatureMetrics.gap(isInline: isInline)
+        let header = subviews.count > 2 ? subviews[0].sizeThatFits(measure).height : 0
+        let actions = subviews[subviews.count - 1].sizeThatFits(measure).height
+        let margin = FeatureMetrics.margin(isInline: isInline)
+        let room = height - (header > 0 ? header + gap : 0) - actions - gap - 2 * margin
+        let art = FeatureMetrics.artWidth(pageWidth: width, room: room)
+        return Plan(header: header, row: art / FeatureArt.aspectRatio + 2 * margin, actions: actions, gap: gap)
+    }
+}
+
+/// The row of banners, each as wide as the room it was given allows and the chosen one centred.
+private struct FeatureBanners: View {
+    let features: [Feature]
+    let index: Int
+    @Binding var selection: TitleID?
+    let actions: GameActions
+    let isInline: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var target: TitleID?
+    @Namespace private var viewport
+
+    var body: some View {
+        GeometryReader { row in
+            let margin = FeatureMetrics.margin(isInline: isInline)
+            let width = FeatureMetrics.artWidth(pageWidth: row.size.width, room: row.size.height - 2 * margin)
+            let step = width * (reduceMotion ? 1.04 : 0.74)
             ScrollView(.horizontal) {
                 HStack(spacing: step - width) {
                     ForEach(Array(features.enumerated()), id: \.element.id) { position, feature in
-                        artwork(feature, at: position, width: width, step: step)
+                        artwork(feature, at: position, width: width, step: step, center: row.size.width / 2)
                             .zIndex(-Double(abs(position - index)))
                     }
                 }
                 .scrollTargetLayout()
             }
-            .safeAreaPadding(.horizontal, max(0, (size.width - width) / 2))
+            .safeAreaPadding(.horizontal, max(0, (row.size.width - width) / 2))
             .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne, anchor: .center))
             .scrollPosition(id: $target, anchor: .center)
             .scrollIndicators(.hidden)
@@ -52,16 +134,13 @@ struct FeatureCarousel: View {
                 selection = features[position].id
             }
             .coordinateSpace(name: viewport)
-            .padding(.vertical, isShort ? 0 : min(38, size.height * 0.035))
-            FeatureActions(feature: features[index], actions: actions, isInline: isShort)
-                .padding(.horizontal, 20)
+            .frame(height: width / FeatureArt.aspectRatio)
+            .padding(.vertical, margin)
         }
-        .frame(maxWidth: .infinity)
     }
 
-    private func artwork(_ feature: Feature, at position: Int, width: CGFloat, step: CGFloat) -> some View {
+    private func artwork(_ feature: Feature, at position: Int, width: CGFloat, step: CGFloat, center: CGFloat) -> some View {
         let space = viewport
-        let center = size.width / 2
         let flat = reduceMotion
         let shape = RoundedRectangle(cornerRadius: min(24, width / 15), style: .continuous)
         return Button {
