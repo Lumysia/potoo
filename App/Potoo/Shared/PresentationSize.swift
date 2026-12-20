@@ -3,8 +3,10 @@ import SwiftUI
 /// How sheets, popovers, floating panels and the Mac's Settings window are sized, following
 /// Apple's guidance on each platform. iPhone sheets rest at the system's large detent, iPad sheets
 /// use the form sheet size, and where Apple asks only for a size that suits the content (Mac
-/// sheets, popovers, the Settings window's panes) the presentation fits its content, grows up to
-/// a cap and then scrolls.
+/// sheets, popovers, the Settings window's panes) the presentation is exactly as tall as the page
+/// in front, up to a cap, and scrolls beyond it. The size is exact and never an ideal one that a
+/// presentation may take once and keep, which is how a pushed page ended up in a sheet cut to the
+/// height of the page under it.
 enum PresentationSize {
     static let width: CGFloat = 520
     static let popoverWidth: CGFloat = 360
@@ -24,22 +26,19 @@ enum PresentationSize {
 }
 
 extension View {
-    /// Sizes a sheet: the form sheet on iPad, fitted to its content on the Mac.
+    /// Sizes a sheet: the form sheet on iPad, as tall as its page on the Mac.
     func sheetSize() -> some View {
         #if os(macOS)
-        fittedToContent(width: PresentationSize.width)
-            .presentationSizing(.form.fitted(horizontal: false, vertical: true))
+        fitsPage(width: PresentationSize.width)
+            .presentationSizing(.fitted)
         #else
         presentationSizing(.form)
         #endif
     }
 
-    /// Sizes a popover to the page it shows, never taller than `maximumHeight`. The size is exact,
-    /// not an ideal one the popover may take or leave: a list has no height of its own to be
-    /// fitted to, so a popover left to ask for one opened as tall as its bar and a clipped row.
+    /// Sizes a popover to the page it shows, never taller than `maximumHeight`.
     func popoverSize() -> some View {
-        frame(width: PresentationSize.popoverWidth)
-            .modifier(FitsContentHeight(heights: 0...PresentationSize.maximumHeight, countsBars: true, animation: nil))
+        fitsPage(width: PresentationSize.popoverWidth)
     }
 
     /// Sizes a pane of the Mac's Settings window. The window takes the size of the pane in front
@@ -52,8 +51,9 @@ extension View {
             .modifier(FitsContentHeight(heights: PresentationSize.settingsPaneMinimumHeight...PresentationSize.maximumHeight, countsBars: false, animation: nil))
     }
 
-    private func fittedToContent(width: CGFloat) -> some View {
-        modifier(FittedToContent(width: width))
+    private func fitsPage(width: CGFloat) -> some View {
+        frame(width: width)
+            .modifier(FitsContentHeight(heights: 0...PresentationSize.maximumHeight, countsBars: true, animation: nil))
     }
 
     /// Sizes a panel that floats over other content (the in-game menu) to the page it shows,
@@ -85,70 +85,52 @@ extension View {
 
 @MainActor @Observable
 private final class ContentFit {
-    /// How much taller the content in front is than the room it has; negative when it has room to spare.
-    var overflow: CGFloat?
     /// How tall the content in front is, whatever room it has, without the bars over it.
     var contentHeight: CGFloat?
     /// How much of the scroll view the bars over the content cover, top and bottom together.
     var barsHeight: CGFloat = 0
 }
 
-/// What a scroll view holds: nothing, or content `height` tall under bars `bars` tall, which
-/// together are `overflow` more than the room it has.
+/// What a scroll view holds: nothing, or content `height` tall under bars `bars` tall.
 private enum ContentExtent: Equatable {
     case empty
-    case filled(height: CGFloat, bars: CGFloat, overflow: CGFloat)
+    case filled(height: CGFloat, bars: CGFloat)
 }
 
 private extension EnvironmentValues {
     @Entry var contentFit: ContentFit?
 }
 
-private struct FittedToContent: ViewModifier {
-    let width: CGFloat
-    @State private var height: CGFloat = 0
-    @State private var fit = ContentFit()
-
-    func body(content: Content) -> some View {
-        content
-            .environment(\.contentFit, fit)
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
-            .frame(idealWidth: width, idealHeight: idealHeight)
-    }
-
-    private var idealHeight: CGFloat? {
-        guard let overflow = fit.overflow, height > 0 else { return nil }
-        return min((height + overflow).rounded(.up), PresentationSize.maximumHeight)
-    }
-}
-
 private struct ReportsContentHeight: ViewModifier {
     @Environment(\.contentFit) private var fit
     @State private var extent: ContentExtent?
+    @State private var isShown = false
 
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: ContentExtent.self) { geometry in
                 guard geometry.contentSize.height > 0 else { return .empty }
-                let bars = geometry.contentInsets.top + geometry.contentInsets.bottom
-                return .filled(height: geometry.contentSize.height, bars: bars, overflow: geometry.contentSize.height + bars - geometry.containerSize.height)
+                return .filled(height: geometry.contentSize.height, bars: geometry.contentInsets.top + geometry.contentInsets.bottom)
             } action: { _, new in
                 extent = new
-                report(new)
+                report()
             }
-            .onAppear { report(extent) }
+            .onAppear {
+                isShown = true
+                report()
+            }
+            .onDisappear { isShown = false }
     }
 
-    /// A page says its size again when it comes back to the front, since the page that covered
-    /// it said its own meanwhile.
-    private func report(_ extent: ContentExtent?) {
+    /// Only the page in front says its size: one under it, which a push leaves alive on iOS,
+    /// would otherwise answer to the resize its neighbour caused and set the size back.
+    private func report() {
+        guard isShown else { return }
         switch extent {
-        case .filled(let height, let bars, let overflow):
-            fit?.overflow = overflow
+        case .filled(let height, let bars):
             fit?.contentHeight = height
             fit?.barsHeight = bars
         case .empty:
-            fit?.overflow = nil
             fit?.contentHeight = nil
             fit?.barsHeight = 0
         case nil:
