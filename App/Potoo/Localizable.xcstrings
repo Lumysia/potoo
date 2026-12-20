@@ -8088,6 +8088,46 @@
           }
         }
       }
+    },
+    "Comes From": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自"
+          }
+        }
+      }
+    },
+    "Get from %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 %@ 获取"
+          }
+        }
+      }
+    },
+    "Source": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源"
+          }
+        }
+      }
+    },
+    "Your saves and the shaders already compiled here stay as they are. The version you have now is kept until the new one has started once.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档和这台设备上已编译好的着色器都不会动。现在的版本会保留，直到新版本启动过一次。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -8,9 +8,18 @@ public final class InstallOptionsModel {
     public private(set) var install: InstallState?
     public private(set) var storage: GameStorage?
     public private(set) var chosen: InstallPlan?
+    /// Where the game comes from now, and the other hosts that offer this very game.
+    public private(set) var source: BuildHost?
+    public private(set) var otherSources: [Source] = []
     public var plan: InstallPlan?
     public private(set) var isVerifying = false
     public var failure: Reason?
+
+    public struct Source: Identifiable, Hashable, Sendable {
+        public var host: BuildHost
+        public var plan: InstallPlan
+        public var id: PersonID { host.id }
+    }
 
     private let services: AppServices
 
@@ -29,6 +38,9 @@ public final class InstallOptionsModel {
     public func load() async {
         guard let item = await services.library.item(title) else { return }
         await reloadInstall()
+        let hosts = await services.buildClient.hosts()
+        source = item.choice.flatMap { choice in hosts.first { $0.id == choice.host } }
+        otherSources = await sources(offering: item.choice, among: hosts)
         guard let choice = item.choice, let hostGame = await services.buildClient.catalog(of: choice.host)?.games.first(where: { $0.title == title }) else {
             chosen = nil
             plan = nil
@@ -42,6 +54,13 @@ public final class InstallOptionsModel {
         guard let plan, hasChanges else { return }
         failure = await attempt { try await self.services.library.choose(plan.choice()) }
         if failure == nil { chosen = plan }
+    }
+
+    /// Switches the game to another host that offers the same game, version and add-ons. The
+    /// installer prepares it there like an update and keeps the build in use until the new one has started.
+    public func use(_ source: Source) async {
+        failure = await attempt { try await self.services.library.choose(source.plan.choice()) }
+        await load()
     }
 
     public func rollBack() async {
@@ -65,6 +84,20 @@ public final class InstallOptionsModel {
         isVerifying = true
         defer { isVerifying = false }
         failure = await attempt { try await self.services.installer.verify(self.title) }
+    }
+
+    private func sources(offering choice: PlayChoice?, among hosts: [BuildHost]) async -> [Source] {
+        guard let choice else { return [] }
+        var found: [Source] = []
+        for host in hosts where host.id != choice.host {
+            guard let game = await services.buildClient.catalog(of: host.id)?.games.first(where: { $0.title == title && $0.base == choice.base }),
+                  game.versions.contains(where: { $0.update == choice.update }),
+                  Set(choice.dlc).isSubset(of: Set(game.dlc.map(\.digest))),
+                  let plan = InstallPlan(game: game, current: choice, on: host.id)
+            else { continue }
+            found.append(Source(host: host, plan: plan))
+        }
+        return found.sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
     }
 
     private func reloadInstall() async {

@@ -16,10 +16,10 @@ public struct InstallPlan: Hashable, Sendable {
         mods = []
     }
 
-    public init?(game: HostGame, current choice: PlayChoice) {
+    public init?(game: HostGame, current choice: PlayChoice, on host: PersonID? = nil) {
         guard choice.title == game.title else { return nil }
         self.game = game
-        host = choice.host
+        self.host = host ?? choice.host
         version = game.versions.first { $0.update == choice.update } ?? game.versions.last
         addOns = Set(choice.dlc).intersection(game.dlc.map(\.digest))
         mods = choice.mods

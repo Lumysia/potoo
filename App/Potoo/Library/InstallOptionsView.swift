@@ -22,6 +22,18 @@ struct InstallOptionsView: View {
                     }
                 }
             }
+            if let source = model.source, !model.otherSources.isEmpty {
+                Section {
+                    LabeledContent("Comes From", value: source.name)
+                    ForEach(model.otherSources) { other in
+                        AsyncButton("Get from \(other.host.name)") { await model.use(other) }
+                    }
+                } header: {
+                    Text("Source")
+                } footer: {
+                    Text("Your saves and the shaders already compiled here stay as they are. The version you have now is kept until the new one has started once.")
+                }
+            }
             if model.canRollBack {
                 Section {
                     AsyncButton("Use Previous Version") { await model.rollBack() }
