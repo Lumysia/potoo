@@ -20,6 +20,10 @@ private actor ChangingCloudSaves: Saves {
         return try await inner.check(title, slot: slot, expected: expected)
     }
 
+    func standing(of title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveStanding {
+        try await inner.standing(of: title, slot: slot, expected: expected)
+    }
+
     func plan(_ title: TitleID, slot: UserSlot, decision: SaveDecision) async throws(Reason) -> SavePlan {
         if changesLeft > 0 {
             changesLeft -= 1

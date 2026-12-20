@@ -31,6 +31,12 @@ public final class SettingsModel {
         return CheatsModel(title: title, library: library, services: services)
     }
 
+    /// The game's saves page, on a game's own settings outside a game.
+    public var saves: SavesModel? {
+        guard let title, live == nil else { return nil }
+        return SavesModel(title: title, services: services)
+    }
+
     /// The game's mods page, on a game's own settings outside a game: a mod takes effect at the
     /// next start at the earliest.
     public var mods: ModsModel? {

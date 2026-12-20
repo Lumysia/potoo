@@ -32,6 +32,9 @@ struct SettingsView: View {
                 }
                 if showsTools, model.mods != nil || model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
                     Section {
+                        if let saves = model.saves {
+                            NavigationLink("Saves") { SavesView(model: saves) }
+                        }
                         if let mods = model.mods {
                             NavigationLink("Mods") { ModsView(model: mods) }
                         }

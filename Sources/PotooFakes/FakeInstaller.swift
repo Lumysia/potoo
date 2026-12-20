@@ -154,9 +154,18 @@ public actor FakeInstaller: Installer {
     }
 
     public func reclaimable() async -> [Reclaimable] {
-        var items = installs.values.flatMap { state -> [Reclaimable] in
-            [state.fallback.map { (Reclaimable.Kind.fallback, $0) }, state.current.map { (Reclaimable.Kind.installed, $0) }].compactMap { $0 }.map { kind, build in
-                Reclaimable(title: state.title, kind: kind, bytes: build.artifact.chunks(for: device).reduce(0) { $0 + $1.size }, builds: [build.request])
+        var items: [Reclaimable] = []
+        for state in installs.values {
+            if let fallback = state.fallback {
+                let kept = Set((state.current?.artifact.chunks(for: device) ?? []).map(\.digest))
+                let bytes = fallback.artifact.chunks(for: device).filter { !kept.contains($0.digest) }.reduce(0) { $0 + $1.size }
+                items.append(Reclaimable(title: state.title, kind: .fallback, bytes: bytes, builds: [fallback.request]))
+            }
+            let builds = [state.current, state.fallback].compactMap { $0 }
+            if !builds.isEmpty {
+                var seen = Set<Digest>()
+                let bytes = builds.flatMap { $0.artifact.chunks(for: device) }.filter { seen.insert($0.digest).inserted }.reduce(0) { $0 + $1.size }
+                items.append(Reclaimable(title: state.title, kind: .installed, bytes: bytes, builds: Set(builds.map(\.request))))
             }
         }
         for state in installs.values {
@@ -176,10 +185,12 @@ public actor FakeInstaller: Installer {
             remove(fallback, keeping: state.current)
             state.fallback = nil
         case .installed:
-            guard let current = state.current else { throw .notInstalled }
-            guard item.builds == [current.request] else { throw .notFound }
-            remove(current, keeping: state.fallback)
+            let builds = [state.current, state.fallback].compactMap { $0 }
+            guard !builds.isEmpty else { throw .notInstalled }
+            guard item.builds == Set(builds.map(\.request)) else { throw .notFound }
+            for build in builds { remove(build, keeping: nil) }
             state.current = nil
+            state.fallback = nil
         case .cache:
             guard let current = state.current else { throw .notInstalled }
             try await engines.runtime(for: current).clearCache(of: item.title)

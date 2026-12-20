@@ -7438,6 +7438,376 @@
           }
         }
       }
+    },
+    "On This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台设备上"
+          }
+        }
+      }
+    },
+    "Total": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合计"
+          }
+        }
+      }
+    },
+    "Previous Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一版本"
+          }
+        }
+      }
+    },
+    "Caches": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缓存"
+          }
+        }
+      }
+    },
+    "Clear Caches": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清除缓存"
+          }
+        }
+      }
+    },
+    "Remove Previous Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除上一版本"
+          }
+        }
+      }
+    },
+    "Remove the Previous Version?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要移除上一版本吗？"
+          }
+        }
+      }
+    },
+    "You can’t go back to it afterwards.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "之后就不能退回到它了。"
+          }
+        }
+      }
+    },
+    "Shaders the game has built are kept here so it starts faster, along with its logs. Clearing them makes the next start slower while the shaders are built again. Saves aren’t touched.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏构建好的着色器和它的日志都存放在这里，下次启动才能更快。清除后，下次启动会因重新构建着色器而变慢。存档不受影响。"
+          }
+        }
+      }
+    },
+    "The new version hasn’t started yet, and this is what the game goes back to if it doesn’t. Removing it frees the space but leaves nothing to go back to.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新版本还没启动过，如果它启动不了，游戏会退回到这个版本。移除后能腾出空间，但就没有可以退回的版本了。"
+          }
+        }
+      }
+    },
+    "Frees the space. The game can’t go back to its previous version afterwards.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以腾出空间，但之后游戏就不能退回上一版本了。"
+          }
+        }
+      }
+    },
+    "Saves": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档"
+          }
+        }
+      }
+    },
+    "iCloud": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud"
+          }
+        }
+      }
+    },
+    "Latest Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新存档"
+          }
+        }
+      }
+    },
+    "No Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无存档"
+          }
+        }
+      }
+    },
+    "From This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自这台设备"
+          }
+        }
+      }
+    },
+    "From Another Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自另一台设备"
+          }
+        }
+      }
+    },
+    "Backups": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备份"
+          }
+        }
+      }
+    },
+    "No Backups Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有备份"
+          }
+        }
+      }
+    },
+    "Kept When Replaced": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "被替换时保留"
+          }
+        }
+      }
+    },
+    "After a Session": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一局之后"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "恢复"
+          }
+        }
+      }
+    },
+    "Potoo keeps a backup after each session and whenever a save is replaced. Putting one back keeps the save it replaces as a backup first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每局结束后，以及存档被替换时，Potoo 都会留一份备份。放回一份备份之前，会先把当前存档也备份下来。"
+          }
+        }
+      }
+    },
+    "Put Back This Save?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要放回这份存档吗？"
+          }
+        }
+      }
+    },
+    "The save on this device is kept as a backup first.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上现在的存档会先备份起来。"
+          }
+        }
+      }
+    },
+    "No Save Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有存档"
+          }
+        }
+      }
+    },
+    "Your save appears here after you play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩过之后，存档会显示在这里。"
+          }
+        }
+      }
+    },
+    "Up to Date": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是最新"
+          }
+        }
+      }
+    },
+    "This device and iCloud have the same save.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备和 iCloud 里的存档一致。"
+          }
+        }
+      }
+    },
+    "iCloud Is Ahead": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 里的存档更新"
+          }
+        }
+      }
+    },
+    "iCloud has newer progress. This device takes it when you play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud 里的进度更新。开始游戏时，这台设备会用它。"
+          }
+        }
+      }
+    },
+    "Not in iCloud Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没存到 iCloud"
+          }
+        }
+      }
+    },
+    "This device’s save goes to iCloud once you play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩过之后，这台设备的存档会传到 iCloud。"
+          }
+        }
+      }
+    },
+    "This Device Is Ahead": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备的存档更新"
+          }
+        }
+      }
+    },
+    "iCloud takes this device’s save once you play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩过之后，iCloud 会换成这台设备的存档。"
+          }
+        }
+      }
+    },
+    "Saves Stay on This Device": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档只保存在这台设备上"
+          }
+        }
+      }
+    },
+    "This player keeps saves on this device only, so nothing syncs.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这位玩家的存档只保存在这台设备上，不会同步。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

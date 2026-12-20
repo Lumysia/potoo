@@ -42,7 +42,8 @@ public struct Reclaimable: Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
         /// The previous build kept for rollback.
         case fallback
-        /// The installed build itself; an update then downloads in full.
+        /// The installed build itself and the previous one kept beside it, so `fallback` is part of
+        /// it; an update then downloads in full.
         case installed
         /// What the engine cached for the game outside its install; it names no builds, since
         /// clearing it is safe at any time.
