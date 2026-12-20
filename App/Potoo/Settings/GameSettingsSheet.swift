@@ -36,6 +36,9 @@ struct GameSettingsSheet: View {
             List(selection: Binding<GameSettingsRequest.Pane?>(get: { pane }, set: { if let chosen = $0 { pane = chosen } })) {
                 Label("Settings", systemImage: "gearshape").tag(GameSettingsRequest.Pane.settings)
                 Label("Version and Storage", systemImage: "internaldrive").tag(GameSettingsRequest.Pane.storage)
+                if settings.saves != nil {
+                    Label("Saves", systemImage: "icloud").tag(GameSettingsRequest.Pane.saves)
+                }
                 if settings.mods != nil {
                     Label("Mods", systemImage: "puzzlepiece.extension").tag(GameSettingsRequest.Pane.mods)
                 }
@@ -74,6 +77,8 @@ struct GameSettingsSheet: View {
             SettingsView(model: settings, showsTools: false)
         case .storage:
             InstallOptionsView(model: app.installOptions(of: title))
+        case .saves:
+            if let saves = settings.saves { SavesView(model: saves) }
         case .mods:
             if let mods = settings.mods { ModsView(model: mods) }
         case .cheats:

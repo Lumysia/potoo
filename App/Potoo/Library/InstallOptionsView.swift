@@ -29,6 +29,7 @@ struct InstallOptionsView: View {
                     Text("Goes back to the version you played before this update. It’s offered until the new version has started once.")
                 }
             }
+            GameStorageSections(model: model)
             if model.install?.current != nil {
                 Section {
                     Button {

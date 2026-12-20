@@ -25,13 +25,41 @@ public actor FakeSaves: Saves {
     }
 
     public func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck {
-        guard slot.syncsToCloud else { return .ready(SaveDecision(choice: .offline)) }
-        guard case .available = await cloud.status() else {
-            return .ask(.cloudUnavailable(.cloudUnavailable))
+        try await compare(title, slot: slot, expected: expected).check
+    }
+
+    public func standing(of title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveStanding {
+        let compared = try await compare(title, slot: slot, expected: expected)
+        let report: SaveReport?
+        if let known = compared.report {
+            report = known
+        } else {
+            report = try? await engine.saveReport(of: title, slot: slot, cloudFolder: URL(fileURLWithPath: "/"))
+        }
+        return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: report?.local, cloudCopy: compared.folder == nil ? nil : report?.cloud, check: compared.check)
+    }
+
+    private struct Comparison {
+        var cloud: SaveCloudStatus?
+        var folder: URL?
+        var report: SaveReport?
+        var check: SaveCheck
+    }
+
+    private func compare(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> Comparison {
+        guard slot.syncsToCloud else { return Comparison(check: .ready(SaveDecision(choice: .offline))) }
+        let status = await cloud.status()
+        guard case .available = status else {
+            return Comparison(cloud: status, check: .ask(.cloudUnavailable(.cloudUnavailable)))
         }
         try await cloud.download(title)
-        let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: try await cloud.folder(of: title))
+        let folder = try await cloud.folder(of: title)
+        let report = try await engine.saveReport(of: title, slot: slot, cloudFolder: folder)
         let lineage = try await cloud.lineage(of: title, slot: slot)
+        return Comparison(cloud: status, folder: folder, report: report, check: Self.decide(report, lineage, expected))
+    }
+
+    private static func decide(_ report: SaveReport, _ lineage: SaveLineage, _ expected: Digest?) -> SaveCheck {
         let local = report.local
         let remote = report.cloud
         if let expected, ![local, remote].contains(where: { $0.map { lineage.descends($0.digest, from: expected) } ?? false }) {

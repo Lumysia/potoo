@@ -66,23 +66,47 @@ public actor SavesModule: Saves {
     }
 
     public func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck {
-        guard let cloud = cloud(for: slot) else { return .ready(SaveDecision(choice: .offline)) }
-        switch await cloud.status() {
+        try await compare(title, slot: slot, expected: expected).check
+    }
+
+    public func standing(of title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveStanding {
+        let compared = try await compare(title, slot: slot, expected: expected)
+        let report: SaveReport?
+        if let known = compared.report {
+            report = known
+        } else {
+            report = try? await runtime(title).saveReport(of: title, slot: slot, cloudFolder: storage.folder(.temporary))
+        }
+        return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: report?.local, cloudCopy: compared.folder == nil ? nil : report?.cloud, check: compared.check)
+    }
+
+    private struct Comparison {
+        var cloud: SaveCloudStatus?
+        var folder: URL?
+        var report: SaveReport?
+        var check: SaveCheck
+    }
+
+    private func compare(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> Comparison {
+        guard let cloud = cloud(for: slot) else { return Comparison(check: .ready(SaveDecision(choice: .offline))) }
+        let status = await cloud.status()
+        switch status {
         case .available: break
-        case .signedOut: return .ask(.cloudUnavailable(.cloudUnavailable))
-        case .unavailable(let reason): return .ask(.cloudUnavailable(reason))
+        case .signedOut: return Comparison(cloud: status, check: .ask(.cloudUnavailable(.cloudUnavailable)))
+        case .unavailable(let reason): return Comparison(cloud: status, check: .ask(.cloudUnavailable(reason)))
         }
         let folder: URL
         do throws(Reason) {
             try await cloud.download(title)
             folder = try await cloud.folder(of: title)
         } catch {
-            return .ask(.cloudUnavailable(error))
+            return Comparison(cloud: status, check: .ask(.cloudUnavailable(error)))
         }
         await appendWaiting()
         let report = try await runtime(title).saveReport(of: title, slot: slot, cloudFolder: folder)
         let alwaysAsk = await settings?.value(of: Self.alwaysAsk, for: nil)?.value == .bool(true)
-        return SaveRule.check(local: report.local, cloud: report.cloud, lineage: try await lineage(of: title, slot: slot), expected: expected, alwaysAsk: alwaysAsk)
+        let check = SaveRule.check(local: report.local, cloud: report.cloud, lineage: try await lineage(of: title, slot: slot), expected: expected, alwaysAsk: alwaysAsk)
+        return Comparison(cloud: status, folder: folder, report: report, check: check)
     }
 
     public func plan(_ title: TitleID, slot: UserSlot, decision: SaveDecision) async throws(Reason) -> SavePlan {

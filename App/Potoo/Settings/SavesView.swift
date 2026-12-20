@@ -1,0 +1,160 @@
+import PotooAppModel
+import PotooInterface
+import SwiftUI
+
+/// A game's saves: how this device's save and the cloud's stand, where the cloud keeps its copy,
+/// and the backups that can be put back.
+struct SavesView: View {
+    @State private var model: SavesModel
+    @State private var restoring: SaveSnapshot?
+
+    init(model: SavesModel) {
+        _model = State(initialValue: model)
+    }
+
+    var body: some View {
+        SettingsForm {
+            if let standing = model.standing {
+                Section {
+                    SaveStandingRow(standing: standing)
+                }
+                Section("Latest Save") {
+                    SaveCopyRow(title: "This Device", version: standing.local, thisDevice: model.thisDevice)
+                    if standing.cloud != nil {
+                        SaveCopyRow(title: "iCloud", version: standing.cloudCopy, thisDevice: model.thisDevice)
+                    }
+                    #if os(macOS)
+                    if let folder = standing.folder {
+                        LabeledContent("Folder") {
+                            Text(verbatim: folder.abbreviatedPath)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                                .help(Text(verbatim: folder.path))
+                        }
+                        Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+                    }
+                    #endif
+                }
+            }
+            if model.isLoaded {
+                Section {
+                    if model.backups.isEmpty {
+                        Text("No Backups Yet")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(model.backups, id: \.location) { backup in
+                        BackupRow(backup: backup) { restoring = backup }
+                    }
+                } header: {
+                    Text("Backups")
+                } footer: {
+                    Text("Potoo keeps a backup after each session and whenever a save is replaced. Putting one back keeps the save it replaces as a backup first.")
+                }
+            }
+        }
+        .navigationTitle("Saves")
+        .task { await model.follow() }
+        .failureAlert($model.failure)
+        .confirmationDialog("Put Back This Save?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), titleVisibility: .visible, presenting: restoring) { backup in
+            Button("Restore") { Task { await model.restore(backup) } }
+        } message: { _ in
+            Text("The save on this device is kept as a backup first.")
+        }
+    }
+}
+
+private struct SaveStandingRow: View {
+    let standing: SaveStanding
+
+    var body: some View {
+        let summary = standing.summary
+        Label {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(summary.title).font(.headline)
+                Text(summary.message).font(.subheadline).foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: summary.symbol)
+                .foregroundStyle(summary.isWarning ? Color.yellow : Color.accentColor)
+        }
+    }
+}
+
+private struct SaveCopyRow: View {
+    let title: LocalizedStringKey
+    let version: SaveVersion?
+    let thisDevice: DeviceID
+
+    var body: some View {
+        LabeledContent {
+            if let version {
+                Text(version.modified, format: .dateTime.month().day().hour().minute())
+            } else {
+                Text("No Save")
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if let device = version?.device {
+                    Text(device == thisDevice ? "From This Device" : "From Another Device")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+}
+
+private struct BackupRow: View {
+    let backup: SaveSnapshot
+    let restore: () -> Void
+
+    var body: some View {
+        LabeledContent {
+            Button("Restore", action: restore)
+                .buttonStyle(.borderless)
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(backup.taken, format: .dateTime.month().day().hour().minute())
+                Text(backup.commit == 0 ? "Kept When Replaced" : "After a Session")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private extension SaveStanding {
+    struct Summary {
+        var symbol: String
+        var title: LocalizedStringResource
+        var message: LocalizedStringResource
+        var isWarning = false
+    }
+
+    var summary: Summary {
+        switch check {
+        case .ask(let question):
+            return Summary(symbol: "exclamationmark.triangle.fill", title: question.title, message: question.message, isWarning: true)
+        case .ready(let decision):
+            guard cloud != nil else {
+                return Summary(symbol: "internaldrive", title: "Saves Stay on This Device", message: "This player keeps saves on this device only, so nothing syncs.")
+            }
+            switch (local, cloudCopy) {
+            case (nil, nil):
+                return Summary(symbol: "icloud", title: "No Save Yet", message: "Your save appears here after you play.")
+            case (let mine?, let theirs?) where mine.digest == theirs.digest:
+                return Summary(symbol: "checkmark.icloud", title: "Up to Date", message: "This device and iCloud have the same save.")
+            default:
+                switch (decision.choice, cloudCopy) {
+                case (.cloud, _):
+                    return Summary(symbol: "icloud.and.arrow.down", title: "iCloud Is Ahead", message: "iCloud has newer progress. This device takes it when you play.")
+                case (_, nil):
+                    return Summary(symbol: "icloud.and.arrow.up", title: "Not in iCloud Yet", message: "This device’s save goes to iCloud once you play.")
+                default:
+                    return Summary(symbol: "icloud.and.arrow.up", title: "This Device Is Ahead", message: "iCloud takes this device’s save once you play.")
+                }
+            }
+        }
+    }
+}

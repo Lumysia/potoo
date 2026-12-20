@@ -24,7 +24,7 @@ public enum LibraryDestination: Hashable, Sendable {
 /// and the part of them to show first.
 public struct GameSettingsRequest: Hashable, Identifiable, Sendable {
     public enum Pane: Hashable, Sendable {
-        case settings, storage, mods, cheats, valueSearch, amiibo
+        case settings, storage, saves, mods, cheats, valueSearch, amiibo
     }
 
     public var title: TitleID

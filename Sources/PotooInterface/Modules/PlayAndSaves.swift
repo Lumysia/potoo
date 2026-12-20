@@ -230,6 +230,27 @@ public enum SaveChange: Hashable, Sendable {
     case changed(TitleID)
 }
 
+/// Where a slot's save stands, for a page that shows it: the comparison a launch makes, with
+/// the two copies it compared and where the cloud copy lives.
+public struct SaveStanding: Hashable, Sendable {
+    /// The cloud the slot syncs with; nil for a player who keeps saves on this device only.
+    public var cloud: SaveCloudStatus?
+    /// The folder the cloud copy is kept in, once the cloud answered.
+    public var folder: URL?
+    public var local: SaveVersion?
+    public var cloudCopy: SaveVersion?
+    /// What a launch does now: goes ahead on this decision, or asks the player.
+    public var check: SaveCheck
+
+    public init(cloud: SaveCloudStatus?, folder: URL?, local: SaveVersion?, cloudCopy: SaveVersion?, check: SaveCheck) {
+        self.cloud = cloud
+        self.folder = folder
+        self.local = local
+        self.cloudCopy = cloudCopy
+        self.check = check
+    }
+}
+
 /// Saves: the pre-launch comparison, the plan the engine follows, snapshots and rollback.
 /// Cloud copies are written only by the engine's own sync; this module decides whether it
 /// runs and which version a session starts from.
@@ -239,6 +260,9 @@ public protocol Saves: Sendable {
     /// lineage has one head and both copies are on its path. `expected` is the last commit any
     /// of the person's devices recorded, so a slower cloud is noticed too.
     func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck
+    /// What `check` decides, with the copies it compared and the cloud folder, so a page can show
+    /// the state a launch would meet. Writes nothing the check itself doesn't.
+    func standing(of title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveStanding
     /// Turns a decision into what the engine does. Throws `cloudChanged` when the cloud copy is
     /// no longer the one the decision was made against, before taking anything or recording a
     /// choice; the caller checks again. Keeps the copy being replaced, local or cloud, as a

@@ -124,6 +124,65 @@ struct InstallScreensTests {
         #expect(!model.hasChanges)
         #expect(await services.library.item(lantern.title)?.choice?.update == nil)
     }
+
+    @Test func aGamesStorageIsSplitIntoItsPartsAndEachPartCanBeFreed() async throws {
+        let world = try await FakeScenario.standard()
+        let phone = world.device
+        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.load()
+        let installed = try #require(model.storage)
+        #expect(installed.game > 0)
+        #expect(installed.previousVersion == nil && installed.caches == nil)
+        #expect(installed.total == installed.game)
+
+        await phone.engine.setCacheBytes(9_000, of: lantern.title)
+        await model.load()
+        #expect(model.storage?.caches?.bytes == 9_000)
+        #expect(model.storage?.total == installed.game + 9_000)
+        await model.clearCaches()
+        #expect(model.failure == nil)
+        #expect(model.storage?.caches == nil)
+        #expect(model.storage?.game == installed.game)
+
+        let first = try await phone.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        await phone.engine.session(first)?.end(.exited)
+        await phone.sessions.waitUntilSettled(first)
+        let old = try #require(await phone.installer.state(of: lantern.title).current?.request)
+        var choice = try #require(await phone.library.choice(for: lantern.title))
+        choice.dlc = [lantern.dlc[0].digest]
+        choice.chosen = Date()
+        try await phone.library.choose(choice)
+        try await waitUntilAsync { await phone.installer.state(of: lantern.title).current?.request != old }
+        await model.load()
+        let updated = try #require(model.storage)
+        let previous = try #require(updated.previousVersion)
+        #expect(previous.bytes > 0)
+        #expect(model.canRollBack)
+        #expect(updated.total == updated.game + previous.bytes)
+
+        await model.removePreviousVersion()
+        #expect(model.failure == nil)
+        #expect(model.storage?.previousVersion == nil)
+        #expect(model.install?.fallback == nil && !model.canRollBack)
+        #expect(model.install?.current != nil)
+    }
+
+    @Test func cachesStayWhileTheGameRuns() async throws {
+        let world = try await FakeScenario.standard()
+        let phone = world.device
+        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await phone.engine.setCacheBytes(9_000, of: lantern.title)
+        await model.load()
+        let id = try await phone.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        await model.clearCaches()
+        #expect(model.failure?.code == Reason.busy.code)
+        #expect(model.storage?.caches?.bytes == 9_000)
+        await phone.engine.session(id)?.end(.exited)
+        await phone.sessions.waitUntilSettled(id)
+        await model.clearCaches()
+        #expect(model.failure == nil)
+        #expect(model.storage?.caches == nil)
+    }
 }
 
 func waitUntilAsync(_ condition: () async -> Bool) async throws {
