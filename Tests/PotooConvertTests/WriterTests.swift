@@ -22,8 +22,9 @@ private let usual = "Application Support/nxnative/\(title)/save"
         let writer = try ConversionWriter(snapshotAt: snap.root, plan: plan)
         let target = ConversionTarget(person: "ada", oldDevice: "mac", newDevices: ["mac": device.info.id], slot: .primary)
         let notInstalled = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in nil }, scratch: snap.scratch.url("staging"))
-        #expect(notInstalled.saves.isEmpty)
-        #expect(notInstalled.skipped.contains("save of \(title): not installed here; install it and run again"))
+        #expect(notInstalled.saves.keys.map(\.rawValue) == [title])
+        #expect(notInstalled.playRecords == 0)
+        #expect(notInstalled.skipped.contains("play of \(title): not installed here; install it and run again"))
         let report = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
 
         #expect(report.identity == "00112233aabbccdd")
