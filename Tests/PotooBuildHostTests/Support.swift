@@ -205,7 +205,12 @@ final class RecordingTransport: HostTransport {
         state.withLock { $0.append(Delivery(id: id, kind: kind, payload: payload, files: files, person: person)) }
     }
 
-    func publish(_ status: HostStatus) async throws(Reason) {}
+    private let published = Mutex<[HostStatus]>([])
+    var statuses: [HostStatus] { published.withLock { $0 } }
+
+    func publish(_ status: HostStatus) async throws(Reason) {
+        published.withLock { $0.append(status) }
+    }
 
     func recognizes(_ file: Digest) -> Bool { file.rawValue.hasPrefix(prefix.withLock { $0 }) }
 

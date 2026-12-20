@@ -152,10 +152,15 @@ public actor BuildService {
     }
 
     /// Restarts jobs a stopped host left open: they run again from their manifests, and the
-    /// engine's own keys reuse what the interrupted run finished.
-    public func resume() throws(Reason) {
+    /// engine's own keys reuse what the interrupted run finished. Archive jobs an earlier run
+    /// queued are cancelled when this run makes none, so every queued job is one this host runs.
+    public func resume() async throws(Reason) {
         try database.writing { db in
             try JobRow.filter(Column("state") == JobState.running.rawValue).updateAll(db, Column("state").set(to: JobState.queued.rawValue))
+        }
+        if !pipelineArchives {
+            let archives = try database.reading { db in try JobRow.filter(Column("kind") == JobKind.pipelines.rawValue && Column("state") == JobState.queued.rawValue).fetchAll(db) }
+            for archive in archives { try await cancel(job: BuildJobID(archive.id)) }
         }
         startWorker()
     }
@@ -238,7 +243,7 @@ public actor BuildService {
 
     private func drain() async {
         while !stopping, let job = try? database.reading({ db -> JobRow? in
-            for kind in JobKind.allCases where kind != .pipelines || self.pipelineArchives {
+            for kind in JobKind.allCases {
                 if let row = try JobRow.filter(Column("state") == JobState.queued.rawValue && Column("kind") == kind.rawValue).order(Column("createdAt")).fetchOne(db) { return row }
             }
             return nil
