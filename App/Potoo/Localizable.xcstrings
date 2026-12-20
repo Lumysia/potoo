@@ -3713,16 +3713,6 @@
         }
       }
     },
-    "Play with Friends": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "和好友一起玩"
-          }
-        }
-      }
-    },
     "Point the camera at the code on the new device.": {
       "localizations": {
         "zh-Hans": {

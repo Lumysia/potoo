@@ -52,23 +52,13 @@ struct GameDetailView: View {
     private var isWide: Bool { width == .regular }
 
     /// The game's page, the same on every screen: its art blurred behind the game across the
-    /// top, then what friends are doing and the game's details in boxes, side by side where
-    /// there is width for both and one under the other where there is not.
+    /// top, then the rooms friends have open for it while there are any, and its details.
     private func page(_ game: Game) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: isWide ? 28 : 20) {
                 header(game)
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 20) {
-                        if model.playsTogether { friendsCard.frame(width: 380) }
-                        detailsCard(game)
-                    }
-                    .frame(minWidth: model.playsTogether ? 700 : 0)
-                    VStack(alignment: .leading, spacing: 20) {
-                        if model.playsTogether { friendsCard }
-                        detailsCard(game)
-                    }
-                }
+                if !model.friendRooms.isEmpty { roomsCard }
+                detailsCard(game)
             }
             .frame(maxWidth: isWide ? 1080 : .infinity, alignment: .leading)
             .padding(.horizontal, isWide ? 32 : 16)
@@ -111,9 +101,13 @@ struct GameDetailView: View {
         }
     }
 
-    private var friendsCard: some View {
-        GameInfoCard(title: "Play with Friends") {
-            DividedRows { friendRows }
+    private var roomsCard: some View {
+        GameInfoCard(title: "Friends’ Rooms") {
+            DividedRows {
+                ForEach(model.friendRooms, id: \.room.pass.room) { entry in
+                    FriendRoomRow(entry: entry) { model.failure = await app.play.join(entry.room.pass) }
+                }
+            }
         }
     }
 
@@ -134,7 +128,6 @@ struct GameDetailView: View {
                 .labeledContentStyle(SpreadLabeledContentStyle())
             }
         }
-        .frame(maxWidth: .infinity)
     }
 
     private func infoGrid(_ game: Game) -> some View {
@@ -202,16 +195,6 @@ struct GameDetailView: View {
                 Button("Stop", role: .cancel) { isConfirmingCancel = true }
                     .buttonStyle(.bordered)
             }
-        }
-    }
-
-    @ViewBuilder
-    private var friendRows: some View {
-        CardRowButton("Play Together", systemImage: "person.2") {
-            Task { await app.play.playTogether(model.title) }
-        }
-        ForEach(model.friendRooms, id: \.room.pass.room) { entry in
-            FriendRoomRow(entry: entry) { model.failure = await app.play.join(entry.room.pass) }
         }
     }
 
