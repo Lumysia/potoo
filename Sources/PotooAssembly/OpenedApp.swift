@@ -156,7 +156,8 @@ public struct OpenedApp: Sendable {
             thisMac: thisMacHost,
             systemFiles: parts.systemFiles,
             cheats: parts.cheats,
-            amiibo: parts.amiibo
+            amiibo: parts.amiibo,
+            importFolder: Assembly.importFolder(root: parts.root)
         )
     }
 }

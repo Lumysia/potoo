@@ -168,7 +168,7 @@ public actor FakeEngineRuntime: EngineRuntime {
                 throw Reason(error)
             }
             let name = folder.lastPathComponent
-            let named = name.count == 16 && name.allSatisfy(\.isHexDigit) ? TitleID(name.uppercased()) : nil
+            let named = name.count == 16 && name.allSatisfy(\.isHexDigit) ? TitleID(name) : nil
             found.append(FoundSave(title: named ?? title, source: .files, player: nil, digest: FakeDigest.of(data), saved: Date(), bytes: Int64(data.count), folder: staged))
         }
         return found

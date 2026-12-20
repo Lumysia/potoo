@@ -8188,6 +8188,166 @@
           }
         }
       }
+    },
+    "Import Save…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入存档…"
+          }
+        }
+      }
+    },
+    "Show Import Folder": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示导入文件夹"
+          }
+        }
+      }
+    },
+    "Import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入"
+          }
+        }
+      }
+    },
+    "To import a save from another app or emulator, choose Import Save, drop it here, or put it in the Import folder.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要导入其他 App 或模拟器的存档，可以选取“导入存档”、把它拖到这里，或放进导入文件夹。"
+          }
+        }
+      }
+    },
+    "To import a save from another app or emulator, choose Import Save, share it to Potoo, or put it in the Potoo › Import folder in the Files app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要导入其他 App 或模拟器的存档，可以选取“导入存档”、把它共享给 Potoo，或放进“文件”App 里的 Potoo › Import 文件夹。"
+          }
+        }
+      }
+    },
+    "Save Import": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存档导入"
+          }
+        }
+      }
+    },
+    "Which game is this save for?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份存档属于哪个游戏？"
+          }
+        }
+      }
+    },
+    "Whose save is this?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这是谁的存档？"
+          }
+        }
+      }
+    },
+    "Player": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩家"
+          }
+        }
+      }
+    },
+    "Import Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入存档"
+          }
+        }
+      }
+    },
+    "%@: imported for %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：已为%2$@导入。"
+          }
+        }
+      }
+    },
+    "%@: %@ already has this save.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：%2$@已经有这份存档。"
+          }
+        }
+      }
+    },
+    "%@ is running. The save goes in once you quit the game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@正在运行，退出游戏后存档就会导入。"
+          }
+        }
+      }
+    },
+    "No save found in %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@中没有找到存档。"
+          }
+        }
+      }
+    },
+    "%@ was not imported.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@没有导入。"
+          }
+        }
+      }
+    },
+    "%@ could not be imported: %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@无法导入：%2$@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

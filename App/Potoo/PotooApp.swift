@@ -19,6 +19,7 @@ struct PotooApp: App {
                         .task { await players.follow() }
                         .onChange(of: scenePhase) { _, phase in
                             if phase == .active, let burrow = players.app?.identity.burrow { Task { await burrow.catchUp() } }
+                            if phase == .active, let app = players.app { Task { await app.saveImport.pickUp() } }
                         }
                 case .failed(let reason):
                     StartFailure(reason: reason)
@@ -91,6 +92,7 @@ struct PlayersRoot: View {
                 .id(ObjectIdentifier(app))
                 .task { await app.run() }
                 .onOpenURL { app.open($0) }
+                .saveImports(app.saveImport)
                 .appModels(app, players: players)
                 .playerSwitching(players, isInFront: !app.isShowingMe)
         case .movingGames(let moving):
