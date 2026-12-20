@@ -141,6 +141,11 @@ public final class LibraryModel {
         await attempt { try await self.services.installer.prepare(title, on: nil) }
     }
 
+    /// Stops preparing a game on this device only; what is installed stays as it is.
+    public func stopPreparing(_ title: TitleID) async {
+        await services.installer.cancel(title)
+    }
+
     /// Takes a game off this device: its install first (a download in flight is cancelled, the
     /// files and the engine's cache are freed, this device stops wanting it), then its place in
     /// the library. Returns why it couldn't; a game that is running is refused. Saves stay in

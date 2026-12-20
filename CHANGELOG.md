@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- While a game is being prepared (an update, a switch to another source, a first download), its main button is Stop everywhere, on Home, on its page, in the Library and in the Game menu, and Play comes back when the work is done or stopped, as with an app updating in an app store. The game that is installed can still be started from its menu with Play Installed Version.
 - An iPad or iPhone that was away with Potoo suspended links to your other devices again when it wakes, instead of staying apart until Potoo is restarted: a message or play record written on it now reaches your Mac. Potoo's log gets a `burrow.link` part that says when devices link and how long a try took.
 - Stopping a game's background task on the Lock Screen, or iOS ending it, no longer leaves a "Failed" notice while the game goes on preparing: it says it is paused and that Potoo continues when opened. Only a preparation that really failed shows Failed.
 - Potoo keeps its log across launches and reinstalls, up to 20 MB or a week, instead of only the last two launches.

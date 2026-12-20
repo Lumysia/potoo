@@ -3,8 +3,8 @@ import PotooInterface
 import SwiftUI
 
 extension View {
-    /// Asks before installing a game, which can take a while and much space, and before
-    /// removing one from this device.
+    /// Asks before installing a game, which can take a while and much space, before stopping
+    /// its preparation, and before removing it from this device.
     func gameConfirmations(_ confirming: Binding<GameConfirmation?>) -> some View {
         modifier(GameConfirmations(confirming: confirming))
     }
@@ -17,6 +17,10 @@ private struct GameConfirmations: ViewModifier {
 
     private var installing: Game? {
         if case .install(let game) = confirming { game } else { nil }
+    }
+
+    private var stopping: Game? {
+        if case .stop(let game) = confirming { game } else { nil }
     }
 
     private var removing: Game? {
@@ -32,6 +36,16 @@ private struct GameConfirmations: ViewModifier {
                 presenting: installing
             ) { game in
                 AsyncButton("Install") { failure = await app.library.install(game.id) }
+            }
+            .confirmationDialog(
+                Text("Stop Preparing This Game?"),
+                isPresented: Binding(get: { stopping != nil }, set: { if !$0 { confirming = nil } }),
+                titleVisibility: .visible,
+                presenting: stopping
+            ) { game in
+                AsyncButton("Stop Preparing", role: .destructive) { await app.library.stopPreparing(game.id) }
+            } message: { _ in
+                Text("Only this device stops. What’s already installed stays as it is.")
             }
             .confirmationDialog(
                 removing.map { Text("Remove \($0.name) from This Device?") } ?? Text(verbatim: ""),

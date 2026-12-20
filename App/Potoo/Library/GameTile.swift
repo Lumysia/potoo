@@ -63,6 +63,7 @@ struct GameTile: View {
                 } label: {
                     Text(game.primaryLabel)
                 }
+                .disabled(!game.mainAction.isEnabled)
                 .accessibilityLabel(game.primaryDescription)
             }
             Button {

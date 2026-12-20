@@ -278,6 +278,7 @@ private struct FeatureActions: View {
                     .buttonStyle(.glassProminent)
                     .tint(ink)
                     #endif
+                    .disabled(!isEnabled)
                     Button("Game Settings", systemImage: "slider.horizontal.3") {
                         app.showGameSettings(feature.id)
                     }
@@ -294,8 +295,13 @@ private struct FeatureActions: View {
         switch feature.action {
         case .join: "person.2.fill"
         case .play: "play.fill"
+        case .stop: "stop.fill"
         case .showDetail: "info.circle.fill"
         }
+    }
+
+    private var isEnabled: Bool {
+        if case .stop(let isStoppable) = feature.action { isStoppable } else { true }
     }
 
     @ViewBuilder
@@ -318,6 +324,7 @@ private struct FeatureActions: View {
         switch feature.action {
         case .join: "Join"
         case .play: "Play"
+        case .stop: "Stop"
         case .showDetail: "View"
         }
     }
@@ -326,6 +333,7 @@ private struct FeatureActions: View {
         switch feature.action {
         case .join(let pass): app.open(.join(pass))
         case .play: actions.play(feature.game.id)
+        case .stop: actions.stop(feature.game.id)
         case .showDetail: actions.showDetail(feature.game.id)
         }
     }

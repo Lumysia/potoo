@@ -4593,6 +4593,16 @@
         }
       }
     },
+    "Play Installed Version": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩已安装的版本"
+          }
+        }
+      }
+    },
     "Play Offline": {
       "localizations": {
         "zh-Hans": {
@@ -5363,12 +5373,32 @@
         }
       }
     },
+    "Stop Preparing %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止准备%@"
+          }
+        }
+      }
+    },
     "Stop Preparing This Game?": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "停止准备这款游戏？"
+          }
+        }
+      }
+    },
+    "Stop Preparing…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止准备…"
           }
         }
       }

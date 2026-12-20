@@ -4,7 +4,6 @@ import SwiftUI
 
 struct GameDetailView: View {
     @State private var model: GameDetailModel
-    @State private var isConfirmingCancel = false
     @State private var showsTitle = false
     @State private var topInset: CGFloat = 0
     @Environment(AppModel.self) private var app
@@ -42,11 +41,6 @@ struct GameDetailView: View {
         }
         .task { await model.follow() }
         .failureAlert($model.failure)
-        .confirmationDialog("Stop Preparing This Game?", isPresented: $isConfirmingCancel, titleVisibility: .visible) {
-            AsyncButton("Stop Preparing", role: .destructive) { await model.cancel() }
-        } message: {
-            Text("Only this device stops. What’s already installed stays as it is.")
-        }
     }
 
     private var isWide: Bool { width == .regular }
@@ -95,7 +89,7 @@ struct GameDetailView: View {
                     .frame(maxWidth: 420, alignment: .leading)
                 failure(of: game)
                 Spacer(minLength: isWide ? 14 : 8)
-                actions
+                actions(game)
             }
             .frame(maxWidth: .infinity, minHeight: isStacked ? nil : side, alignment: .topLeading)
         }
@@ -156,20 +150,24 @@ struct GameDetailView: View {
 
     /// The game's buttons side by side, or one under another where the column beside the cover is
     /// too narrow for two: squeezed together, a label wraps a letter to a line.
-    private var actions: some View {
+    private func actions(_ game: Game) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack { actionButtons }
-            VStack(alignment: .leading) { actionButtons }
+            HStack { actionButtons(game) }
+            VStack(alignment: .leading) { actionButtons(game) }
         }
         .lineLimit(1)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
     }
 
+    /// The main button first, then what else the game offers. While a preparation runs the main
+    /// button is its control and Play waits until it ends, as in every place a game's main
+    /// button is shown.
     @ViewBuilder
-    private var actionButtons: some View {
+    private func actionButtons(_ game: Game) -> some View {
         Group {
-            if model.game?.install.launch.isAvailable == true {
+            switch game.mainAction {
+            case .play:
                 AsyncButton {
                     await app.play.play(model.title)
                 } label: {
@@ -178,10 +176,16 @@ struct GameDetailView: View {
                         .padding(.horizontal, 8)
                 }
                 .buttonStyle(.borderedProminent)
-            }
-            if model.canInstall {
+            case .install:
                 AsyncButton("Install") { await model.install() }
                     .buttonStyle(.borderedProminent)
+            case .stop(let isStoppable):
+                Button("Stop", systemImage: "stop.fill") { app.confirmStop(model.title) }
+                    .labelStyle(.titleAndIcon)
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!isStoppable)
+            case .view:
+                EmptyView()
             }
             if model.canUpdate {
                 AsyncButton("Update") { await model.install() }
@@ -190,10 +194,6 @@ struct GameDetailView: View {
             if model.canRetry {
                 AsyncButton("Try Again") { await model.install() }
                     .buttonStyle(.borderedProminent)
-            }
-            if model.canCancel {
-                Button("Stop", role: .cancel) { isConfirmingCancel = true }
-                    .buttonStyle(.bordered)
             }
         }
     }

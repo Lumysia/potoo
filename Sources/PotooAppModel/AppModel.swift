@@ -9,6 +9,7 @@ import typealias BurrowCore.PersonID
 public enum GameConfirmation: Hashable, Sendable {
     case install(Game)
     case remove(Game)
+    case stop(Game)
 }
 
 /// A page of Friends: a chat, or the people asking to be friends, or those blocked.
@@ -125,6 +126,10 @@ public final class AppModel {
 
     public func confirmInstall(_ title: TitleID) {
         confirming = library.games.first { $0.id == title }.map(GameConfirmation.install)
+    }
+
+    public func confirmStop(_ title: TitleID) {
+        confirming = library.games.first { $0.id == title }.map(GameConfirmation.stop)
     }
 
     public func confirmRemoval(_ title: TitleID) {

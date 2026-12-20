@@ -26,18 +26,6 @@ public final class GameDetailModel {
         self.services = services
     }
 
-    public var canCancel: Bool {
-        switch game?.install.preparation {
-        case .building, .downloadable, .downloading: true
-        case .placing, .failed, nil: false
-        }
-    }
-
-    public var canInstall: Bool {
-        guard let game, !game.isInstalled else { return false }
-        return game.install.preparation == nil
-    }
-
     public var canUpdate: Bool {
         game?.hasUpdate == true && !canRetry
     }
@@ -95,10 +83,6 @@ public final class GameDetailModel {
 
     public func install() async {
         failure = await attempt { try await self.services.installer.prepare(self.title, on: nil) }
-    }
-
-    public func cancel() async {
-        await services.installer.cancel(title)
     }
 
     private func source(of item: LibraryItem) async -> Source? {

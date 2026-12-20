@@ -259,6 +259,17 @@ public struct InstallState: Hashable, Sendable {
         case placing
         /// The preparation stopped; the installed build, if any, is untouched.
         case failed(Reason)
+
+        /// Whether work on the game is going on, as opposed to a preparation that stopped and
+        /// waits for a retry.
+        public var isWorking: Bool {
+            if case .failed = self { false } else { true }
+        }
+
+        /// Whether the player can stop it: not once the downloaded build is being laid out.
+        public var canStop: Bool {
+            if case .placing = self { false } else { isWorking }
+        }
     }
 
     public var title: TitleID
