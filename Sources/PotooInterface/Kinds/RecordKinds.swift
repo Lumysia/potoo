@@ -223,3 +223,22 @@ public struct FriendActivity: RecordKind {
 
     public var recordKey: String { id }
 }
+
+/// What one of the person's devices says about itself to the others, so the devices list can
+/// tell them apart: which kind of device it is, its system and when it first joined. Each device
+/// writes its own; the name and ring colour stay Burrow's device label.
+public struct DeviceDetails: RecordKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.device-details", version: 1, category: .record(.perDevice, .own))
+
+    public var deviceClass: DeviceClass
+    public var os: OSVersion
+    public var linked: Date
+
+    public init(deviceClass: DeviceClass, os: OSVersion, linked: Date) {
+        self.deviceClass = deviceClass
+        self.os = os
+        self.linked = linked
+    }
+
+    public var recordKey: String { "" }
+}

@@ -4,9 +4,59 @@ import PotooInterface
 import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
 import struct BurrowCore.Device
+import struct BurrowCore.PerDeviceRecords
+import PotooBurrow
 import struct BurrowCore.DeviceRequest
 import struct BurrowCore.LinkCode
 import protocol BurrowCore.Linking
+
+/// One of the person's devices as the list shows it: Burrow's name, ring colour and last seen,
+/// with what the device itself said about its kind and system.
+public struct DeviceEntry: Identifiable, Hashable, Sendable {
+    public var device: Device
+    public var details: DeviceDetails?
+
+    public var id: Device.ID { device.id }
+}
+
+/// A build host as the list shows it: what the app hears from it, and whether it is the host
+/// running on this Mac.
+public struct HostEntry: Identifiable, Hashable, Sendable {
+    public enum State: Hashable, Sendable {
+        case working(running: Int, waiting: Int)
+        case ready
+        /// This Mac's own host is on, but no status from it has arrived yet.
+        case connecting
+        case offline
+    }
+
+    public var host: BuildHost
+    public var state: State
+    public var isThisMac: Bool
+
+    public var id: PersonID { host.id }
+
+    /// `thisMac` is the state of the host this Mac runs, when it can run one: the row of that host
+    /// never says offline while it is on, since the app only waits for its first word.
+    public init(host: BuildHost, thisMac: ThisMacHostState?) {
+        self.host = host
+        var isThisMac = false
+        var isOn = false
+        switch thisMac {
+        case .on(let card):
+            isOn = true
+            isThisMac = card?.person == host.id.rawValue
+        case .needsApproval, .off, nil:
+            break
+        }
+        self.isThisMac = isThisMac
+        if let status = host.status {
+            state = status.jobs.isEmpty && status.queued == 0 ? .ready : .working(running: status.jobs.count, waiting: status.queued)
+        } else {
+            state = isThisMac && isOn ? .connecting : .offline
+        }
+    }
+}
 
 @Observable
 public final class DevicesModel {
@@ -20,6 +70,7 @@ public final class DevicesModel {
     public private(set) var requests: [DeviceRequest] = []
     /// The people who build for this device; exported build folders are a way to install, not a host.
     public private(set) var hosts: [BuildHost] = []
+    public private(set) var details: [Device.ID: DeviceDetails] = [:]
     /// This Mac's own build host, where the owner answers people who ask to use it.
     public let thisMac: ThisMacHostModel?
     public private(set) var adding: Adding?
@@ -36,6 +87,24 @@ public final class DevicesModel {
     }
 
     public var devices: [Device] { burrow.identity.devices.all }
+
+    /// This device first, then the main device, then the others by when they were last seen.
+    public var entries: [DeviceEntry] {
+        devices
+            .sorted { lhs, rhs in
+                if lhs.isThisDevice != rhs.isThisDevice { return lhs.isThisDevice }
+                if lhs.isKeeper != rhs.isKeeper { return lhs.isKeeper }
+                let (seenLeft, seenRight) = (lhs.lastSeen ?? .distantPast, rhs.lastSeen ?? .distantPast)
+                return seenLeft != seenRight ? seenLeft > seenRight : lhs.name < rhs.name
+            }
+            .map { DeviceEntry(device: $0, details: details[$0.id]) }
+    }
+
+    public var hostEntries: [HostEntry] {
+        let local = thisMac?.state
+        return hosts.map { HostEntry(host: $0, thisMac: local) }
+    }
+
     public var isMainDevice: Bool { burrow.identity.devices.thisDevice?.isKeeper == true }
     public var mainDevice: Device? { burrow.identity.devices.keeper }
     /// Only the main device removes devices and hands the role over, and never for itself.
@@ -44,7 +113,12 @@ public final class DevicesModel {
 
     public func follow() async {
         await reloadHosts()
+        let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
+        details = (try? await burrow.data.values(in: kind)) ?? [:]
         await withTaskGroup { group in
+            group.addTask {
+                for await values in self.burrow.data.changes(in: kind) { await self.take(details: values) }
+            }
             group.addTask {
                 for await event in self.burrow.events() {
                     if case .deviceRequested(let request) = event { await self.received(request) }
@@ -118,8 +192,18 @@ public final class DevicesModel {
         await run { () async throws(BurrowError) in try await self.burrow.identity.handOverKeeper(to: device.id) }
     }
 
+    private func take(details: [Device.ID: DeviceDetails]) {
+        self.details = details
+    }
+
     private func received(_ request: DeviceRequest) {
         if !requests.contains(where: { $0.id == request.id }) { requests.append(request) }
+    }
+
+    /// Gives the device a ring colour; the ring is how it looks in rooms and games.
+    public func setRing(_ color: String, of device: Device) async {
+        guard color != device.color else { return }
+        await run { () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: device.name, color: color) }
     }
 
     public func rename(_ device: Device, to name: String) async {

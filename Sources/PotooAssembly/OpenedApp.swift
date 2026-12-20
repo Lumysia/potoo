@@ -3,6 +3,7 @@ import BurrowCore
 import Foundation
 import PotooAppModel
 import PotooBuildClient
+import PotooBurrow
 import PotooICloud
 import PotooInstall
 import PotooInterface
@@ -96,6 +97,7 @@ public struct OpenedApp: Sendable {
         let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
         await sessions.attach(data, as: me, directory: burrow.friends.directory, events: burrow.events)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))
+        try? await OwnDevice.announce(device, to: burrow)
         await buildClient.burrow.connect(burrow)
         await parts.workshop.connect(burrow, incoming: AppFolder.temporary.rawValue, at: parts.storage.folder(.temporary))
         #if os(macOS)

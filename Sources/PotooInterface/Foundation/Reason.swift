@@ -106,6 +106,8 @@ extension Reason {
     public static let identityInUse = declare("identity-in-use")
     public static let gameRunning = declare("game-running")
     public static let keeperHasDevices = declare("keeper-has-devices")
+    /// This device signed out, but the main device wasn't reached, so it still lists this device.
+    public static let stillListed = declare("still-listed")
     public static let cloudUnavailable = declare("cloud-unavailable")
     /// The cloud copy changed after the saves were compared; compare again.
     public static let cloudChanged = declare("cloud-changed")

@@ -26,6 +26,7 @@ public enum DataKinds {
         SettingChoice.self,
         FriendActivity.self,
         GameRecord.self,
+        DeviceDetails.self,
     ]
 
     /// The message kinds a person reads in a chat, each drawn by its card. Every other message

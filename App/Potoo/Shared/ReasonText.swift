@@ -29,6 +29,7 @@ extension Reason {
         case Reason.identityInUse.code: "Another player on this device already uses this online identity."
         case Reason.gameRunning.code: "Quit the game first."
         case Reason.keeperHasDevices.code: "This is your main device and you have other devices. Make another one your main device in Devices and Hosts first."
+        case Reason.stillListed.code: "Signed out. Your main device couldn’t be reached, so it still lists this device. Remove it in Devices and Hosts there."
         case Reason.cloudUnavailable.code: "iCloud isn’t available, so saves stay on this device."
         case Reason.notConsoleKeys.code: "That file isn’t a console keys file."
         case Reason.consoleKeysNeeded.code: "Import your console keys first."
