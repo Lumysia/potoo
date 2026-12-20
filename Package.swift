@@ -102,7 +102,7 @@ let package = Package(
             swiftSettings: concurrency
         ),
         .testTarget(name: "PotooBuildHostTests", dependencies: ["PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
-        .target(name: "PotooCable", dependencies: ["PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
+        .target(name: "PotooCable", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooCableTests", dependencies: ["PotooCable", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "NXNativeBuildTests", dependencies: ["NXNativeBuild", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
         .testTarget(

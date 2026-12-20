@@ -69,23 +69,37 @@ struct CablePusherTests {
     }
 }
 
+/// A host whose chunks are offered under Burrow file ids, which differ from the SHA-256 digests
+/// its store files them by, as on a real host.
 private struct Rig {
     let folder = FileManager.default.temporaryDirectory.appending(path: "cable-store-\(UUID())")
     let pusher: CablePusher
     let store: ContentStore
+    let offered = Offered()
 
     init() throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        store = ContentStore(folder: folder.appending(path: "chunks"))
-        pusher = CablePusher(store: store, piece: 50, recheck: 100)
+        let store = ContentStore(folder: folder.appending(path: "chunks"))
+        self.store = store
+        pusher = CablePusher(piece: 50, recheck: 100) { [offered] fileID in
+            guard let stored = offered.ids.withLock({ $0[fileID] }) else { return nil }
+            return try? store.url(of: stored)
+        }
     }
 
     func chunk(count: Int, seed: UInt8) throws -> (digest: Digest, bytes: Data) {
         let bytes = Data((0..<count).map { UInt8(truncatingIfNeeded: $0 &* 7 &+ Int(seed)) })
         let file = folder.appending(path: "in-\(seed)")
         try bytes.write(to: file)
-        return (try store.add(file), bytes)
+        let stored = try store.add(file)
+        let fileID = Digest(rawValue: "file\(seed)burrow")
+        offered.ids.withLock { $0[fileID] = stored }
+        return (fileID, bytes)
     }
+}
+
+private final class Offered: Sendable {
+    let ids = Mutex<[Digest: Digest]>([:])
 }
 
 final class FakeCableDevice: CableDevice {

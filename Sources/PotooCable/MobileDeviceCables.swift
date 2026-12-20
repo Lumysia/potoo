@@ -188,10 +188,10 @@ final class MobileDeviceCable: CableDevice, @unchecked Sendable {
             var data = Data()
             var buffer = [UInt8](repeating: 0, count: 1 << 20)
             while true {
-                var count = UInt32(buffer.count)
+                var count = buffer.count
                 try Self.check(buffer.withUnsafeMutableBytes { self.api.fileRead(self.afc, ref, $0.baseAddress!, &count) }, "read")
                 guard count > 0 else { return data }
-                data.append(contentsOf: buffer[..<Int(count)])
+                data.append(contentsOf: buffer[..<min(count, buffer.count)])
             }
         }
     }
@@ -230,7 +230,7 @@ final class MobileDeviceCable: CableDevice, @unchecked Sendable {
             if current.position != offset {
                 try Self.check(self.api.fileSeek(self.afc, current.ref, offset, 0), "seek")
             }
-            try Self.check(data.withUnsafeBytes { self.api.fileWrite(self.afc, current.ref, $0.baseAddress!, UInt32($0.count)) }, "write")
+            try Self.check(data.withUnsafeBytes { self.api.fileWrite(self.afc, current.ref, $0.baseAddress!, $0.count) }, "write")
             current.position = offset + Int64(data.count)
             self.open.withLock { $0 = current }
         }
@@ -265,6 +265,8 @@ final class MobileDeviceCable: CableDevice, @unchecked Sendable {
 }
 
 /// The MobileDevice calls the cable uses, looked up once from the private framework every Mac has.
+/// Nothing checks these signatures, so each follows the framework's 64-bit ABI as tools that
+/// use it declare it: AFC lengths are `size_t`, file refs and open modes 64-bit.
 struct MobileDeviceAPI: @unchecked Sendable {
     typealias Callback = @convention(c) (UnsafeRawPointer, UnsafeMutableRawPointer?) -> Void
 
@@ -286,8 +288,8 @@ struct MobileDeviceAPI: @unchecked Sendable {
     let invalidate: @convention(c) (DeviceRef) -> Void
     let afcClose: @convention(c) (DeviceRef) -> Int32
     let fileOpen: @convention(c) (DeviceRef, UnsafePointer<CChar>, UInt64, UnsafeMutablePointer<UInt64>) -> Int32
-    let fileRead: @convention(c) (DeviceRef, UInt64, UnsafeMutableRawPointer, UnsafeMutablePointer<UInt32>) -> Int32
-    let fileWrite: @convention(c) (DeviceRef, UInt64, UnsafeRawPointer, UInt32) -> Int32
+    let fileRead: @convention(c) (DeviceRef, UInt64, UnsafeMutableRawPointer, UnsafeMutablePointer<Int>) -> Int32
+    let fileWrite: @convention(c) (DeviceRef, UInt64, UnsafeRawPointer, Int) -> Int32
     let fileSeek: @convention(c) (DeviceRef, UInt64, Int64, UInt64) -> Int32
     let fileClose: @convention(c) (DeviceRef, UInt64) -> Int32
     let fileInfoOpen: @convention(c) (DeviceRef, UnsafePointer<CChar>, UnsafeMutablePointer<DeviceRef?>) -> Int32
@@ -317,8 +319,8 @@ struct MobileDeviceAPI: @unchecked Sendable {
               let invalidate: @convention(c) (DeviceRef) -> Void = load("AMDServiceConnectionInvalidate"),
               let afcClose: @convention(c) (DeviceRef) -> Int32 = load("AFCConnectionClose"),
               let fileOpen: @convention(c) (DeviceRef, UnsafePointer<CChar>, UInt64, UnsafeMutablePointer<UInt64>) -> Int32 = load("AFCFileRefOpen"),
-              let fileRead: @convention(c) (DeviceRef, UInt64, UnsafeMutableRawPointer, UnsafeMutablePointer<UInt32>) -> Int32 = load("AFCFileRefRead"),
-              let fileWrite: @convention(c) (DeviceRef, UInt64, UnsafeRawPointer, UInt32) -> Int32 = load("AFCFileRefWrite"),
+              let fileRead: @convention(c) (DeviceRef, UInt64, UnsafeMutableRawPointer, UnsafeMutablePointer<Int>) -> Int32 = load("AFCFileRefRead"),
+              let fileWrite: @convention(c) (DeviceRef, UInt64, UnsafeRawPointer, Int) -> Int32 = load("AFCFileRefWrite"),
               let fileSeek: @convention(c) (DeviceRef, UInt64, Int64, UInt64) -> Int32 = load("AFCFileRefSeek"),
               let fileClose: @convention(c) (DeviceRef, UInt64) -> Int32 = load("AFCFileRefClose"),
               let fileInfoOpen: @convention(c) (DeviceRef, UnsafePointer<CChar>, UnsafeMutablePointer<DeviceRef?>) -> Int32 = load("AFCFileInfoOpen"),
