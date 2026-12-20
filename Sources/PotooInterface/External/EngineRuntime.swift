@@ -16,6 +16,12 @@ public protocol EngineRuntime: Sendable {
     /// is renamed into place, and an iOS container moves with every app update.
     func place(_ build: InstalledBuild) async throws(Reason)
 
+    /// Whether every file `place` links from a stored chunk is that chunk itself in
+    /// `build.folder`, so the build's data is stored once. False for a layout of copies, such as
+    /// one placed before placing linked or copied to another volume; the installer places it
+    /// again from the stored chunks.
+    func sharesStore(_ build: InstalledBuild) async -> Bool
+
     /// Why `build` can't launch on `device` even though it is installed (the engine or the app's
     /// interface moved on, the device isn't new enough), or nil. The one source of `InstallState.blocked`.
     func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason?

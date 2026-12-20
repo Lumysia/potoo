@@ -1,5 +1,6 @@
 import Foundation
 import PotooAppModel
+import PotooFakes
 import PotooTestWorld
 import PotooInterface
 import Testing

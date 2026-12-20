@@ -140,6 +140,10 @@ public actor NxnativeRuntime: EngineRuntime {
         try await offThePool { () throws(Reason) in try Placement.place(build) }
     }
 
+    public func sharesStore(_ build: InstalledBuild) async -> Bool {
+        (try? await offThePool { () throws(Reason) in Placement.sharesStore(build) }) ?? false
+    }
+
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {
         guard device.os >= Self.minimumOS else { return Reason.unsupported.with(["os": device.os.description]) }
         let layout = GameLayout(folder: build.folder)

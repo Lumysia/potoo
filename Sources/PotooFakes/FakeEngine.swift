@@ -27,6 +27,9 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var pending: Set<String> = []
     private var provisional: [String: Fallback] = [:]
     private var blockers: [Digest: Reason] = [:]
+    private var copied: Set<BuildRequestID> = []
+    /// How many times each build was laid out.
+    public private(set) var placements: [BuildRequestID: Int] = [:]
     private var sessions: [SessionID: FakeEngineSession] = [:]
     public private(set) var adoptedIdentity: String?
     private var evidence: [SessionID: SessionEvidence] = [:]
@@ -44,12 +47,23 @@ public actor FakeEngineRuntime: EngineRuntime {
     }
 
     public func place(_ build: InstalledBuild) async throws(Reason) {
+        copied.remove(build.request)
+        placements[build.request, default: 0] += 1
         do {
             try FileManager.default.createDirectory(at: build.folder, withIntermediateDirectories: true)
             try Data(build.artifact.buildKey.rawValue.utf8).write(to: build.folder.appendingPathComponent("placed"))
         } catch {
             throw Reason(error)
         }
+    }
+
+    public func sharesStore(_ build: InstalledBuild) async -> Bool {
+        !copied.contains(build.request)
+    }
+
+    /// Makes a build count as laid out in copies of the stored chunks, until it is placed again.
+    public func layOutAsCopies(_ build: InstalledBuild) {
+        copied.insert(build.request)
     }
 
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {
