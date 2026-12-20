@@ -263,6 +263,7 @@ The install state (`InstallState`) keeps the installed build and a preparation i
 | Build fails | Show the failed step and its log tail; the old version is untouched |
 | Download interrupted | Resume by chunk and offset; verified chunks aren't fetched again |
 | Device plugged into the host Mac | The cable is the only source while it writes; Burrow continues from where it stopped once it is unplugged |
+| The cable helper crashes | Only the helper ends; `serve` logs how and starts it again after a wait that doubles from 5 s to 10 minutes, and builds and Burrow downloads go on |
 | Not enough space | Computed from the manifest before starting; suggest what can go |
 | Certificate or profile near expiry | Don't switch versions; remind to renew |
 | Game running | Never replace files in use; wait for the session to end |

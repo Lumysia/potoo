@@ -1,21 +1,22 @@
 import Foundation
-import PotooBuildHost
 import PotooInterface
 
 /// Writes the chunks a cabled device still needs straight into their download folders on it,
-/// from this host's chunk store, in the order the device fetches them. Each chunk is written
+/// from the files this host stores, in the order the device fetches them. Each chunk is written
 /// from where the device already holds every byte, as `CableWantList.partName`, and renamed to
 /// `CableWantList.wholeName` at its end; the device's own install takes it from there and
 /// checks it. The list is read again every `recheck` bytes, and a chunk the device no longer
 /// wants is left where it stopped.
 public struct CablePusher: Sendable {
-    let store: ContentStore
+    /// The stored file behind a chunk, by the Burrow file id devices fetch it with; nil when
+    /// this host doesn't hold it.
+    let stored: @Sendable (Digest) async -> URL?
     let piece: Int
     let recheck: Int64
     let log = Log("cable")
 
-    public init(store: ContentStore, piece: Int = 8 << 20, recheck: Int64 = 256 << 20) {
-        self.store = store
+    public init(piece: Int = 8 << 20, recheck: Int64 = 256 << 20, stored: @escaping @Sendable (Digest) async -> URL?) {
+        self.stored = stored
         self.piece = piece
         self.recheck = recheck
     }
@@ -45,10 +46,22 @@ public struct CablePusher: Sendable {
 
     func pushWanted(to device: any CableDevice) async throws(Reason) {
         var done = Set<Digest>()
-        while let want = try await wants(of: device).first(where: { !done.contains($0.digest) && store.contains($0.digest) }) {
+        while let (want, file) = try await next(of: device, after: done) {
             done.insert(want.digest)
-            try await push(want, to: device)
+            try await push(want, from: file, to: device)
         }
+    }
+
+    /// The first chunk on the device's list this host holds and hasn't pushed yet this round.
+    private func next(of device: any CableDevice, after done: Set<Digest>) async throws(Reason) -> (CableWantList.Want, URL)? {
+        let wants = try await wants(of: device)
+        for want in wants where !done.contains(want.digest) {
+            if let file = await stored(want.digest) { return (want, file) }
+        }
+        if done.isEmpty, !wants.isEmpty {
+            log.note("device=\(device.name) phase=none-held wants=\(wants.count)")
+        }
+        return nil
     }
 
     private func wants(of device: any CableDevice) async throws(Reason) -> [CableWantList.Want] {
@@ -60,7 +73,7 @@ public struct CablePusher: Sendable {
         }
     }
 
-    private func push(_ want: CableWantList.Want, to device: any CableDevice) async throws(Reason) {
+    private func push(_ want: CableWantList.Want, from file: URL, to device: any CableDevice) async throws(Reason) {
         let folder = Self.path(want.folder)
         let part = folder + "/" + CableWantList.partName
         let whole = folder + "/" + CableWantList.wholeName
@@ -71,7 +84,7 @@ public struct CablePusher: Sendable {
         log.note("\(line) phase=writing from=\(offset) size=\(want.size)")
         let source: FileHandle
         do {
-            source = try FileHandle(forReadingFrom: try store.url(of: want.digest))
+            source = try FileHandle(forReadingFrom: file)
             try source.seek(toOffset: UInt64(offset))
         } catch {
             throw Reason(error)

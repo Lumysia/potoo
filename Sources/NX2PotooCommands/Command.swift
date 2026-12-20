@@ -10,7 +10,7 @@ public struct NX2Potoo: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
         commandName: "nx2potoo",
         abstract: "The nxnative build service for Potoo.",
-        subcommands: [Import.self, Scan.self, Catalog.self, Build.self, Export.self, Jobs.self, Serve.self]
+        subcommands: [Import.self, Scan.self, Catalog.self, Build.self, Export.self, Jobs.self, Serve.self, Cable.self]
     )
 
     public init() {}

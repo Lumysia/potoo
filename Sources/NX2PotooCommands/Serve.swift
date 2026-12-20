@@ -32,6 +32,7 @@ struct Serve: AsyncParsableCommand {
             let log = open(logs.appending(path: "serve.log").path, O_WRONLY | O_CREAT | O_APPEND, 0o644)
             if log >= 0 { dup2(log, STDERR_FILENO) }
         }
+        Log.send(to: StandardErrorLog())
         try await places.waitForOutput()
         let layout = HostLayout(root: places.output)
         let incoming = places.output.appending(path: BuildHostServer.incomingRoot)
@@ -61,7 +62,7 @@ struct Serve: AsyncParsableCommand {
         let server = BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: places.home.appending(path: "burrow/owner.json"))
         let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places).run(games) }
         let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }
-        let cable = Task { await Self.serveCable(from: layout.chunks) }
+        let cable = Task { [service] in await Self.serveCable(for: service) }
         defer {
             follower.cancel()
             activity.cancel()
@@ -72,10 +73,14 @@ struct Serve: AsyncParsableCommand {
 }
 
 extension Serve {
-    /// Writes the chunks a device on this Mac's cable still needs straight onto it.
-    static func serveCable(from store: ContentStore) async {
+    /// Writes the chunks a device on this Mac's cable still needs straight onto it, from a
+    /// helper process of its own, so a fault on the cable never takes the host down.
+    static func serveCable(for service: BuildService) async {
         #if os(macOS)
-        await CablePusher(store: store).serve(MobileDeviceCables())
+        guard let executable = Bundle.main.executableURL else { return }
+        await CableSupervisor(executable: executable, arguments: [Cable.configuration.commandName ?? "cable"]) { digest in
+            try? await service.storedFile(of: digest)
+        }.run()
         #endif
     }
 
