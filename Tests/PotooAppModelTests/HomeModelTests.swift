@@ -31,7 +31,7 @@ struct HomeModelTests {
         let older = Sample.game("older", lastPlayed: Sample.day(1), installed: true)
         let updated = Sample.game("updated", installed: true, awaitingFirstLaunch: true, fallback: true)
         let added = Sample.game("added", installed: true, awaitingFirstLaunch: true)
-        let preparing = Sample.game("preparing", preparing: true)
+        let preparing = Sample.game("preparing", preparation: .placing)
         let room = Feature.OpenRoom(room: Sample.room(for: older.id), host: "Robin")
 
         let features = Feature.pick(from: [preparing, added, updated, older, played], rooms: [room], limit: 10)
@@ -41,7 +41,14 @@ struct HomeModelTests {
         #expect(features[0].action == .join(room.room.pass))
         #expect(features[2].reason == .updated)
         #expect(features[3].reason == .added)
-        #expect(features[4].action == .showDetail)
+        #expect(features[4].action == .stop(isStoppable: false))
+    }
+
+    @Test func aGameBeingPreparedLeadsWithItsPreparationInsteadOfPlay() {
+        let switching = Sample.game("switching", lastPlayed: Sample.day(3), installed: true, preparation: .building(nil))
+        let features = Feature.pick(from: [switching], rooms: [], limit: 3)
+        #expect(features.map(\.id) == [switching.id])
+        #expect(features[0].action == .stop(isStoppable: true))
     }
 
     @Test func aRoomForAGameThePlayerLacksIsLeftOut() {
@@ -67,10 +74,57 @@ struct HomeModelTests {
     }
 }
 
+@Suite(.timeLimit(.minutes(1)))
+struct GameMainActionTests {
+    @Test func aGameThatIsNotBeingPreparedPlaysOrInstalls() {
+        #expect(Sample.game("a", installed: true).mainAction == .play)
+        #expect(Sample.game("b").mainAction == .install)
+    }
+
+    @Test func aPreparationUnderWayTakesTheMainButtonAndPlayStaysInTheMenuOnly() {
+        for preparation in [InstallState.Preparation.building(nil), .downloadable] {
+            let updating = Sample.game("updating", installed: true, preparation: preparation)
+            #expect(updating.mainAction == .stop(isStoppable: true))
+            #expect(updating.mainAction.isEnabled)
+            #expect(updating.canPlayWhilePreparing)
+        }
+        let first = Sample.game("first", preparation: .building(nil))
+        #expect(first.mainAction == .stop(isStoppable: true))
+        #expect(!first.canPlayWhilePreparing)
+    }
+
+    @Test func aBuildBeingLaidOutCantBeStopped() {
+        let placing = Sample.game("placing", installed: true, preparation: .placing)
+        #expect(placing.mainAction == .stop(isStoppable: false))
+        #expect(!placing.mainAction.isEnabled)
+    }
+
+    @Test func aPreparationThatFailedLeavesTheMainButtonAsItWas() {
+        let failed = InstallState.Preparation.failed(Reason(NSError(domain: "test", code: 1)))
+        #expect(Sample.game("kept", installed: true, preparation: failed).mainAction == .play)
+        #expect(Sample.game("never", preparation: failed).mainAction == .view)
+    }
+
+    @Test func stoppingAPreparationAsksFirstAndGivesTheMainButtonBack() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        await app.library.reload()
+        let racers = FakeSamples.harborRacers.title
+        let before = try #require(app.library.games.first { $0.id == racers })
+        #expect(before.mainAction == .stop(isStoppable: true))
+
+        app.confirmStop(racers)
+        #expect(app.confirming == .stop(before))
+        await app.library.stopPreparing(racers)
+        await app.library.reload()
+        #expect(try #require(app.library.games.first { $0.id == racers }).mainAction == .install)
+        #expect(try #require(app.library.games.first { $0.id == FakeSamples.lanternValley.title }).mainAction == .play)
+    }
+}
+
 private enum Sample {
     static func day(_ n: Int) -> Date { Date(timeIntervalSince1970: 1_800_000_000 + Double(n) * 86_400) }
 
-    static func game(_ title: TitleID, lastPlayed: Date? = nil, installed: Bool = false, awaitingFirstLaunch: Bool = false, fallback: Bool = false, preparing: Bool = false) -> Game {
+    static func game(_ title: TitleID, lastPlayed: Date? = nil, installed: Bool = false, awaitingFirstLaunch: Bool = false, fallback: Bool = false, preparation: InstallState.Preparation? = nil) -> Game {
         let entry = LibraryEntry(title: title, name: title.rawValue, host: "host", added: day(0))
         let records = lastPlayed.map { [PlayRecord(session: SessionID("s-\(title.rawValue)"), title: title, device: "device", gameBuild: "b1", started: $0, playable: $0, ended: $0, outcome: .exited)] } ?? []
         let install = InstallState(
@@ -78,7 +132,7 @@ private enum Sample {
             current: installed ? build(title, "current") : nil,
             awaitingFirstLaunch: awaitingFirstLaunch,
             fallback: fallback ? build(title, "previous") : nil,
-            preparation: preparing ? .placing : nil
+            preparation: preparation
         )
         return Game(item: LibraryItem(entry: entry), install: install, records: records, cover: nil)
     }

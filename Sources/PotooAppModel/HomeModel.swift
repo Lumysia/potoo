@@ -55,6 +55,7 @@ public struct Feature: Identifiable, Hashable, Sendable {
     public enum Action: Hashable, Sendable {
         case join(RoomPass)
         case play
+        case stop(isStoppable: Bool)
         case showDetail
     }
 
@@ -75,7 +76,11 @@ public struct Feature: Identifiable, Hashable, Sendable {
 
     public var action: Action {
         if case .room(let open) = reason { return .join(open.room.pass) }
-        return game.install.launch.isAvailable ? .play : .showDetail
+        return switch game.mainAction {
+        case .play: .play
+        case .stop(let isStoppable): .stop(isStoppable: isStoppable)
+        case .install, .view: .showDetail
+        }
     }
 
     /// Up to `limit` games, each once under its first reason: a friend's room the player can

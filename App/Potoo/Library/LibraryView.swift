@@ -166,7 +166,7 @@ struct LibraryView: View {
         case .downArrow: model.moveSelection(.down, columns: columns)
         case .return:
             guard let game = model.selectedGame else { return .ignored }
-            actions.primary(for: game)
+            actions.open(game)
         case .space:
             guard let game = model.selectedGame else { return .ignored }
             actions.showDetail(game.id)

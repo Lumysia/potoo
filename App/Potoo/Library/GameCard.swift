@@ -48,6 +48,7 @@ struct GameRow: View {
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
+            .disabled(!game.mainAction.isEnabled)
             .padding(.vertical, 6)
             .contentShape(.rect)
             .accessibilityLabel(game.primaryDescription)
@@ -57,34 +58,47 @@ struct GameRow: View {
 }
 
 extension Game {
-    var canRequestInstall: Bool { !isInstalled && install.preparation == nil }
-
     var primaryLabel: LocalizedStringKey {
-        if install.launch.isAvailable { return "Play" }
-        return canRequestInstall ? "Install" : "View"
+        switch mainAction {
+        case .play: "Play"
+        case .install: "Install"
+        case .stop: "Stop"
+        case .view: "View"
+        }
     }
 
     var primaryDescription: Text {
-        if install.launch.isAvailable { return Text("Play \(name)") }
-        return canRequestInstall ? Text("Install \(name)") : Text(name)
+        switch mainAction {
+        case .play: Text("Play \(name)")
+        case .install: Text("Install \(name)")
+        case .stop: Text("Stop Preparing \(name)")
+        case .view: Text(name)
+        }
     }
 }
 
 struct GameActions {
     var play: (TitleID) -> Void
     var install: (TitleID) -> Void
+    var stop: (TitleID) -> Void
     var remove: (TitleID) -> Void
     var showDetail: (TitleID) -> Void
     var showSettings: (TitleID, GameSettingsRequest.Pane) -> Void
 
+    /// What the game's main button does.
     func primary(for game: Game) {
-        if game.install.launch.isAvailable {
-            play(game.id)
-        } else if game.canRequestInstall {
-            install(game.id)
-        } else {
-            showDetail(game.id)
+        switch game.mainAction {
+        case .play: play(game.id)
+        case .install: install(game.id)
+        case .stop: stop(game.id)
+        case .view: showDetail(game.id)
         }
+    }
+
+    /// What a press on the game's picture or the Return key does: the main button's action, except
+    /// that stopping a preparation is only ever the button's, and the picture opens the game's page.
+    func open(_ game: Game) {
+        if case .stop = game.mainAction { showDetail(game.id) } else { primary(for: game) }
     }
 }
 
@@ -93,7 +107,7 @@ struct CoverButton: View {
     let primary: GameActions
     var body: some View {
         Button {
-            primary.primary(for: game)
+            primary.open(game)
         } label: {
             GameCover(game: game)
         }
@@ -121,10 +135,19 @@ struct GameMenu: View {
     let primary: GameActions
 
     var body: some View {
-        if game.install.launch.isAvailable {
+        switch game.mainAction {
+        case .play:
             Button("Play", systemImage: "play.fill") { primary.play(game.id) }
-        } else if game.canRequestInstall {
+        case .install:
             Button("Install", systemImage: "arrow.down") { primary.install(game.id) }
+        case .stop(let isStoppable):
+            Button("Stop Preparing…", systemImage: "stop.fill") { primary.stop(game.id) }
+                .disabled(!isStoppable)
+            if game.canPlayWhilePreparing {
+                Button("Play Installed Version", systemImage: "play.fill") { primary.play(game.id) }
+            }
+        case .view:
+            EmptyView()
         }
         if game.hasUpdate {
             Button("Update", systemImage: "arrow.down.circle") { primary.install(game.id) }

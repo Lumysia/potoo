@@ -72,6 +72,7 @@ extension GameActions {
         self.init(
             play: { title in Task { await app.play.play(title) } },
             install: app.confirmInstall,
+            stop: app.confirmStop,
             remove: app.confirmRemoval,
             showDetail: { title in
                 app.library.select(title)

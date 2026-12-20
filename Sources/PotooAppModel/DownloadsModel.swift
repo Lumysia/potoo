@@ -11,10 +11,7 @@ public final class DownloadsModel {
         public var hostName: String?
         public var preparation: InstallState.Preparation
 
-        /// Whether work on this game is going on, as opposed to a preparation that stopped and waits for a retry.
-        public var isWorking: Bool {
-            if case .failed = preparation { false } else { true }
-        }
+        public var isWorking: Bool { preparation.isWorking }
     }
 
     public private(set) var tasks: [Task] = []
