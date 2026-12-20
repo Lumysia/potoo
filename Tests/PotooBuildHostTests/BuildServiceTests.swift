@@ -142,6 +142,28 @@ struct BuildServiceTests {
         #expect(fixture.transport.deliveries.filter { $0.kind == BuildAccepted.descriptor.name }.allSatisfy { $0.files.isEmpty })
     }
 
+    @Test func theStoreIndexNamesTheFileBehindEveryChunkTheHostOffers() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        #expect(try await fixture.host.storeIndex().files.isEmpty)
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        try await fixture.host.receive(request, from: "alice")
+        await fixture.host.waitUntilIdle()
+
+        let finished = try #require(fixture.transport.deliveries.first { $0.kind == BuildFinished.descriptor.name })
+        guard case .built(let artifact) = try BuildFinished.decoded(from: finished.payload, version: 1).result else {
+            Issue.record("the build failed")
+            return
+        }
+        let index = try await fixture.host.storeIndex()
+        #expect(index.files.count == Set(artifact.chunks.map(\.digest)).count)
+        for chunk in artifact.chunks {
+            let path = try #require(index.files[chunk.digest.rawValue])
+            #expect(path == (try await fixture.host.storedFile(of: chunk.digest))?.path)
+            #expect(FileManager.default.fileExists(atPath: path))
+        }
+    }
+
     @Test func aBuildStoredUnderAnotherTransportIsBuiltAgain() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

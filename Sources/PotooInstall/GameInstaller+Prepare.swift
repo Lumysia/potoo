@@ -107,7 +107,7 @@ extension GameInstaller {
         let missing = chunks.filter { !folder.has($0.digest) }
         let key = request.rawValue
         let line = "title=\(title.rawValue) request=\(request.rawValue)"
-        try await admit(key, missing: missing, layout: layoutBytes(of: artifact))
+        try await admit(key, missing: missing, from: preparation.host, layout: layoutBytes(of: artifact))
         defer { release(key) }
         log.note("\(line) phase=downloading chunks=\(missing.count) bytes=\(missing.reduce(0) { $0 + $1.size }) held=\(chunks.count - missing.count)")
         downloads[title] = DownloadProgress(
@@ -119,7 +119,7 @@ extension GameInstaller {
         setPhase(title, request, .downloadable)
         publishProgress(title)
         for chunk in missing {
-            try await obtain(chunk, for: request)
+            try await obtain(chunk, from: preparation.host, for: request)
             try Task.checkCancellation(or: .cancelled)
         }
         setPhase(title, request, .placing)

@@ -15,12 +15,13 @@ extension GameInstaller {
     /// Refuses work that wouldn't fit next to everything already promised, saying how much it
     /// needs and how much there is; otherwise promises it the space. Missing chunks count whole,
     /// since a partial download may have to start over; one another piece of work already fetches
-    /// is counted once, by that work.
-    func admit(_ key: String, missing: [Chunk], layout: Int64) async throws(Reason) {
+    /// is counted once, by that work; one the host on this Mac holds is linked and takes nothing.
+    func admit(_ key: String, missing: [Chunk], from host: PersonID, layout: Int64) async throws(Reason) {
         let free = try await storage.availableBytes(in: .installs)
+        let linked = await linkable(missing, from: host)
         let others = reservations.filter { $0.key != key }.values
         let claimed = others.reduce(into: Set<Digest>()) { $0.formUnion($1.digests) }
-        let own = missing.filter { !claimed.contains($0.digest) }.reduce(Int64(0)) { $0 + $1.size } + layout
+        let own = missing.filter { !claimed.contains($0.digest) && linked[$0.digest] == nil }.reduce(Int64(0)) { $0 + $1.size } + layout
         let available = free - others.reduce(0) { $0 + $1.bytes }
         guard own + FreeSpace.reserve <= available else {
             throw Reason.notEnoughSpace(needed: own + FreeSpace.reserve, available: available, volume: folder.volumeName)
@@ -38,10 +39,10 @@ extension GameInstaller {
     /// Makes sure a chunk is in the store. One transfer runs per digest: a second caller waits for
     /// the first instead of writing the same download, and a transfer stops only when nobody
     /// waits for it any more.
-    func obtain(_ chunk: Chunk, for request: BuildRequestID) async throws(Reason) {
+    func obtain(_ chunk: Chunk, from host: PersonID, for request: BuildRequestID) async throws(Reason) {
         let digest = chunk.digest
         guard !folder.has(digest) else { return }
-        let transfer = transfers[digest] ?? startTransfer(chunk, for: request)
+        let transfer = transfers[digest] ?? startTransfer(chunk, from: host, for: request)
         let waiter = UUID()
         transferWaiters[digest, default: []].insert(waiter)
         let result = await withTaskCancellationHandler {
@@ -55,22 +56,24 @@ extension GameInstaller {
         }
     }
 
-    private func startTransfer(_ chunk: Chunk, for request: BuildRequestID) -> Task<Void, any Error> {
+    private func startTransfer(_ chunk: Chunk, from host: PersonID, for request: BuildRequestID) -> Task<Void, any Error> {
         let digest = chunk.digest
         let task = Task<Void, any Error> {
             defer { self.endTransfer(digest) }
-            let destination = try self.folder.startDownload(digest)
-            let latest = LatestProgress()
-            try await self.client.fetch(chunk, of: request, to: destination) { progress in
-                latest.set(progress)
-                Task { await self.progressed(digest, progress) }
-            }
-            if let final = latest.value {
-                self.progressed(digest, final)
-            }
-            guard try await self.client.verify(chunk, at: destination) else {
-                self.folder.removeDownload(digest)
-                throw Reason.damagedFile
+            if await !self.handOver(chunk, from: host) {
+                let destination = try self.folder.startDownload(digest)
+                let latest = LatestProgress()
+                try await self.client.fetch(chunk, of: request, to: destination) { progress in
+                    latest.set(progress)
+                    Task { await self.progressed(digest, progress) }
+                }
+                if let final = latest.value {
+                    self.progressed(digest, final)
+                }
+                guard try await self.client.verify(chunk, at: destination) else {
+                    self.folder.removeDownload(digest)
+                    throw Reason.damagedFile
+                }
             }
             try self.folder.keep(digest)
             self.filesEpoch += 1
@@ -95,7 +98,7 @@ extension GameInstaller {
         }
     }
 
-    private func progressed(_ digest: Digest, _ progress: TransferProgress) {
+    func progressed(_ digest: Digest, _ progress: TransferProgress) {
         heldFromStart(digest, progress)
         let moment = now()
         for title in downloads.keys where downloads[title]?.update(digest, progress, at: moment) == true {
@@ -299,10 +302,10 @@ extension GameInstaller {
         }
         let key = "restore/" + build.request.rawValue
         let missing = chunks.filter { !folder.has($0.digest) }
-        try await admit(key, missing: missing, layout: layoutBytes(of: build.artifact))
+        try await admit(key, missing: missing, from: build.host, layout: layoutBytes(of: build.artifact))
         defer { release(key) }
         for chunk in missing {
-            try await obtain(chunk, for: build.request)
+            try await obtain(chunk, from: build.host, for: build.request)
         }
         try await place(build)
     }
