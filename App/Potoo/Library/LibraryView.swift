@@ -30,17 +30,7 @@ struct LibraryView: View {
         .navigationTitle("Library")
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
-            #if os(macOS)
-            if app.downloads.tasks.first != nil {
-                ToolbarItem {
-                    Button("Downloads", systemImage: "arrow.down.circle") { app.isShowingDownloads = true }
-                        .symbolEffect(.pulse, isActive: app.downloads.isActive && !reduceMotion)
-                        .popover(isPresented: $app.isShowingDownloads, arrowEdge: .bottom) {
-                            DownloadsView(model: app.downloads).popoverSize()
-                        }
-                }
-            }
-            #endif
+            DownloadsToolbarItem(downloads: app.downloads)
             UpdatesToolbarItem(library: model, failure: $updateFailure)
             if app.services.isAvailable(.buildHosts), !model.games.isEmpty {
                 ToolbarItem {
@@ -87,7 +77,6 @@ struct LibraryView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
                 #endif
-                downloads
                 if !model.games.isEmpty {
                 VStack(spacing: 14) {
                     HStack {
@@ -187,44 +176,6 @@ struct LibraryView: View {
         default: return .ignored
         }
         return .handled
-    }
-
-    @ViewBuilder
-    private var downloads: some View {
-        #if os(iOS)
-        @Bindable var app = app
-        if let task = app.downloads.tasks.first {
-            Button {
-                app.isShowingDownloads = true
-            } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.title)
-                        .foregroundStyle(.blue.gradient)
-                        .symbolEffect(.pulse, isActive: app.downloads.isActive && !reduceMotion)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Downloads").font(.headline)
-                        Text(task.name).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .multilineTextAlignment(.leading)
-                    Image(systemName: "chevron.forward")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                }
-                .padding(16)
-                .background(.blue.opacity(0.1), in: .rect(cornerRadius: 22))
-                .contentShape(.rect(cornerRadius: 22))
-            }
-            .buttonStyle(ArtworkPressStyle())
-            .frame(maxWidth: isWide ? LibraryGrid.bannerWidth : .infinity)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .popover(isPresented: $app.isShowingDownloads) {
-                DownloadsView(model: app.downloads).popoverSize()
-            }
-        }
-        #endif
     }
 
     private var actions: GameActions {

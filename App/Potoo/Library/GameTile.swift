@@ -25,9 +25,6 @@ enum LibraryGrid {
         20
         #endif
     }
-
-    /// As wide as a banner over the grid gets: a line of text, not a stripe across the window.
-    static let bannerWidth: CGFloat = 520
 }
 
 /// A game in the Library's grid: its cover, with the next thing to do on it, then its name and
