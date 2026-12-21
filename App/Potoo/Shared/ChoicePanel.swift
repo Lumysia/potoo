@@ -119,7 +119,7 @@ private struct ChoicePanelPresenter: ViewModifier {
             .presentationDetents([.medium, .large])
             #else
             .frame(width: 340)
-            .fixedSize(horizontal: false, vertical: true)
+            .presentationSizing(.fitted)
             #endif
         }
         .onChange(of: list?.id, initial: true) {
@@ -158,12 +158,19 @@ private struct ChoicePanel: View {
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 8)
                 ForEach(list.choices) { choice in
-                    row(choice.id, title: choice.title, systemImage: choice.systemImage, isDestructive: choice.isDestructive) { choose(choice) }
+                    row(choice.id, title: choice.title, systemImage: choice.systemImage, role: choice.role) { choose(choice) }
                         .disabled(!choice.isEnabled)
                 }
-                row(Self.cancel, title: list.cancelTitle, systemImage: nil, isDestructive: false) { choose(nil) }
+                row(Self.cancel, title: list.cancelTitle, systemImage: nil, role: .cancel) { choose(nil) }
                     .padding(.top, 8)
             }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            #if os(macOS)
+            .controlSize(.extraLarge)
+            #else
+            .controlSize(.large)
+            #endif
             .padding(20)
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -173,25 +180,19 @@ private struct ChoicePanel: View {
         }
     }
 
-    private func row(_ id: String, title: Text, systemImage: String?, isDestructive: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
+    private func row(_ id: String, title: Text, systemImage: String?, role: ButtonRole?, action: @escaping () -> Void) -> some View {
+        Button(role: role, action: action) {
+            Group {
                 if let systemImage {
-                    Image(systemName: systemImage)
-                        .frame(width: 24)
+                    Label { title } icon: { Image(systemName: systemImage) }
+                } else {
+                    title
                 }
-                title
-                Spacer(minLength: 0)
             }
-            .font(.body.weight(.medium))
-            .foregroundStyle(isDestructive ? AnyShapeStyle(Theme.destructive) : AnyShapeStyle(.primary))
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(.fill.tertiary, in: .rect(cornerRadius: 14, style: .continuous))
-            .contentShape(.rect(cornerRadius: 14, style: .continuous))
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.plain)
-        .inputFocus(focused == id, .ring(.rounded(14)))
+        .tint(role == .destructive ? Theme.destructive : nil)
+        .inputFocus(focused == id, .ring(.capsule))
     }
 
     private func handle(_ command: InputCommand) -> Bool {
