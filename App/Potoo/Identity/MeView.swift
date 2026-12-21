@@ -23,6 +23,11 @@ struct MeView: View {
     var body: some View {
         SettingsForm {
             PlayerHeader(player: player) { editing = player }
+            if let burrow = identity.burrow, players != nil {
+                Section {
+                    PersonActivityLink(person: burrow.identity.me, model: app.moments(on: burrow))
+                }
+            }
             onlineIdentity
             if let players {
                 PlayersSection(players: players, active: player, editing: $editing, isAdding: $isAdding)

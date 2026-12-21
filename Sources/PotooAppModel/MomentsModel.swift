@@ -84,6 +84,10 @@ public final class MomentsModel {
         }
     }
 
+    public func posts(by author: PersonID) -> [Moment] {
+        moments.filter { $0.author == author }
+    }
+
     public func name(of person: PersonID) -> PersonName {
         burrow.friends.directory.name(of: person)
     }

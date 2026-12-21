@@ -77,6 +77,7 @@ struct FriendProfilePage: View {
 
 private struct FriendProfileView: View {
     @State var model: FriendProfileModel
+    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var nickname = ""
     @State private var isConfirmingRemoval = false
@@ -104,18 +105,8 @@ private struct FriendProfileView: View {
                     }
                 }
                 if model.isFriend {
-                    if !model.moments.isEmpty {
-                        Section("Activity") {
-                            ForEach(model.moments.prefix(3)) { moment in
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(verbatim: moment.text)
-                                    Text(moment.postedAt, format: .relative(presentation: .named))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                                .accessibilityElement(children: .combine)
-                            }
-                        }
+                    Section {
+                        PersonActivityLink(person: person.id, model: app.moments(on: model.burrow))
                     }
                     Section {
                         LabeledContent("Nickname") {
