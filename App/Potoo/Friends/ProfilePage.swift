@@ -59,13 +59,10 @@ struct ProfileAction: View {
                 Label(title, systemImage: systemImage)
                     .contentTransition(.symbolEffect(.replace))
                     .opacity(isRunning ? 0 : 1)
-                    .frame(width: Self.side, height: Self.side)
-                    .contentShape(.circle)
                     .overlay {
                         if isRunning { ProgressView().controlSize(.small) }
                     }
             }
-            .buttonStyle(.plain)
             .glassCircle(side: Self.side, look: .action)
         }
     }
@@ -81,10 +78,7 @@ struct ProfileMenu<Content: View>: View {
         ProfileActionName(title: title) {
             Menu { content } label: {
                 Label(title, systemImage: systemImage)
-                    .frame(width: ProfileAction.side, height: ProfileAction.side)
-                    .contentShape(.circle)
             }
-            .bareMenu()
             .glassCircle(side: ProfileAction.side, look: .action)
         }
     }
@@ -126,10 +120,7 @@ private struct GlassCircleToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button { configuration.isOn.toggle() } label: {
             configuration.label
-                .frame(width: ProfileAction.side, height: ProfileAction.side)
-                .contentShape(.circle)
         }
-        .buttonStyle(.plain)
         .glassCircle(side: ProfileAction.side, look: configuration.isOn ? .on(color) : .action)
         .accessibilityAddTraits(.isToggle)
         .accessibilityAddTraits(configuration.isOn ? .isSelected : [])

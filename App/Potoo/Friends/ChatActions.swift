@@ -195,13 +195,8 @@ struct ChatMenu: View {
                 ChatActionButtons(scope: scope, actions: actions, run: runner.run)
             } label: {
                 Label("More", systemImage: "ellipsis")
-                #if os(macOS)
-                    .frame(width: Self.side, height: Self.side)
-                    .contentShape(.circle)
-                #endif
             }
             #if os(macOS)
-            .bareMenu()
             .glassCircle(side: Self.side)
             #else
             .menuIndicator(.hidden)

@@ -278,7 +278,6 @@ private struct FeatureActions: View {
                         app.showGameSettings(feature.id)
                     }
                     .font(.headline)
-                    .buttonStyle(.plain)
                     .glassCircle(side: height)
                 }
             }
