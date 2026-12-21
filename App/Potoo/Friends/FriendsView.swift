@@ -342,15 +342,15 @@ struct FriendRowContent<Accessory: View>: View {
             .accessibilityLabel(Text("\(row.person.displayName), Profile"))
         } subtitle: {
             VStack(alignment: .leading, spacing: 2) {
-                if let game = row.person.playingGame {
+                if let game = row.playing?.gameName {
                     Label("Playing \(game)", systemImage: "gamecontroller.fill")
                         .foregroundStyle(.green)
                         .lineLimit(1)
                 }
                 if let chat = row.chat, chat.last != nil {
                     ChatPreview(chat: chat)
-                        .lineLimit(row.person.playingGame == nil ? 2 : 1)
-                } else if row.person.playingGame == nil {
+                        .lineLimit(row.playing == nil ? 2 : 1)
+                } else if row.playing == nil {
                     PresenceText(presence: row.person.presence)
                 }
             }

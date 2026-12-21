@@ -36,8 +36,11 @@ public final class FriendsModel {
     public let attachments: AttachmentStore
     private let hosts: BuildHostPeople
 
-    public init(burrow: Burrow, services: AppServices, attachments: AttachmentStore, hosts: BuildHostPeople) {
+    public let playing: FriendsPlaying
+
+    public init(burrow: Burrow, services: AppServices, attachments: AttachmentStore, playing: FriendsPlaying, hosts: BuildHostPeople) {
         self.hosts = hosts
+        self.playing = playing
         self.burrow = burrow
         self.services = services
         self.attachments = attachments
@@ -47,7 +50,7 @@ public final class FriendsModel {
     /// grouped by what they are doing; empty groups are left out.
     public var sections: [FriendSection] {
         let chats = Dictionary(uniqueKeysWithValues: burrow.conversations.list.items.map { ($0.id, $0) })
-        let rows = friends.map { FriendRow(person: $0, chat: chats[.pair($0.id)], room: room(of: $0), isFavorite: favorites.contains($0.id)) }
+        let rows = friends.map { FriendRow(person: $0, chat: chats[.pair($0.id)], room: room(of: $0), playing: playing.playing($0.id), isFavorite: favorites.contains($0.id)) }
         return FriendSection.Status.allCases.compactMap { status in
             let inSection = rows.filter { $0.status == status }.sorted(by: FriendRow.listOrder)
             return inSection.isEmpty ? nil : FriendSection(status: status, rows: inSection)
@@ -338,12 +341,13 @@ public struct FriendRow: Identifiable, Hashable, Sendable {
     public let person: Person
     public let chat: ChatListItem?
     public let room: FriendRoom?
+    public let playing: PlayingStatus?
     public let isFavorite: Bool
 
     public var id: BurrowCore.PersonID { person.id }
     public var scope: Scope { .pair(person.id) }
     public var status: FriendSection.Status {
-        if isFavorite { .favorites } else if person.playingGame != nil { .playing } else if person.presence.isOnline { .online } else { .offline }
+        if isFavorite { .favorites } else if playing != nil { .playing } else if person.presence.isOnline { .online } else { .offline }
     }
     public var canJoin: Bool { room.map { $0.players < $0.capacity } ?? false }
 
