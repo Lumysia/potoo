@@ -48,7 +48,7 @@ struct GameTile: View {
             .coverTransitionSource(game.id)
             .shadow(color: Theme.shadow.opacity(isHovered ? 0.22 : 0.1), radius: isHovered ? 12 : 5, y: isHovered ? 6 : 2)
             .updateBadge(for: game)
-            .focusRing(isSelected, .rounded(GameCover.defaultRadius))
+            .inputFocus(isSelected, .lift)
             .overlay(alignment: .bottomTrailing) {
                 TileAction(isShown: showsAction) {
                     primary.primary(for: game)

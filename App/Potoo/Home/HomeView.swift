@@ -282,7 +282,7 @@ private struct ContinuePlayingCover: View {
 
     var body: some View {
         CoverButton(game: game, primary: actions)
-            .focusRing(isFocused, .rounded(GameCover.defaultRadius))
+            .inputFocus(isFocused, .lift)
             .frame(width: side)
             .coverTransitionSource(game.id)
             .gameContextMenu(game, primary: actions)

@@ -99,6 +99,9 @@ private struct FeatureLayout: Layout {
 }
 
 /// The row of banners, each as wide as the room it was given allows and the chosen one centred.
+/// The chosen game moves the row only while the row is at rest, and the row says which banner it
+/// shows only once it comes to rest, so a scroll and a choice never pull it two ways at once: the
+/// hover arrows, the keys and a controller change the choice, and a swipe changes the row.
 private struct FeatureBanners: View {
     let features: [Feature]
     let index: Int
@@ -109,6 +112,8 @@ private struct FeatureBanners: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scroll = ScrollPosition(idType: TitleID.self)
     @State private var shown: Int?
+    @State private var phase = ScrollPhase.idle
+    @State private var target: TitleID?
     @Namespace private var viewport
 
     private struct Placement: Equatable {
@@ -136,22 +141,23 @@ private struct FeatureBanners: View {
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
             .onChange(of: Placement(order: features.map(\.id), chosen: features[index].id), initial: true) { old, placement in
-                let showing = shown.flatMap { placement.order.indices.contains($0) ? placement.order[$0] : nil }
-                guard showing != placement.chosen else { return }
-                if old.order == placement.order, shown != nil {
-                    select(index)
+                guard showing != placement.chosen else {
+                    target = nil
                     return
                 }
-                var jump = Transaction()
-                jump.disablesAnimations = true
-                withTransaction(jump) { scroll.scrollTo(id: placement.chosen, anchor: .center) }
+                target = placement.chosen
+                guard phase == .idle else { return }
+                move(to: placement.chosen, animated: old.order == placement.order && shown != nil)
             }
             .onScrollGeometryChange(for: Int.self) { geometry in
                 Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / step).rounded())
             } action: { _, position in
                 shown = position
-                guard features.indices.contains(position) else { return }
-                selection = features[position].id
+            }
+            .onScrollPhaseChange { _, new in
+                phase = new
+                if new == .interacting { target = nil }
+                if new == .idle { settle() }
             }
             .coordinateSpace(name: viewport)
             .hoverArrows(canGoBack: index > 0, canGoForward: index < features.count - 1, goBack: { select(index - 1) }, goForward: { select(index + 1) })
@@ -173,7 +179,7 @@ private struct FeatureBanners: View {
                 .overlay { shape.strokeBorder(Theme.onFill.opacity(0.16)) }
                 .contentShape(shape)
                 .shadow(color: Theme.shadow.opacity(0.35), radius: 16, y: 10)
-                .focusRing(isFocused && position == index, .rounded(min(24, width / 15)))
+                .inputFocus(isFocused && position == index, .lift)
         }
         .buttonStyle(ArtworkPressStyle())
         .accessibilityLabel(Text(feature.game.name))
@@ -191,11 +197,40 @@ private struct FeatureBanners: View {
         .coverTransitionSource(feature.id, shape: shape)
     }
 
+    /// The game of the banner the row shows.
+    private var showing: TitleID? {
+        shown.flatMap { features.indices.contains($0) ? features[$0].id : nil }
+    }
+
     private func select(_ position: Int) {
         guard features.indices.contains(position) else { return }
-        withAnimation(reduceMotion ? nil : .spring(duration: 0.44, bounce: 0.12)) {
-            scroll.scrollTo(id: features[position].id, anchor: .center)
+        selection = features[position].id
+    }
+
+    /// Animated when the choice moved along the same row, at once when the row changed order, so
+    /// a reorder doesn't scroll through other games.
+    private func move(to title: TitleID, animated: Bool) {
+        if animated {
+            withAnimation(reduceMotion ? nil : .spring(duration: 0.44, bounce: 0.12)) {
+                scroll.scrollTo(id: title, anchor: .center)
+            }
+        } else {
+            var jump = Transaction()
+            jump.disablesAnimations = true
+            withTransaction(jump) { scroll.scrollTo(id: title, anchor: .center) }
         }
+    }
+
+    /// Once the row is at rest: a choice it hasn't reached yet (made while it moved) moves it on,
+    /// and otherwise the banner it shows is the chosen game.
+    private func settle() {
+        guard let showing else { return }
+        if let target, target != showing {
+            move(to: target, animated: true)
+            return
+        }
+        target = nil
+        if selection != showing { selection = showing }
     }
 }
 
@@ -301,7 +336,7 @@ private struct FeatureActions: View {
                     }
                     .font(.headline)
                     .glassCircle(side: height)
-                    .focusRing(isSettingsFocused, .circle)
+                    .inputFocus(isSettingsFocused, .ring(.circle))
                 }
             }
         }

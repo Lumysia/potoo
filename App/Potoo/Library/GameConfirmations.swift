@@ -33,7 +33,7 @@ private struct GameConfirmations: ViewModifier {
         if case .remove(let game) = confirming { game } else { nil }
     }
 
-    private var usesPanel: Bool { ControllerInput.shared.isInUse }
+    private var usesPanel: Bool { ControllerInput.shared.isControllerInUse }
 
     private var panel: Binding<ChoiceList?> {
         Binding(get: { usesPanel ? confirming.map(question) : nil }, set: { if $0 == nil { confirming = nil } })

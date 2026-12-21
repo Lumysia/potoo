@@ -278,7 +278,7 @@ private struct OfferTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             OfferCover(offer: offer)
-                .focusRing(isSelected, .rounded(GameCover.defaultRadius))
+                .inputFocus(isSelected, .lift)
                 .overlay(alignment: .bottomTrailing) {
                     TileAction(isShown: showsAction, action: get) { Text("Get") }
                         .accessibilityLabel(Text("Get \(offer.game.name)"))
@@ -313,7 +313,7 @@ private struct OfferRow: View {
         HStack(spacing: 12) {
             OfferCover(offer: offer)
                 .frame(width: 62)
-                .focusRing(isSelected, .rounded(GameCover.defaultRadius))
+                .inputFocus(isSelected, .lift)
             VStack(alignment: .leading, spacing: 3) {
                 Text(offer.game.name).font(.headline).lineLimit(3)
                 if let version = offer.game.versions.last {

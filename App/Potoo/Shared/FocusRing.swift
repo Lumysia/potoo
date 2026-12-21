@@ -1,5 +1,14 @@
 import SwiftUI
 
+/// How what a keyboard's or a controller's focus is on shows it. A card (a banner, a cover, a
+/// post) lifts: it grows a little, brightens and casts a deeper shadow, as focus does on Apple TV
+/// and in Games. A small control (a round button, a row of a menu) gets a ring in the label
+/// colour, never the accent, which on a card read as a stray coloured border.
+enum FocusLook {
+    case lift
+    case ring(FocusRingShape)
+}
+
 /// The outline a focus ring follows: a rounded rectangle with the corner radius of what it goes
 /// around, or a circle around a round control.
 enum FocusRingShape {
@@ -8,46 +17,60 @@ enum FocusRingShape {
 }
 
 extension View {
-    /// The accent ring around what a keyboard's or a controller's focus is on, a little outside
-    /// its edge so it never covers the art, as the Library's grid first drew it. It shows only
-    /// while the screen shows its focus (`showsInputFocus`), and follows the accent the player
-    /// chose, as the system's own focus rings do.
-    func focusRing(_ isFocused: Bool, _ shape: FocusRingShape) -> some View {
-        modifier(FocusRing(isFocused: isFocused, shape: shape))
+    /// Shows that focus is on this view while the screen shows its focus (`showsInputFocus`):
+    /// only after the keys or a controller were used, and gone at the next click, scroll or touch.
+    func inputFocus(_ isFocused: Bool, _ look: FocusLook) -> some View {
+        modifier(InputFocus(isFocused: isFocused, look: look))
     }
 }
 
-private struct FocusRing: ViewModifier {
+private struct InputFocus: ViewModifier {
     let isFocused: Bool
-    let shape: FocusRingShape
+    let look: FocusLook
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.showsInputFocus) private var showsInputFocus
 
+    private static let gap: CGFloat = 3
+    private static let width: CGFloat = 2.5
+    private static let growth: CGFloat = 14
+
     private var isShown: Bool { isFocused && showsInputFocus }
 
-    private static let gap: CGFloat = 3
-    private static let width: CGFloat = 3
-
     func body(content: Content) -> some View {
-        content.overlay {
-            ring
-                .padding(-Self.gap - Self.width)
-                .opacity(isShown ? 1 : 0)
-                .animation(reduceMotion ? nil : .smooth(duration: 0.18), value: isShown)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+        switch look {
+        case .lift:
+            let isShown = isShown
+            let grows = !reduceMotion
+            let growth = Self.growth
+            content
+                .visualEffect { view, proxy in
+                    view.scaleEffect(isShown && grows ? 1 + min(0.06, growth / max(proxy.size.width, 1)) : 1)
+                }
+                .brightness(isShown ? 0.04 : 0)
+                .shadow(color: Theme.shadow.opacity(isShown ? 0.32 : 0), radius: isShown ? 18 : 0, y: isShown ? 10 : 0)
+                .zIndex(isShown ? 1 : 0)
+                .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: isShown)
+        case .ring(let shape):
+            content.overlay {
+                ring(shape)
+                    .padding(-Self.gap - Self.width)
+                    .opacity(isShown ? 1 : 0)
+                    .animation(reduceMotion ? nil : .smooth(duration: 0.18), value: isShown)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
         }
     }
 
     @ViewBuilder
-    private var ring: some View {
+    private func ring(_ shape: FocusRingShape) -> some View {
         switch shape {
         case .rounded(let radius):
             RoundedRectangle(cornerRadius: radius + Self.gap, style: .continuous)
-                .strokeBorder(.tint, lineWidth: Self.width)
+                .strokeBorder(.primary, lineWidth: Self.width)
         case .circle:
             Circle()
-                .strokeBorder(.tint, lineWidth: Self.width)
+                .strokeBorder(.primary, lineWidth: Self.width)
         }
     }
 }

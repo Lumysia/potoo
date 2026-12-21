@@ -230,13 +230,13 @@ extension View {
     /// Asks before a post is deleted: in the system's dialog, or in a menu panel while a
     /// controller is in use, since a controller can't answer the dialog.
     func momentDeletion(_ moment: Binding<Moment?>, by model: MomentsModel) -> some View {
-        confirmationDialog("Delete this post?", isPresented: Binding(get: { moment.wrappedValue != nil && !ControllerInput.shared.isInUse }, set: { if !$0 { moment.wrappedValue = nil } }), titleVisibility: .visible, presenting: moment.wrappedValue) { moment in
+        confirmationDialog("Delete this post?", isPresented: Binding(get: { moment.wrappedValue != nil && !ControllerInput.shared.isControllerInUse }, set: { if !$0 { moment.wrappedValue = nil } }), titleVisibility: .visible, presenting: moment.wrappedValue) { moment in
             Button("Delete Post", role: .destructive) { Task { await model.delete(moment) } }
         } message: { _ in
             Text("It disappears for your friends too.")
         }
         .choicePanel(Binding(get: {
-            guard ControllerInput.shared.isInUse, let shown = moment.wrappedValue else { return nil }
+            guard ControllerInput.shared.isControllerInUse, let shown = moment.wrappedValue else { return nil }
             return ChoiceList(id: "delete-\(shown.id)", title: Text("Delete this post?"), message: Text("It disappears for your friends too."), choices: [
                 Choice(id: "delete", title: Text("Delete Post"), role: .destructive) { Task { await model.delete(shown) } },
             ], startsOnCancel: true)

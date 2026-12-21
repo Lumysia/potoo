@@ -154,7 +154,7 @@ private struct ChoicePanel: View {
             .contentShape(.rect(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
-        .focusRing(focused == id, .rounded(14))
+        .inputFocus(focused == id, .ring(.rounded(14)))
     }
 
     private func handle(_ command: InputCommand) -> Bool {
