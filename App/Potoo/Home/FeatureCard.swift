@@ -123,8 +123,10 @@ private struct FeatureBanners: View {
             let followed: Double = CarouselSwipe.followed(drag, from: index, pitch: step, count: features.count) / Double(step)
             ZStack {
                 ForEach(Array(features.enumerated()), id: \.element.id) { position, feature in
+                    let distance = Double(position - index) + followed
                     artwork(feature, at: position, width: width)
-                        .modifier(BannerPlacement(distance: Double(position - index) + followed, step: step, isFlat: reduceMotion))
+                        .modifier(BannerPlacement(distance: distance, step: step, isFlat: reduceMotion))
+                        .zIndex(-abs(distance))
                 }
             }
             .frame(width: row.size.width, height: width / FeatureArt.aspectRatio)
@@ -196,7 +198,6 @@ private nonisolated struct BannerPlacement: ViewModifier, Animatable {
             .rotation3DEffect(.degrees(-turn * 23), axis: (x: 0, y: 1, z: 0), perspective: 0.42)
             .brightness(-abs(turn) * 0.23)
             .offset(x: distance * step)
-            .zIndex(-abs(distance))
     }
 }
 
