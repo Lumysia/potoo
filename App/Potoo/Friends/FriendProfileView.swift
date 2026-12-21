@@ -121,14 +121,15 @@ private struct FriendProfileView: View {
                                 .submitLabel(.done)
                                 .onSubmit { Task { await model.setNickname(nickname) } }
                         }
-                        NavigationLink("Safety Code") { SafetyCodeView(model: model) }
                     } footer: {
                         Text("Only you see a nickname.")
                     }
                     Section {
+                        NavigationLink("Safety Code") { SafetyCodeView(model: model) }
                         AsyncButton(model.isFavorite ? "Remove from Favorites" : "Add to Favorites") {
                             await model.setFavorite(!model.isFavorite)
                         }
+                        .formRowButtons()
                     }
                 }
                 Section {
@@ -141,6 +142,7 @@ private struct FriendProfileView: View {
                         Button("Block", role: .destructive) { isConfirmingBlock = true }
                     }
                 }
+                .formRowButtons()
             } else {
                 ContentUnavailableView("Person Not Found", systemImage: "person.slash")
             }
@@ -233,6 +235,7 @@ private struct SafetyCodeView: View {
             if model.identityNeedsAttention {
                 Section {
                     AsyncButton("The Words Match") { await model.confirmIdentity() }
+                        .formRowButtons()
                 }
             }
         }

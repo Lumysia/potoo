@@ -11,6 +11,9 @@ enum PresentationSize {
     static let width: CGFloat = 520
     static let popoverWidth: CGFloat = 360
     static let maximumHeight: CGFloat = 640
+    /// The tallest a Mac sheet gets: most of the main window's first height, so a person's page
+    /// or a group's info fits whole there instead of scrolling past the sheet's bar.
+    static let sheetMaximumHeight: CGFloat = 720
     /// A presentation's height before its content has said how tall it is, and the height of
     /// content that never says, such as a placeholder.
     static let startingHeight: CGFloat = 320
@@ -30,7 +33,7 @@ extension View {
     /// follows the frame it is given, which `.fitted` does not.
     func sheetSize() -> some View {
         #if os(macOS)
-        fitsPage(width: PresentationSize.width)
+        fitsPage(width: PresentationSize.width, maximumHeight: PresentationSize.sheetMaximumHeight)
         #else
         presentationSizing(.form)
         #endif
@@ -51,9 +54,9 @@ extension View {
             .modifier(FitsContentHeight(heights: PresentationSize.settingsPaneMinimumHeight...PresentationSize.maximumHeight, countsBars: false, animation: nil))
     }
 
-    private func fitsPage(width: CGFloat) -> some View {
+    private func fitsPage(width: CGFloat, maximumHeight: CGFloat = PresentationSize.maximumHeight) -> some View {
         frame(width: width)
-            .modifier(FitsContentHeight(heights: 0...PresentationSize.maximumHeight, countsBars: true, animation: nil))
+            .modifier(FitsContentHeight(heights: 0...maximumHeight, countsBars: true, animation: nil))
     }
 
     /// Sizes a panel that floats over other content (the in-game menu) to the page it shows,

@@ -172,8 +172,12 @@ extension View {
     }
 }
 
-/// A chat's own menu behind "⋯" in its bar, with the same actions as its row in the list.
+/// A chat's own menu behind "⋯" in its bar, with the same actions as its row in the list. In the
+/// Mac's bar, which is the page's own and no toolbar, it is a round glass button of its own.
 struct ChatMenu: View {
+    #if os(macOS)
+    private static let side: CGFloat = 32
+    #endif
     let scope: Scope
     let title: String
     @State private var runner: ChatActionRunner
@@ -191,8 +195,17 @@ struct ChatMenu: View {
                 ChatActionButtons(scope: scope, actions: actions, run: runner.run)
             } label: {
                 Label("More", systemImage: "ellipsis")
+                #if os(macOS)
+                    .frame(width: Self.side, height: Self.side)
+                    .contentShape(.circle)
+                #endif
             }
+            #if os(macOS)
+            .bareMenu()
+            .glassCircle(side: Self.side)
+            #else
             .menuIndicator(.hidden)
+            #endif
             .chatActionConfirmation(runner, title: title)
         }
     }
