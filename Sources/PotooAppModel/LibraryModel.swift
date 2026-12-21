@@ -14,15 +14,17 @@ public final class LibraryModel {
         case name
     }
 
-    /// A game one of the person's build hosts has that isn't in the library yet: listed with
-    /// the library's own games, and getting it adds, builds and installs it.
+    /// A game the person's build hosts have that isn't in the library yet: listed once with the
+    /// library's own games under the host with the newest version, and getting it adds, builds
+    /// and installs it from whichever of `sources` the player picks.
     public struct Offer: Identifiable, Hashable, Sendable {
         public var id: TitleID { game.title }
-        public var game: HostGame
-        public var host: BuildHost
+        public var sources: [GameSource]
         public var cover: URL?
 
-        public var plan: InstallPlan { InstallPlan(game: game, host: host.id) }
+        public var game: HostGame { sources[0].game }
+        public var host: BuildHost { sources[0].host }
+        public var otherHosts: [BuildHost] { sources.dropFirst().map(\.host) }
     }
 
     /// One host's offers, as the library shows them together.
@@ -178,13 +180,16 @@ public final class LibraryModel {
             games.append(Game(item: item, install: installs[title], records: played[title] ?? [], cover: await images.cover(of: item), banner: await images.banner(of: item)))
         }
         self.games = games
-        var offers: [Offer] = []
-        var listed = Set(games.map(\.id))
-        let hosts = await services.buildClient.hosts().sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        for host in hosts {
-            for game in await services.buildClient.catalog(of: host.id)?.games ?? [] where listed.insert(game.title).inserted {
-                offers.append(Offer(game: game, host: host, cover: await services.covers.cover(of: game, from: host.id)))
+        let owned = Set(games.map(\.id))
+        var found: [TitleID: [GameSource]] = [:]
+        for host in await services.buildClient.hosts() {
+            for game in await services.buildClient.catalog(of: host.id)?.games ?? [] where !owned.contains(game.title) {
+                found[game.title, default: []].append(GameSource(host: host, game: game))
             }
+        }
+        var offers: [Offer] = []
+        for sources in found.values.map(\.newestFirst) {
+            offers.append(Offer(sources: sources, cover: await services.covers.cover(of: sources[0].game, from: sources[0].host.id)))
         }
         self.offers = offers.sorted { $0.game.name.localizedStandardCompare($1.game.name) == .orderedAscending }
         isLoaded = true

@@ -101,6 +101,7 @@ public actor GameInstaller: Installer {
     /// the games' drive isn't connected only the records are followed; the rest waits for
     /// `drivesChanged()`.
     public func start() async {
+        await recordVersionNumbers()
         let changes = library.changes()
         listeners.append(Task { [weak self] in
             for await change in changes {

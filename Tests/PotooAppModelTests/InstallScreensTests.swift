@@ -27,7 +27,7 @@ struct InstallScreensTests {
         #expect(InstallPlan(game: racers, current: choice) == nil)
     }
 
-    @Test func addingFromAHostPreparesTheGameAndTakesItOffTheShelf() async throws {
+    @Test func addingFromAHostPreparesTheGameAndMarksItInTheLibrary() async throws {
         let services = try await TestWorld.services(.empty, deviceClass: .iPhone)
         let model = AddGameModel(services: services)
         await model.reload()
@@ -38,7 +38,8 @@ struct InstallScreensTests {
         #expect(await model.add(InstallPlan(game: lantern, host: shelf.host.id)))
         #expect(await services.library.item(lantern.title)?.choice?.update == lantern.versions.last?.update)
         await model.reload()
-        #expect(model.shelves.first?.games.map(\.name) == ["Harbor Racers"])
+        #expect(model.shelves.first?.games.map(\.name) == ["Harbor Racers", "Lantern Valley"])
+        #expect(model.owned == [lantern.title])
         let installer = services.installer
         try await waitUntilAsync { await installer.state(of: lantern.title).current != nil }
     }
@@ -182,24 +183,96 @@ struct InstallScreensTests {
         #expect(await phone.library.choice(for: lantern.title)?.host == studio.id)
     }
 
-    @Test func aGameIsOnlyOfferedToHostsThatHoldItsVersionAndAddOns() async throws {
+    @Test func anotherHostIsListedWithItsVersionAndAnOlderOneCantTakeOver() async throws {
+        let (phone, other) = try await phoneWithOtherHost(versions: [lantern.versions[0]], dlc: [])
+        try await phone.library.choose(PlayChoice(title: lantern.title, host: FakeScenario.hostPerson, base: lantern.base, update: lantern.versions.last?.update, chosen: Date()))
+        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.load()
+        let source = try #require(model.otherSources.first)
+        #expect(model.otherSources.count == 1 && source.host.id == other)
+        #expect(source.version == lantern.versions[0])
+        #expect(source.blocker == .olderVersion)
+        await model.use(source)
+        #expect(await phone.library.choice(for: lantern.title)?.host == FakeScenario.hostPerson)
+    }
+
+    @Test func aGameMovesToAHostWithANewerVersionAndKeepsItsNumber() async throws {
+        let (phone, other) = try await phoneWithOtherHost(versions: [lantern.versions[1]], dlc: [])
+        try await phone.library.choose(PlayChoice(title: lantern.title, host: FakeScenario.hostPerson, base: lantern.base, update: nil, chosen: Date()))
+        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.load()
+        let source = try #require(model.otherSources.first)
+        #expect(source.version == lantern.versions[1])
+        #expect(source.blocker == nil)
+        await model.use(source)
+        #expect(model.failure == nil)
+        let choice = try #require(await phone.library.choice(for: lantern.title))
+        #expect(choice.host == other)
+        #expect(choice.update == lantern.versions[1].update)
+        #expect(choice.versionNumber == lantern.versions[1].number)
+    }
+
+    @Test func aHostWithoutTheGamesAddOnsCantTakeOver() async throws {
+        let (phone, _) = try await phoneWithOtherHost(versions: lantern.versions, dlc: [])
+        try await phone.library.choose(PlayChoice(title: lantern.title, host: FakeScenario.hostPerson, base: lantern.base, update: nil, dlc: lantern.dlc.map(\.digest), chosen: Date()))
+        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.load()
+        #expect(model.otherSources.map(\.blocker) == [.missingAddOns])
+    }
+
+    @Test func aVersionNoCatalogListsIsComparedByItsRecordedNumber() async throws {
+        let (phone, _) = try await phoneWithOtherHost(versions: [lantern.versions[1]], dlc: [])
+        let gone = FakeDigest.of("lantern-valley 1.1.0")
+        try await phone.library.choose(PlayChoice(title: lantern.title, host: FakeScenario.hostPerson, base: lantern.base, update: gone, chosen: Date()))
+        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.load()
+        #expect(model.otherSources.map(\.blocker) == [.unknownVersion])
+
+        try await phone.library.choose(PlayChoice(title: lantern.title, host: FakeScenario.hostPerson, base: lantern.base, update: gone, versionNumber: 65_536, chosen: Date()))
+        await model.load()
+        #expect(model.otherSources.map(\.blocker) == [nil])
+        try await phone.library.choose(PlayChoice(title: lantern.title, host: FakeScenario.hostPerson, base: lantern.base, update: gone, versionNumber: 196_608, chosen: Date()))
+        await model.load()
+        #expect(model.otherSources.map(\.blocker) == [.olderVersion])
+    }
+
+    @Test func aGameOnSeveralHostsIsOfferedOnceUnderTheNewestWithTheOthersBeside() async throws {
+        let (phone, other) = try await phoneWithOtherHost(versions: [lantern.versions[0]], dlc: [], adding: false)
+        let library = LibraryModel(services: TestWorld.services(on: phone))
+        await library.reload()
+        let offers = library.offers.filter { $0.id == lantern.title }
+        #expect(offers.count == 1)
+        #expect(offers.first?.host.id == FakeScenario.hostPerson)
+        #expect(offers.first?.otherHosts.map(\.id) == [other])
+        #expect(library.shelves.map(\.host.id) == [FakeScenario.hostPerson])
+
+        let picked = try #require(offers.first?.sources.last)
+        #expect(await library.get(picked.plan) == nil)
+        #expect(await phone.library.choice(for: lantern.title)?.host == other)
+        #expect(await phone.library.choice(for: lantern.title)?.versionNumber == lantern.versions[0].number)
+
+        let add = AddGameModel(services: TestWorld.services(on: phone))
+        await add.reload()
+        #expect(add.shelves.map { $0.games.map(\.title) } == [[lantern.title], [racers.title, lantern.title]])
+        #expect(add.owned.contains(lantern.title))
+        #expect(add.sources(of: lantern.title, first: other).map(\.id) == [other, FakeScenario.hostPerson])
+    }
+
+    private func phoneWithOtherHost(versions: [HostGame.Version], dlc: [HostGame.Content], adding: Bool = true) async throws -> (FakeDevice, PersonID) {
         let world = FakeWorld()
-        var narrow = FakeSamples.lanternValley
-        narrow.versions = [narrow.versions[0]]
-        narrow.dlc = []
+        var narrow = lantern
+        narrow.versions = versions
+        narrow.dlc = dlc
         var catalog = FakeSamples.catalog()
         catalog.games = [narrow]
         let other = FakeBuildHost(id: "other-host", name: "Other Mac", world: world, catalog: catalog)
         let studio = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
-        for host in [FakeScenario.hostPerson, "other-host"] { await world.befriend(FakeScenario.player, host) }
+        for host in [FakeScenario.hostPerson, other.id] { await world.befriend(FakeScenario.player, host) }
         try await studio.publish(to: [FakeScenario.player])
         try await other.publish(to: [FakeScenario.player])
         let phone = try await FakeDevice.make(world: world, person: FakeScenario.player, cloud: FakeSaveCloud(), hosts: [studio, other])
-        try await phone.library.add(lantern, from: studio.id)
-        try await phone.library.choose(PlayChoice(title: lantern.title, host: studio.id, base: lantern.base, update: lantern.versions.last?.update, chosen: Date()))
-        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
-        await model.load()
-        #expect(model.otherSources.isEmpty)
+        if adding { try await phone.library.add(lantern, from: studio.id) }
+        return (phone, other.id)
     }
 
     @Test func aGamesStorageIsSplitIntoItsPartsAndEachPartCanBeFreed() async throws {

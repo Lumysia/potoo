@@ -267,6 +267,7 @@ private struct OfferTile: View {
                 if let version = offer.game.versions.last {
                     Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
                 }
+                OfferHosts(offer: offer)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -295,6 +296,7 @@ private struct OfferRow: View {
                 if let version = offer.game.versions.last {
                     Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
                 }
+                OfferHosts(offer: offer)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: get) {
@@ -315,7 +317,7 @@ private struct GetGameSheet: View {
 
     var body: some View {
         NavigationStack {
-            InstallPlanView(plan: offer.plan, hostName: offer.host.name) { plan in
+            InstallPlanView(sources: offer.sources) { plan in
                 failure = await model.get(plan)
                 if failure == nil { dismiss() }
             }
@@ -326,6 +328,18 @@ private struct GetGameSheet: View {
                 }
             }
             .failureAlert($failure)
+        }
+    }
+}
+
+private struct OfferHosts: View {
+    let offer: LibraryModel.Offer
+
+    var body: some View {
+        if !offer.otherHosts.isEmpty {
+            Text("Also on \(offer.otherHosts.map(\.name).formatted(.list(type: .and)))")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 }

@@ -12,6 +12,8 @@ public final class AddGameModel {
     }
 
     public private(set) var shelves: [Shelf] = []
+    /// Games already in the library; they stay on every shelf that has them, marked as such.
+    public private(set) var owned: Set<TitleID> = []
     public private(set) var isLoaded = false
     public var failure: Reason?
 
@@ -32,16 +34,21 @@ public final class AddGameModel {
     }
 
     public func reload() async {
-        let owned = Set(await services.library.items().map(\.entry.title))
+        owned = Set(await services.library.items().map(\.entry.title))
         var shelves: [Shelf] = []
         for host in await services.buildClient.hosts() {
             let catalog = await services.buildClient.catalog(of: host.id)
-            let games = (catalog?.games ?? []).filter { !owned.contains($0.title) }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            let games = (catalog?.games ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             shelves.append(Shelf(host: host, games: games, hasCatalog: catalog != nil))
         }
         self.shelves = shelves.sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
         isLoaded = true
+    }
+
+    /// Every host's copy of a game, the one on `host` first and the others newest first.
+    public func sources(of title: TitleID, first host: PersonID) -> [GameSource] {
+        let all = shelves.compactMap { shelf in shelf.games.first { $0.title == title }.map { GameSource(host: shelf.host, game: $0) } }
+        return all.filter { $0.id == host } + all.filter { $0.id != host }.newestFirst
     }
 
     public func add(_ plan: InstallPlan) async -> Bool {

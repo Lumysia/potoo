@@ -42,11 +42,15 @@ struct AddGameView: View {
                                     Text("Waiting for this host to share its games.")
                                         .foregroundStyle(.secondary)
                                 } else if shelf.games.isEmpty {
-                                    Text("Every game on this host is already in your library.")
+                                    Text("This host has no games yet.")
                                         .foregroundStyle(.secondary)
                                 }
                                 ForEach(shelf.games, id: \.title) { game in
-                                    NavigationLink(game.name, value: InstallPlan(game: game, host: shelf.host.id))
+                                    if model.owned.contains(game.title) {
+                                        LabeledContent(game.name) { Text("In Library") }
+                                    } else {
+                                        NavigationLink(game.name, value: InstallPlan(game: game, host: shelf.host.id))
+                                    }
                                 }
                             } header: {
                                 HostHeader(host: shelf.host)
@@ -58,8 +62,11 @@ struct AddGameView: View {
             .navigationTitle("Add Game")
             .toolbarTitleDisplayMode(.inline)
             .navigationDestination(for: InstallPlan.self) { plan in
-                InstallPlanView(plan: plan, hostName: model.shelves.first { $0.id == plan.host }?.host.name) { plan in
-                    if await model.add(plan) { dismiss() }
+                let sources = model.sources(of: plan.game.title, first: plan.host)
+                if !sources.isEmpty {
+                    InstallPlanView(sources: sources) { plan in
+                        if await model.add(plan) { dismiss() }
+                    }
                 }
             }
             .toolbar {
@@ -97,25 +104,31 @@ private struct HostHeader: View {
 }
 
 struct InstallPlanView: View {
+    let sources: [GameSource]
     @State private var plan: InstallPlan
-    let hostName: String?
     let confirm: (InstallPlan) async -> Void
 
-    init(plan: InstallPlan, hostName: String?, confirm: @escaping (InstallPlan) async -> Void) {
-        _plan = State(initialValue: plan)
-        self.hostName = hostName
+    init(sources: [GameSource], confirm: @escaping (InstallPlan) async -> Void) {
+        self.sources = sources
+        _plan = State(initialValue: sources[0].plan)
         self.confirm = confirm
     }
 
     var body: some View {
         SettingsForm {
-            InstallPlanFields(plan: $plan)
             Section {
-                if let hostName {
-                    LabeledContent("Build Host", value: hostName)
+                if sources.count > 1 {
+                    Picker("Build Host", selection: host) {
+                        ForEach(sources) { source in
+                            Text(label(of: source)).tag(source.id)
+                        }
+                    }
+                } else {
+                    LabeledContent("Build Host", value: sources[0].host.name)
                 }
                 LabeledContent("Install On", value: String(localized: "This Device"))
             }
+            InstallPlanFields(plan: $plan)
         }
         .navigationTitle(plan.game.name)
         .toolbar {
@@ -123,6 +136,19 @@ struct InstallPlanView: View {
                 AsyncButton("Install") { await confirm(plan) }
             }
         }
+    }
+
+    private var host: Binding<PersonID> {
+        Binding {
+            plan.host
+        } set: { id in
+            if let source = sources.first(where: { $0.id == id }) { plan = source.plan }
+        }
+    }
+
+    private func label(of source: GameSource) -> String {
+        guard let version = source.game.versions.last else { return source.host.name }
+        return String(localized: "\(source.host.name) · \(version.shown)")
     }
 }
 

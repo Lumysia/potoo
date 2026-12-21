@@ -171,6 +171,16 @@
         }
       }
     },
+    "Also on %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 上也有"
+          }
+        }
+      }
+    },
     "Block %@?": {
       "localizations": {
         "zh-Hans": {
@@ -391,6 +401,16 @@
         }
       }
     },
+    "Doesn’t have all your add-ons": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺少你已有的部分追加内容"
+          }
+        }
+      }
+    },
     "Done in This Step": {
       "localizations": {
         "zh-Hans": {
@@ -461,6 +481,16 @@
         }
       }
     },
+    "In Library": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在游戏库中"
+          }
+        }
+      }
+    },
     "It stops syncing with your other devices. You can add it again as a new device.": {
       "localizations": {
         "zh-Hans": {
@@ -507,6 +537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "上次在线"
+          }
+        }
+      }
+    },
+    "Older than the version you have": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比你现有的版本旧"
           }
         }
       }
@@ -647,6 +687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "游戏移动完成后，这里的设置就会回来。"
+          }
+        }
+      }
+    },
+    "This host has no games yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台主机上还没有游戏。"
           }
         }
       }
@@ -3573,16 +3623,6 @@
         }
       }
     },
-    "Every game on this host is already in your library.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这台主机上的游戏都已经在你的游戏库里了。"
-          }
-        }
-      }
-    },
     "Find": {
       "localizations": {
         "zh-Hans": {
@@ -6419,6 +6459,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "存档会保留在 iCloud 中。如果构建主机上还有这款游戏，之后可以从游戏库重新添加。"
+          }
+        }
+      }
+    },
+    "Your version isn’t known, so it can’t be compared": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不知道你现有的是哪个版本，无法比较"
           }
         }
       }
