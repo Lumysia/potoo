@@ -68,6 +68,34 @@ extension View {
     func choicePanel(_ list: Binding<ChoiceList?>) -> some View {
         modifier(ChoicePanelPresenter(list: list))
     }
+
+    /// Keeps `presentation` up with `question` and with what the player uses, so the question
+    /// goes to the controller's panel when a controller is used and stays there once it is.
+    func asking<ID: Hashable & Sendable>(_ question: ID?, in presentation: Binding<QuestionPresentation<ID>>) -> some View {
+        modifier(QuestionFollower(question: question, presentation: presentation))
+    }
+}
+
+extension QuestionPresentation {
+    /// Whether the question shows in the controller's panel now.
+    @MainActor func usesPanel(for question: ID?) -> Bool {
+        usesPanel(for: question, controllerInUse: ControllerInput.shared.isControllerInUse)
+    }
+}
+
+private struct QuestionFollower<ID: Hashable & Sendable>: ViewModifier {
+    let question: ID?
+    @Binding var presentation: QuestionPresentation<ID>
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: question, initial: true) { follow() }
+            .onChange(of: ControllerInput.shared.isControllerInUse) { follow() }
+    }
+
+    private func follow() {
+        presentation.update(question: question, controllerInUse: ControllerInput.shared.isControllerInUse)
+    }
 }
 
 private struct ChoicePanelPresenter: ViewModifier {

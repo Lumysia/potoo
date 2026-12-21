@@ -230,17 +230,7 @@ extension View {
     /// Asks before a post is deleted: in the system's dialog, or in a menu panel while a
     /// controller is in use, since a controller can't answer the dialog.
     func momentDeletion(_ moment: Binding<Moment?>, by model: MomentsModel) -> some View {
-        confirmationDialog("Delete this post?", isPresented: Binding(get: { moment.wrappedValue != nil && !ControllerInput.shared.isControllerInUse }, set: { if !$0 { moment.wrappedValue = nil } }), titleVisibility: .visible, presenting: moment.wrappedValue) { moment in
-            Button("Delete Post", role: .destructive) { Task { await model.delete(moment) } }
-        } message: { _ in
-            Text("It disappears for your friends too.")
-        }
-        .choicePanel(Binding(get: {
-            guard ControllerInput.shared.isControllerInUse, let shown = moment.wrappedValue else { return nil }
-            return ChoiceList(id: "delete-\(shown.id)", title: Text("Delete this post?"), message: Text("It disappears for your friends too."), choices: [
-                Choice(id: "delete", title: Text("Delete Post"), role: .destructive) { Task { await model.delete(shown) } },
-            ], startsOnCancel: true)
-        }, set: { if $0 == nil { moment.wrappedValue = nil } }))
+        modifier(MomentDeletion(moment: moment, model: model))
     }
 
     func commentDeletion(_ comment: Binding<MomentComment?>, in moment: Moment?, by model: MomentsModel) -> some View {
@@ -380,5 +370,32 @@ struct CommentRow: View {
                 }
             }
         }
+    }
+}
+
+private struct MomentDeletion: ViewModifier {
+    @Binding var moment: Moment?
+    let model: MomentsModel
+    @State private var presentation = QuestionPresentation<String>()
+
+    private var question: String? {
+        moment.map { "delete-\($0.id)" }
+    }
+
+    func body(content: Content) -> some View {
+        let usesPanel = presentation.usesPanel(for: question)
+        return content
+            .confirmationDialog("Delete this post?", isPresented: Binding(get: { moment != nil && !usesPanel }, set: { if !$0 { moment = nil } }), titleVisibility: .visible, presenting: moment) { moment in
+                Button("Delete Post", role: .destructive) { Task { await model.delete(moment) } }
+            } message: { _ in
+                Text("It disappears for your friends too.")
+            }
+            .choicePanel(Binding(get: {
+                guard usesPanel, let shown = moment, let question else { return nil }
+                return ChoiceList(id: question, title: Text("Delete this post?"), message: Text("It disappears for your friends too."), choices: [
+                    Choice(id: "delete", title: Text("Delete Post"), role: .destructive) { Task { await model.delete(shown) } },
+                ], startsOnCancel: true)
+            }, set: { if $0 == nil { moment = nil } }))
+            .asking(question, in: $presentation)
     }
 }

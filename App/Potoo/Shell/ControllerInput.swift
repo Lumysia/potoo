@@ -1,5 +1,6 @@
 import GameController
 import PotooAppModel
+import PotooInterface
 import SwiftUI
 #if os(iOS)
 import UIKit.UIGestureRecognizerSubclass
@@ -20,7 +21,9 @@ import UIKit.UIGestureRecognizerSubclass
     var isControllerInUse: Bool { source == .controller }
 
     func used(_ source: InputSource) {
-        if self.source != source { self.source = source }
+        guard self.source != source else { return }
+        log.note("source \(self.source)->\(source)")
+        self.source = source
     }
 
     /// Whether a game covers the app's window, so only the in-game menu takes commands.
@@ -34,6 +37,7 @@ import UIKit.UIGestureRecognizerSubclass
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var isAppActive = true
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
+    @ObservationIgnored private let log = Log("controller")
 
     private static let interval: Duration = .milliseconds(16)
 
@@ -76,20 +80,31 @@ import UIKit.UIGestureRecognizerSubclass
         follow()
     }
 
+    private var minimumLayer: Int {
+        isGameInFront ? InputLayer.overlay : InputLayer.window
+    }
+
     private var answering: [UUID] {
-        targets.answering(from: isGameInFront ? InputLayer.overlay : InputLayer.window)
+        targets.answering(from: minimumLayer)
+    }
+
+    private var layerNote: String {
+        "layer=\(targets.topLayer(from: minimumLayer).map(String.init) ?? "none")"
     }
 
     private func follow() {
         let pads = GCController.controllers().compactMap(\.extendedGamepad)
-        if pads.isEmpty, source == .controller { source = .pointer }
-        let reads = !pads.isEmpty && isAppActive && !answering.isEmpty
+        if pads.isEmpty, source == .controller { used(.pointer) }
+        let targets = answering.count
+        let reads = !pads.isEmpty && isAppActive && targets > 0
         if reads, reading == nil {
+            log.note("reading pads=\(pads.count) targets=\(targets) \(layerNote)")
             reader = GamepadReader()
             reading = Task { [weak self] in await self?.read() }
-        } else if !reads {
-            reading?.cancel()
-            reading = nil
+        } else if !reads, let reading {
+            log.note("stopped pads=\(pads.count) active=\(isAppActive) targets=\(targets)")
+            reading.cancel()
+            self.reading = nil
         }
     }
 
@@ -104,10 +119,11 @@ import UIKit.UIGestureRecognizerSubclass
     }
 
     private func send(_ command: InputCommand) {
+        let from = source
         used(.controller)
-        for id in answering {
-            if handlers[id]?(command) == true { return }
-        }
+        let ids = answering
+        let answered = ids.firstIndex { handlers[$0]?(command) == true }
+        log.note("command=\(command.logName) source=\(from) targets=\(ids.count) \(layerNote) answered=\(answered.map(String.init) ?? "none")")
     }
 
     private static func state(of controllers: [GCController]) -> GamepadState {
@@ -145,6 +161,19 @@ enum InputSource {
     case pointer
     case keys
     case controller
+}
+
+private extension InputCommand {
+    var logName: String {
+        switch self {
+        case .move(let direction): "move.\(direction)"
+        case .activate: "activate"
+        case .back: "back"
+        case .menu: "menu"
+        case .previousSection: "previousSection"
+        case .nextSection: "nextSection"
+        }
+    }
 }
 
 #if os(iOS)

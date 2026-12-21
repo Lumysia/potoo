@@ -65,7 +65,6 @@ struct InGameOverlayView: View {
         }
         .listStyle(.plain)
         .reportsContentHeight()
-        .controllerFocusGroup()
         .controllerCommands(isFallback: true) { command in
             guard command == .back || command == .menu else { return false }
             resume()
@@ -77,8 +76,10 @@ struct InGameOverlayView: View {
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .close, action: resume)
                     .keyboardShortcut(.cancelAction)
+                    .controllerFocus(OverlayFocus.close, isInBar: true, shape: .circle, action: resume)
             }
         }
+        .controllerFocusGroup()
         .confirmationDialog(Text("Quit \(overlay.gameName)?"), isPresented: $isConfirmingQuit, titleVisibility: .visible) {
             AsyncButton("Quit Game", role: .destructive) { await overlay.quit() }
         } message: {
@@ -182,6 +183,7 @@ private enum OverlayFocus: Hashable {
     case page(InGameOverlayModel.Page)
     case screenshot
     case quit
+    case close
 }
 
 private extension View {

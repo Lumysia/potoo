@@ -56,15 +56,16 @@ struct PlayPanelView: View {
                     }
                 }
             }
-            .controllerFocusGroup()
             .task { await play.followPanel() }
             .navigationTitle(panel.name)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { play.closePanel() }
+                        .controllerFocus(PlayPanelFocus.cancel, isInBar: true, shape: .capsule) { play.closePanel() }
                 }
             }
+            .controllerFocusGroup()
             .navigationDestination(for: PlayPanelPage.self) { page in
                 Group {
                     switch page {
@@ -124,6 +125,7 @@ private enum PlayPanelFocus: Hashable {
     case offline
     case hosted
     case identity
+    case cancel
 }
 
 enum PlayPanelPage: Hashable {

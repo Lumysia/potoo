@@ -1,3 +1,4 @@
+import Foundation
 import PotooAppModel
 import PotooInterface
 import Testing
@@ -19,6 +20,15 @@ struct CommandTargetsTests {
         targets.remove("sheet list")
         targets.remove("sheet")
         #expect(targets.answering() == ["home"])
+    }
+
+    @Test func theTopLayerIsTheOneThatAnswers() {
+        var targets = CommandTargets<String>()
+        #expect(targets.topLayer() == nil)
+        targets.add("home", layer: 0)
+        targets.add("sheet", layer: 1)
+        #expect(targets.topLayer() == 1)
+        #expect(targets.topLayer(from: InputLayer.overlay) == nil)
     }
 
     @Test func addingAgainMovesATargetToTheFront() {
@@ -253,5 +263,80 @@ private extension Double {
         #expect(move("e", .down, columns: 1) == "x")
         #expect(move("x", .up, columns: 1) == "e")
         #expect(move("x", .down, columns: 1) == "y")
+    }
+}
+
+struct QuestionPresentationTests {
+    @Test func aQuestionAskedWithThePointerIsTheSystemsDialog() {
+        var style = QuestionPresentation<String>()
+        style.update(question: "quit", controllerInUse: false)
+        #expect(!style.usesPanel(for: "quit", controllerInUse: false))
+    }
+
+    @Test func aClickLeavesAQuestionInThePanelItWasAskedIn() {
+        var style = QuestionPresentation<String>()
+        style.update(question: "quit", controllerInUse: true)
+        #expect(style.usesPanel(for: "quit", controllerInUse: true))
+        #expect(style.usesPanel(for: "quit", controllerInUse: false))
+        style.update(question: "quit", controllerInUse: false)
+        #expect(style.usesPanel(for: "quit", controllerInUse: false))
+    }
+
+    @Test func theControllerMovesADialogsQuestionToThePanel() {
+        var style = QuestionPresentation<String>()
+        style.update(question: "quit", controllerInUse: false)
+        #expect(style.usesPanel(for: "quit", controllerInUse: true))
+        style.update(question: "quit", controllerInUse: true)
+        #expect(style.usesPanel(for: "quit", controllerInUse: false))
+    }
+
+    @Test func theNextQuestionStartsWhereThePlayerIs() {
+        var style = QuestionPresentation<String>()
+        style.update(question: "quit", controllerInUse: true)
+        style.update(question: nil, controllerInUse: false)
+        #expect(!style.usesPanel(for: "quit", controllerInUse: false))
+        style.update(question: "quit", controllerInUse: true)
+        #expect(!style.usesPanel(for: "remove", controllerInUse: false))
+        #expect(!style.usesPanel(for: nil, controllerInUse: true))
+    }
+}
+
+struct FocusLayoutTests {
+    private func playPanel() -> FocusLayout<String> {
+        var layout = FocusLayout<String>()
+        layout.add("cancel", isInBar: true)
+        layout.setFrame("cancel", CGRect(x: 300, y: 200, width: 80, height: 30))
+        layout.add("together", isDefault: true)
+        layout.setFrame("together", CGRect(x: 20, y: 60, width: 180, height: 40))
+        layout.add("offline")
+        layout.setFrame("offline", CGRect(x: 210, y: 60, width: 180, height: 40))
+        return layout
+    }
+
+    @Test func downFromTheLastRowReachesTheSheetsCancel() {
+        var layout = playPanel()
+        #expect(layout.focused == "together")
+        _ = layout.move(.down)
+        #expect(layout.focused == "cancel")
+        #expect(layout.pressable == "cancel")
+        _ = layout.move(.up)
+        #expect(layout.focused == "offline")
+    }
+
+    @Test func focusNeverStartsInABarAboveTheRows() {
+        var layout = FocusLayout<String>()
+        layout.add("cancel", isInBar: true)
+        layout.setFrame("cancel", CGRect(x: 10, y: 5, width: 60, height: 30))
+        layout.add("first")
+        layout.setFrame("first", CGRect(x: 10, y: 80, width: 300, height: 44))
+        #expect(layout.focused == "first")
+        _ = layout.move(.up)
+        #expect(layout.focused == "cancel")
+    }
+
+    @Test func aBarAloneStillTakesFocus() {
+        var layout = FocusLayout<String>()
+        layout.add("done", isInBar: true)
+        #expect(layout.focused == "done")
     }
 }

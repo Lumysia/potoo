@@ -34,33 +34,22 @@ extension View {
     }
 
     /// One stop of the controller focus group around it, ringed while focus is on it. A presses
-    /// it by running `action`, or an `AsyncButton` inside it presses itself.
-    func controllerFocus(_ id: some Hashable, isDefault: Bool = false, shape: FocusRingShape = .rounded(12), action: (() -> Void)? = nil) -> some View {
-        modifier(FocusItem(id: AnyHashable(id), isDefault: isDefault, shape: shape, action: action))
+    /// it by running `action`, or an `AsyncButton` inside it presses itself. A button in a bar
+    /// (a sheet's Cancel or Done) is reached by moving to it, and focus never starts there.
+    func controllerFocus(_ id: some Hashable, isDefault: Bool = false, isInBar: Bool = false, shape: FocusRingShape = .rounded(12), action: (() -> Void)? = nil) -> some View {
+        modifier(FocusItem(id: AnyHashable(id), isDefault: isDefault, isInBar: isInBar, shape: shape, action: action))
     }
 }
 
-/// Where a game controller's focus is among a page's buttons and rows, found by where they sit
-/// on screen, so the d-pad goes the way it points whatever the layout.
+/// The controller focus of a page (`FocusLayout`), with what A does on each of its items.
 @MainActor @Observable final class ControllerFocusGroup {
     private(set) var focused: AnyHashable?
 
-    private struct Item {
-        var frame: CGRect = .zero
-        var isShown = false
-        var isDefault = false
-        var isEnabled = true
-    }
-
-    @ObservationIgnored private var items: [AnyHashable: Item] = [:]
+    @ObservationIgnored private var layout = FocusLayout<AnyHashable>()
     @ObservationIgnored private var actions: [AnyHashable: () -> Void] = [:]
-    @ObservationIgnored private var wasMoved = false
 
-    func add(_ id: AnyHashable, isDefault: Bool, isEnabled: Bool) {
-        items[id, default: Item()].isShown = true
-        items[id]?.isDefault = isDefault
-        items[id]?.isEnabled = isEnabled
-        place()
+    func add(_ id: AnyHashable, isDefault: Bool, isInBar: Bool, isEnabled: Bool) {
+        change { $0.add(id, isDefault: isDefault, isInBar: isInBar, isEnabled: isEnabled) }
     }
 
     func setAction(_ id: AnyHashable, _ action: @escaping () -> Void) {
@@ -68,34 +57,25 @@ extension View {
     }
 
     func setEnabled(_ id: AnyHashable, _ isEnabled: Bool) {
-        items[id]?.isEnabled = isEnabled
-        place()
+        change { $0.setEnabled(id, isEnabled) }
     }
 
     func setFrame(_ id: AnyHashable, _ frame: CGRect) {
-        items[id, default: Item()].frame = frame
-        if !wasMoved { place() }
+        change { $0.setFrame(id, frame) }
     }
 
     func remove(_ id: AnyHashable) {
-        items[id] = nil
-        place()
-    }
-
-    private var reachable: [AnyHashable: Item] {
-        items.filter { $0.value.isShown && $0.value.isEnabled }
+        change { $0.remove(id) }
     }
 
     func handle(_ command: InputCommand) -> Bool {
         switch command {
         case .move(let direction):
-            guard let focused, let from = items[focused]?.frame else { return false }
-            guard let next = nearest(to: from, direction) else { return false }
-            wasMoved = true
-            self.focused = next
-            return true
+            var moved = false
+            change { moved = $0.move(direction) }
+            return moved
         case .activate:
-            guard let focused, reachable[focused] != nil, let action = actions[focused] else { return false }
+            guard let pressable = layout.pressable, let action = actions[pressable] else { return false }
             action()
             return true
         default:
@@ -103,54 +83,9 @@ extension View {
         }
     }
 
-    /// Keeps focus on an item that can take it: the default one until the player moves, and
-    /// otherwise the one first on screen.
-    private func place() {
-        let reachable = self.reachable
-        if let focused, reachable[focused] != nil, wasMoved || reachable[focused]?.isDefault == true {
-            return
-        }
-        let start = reachable.first { $0.value.isDefault }?.key
-            ?? reachable.min { Self.reads(before: $0.value.frame, $1.value.frame) }?.key
-        if focused != start { focused = start }
-        if start == nil { wasMoved = false }
-    }
-
-    private static func reads(before a: CGRect, _ b: CGRect) -> Bool {
-        abs(a.minY - b.minY) > 1 ? a.minY < b.minY : a.minX < b.minX
-    }
-
-    /// The item nearest `frame` in `direction`: the least way along it, with a sideways miss
-    /// counting three times as much, so a row below is found before one far to the side.
-    private func nearest(to frame: CGRect, _ direction: GridDirection) -> AnyHashable? {
-        var best: (id: AnyHashable, score: CGFloat)?
-        for (id, item) in reachable where id != focused {
-            let other = item.frame
-            let along: CGFloat
-            let miss: CGFloat
-            switch direction {
-            case .down:
-                along = other.midY - frame.midY
-                miss = Self.gap(frame.minX, frame.maxX, other.minX, other.maxX)
-            case .up:
-                along = frame.midY - other.midY
-                miss = Self.gap(frame.minX, frame.maxX, other.minX, other.maxX)
-            case .right:
-                along = other.midX - frame.midX
-                miss = Self.gap(frame.minY, frame.maxY, other.minY, other.maxY)
-            case .left:
-                along = frame.midX - other.midX
-                miss = Self.gap(frame.minY, frame.maxY, other.minY, other.maxY)
-            }
-            guard along > 1 else { continue }
-            let score = along + 3 * miss
-            if score < best?.score ?? .infinity { best = (id, score) }
-        }
-        return best?.id
-    }
-
-    private static func gap(_ lower: CGFloat, _ upper: CGFloat, _ otherLower: CGFloat, _ otherUpper: CGFloat) -> CGFloat {
-        max(0, max(otherLower - upper, lower - otherUpper))
+    private func change(_ update: (inout FocusLayout<AnyHashable>) -> Void) {
+        update(&layout)
+        if focused != layout.focused { focused = layout.focused }
     }
 }
 
@@ -190,6 +125,7 @@ private struct FocusGroupOwner: ViewModifier {
 private struct FocusItem: ViewModifier {
     let id: AnyHashable
     let isDefault: Bool
+    let isInBar: Bool
     let shape: FocusRingShape
     let action: (() -> Void)?
     @Environment(\.controllerFocus) private var group
@@ -212,7 +148,7 @@ private struct FocusItem: ViewModifier {
             .inputFocus(group.focused == id, .ring(shape))
             .id(id)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { group.setFrame(id, $0) }
-            .onAppear { group.add(id, isDefault: isDefault, isEnabled: isEnabled) }
+            .onAppear { group.add(id, isDefault: isDefault, isInBar: isInBar, isEnabled: isEnabled) }
             .onChange(of: isEnabled) { group.setEnabled(id, isEnabled) }
             .onDisappear { group.remove(id) }
     }
