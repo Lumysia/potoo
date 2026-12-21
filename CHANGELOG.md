@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home's games keep up when you go quickly. Every press of an arrow key, the d-pad or a hover arrow moves on a game straight away, even while the row is still moving, and holding a key glides through several games without stopping at each one. A swipe with a finger or two on a trackpad moves the row as you go and lands on the game you swipe to.
 - Home's games no longer get stuck halfway, with one game's banner in the middle and the next game's name, buttons and "2 of 5" under it. Arrow keys, a controller, the hover arrows and a swipe now all move the row the same way.
 - Focus from the keyboard or a controller no longer draws a coloured border. A focused banner, cover or post lifts a little, and small buttons get a thin ring in the text colour. It only shows while you use the keys or a controller, and it disappears when you click, scroll or touch.
 - A controller's Menu button opens the menu of whatever you're on: a game on Home or in the Library, a post in Activity, or a chat in Friends, with the same choices as a long press or right click. Questions such as Remove from This Device or Delete Chat appear the same way while you play with a controller and start on Cancel, so pressing A never removes anything by accident.
