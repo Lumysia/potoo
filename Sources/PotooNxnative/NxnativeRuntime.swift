@@ -48,6 +48,9 @@ public actor NxnativeRuntime: EngineRuntime {
         defer { starting = false }
         let layout = GameLayout(folder: plan.build.folder)
         try await checkCloud(plan)
+        #if os(macOS)
+        try? await offThePool { () throws(Reason) in try GameIdentity(app: layout.app).apply() }
+        #endif
         let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, capture: plan.capture, commitBase: try lastCommitNumber(of: plan.build.title), created: Date())
         do {
             try FileManager.default.createDirectory(at: places.sessions, withIntermediateDirectories: true)

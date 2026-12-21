@@ -70,18 +70,10 @@ public struct NXNativeBuilder: EngineBuilder {
         let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
         return Dictionary(files.compactMap { file -> (String, URL)? in
             let name = file.deletingPathExtension().lastPathComponent
-            guard file.pathExtension == "jpg", name.hasPrefix("icon_"), let tag = languageTags[String(name.dropFirst("icon_".count))] else { return nil }
+            guard file.pathExtension == "jpg", name.hasPrefix("icon_"), let tag = ControlLanguages.tags[String(name.dropFirst("icon_".count))] else { return nil }
             return (tag, file)
         }, uniquingKeysWith: { first, _ in first })
     }
-
-    /// The control data's language names and the BCP-47 tags devices match against.
-    static let languageTags = [
-        "AmericanEnglish": "en-US", "BritishEnglish": "en-GB", "Japanese": "ja", "French": "fr", "German": "de",
-        "LatinAmericanSpanish": "es-419", "Spanish": "es", "Italian": "it", "Dutch": "nl", "CanadianFrench": "fr-CA",
-        "Portuguese": "pt-PT", "Russian": "ru", "Korean": "ko", "TraditionalChinese": "zh-Hant", "SimplifiedChinese": "zh-Hans",
-        "BrazilianPortuguese": "pt-BR", "Polish": "pl", "Thai": "th",
-    ]
 
     /// Reads `nx_extract --contents`: a `package <n>` line per file, then a
     /// `content <type> <title id> <version>` line per content meta in it.
