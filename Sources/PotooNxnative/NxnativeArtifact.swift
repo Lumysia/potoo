@@ -73,6 +73,9 @@ enum Placement {
         guard manager.fileExists(atPath: GameLayout(folder: root).launcher.path) || manager.fileExists(atPath: root.appendingPathComponent("DmGame.framework").path) else {
             throw Reason.damagedFile.with(["missing": "code"])
         }
+        #if os(macOS)
+        try? GameIdentity(app: GameLayout(folder: root).app).apply()
+        #endif
     }
 }
 

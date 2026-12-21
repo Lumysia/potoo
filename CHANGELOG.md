@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On a Mac a running game shows its own name in the Dock, the menu bar and Activity Monitor, in your language when the game has it, instead of "Game", and its icon is a rounded tile on the same grid as other Mac apps instead of a large square. Games you already have change at their next start, with nothing to rebuild or download.
 - On a Mac, Potoo no longer quits while a sheet sizes itself to its page, as it could when getting a game.
 - Round glass buttons respond across the whole circle, not just on their symbol: Game Settings on Home, the buttons at the top of a profile, Mute, a chat's "+" and, on a Mac, its "⋯" menu. On a Mac a click near the edge did nothing.
 - Home's lead card has one set of buttons: Play is a capsule in black or white, whichever reads on the page, and Game Settings beside it is a glass circle of the same height, alike on Mac, iPad and iPhone, instead of a small circle filled with the accent colour next to a bigger Play.
