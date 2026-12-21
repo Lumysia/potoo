@@ -99,9 +99,10 @@ private struct FeatureLayout: Layout {
 }
 
 /// The row of banners, each as wide as the room it was given allows and the chosen one centred.
-/// The chosen game moves the row only while the row is at rest, and the row says which banner it
-/// shows only once it comes to rest, so a scroll and a choice never pull it two ways at once: the
-/// hover arrows, the keys and a controller change the choice, and a swipe changes the row.
+/// The chosen game alone places the row, with a spring that takes up each new choice from where
+/// the row already is, so quick presses glide on through several games and none is lost. A swipe
+/// (a finger, or two on a trackpad) moves the row while it lasts and then chooses the game it
+/// lands on; nothing about the row is ever read back into the choice.
 private struct FeatureBanners: View {
     let features: [Feature]
     let index: Int
@@ -110,65 +111,34 @@ private struct FeatureBanners: View {
     let isInline: Bool
     let isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var scroll = ScrollPosition(idType: TitleID.self)
-    @State private var shown: Int?
-    @State private var phase = ScrollPhase.idle
-    @State private var target: TitleID?
-    @Namespace private var viewport
+    @State private var drag: CGFloat = 0
 
-    private struct Placement: Equatable {
-        let order: [TitleID]
-        let chosen: TitleID
-    }
+    private static let glide = Animation.spring(duration: 0.44, bounce: 0.12)
 
     var body: some View {
         GeometryReader { row in
             let margin = FeatureMetrics.margin(isInline: isInline)
             let width = FeatureMetrics.artWidth(pageWidth: row.size.width, room: row.size.height - 2 * margin)
             let step = width * (reduceMotion ? 1.04 : 0.74)
-            ScrollView(.horizontal) {
-                HStack(spacing: step - width) {
-                    ForEach(Array(features.enumerated()), id: \.element.id) { position, feature in
-                        artwork(feature, at: position, width: width, step: step, center: row.size.width / 2)
-                            .zIndex(-Double(abs(position - index)))
-                    }
+            let followed: Double = CarouselSwipe.followed(drag, from: index, pitch: step, count: features.count) / Double(step)
+            ZStack {
+                ForEach(Array(features.enumerated()), id: \.element.id) { position, feature in
+                    artwork(feature, at: position, width: width)
+                        .modifier(BannerPlacement(distance: Double(position - index) + followed, step: step, isFlat: reduceMotion))
                 }
-                .scrollTargetLayout()
             }
-            .safeAreaPadding(.horizontal, max(0, (row.size.width - width) / 2))
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne, anchor: .center))
-            .scrollPosition($scroll, anchor: .center)
-            .scrollIndicators(.hidden)
-            .scrollClipDisabled()
-            .onChange(of: Placement(order: features.map(\.id), chosen: features[index].id), initial: true) { old, placement in
-                guard showing != placement.chosen else {
-                    target = nil
-                    return
-                }
-                target = placement.chosen
-                guard phase == .idle else { return }
-                move(to: placement.chosen, animated: old.order == placement.order && shown != nil)
-            }
-            .onScrollGeometryChange(for: Int.self) { geometry in
-                Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / step).rounded())
-            } action: { _, position in
-                shown = position
-            }
-            .onScrollPhaseChange { _, new in
-                phase = new
-                if new == .interacting { target = nil }
-                if new == .idle { settle() }
-            }
-            .coordinateSpace(name: viewport)
+            .frame(width: row.size.width, height: width / FeatureArt.aspectRatio)
+            .transaction(value: features.map(\.id)) { $0.animation = nil }
+            .animation(reduceMotion ? nil : Self.glide, value: index)
+            .bannerSwipes(moved: { drag = $0 }, ended: { translation, predicted in
+                land(translation: translation, predicted: predicted, step: step)
+            }, stepped: { select(index + $0) })
             .hoverArrows(canGoBack: index > 0, canGoForward: index < features.count - 1, goBack: { select(index - 1) }, goForward: { select(index + 1) })
-            .frame(height: width / FeatureArt.aspectRatio)
             .padding(.vertical, margin)
         }
     }
 
-    private func artwork(_ feature: Feature, at position: Int, width: CGFloat, step: CGFloat, center: CGFloat) -> some View {
-        let space = viewport
-        let flat = reduceMotion
+    private func artwork(_ feature: Feature, at position: Int, width: CGFloat) -> some View {
         let shape = RoundedRectangle(cornerRadius: min(24, width / 15), style: .continuous)
         return Button {
             if position == index { actions.showDetail(feature.id) } else { select(position) }
@@ -186,20 +156,7 @@ private struct FeatureBanners: View {
         .accessibilityAddTraits(position == index ? .isSelected : [])
         .accessibilityHint(position == index ? Text("Shows details") : Text(""))
         .gameContextMenu(feature.game, primary: actions)
-        .visualEffect { view, proxy in
-            let distance = (proxy.frame(in: .named(space)).midX - center) / step
-            let turn = flat ? 0 : min(1, max(-1, distance))
-            return view
-                .scaleEffect(1 - 0.18 * abs(turn))
-                .rotation3DEffect(.degrees(-Double(turn) * 23), axis: (x: 0, y: 1, z: 0), perspective: 0.42)
-                .brightness(-Double(abs(turn)) * 0.23)
-        }
         .coverTransitionSource(feature.id, shape: shape)
-    }
-
-    /// The game of the banner the row shows.
-    private var showing: TitleID? {
-        shown.flatMap { features.indices.contains($0) ? features[$0].id : nil }
     }
 
     private func select(_ position: Int) {
@@ -207,32 +164,42 @@ private struct FeatureBanners: View {
         selection = features[position].id
     }
 
-    /// Animated when the choice moved along the same row, at once when the row changed order, so
-    /// a reorder doesn't scroll through other games.
-    private func move(to title: TitleID, animated: Bool) {
-        if animated {
-            withAnimation(reduceMotion ? nil : .spring(duration: 0.44, bounce: 0.12)) {
-                scroll.scrollTo(id: title, anchor: .center)
-            }
-        } else {
-            var jump = Transaction()
-            jump.disablesAnimations = true
-            withTransaction(jump) { scroll.scrollTo(id: title, anchor: .center) }
+    /// Ends a swipe: the row springs from where the finger left it to the game it lands on, or
+    /// back to the chosen one.
+    private func land(translation: CGFloat, predicted: CGFloat, step: CGFloat) {
+        let landing = CarouselSwipe.landing(from: index, translation: translation, predicted: predicted, pitch: step, count: features.count)
+        withAnimation(reduceMotion ? nil : Self.glide) {
+            drag = 0
+            select(landing)
         }
-    }
-
-    /// Once the row is at rest: a choice it hasn't reached yet (made while it moved) moves it on,
-    /// and otherwise the banner it shows is the chosen game.
-    private func settle() {
-        guard let showing else { return }
-        if let target, target != showing {
-            move(to: target, animated: true)
-            return
-        }
-        target = nil
-        if selection != showing { selection = showing }
     }
 }
+
+/// Where a banner sits and how it turns, from how many places it is from the middle of the row:
+/// the chosen one faces the player, and its neighbours turn away, smaller and darker. The
+/// distance animates as one number, so a banner turns as it passes the middle however far the
+/// row glides.
+private nonisolated struct BannerPlacement: ViewModifier, Animatable {
+    var distance: Double
+    let step: CGFloat
+    let isFlat: Bool
+
+    var animatableData: Double {
+        get { distance }
+        set { distance = newValue }
+    }
+
+    @MainActor func body(content: Content) -> some View {
+        let turn = isFlat ? 0 : min(1, max(-1, distance))
+        content
+            .scaleEffect(1 - 0.18 * abs(turn))
+            .rotation3DEffect(.degrees(-turn * 23), axis: (x: 0, y: 1, z: 0), perspective: 0.42)
+            .brightness(-abs(turn) * 0.23)
+            .offset(x: distance * step)
+            .zIndex(-abs(distance))
+    }
+}
+
 
 /// Which of the player's games Home leads with, as "Your Games" and its place among them.
 struct FeaturePosition: View {

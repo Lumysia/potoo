@@ -135,6 +135,63 @@ struct HomeFocusTests {
         #expect(HomeFocus.settings.placed(lead: [], shelf: shelf) == .shelf(shelf[0]))
         #expect(HomeFocus.settings.placed(lead: lead, shelf: []) == .settings)
     }
+
+    @Test func everyQuickPressMovesTheLeadOnAndTheLastOnesStopAtItsEnd() {
+        let row = (1...8).map { TitleID("game \($0)") }
+        var chosen: TitleID? = row[0]
+        var reached: [TitleID?] = []
+        for _ in 0..<5 {
+            chosen = HomeFocus.lead.moved(.right, chosen: chosen, lead: row, shelf: shelf).chosen
+            reached.append(chosen)
+        }
+        #expect(reached == Array(row[1...5]))
+        for _ in 0..<5 {
+            chosen = HomeFocus.lead.moved(.right, chosen: chosen, lead: row, shelf: shelf).chosen
+        }
+        #expect(chosen == row[7])
+        for _ in 0..<12 {
+            chosen = HomeFocus.lead.moved(.left, chosen: chosen, lead: row, shelf: shelf).chosen
+        }
+        #expect(chosen == row[0])
+    }
+}
+
+struct CarouselSwipeTests {
+    let pitch = 100.0
+
+    @Test func aShortSlowDragGoesBack() {
+        #expect(CarouselSwipe.landing(from: 2, translation: -30, predicted: -40, pitch: pitch, count: 5) == 2)
+    }
+
+    @Test func aFlickMovesOnByOne() {
+        #expect(CarouselSwipe.landing(from: 2, translation: -20, predicted: -90, pitch: pitch, count: 5) == 3)
+        #expect(CarouselSwipe.landing(from: 2, translation: 20, predicted: 400, pitch: pitch, count: 5) == 1)
+    }
+
+    @Test func aLongDragLandsWhereItWentAndNotFarBeyond() {
+        #expect(CarouselSwipe.landing(from: 0, translation: -210, predicted: -230, pitch: pitch, count: 8) == 2)
+        #expect(CarouselSwipe.landing(from: 0, translation: -210, predicted: -900, pitch: pitch, count: 8) == 3)
+    }
+
+    @Test func aSwipeStopsAtTheEnds() {
+        #expect(CarouselSwipe.landing(from: 4, translation: -80, predicted: -300, pitch: pitch, count: 5) == 4)
+        #expect(CarouselSwipe.landing(from: 0, translation: 80, predicted: 300, pitch: pitch, count: 5) == 0)
+    }
+
+    @Test func theRowFollowsADragFullyInsideAndPartlyPastAnEnd() {
+        #expect(followed(-150, from: 1).isAbout(-150))
+        #expect(followed(50, from: 0).isAbout(15))
+        #expect(followed(-150, from: 4).isAbout(-45))
+        #expect(followed(150, from: 1).isAbout(115))
+    }
+
+    private func followed(_ translation: Double, from index: Int) -> Double {
+        CarouselSwipe.followed(translation, from: index, pitch: pitch, count: 5)
+    }
+}
+
+private extension Double {
+    func isAbout(_ other: Double) -> Bool { abs(self - other) < 0.001 }
 }
 
 @Suite struct SectionedGridTests {
