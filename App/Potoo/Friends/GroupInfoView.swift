@@ -30,7 +30,7 @@ struct GroupInfoView: View {
                     } details: {
                         Text("\(group.members.count) members")
                     } actions: {
-                        ProfileAction(title: "Message", systemImage: "message.fill", isProminent: true) {
+                        ProfileAction(title: "Message", systemImage: "message.fill") {
                             if app.friendsDestination == .chat(model.scope) {
                                 dismiss()
                             } else {

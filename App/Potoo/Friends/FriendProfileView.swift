@@ -191,7 +191,7 @@ private struct Actions: View {
     @State private var games: [Game] = []
 
     var body: some View {
-        ProfileAction(title: "Message", systemImage: "message.fill", isProminent: true) {
+        ProfileAction(title: "Message", systemImage: "message.fill") {
             app.open(.chat(model.id))
         }
         if model.canJoin, let room = model.room {
