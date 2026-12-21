@@ -171,8 +171,8 @@ private struct HostJobRow<Actions: View>: View {
         switch job.state {
         case .running: ProgressView().controlSize(.small)
         case .queued: Image(systemName: "clock").foregroundStyle(.secondary)
-        case .built: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failed: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+        case .built: Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.success)
+        case .failed: Image(systemName: "xmark.octagon.fill").foregroundStyle(Theme.failure)
         case .cancelled: Image(systemName: "minus.circle").foregroundStyle(.secondary)
         }
     }

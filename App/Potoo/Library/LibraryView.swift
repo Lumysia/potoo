@@ -232,13 +232,13 @@ private struct OfferCover: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GameCover.defaultRadius, style: .continuous)
         shape
-            .fill(.gray.gradient)
+            .fill(Theme.placeholder.gradient)
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let image = artwork.image(for: offer.cover) {
                     Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFill()
                 } else {
-                    Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(.white.opacity(0.9))
+                    Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(Theme.onFill.opacity(0.9))
                 }
             }
             .clipShape(shape)

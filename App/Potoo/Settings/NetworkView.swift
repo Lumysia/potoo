@@ -98,7 +98,7 @@ private struct AddServerView: View {
                     case .reachable(let latency):
                         Text("Reachable in \(latency.formatted(.units(allowed: [.milliseconds], width: .abbreviated))).")
                     case .unreachable(let why):
-                        Text("Couldn’t reach it: \(why)").foregroundStyle(.red)
+                        Text("Couldn’t reach it: \(why)").foregroundStyle(Theme.failure)
                     case nil:
                         Text("Only changes this device.")
                     }

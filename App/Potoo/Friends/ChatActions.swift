@@ -151,12 +151,12 @@ private struct ChatRowActions: ViewModifier {
                 ChatActionButtons(scope: scope, actions: actions, run: runner.run)
             }
             .swipeActions(edge: .leading) {
-                if actions.contains(.markRead) { swipe(.markRead).tint(.blue) }
-                if let favorite = actions.first(where: { $0 == .favorite || $0 == .unfavorite }) { swipe(favorite).tint(.yellow) }
+                if actions.contains(.markRead) { swipe(.markRead).tint(Theme.unread) }
+                if let favorite = actions.first(where: { $0 == .favorite || $0 == .unfavorite }) { swipe(favorite).tint(Theme.favorite) }
             }
             .swipeActions(edge: .trailing) {
-                if actions.contains(.delete) { swipe(.delete).tint(.red) }
-                if let mute = actions.first(where: { $0 == .mute || $0 == .unmute }) { swipe(mute).tint(.indigo) }
+                if actions.contains(.delete) { swipe(.delete).tint(Theme.destructive) }
+                if let mute = actions.first(where: { $0 == .mute || $0 == .unmute }) { swipe(mute).tint(Theme.mute) }
             }
             .chatActionConfirmation(runner, title: title)
     }

@@ -24,7 +24,7 @@ struct PlayerAvatarView: View {
                         Image(systemName: symbol)
                             .resizable()
                             .scaledToFit()
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Theme.onFill)
                             .padding(size * 0.24)
                     }
             }
@@ -54,7 +54,12 @@ struct PlayerAvatarView: View {
     }
 
     private var color: Color {
-        Self.colors[avatar.color] ?? .gray
+        Self.color(named: avatar.color)
+    }
+
+    /// The colour a person chose, by name; one this version doesn't know is drawn neutral.
+    static func color(named name: String) -> Color {
+        colors[name] ?? Theme.placeholder
     }
 
     static let colors: [String: Color] = [

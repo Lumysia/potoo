@@ -30,7 +30,7 @@ struct SavedMessagesAvatar: View {
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: "bookmark.fill")
                     .font(.system(size: size * 0.2, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Theme.onFill)
                     .frame(width: size * 0.38, height: size * 0.38)
                     .background(.tint, in: .circle)
                     .overlay(Circle().stroke(.background, lineWidth: max(1.5, size * 0.04)))

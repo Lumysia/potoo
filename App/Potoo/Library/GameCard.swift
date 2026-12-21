@@ -242,7 +242,7 @@ struct GameCover: View {
                 } else if artwork.isMissing(game.cover) {
                     Text(monogram)
                         .font(.system(size: 48, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.9))
+                        .foregroundStyle(Theme.onFill.opacity(0.9))
                         .minimumScaleFactor(0.25)
                         .padding(cornerRadius)
                 }

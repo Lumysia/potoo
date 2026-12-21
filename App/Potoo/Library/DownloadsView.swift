@@ -105,7 +105,7 @@ private struct DownloadDetail: View {
                     }
                 case .failed(let reason):
                     Text(reason.message)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.failure)
                 default:
                     EmptyView()
                 }
