@@ -352,7 +352,7 @@ struct InviteCard: View {
             AsyncButton("Join") { problem = await play.join(invite.pass) }
                 .buttonStyle(.glassProminent)
         case .open where play.hostedRoom?.id == invite.pass.room:
-            AsyncButton("Show Room") { await play.showHostedRoom() }
+            AsyncButton("Show Room") { await play.showRoom(invite.pass.room) }
                 .buttonStyle(.glass)
         case .unreachable where !isMine:
             AsyncButton("Try Again") { problem = await play.join(invite.pass) }

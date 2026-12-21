@@ -326,6 +326,8 @@ public enum EngineCommand: Hashable, Sendable {
     case setting(SettingID, SettingValue)
     /// The game's cheats changed on disk (one added, edited or removed): read them again.
     case cheatsChanged
+    /// Puts the game's window in front of the app's, where the player left it.
+    case bringForward
     case stop
 }
 

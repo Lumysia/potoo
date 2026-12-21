@@ -43,6 +43,8 @@ public final class PlayModel {
     public var roomInTheWay: RoomState?
     /// The overlay over the running game, while the player has it open.
     public private(set) var overlay: InGameOverlayModel?
+    /// The game this device runs and the room it is in, or the room it hosts while none runs.
+    public private(set) var now: NowPlaying?
     public var failure: Reason?
     public let prompts: LaunchPrompts
     private var launchTask: Task<Reason?, Never>?
@@ -134,8 +136,8 @@ public final class PlayModel {
     /// or link) shows that room instead, since nobody joins the room they host.
     public func join(_ pass: RoomPass) async -> Reason? {
         await refreshHostedRoom()
-        if pass.room == hostedRoom?.id {
-            await showHostedRoom()
+        if let hostedRoom, pass.room == hostedRoom.id {
+            await showRoom(hostedRoom.id)
             return nil
         }
         if case .unavailable(let reason) = await services.rooms.availability(of: pass) {
@@ -192,14 +194,59 @@ public final class PlayModel {
         hostedRoom = await services.rooms.hosted()
     }
 
-    /// Opens the Play panel on the room this device hosts.
-    public func showHostedRoom() async {
-        guard let room = hostedRoom else { return }
+    /// Opens the Play panel on a room this device is in, hosted or joined.
+    public func showRoom(_ id: RoomID) async {
+        guard let room = await services.rooms.state(of: id), !room.isClosed else {
+            failure = .roomClosed
+            return
+        }
         switch await action(for: room.spec.title) {
         case .choose(let options): panel = Panel(title: room.spec.title, name: room.spec.gameName, options: options, opening: .room(room.id))
         case .unavailable(let reason): failure = reason
         case .start: break
         }
+    }
+
+    /// Puts the running game in front of the app again.
+    public func bringForward() async {
+        do throws(Reason) {
+            try await services.sessions.bringForward()
+        } catch {
+            failure = error
+        }
+    }
+
+    public func quit() async {
+        await services.sessions.stop()
+    }
+
+    /// Keeps `now` to the session and rooms of this device, from their changes.
+    public func followNow() async {
+        let sessions = services.sessions.changes()
+        let rooms = services.rooms.changes()
+        await reloadNow()
+        await withTaskGroup { group in
+            group.addTask {
+                for await change in sessions {
+                    if case .overlayRequested = change { continue }
+                    await self.reloadNow()
+                }
+            }
+            group.addTask {
+                for await change in rooms {
+                    switch change {
+                    case .state, .closed: await self.reloadNow()
+                    case .diagnostics, .publicRooms, .friendRooms: break
+                    }
+                }
+            }
+        }
+    }
+
+    private func reloadNow() async {
+        let session = await services.sessions.current()
+        let room = if let id = session?.room { await services.rooms.state(of: id) } else { await services.rooms.hosted() }
+        now = NowPlaying.make(session: session, room: room)
     }
 
     /// Closes the hosted room that was in the way, so the player can create the one they wanted.

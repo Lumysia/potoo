@@ -10,6 +10,7 @@ public enum GameConfirmation: Hashable, Sendable {
     case install(Game)
     case remove(Game)
     case stop(Game)
+    case quit(Game)
 }
 
 /// A page of Friends: a chat, or the people asking to be friends, or those blocked.
@@ -155,6 +156,10 @@ public final class AppModel {
         confirming = library.games.first { $0.id == title }.map(GameConfirmation.stop)
     }
 
+    public func confirmQuit(_ title: TitleID) {
+        confirming = library.games.first { $0.id == title }.map(GameConfirmation.quit)
+    }
+
     public func confirmRemoval(_ title: TitleID) {
         confirming = library.games.first { $0.id == title }.map(GameConfirmation.remove)
     }
@@ -193,9 +198,10 @@ public final class AppModel {
     public func run() async {
         async let library: Void = library.follow()
         async let overlay: Void = play.followOverlay()
+        async let now: Void = play.followNow()
         async let imports: Void = saveImport.pickUp()
         async let appearance: Void = appearance.follow()
-        _ = await (library, overlay, imports, appearance)
+        _ = await (library, overlay, now, imports, appearance)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {
@@ -207,7 +213,7 @@ public final class AppModel {
     }
 
     public func home() -> HomeModel {
-        HomeModel(library: library)
+        HomeModel(library: library, play: play)
     }
 
     public func friends(on burrow: Burrow) -> FriendsModel {

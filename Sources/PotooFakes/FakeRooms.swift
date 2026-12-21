@@ -320,10 +320,10 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     public func state(of room: RoomID) async -> RoomState? {
         if let entry = hosted[room] {
             let pass: RoomPass? = if case .friends = entry.kind { self.pass(of: room, entry) } else { nil }
-            return RoomState(id: room, host: entry.seats.seats.first { $0.number == 1 }?.person ?? person, spec: entry.spec, kind: entry.kind, seats: entry.seats, isHost: true, isClosed: entry.closed, pass: pass, requests: entry.waiting.values.map(\.request).sorted { $0.requested < $1.requested })
+            return RoomState(id: room, host: entry.seats.seats.first { $0.number == 1 }?.person ?? person, spec: entry.spec, kind: entry.kind, seats: entry.seats, isHost: true, isClosed: entry.closed, pass: pass, requests: entry.waiting.values.map(\.request).sorted { $0.requested < $1.requested }, seat: entry.seats.seats.first { $0.device == device.id }?.number)
         }
         guard let entry = entered[room], let seats = await world.seats(of: room) else { return nil }
-        return RoomState(id: room, host: entry.host, spec: entry.spec, kind: entry.kind, seats: seats, isHost: false, isClosed: !(await world.isOpen(room)))
+        return RoomState(id: room, host: entry.host, spec: entry.spec, kind: entry.kind, seats: seats, isHost: false, isClosed: !(await world.isOpen(room)), seat: entry.parameters.seat)
     }
 
     public func diagnostics(of room: RoomID) async -> RoomDiagnostics? {

@@ -179,6 +179,9 @@ public protocol PlaySessions: Sendable {
     /// input, and a game played alone is suspended as a console's home menu suspends it; a game
     /// in a room keeps running, so the others aren't held up.
     func showOverlay(_ shown: Bool) async
+    /// Puts the running game in front of the app again. `sessionEnded` when nothing runs,
+    /// `unsupported` when the engine can't.
+    func bringForward() async throws(Reason)
     /// Saves a picture of the game's next frame, without the overlay or touch controls, to the
     /// device's photos. `unsupported` when the running build can't.
     func takeScreenshot() async throws(Reason)

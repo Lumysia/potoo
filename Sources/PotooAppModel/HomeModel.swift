@@ -8,13 +8,15 @@ public final class HomeModel {
     public static let continuePlayingLimit = 12
 
     public let library: LibraryModel
+    public let play: PlayModel
 
-    public init(library: LibraryModel) {
+    public init(library: LibraryModel, play: PlayModel) {
         self.library = library
+        self.play = play
     }
 
     public var features: [Feature] {
-        Feature.pick(from: library.games, limit: Self.featureLimit)
+        Feature.pick(from: library.games, now: play.now, limit: Self.featureLimit)
     }
 
     public var continuePlaying: [Game] {
@@ -28,12 +30,16 @@ public struct Feature: Identifiable, Hashable, Sendable {
         case updated
         case added
         case preparing
+        /// The game this device runs now, or the room it hosts for it.
+        case now(NowPlaying)
     }
 
     public enum Action: Hashable, Sendable {
         case play
         case stop(isStoppable: Bool)
         case showDetail
+        case bringForward
+        case showRoom(RoomID)
     }
 
     public let game: Game
@@ -42,17 +48,22 @@ public struct Feature: Identifiable, Hashable, Sendable {
     public var id: TitleID { game.id }
 
     public var action: Action {
-        switch game.mainAction {
+        if case .now(let now) = reason {
+            if now.isRunning { return .bringForward }
+            if let room = now.room { return .showRoom(room.id) }
+        }
+        return switch game.mainAction {
         case .play: .play
         case .stop(let isStoppable): .stop(isStoppable: isStoppable)
         case .install, .view: .showDetail
         }
     }
 
-    static func pick(from games: [Game], limit: Int) -> [Feature] {
+    static func pick(from games: [Game], now: NowPlaying? = nil, limit: Int) -> [Feature] {
         let byName = games.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         let recent = recentlyPlayed(games).map { Feature(game: $0, reason: .lastPlayed($0.lastPlayed ?? .distantPast)) }
-        var candidates = Array(recent.prefix(1))
+        var candidates = now.flatMap { now in games.first { $0.id == now.title }.map { [Feature(game: $0, reason: .now(now))] } } ?? []
+        candidates += recent.prefix(1)
         candidates += byName.filter(\.isUpdateWaiting).map { Feature(game: $0, reason: .updated) }
         candidates += byName.filter(\.isNewlyInstalled).map { Feature(game: $0, reason: .added) }
         candidates += byName.filter { $0.install.preparation != nil }.map { Feature(game: $0, reason: .preparing) }
