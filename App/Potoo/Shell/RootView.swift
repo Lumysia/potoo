@@ -9,6 +9,7 @@ struct RootView: View {
     @Environment(PlayersModel.self) private var players
     @Namespace private var sheetOrigins
     @State private var profileOrigin: Namespace.ID?
+    @State private var choices: ChoiceList?
 
     var body: some View {
         @Bindable var play = model.play
@@ -41,10 +42,6 @@ struct RootView: View {
         #endif
         .focusedSceneValue(model)
         .controllerCommands(switchSection)
-        .controllerCommands(layer: InputLayer.alert, isEnabled: model.confirming != nil) { command in
-            if command == .back { model.confirming = nil }
-            return true
-        }
         #if os(iOS)
         .handlesGameControllerEvents(matching: .gamepad)
         .onChange(of: play.now?.isRunning == true, initial: true) { _, running in
@@ -52,6 +49,8 @@ struct RootView: View {
         }
         #endif
         .gameConfirmations($model.confirming)
+        .choicePanel($choices)
+        .environment(\.showChoices) { choices = $0 }
         .environment(\.sheetOrigins, sheetOrigins)
         .environment(\.profileOrigin, $profileOrigin)
         .sheet(isPresented: $model.isShowingMe) {

@@ -17,6 +17,7 @@ private struct HomeView: View {
     @Environment(AppModel.self) private var app
     @State private var updateFailure: Reason?
     @State private var focus = HomeFocus.lead
+    @Environment(\.showChoices) private var showChoices
 
     init(model: HomeModel) {
         _model = State(initialValue: model)
@@ -144,8 +145,21 @@ private struct HomeView: View {
                 actions.open(game)
             }
             return true
+        case .menu:
+            guard let game = focusedGame else { return false }
+            showChoices(actions.menuPanel(for: game))
+            return true
         default:
             return false
+        }
+    }
+
+    /// The game focus is on, for its menu.
+    private var focusedGame: Game? {
+        switch placedFocus {
+        case .lead: (model.features.first { $0.id == app.featured } ?? model.features.first)?.game
+        case .settings: nil
+        case .shelf(let title): model.continuePlaying.first { $0.id == title }
         }
     }
 
