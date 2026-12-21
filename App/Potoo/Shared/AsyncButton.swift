@@ -60,21 +60,37 @@ extension AsyncButton where Content == Label<Text, Image> {
     }
 }
 
-/// A button label with a small spinner beside it while its action runs.
+/// A button label with a small spinner beside it while its action runs, or in its place where
+/// the button can't grow (`progressReplacesLabel`, a round control).
 struct ProgressLabel<Content: View>: View {
     let isRunning: Bool
     @ViewBuilder let content: () -> Content
+    @Environment(\.progressReplacesLabel) private var replacesLabel
 
     var body: some View {
-        HStack(spacing: 8) {
+        if replacesLabel {
             content()
-            if isRunning {
-                ProgressView()
-                    .controlSize(.small)
-                    .accessibilityLabel(Text("In Progress"))
+                .opacity(isRunning ? 0 : 1)
+                .overlay {
+                    if isRunning { spinner }
+                }
+        } else {
+            HStack(spacing: 8) {
+                content()
+                if isRunning { spinner }
             }
         }
     }
+
+    private var spinner: some View {
+        ProgressView()
+            .controlSize(.small)
+            .accessibilityLabel(Text("In Progress"))
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var progressReplacesLabel = false
 }
 
 /// The actions on one screen that must not run at the same time.

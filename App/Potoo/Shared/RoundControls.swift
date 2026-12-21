@@ -2,19 +2,21 @@ import SwiftUI
 
 /// How a round glass control looks, the one rule for all of them: a bar's control (a chat's "+"
 /// and "⋯") has its symbol in the text colour; an action done once has it in the accent colour,
-/// all alike, with none singled out; a setting that is on is filled with its colour and its
-/// symbol is white. Anything that ends something is a red row in a list, never a circle, and a
-/// disabled control is dimmed.
+/// all alike, with none singled out; a setting is a toggle that looks like an action while off and
+/// is filled with its colour while on; the one main action of a bar (Send) is filled with the
+/// accent. Anything that ends something is a red row in a list, never a circle, and a disabled
+/// control is dimmed.
 enum GlassCircleLook: Equatable {
-    case bar, action, on(Color)
+    case bar, action, prominent
 }
 
 extension View {
-    /// Draws the buttons and menus inside as round glass controls `side` wide. The circle is drawn
-    /// by their button style, so all of it takes a click or a tap, and a menu is drawn by the same
-    /// style so a button and a menu side by side look the same.
+    /// Draws the buttons, menus and toggles inside as the system's round glass controls `side`
+    /// wide: the glass button styles with a circle border, so all of the circle takes a click or a
+    /// tap. The Mac draws a menu's label without the glass button style, so there a menu gets its
+    /// glass from its own style.
     func glassCircle(side: CGFloat, look: GlassCircleLook = .bar) -> some View {
-        menuStyle(.button).menuIndicator(.hidden).buttonStyle(GlassCircleStyle(side: side, look: look))
+        modifier(GlassCircle(side: side, look: look))
     }
 
     /// The style of a menu whose look is its label alone, with no border or indicator, on every
@@ -25,7 +27,7 @@ extension View {
 
     /// Makes the buttons inside a form's rows read as rows on the Mac too: the name across the
     /// row in the accent colour, or red for one that ends something, as iOS draws them. The
-    /// Mac's own form button is a small push button inside the row.
+    /// Mac's own form button is a small push button inside the row that draws no role.
     @ViewBuilder
     func formRowButtons() -> some View {
         #if os(macOS)
@@ -36,45 +38,95 @@ extension View {
     }
 }
 
-private struct GlassCircleStyle: ButtonStyle {
+/// A setting as a round glass toggle filled with `color` while on. On iPhone and iPad it is the
+/// system's button toggle; the Mac's button toggle draws its on state as a white disc whatever
+/// the tint, so there it is a glass button that turns prominent.
+struct GlassCircleToggleStyle: ToggleStyle {
     let side: CGFloat
-    let look: GlassCircleLook
+    let color: Color
 
     func makeBody(configuration: Configuration) -> some View {
-        GlassCircle(label: configuration.label, side: side, look: look)
+        #if os(macOS)
+        Button { configuration.isOn.toggle() } label: {
+            configuration.label
+        }
+        .glassCircle(side: side, look: configuration.isOn ? .prominent : .action)
+        .tint(configuration.isOn ? color : nil)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+        #else
+        Toggle(configuration)
+            .toggleStyle(.button)
+            .modifier(GlassCircle(side: side, look: nil))
+            .tint(configuration.isOn ? color : nil)
+        #endif
     }
 }
 
-private struct GlassCircle<Content: View>: View {
-    let label: Content
+private struct GlassCircle: ViewModifier {
     let side: CGFloat
-    let look: GlassCircleLook
-    @Environment(\.isEnabled) private var isEnabled
+    let look: GlassCircleLook?
 
-    var body: some View {
-        label
-            .labelStyle(.iconOnly)
-            .foregroundStyle(symbolStyle)
+    func body(content: Content) -> some View {
+        styled(content)
+            .labelStyle(CircleLabelStyle())
+            .buttonBorderShape(.circle)
+            .menuIndicator(.hidden)
+            .environment(\.progressReplacesLabel, true)
             .frame(width: side, height: side)
-            .contentShape(.circle)
-            .glassEffect(glass, in: .circle)
-            .opacity(isEnabled ? 1 : 0.4)
     }
 
-    private var symbolStyle: AnyShapeStyle {
+    @ViewBuilder
+    private func styled(_ content: Content) -> some View {
         switch look {
-        case .bar: AnyShapeStyle(.primary)
-        case .action: AnyShapeStyle(.tint)
-        case .on: AnyShapeStyle(Theme.onFill)
+        case .bar?: menus(content.buttonStyle(.glass).foregroundStyle(.primary))
+        case .action?: menus(content.buttonStyle(.glass).foregroundStyle(.tint))
+        case .prominent?: menus(content.buttonStyle(.glassProminent))
+        case nil: content.buttonStyle(.glass)
         }
     }
 
-    private var glass: Glass {
-        if case .on(let color) = look { .regular.tint(color).interactive() } else { .regular.interactive() }
+    private func menus(_ content: some View) -> some View {
+        #if os(macOS)
+        content.menuStyle(GlassCircleMenuStyle(side: side))
+        #else
+        content.menuStyle(.button)
+        #endif
+    }
+}
+
+private struct CircleLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Label(configuration)
+            .labelStyle(.iconOnly)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
 #if os(macOS)
+private struct GlassCircleMenuStyle: MenuStyle {
+    let side: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        Menu(configuration)
+            .menuStyle(.button)
+            .buttonStyle(GlassCircleMenuLabelStyle(side: side))
+    }
+}
+
+private struct GlassCircleMenuLabelStyle: ButtonStyle {
+    let side: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: side, height: side)
+            .contentShape(.circle)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .opacity(isEnabled ? 1 : 0.4)
+    }
+}
+
 private struct FormRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

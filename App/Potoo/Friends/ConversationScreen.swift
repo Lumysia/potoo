@@ -38,11 +38,13 @@ struct ConversationScreen: View {
         #if os(iOS)
         .overlay(alignment: .top) {
             if let openHeader, headerOverhang > 0 {
-                Color.clear
-                    .frame(width: ChatHeader.nameReach, height: headerOverhang)
-                    .contentShape(.rect)
-                    .onTapGesture(perform: openHeader)
-                    .accessibilityHidden(true)
+                Button(action: openHeader) {
+                    Color.clear
+                        .frame(width: ChatHeader.nameReach, height: headerOverhang)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHidden(true)
             }
         }
         #endif
@@ -255,12 +257,12 @@ private struct JoinRoomButton: View {
 }
 
 /// The bar under a chat: a glass "+" for photos and videos, a glass text field and, once there is
-/// something to send, a solid send button at the field's end. The button lies over the glass
-/// container, since the container draws its glass over anything inside it that isn't a glass
+/// something to send, a prominent glass send button at the field's end. The button lies over the
+/// glass container, since the container draws its glass over anything inside it that isn't a glass
 /// view's own content. The draft lives here and nowhere else, so typing redraws only this bar,
 /// never the messages, and the field keeps its size, so only the button animates. What comes and
-/// goes above the field (the message being answered or edited, the picked photos) flows out of
-/// the field's glass and back into it.
+/// goes above the field (the message being answered or edited, the picked photos) flows out of the
+/// field's glass and back into it.
 private struct Composer: View {
     static let height: CGFloat = 40
 
@@ -448,14 +450,9 @@ private struct SendButton: View {
     var body: some View {
         Button(action: action) {
             Label("Send", systemImage: "arrow.up")
-                .labelStyle(.iconOnly)
                 .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(Theme.onFill)
-                .frame(width: 32, height: 32)
-                .background(.tint, in: .circle)
-                .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .glassCircle(side: 32, look: .prominent)
         .keyboardShortcut(.return, modifiers: .command)
         .disabled(!isVisible)
         .allowsHitTesting(isVisible)
