@@ -395,10 +395,7 @@ private struct AttachMenu: View {
             }
         } label: {
             Label("Attach", systemImage: "plus")
-                .frame(width: Composer.height, height: Composer.height)
-                .contentShape(.circle)
         }
-        .bareMenu()
         .font(.title3.weight(.semibold))
         .glassCircle(side: Composer.height)
         .picksMedia(into: picker, isPresented: $isPickingMedia)
@@ -456,6 +453,7 @@ private struct SendButton: View {
                 .foregroundStyle(Theme.onFill)
                 .frame(width: 32, height: 32)
                 .background(.tint, in: .circle)
+                .contentShape(.circle)
         }
         .buttonStyle(.plain)
         .keyboardShortcut(.return, modifiers: .command)

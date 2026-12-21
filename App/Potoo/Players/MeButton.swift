@@ -24,6 +24,7 @@ private struct MeButton: View {
                 PlayerAvatarView(avatar: active.avatar, size: Self.size - 2 * Self.rim)
                     .padding(Self.rim)
                     .glassEffect(.regular.interactive(), in: .circle)
+                    .contentShape(.circle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Me: \(active.name)"))

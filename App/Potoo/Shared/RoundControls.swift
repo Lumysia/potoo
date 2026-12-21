@@ -10,22 +10,17 @@ enum GlassCircleLook: Equatable {
 }
 
 extension View {
-    /// Draws a control as a round glass button `side` wide. The circle is drawn around the control
-    /// rather than in its label, since the Mac draws a menu's label as a bare title and symbol and
-    /// drops anything laid around them, and a button and a menu side by side must look the same.
+    /// Draws the buttons and menus inside as round glass controls `side` wide. The circle is drawn
+    /// by their button style, so all of it takes a click or a tap, and a menu is drawn by the same
+    /// style so a button and a menu side by side look the same.
     func glassCircle(side: CGFloat, look: GlassCircleLook = .bar) -> some View {
-        modifier(GlassCircle(side: side, look: look))
+        menuStyle(.button).menuIndicator(.hidden).buttonStyle(GlassCircleStyle(side: side, look: look))
     }
 
-    /// The style of a menu whose look is drawn around it, as `glassCircle` does: its label alone,
-    /// with no border or indicator, on every platform.
-    @ViewBuilder
+    /// The style of a menu whose look is its label alone, with no border or indicator, on every
+    /// platform; the whole label, its content shape included, opens it.
     func bareMenu() -> some View {
-        #if os(macOS)
-        menuStyle(.borderlessButton).menuIndicator(.hidden)
-        #else
         menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-        #endif
     }
 
     /// Makes the buttons inside a form's rows read as rows on the Mac too: the name across the
@@ -41,13 +36,23 @@ extension View {
     }
 }
 
-private struct GlassCircle: ViewModifier {
+private struct GlassCircleStyle: ButtonStyle {
+    let side: CGFloat
+    let look: GlassCircleLook
+
+    func makeBody(configuration: Configuration) -> some View {
+        GlassCircle(label: configuration.label, side: side, look: look)
+    }
+}
+
+private struct GlassCircle<Content: View>: View {
+    let label: Content
     let side: CGFloat
     let look: GlassCircleLook
     @Environment(\.isEnabled) private var isEnabled
 
-    func body(content: Content) -> some View {
-        content
+    var body: some View {
+        label
             .labelStyle(.iconOnly)
             .foregroundStyle(symbolStyle)
             .frame(width: side, height: side)
