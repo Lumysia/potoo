@@ -283,29 +283,30 @@ private struct FeatureActions: View {
             .id(feature.id)
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
             .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: feature.id)
-            let height: CGFloat = isInline ? 44 : 50
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
                     Button { actions.perform(feature) } label: {
                         Label(buttonTitle, systemImage: symbol)
                             .labelStyle(.titleAndIcon)
-                            .font(.headline)
                             .foregroundStyle(paper)
-                            .padding(.horizontal, 28)
-                            .frame(minWidth: 140, minHeight: height)
-                            .background(ink, in: .capsule)
-                            .contentShape(.capsule)
+                            .padding(.horizontal, 12)
+                            .frame(minWidth: 100)
                     }
-                    .buttonStyle(ArtworkPressStyle())
+                    .buttonStyle(.glassProminent)
+                    .tint(ink)
                     .disabled(!feature.canPerform)
-                    .opacity(feature.canPerform ? 1 : 0.4)
                     Button("Game Settings", systemImage: "slider.horizontal.3") {
                         app.showGameSettings(feature.id)
                     }
-                    .font(.headline)
-                    .glassCircle(side: height)
+                    .labelStyle(.iconOnly)
+                    .foregroundStyle(.primary)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
                     .inputFocus(isSettingsFocused, .ring(.circle))
                 }
+                .font(.headline)
+                .buttonBorderShape(.capsule)
+                .controlSize(isInline ? .large : .extraLarge)
             }
         }
     }
