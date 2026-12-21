@@ -21,4 +21,11 @@ struct PlayerAvatarTests {
         #expect(next.photo == nil)
         #expect((next.animal, next.color) != (PlayerAvatar.animals[0], PlayerAvatar.colors[0]))
     }
+
+    @Test func theNextPictureIsOneNobodyHas() {
+        let all = PlayerAvatar.animals.flatMap { animal in PlayerAvatar.colors.map { PlayerAvatar(animal: animal, color: $0) } }
+        for left in all.prefix(5) {
+            #expect(PlayerAvatar.next(after: all.filter { $0 != left }) == left)
+        }
+    }
 }

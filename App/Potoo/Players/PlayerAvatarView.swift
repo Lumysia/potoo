@@ -50,7 +50,7 @@ struct PlayerAvatarView: View {
     }
 
     private var symbol: String {
-        PlayerAvatar.animals.contains(avatar.animal) ? "\(avatar.animal).fill" : "person.fill"
+        PlayerAvatar.animals.contains(avatar.animal) || avatar.animal == PlayerAvatar.group ? "\(avatar.animal).fill" : "person.fill"
     }
 
     private var color: Color {

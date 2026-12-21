@@ -68,11 +68,12 @@ public struct PlayerAvatar: Codable, Hashable, Sendable {
         self.photo = photo
     }
 
-    /// The picture a new player gets: the first animal and colour pair nobody on this device
-    /// has yet.
+    /// The picture a new player gets: an animal and colour pair picked at random among those
+    /// nobody on this device has yet, so players on different devices rarely look alike.
     public static func next(after taken: [PlayerAvatar]) -> PlayerAvatar {
         let pairs = (0..<(animals.count * colors.count)).map { PlayerAvatar(animal: animals[$0 % animals.count], color: colors[$0 % colors.count]) }
-        return pairs.first { pair in !taken.contains { $0.animal == pair.animal && $0.color == pair.color } } ?? pairs[0]
+        let free = pairs.filter { pair in !taken.contains { $0.animal == pair.animal && $0.color == pair.color } }
+        return (free.isEmpty ? pairs : free).randomElement()!
     }
 }
 

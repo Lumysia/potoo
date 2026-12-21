@@ -29,6 +29,7 @@ struct FriendsSection: View {
 private struct FriendsView: View {
     @State private var model: FriendsModel
     @State private var isAddingGroup = false
+    @State private var groupInfo: GroupInfoTarget?
     @Environment(AppModel.self) private var app
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.sheetOrigins) private var origins
@@ -151,7 +152,11 @@ private struct FriendsView: View {
                     .sheetSize()
                     .growsFrom(.newGroup, in: origins)
             }
-            .failureAlert(model.failure, covered: app.isAddingFriend || isAddingGroup) { model.failure = nil }
+            .sheet(item: $groupInfo) { target in
+                GroupProfileView(id: target.id, model: model)
+                    .sheetSize()
+            }
+            .failureAlert(model.failure, covered: app.isAddingFriend || isAddingGroup || groupInfo != nil) { model.failure = nil }
     }
 
     @ViewBuilder
@@ -175,7 +180,9 @@ private struct FriendsView: View {
         }
         if model.showsSavedMessages(titled: ChatTitle.saved.text) {
             Section {
-                SavedMessagesRow(chat: model.savedMessages).tag(FriendsDestination.chat(.own))
+                SavedMessagesRow(chat: model.savedMessages)
+                    .tag(FriendsDestination.chat(.own))
+                    .chatRowActions(.own, title: ChatTitle.saved.text, model: model, showInfo: {}, ended: { _ in })
             }
         }
         if !model.requests.isEmpty {
@@ -202,17 +209,36 @@ private struct FriendsView: View {
         if !model.otherChats.isEmpty {
             Section("Chats") {
                 ForEach(model.otherChats) { chat in
-                    ChatRow(chat: chat, person: model.person(in: chat.id)).tag(FriendsDestination.chat(chat.id))
+                    ChatRow(chat: chat)
+                        .tag(FriendsDestination.chat(chat.id))
+                        .chatRowActions(chat.id, title: chat.title.text, model: model, showInfo: { showInfo(chat.id) }, ended: { ended($0, chat.id) })
                 }
             }
         }
         ForEach(model.sections) { section in
             Section(section.status.title) {
                 ForEach(section.rows) { row in
-                    FriendRowView(row: row).tag(FriendsDestination.chat(row.scope))
+                    FriendRowView(row: row)
+                        .tag(FriendsDestination.chat(row.scope))
+                        .chatRowActions(row.scope, title: row.person.displayName, model: model, showInfo: { showInfo(row.scope) }, ended: { ended($0, row.scope) })
                 }
             }
         }
+    }
+
+    private func showInfo(_ scope: Scope) {
+        switch scope {
+        case .own: break
+        case .pair(let person): app.open(.friend(PotooInterface.PersonID(person.description)))
+        case .group(let group): groupInfo = GroupInfoTarget(id: group)
+        }
+    }
+
+    /// Leaves the chat on screen once it is gone from the list: a group left, or a chat deleted
+    /// with someone who isn't a friend.
+    private func ended(_ action: ChatAction, _ scope: Scope) {
+        guard app.friendsDestination == .chat(scope), action != .removeFriend else { return }
+        if action == .leaveGroup || model.person(in: scope)?.relation != .friend { app.friendsDestination = nil }
     }
 
     /// New Group and Add Friend. On the Mac they sit in the window's toolbar with the player's
@@ -263,60 +289,25 @@ extension FriendSection.Status {
     }
 }
 
-struct RowTrailing: View {
-    let chat: ChatListItem?
-
-    var body: some View {
-        VStack(alignment: .trailing, spacing: 4) {
-            if let last = chat?.last {
-                Text(verbatim: ChatDates.brief(for: last.sentAt))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            if let chat {
-                if chat.unread > 0 {
-                    Text(chat.unread, format: .number)
-                        .font(.caption.bold())
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(chat.isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint), in: .capsule)
-                        .foregroundStyle(.white)
-                } else if chat.isMuted {
-                    Image(systemName: "bell.slash.fill")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel(Text("Muted"))
-                }
-            }
-        }
-    }
+private struct GroupInfoTarget: Identifiable {
+    let id: BurrowCore.GroupID
 }
 
+/// A chat that isn't with a friend: a group, or someone who is no longer one.
 struct ChatRow: View {
     let chat: ChatListItem
-    let person: Person?
+    @Environment(AppModel.self) private var app
 
     var body: some View {
-        HStack(spacing: 12) {
-            ChatAvatarView(title: chat.title, person: person)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(chat.title.text)
-                    .font(.headline)
-                if let last = chat.last {
-                    Text(Self.preview(of: chat, last))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
+        ChatListRow(title: chat.title.text, chat: chat) {
+            ChatAvatarView(scope: chat.id)
+        } subtitle: {
+            if chat.last != nil {
+                ChatPreview(chat: chat)
+            } else if case .group(let id) = chat.id, let group = app.identity.burrow?.friends.directory.groups[id] {
+                Text("\(group.members.count) members")
             }
-            Spacer()
-            RowTrailing(chat: chat)
         }
-        .accessibilityElement(children: .combine)
-    }
-
-    private static func preview(of chat: ChatListItem, _ last: Message) -> String {
-        if case .friend(let name) = chat.lastSender { "\(name): \(last.preview)" } else { last.preview }
     }
 }
 
@@ -324,53 +315,48 @@ private struct FriendRowView: View {
     let row: FriendRow
     @Environment(AppModel.self) private var app
 
+    var body: some View {
+        FriendRowContent(row: row) {
+            if row.canJoin, let room = row.room {
+                AsyncButton("Join") { app.play.failure = await app.play.join(room.pass) }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+            }
+        }
+    }
+}
+
+/// A friend in a list: their picture, which opens their page, their name, and what they play,
+/// their last message or how lately they were around.
+struct FriendRowContent<Accessory: View>: View {
+    let row: FriendRow
+    @ViewBuilder var accessory: Accessory
+
     private var profile: PotooInterface.PersonID { PotooInterface.PersonID(row.person.id.description) }
 
     var body: some View {
-        HStack(spacing: 12) {
+        ChatListRow(title: row.person.displayName, chat: row.chat) {
             ProfileButton(person: profile) {
                 PersonAvatarView(person: row.person, size: 44, showsPresence: true)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(row.person.displayName), Profile"))
-            FriendSummary(row: row)
-            Spacer()
-            if row.canJoin, let room = row.room {
-                AsyncButton("Join") { app.play.failure = await app.play.join(room.pass) }
-                    .buttonStyle(.bordered)
+        } subtitle: {
+            VStack(alignment: .leading, spacing: 2) {
+                if let game = row.person.playingGame {
+                    Label("Playing \(game)", systemImage: "gamecontroller.fill")
+                        .foregroundStyle(.green)
+                        .lineLimit(1)
+                }
+                if let chat = row.chat, chat.last != nil {
+                    ChatPreview(chat: chat)
+                        .lineLimit(row.person.playingGame == nil ? 2 : 1)
+                } else if row.person.playingGame == nil {
+                    PresenceText(presence: row.person.presence)
+                }
             }
-            RowTrailing(chat: row.chat)
-        }
-        .rowActions {
-            Button("Profile", systemImage: "person.crop.circle") { app.open(.friend(profile)) }
-        }
-    }
-}
-
-/// A friend in a list: their name, what they play, and their last message or how lately they
-/// were around.
-struct FriendSummary: View {
-    let row: FriendRow
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: row.person.displayName)
-                .font(.headline)
-            if let game = row.person.playingGame {
-                Label("Playing \(game)", systemImage: "gamecontroller.fill")
-                    .font(.subheadline)
-                    .foregroundStyle(.green)
-            }
-            if let last = row.chat?.last {
-                Text(last.preview)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(row.person.playingGame == nil ? 2 : 1)
-            } else if row.person.playingGame == nil {
-                PresenceText(presence: row.person.presence)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+        } accessory: {
+            accessory
         }
     }
 }

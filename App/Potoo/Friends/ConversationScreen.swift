@@ -95,7 +95,7 @@ struct ConversationScreen: View {
     private var title: ChatTitle { burrow.conversations.list.title(of: scope) }
 
     private var header: some View {
-        ChatHeader(title: title, person: counterpart, isGroup: activeGroup != nil, open: openHeader)
+        ChatHeader(scope: scope, title: title, person: counterpart, isGroup: activeGroup != nil, open: openHeader)
             .environment(\.pictureOrigin, picture)
             .environment(\.verticalSizeClass, height)
     }
@@ -139,6 +139,7 @@ struct ConversationScreen: View {
 /// a sheet declared here, inside the bar, never opens. The hanging name is below the bar, where
 /// the bar takes no touches, so the chat lays a tap target of its own under it.
 private struct ChatHeader: View {
+    let scope: Scope
     let title: ChatTitle
     let person: Person?
     let isGroup: Bool
@@ -160,7 +161,7 @@ private struct ChatHeader: View {
     #if os(macOS)
     private var label: some View {
         HStack(spacing: 10) {
-            ChatAvatarView(title: title, person: person, size: 32)
+            ChatAvatarView(scope: scope, size: 32)
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: title.text)
                     .font(.headline)
@@ -182,14 +183,14 @@ private struct ChatHeader: View {
     private var label: some View {
         if Self.overhang(in: height) == 0 {
             HStack(spacing: 6) {
-                ChatAvatarView(title: title, person: person, size: 28)
+                ChatAvatarView(scope: scope, size: 28)
                 name
             }
             .padding(EdgeInsets(top: 3, leading: 3, bottom: 3, trailing: 10))
             .glassEffect(.regular.interactive(), in: .capsule)
         } else {
             VStack(spacing: -5) {
-                ChatAvatarView(title: title, person: person, size: 48)
+                ChatAvatarView(scope: scope, size: 48)
                 name
                     .padding(.horizontal, 10)
                     .padding(.vertical, 4)

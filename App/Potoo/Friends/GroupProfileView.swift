@@ -23,7 +23,7 @@ struct GroupProfileView: View {
                 if let group = directory.groups[id], group.myRole != nil {
                     Section {
                         VStack(spacing: 8) {
-                            ChatAvatarView(title: .group(group.name), person: nil, size: 88)
+                            ChatAvatarView(scope: .group(group.id), size: 88)
                             Text(verbatim: group.name)
                                 .font(.title2.bold())
                                 .multilineTextAlignment(.center)
@@ -42,7 +42,7 @@ struct GroupProfileView: View {
                         Toggle("Mute", isOn: Binding(get: { group.isMuted }, set: { muted in
                             isMuting = true
                             Task {
-                                await model.setMuted(muted, in: id)
+                                await model.setMuted(muted, in: .group(id))
                                 isMuting = false
                             }
                         }))

@@ -5,30 +5,18 @@ import BurrowCore
 
 struct SavedMessagesRow: View {
     let chat: ChatListItem?
-    @Environment(PlayersModel.self) private var players
 
     var body: some View {
-        HStack(spacing: 12) {
+        ChatListRow(title: ChatTitle.saved.text, chat: chat) {
             SavedMessagesAvatar(size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(ChatTitle.saved.text)
-                    .font(.headline)
-                if let last = chat?.last {
-                    Text(last.preview)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                } else {
-                    Text("Notes, photos and links for yourself, on all your devices.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
+        } subtitle: {
+            if let chat, chat.last != nil {
+                ChatPreview(chat: chat)
+            } else {
+                Text("Notes, photos and links for yourself, on all your devices.")
+                    .lineLimit(2)
             }
-            Spacer()
-            RowTrailing(chat: chat)
         }
-        .accessibilityElement(children: .combine)
     }
 }
 

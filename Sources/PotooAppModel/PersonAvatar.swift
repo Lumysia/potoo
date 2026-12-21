@@ -4,6 +4,8 @@ import PotooInterface
 import struct BurrowCore.Person
 import enum BurrowCore.Presence
 import typealias BurrowCore.PersonID
+import typealias BurrowCore.GroupID
+import struct BurrowCore.FileRef
 
 extension PlayerAvatar {
     /// The picture a person is drawn with: the one their profile carries, or a stable animal and
@@ -16,6 +18,15 @@ extension PlayerAvatar {
 
     /// The picture drawn for a key nobody has a profile for.
     public static func derived(of person: BurrowCore.PersonID) -> PlayerAvatar { derived(from: person.description) }
+
+    /// The symbol a group is drawn with in place of an animal.
+    public static let group = "person.2"
+
+    /// The picture a group is drawn with: the photo its admins set, over a colour of its own
+    /// taken from its id, so groups without a photo still tell apart.
+    public init(of group: BurrowCore.GroupID, photo: FileRef?) {
+        self = PlayerAvatar(animal: Self.group, color: Self.derived(from: group.description).color, photo: photo.map(PlayerPhoto.init))
+    }
 
     static func derived(from key: String) -> PlayerAvatar {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325

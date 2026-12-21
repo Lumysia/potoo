@@ -178,13 +178,45 @@ extension FriendsModelTests {
         #expect(directory.groups[id]?.name == "Lobby")
         #expect(await model.rename(id, to: " Party "))
         #expect(burrow.conversations.list.title(of: scope) == .group("Party"))
-        await model.setMuted(true, in: id)
+        await model.setMuted(true, in: scope)
         #expect(directory.isMuted(scope))
-        await model.setMuted(false, in: id)
+        await model.setMuted(false, in: scope)
         #expect(!directory.isMuted(scope))
         #expect(await model.leave(id))
         #expect(burrow.conversations.list.title(of: scope) == .leftGroup("Party"))
         #expect(!directory.myGroups.contains { $0.id == id })
+        #expect(model.failure == nil)
+    }
+}
+
+extension FriendsModelTests {
+    @Test func eachChatOffersOnlyTheActionsThatApplyAndEachOneDoesWhatItSays() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        let friend = try #require(burrow.friends.directory.friends.first).id
+        let chat = Scope.pair(friend)
+        _ = fake.receive(.text("Rematch?"), from: friend)
+        await model.setMuted(false, in: chat)
+        #expect(model.actions(for: chat) == [.markRead, .mute, .showInfo, .delete, .removeFriend])
+        #expect(model.actions(for: .own) == [.delete])
+
+        await model.setMuted(true, in: chat)
+        #expect(model.actions(for: chat).contains(.unmute))
+        await model.markRead(in: chat)
+        await model.delete(chat)
+        #expect(model.actions(for: chat) == [.unmute, .showInfo, .removeFriend])
+        #expect(!burrow.conversations.list.items.contains { $0.id == chat })
+
+        await model.delete(.own)
+        #expect(model.savedMessages?.last == nil)
+        #expect(model.actions(for: .own).isEmpty)
+
+        let group = try #require(await model.createGroup(named: "Lobby", with: [friend]))
+        #expect(model.actions(for: group) == [.mute, .showInfo, .leaveGroup])
+        #expect(await model.removeFriend(friend))
+        #expect(model.actions(for: chat) == [.showInfo])
         #expect(model.failure == nil)
     }
 }
