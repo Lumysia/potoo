@@ -37,7 +37,7 @@ enum MediaImport {
         return drafts
     }
 
-    fileprivate static func copy(_ file: URL) throws -> URL {
+    fileprivate nonisolated static func copy(_ file: URL) throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("picked-media", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let target = folder.appendingPathComponent("\(UUID().uuidString)-\(file.lastPathComponent)")
