@@ -26,11 +26,6 @@ struct MacSettings: View {
                 pane { GamesLocationSettings(model: players.gamesLocation, moving: players.moving) }
             }
             if let app = players.app {
-                if let host = app.thisMacHost() {
-                    Tab("Build Host", systemImage: "hammer") {
-                        pane { BuildHostSettings(model: host).environment(app) }
-                    }
-                }
                 if let console = app.systemFiles() {
                     Tab("Console", systemImage: "externaldrive") {
                         pane { ConsoleFilesView(model: console).environment(app) }

@@ -2,11 +2,9 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 import BurrowCore
-#if os(iOS)
-import VisionKit
-#endif
 
 struct DevicesView: View {
+    @Environment(AppModel.self) private var app
     @State private var model: DevicesModel
     @State private var isAddingDevice = false
     @State private var renaming: Device?
@@ -61,28 +59,14 @@ struct DevicesView: View {
             } footer: {
                 Text("Up to \(DevicesModel.limit) devices. Your main device approves and removes them.")
             }
-            if !model.hostEntries.isEmpty || model.thisMac?.people.isEmpty == false {
-                Section("Build Hosts") {
-                    ForEach(model.hostEntries) { entry in
-                        HStack(spacing: 12) {
-                            Image(systemName: "desktopcomputer")
-                                .font(.title2)
-                                .foregroundStyle(.secondary)
-                                .frame(width: 40)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(verbatim: entry.host.name)
-                                Text(verbatim: entry.text)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    if let thisMac = model.thisMac {
-                        ForEach(thisMac.people) { person in
-                            HostPersonRow(person: person) { allow in await thisMac.answer(person, allow: allow) }
-                        }
-                    }
+            Section {
+                NavigationLink {
+                    BuildHostsView(model: app.buildHosts(on: model.burrow))
+                } label: {
+                    Label("Build Hosts", systemImage: "desktopcomputer")
                 }
+            } footer: {
+                Text("The Macs that build games for your devices.")
             }
         }
         .busyScope()
@@ -204,7 +188,7 @@ private struct AddDeviceSheet: View {
             }
             #if os(iOS)
             .navigationDestination(for: AddDevicePage.self) { _ in
-                ScanCodeView { payload in
+                ScanCodeView(prompt: "Point the camera at the code on the new device.", accepts: { $0.hasPrefix(LinkPayload.prefix) }) { payload in
                     path = []
                     Task { await model.add(link: payload) }
                 }
@@ -217,7 +201,7 @@ private struct AddDeviceSheet: View {
     private var methods: some View {
         Section {
             #if os(iOS)
-            if DataScannerViewController.isSupported {
+            if ScanCodeView.isSupported {
                 NavigationLink(value: AddDevicePage.scan) {
                     Label("Scan Code", systemImage: "qrcode.viewfinder")
                 }
@@ -236,106 +220,6 @@ private struct AddDeviceSheet: View {
             #else
             Text("On the new device, choose “Use the Identity from Another Device”, then paste its link here.")
             #endif
-        }
-    }
-}
-
-#if os(iOS)
-private struct ScanCodeView: View {
-    let found: (String) -> Void
-    @Environment(\.openURL) private var openURL
-
-    var body: some View {
-        Group {
-            if DataScannerViewController.isAvailable {
-                CodeScanner(found: found)
-                    .ignoresSafeArea()
-                    .overlay(alignment: .bottom) {
-                        Text("Point the camera at the code on the new device.")
-                            .padding(.horizontal, 20)
-                            .padding(.vertical, 12)
-                            .glassEffect(.regular, in: .capsule)
-                            .padding()
-                    }
-            } else {
-                ContentUnavailableView {
-                    Label("Camera Isn’t Available", systemImage: "camera.fill")
-                } description: {
-                    Text("Allow Potoo to use the camera in Settings to scan the code.")
-                } actions: {
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }
-                }
-            }
-        }
-        .navigationTitle("Scan Code")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-private struct CodeScanner: UIViewControllerRepresentable {
-    let found: (String) -> Void
-
-    func makeUIViewController(context: Context) -> DataScannerViewController {
-        let scanner = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.qr])], isHighlightingEnabled: true)
-        scanner.delegate = context.coordinator
-        try? scanner.startScanning()
-        return scanner
-    }
-
-    func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(found: found) }
-
-    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        let found: (String) -> Void
-        private var done = false
-
-        init(found: @escaping (String) -> Void) {
-            self.found = found
-        }
-
-        func dataScanner(_ scanner: DataScannerViewController, didAdd items: [RecognizedItem], allItems: [RecognizedItem]) {
-            guard !done else { return }
-            for case .barcode(let barcode) in items {
-                if let payload = barcode.payloadStringValue, payload.hasPrefix(LinkPayload.prefix) {
-                    done = true
-                    scanner.stopScanning()
-                    found(payload)
-                    return
-                }
-            }
-        }
-    }
-}
-#endif
-
-private struct HostPersonRow: View {
-    let person: HostPerson
-    let answer: (Bool) async -> Void
-
-    var body: some View {
-        LabeledContent {
-            if person.isAllowed {
-                AsyncButton("Remove", role: .destructive) { await answer(false) }
-            } else {
-                HStack {
-                    AsyncButton("Decline") { await answer(false) }
-                    AsyncButton("Allow") { await answer(true) }
-                }
-            }
-        } label: {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: person.name)
-                    Text(person.isAllowed ? "Can build games on this Mac" : "Wants to build games on this Mac")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } icon: {
-                Image(systemName: "person.crop.circle")
-            }
         }
     }
 }

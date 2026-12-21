@@ -214,10 +214,6 @@ public final class AppModel {
         services.thisMac.map { BuildHostActivityModel(host: $0) }
     }
 
-    public func thisMacHost() -> ThisMacHostModel? {
-        services.thisMac.map { ThisMacHostModel(host: $0) }
-    }
-
     /// The amiibo collection as settings keeps it, outside any game.
     public func amiibo() -> AmiiboModel? {
         services.amiibo.map { AmiiboModel(title: nil, library: $0, games: services.library) }
@@ -232,7 +228,11 @@ public final class AppModel {
     }
 
     public func devices(on burrow: Burrow) -> DevicesModel {
-        DevicesModel(burrow: burrow, services: services)
+        DevicesModel(burrow: burrow)
+    }
+
+    public func buildHosts(on burrow: Burrow) -> BuildHostsModel {
+        BuildHostsModel(burrow: burrow, services: services)
     }
 
     public func addGame() -> AddGameModel {

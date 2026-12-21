@@ -53,6 +53,7 @@ struct Serve: AsyncParsableCommand {
             network.proxy = configuration.network.proxy
             try await burrow.network.update(network)
         }
+        try await HostProfile.mark(burrow)
         try await burrow.data.register(DataKinds.all)
         let service = try places.host(transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder), pipelineArchives: pipelineArchives)
         try await service.describeControl()

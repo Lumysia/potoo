@@ -44,7 +44,7 @@ struct LibraryView: View {
             GetGameSheet(offer: offer, model: model).sheetSize()
         }
         .sheet(isPresented: $app.isAddingGame) {
-            AddGameView(model: app.addGame())
+            AddGameView(model: app.addGame(), hosts: app.identity.burrow.map { app.buildHosts(on: $0) })
                 .sheetSize()
                 .growsFrom(model.games.isEmpty ? nil : .addGame, in: origins)
         }

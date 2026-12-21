@@ -1,0 +1,234 @@
+#if os(macOS)
+import PotooAppModel
+import PotooInterface
+import ServiceManagement
+import SwiftUI
+
+/// What belongs to the host this Mac can run for others: the switch, its name and friend code to
+/// share, who may use it, the folders it reads and keeps, and what it makes. They are sections of
+/// the Build Hosts page, so a Mac keeps its own host beside the hosts it uses.
+struct ThisMacHostSections: View {
+    private enum Choice {
+        case games, builds
+    }
+
+    let model: ThisMacHostModel
+    let entry: HostEntry?
+    @State private var choosing = false
+    @State private var choice = Choice.games
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Section {
+            Toggle("Use This Mac to Build Games", isOn: Binding(get: { model.isOn }, set: { on in
+                Task { if on { await model.turnOn() } else { await model.turnOff() } }
+            }))
+            switch model.state {
+            case .off:
+                EmptyView()
+            case .on(let card):
+                LabeledContent("Name") {
+                    if let card { Text(verbatim: card.name) } else { Text("Starting…") }
+                }
+                if let entry {
+                    LabeledContent("Status") { Text(verbatim: entry.text) }
+                }
+                if let card {
+                    LabeledContent("Friend Code") {
+                        Text(verbatim: card.friendCode).font(.body.monospaced())
+                    }
+                    .copyable(card.friendCode, sharing: true)
+                }
+                Button("Show Jobs and Builds…") { openWindow(id: BuildHostWindow.id) }
+            case .needsApproval:
+                Text("Allow Potoo in System Settings › General › Login Items & Extensions so it can build in the background.")
+                Button("Open System Settings") { SMAppService.openSystemSettingsLoginItems() }
+            }
+        } header: {
+            Text("This Mac")
+        } footer: {
+            Text("Keeps building while Potoo is closed. To let someone use this Mac, give them its friend code: they add it with Add Build Host, and you allow them below.")
+        }
+        if case .on(let card?) = model.state {
+            Section {
+                VStack(spacing: 16) {
+                    if let image = QRCode.image(for: Data(card.friendCode.utf8)) {
+                        image
+                            .interpolation(.none)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 180)
+                            .accessibilityLabel(Text("Code to scan"))
+                    }
+                    ShareLink(item: card.friendCode) {
+                        Label("Share Friend Code", systemImage: "square.and.arrow.up")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+            } footer: {
+                Text("Show this code to the person who wants to use this Mac, or send it to them.")
+            }
+        }
+        if !model.people.isEmpty {
+            Section("People") {
+                ForEach(model.people) { person in
+                    HostPersonRow(person: person) { allow in await model.answer(person, allow: allow) }
+                }
+            }
+        }
+        if let folders = model.folders {
+            Section {
+                ForEach(folders.games) { folder in
+                    GameFolderRow(folder: folder, hostIsOn: model.isOn) {
+                        Task { await model.removeGameFolder(folder.folder) }
+                    }
+                }
+                Button("Add Folder…") { choose(.games) }
+                    .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder], allowsMultipleSelection: choice == .games) { result in
+                        guard case .success(let folders) = result, let first = folders.first else { return }
+                        Task {
+                            switch choice {
+                            case .games: await model.addGameFolders(folders)
+                            case .builds: await model.setOutput(first)
+                            }
+                        }
+                    }
+            } header: {
+                Text("Game Folders")
+            } footer: {
+                Text("Potoo finds NSP and XCI game files in these folders and their subfolders, however they’re arranged, and matches updates and add-on content to their games. Your files are never moved or changed.")
+            }
+            Section {
+                LabeledContent("Build Folder") {
+                    Text(verbatim: folders.output.abbreviatedPath)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(Text(verbatim: folders.output.path))
+                }
+                if !folders.outputConnected {
+                    Label("This folder’s drive isn’t connected. Building waits until it is.", systemImage: "externaldrive.badge.exclamationmark")
+                        .foregroundStyle(.secondary)
+                } else if let available = folders.outputAvailableBytes {
+                    LabeledContent("Available") { Text(available, format: .byteCount(style: .file)) }
+                }
+                HStack {
+                    Button("Choose…") { choose(.builds) }
+                    if !folders.outputIsDefault {
+                        Button("Use Default") { Task { await model.setOutput(nil) } }
+                    }
+                    Spacer()
+                    if FileManager.default.fileExists(atPath: folders.output.path) {
+                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folders.output]) }
+                    }
+                }
+            } header: {
+                Text("Builds for Your Devices")
+            } footer: {
+                Text("What this Mac builds for your devices to download is kept here, apart from the games you play on this Mac, and each can take tens of gigabytes. Changing the folder restarts the build host; builds already made stay where they are.")
+            }
+        }
+        if case .on = model.state {
+            Section {
+                Toggle("Make Pipeline Archives", isOn: Binding(get: { model.makesPipelineArchives }, set: { on in
+                    Task { await model.setMakesPipelineArchives(on) }
+                }))
+            } footer: {
+                Text("Compiling takes a long time for big games. With it off, each device builds its own pipelines the first time it plays.")
+            }
+        }
+    }
+
+    private func choose(_ choice: Choice) {
+        self.choice = choice
+        choosing = true
+    }
+}
+
+private struct HostPersonRow: View {
+    let person: HostPerson
+    let answer: (Bool) async -> Void
+
+    var body: some View {
+        LabeledContent {
+            if person.isAllowed {
+                AsyncButton("Remove", role: .destructive) { await answer(false) }
+            } else {
+                HStack {
+                    AsyncButton("Decline") { await answer(false) }
+                    AsyncButton("Allow") { await answer(true) }
+                }
+            }
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: person.name)
+                    Text(person.isAllowed ? "Can build games on this Mac" : "Wants to build games on this Mac")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: "person.crop.circle")
+            }
+        }
+    }
+}
+
+private struct GameFolderRow: View {
+    let folder: HostGameFolder
+    let hostIsOn: Bool
+    let remove: () -> Void
+
+    var body: some View {
+        LabeledContent {
+            HStack {
+                status.foregroundStyle(.secondary)
+                Button(role: .destructive, action: remove) {
+                    Image(systemName: "minus.circle")
+                }
+                .buttonStyle(.borderless)
+                .help("Remove Folder")
+                .accessibilityLabel("Remove Folder")
+            }
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: folder.folder.lastPathComponent)
+                    Text(verbatim: folder.folder.deletingLastPathComponent().abbreviatedPath)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+            } icon: {
+                Image(systemName: folder.presence == .connected ? "folder" : "folder.badge.questionmark")
+            }
+        }
+        .contextMenu {
+            if folder.presence == .connected {
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folder.folder]) }
+            }
+            Button("Remove Folder", role: .destructive, action: remove)
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch folder.presence {
+        case .disconnected:
+            Text("Not Connected")
+        case .missing:
+            Text("Not Found")
+        case .connected:
+            if let found = folder.found {
+                if found.pending > 0 {
+                    Text("Reading \(found.pending) Files…")
+                } else {
+                    Text("\(found.games) Games")
+                }
+            } else if hostIsOn {
+                Text("Reading…")
+            }
+        }
+    }
+}
+#endif

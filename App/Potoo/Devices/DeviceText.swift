@@ -42,20 +42,6 @@ extension DeviceEntry {
     }
 }
 
-extension HostEntry {
-    var text: String {
-        let state: String = switch self.state {
-        case .working(let running, let waiting) where running > 0 && waiting > 0: String(localized: "Building · \(waiting) waiting")
-        case .working(let running, _) where running > 0: String(localized: "Building")
-        case .working(_, let waiting): String(localized: "\(waiting) waiting")
-        case .ready: String(localized: "Online")
-        case .connecting: String(localized: "Connecting…")
-        case .offline: String(localized: "Offline")
-        }
-        return isThisMac ? "\(String(localized: "This Mac")) · \(state)" : state
-    }
-}
-
 extension AppModel {
     func ownDevice(of seat: Seat) -> Device? {
         guard let burrow = identity.burrow, seat.person.rawValue == burrow.identity.me.description else { return nil }

@@ -21,7 +21,7 @@ struct BuildHostWindow: View {
     var body: some View {
         Group {
             if !model.isOn {
-                ContentUnavailableView("Build Host Is Off", systemImage: "hammer", description: Text("Turn on Use This Mac to Build Games in Settings › Build Host."))
+                ContentUnavailableView("Build Host Is Off", systemImage: "hammer", description: Text("Turn on Use This Mac to Build Games in Me › Devices and Hosts › Build Hosts."))
             } else if pane == .activity {
                 activity
             } else {

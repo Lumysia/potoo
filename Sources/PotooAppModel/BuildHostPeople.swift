@@ -1,12 +1,15 @@
 import Foundation
 import Observation
 import PotooInterface
+import struct BurrowCore.Person
 import typealias BurrowCore.PersonID
+import PotooBurrow
 import enum BurrowCore.Scope
 
-/// The people in Burrow who are build hosts. A host is someone's machine, not someone to talk
-/// to: it has its place under Devices and Hosts and is left out of friends, chats and what
-/// waits unread.
+/// The people in Burrow who are build hosts: those the build client hears from, and those whose
+/// profile says so, which is known before a host has sent anything. A host is someone's machine,
+/// not someone to talk to: it has its place under Build Hosts and is left out of friends, chats
+/// and what waits unread.
 @MainActor
 @Observable
 public final class BuildHostPeople {
@@ -20,6 +23,10 @@ public final class BuildHostPeople {
                 await self?.reload(from: builds)
             }
         }
+    }
+
+    public func contains(_ person: Person) -> Bool {
+        ids.contains(person.id) || HostProfile.isHost(person.profile)
     }
 
     public func contains(_ scope: Scope) -> Bool {

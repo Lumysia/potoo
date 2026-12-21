@@ -43,6 +43,19 @@ struct BurrowBuildClientTests {
         #expect(await client.catalog(of: hostID)?.games.first?.name == "Puzzle Game")
     }
 
+    @Test func aHostRenamedOnThisDeviceIsListedUnderTheNewNameAtOnce() async throws {
+        await client.connect(fake.burrow)
+        try fromHost(catalog())
+        try await eventually { await client.catalog(of: hostID) != nil }
+        let changes = client.changes()
+        try await fake.burrow.friends.setNickname("Den Mac", for: host)
+        for await change in changes where change == .hosts {
+            if await client.hosts().first?.name == "Den Mac" { break }
+        }
+        try await fake.burrow.friends.setNickname(nil, for: host)
+        try await eventually { await client.hosts().first?.name == "Studio Mac" }
+    }
+
     @Test func aRequestGoesToTheHostsConversationAndItsAnswersReplay() async throws {
         await client.connect(fake.burrow)
         let request = request()
