@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home's lead card has one set of buttons: Play is a capsule in black or white, whichever reads on the page, and Game Settings beside it is a glass circle of the same height, alike on Mac, iPad and iPhone, instead of a small circle filled with the accent colour next to a bigger Play.
 - Posts, messages and everything else from your other devices and friends arrive sooner after a device comes back. A device now finds where the other one is in a second or two instead of about 16 s. Anything you write also reaches a device that was out of reach as soon as it is back, instead of at the next retry, which could be up to 30 minutes later.
 - Group chats someone else created are back. The previous update made each device rebuild its list of groups, and the rebuild dropped every group another person had started, so on your Mac the iPhone's group was missing and on the iPhone the Mac's. Nothing was deleted: the next time Potoo opens after this update, it rebuilds the list again and the groups return with their messages.
 - A post about a game you don't have shows the game's art too. Before, a friend's post about a game missing from your library had only a coloured panel where the picture goes; now Potoo fetches the game's eShop banner by its title id, once, and keeps it with your other covers. While it loads the panel shows the game's colour with a small spinner.
