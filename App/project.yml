@@ -69,6 +69,20 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown
         CODE_SIGN_STYLE: Automatic
         "CODE_SIGN_IDENTITY[sdk=macosx*]": "-"
+  PotooUITests:
+    type: bundle.ui-testing
+    supportedDestinations: [iOS]
+    sources:
+      - path: UITests
+        type: syncedFolder
+    dependencies:
+      - target: Potoo
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.lumysia.potoo.uitests
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
   nx2potoo:
     type: tool
     platform: macOS
@@ -93,3 +107,6 @@ schemes:
         Potoo: all
     run:
       config: Debug
+    test:
+      targets:
+        - PotooUITests
