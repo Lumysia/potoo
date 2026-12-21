@@ -280,6 +280,30 @@ struct GameCover: View {
     }
 }
 
+/// A game's cover where only its title is known (an invitation, a room): the library's cover when
+/// the game is here, a controller glyph when it isn't.
+struct TitleArtwork: View {
+    let title: TitleID
+    var cornerRadius: CGFloat = GameCover.defaultRadius
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let game = app.library.games.first(where: { $0.id == title }) {
+            GameCover(game: game, cornerRadius: cornerRadius)
+        } else {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(.fill.secondary)
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    Image(systemName: "gamecontroller.fill")
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                }
+                .accessibilityHidden(true)
+        }
+    }
+}
+
 /// A game's image (its cover unless another is given) stretched and blurred to fill a backdrop,
 /// or its tint while it has none.
 struct CoverBackdrop: View {

@@ -74,7 +74,7 @@ struct PublicRoomsView: View {
     var body: some View {
         SettingsForm {
             Section {
-                if let room = play.hostedRoom {
+                if let room = play.hostedRoom, room.kind == .public {
                     HostedRoomLink(room: room)
                 } else {
                     Button {
@@ -82,6 +82,11 @@ struct PublicRoomsView: View {
                     } label: {
                         Label("Create Public Room", systemImage: "plus.circle")
                     }
+                    .disabled(play.hostedRoom != nil)
+                }
+            } footer: {
+                if let room = play.hostedRoom, room.kind != .public {
+                    Text("You can host one room at a time. Close your room for \(room.spec.gameName) to open a public one.")
                 }
             }
             Section {
