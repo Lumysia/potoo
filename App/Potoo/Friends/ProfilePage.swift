@@ -35,12 +35,12 @@ struct ProfileTop<Picture: View, Details: View, Actions: View>: View {
     }
 }
 
-/// One round glass button of a page's top with its name underneath; the picture gives way to a
-/// spinner while the action runs, so the circle keeps its size.
+/// One round glass button of a page's top with its name underneath, for something done once:
+/// the icon in the accent colour on clear glass, as a contact card's buttons are. The picture
+/// gives way to a spinner while the action runs, so the circle keeps its size.
 struct ProfileAction: View {
     let title: LocalizedStringKey
     let systemImage: String
-    var isProminent = false
     let action: () async -> Void
     @State private var isRunning = false
 
@@ -66,7 +66,7 @@ struct ProfileAction: View {
                     }
             }
             .buttonStyle(.plain)
-            .glassCircle(side: Self.side, isProminent: isProminent)
+            .glassCircle(side: Self.side, look: .action)
         }
     }
 }
@@ -85,8 +85,54 @@ struct ProfileMenu<Content: View>: View {
                     .contentShape(.circle)
             }
             .bareMenu()
-            .glassCircle(side: ProfileAction.side)
+            .glassCircle(side: ProfileAction.side, look: .action)
         }
+    }
+}
+
+/// A setting as a page's round button, the way Control Center and a call's buttons show one: off
+/// it looks like the other actions, on it is filled with `color` and its symbol is filled, and its
+/// name stays the same, so a tap visibly changes it. It is a toggle to VoiceOver.
+struct ProfileToggle: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let color: Color
+    let isOn: Bool
+    let set: (Bool) async -> Void
+    @State private var pending: Bool?
+
+    var body: some View {
+        let shown = pending ?? isOn
+        ProfileActionName(title: title) {
+            Toggle(isOn: Binding(get: { shown }, set: { value in
+                pending = value
+                Task {
+                    await set(value)
+                    pending = nil
+                }
+            })) {
+                Label(title, systemImage: systemImage)
+                    .symbolVariant(shown ? .fill : .none)
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .toggleStyle(GlassCircleToggleStyle(color: color))
+        }
+    }
+}
+
+private struct GlassCircleToggleStyle: ToggleStyle {
+    let color: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button { configuration.isOn.toggle() } label: {
+            configuration.label
+                .frame(width: ProfileAction.side, height: ProfileAction.side)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassCircle(side: ProfileAction.side, look: configuration.isOn ? .on(color) : .action)
+        .accessibilityAddTraits(.isToggle)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }
 }
 
@@ -105,14 +151,12 @@ private struct ProfileActionName<Control: View>: View {
     }
 }
 
-/// Mute or Unmute as a page's round button: the bell shows what a tap does.
+/// Mute as a page's round toggle, filled in the colour a chat's Mute swipe has while muted.
 struct MuteAction: View {
     let isMuted: Bool
     let setMuted: (Bool) async -> Void
 
     var body: some View {
-        ProfileAction(title: isMuted ? "Unmute" : "Mute", systemImage: isMuted ? "bell" : "bell.slash") {
-            await setMuted(!isMuted)
-        }
+        ProfileToggle(title: "Mute", systemImage: "bell.slash", color: .indigo, isOn: isMuted, set: setMuted)
     }
 }
