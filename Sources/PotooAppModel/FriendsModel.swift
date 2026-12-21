@@ -12,7 +12,6 @@ import struct BurrowCore.Message
 import struct BurrowCore.MessageID
 import enum BurrowCore.ChatTitle
 import class BurrowCore.ConversationView
-import struct BurrowCore.FriendCode
 import struct BurrowCore.Introduction
 import typealias BurrowCore.GroupID
 import struct BurrowCore.GroupMember
@@ -81,14 +80,14 @@ public final class FriendsModel {
 
     /// The friends who are people: a build host is in Burrow's friend list without being one.
     public var people: [Person] {
-        burrow.friends.directory.friends.filter { !hosts.ids.contains($0.id) }
+        burrow.friends.directory.friends.filter { !hosts.contains($0) }
     }
 
     public var requests: [Person] { burrow.friends.directory.requests }
 
     public var blocked: [Person] { burrow.friends.directory.blocked }
 
-    public var sentRequests: [Person] { burrow.friends.directory.sentRequests }
+    public var sentRequests: [Person] { burrow.friends.directory.sentRequests.filter { !hosts.contains($0) } }
 
     /// When this device last tried to deliver what it still owes the person, such as a sent
     /// request; `nil` once one of their devices answered.
@@ -223,11 +222,7 @@ public final class FriendsModel {
     }
 
     public func lookUp(code text: String) async -> Introduction? {
-        guard let code = FriendCode(text) else {
-            failure = .invalid
-            return nil
-        }
-        return await perform { () async throws(BurrowError) in try await self.burrow.friends.lookUp(code: code) }
+        await perform { () async throws(BurrowError) in try await self.burrow.friends.lookUp(typed: text) }
     }
 
     public func lookUp(link: URL) async -> Introduction? {

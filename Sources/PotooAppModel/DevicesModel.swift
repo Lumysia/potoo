@@ -19,45 +19,6 @@ public struct DeviceEntry: Identifiable, Hashable, Sendable {
     public var id: Device.ID { device.id }
 }
 
-/// A build host as the list shows it: what the app hears from it, and whether it is the host
-/// running on this Mac.
-public struct HostEntry: Identifiable, Hashable, Sendable {
-    public enum State: Hashable, Sendable {
-        case working(running: Int, waiting: Int)
-        case ready
-        /// This Mac's own host is on, but no status from it has arrived yet.
-        case connecting
-        case offline
-    }
-
-    public var host: BuildHost
-    public var state: State
-    public var isThisMac: Bool
-
-    public var id: PersonID { host.id }
-
-    /// `thisMac` is the state of the host this Mac runs, when it can run one: the row of that host
-    /// never says offline while it is on, since the app only waits for its first word.
-    public init(host: BuildHost, thisMac: ThisMacHostState?) {
-        self.host = host
-        var isThisMac = false
-        var isOn = false
-        switch thisMac {
-        case .on(let card):
-            isOn = true
-            isThisMac = card?.person == host.id.rawValue
-        case .needsApproval, .off, nil:
-            break
-        }
-        self.isThisMac = isThisMac
-        if let status = host.status {
-            state = status.jobs.isEmpty && status.queued == 0 ? .ready : .working(running: status.jobs.count, waiting: status.queued)
-        } else {
-            state = isThisMac && isOn ? .connecting : .offline
-        }
-    }
-}
-
 @Observable
 public final class DevicesModel {
     public enum Adding: Hashable, Sendable {
@@ -68,22 +29,15 @@ public final class DevicesModel {
 
     public let burrow: Burrow
     public private(set) var requests: [DeviceRequest] = []
-    /// The people who build for this device; exported build folders are a way to install, not a host.
-    public private(set) var hosts: [BuildHost] = []
     public private(set) var details: [Device.ID: DeviceDetails] = [:]
-    /// This Mac's own build host, where the owner answers people who ask to use it.
-    public let thisMac: ThisMacHostModel?
     public private(set) var adding: Adding?
     public var failure: BurrowError?
 
-    private let services: AppServices
     private var linking: (any Linking)?
     public var isLinking: Bool { linking != nil }
 
-    public init(burrow: Burrow, services: AppServices) {
+    public init(burrow: Burrow) {
         self.burrow = burrow
-        self.services = services
-        thisMac = services.thisMac.map { ThisMacHostModel(host: $0) }
     }
 
     public var devices: [Device] { burrow.identity.devices.all }
@@ -100,11 +54,6 @@ public final class DevicesModel {
             .map { DeviceEntry(device: $0, details: details[$0.id]) }
     }
 
-    public var hostEntries: [HostEntry] {
-        let local = thisMac?.state
-        return hosts.map { HostEntry(host: $0, thisMac: local) }
-    }
-
     public var isMainDevice: Bool { burrow.identity.devices.thisDevice?.isKeeper == true }
     public var mainDevice: Device? { burrow.identity.devices.keeper }
     /// Only the main device removes devices and hands the role over, and never for itself.
@@ -112,7 +61,6 @@ public final class DevicesModel {
     public static let limit = 12
 
     public func follow() async {
-        await reloadHosts()
         let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
         details = (try? await burrow.data.values(in: kind)) ?? [:]
         await withTaskGroup { group in
@@ -124,10 +72,6 @@ public final class DevicesModel {
                     if case .deviceRequested(let request) = event { await self.received(request) }
                 }
             }
-            group.addTask {
-                for await _ in self.services.buildClient.changes() { await self.reloadHosts() }
-            }
-            group.addTask { await self.thisMac?.follow() }
         }
     }
 
@@ -210,10 +154,6 @@ public final class DevicesModel {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name != device.name else { return }
         await run { () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: name, color: device.color) }
-    }
-
-    private func reloadHosts() async {
-        hosts = await services.buildClient.hosts().filter { $0.origin == .person }
     }
 
     private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async {

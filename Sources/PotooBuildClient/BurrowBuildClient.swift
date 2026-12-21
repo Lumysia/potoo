@@ -1,5 +1,6 @@
 import BurrowCore
 import Foundation
+import Observation
 import PotooBurrow
 import PotooInterface
 
@@ -57,6 +58,13 @@ public actor BurrowBuildClient: BuildServiceClient {
             for await entries in statuses {
                 guard let self else { return }
                 await self.absorb(entries)
+            }
+        })
+        followers.append(Task { [weak self] in
+            let people = Observations { @MainActor in burrow.friends.directory.people.mapValues(\.displayName) }
+            for await names in people {
+                guard let self else { return }
+                await self.rename(to: names)
             }
         })
         let friends = await MainActor.run { burrow.friends.directory.friends.map(\.id) }
@@ -293,11 +301,6 @@ extension BurrowBuildClient {
             await read(friend)
         case .friendRemoved(let friend):
             forget(PotooInterface.PersonID(friend.description))
-        case .profileChanged(let person):
-            let id = PotooInterface.PersonID(person.description)
-            guard catalogs[id] != nil || statuses[id] != nil else { return }
-            await name(person)
-            hub.send(.hosts)
         default:
             break
         }
@@ -373,6 +376,17 @@ extension BurrowBuildClient {
         guard let burrow = connection?.burrow else { return }
         let name = await MainActor.run { burrow.friends.directory.person(person)?.displayName }
         if let name { names[PotooInterface.PersonID(person.description)] = name }
+    }
+
+    /// Follows the names the directory gives people, which change when the person renames a host.
+    func rename(to people: [BurrowCore.PersonID: String]) {
+        var changed = false
+        for host in Set(catalogs.keys).union(statuses.keys) {
+            guard let id = BurrowCore.PersonID(host.rawValue), let name = people[id], names[host] != name else { continue }
+            names[host] = name
+            changed = true
+        }
+        if changed { hub.send(.hosts) }
     }
 
     func forget(_ host: PotooInterface.PersonID) {

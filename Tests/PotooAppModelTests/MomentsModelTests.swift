@@ -2,6 +2,7 @@ import BurrowCore
 import BurrowFake
 import Foundation
 import PotooAppModel
+import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
@@ -111,6 +112,24 @@ struct MomentsModelTests {
         #expect(await model.post("Hello everyone", media: MediaSelection(limit: 1)))
         try await waitUntil { model.moments.contains { $0.text == "Hello everyone" } }
         #expect(model.share(of: try #require(model.moments.first { $0.text == "Hello everyone" })) == .allFriends)
+    }
+
+    @Test func aHostThatMarksItselfIsNotInTheAudienceOfAMoment() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let host = fake.requestFriendship(from: HostProfile.marked(Profile(name: "Studio Mac")))
+        try await fake.burrow.friends.accept(host)
+        let model = app.moments(on: fake.burrow)
+        #expect(await model.post("Hello hosts", media: MediaSelection(limit: 1)))
+        try await waitUntil { model.moments.contains { $0.text == "Hello hosts" } }
+        let moment = try #require(model.moments.first { $0.text == "Hello hosts" })
+        guard case .friends(let audience)? = moment.audience else {
+            Issue.record("Expected a moment for friends, got \(String(describing: moment.audience))")
+            return
+        }
+        #expect(!audience.contains(host))
+        #expect(audience == Set(fake.burrow.friends.directory.friends.map(\.id)).subtracting([host]))
+        #expect(model.share(of: moment) == .allFriends)
     }
 
     @Test func aSelectionTakesWhatFitsAndSaysWhatDidNot() throws {

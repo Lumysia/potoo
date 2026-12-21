@@ -581,6 +581,16 @@
         }
       }
     },
+    "Leave it empty to use the name the host gives itself.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空则使用构建主机自己的名称。"
+          }
+        }
+      }
+    },
     "Group Info": {
       "localizations": {
         "zh-Hans": {
@@ -657,6 +667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "好友那边也会一并消失。"
+          }
+        }
+      }
+    },
+    "It stops building games for you on all your devices. Games you installed stay, and you can add it again with its friend code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它将不再为你的所有设备构建游戏。已安装的游戏会保留，之后可以用它的好友码重新添加。"
           }
         }
       }
@@ -1093,6 +1113,16 @@
         }
       }
     },
+    "Show this code to the person who wants to use this Mac, or send it to them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把这个二维码给想使用这台 Mac 的人扫描，或把好友码发给对方。"
+          }
+        }
+      }
+    },
     "Shows your player, online identity and the other players.": {
       "localizations": {
         "zh-Hans": {
@@ -1119,6 +1149,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 会作为本地玩家留在这里，这台设备上的存档不再同步。"
+          }
+        }
+      }
+    },
+    "%@ stops building games for you on all your devices. Games you installed stay, and you can add it again with its friend code.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”将不再为你的所有设备构建游戏。已安装的游戏会保留，之后可以用它的好友码重新添加。"
           }
         }
       }
@@ -1333,6 +1373,16 @@
         }
       }
     },
+    "Add a build host with the friend code its owner gives you. Once they allow you, its games appear in Add Game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用构建主机的主人给你的好友码添加它。对方允许你之后，它的游戏会出现在“添加游戏”里。"
+          }
+        }
+      }
+    },
     "Add a Comment": {
       "localizations": {
         "zh-Hans": {
@@ -1349,6 +1399,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加地址"
+          }
+        }
+      }
+    },
+    "Add Build Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加构建主机"
           }
         }
       }
@@ -1589,6 +1649,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "请在你的主设备“%@”上批准这台设备。"
+          }
+        }
+      }
+    },
+    "Ask the person who runs the build host for its friend code. It’s shown on their Mac under Build Hosts.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向运行构建主机的人要它的好友码。好友码显示在对方 Mac 的“构建主机”里。"
           }
         }
       }
@@ -2353,6 +2423,16 @@
         }
       }
     },
+    "Set up an online identity in Me to add a build host.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先在“我”里设置联机身份，才能添加构建主机。"
+          }
+        }
+      }
+    },
     "Hold at This Value": {
       "localizations": {
         "zh-Hans": {
@@ -2739,6 +2819,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "要从这台设备移除系统数据吗？"
+          }
+        }
+      }
+    },
+    "Remove “%@”": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除“%@”"
           }
         }
       }
@@ -3253,6 +3343,16 @@
         }
       }
     },
+    "People": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用者"
+          }
+        }
+      }
+    },
     "Couldn’t finish · open Potoo to retry": {
       "localizations": {
         "zh-Hans": {
@@ -3723,12 +3823,32 @@
         }
       }
     },
+    "Point the camera at the friend code on the build host’s Mac.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把相机对准构建主机那台 Mac 上的好友码二维码。"
+          }
+        }
+      }
+    },
     "Rename": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "重命名"
+          }
+        }
+      }
+    },
+    "Rename Build Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名构建主机"
           }
         }
       }
@@ -3999,6 +4119,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "它的来历还没同步到这台设备。可以等它到，或者选一份继续，另一份会留作备份。"
+          }
+        }
+      }
+    },
+    "Its owner has to allow you. It appears under Build Hosts once they do.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要主人允许。允许后，它会显示在“构建主机”里。"
+          }
+        }
+      }
+    },
+    "Its owner has to allow you. Once they do, its games appear in Add Game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要主人允许。允许后，它的游戏会出现在“添加游戏”里。"
           }
         }
       }
@@ -5013,6 +5153,26 @@
         }
       }
     },
+    "Remove Build Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除构建主机"
+          }
+        }
+      }
+    },
+    "Remove Build Host?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除构建主机？"
+          }
+        }
+      }
+    },
     "Remove from This Device": {
       "localizations": {
         "zh-Hans": {
@@ -5099,6 +5259,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "发送好友请求"
+          }
+        }
+      }
+    },
+    "Send Request": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送请求"
           }
         }
       }
@@ -5503,6 +5673,16 @@
         }
       }
     },
+    "The Macs that build games for your devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为你的设备构建游戏的 Mac。"
+          }
+        }
+      }
+    },
     "The new version didn’t start, so the earlier one is back.": {
       "localizations": {
         "zh-Hans": {
@@ -5773,6 +5953,16 @@
         }
       }
     },
+    "Turn on Use This Mac to Build Games in Me › Devices and Hosts › Build Hosts.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在“我 › 设备与主机 › 构建主机”里打开“用这台 Mac 构建游戏”。"
+          }
+        }
+      }
+    },
     "Unlike": {
       "localizations": {
         "zh-Hans": {
@@ -5899,6 +6089,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待批准"
+          }
+        }
+      }
+    },
+    "Waiting for its owner to allow you": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待主人允许你使用"
           }
         }
       }
@@ -6049,6 +6249,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你"
+          }
+        }
+      }
+    },
+    "You already asked %@. It shows up here once its owner allows you.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你已向“%@”发送过请求。主人允许后，它会显示在这里。"
           }
         }
       }
@@ -6383,6 +6593,16 @@
         }
       }
     },
+    "Share Friend Code": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享好友码"
+          }
+        }
+      }
+    },
     "Undo Send": {
       "localizations": {
         "zh-Hans": {
@@ -6449,6 +6669,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "回复 %@"
+          }
+        }
+      }
+    },
+    "Request Sent to %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已向“%@”发送请求"
           }
         }
       }
@@ -6729,12 +6959,12 @@
         }
       }
     },
-    "Keeps building while Potoo is closed. To build for someone else, they add this friend code in Friends, then you allow them in Devices and Hosts.": {
+    "Keeps building while Potoo is closed. To let someone use this Mac, give them its friend code: they add it with Add Build Host, and you allow them below.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Potoo 关闭时也会继续构建。要给别人构建游戏，请对方在“好友”里添加这个好友码，然后你在“设备与主机”里允许。"
+            "value": "Potoo 关闭时也会继续构建。想让别人使用这台 Mac，请把它的好友码给对方：对方用“添加构建主机”添加，然后你在下方允许。"
           }
         }
       }
@@ -7159,16 +7389,6 @@
         }
       }
     },
-    "Turn on Use This Mac to Build Games in Settings › Build Host.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在“设置 › 构建主机”里打开“用这台 Mac 构建游戏”。"
-          }
-        }
-      }
-    },
     "Activity": {
       "localizations": {
         "zh-Hans": {
@@ -7265,6 +7485,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建占用 %1$@，可用 %2$@"
+          }
+        }
+      }
+    },
+    "%@ is already one of your build hosts.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”已经是你的构建主机。"
           }
         }
       }
@@ -8355,6 +8585,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@正在运行，退出游戏后存档就会导入。"
+          }
+        }
+      }
+    },
+    "%@ isn’t a build host.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”不是构建主机。"
           }
         }
       }

@@ -96,20 +96,6 @@ struct DevicesModelTests {
         #expect(model.devices.map(\.id) == [this.id])
     }
 
-    @Test func exportedBuildFoldersAreNotListedAsHosts() async throws {
-        let world = FakeWorld()
-        let friend = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
-        let folder = FakeBuildHost(id: "build-folder:test", name: "Test builds", world: world, catalog: FakeSamples.catalog(), origin: .buildFolder)
-        let device = try await FakeDevice.make(world: world, person: FakeScenario.player, cloud: FakeSaveCloud(), hosts: [friend, folder])
-        let app = AppModel(services: TestWorld.services(on: device))
-        let model = app.devices(on: try #require(app.identity.burrow))
-        let following = Task { await model.follow() }
-        defer { following.cancel() }
-        try await waitUntil { !model.hosts.isEmpty }
-        #expect(model.hosts.map(\.name) == ["Studio Mac"])
-        #expect(await device.client.hosts().count == 2)
-    }
-
     @Test func theListPutsThisDeviceFirstThenTheMainDevice() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
         let model = app.devices(on: try #require(app.identity.burrow))
@@ -128,24 +114,6 @@ struct DevicesModelTests {
         await model.setRing("mint", of: device)
         #expect(model.failure == nil)
         try await waitUntil { model.entries.first?.device.color == "mint" }
-    }
-
-    @Test func aHostOnThisMacNeverSaysOfflineWhileItIsOn() {
-        let host = BuildHost(id: PersonID("host-1"), name: "Oria build host", status: nil)
-        let card = HostCard(person: "host-1", friendCode: "AAAA-BBBB-CCCC-DDDD", name: "Oria build host")
-        #expect(HostEntry(host: host, thisMac: .on(card: card)).state == .connecting)
-        #expect(HostEntry(host: host, thisMac: .on(card: card)).isThisMac)
-        #expect(HostEntry(host: host, thisMac: .off).state == .offline)
-        #expect(HostEntry(host: host, thisMac: nil).state == .offline)
-        #expect(HostEntry(host: BuildHost(id: PersonID("host-2"), name: "Friend's", status: nil), thisMac: .on(card: card)).state == .offline)
-    }
-
-    @Test func aHostSaysWhatItIsBuildingAndWhatWaits() {
-        let ready = HostStatus(engine: EngineID("nxnative"), engineCommit: "abc", targets: [], freeBytes: 1)
-        var busy = ready
-        busy.queued = 2
-        #expect(HostEntry(host: BuildHost(id: PersonID("h"), name: "H", status: ready), thisMac: nil).state == .ready)
-        #expect(HostEntry(host: BuildHost(id: PersonID("h"), name: "H", status: busy), thisMac: nil).state == .working(running: 0, waiting: 2))
     }
 }
 

@@ -2,6 +2,7 @@ import BurrowCore
 import BurrowFake
 import Foundation
 import PotooAppModel
+import PotooBurrow
 import PotooFakes
 import PotooTestWorld
 import PotooInterface
@@ -225,5 +226,27 @@ extension FriendsModelTests {
         #expect(!model.sections.flatMap(\.rows).contains { $0.person.id == person })
         #expect(!model.otherChats.contains { $0.id == .pair(person) })
         #expect(app.friendsBadge == burrow.conversations.list.unreadTotal + burrow.friends.directory.requests.count - counted)
+    }
+
+    @Test func aHostThatMarksItselfIsNeitherAFriendNorAnAskedForOne() async throws {
+        let fake = FakeBurrow(.fresh("Player"))
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let model = app.friends(on: fake.burrow)
+        let host = fake.requestFriendship(from: HostProfile.marked(Profile(name: "Studio Mac")))
+        let mira = fake.requestFriendship(from: Profile(name: "Mira"))
+        try await fake.burrow.friends.accept(host)
+        try await fake.burrow.friends.accept(mira)
+        #expect(model.people.map(\.id) == [mira])
+        #expect(model.groupCandidates.map(\.id) == [mira])
+
+        let ines = fake.requestFriendship(from: Profile(name: "Ines"))
+        try await fake.burrow.friends.accept(ines)
+        try await fake.burrow.friends.remove(ines)
+        try await fake.burrow.friends.remove(host)
+        for person in [host, ines] {
+            let introduction = try await fake.burrow.friends.lookUp(code: FakeBurrow.friendCode(of: person))
+            try await fake.burrow.friends.sendRequest(to: introduction)
+        }
+        #expect(model.sentRequests.map(\.id) == [ines])
     }
 }

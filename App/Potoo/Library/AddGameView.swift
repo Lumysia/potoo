@@ -4,10 +4,14 @@ import SwiftUI
 
 struct AddGameView: View {
     @State private var model: AddGameModel
+    @State private var hosts: BuildHostsModel?
     @Environment(\.dismiss) private var dismiss
 
-    init(model: AddGameModel) {
+    /// `hosts` is how a person adds and manages the build hosts the games come from; without an
+    /// online identity there is none.
+    init(model: AddGameModel, hosts: BuildHostsModel?) {
         _model = State(initialValue: model)
+        _hosts = State(initialValue: hosts)
     }
 
     var body: some View {
@@ -16,7 +20,20 @@ struct AddGameView: View {
                 if !model.isLoaded {
                     ProgressView()
                 } else if model.shelves.isEmpty {
-                    ContentUnavailableView("No Build Hosts", systemImage: "desktopcomputer", description: Text("Games from your build hosts appear here."))
+                    ContentUnavailableView {
+                        Label("No Build Hosts", systemImage: "desktopcomputer")
+                    } description: {
+                        if hosts == nil {
+                            Text("Set up an online identity in Me to add a build host.")
+                        } else {
+                            Text("Games from your build hosts appear here.")
+                        }
+                    } actions: {
+                        if let hosts {
+                            NavigationLink("Add Build Host") { AddBuildHostView(model: hosts) }
+                                .buttonStyle(.borderedProminent)
+                        }
+                    }
                 } else {
                     SettingsForm {
                         ForEach(model.shelves) { shelf in
@@ -48,6 +65,15 @@ struct AddGameView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                }
+                if let hosts {
+                    ToolbarItem(placement: .primaryAction) {
+                        NavigationLink {
+                            BuildHostsView(model: hosts)
+                        } label: {
+                            Label("Build Hosts", systemImage: "desktopcomputer")
+                        }
+                    }
                 }
             }
             .task { await model.follow() }
