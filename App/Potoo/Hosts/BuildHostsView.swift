@@ -10,6 +10,7 @@ struct BuildHostsView: View {
     @State private var renaming: HostEntry?
     @State private var draftName = ""
     @State private var removing: HostEntry?
+    @State private var removingFolder: BuildHost?
     @State private var isOnTop = false
 
     init(model: BuildHostsModel) {
@@ -46,6 +47,24 @@ struct BuildHostsView: View {
             } footer: {
                 Text("Add a build host with the friend code its owner gives you. Once they allow you, its games appear in Add Game.")
             }
+            if !model.folders.isEmpty {
+                Section {
+                    ForEach(model.folders, id: \.id) { folder in
+                        HostRow(name: folder.name, detail: folder.folderText, symbol: "folder.fill")
+                            .rowActions {
+                                Button("Remove", systemImage: "trash", role: .destructive) { removingFolder = folder }
+                            }
+                    }
+                } header: {
+                    Text("Build Folders")
+                } footer: {
+                    #if os(iOS)
+                    Text("Builds copied onto this device as files, in Potoo’s Builds folder in the Files app. Swipe one to remove it.")
+                    #else
+                    Text("Builds copied onto this Mac as files.")
+                    #endif
+                }
+            }
             #if os(macOS)
             if let thisMac = model.thisMac {
                 ThisMacHostSections(model: thisMac, entry: model.thisMacEntry)
@@ -60,6 +79,12 @@ struct BuildHostsView: View {
         .renameHostAlert($renaming, draft: $draftName, model: model)
         .removeHostDialog($removing, model: model)
         .failureAlert(model.failure, covered: !isOnTop) { model.failure = nil }
+        .failureAlert($model.folderFailure)
+        .confirmationDialog("Remove “\(removingFolder?.name ?? "")”?", isPresented: Binding(get: { removingFolder != nil }, set: { if !$0 { removingFolder = nil } }), titleVisibility: .visible, presenting: removingFolder) { folder in
+            AsyncButton("Delete Build Folder", role: .destructive) { await model.removeFolder(folder.id) }
+        } message: { _ in
+            Text("Its files are deleted from this device. Games you got from it stay installed and play as before; to update one, open its Version and Storage and get it from another build host under Source.")
+        }
         #if os(macOS)
         .failureAlert(Binding(get: { model.thisMac?.failure }, set: { model.thisMac?.failure = $0 }))
         #endif
@@ -69,10 +94,11 @@ struct BuildHostsView: View {
 struct HostRow: View {
     let name: String
     let detail: String
+    var symbol = HostAvatarView.host
 
     var body: some View {
         HStack(spacing: 12) {
-            HostAvatarView()
+            HostAvatarView(symbol: symbol)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: name)
                 Text(verbatim: detail)
@@ -84,12 +110,16 @@ struct HostRow: View {
     }
 }
 
-/// A build host's picture: a Mac on a circle, sized like a person's so hosts line up with them.
+/// A build host's picture: a Mac, or a folder for builds copied onto the device, on a circle sized
+/// like a person's so hosts line up with them.
 struct HostAvatarView: View {
+    static let host = "desktopcomputer"
+
     var size: CGFloat = 40
+    var symbol = host
 
     var body: some View {
-        Image(systemName: "desktopcomputer")
+        Image(systemName: symbol)
             .font(.system(size: size * 0.42, weight: .medium))
             .foregroundStyle(Theme.onFill)
             .frame(width: size, height: size)

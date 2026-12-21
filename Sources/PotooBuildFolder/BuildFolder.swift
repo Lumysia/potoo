@@ -67,6 +67,17 @@ public struct BuildFolder: Sendable {
 
     public var exists: Bool { FileManager.default.fileExists(atPath: index.path) }
 
+    /// What the folder's files take on disk.
+    public var bytes: Int64 {
+        let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey])
+        var total: Int64 = 0
+        while let file = files?.nextObject() as? URL {
+            guard let values = try? file.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey]), values.isRegularFile == true else { continue }
+            total += Int64(values.totalFileAllocatedSize ?? 0)
+        }
+        return total
+    }
+
     public func read() throws(Reason) -> Index {
         guard let data = FileManager.default.contents(atPath: index.path) else { throw Reason.notFound.with(["file": index.path]) }
         return try Wire.decode(Index.self, from: data)

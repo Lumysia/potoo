@@ -211,6 +211,10 @@ public actor BurrowBuildClient: BuildServiceClient {
         try await send(result, to: host, attachments: files.map { AttachmentDraft(source: .copy($0), name: $0.lastPathComponent, mediaType: "application/octet-stream") })
     }
 
+    public func removeBuildFolder(_ host: PotooInterface.PersonID) async throws(Reason) {
+        throw .unknownHost
+    }
+
     public nonisolated func changes() -> AsyncStream<BuildClientChange> {
         hub.subscribe()
     }

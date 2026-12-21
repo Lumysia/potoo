@@ -67,6 +67,10 @@ struct BuildClients: BuildServiceClient {
         try await burrow.submit(result, files: files)
     }
 
+    func removeBuildFolder(_ host: PersonID) async throws(Reason) {
+        try await folders.removeBuildFolder(host)
+    }
+
     func changes() -> AsyncStream<BuildClientChange> {
         Self.merged([burrow.changes(), folders.changes()])
     }

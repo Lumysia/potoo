@@ -5,8 +5,9 @@ public struct BuildHost: Hashable, Sendable {
     public enum Origin: Hashable, Sendable {
         /// A person in Burrow who builds for this one, added by friend code or as one of their own devices.
         case person
-        /// Finished builds exported into a folder; no one builds anything for this device.
-        case buildFolder
+        /// Finished builds exported into a folder on this device, `name` the folder's own and
+        /// `bytes` what it takes; no one builds anything for this device.
+        case buildFolder(name: String, bytes: Int64)
     }
 
     public var id: PersonID
@@ -93,6 +94,10 @@ public protocol BuildServiceClient: Sendable {
 
     /// Returns a capture's files to the host that asked.
     func submit(_ result: CaptureResult, files: [URL]) async throws(Reason)
+
+    /// Deletes a build folder this device holds, so it is a host no more. A host that is a person
+    /// is no folder and throws `unknownHost`; it stops building for this one when unfriended.
+    func removeBuildFolder(_ host: PersonID) async throws(Reason)
 
     func changes() -> AsyncStream<BuildClientChange>
 }

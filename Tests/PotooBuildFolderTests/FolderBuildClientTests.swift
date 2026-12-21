@@ -58,8 +58,10 @@ struct FolderBuildClientTests {
 
         let hosts = await client.hosts()
         #expect(hosts.map(\.name) == ["Desk"])
-        #expect(hosts.map(\.origin) == [.buildFolder])
         let host = try #require(hosts.first)
+        guard case .buildFolder(let name, let bytes) = host.origin else { Issue.record("not a build folder"); return }
+        #expect(name == "Desk")
+        #expect(bytes > 0)
         let catalog = try #require(await client.catalog(of: host.id))
         #expect(catalog.games.map(\.name) == ["Tiles"])
         #expect(catalog.games.first?.versions.map(\.number) == [131_072])
@@ -113,5 +115,20 @@ struct FolderBuildClientTests {
         await #expect(throws: Reason.unknownHost) {
             try await client.submit(request, to: "build-folder:missing", attachments: [])
         }
+    }
+
+    @Test func removingABuildFolderDeletesItAndItIsAHostNoMore() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (_, folder) = try export(manifest(update: "sha256:v2"), code: "framework")
+        let client = try FolderBuildClient(folder: root.appending(path: "Builds"), state: root.appending(path: "requests.json"))
+        let host = try #require(await client.hosts().first)
+        let changes = client.changes()
+        try await client.removeBuildFolder(host.id)
+        #expect(!FileManager.default.fileExists(atPath: folder.url.path))
+        #expect(await client.hosts().isEmpty)
+        #expect(await client.catalog(of: host.id) == nil)
+        var iterator = changes.makeAsyncIterator()
+        #expect(await iterator.next() == .hosts)
+        await #expect(throws: Reason.unknownHost) { try await client.removeBuildFolder(host.id) }
     }
 }

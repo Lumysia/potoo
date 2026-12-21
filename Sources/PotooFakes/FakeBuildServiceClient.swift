@@ -6,7 +6,7 @@ import PotooInterface
 public actor FakeBuildServiceClient: BuildServiceClient {
     private let world: FakeWorld
     private let person: PersonID
-    private let hostActors: [PersonID: FakeBuildHost]
+    private var hostActors: [PersonID: FakeBuildHost]
     private var logs: [BuildRequestID: ReplayLog<BuildUpdate>] = [:]
     private var seenMessages: Set<String> = []
     private var lastProgress: [BuildRequestID: BuildProgress] = [:]
@@ -39,7 +39,8 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     }
 
     public func catalog(of host: PersonID) async -> HostCatalog? {
-        await world.messages(HostCatalog.self, for: person).last { $0.from == host }?.content
+        guard hostActors[host] != nil else { return nil }
+        return await world.messages(HostCatalog.self, for: person).last { $0.from == host }?.content
     }
 
     public func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
@@ -140,6 +141,12 @@ public actor FakeBuildServiceClient: BuildServiceClient {
             attached.append(await world.put(data))
         }
         try await world.send(result, from: person, to: [host], attachments: attached)
+    }
+
+    public func removeBuildFolder(_ host: PersonID) async throws(Reason) {
+        guard case .buildFolder = hostActors[host]?.origin else { throw .unknownHost }
+        hostActors[host] = nil
+        hub.send(.hosts)
     }
 
     public nonisolated func changes() -> AsyncStream<BuildClientChange> {
