@@ -21,9 +21,10 @@ extension View {
     }
 
     /// Answers a game controller only, for what takes no keyboard focus of its own (the window's
-    /// tabs, an alert), at `layer` or else the layer it is in.
-    func controllerCommands(layer: Int? = nil, isEnabled: Bool = true, _ perform: @escaping (InputCommand) -> Bool) -> some View {
-        modifier(ControllerTarget(layer: layer, isEnabled: isEnabled, perform: perform))
+    /// tabs, an alert), at `layer` or else the layer it is in. A fallback (what a whole sheet
+    /// does, such as closing or confirming it) answers only after everything else in its layer.
+    func controllerCommands(layer: Int? = nil, isEnabled: Bool = true, isFallback: Bool = false, _ perform: @escaping (InputCommand) -> Bool) -> some View {
+        modifier(ControllerTarget(layer: layer, isEnabled: isEnabled, isFallback: isFallback, perform: perform))
     }
 
     /// Makes B go back from a page pushed onto a stack, as the back button does.
@@ -79,19 +80,23 @@ private struct KeyCommands: ViewModifier {
 private struct ControllerTarget: ViewModifier {
     let layer: Int?
     let isEnabled: Bool
+    let isFallback: Bool
     let perform: (InputCommand) -> Bool
     @Environment(\.inputLayer) private var inherited
     @Environment(\.appearsActive) private var appearsActive
     @State private var id = UUID()
     @State private var isShown = false
+    @State private var handler = LatestHandler()
 
     func body(content: Content) -> some View {
-        content
+        handler.perform = perform
+        let handler = handler
+        return content
             .onAppear { isShown = true }
             .onDisappear { isShown = false }
             .onChange(of: isAnswering, initial: true) { _, answering in
                 if answering {
-                    ControllerInput.shared.add(id, layer: layer ?? inherited, handler: perform)
+                    ControllerInput.shared.add(id, layer: layer ?? inherited, isFallback: isFallback) { handler.perform($0) }
                 } else {
                     ControllerInput.shared.remove(id)
                 }
@@ -99,6 +104,12 @@ private struct ControllerTarget: ViewModifier {
     }
 
     private var isAnswering: Bool { isShown && isEnabled && appearsActive }
+}
+
+/// The handler a view gave with its latest update, so a command never reaches values it has
+/// since replaced.
+private final class LatestHandler {
+    var perform: (InputCommand) -> Bool = { _ in false }
 }
 
 private struct BackDismisses: ViewModifier {
@@ -119,7 +130,7 @@ private struct PresentedLayer: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .controllerCommands(layer: below + 1) { command in
+            .controllerCommands(layer: below + 1, isFallback: true) { command in
                 guard command == .back else { return false }
                 dismiss()
                 return true

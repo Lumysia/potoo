@@ -39,7 +39,7 @@ struct AddBuildHostView: View {
                             .buttonStyle(.borderedProminent)
                             .controlSize(.large)
                             .frame(maxWidth: .infinity)
-                            .keyboardShortcut(.defaultAction)
+                            .defaultButton()
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                         }

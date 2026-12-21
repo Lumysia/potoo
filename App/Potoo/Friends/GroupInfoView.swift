@@ -62,6 +62,7 @@ struct GroupInfoView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .defaultButton { dismiss() }
                 }
             }
             .navigationDestination(item: $shownMember) { person in
@@ -291,6 +292,7 @@ private struct AddPeopleView: View {
                     AsyncButton("Add") {
                         if await model.add(picked) { dismiss() }
                     }
+                    .defaultButton()
                     .disabled(picked.isEmpty)
                 }
             }

@@ -35,6 +35,7 @@ struct NewGroupView: View {
                             dismiss()
                         }
                     }
+                    .defaultButton()
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || members.isEmpty)
                 }
             }

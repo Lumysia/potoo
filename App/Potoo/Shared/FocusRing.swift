@@ -10,9 +10,10 @@ enum FocusLook {
 }
 
 /// The outline a focus ring follows: a rounded rectangle with the corner radius of what it goes
-/// around, or a circle around a round control.
+/// around, a capsule around a capsule button, or a circle around a round control.
 enum FocusRingShape {
     case rounded(CGFloat)
+    case capsule
     case circle
 }
 
@@ -67,6 +68,9 @@ private struct InputFocus: ViewModifier {
         switch shape {
         case .rounded(let radius):
             RoundedRectangle(cornerRadius: radius + Self.gap, style: .continuous)
+                .strokeBorder(.primary, lineWidth: Self.width)
+        case .capsule:
+            Capsule()
                 .strokeBorder(.primary, lineWidth: Self.width)
         case .circle:
             Circle()

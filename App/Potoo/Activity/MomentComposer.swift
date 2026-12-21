@@ -30,6 +30,7 @@ struct MomentComposer: View {
     @State private var text = ""
     @State private var picker: MediaPicker
     @State private var isConfirmingDiscard = false
+    @State private var discardChoices: ChoiceList?
     @State private var isPickingMedia = false
     @State private var game: MomentGame?
     @State private var recentGames: [MomentGame] = []
@@ -79,10 +80,11 @@ struct MomentComposer: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { hasContent ? (isConfirmingDiscard = true) : close() }
+                    Button("Cancel", action: cancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton(sendTitle) { if await send() { dismiss() } }
+                        .defaultButton()
                         .disabled(!model.canSend(text: text, media: picker.selection, game: game) || picker.isImporting)
                 }
             }
@@ -91,6 +93,12 @@ struct MomentComposer: View {
             }
             .interactiveDismissDisabled(hasContent)
             .busyScope()
+            .controllerCommands { command in
+                guard command == .back else { return false }
+                cancel()
+                return true
+            }
+            .choicePanel($discardChoices)
         }
         .defaultFocus($isFocused, start == .text || start == nil)
         .task {
@@ -112,6 +120,18 @@ struct MomentComposer: View {
     private func close() {
         picker.discard()
         dismiss()
+    }
+
+    /// Closes the sheet, first asking whether to discard what was written, in the controller's
+    /// panel while one is in use, starting on Cancel.
+    private func cancel() {
+        guard hasContent else { return close() }
+        guard ControllerInput.shared.isControllerInUse else {
+            isConfirmingDiscard = true
+            return
+        }
+        let discard = Choice(id: "discard", title: Text("Discard"), role: .destructive) { close() }
+        discardChoices = ChoiceList(id: "discard", title: Text("Discard what you wrote?"), choices: [discard], startsOnCancel: true)
     }
 
     private func send() async -> Bool {

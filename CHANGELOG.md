@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The Play panel, rooms and the in-game menu work with a game controller. After A on a game, the d-pad goes through Play Together, Play Offline and the rooms, A opens or presses what you're on and B goes back a page. In a room, focus starts on Start Game, and Close Room only asks, starting on Cancel. In the in-game menu, B or Menu returns to the game, and Quit Game asks first. Every sheet's Done, Add, Save or Send is pressed by A, and by Return on an iPad too. B in a sheet goes back a page before it closes the sheet, and a post you've started writing asks before it's discarded. A game's save question at launch appears in the controller panel as well.
 - Home's games keep up when you go quickly. Every press of an arrow key, the d-pad or a hover arrow moves on a game straight away, even while the row is still moving, and holding a key glides through several games without stopping at each one. A swipe with a finger or two on a trackpad moves the row as you go and lands on the game you swipe to.
 - Home's games no longer get stuck halfway, with one game's banner in the middle and the next game's name, buttons and "2 of 5" under it. Arrow keys, a controller, the hover arrows and a swipe now all move the row the same way.
 - Focus from the keyboard or a controller no longer draws a coloured border. A focused banner, cover or post lifts a little, and small buttons get a thin ring in the text colour. It only shows while you use the keys or a controller, and it disappears when you click, scroll or touch.

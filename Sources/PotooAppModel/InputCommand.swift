@@ -21,11 +21,14 @@ public enum InputLayer {
 
 /// The screens that take commands from a game controller, in the order they get to answer one.
 /// Only those in the topmost layer answer, so nothing behind a sheet moves; among them the one
-/// that came last asks first. While a game is in front only layers from `minimumLayer` answer.
+/// that came last asks first, and a fallback (what a whole sheet does, such as closing or
+/// confirming it) only after everything else in its layer. While a game is in front only layers
+/// from `minimumLayer` answer.
 public struct CommandTargets<ID: Hashable & Sendable>: Sendable {
     private struct Entry: Sendable {
         let id: ID
         let layer: Int
+        let isFallback: Bool
         let order: Int
     }
 
@@ -34,10 +37,10 @@ public struct CommandTargets<ID: Hashable & Sendable>: Sendable {
 
     public init() {}
 
-    public mutating func add(_ id: ID, layer: Int) {
+    public mutating func add(_ id: ID, layer: Int, isFallback: Bool = false) {
         remove(id)
         counter += 1
-        entries.append(Entry(id: id, layer: layer, order: counter))
+        entries.append(Entry(id: id, layer: layer, isFallback: isFallback, order: counter))
     }
 
     public mutating func remove(_ id: ID) {
@@ -47,7 +50,9 @@ public struct CommandTargets<ID: Hashable & Sendable>: Sendable {
     public func answering(from minimumLayer: Int = InputLayer.window) -> [ID] {
         let open = entries.filter { $0.layer >= minimumLayer }
         guard let top = open.map(\.layer).max() else { return [] }
-        return open.filter { $0.layer == top }.sorted { $0.order > $1.order }.map(\.id)
+        return open.filter { $0.layer == top }
+            .sorted { ($0.isFallback ? 0 : 1, $0.order) > ($1.isFallback ? 0 : 1, $1.order) }
+            .map(\.id)
     }
 }
 
