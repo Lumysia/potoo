@@ -36,8 +36,6 @@ struct GameTile: View {
     @State private var isHovered = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let ringGap: CGFloat = 3
-
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button {
@@ -50,13 +48,7 @@ struct GameTile: View {
             .coverTransitionSource(game.id)
             .shadow(color: Theme.shadow.opacity(isHovered ? 0.22 : 0.1), radius: isHovered ? 12 : 5, y: isHovered ? 6 : 2)
             .updateBadge(for: game)
-            .overlay {
-                RoundedRectangle(cornerRadius: GameCover.defaultRadius + Self.ringGap, style: .continuous)
-                    .strokeBorder(.tint, lineWidth: 3)
-                    .padding(-Self.ringGap - 3)
-                    .opacity(isSelected ? 1 : 0)
-                    .allowsHitTesting(false)
-            }
+            .focusRing(isSelected, .rounded(GameCover.defaultRadius))
             .overlay(alignment: .bottomTrailing) {
                 TileAction(isShown: showsAction) {
                     primary.primary(for: game)

@@ -20,6 +20,7 @@ struct PhotoChooser: View {
                     if let image { Task { await choose(image) } }
                 }
                 .ignoresSafeArea()
+                .inputLayer()
             }
     }
     #else

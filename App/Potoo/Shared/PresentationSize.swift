@@ -30,18 +30,22 @@ enum PresentationSize {
 
 extension View {
     /// Sizes a sheet: the form sheet on iPad, as tall as its page on the Mac. The Mac's sheet
-    /// follows the frame it is given, which `.fitted` does not.
+    /// follows the frame it is given, which `.fitted` does not. The sheet is a layer of commands
+    /// of its own (`inputLayer`).
     func sheetSize() -> some View {
         #if os(macOS)
         fitsPage(width: PresentationSize.width, maximumHeight: PresentationSize.sheetMaximumHeight)
+            .inputLayer()
         #else
         presentationSizing(.form)
+            .inputLayer()
         #endif
     }
 
     /// Sizes a popover to the page it shows, never taller than `maximumHeight`.
     func popoverSize() -> some View {
         fitsPage(width: PresentationSize.popoverWidth)
+            .inputLayer()
     }
 
     /// Sizes a pane of the Mac's Settings window. The window takes the size of the pane in front
