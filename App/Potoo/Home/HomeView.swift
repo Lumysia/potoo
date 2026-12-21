@@ -75,6 +75,9 @@ private struct HomeView: View {
                 .onChange(of: features.map(\.id), initial: true) { _, ids in
                     if app.featured.map(ids.contains) != true { app.featured = ids.first }
                 }
+                .onChange(of: app.play.now?.title) { _, title in
+                    if let title, features.contains(where: { $0.id == title }) { app.featured = title }
+                }
                 #if os(iOS)
                 .toolbar {
                     if !features.isEmpty {

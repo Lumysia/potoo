@@ -78,7 +78,11 @@ extension GameActions {
                 app.library.select(title)
                 app.push(.game(title))
             },
-            showSettings: { title, pane in app.showGameSettings(title, pane: pane) }
+            showSettings: { title, pane in app.showGameSettings(title, pane: pane) },
+            bringForward: { Task { await app.play.bringForward() } },
+            quit: app.confirmQuit,
+            showRoom: { room in Task { await app.play.showRoom(room) } },
+            now: app.play.now
         )
     }
 }

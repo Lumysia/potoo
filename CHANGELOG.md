@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home shows the game you're playing. Once a game starts, Home's lead card moves to it and says "Playing for 12 min" with a green dot under its name, or "In a Room · 3 of 4 players" with the others' pictures when you play together ("In a Room · just you" while you wait); a tap on that line opens the room. The Play button becomes Back to Game, which brings the game's window to the front on a Mac, and the room you host stays on Home with Show Room after its game ends. A game's menu offers Back to Game and Quit Game… while it runs, and on Activity your own circle shows the game and opens it.
 - On a Mac a running game shows its own name in the Dock, the menu bar and Activity Monitor, in your language when the game has it, instead of "Game", and its icon is a rounded tile on the same grid as other Mac apps instead of a large square. Games you already have change at their next start, with nothing to rebuild or download.
 - On a Mac, Potoo no longer quits while a sheet sizes itself to its page, as it could when getting a game.
 - Round glass buttons respond across the whole circle, not just on their symbol: Game Settings on Home, the buttons at the top of a profile, Mute, a chat's "+" and, on a Mac, its "⋯" menu. On a Mac a click near the edge did nothing.

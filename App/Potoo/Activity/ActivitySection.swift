@@ -62,7 +62,7 @@ private struct ActivityFeed: View {
                         .padding(.trailing, 20)
                 }
             } else {
-                if !isSearching, !activity.playingNow.isEmpty {
+                if !isSearching, !activity.playingNow.isEmpty || app.play.now != nil {
                     PlayingNowStrip(activity: activity, model: model) { isShowingPlayingNow = true }
                         .frame(maxWidth: ActivityStyle.feedWidth + 32, alignment: .leading)
                         .frame(maxWidth: .infinity)

@@ -127,6 +127,9 @@ private struct FeatureBanners: View {
             .scrollPosition(id: $target, anchor: .center)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            .onChange(of: features[index].id) { _, chosen in
+                if target != chosen { target = chosen }
+            }
             .onScrollGeometryChange(for: Int.self) { geometry in
                 Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / step).rounded())
             } action: { _, position in
@@ -286,9 +289,10 @@ private struct FeatureActions: View {
 
     private var symbol: String {
         switch feature.action {
-        case .play: "play.fill"
+        case .play, .bringForward: "play.fill"
         case .stop: "stop.fill"
         case .showDetail: "info.circle.fill"
+        case .showRoom: "person.2.fill"
         }
     }
 
@@ -307,6 +311,8 @@ private struct FeatureActions: View {
             Text("New on This Device")
         case .preparing:
             GameStatus(game: feature.game)
+        case .now(let now):
+            NowLine(now: now)
         }
     }
 
@@ -315,6 +321,8 @@ private struct FeatureActions: View {
         case .play: "Play"
         case .stop: "Stop"
         case .showDetail: "View"
+        case .bringForward: "Back to Game"
+        case .showRoom: "Show Room"
         }
     }
 
@@ -323,6 +331,56 @@ private struct FeatureActions: View {
         case .play: actions.play(feature.game.id)
         case .stop: actions.stop(feature.game.id)
         case .showDetail: actions.showDetail(feature.game.id)
+        case .bringForward: actions.bringForward()
+        case .showRoom(let room): actions.showRoom(room)
+        }
+    }
+}
+
+/// What the game this device runs is doing now, in place of when it was last played: how long
+/// it has been played, or the room it is in with the others' faces, which opens the room.
+private struct NowLine: View {
+    let now: NowPlaying
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let room = now.room {
+            Button {
+                Task { await app.play.showRoom(room.id) }
+            } label: {
+                HStack(spacing: 6) {
+                    LiveDot()
+                    RoomCount(room: room)
+                    faces(room.others)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Shows the room"))
+        } else if let since = now.since {
+            HStack(spacing: 6) {
+                LiveDot()
+                PlayingFor(since: since)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    @ViewBuilder
+    private func faces(_ others: [Seat]) -> some View {
+        if !others.isEmpty {
+            HStack(spacing: -6) {
+                ForEach(others.prefix(3), id: \.number) { seat in
+                    PersonIconView(person: seat.person, size: 20)
+                        .background(.background, in: .circle)
+                        .overlay(Circle().stroke(.background, lineWidth: 1.5))
+                }
+            }
+            .accessibilityHidden(true)
         }
     }
 }
