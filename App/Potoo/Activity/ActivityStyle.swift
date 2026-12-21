@@ -11,6 +11,8 @@ enum ActivityStyle {
     static let mediaRadius: CGFloat = 18
     static let gap: CGFloat = 12
     static let wideHero: CGFloat = 500
+    static let sidebarWidth: CGFloat = 320
+    static let sidebarFrom: CGFloat = 900
 
     #if os(macOS)
     static let page = Color(nsColor: .windowBackgroundColor)

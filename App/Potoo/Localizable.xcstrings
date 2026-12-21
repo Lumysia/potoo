@@ -611,16 +611,6 @@
         }
       }
     },
-    "%@ is playing, %lld of %lld seats taken": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ 正在玩，已坐 %2$lld/%3$lld 人"
-          }
-        }
-      }
-    },
     "It disappears for your friends too.": {
       "localizations": {
         "zh-Hans": {
@@ -9184,6 +9174,136 @@
                       "value": "%arg 人"
                     }
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Joins %@’s room": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入 %@ 的房间"
+          }
+        }
+      }
+    },
+    "Playing for %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已玩 %@"
+          }
+        }
+      }
+    },
+    "Playing Now": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在玩"
+          }
+        }
+      }
+    },
+    "Friends Are Playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友在玩"
+          }
+        }
+      }
+    },
+    "Join %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入 %@"
+          }
+        }
+      }
+    },
+    "No Friends Playing": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有好友在玩"
+          }
+        }
+      }
+    },
+    "When friends play or open a room, they show here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好友在玩游戏或开了房间时，会显示在这里。"
+          }
+        }
+      }
+    },
+    "%@, %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@"
+          }
+        }
+      }
+    },
+    "Host Room Short": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开房间"
+          }
+        }
+      }
+    },
+    "%lld seats open": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld seat open"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld seats open"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "还有 %lld 个空位"
                 }
               }
             }

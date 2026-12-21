@@ -206,8 +206,8 @@ public final class AppModel {
         InstallOptionsModel(title: title, services: services)
     }
 
-    public func home(on burrow: Burrow?) -> HomeModel {
-        HomeModel(library: library, friends: burrow.map { friends(on: $0) })
+    public func home() -> HomeModel {
+        HomeModel(library: library)
     }
 
     public func friends(on burrow: Burrow) -> FriendsModel {

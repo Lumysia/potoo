@@ -9,7 +9,7 @@ struct ActivitySection: View {
         NavigationStack {
             Group {
                 if let burrow = app.identity.burrow {
-                    ActivityFeed(model: app.moments(on: burrow))
+                    ActivityFeed(model: app.moments(on: burrow), activity: app.friendsActivity(on: burrow))
                 } else {
                     ContentUnavailableView {
                         Label("No Activity Yet", systemImage: "text.bubble")
@@ -29,6 +29,9 @@ struct ActivitySection: View {
 
 private struct ActivityFeed: View {
     @State private var model: MomentsModel
+    @State private var activity: FriendsActivity
+    @State private var width: CGFloat = 0
+    @State private var isShowingPlayingNow = false
     @State private var composing: MomentComposer.Mode?
     @State private var viewing: MediaViewing?
     @State private var deleting: Moment?
@@ -36,9 +39,12 @@ private struct ActivityFeed: View {
     @Environment(AppModel.self) private var app
     @Environment(\.sheetOrigins) private var origins
 
-    init(model: MomentsModel) {
+    init(model: MomentsModel, activity: FriendsActivity) {
         _model = State(initialValue: model)
+        _activity = State(initialValue: activity)
     }
+
+    private var hasSidebar: Bool { width >= ActivityStyle.sidebarFrom }
 
     private var feed: MomentFeed { model.burrow.moments.feed }
     private var isSearching: Bool { !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -47,42 +53,29 @@ private struct ActivityFeed: View {
         @Bindable var app = app
         let shown = model.shown
         return ScrollView {
-            LazyVStack(spacing: 0) {
-                if !isSearching {
-                    row {
-                        ComposerCard(model: model) { composing = .post($0) }
-                    }
-                    if !feed.hasOlder, shown.isEmpty {
-                        Text("What you and your friends post appears here.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .multilineTextAlignment(.center)
-                            .padding(32)
-                    }
+            if hasSidebar {
+                HStack(alignment: .top, spacing: 0) {
+                    posts(shown)
+                    ActivitySidebar(activity: activity, model: model)
+                        .frame(width: ActivityStyle.sidebarWidth)
+                        .padding(.vertical, ActivityStyle.gap)
+                        .padding(.trailing, 20)
                 }
-                ForEach(shown) { moment in
-                    row(opening: moment.id) {
-                        PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
-                    }
+            } else {
+                if !isSearching, !activity.playingNow.isEmpty {
+                    PlayingNowStrip(activity: activity, model: model) { isShowingPlayingNow = true }
+                        .frame(maxWidth: ActivityStyle.feedWidth + 32, alignment: .leading)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
                 }
-                if feed.hasOlder {
-                    Group {
-                        if model.loadingFailed {
-                            AsyncButton("Try Again") { await model.loadOlder() }
-                        } else {
-                            ProgressView()
-                                .task(id: model.page) { await model.loadOlder() }
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                }
+                posts(shown)
             }
-            .padding(.vertical, ActivityStyle.gap / 2)
         }
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .background(ActivityStyle.page)
+        .task { await activity.follow() }
         #if os(iOS)
-        .toolbar(opened == nil ? .visible : .hidden, for: .tabBar)
+        .toolbar(opened == nil && !isShowingPlayingNow ? .visible : .hidden, for: .tabBar)
         #endif
         .overlay {
             if !feed.hasOlder, shown.isEmpty, isSearching {
@@ -113,7 +106,43 @@ private struct ActivityFeed: View {
         .mediaViewer(item: $viewing, store: model.media)
         .momentDeletion($deleting, by: model)
         .navigationDestination(item: $opened) { MomentPage(id: $0, model: model) }
+        .navigationDestination(isPresented: $isShowingPlayingNow) { PlayingNowPage(activity: activity, model: model) }
         .failureAlert(model.failure, covered: composing != nil || opened != nil || app.isComposingMoment) { model.failure = nil }
+    }
+
+    private func posts(_ shown: [Moment]) -> some View {
+        LazyVStack(spacing: 0) {
+            if !isSearching {
+                row {
+                    ComposerCard(model: model) { composing = .post($0) }
+                }
+                if !feed.hasOlder, shown.isEmpty {
+                    Text("What you and your friends post appears here.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(32)
+                }
+            }
+            ForEach(shown) { moment in
+                row(opening: moment.id) {
+                    PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
+                }
+            }
+            if feed.hasOlder {
+                Group {
+                    if model.loadingFailed {
+                        AsyncButton("Try Again") { await model.loadOlder() }
+                    } else {
+                        ProgressView()
+                            .task(id: model.page) { await model.loadOlder() }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding()
+            }
+        }
+        .padding(.vertical, ActivityStyle.gap / 2)
     }
 
     private func row(@ViewBuilder content: () -> some View) -> some View {
@@ -137,8 +166,6 @@ private struct ActivityFeed: View {
 private struct ComposerCard: View {
     let model: MomentsModel
     let compose: (MomentComposer.Start) -> Void
-    @State private var rooms: [Game] = []
-    @Environment(AppModel.self) private var app
 
     var body: some View {
         VStack(spacing: 12) {
@@ -162,24 +189,13 @@ private struct ComposerCard: View {
                 Button { compose(.game) } label: {
                     Label { Text("Game") } icon: { Image(systemName: "gamecontroller.fill").foregroundStyle(.tint) }
                 }
-                Menu {
-                    if rooms.isEmpty {
-                        Text("No Games to Play Together")
-                    } else {
-                        ForEach(rooms) { game in
-                            Button(game.name) { Task { await app.play.playTogether(game.id) } }
-                        }
-                    }
-                } label: {
+                HostRoomMenu {
                     Label { Text("Room") } icon: { Image(systemName: "person.2.fill").foregroundStyle(Theme.warning) }
                 }
-                .menuIndicator(.hidden)
-                .accessibilityLabel(Text("Create Room"))
             }
             .buttonStyle(ActivityChipStyle(height: 36))
             .menuStyle(.button)
         }
         .padding(14)
-        .findsGamesToPlayTogether($rooms)
     }
 }

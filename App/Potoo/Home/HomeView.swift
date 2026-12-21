@@ -6,8 +6,7 @@ struct HomeSection: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        HomeView(model: app.home(on: app.identity.burrow))
-            .id(app.identity.burrow.map(ObjectIdentifier.init))
+        HomeView(model: app.home())
     }
 }
 
@@ -35,7 +34,6 @@ private struct HomeView: View {
                 UpdatesToolbarItem(library: model.library, failure: $updateFailure)
             }
             .failureAlert($updateFailure)
-            .task { await model.follow() }
     }
 
     @ViewBuilder
