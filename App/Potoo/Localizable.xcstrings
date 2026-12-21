@@ -1,6 +1,16 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ hasn’t posted yet.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 还没有发布动态。"
+          }
+        }
+      }
+    },
     "%@ of %@": {
       "localizations": {
         "zh-Hans": {
@@ -11,12 +21,62 @@
         }
       }
     },
+    "%lld photos": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photo"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld photos"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 张照片"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Total": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "共 %lld 款"
+          }
+        }
+      }
+    },
+    "Activity Played %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Played %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩了 %@"
           }
         }
       }
@@ -451,12 +511,32 @@
         }
       }
     },
+    "See posts and games": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看动态和游戏"
+          }
+        }
+      }
+    },
     "Shown around your picture for this device in rooms and games.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "在房间和游戏里，这台设备上你的头像外面会显示这个颜色。"
+          }
+        }
+      }
+    },
+    "Shows all posts": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示全部动态"
           }
         }
       }
@@ -1979,6 +2059,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "想加入你的设备"
+          }
+        }
+      }
+    },
+    "What you post appears here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你发布的动态会显示在这里。"
           }
         }
       }

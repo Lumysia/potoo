@@ -82,6 +82,21 @@ struct MomentsModelTests {
         #expect(model.shown.map(\.id) == model.moments.map(\.id))
     }
 
+    @Test func aPersonsPostsAreTheirsAloneInFeedOrder() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let model = app.moments(on: try #require(app.identity.burrow))
+        try await waitUntil { !model.moments.isEmpty }
+        let author = try #require(model.moments.first { !model.isMine($0.author) }?.author)
+        let theirs = model.posts(by: author)
+        #expect(!theirs.isEmpty)
+        #expect(theirs.allSatisfy { $0.author == author })
+        #expect(theirs.map(\.id) == model.moments.filter { $0.author == author }.map(\.id))
+        #expect(await model.post("Lantern run", media: MediaSelection(limit: MediaLimits.momentItems)))
+        let me = model.burrow.identity.me
+        try await waitUntil { model.posts(by: me).first?.text == "Lantern run" }
+        #expect(model.posts(by: author).map(\.id) == theirs.map(\.id))
+    }
+
     @Test func aMomentOfOnlyPhotosPostsAndTheirFilesAreLetGo() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
