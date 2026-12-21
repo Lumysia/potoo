@@ -137,6 +137,11 @@ public actor PlaySessionsModule: PlaySessions {
         try? await running.connection.send(.overlay(shown ? .shown(over: running.summary) : .hidden))
     }
 
+    public func bringForward() async throws(Reason) {
+        guard let running else { throw .sessionEnded }
+        try await running.connection.send(.bringForward)
+    }
+
     public func takeScreenshot() async throws(Reason) {
         guard let running else { throw .sessionEnded }
         try await running.connection.send(.screenshot)

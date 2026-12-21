@@ -50,15 +50,11 @@ struct NowStatus: View {
 
     var body: some View {
         HStack(spacing: 5) {
-            Circle()
-                .fill(Theme.online)
-                .frame(width: 7, height: 7)
+            LiveDot()
             if now.canJoin, let room = now.room {
                 Text("\(max(0, room.capacity - room.players)) seats open")
             } else {
-                TimelineView(.everyMinute) { context in
-                    Text("Playing for \(Duration.seconds(max(60, context.date.timeIntervalSince(now.since))).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))")
-                }
+                PlayingFor(since: now.since)
             }
         }
         .lineLimit(1)
@@ -92,6 +88,7 @@ struct PlayingNowStrip: View {
     let activity: FriendsActivity
     let model: MomentsModel
     let showAll: () -> Void
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -109,22 +106,42 @@ struct PlayingNowStrip: View {
             .padding(.horizontal, 16)
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 10) {
-                    HostRoomMenu {
-                        circle(ring: Color.secondary.opacity(0.3), width: 2) {
-                            MomentAvatar(person: model.burrow.identity.me, model: model, size: 58, opensProfile: false)
-                        } badge: {
-                            Image(systemName: "plus")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Theme.onFill)
-                                .frame(width: 24, height: 24)
-                                .background(.tint, in: .circle)
-                        } name: {
-                            Text("Host Room Short")
-                                .foregroundStyle(.secondary)
+                    if let now = app.play.now {
+                        Button {
+                            Task {
+                                if let room = now.room { await app.play.showRoom(room.id) } else { await app.play.bringForward() }
+                            }
+                        } label: {
+                            circle(ring: Theme.online, width: 2.5) {
+                                MomentAvatar(person: model.burrow.identity.me, model: model, size: 58, opensProfile: false)
+                            } badge: {
+                                GameBadge(title: now.title)
+                            } name: {
+                                now.room == nil ? Text("Playing") : Text("In a Room")
+                            }
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(now.room == nil ? Text("Playing") : Text("In a Room"))
+                        .accessibilityHint(now.room == nil ? Text("Goes back to the game") : Text("Shows the room"))
+                    } else {
+                        HostRoomMenu {
+                            circle(ring: Color.secondary.opacity(0.3), width: 2) {
+                                MomentAvatar(person: model.burrow.identity.me, model: model, size: 58, opensProfile: false)
+                            } badge: {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(Theme.onFill)
+                                    .frame(width: 24, height: 24)
+                                    .background(.tint, in: .circle)
+                            } name: {
+                                Text("Host Room Short")
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .menuStyle(.button)
+                        .buttonStyle(.plain)
                     }
-                    .menuStyle(.button)
-                    .buttonStyle(.plain)
                     ForEach(activity.playingNow) { now in
                         JoinableAction(now: now) {
                             circle(ring: now.canJoin ? Theme.online : Color.secondary.opacity(0.3), width: now.canJoin ? 2.5 : 2) {

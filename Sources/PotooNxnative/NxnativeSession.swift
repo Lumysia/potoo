@@ -15,6 +15,8 @@ protocol GameControl: Sendable {
     func scanAmiibo(_ path: String) async -> AmiiboScan?
     /// Carries one command line to the game and brings back its answer; nil when the game takes none.
     func command(_ line: String) async -> String?
+    /// Puts the game's window in front of the app's; false when it can't.
+    func bringForward() async -> Bool
 }
 
 enum AmiiboScan: Sendable {
@@ -32,6 +34,7 @@ extension GameControl {
         return GameLines.amiiboScan(answer: await command(request))
     }
     func command(_ line: String) async -> String? { nil }
+    func bringForward() async -> Bool { await GameProcess.bringForward(processID) }
 }
 
 protocol GameStarter: Sendable {
@@ -112,6 +115,8 @@ final class NxnativeSession: EngineSession {
             case .readerBusy: throw Reason.busy
             case nil: throw Reason.unsupported.with(["command": "scan-amiibo"])
             }
+        case .bringForward:
+            guard await control.bringForward() else { throw Reason.unsupported.with(["command": "bring-forward"]) }
         case .cheatsChanged:
             guard await control.command("cheats reload")?.hasPrefix("ok") ?? false else { throw Reason.unsupported.with(["command": "cheats-changed"]) }
         case .seats(let table):

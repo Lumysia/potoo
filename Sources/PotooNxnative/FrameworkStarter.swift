@@ -115,6 +115,10 @@ struct FrameworkControl: GameControl {
         await MainActor.run { game.screenshot() }
     }
 
+    func bringForward() async -> Bool {
+        await GameWindow.shared.bringForward()
+    }
+
     func scanAmiibo(_ path: String) async -> AmiiboScan? {
         game.scanAmiibo(path)
     }
@@ -294,6 +298,12 @@ private final class MenuOpened: Sendable {
         observers = lifecycle.map { name, event in
             center.addObserver(forName: name, object: scene, queue: .main) { _ in MainActor.assumeIsolated { focus(event) } }
         }
+    }
+
+    func bringForward() -> Bool {
+        guard let window else { return false }
+        window.makeKeyAndVisible()
+        return true
     }
 
     /// Takes the ended game's window away; the app's own windows are what remains.

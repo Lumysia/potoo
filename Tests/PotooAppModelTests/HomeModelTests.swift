@@ -8,17 +8,19 @@ import Testing
 @Suite(.timeLimit(.minutes(1)))
 struct HomeModelTests {
     @Test func anEmptyLibraryFeaturesNothing() async throws {
-        let library = LibraryModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
+        let services = try await TestWorld.services(.empty, deviceClass: .iPhone)
+        let library = LibraryModel(services: services)
         await library.reload()
-        let home = HomeModel(library: library)
+        let home = HomeModel(library: library, play: PlayModel(services: services))
         #expect(home.features.isEmpty)
         #expect(home.continuePlaying.isEmpty)
     }
 
     @Test func theLastPlayedGameLeadsAndContinuesPlaying() async throws {
-        let library = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let services = try await TestWorld.services(.preview, deviceClass: .iPhone)
+        let library = LibraryModel(services: services)
         await library.reload()
-        let home = HomeModel(library: library)
+        let home = HomeModel(library: library, play: PlayModel(services: services))
         let first = try #require(home.features.first)
         #expect(first.id == FakeSamples.lanternValley.title)
         #expect(first.action == .play)

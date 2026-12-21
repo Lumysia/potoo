@@ -84,6 +84,11 @@ struct GameActions {
     var remove: (TitleID) -> Void
     var showDetail: (TitleID) -> Void
     var showSettings: (TitleID, GameSettingsRequest.Pane) -> Void
+    var bringForward: () -> Void
+    var quit: (TitleID) -> Void
+    var showRoom: (RoomID) -> Void
+    /// What this device is playing now, so a game's menu offers going back to it.
+    var now: NowPlaying?
 
     /// What the game's main button does.
     func primary(for game: Game) {
@@ -135,6 +140,34 @@ struct GameMenu: View {
     let primary: GameActions
 
     var body: some View {
+        if let now = primary.now, now.title == game.id {
+            if now.isRunning {
+                Button("Back to Game", systemImage: "play.fill") { primary.bringForward() }
+            }
+            if let room = now.room {
+                Button("Show Room", systemImage: "person.2") { primary.showRoom(room.id) }
+            }
+        } else {
+            main
+        }
+        if game.hasUpdate {
+            Button("Update", systemImage: "arrow.down.circle") { primary.install(game.id) }
+        }
+        Button("Show Details", systemImage: "info.circle") { primary.showDetail(game.id) }
+            .keyboardShortcut("i")
+        Divider()
+        Button("Game Settings…", systemImage: "slider.horizontal.3") { primary.showSettings(game.id, .settings) }
+        Button("Version and Storage…", systemImage: "internaldrive") { primary.showSettings(game.id, .storage) }
+        Divider()
+        if let now = primary.now, now.title == game.id, now.isRunning {
+            Button("Quit Game…", systemImage: "xmark.circle", role: .destructive) { primary.quit(game.id) }
+        } else {
+            Button("Remove from This Device", systemImage: "trash", role: .destructive) { primary.remove(game.id) }
+        }
+    }
+
+    @ViewBuilder
+    private var main: some View {
         switch game.mainAction {
         case .play:
             Button("Play", systemImage: "play.fill") { primary.play(game.id) }
@@ -149,16 +182,6 @@ struct GameMenu: View {
         case .view:
             EmptyView()
         }
-        if game.hasUpdate {
-            Button("Update", systemImage: "arrow.down.circle") { primary.install(game.id) }
-        }
-        Button("Show Details", systemImage: "info.circle") { primary.showDetail(game.id) }
-            .keyboardShortcut("i")
-        Divider()
-        Button("Game Settings…", systemImage: "slider.horizontal.3") { primary.showSettings(game.id, .settings) }
-        Button("Version and Storage…", systemImage: "internaldrive") { primary.showSettings(game.id, .storage) }
-        Divider()
-        Button("Remove from This Device", systemImage: "trash", role: .destructive) { primary.remove(game.id) }
     }
 }
 

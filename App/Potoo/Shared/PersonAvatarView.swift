@@ -69,14 +69,15 @@ struct GroupAvatarView: View {
 /// plain symbol for a stranger.
 struct PersonIconView: View {
     let person: PotooInterface.PersonID
+    var size: CGFloat = 28
     @Environment(AppModel.self) private var app
 
     var body: some View {
         if let known = Self.known(person, in: app) {
-            PersonAvatarView(person: known, size: 28)
+            PersonAvatarView(person: known, size: size)
         } else {
             Image(systemName: "person.crop.circle")
-                .font(.system(size: 28))
+                .font(.system(size: size))
                 .foregroundStyle(.secondary)
         }
     }

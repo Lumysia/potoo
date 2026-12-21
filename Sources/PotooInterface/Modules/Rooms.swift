@@ -98,8 +98,10 @@ public struct RoomState: Hashable, Sendable {
     public var pass: RoomPass?
     /// Join requests waiting for the host of a public room.
     public var requests: [JoinRequest]
+    /// This device's seat in `seats`, once it has one.
+    public var seat: Int?
 
-    public init(id: RoomID, host: PersonID, spec: RoomSpec, kind: Kind, seats: SeatTable, isHost: Bool, isClosed: Bool = false, pass: RoomPass? = nil, requests: [JoinRequest] = []) {
+    public init(id: RoomID, host: PersonID, spec: RoomSpec, kind: Kind, seats: SeatTable, isHost: Bool, isClosed: Bool = false, pass: RoomPass? = nil, requests: [JoinRequest] = [], seat: Int? = nil) {
         self.id = id
         self.host = host
         self.spec = spec
@@ -109,6 +111,7 @@ public struct RoomState: Hashable, Sendable {
         self.isClosed = isClosed
         self.pass = pass
         self.requests = requests
+        self.seat = seat
     }
 }
 

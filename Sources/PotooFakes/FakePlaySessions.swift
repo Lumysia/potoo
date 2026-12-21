@@ -140,6 +140,11 @@ public actor FakePlaySessions: PlaySessions {
         try? await activeSession.send(.overlay(shown ? .shown(over: active) : .hidden))
     }
 
+    public func bringForward() async throws(Reason) {
+        guard let activeSession else { throw .sessionEnded }
+        try await activeSession.send(.bringForward)
+    }
+
     public func takeScreenshot() async throws(Reason) {
         guard let activeSession else { throw .sessionEnded }
         try await activeSession.send(.screenshot)

@@ -119,7 +119,10 @@ public actor RoomsModule: Rooms {
     }
 
     public func state(of room: PotooInterface.RoomID) -> RoomState? {
-        rooms[room]?.state
+        guard let entry = rooms[room] else { return nil }
+        var state = entry.state
+        state.seat = entry.mySeat
+        return state
     }
 
     private func beginOpening() throws(Reason) {

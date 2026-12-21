@@ -4,7 +4,7 @@ import SwiftUI
 
 extension View {
     /// Asks before installing a game, which can take a while and much space, before stopping
-    /// its preparation, and before removing it from this device.
+    /// its preparation, before quitting it while it runs, and before removing it from this device.
     func gameConfirmations(_ confirming: Binding<GameConfirmation?>) -> some View {
         modifier(GameConfirmations(confirming: confirming))
     }
@@ -21,6 +21,10 @@ private struct GameConfirmations: ViewModifier {
 
     private var stopping: Game? {
         if case .stop(let game) = confirming { game } else { nil }
+    }
+
+    private var quitting: Game? {
+        if case .quit(let game) = confirming { game } else { nil }
     }
 
     private var removing: Game? {
@@ -46,6 +50,14 @@ private struct GameConfirmations: ViewModifier {
                 AsyncButton("Stop Preparing", role: .destructive) { await app.library.stopPreparing(game.id) }
             } message: { _ in
                 Text("Only this device stops. What’s already installed stays as it is.")
+            }
+            .confirmationDialog(
+                quitting.map { Text("Quit \($0.name)?") } ?? Text(verbatim: ""),
+                isPresented: Binding(get: { quitting != nil }, set: { if !$0 { confirming = nil } }),
+                titleVisibility: .visible,
+                presenting: quitting
+            ) { _ in
+                AsyncButton("Quit Game", role: .destructive) { await app.play.quit() }
             }
             .confirmationDialog(
                 removing.map { Text("Remove \($0.name) from This Device?") } ?? Text(verbatim: ""),
