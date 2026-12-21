@@ -105,8 +105,14 @@ private struct FeatureBanners: View {
     let actions: GameActions
     let isInline: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var target: TitleID?
+    @State private var scroll = ScrollPosition(idType: TitleID.self)
+    @State private var shown: Int?
     @Namespace private var viewport
+
+    private struct Placement: Equatable {
+        let order: [TitleID]
+        let chosen: TitleID
+    }
 
     var body: some View {
         GeometryReader { row in
@@ -124,15 +130,20 @@ private struct FeatureBanners: View {
             }
             .safeAreaPadding(.horizontal, max(0, (row.size.width - width) / 2))
             .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne, anchor: .center))
-            .scrollPosition(id: $target, anchor: .center)
+            .scrollPosition($scroll, anchor: .center)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
-            .onChange(of: features[index].id) { _, chosen in
-                if target != chosen { target = chosen }
+            .onChange(of: Placement(order: features.map(\.id), chosen: features[index].id), initial: true) { _, placement in
+                let showing = shown.flatMap { placement.order.indices.contains($0) ? placement.order[$0] : nil }
+                guard showing != placement.chosen else { return }
+                var jump = Transaction()
+                jump.disablesAnimations = true
+                withTransaction(jump) { scroll.scrollTo(id: placement.chosen, anchor: .center) }
             }
             .onScrollGeometryChange(for: Int.self) { geometry in
                 Int(((geometry.contentOffset.x + geometry.contentInsets.leading) / step).rounded())
             } action: { _, position in
+                shown = position
                 guard features.indices.contains(position) else { return }
                 selection = features[position].id
             }
@@ -176,7 +187,7 @@ private struct FeatureBanners: View {
     private func select(_ position: Int) {
         guard features.indices.contains(position) else { return }
         withAnimation(reduceMotion ? nil : .spring(duration: 0.44, bounce: 0.12)) {
-            target = features[position].id
+            scroll.scrollTo(id: features[position].id, anchor: .center)
         }
     }
 }
