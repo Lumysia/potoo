@@ -4,7 +4,7 @@ import PotooInterface
 @MainActor
 @Observable
 public final class LaunchPrompts: LaunchDecisions {
-    public enum Prompt: Hashable, Sendable {
+    nonisolated public enum Prompt: Hashable, Sendable {
         case save(SaveQuestion)
         case warning(Reason)
     }
