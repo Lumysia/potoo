@@ -37,6 +37,8 @@ struct ChatActionLabel: View {
         case .markRead: Label("Mark as Read", systemImage: "envelope.open")
         case .mute: Label("Mute", systemImage: "bell.slash")
         case .unmute: Label("Unmute", systemImage: "bell")
+        case .favorite: Label("Add to Favorites", systemImage: "star")
+        case .unfavorite: Label("Remove from Favorites", systemImage: "star.slash")
         case .showInfo:
             if case .group = scope {
                 Label("Group Info", systemImage: "info.circle")
@@ -73,6 +75,9 @@ final class ChatActionRunner {
         case .markRead: Task { await model.markRead(in: scope) }
         case .mute: Task { await model.setMuted(true, in: scope) }
         case .unmute: Task { await model.setMuted(false, in: scope) }
+        case .favorite, .unfavorite:
+            guard case .pair(let person) = scope else { return }
+            Task { await model.setFavorite(action == .favorite, person) }
         case .showInfo: showInfo()
         case .delete, .removeFriend, .leaveGroup: asking = action
         }
@@ -111,7 +116,7 @@ extension View {
             case .delete: Text("Its messages are deleted from all your devices.")
             case .removeFriend: Text("You stop seeing each other’s status and rooms. You can add them again later.")
             case .leaveGroup: Text("You stop getting its messages. An admin can add you again.")
-            case .markRead, .mute, .unmute, .showInfo: EmptyView()
+            case .markRead, .mute, .unmute, .favorite, .unfavorite, .showInfo: EmptyView()
             }
         }
     }
@@ -126,7 +131,8 @@ extension View {
 }
 
 /// A row of the chat list with its actions: the whole set in its context menu, and as swipes the
-/// ones Messages puts there, Mark as Read from the leading edge, Delete and Mute from the trailing.
+/// ones Messages puts there, Mark as Read and Favorite from the leading edge, Delete and Mute from
+/// the trailing.
 private struct ChatRowActions: ViewModifier {
     let scope: Scope
     let title: String
@@ -146,6 +152,7 @@ private struct ChatRowActions: ViewModifier {
             }
             .swipeActions(edge: .leading) {
                 if actions.contains(.markRead) { swipe(.markRead).tint(.blue) }
+                if let favorite = actions.first(where: { $0 == .favorite || $0 == .unfavorite }) { swipe(favorite).tint(.yellow) }
             }
             .swipeActions(edge: .trailing) {
                 if actions.contains(.delete) { swipe(.delete).tint(.red) }

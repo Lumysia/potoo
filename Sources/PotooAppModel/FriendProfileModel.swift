@@ -21,6 +21,8 @@ public final class FriendProfileModel {
     /// Whether this person got an invitation to `hostedRoom` from this page.
     public private(set) var isInvited = false
     public private(set) var safetyWords: [String]?
+    /// Whether the player keeps this person at the top of their friends list.
+    public private(set) var isFavorite = false
     public var failure: BurrowError?
 
     private let services: AppServices
@@ -60,12 +62,25 @@ public final class FriendProfileModel {
     }
 
     public func follow() async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.followRooms() }
+            group.addTask { await self.followFavorites() }
+        }
+    }
+
+    private func followRooms() async {
         await reloadRooms()
         for await change in services.rooms.changes() {
             switch change {
             case .friendRooms, .state, .closed: await reloadRooms()
             case .diagnostics, .publicRooms: break
             }
+        }
+    }
+
+    private func followFavorites() async {
+        await FavoriteFriends.follow(on: burrow) { favorites in
+            isFavorite = favorites.contains { $0.description == id.rawValue }
         }
     }
 
@@ -92,6 +107,12 @@ public final class FriendProfileModel {
     public func setMuted(_ muted: Bool) async {
         guard let person else { return }
         await perform { () async throws(BurrowError) in try await self.burrow.friends.setMuted(muted, person.id) }
+    }
+
+    public func setFavorite(_ favorite: Bool) async {
+        guard let person, person.relation == .friend else { return }
+        guard await perform({ () async throws(BurrowError) in try await FavoriteFriends.set(favorite, person.id, on: self.burrow) }) != nil else { return }
+        isFavorite = favorite
     }
 
     public func setBlocked(_ blocked: Bool) async {

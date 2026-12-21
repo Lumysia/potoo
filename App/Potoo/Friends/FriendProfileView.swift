@@ -125,6 +125,11 @@ private struct FriendProfileView: View {
                     } footer: {
                         Text("Only you see a nickname.")
                     }
+                    Section {
+                        AsyncButton(model.isFavorite ? "Remove from Favorites" : "Add to Favorites") {
+                            await model.setFavorite(!model.isFavorite)
+                        }
+                    }
                 }
                 Section {
                     if model.isFriend {

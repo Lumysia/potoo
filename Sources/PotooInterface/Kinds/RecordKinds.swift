@@ -16,6 +16,19 @@ public struct CollectionMembership: RecordKind {
     public var recordKey: String { "\(collection)/\(title.rawValue)" }
 }
 
+/// A friend the person keeps at the top of their friends list, on each of their devices.
+public struct FavoriteFriend: RecordKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.favorite-friend", version: 1, category: .record(.addRemoveSet, .own))
+
+    public var person: PersonID
+
+    public init(person: PersonID) {
+        self.person = person
+    }
+
+    public var recordKey: String { person.rawValue }
+}
+
 /// A mod chosen for a game, pinned to one version of its entry.
 public struct ModSelection: Codable, Hashable, Sendable {
     public var entry: WorkshopEntryID

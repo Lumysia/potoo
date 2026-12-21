@@ -195,14 +195,14 @@ extension FriendsModelTests {
         let chat = Scope.pair(friend)
         _ = fake.receive(.text("Rematch?"), from: friend)
         await model.setMuted(false, in: chat)
-        #expect(model.actions(for: chat) == [.markRead, .mute, .showInfo, .delete, .removeFriend])
+        #expect(model.actions(for: chat) == [.markRead, .mute, .favorite, .showInfo, .delete, .removeFriend])
         #expect(model.actions(for: .own) == [.delete])
 
         await model.setMuted(true, in: chat)
         #expect(model.actions(for: chat).contains(.unmute))
         await model.markRead(in: chat)
         await model.delete(chat)
-        #expect(model.actions(for: chat) == [.unmute, .showInfo, .removeFriend])
+        #expect(model.actions(for: chat) == [.unmute, .favorite, .showInfo, .removeFriend])
         #expect(!burrow.conversations.list.items.contains { $0.id == chat })
 
         await model.delete(.own)
@@ -276,5 +276,38 @@ extension FriendsModelTests {
             try await fake.burrow.friends.sendRequest(to: introduction)
         }
         #expect(model.sentRequests.map(\.id) == [ines])
+    }
+}
+
+extension FriendsModelTests {
+    @Test func aFavoriteFriendIsKeptAtTheTopOnAllOfThePlayersDevices() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let burrow = try #require(app.identity.burrow)
+        try await burrow.data.register(DataKinds.all)
+        let model = app.friends(on: burrow)
+        let following = Task { await model.follow() }
+        defer { following.cancel() }
+        try await waitUntil { !model.sections.isEmpty }
+        let tom = try #require(model.people.first { $0.displayName == "Tom" }).id
+
+        await model.setFavorite(true, tom)
+        #expect(model.sections.first?.status == .favorites)
+        #expect(model.sections.first?.rows.map(\.id) == [tom])
+        #expect(model.sections.flatMap(\.rows).filter { $0.id == tom }.count == 1)
+        #expect(model.actions(for: .pair(tom)).contains(.unfavorite))
+        let kind = RecordSet<FavoriteFriend>(FavoriteFriend.self)
+        let record = FavoriteFriend(person: PotooInterface.PersonID(tom.description))
+        #expect(try await burrow.data.elements(in: kind) == [record])
+
+        let page = app.profile(of: PotooInterface.PersonID(tom.description), on: burrow)
+        let followingPage = Task { await page.follow() }
+        defer { followingPage.cancel() }
+        try await waitUntil { page.isFavorite }
+        await page.setFavorite(false)
+        try await waitUntil { model.favorites.isEmpty }
+        #expect(try await burrow.data.elements(in: kind).isEmpty)
+        #expect(!model.sections.contains { $0.status == .favorites })
+        #expect(model.actions(for: .pair(tom)).contains(.favorite))
+        #expect(model.failure == nil)
     }
 }
