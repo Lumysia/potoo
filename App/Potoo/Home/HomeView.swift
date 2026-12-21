@@ -16,6 +16,7 @@ private struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var app
     @State private var updateFailure: Reason?
+    @State private var focus = HomeFocus.lead
 
     init(model: HomeModel) {
         _model = State(initialValue: model)
@@ -50,50 +51,101 @@ private struct HomeView: View {
             GeometryReader { proxy in
                 let features = model.features
                 let index = Feature.position(of: app.featured, in: features)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: HomeMetrics.sectionSpacing) {
+                let focused = placedFocus
+                ScrollViewReader { reader in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: HomeMetrics.sectionSpacing) {
+                            if !features.isEmpty {
+                                FeatureCarousel(features: features, index: index, selection: selection,
+                                                actions: actions, size: proxy.size, height: heroHeight(in: proxy), focus: focused)
+                                    .id(HomeRow.lead)
+                            } else {
+                                Button("Library", systemImage: "square.grid.2x2") { app.open(.section(.library)) }
+                                    .buttonStyle(.glass)
+                                    .padding(.horizontal, HomeMetrics.margin)
+                            }
+                            shelves
+                        }
+                        .padding(.vertical, HomeMetrics.verticalPadding)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .inputCommands(handle)
+                    .onChange(of: focused) { _, focused in
+                        withAnimation(reduceMotion ? nil : .smooth) {
+                            if case .shelf = focused {
+                                reader.scrollTo(HomeRow.shelf, anchor: .bottom)
+                            } else {
+                                reader.scrollTo(HomeRow.lead, anchor: .top)
+                            }
+                        }
+                    }
+                    .background {
                         if !features.isEmpty {
-                            FeatureCarousel(features: features, index: index, selection: selection,
-                                            actions: actions, size: proxy.size, height: heroHeight(in: proxy))
-                        } else {
-                            Button("Library", systemImage: "square.grid.2x2") { app.open(.section(.library)) }
-                                .buttonStyle(.glass)
-                                .padding(.horizontal, HomeMetrics.margin)
+                            ZStack {
+                                GameAtmosphere(game: features[index].game)
+                                    .id(features[index].id)
+                                    .transition(.opacity)
+                            }
+                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.38), value: features[index].id)
+                            .ignoresSafeArea()
                         }
-                        shelves
                     }
-                    .padding(.vertical, HomeMetrics.verticalPadding)
-                }
-                .scrollBounceBehavior(.basedOnSize)
-                .background {
-                    if !features.isEmpty {
-                        ZStack {
-                            GameAtmosphere(game: features[index].game)
-                                .id(features[index].id)
-                                .transition(.opacity)
+                    .onChange(of: features.map(\.id), initial: true) {
+                        choose(Feature.chosen(app.featured, in: features))
+                    }
+                    .onChange(of: app.play.now?.title) { _, title in
+                        choose(Feature.chosen(app.featured, in: features, started: title))
+                    }
+                    #if os(iOS)
+                    .toolbar {
+                        if !features.isEmpty {
+                            ToolbarItem(placement: .topBarLeading) {
+                                FeaturePosition(index: index, count: features.count)
+                                    .fixedSize()
+                            }
+                            .sharedBackgroundVisibility(.hidden)
                         }
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.38), value: features[index].id)
-                        .ignoresSafeArea()
                     }
+                    #endif
                 }
-                .onChange(of: features.map(\.id), initial: true) {
-                    choose(Feature.chosen(app.featured, in: features))
-                }
-                .onChange(of: app.play.now?.title) { _, title in
-                    choose(Feature.chosen(app.featured, in: features, started: title))
-                }
-                #if os(iOS)
-                .toolbar {
-                    if !features.isEmpty {
-                        ToolbarItem(placement: .topBarLeading) {
-                            FeaturePosition(index: index, count: features.count)
-                                .fixedSize()
-                        }
-                        .sharedBackgroundVisibility(.hidden)
-                    }
-                }
-                #endif
             }
+        }
+    }
+
+    private var leadTitles: [TitleID] { model.features.map(\.id) }
+
+    private var shelfTitles: [TitleID] { model.continuePlaying.map(\.id) }
+
+    private var placedFocus: HomeFocus {
+        focus.placed(lead: leadTitles, shelf: shelfTitles)
+    }
+
+    private func handle(_ command: InputCommand) -> Bool {
+        switch command {
+        case .move(let direction):
+            let moved = focus.moved(direction, chosen: app.featured, lead: leadTitles, shelf: shelfTitles)
+            guard moved.focus != placedFocus || moved.chosen != app.featured else { return false }
+            focus = moved.focus
+            choose(moved.chosen)
+            return true
+        case .activate:
+            switch placedFocus {
+            case .lead:
+                if let feature = model.features.first(where: { $0.id == app.featured }) ?? model.features.first {
+                    actions.perform(feature)
+                } else {
+                    app.open(.section(.library))
+                }
+            case .settings:
+                guard let title = app.featured ?? leadTitles.first else { return false }
+                app.showGameSettings(title)
+            case .shelf(let title):
+                guard let game = model.continuePlaying.first(where: { $0.id == title }) else { return false }
+                actions.open(game)
+            }
+            return true
+        default:
+            return false
         }
     }
 
@@ -106,11 +158,12 @@ private struct HomeView: View {
     @ViewBuilder
     private var shelves: some View {
         if !model.continuePlaying.isEmpty {
-            Shelf("Continue Playing") {
+            Shelf("Continue Playing", focused: placedFocus.shelfTitle) {
                 ForEach(model.continuePlaying) { game in
-                    ContinuePlayingCover(game: game, actions: actions)
+                    ContinuePlayingCover(game: game, actions: actions, isFocused: placedFocus == .shelf(game.id))
                 }
             }
+            .id(HomeRow.shelf)
         }
     }
 
@@ -123,12 +176,15 @@ private struct HomeView: View {
 /// Whatever lies past the edge shows there, which is how the row says there is more.
 private struct Shelf<Content: View>: View {
     let title: LocalizedStringKey?
+    let focused: TitleID?
     @ViewBuilder let content: Content
     @State private var position = ScrollPosition()
     @State private var extent = ShelfExtent()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(_ title: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content) {
+    init(_ title: LocalizedStringKey? = nil, focused: TitleID? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
+        self.focused = focused
         self.content = content()
     }
 
@@ -152,12 +208,28 @@ private struct Shelf<Content: View>: View {
             .scrollPosition($position)
             .onScrollGeometryChange(for: ShelfExtent.self, of: ShelfExtent.init) { extent = $1 }
             .hoverArrows(canGoBack: extent.offset > 1, canGoForward: extent.offset < extent.furthest - 1, goBack: { scroll(by: -1) }, goForward: { scroll(by: 1) })
+            .onChange(of: focused) { _, focused in
+                guard let focused else { return }
+                withAnimation(reduceMotion ? nil : .smooth) { position.scrollTo(id: focused, anchor: .center) }
+            }
         }
     }
 
     private func scroll(by pages: CGFloat) {
         let target = min(max(0, extent.offset + pages * extent.viewport * 0.8), extent.furthest)
         withAnimation { position.scrollTo(x: target - extent.inset) }
+    }
+}
+
+/// The rows of Home a keyboard's or a controller's focus scrolls the page to.
+private enum HomeRow: Hashable {
+    case lead
+    case shelf
+}
+
+private extension HomeFocus {
+    var shelfTitle: TitleID? {
+        if case .shelf(let title) = self { title } else { nil }
     }
 }
 
@@ -191,10 +263,13 @@ enum HomeMetrics {
 private struct ContinuePlayingCover: View {
     let game: Game
     let actions: GameActions
+    let isFocused: Bool
     @ScaledMetric(relativeTo: .largeTitle) private var side = Self.baseSide
+    @Environment(\.showsInputFocus) private var showsInputFocus
 
     var body: some View {
         CoverButton(game: game, primary: actions)
+            .focusRing(showsInputFocus && isFocused, .rounded(GameCover.defaultRadius))
             .frame(width: side)
             .coverTransitionSource(game.id)
             .gameContextMenu(game, primary: actions)

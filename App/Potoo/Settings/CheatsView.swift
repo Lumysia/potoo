@@ -70,6 +70,7 @@ struct CheatsView: View {
         }
         .sheet(item: $editing) { editing in
             CheatEditor(model: model, editing: editing)
+                .inputLayer()
         }
         .refreshable { await model.refresh() }
         .task { await model.load() }

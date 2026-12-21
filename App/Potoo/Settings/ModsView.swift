@@ -87,6 +87,7 @@ struct ModsView: View {
         }
         .sheet(item: $sharing) { item in
             ModShareSheet(model: model, item: item)
+                .inputLayer()
         }
         .refreshable { await model.reload() }
         .task { await model.follow() }

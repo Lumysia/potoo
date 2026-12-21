@@ -1,3 +1,6 @@
+#if os(iOS)
+import GameController
+#endif
 import PotooAppModel
 import SwiftUI
 
@@ -37,6 +40,17 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         #endif
         .focusedSceneValue(model)
+        .controllerCommands(switchSection)
+        .controllerCommands(layer: InputLayer.alert, isEnabled: model.confirming != nil) { command in
+            if command == .back { model.confirming = nil }
+            return true
+        }
+        #if os(iOS)
+        .handlesGameControllerEvents(matching: .gamepad)
+        .onChange(of: play.now?.isRunning == true, initial: true) { _, running in
+            ControllerInput.shared.isGameInFront = running
+        }
+        #endif
         .gameConfirmations($model.confirming)
         .environment(\.sheetOrigins, sheetOrigins)
         .environment(\.profileOrigin, $profileOrigin)
@@ -54,11 +68,21 @@ struct RootView: View {
         #if os(macOS)
         .sheet(item: $model.gameSettings) { request in
             GameSettingsSheet(request: request, app: model)
+                .inputLayer()
         }
         #endif
         #if os(iOS)
         .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, app: model, players: players) }
         #endif
         .launchFeedback(play, inFront: play.panel == nil)
+    }
+
+    private func switchSection(_ command: InputCommand) -> Bool {
+        switch command {
+        case .previousSection: model.open(.section(model.section.neighbour(-1)))
+        case .nextSection: model.open(.section(model.section.neighbour(1)))
+        default: return false
+        }
+        return true
     }
 }

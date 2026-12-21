@@ -15,6 +15,7 @@ struct FeatureCarousel: View {
     let actions: GameActions
     let size: CGSize
     let height: CGFloat
+    var focus: HomeFocus?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     static func isShort(_ size: CGSize) -> Bool { size.height < 440 }
@@ -28,8 +29,8 @@ struct FeatureCarousel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, HomeMetrics.margin)
             #endif
-            FeatureBanners(features: features, index: index, selection: $selection, actions: actions, isInline: isInline)
-            FeatureActions(feature: features[index], actions: actions, isInline: isInline)
+            FeatureBanners(features: features, index: index, selection: $selection, actions: actions, isInline: isInline, isFocused: focus == .lead)
+            FeatureActions(feature: features[index], actions: actions, isInline: isInline, isSettingsFocused: focus == .settings)
                 .padding(.horizontal, 20)
         }
     }
@@ -104,7 +105,9 @@ private struct FeatureBanners: View {
     @Binding var selection: TitleID?
     let actions: GameActions
     let isInline: Bool
+    let isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.showsInputFocus) private var showsInputFocus
     @State private var scroll = ScrollPosition(idType: TitleID.self)
     @State private var shown: Int?
     @Namespace private var viewport
@@ -133,9 +136,13 @@ private struct FeatureBanners: View {
             .scrollPosition($scroll, anchor: .center)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
-            .onChange(of: Placement(order: features.map(\.id), chosen: features[index].id), initial: true) { _, placement in
+            .onChange(of: Placement(order: features.map(\.id), chosen: features[index].id), initial: true) { old, placement in
                 let showing = shown.flatMap { placement.order.indices.contains($0) ? placement.order[$0] : nil }
                 guard showing != placement.chosen else { return }
+                if old.order == placement.order, shown != nil {
+                    select(index)
+                    return
+                }
                 var jump = Transaction()
                 jump.disablesAnimations = true
                 withTransaction(jump) { scroll.scrollTo(id: placement.chosen, anchor: .center) }
@@ -167,6 +174,7 @@ private struct FeatureBanners: View {
                 .overlay { shape.strokeBorder(Theme.onFill.opacity(0.16)) }
                 .contentShape(shape)
                 .shadow(color: Theme.shadow.opacity(0.35), radius: 16, y: 10)
+                .focusRing(showsInputFocus && isFocused && position == index, .rounded(min(24, width / 15)))
         }
         .buttonStyle(ArtworkPressStyle())
         .accessibilityLabel(Text(feature.game.name))
@@ -241,8 +249,10 @@ private struct FeatureActions: View {
     let feature: Feature
     let actions: GameActions
     let isInline: Bool
+    let isSettingsFocused: Bool
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.showsInputFocus) private var showsInputFocus
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -275,7 +285,7 @@ private struct FeatureActions: View {
             let height: CGFloat = isInline ? 44 : 50
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
-                    Button(action: perform) {
+                    Button { actions.perform(feature) } label: {
                         Label(buttonTitle, systemImage: symbol)
                             .labelStyle(.titleAndIcon)
                             .font(.headline)
@@ -286,13 +296,14 @@ private struct FeatureActions: View {
                             .contentShape(.capsule)
                     }
                     .buttonStyle(ArtworkPressStyle())
-                    .disabled(!isEnabled)
-                    .opacity(isEnabled ? 1 : 0.4)
+                    .disabled(!feature.canPerform)
+                    .opacity(feature.canPerform ? 1 : 0.4)
                     Button("Game Settings", systemImage: "slider.horizontal.3") {
                         app.showGameSettings(feature.id)
                     }
                     .font(.headline)
                     .glassCircle(side: height)
+                    .focusRing(showsInputFocus && isSettingsFocused, .circle)
                 }
             }
         }
@@ -305,10 +316,6 @@ private struct FeatureActions: View {
         case .showDetail: "info.circle.fill"
         case .showRoom: "person.2.fill"
         }
-    }
-
-    private var isEnabled: Bool {
-        if case .stop(let isStoppable) = feature.action { isStoppable } else { true }
     }
 
     @ViewBuilder
@@ -336,14 +343,27 @@ private struct FeatureActions: View {
         case .showRoom: "Show Room"
         }
     }
+}
 
-    private func perform() {
+extension Feature {
+    /// Whether the lead's main button does anything now: stopping a game's preparation waits until
+    /// it can be stopped.
+    var canPerform: Bool {
+        if case .stop(let isStoppable) = action { isStoppable } else { true }
+    }
+}
+
+extension GameActions {
+    /// What the lead's main button does, whether it is pressed or the keyboard's or the
+    /// controller's focus is on the lead.
+    func perform(_ feature: Feature) {
+        guard feature.canPerform else { return }
         switch feature.action {
-        case .play: actions.play(feature.game.id)
-        case .stop: actions.stop(feature.game.id)
-        case .showDetail: actions.showDetail(feature.game.id)
-        case .bringForward: actions.bringForward()
-        case .showRoom(let room): actions.showRoom(room)
+        case .play: play(feature.game.id)
+        case .stop: stop(feature.game.id)
+        case .showDetail: showDetail(feature.game.id)
+        case .bringForward: bringForward()
+        case .showRoom(let room): showRoom(room)
         }
     }
 }

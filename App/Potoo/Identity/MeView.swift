@@ -51,10 +51,10 @@ struct MeView: View {
             }
         }
         .sheet(item: $editing) { player in
-            if let players { PlayerEditor(players: players, editing: player) }
+            if let players { PlayerEditor(players: players, editing: player).inputLayer() }
         }
         .sheet(isPresented: $isAdding) {
-            if let players { PlayerEditor(players: players, editing: nil) }
+            if let players { PlayerEditor(players: players, editing: nil).inputLayer() }
         }
     }
 

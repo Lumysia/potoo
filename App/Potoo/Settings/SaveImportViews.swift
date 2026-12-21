@@ -16,6 +16,7 @@ private struct SaveImportPresenter: ViewModifier {
         content
             .sheet(item: Binding(get: { model.question }, set: { if $0 == nil, model.question != nil { model.answer(nil) } })) { question in
                 SaveImportQuestionView(question: question) { model.answer($0) }
+                    .inputLayer()
             }
             .alert("Save Import", isPresented: Binding(get: { model.question == nil && !model.isWorking && !model.outcomes.isEmpty }, set: { if !$0 { model.clearOutcomes() } })) {
                 Button("OK") { model.clearOutcomes() }
