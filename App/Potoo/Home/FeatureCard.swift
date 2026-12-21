@@ -150,9 +150,9 @@ private struct FeatureBanners: View {
             FeatureArt(game: feature.game)
                 .frame(width: width)
                 .clipShape(shape)
-                .overlay { shape.strokeBorder(.white.opacity(0.16)) }
+                .overlay { shape.strokeBorder(Theme.onFill.opacity(0.16)) }
                 .contentShape(shape)
-                .shadow(color: .black.opacity(0.35), radius: 16, y: 10)
+                .shadow(color: Theme.shadow.opacity(0.35), radius: 16, y: 10)
         }
         .buttonStyle(ArtworkPressStyle())
         .accessibilityLabel(Text(feature.game.name))
@@ -347,7 +347,7 @@ struct FeatureArt: View {
                     .overlay {
                         GameCover(game: game)
                             .padding(20)
-                            .shadow(color: .black.opacity(0.3), radius: 12, y: 6)
+                            .shadow(color: Theme.shadow.opacity(0.3), radius: 12, y: 6)
                     }
             } else {
                 Rectangle()
