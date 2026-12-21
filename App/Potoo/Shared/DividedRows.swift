@@ -1,19 +1,22 @@
 import SwiftUI
 
+enum DividedRowMetrics {
+    static let inset: CGFloat = 14
+}
+
 /// Rows one under another with a hairline between each two, as a grouped form draws them, for a
 /// box that isn't a form: a `GameInfoCard`.
 struct DividedRows<Content: View>: View {
-    static var inset: CGFloat { 14 }
     @ViewBuilder let content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Group(subviews: content) { rows in
                 ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider().padding(.leading, Self.inset) }
+                    if row.id != rows.first?.id { Divider().padding(.leading, DividedRowMetrics.inset) }
                     row
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, Self.inset)
+                        .padding(.horizontal, DividedRowMetrics.inset)
                         .padding(.vertical, 11)
                 }
             }
