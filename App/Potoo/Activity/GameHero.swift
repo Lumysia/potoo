@@ -72,10 +72,15 @@ struct GameHero: View {
 private struct GameHeroArt: View {
     let game: Game?
     let title: TitleID
+    @Environment(AppModel.self) private var app
     @State private var artwork = GameArtwork()
+    @State private var shopBanner: URL?
+    @State private var isLookingUp = true
+
+    private var isWide: Bool { game?.banner != nil || shopBanner != nil }
+    private var file: URL? { game?.banner ?? shopBanner ?? (isLookingUp ? nil : game?.cover) }
 
     var body: some View {
-        let file = game?.banner ?? game?.cover
         Rectangle()
             .fill(title.tint.gradient)
             .overlay {
@@ -84,12 +89,26 @@ private struct GameHeroArt: View {
                         .resizable()
                         .interpolation(.high)
                         .scaledToFill()
-                        .blur(radius: game?.banner == nil ? 24 : 0, opaque: true)
+                        .blur(radius: isWide ? 0 : 24, opaque: true)
                         .transition(.opacity)
+                } else if isLookingUp, game?.banner == nil {
+                    ProgressView()
+                        .tint(Theme.onFill)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .padding(12)
                 }
             }
             .clipped()
+            .animation(.easeOut(duration: 0.25), value: artwork.image(for: file) != nil)
             .gameArtwork(file, into: $artwork)
+            .task(id: title) {
+                guard game?.banner == nil else { return }
+                isLookingUp = true
+                let found = await app.services.covers.shopBanner(of: title)
+                guard !Task.isCancelled else { return }
+                shopBanner = found
+                isLookingUp = false
+            }
             .accessibilityHidden(true)
     }
 }

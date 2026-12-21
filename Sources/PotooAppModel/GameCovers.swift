@@ -5,15 +5,31 @@ import PotooInterface
 /// says which images it has; each is fetched once by digest into the covers folder and read
 /// from there.
 public actor GameCovers {
+    public typealias ShopFetch = @Sendable (TitleID, URL) async throws(Reason) -> Bool
+
+    private enum ShopBanner {
+        case found(URL)
+        case unknown
+        case unreachable
+    }
+
     private let client: any BuildServiceClient
+    private let shop: ShopFetch
+    private var shopBanners: [TitleID: Task<ShopBanner, Never>] = [:]
     private let folder: URL
     private let languages: [String]
     private let hub = EventHub<Digest>()
     private var fetching: Set<Digest> = []
     private var failed: Set<Digest> = []
 
-    public init(client: any BuildServiceClient, folder: URL, languages: [String] = Locale.preferredLanguages) {
+    public init(
+        client: any BuildServiceClient,
+        folder: URL,
+        languages: [String] = Locale.preferredLanguages,
+        shop: @escaping ShopFetch = { (title, file) async throws(Reason) -> Bool in try await ShopArt.fetch(title, to: file) }
+    ) {
         self.client = client
+        self.shop = shop
         self.folder = folder
         self.languages = languages
     }
@@ -48,6 +64,42 @@ public actor GameCovers {
             Task { await fetch(cover, from: host, to: file) }
         }
         return nil
+    }
+
+    public func shopBanner(of title: TitleID) async -> URL? {
+        let file = folder.appendingPathComponent("shop-\(title.rawValue.lowercased()).jpg")
+        if FileManager.default.fileExists(atPath: file.path) { return file }
+        let task = shopBanners[title] ?? Task { [shop, folder] in
+            let partial = file.appendingPathExtension("partial")
+            do throws(Reason) {
+                do {
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                } catch {
+                    return .unreachable
+                }
+                guard try await shop(title, partial) else { return .unknown }
+                try? FileManager.default.removeItem(at: file)
+                do {
+                    try FileManager.default.moveItem(at: partial, to: file)
+                } catch {
+                    return .unreachable
+                }
+                return .found(file)
+            } catch {
+                try? FileManager.default.removeItem(at: partial)
+                return .unreachable
+            }
+        }
+        shopBanners[title] = task
+        switch await task.value {
+        case .found(let url):
+            return url
+        case .unknown:
+            return nil
+        case .unreachable:
+            shopBanners[title] = nil
+            return nil
+        }
     }
 
     public nonisolated func changes() -> AsyncStream<Digest> {
