@@ -58,9 +58,6 @@ struct ConversationScreen: View {
                         .buttonStyle(.bordered)
                 }
                 menu
-                    .menuStyle(.button)
-                    .buttonStyle(.borderless)
-                    .fixedSize()
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
@@ -394,14 +391,12 @@ private struct AttachMenu: View {
             }
         } label: {
             Label("Attach", systemImage: "plus")
-                .labelStyle(.iconOnly)
-                .font(.title3.weight(.semibold))
                 .frame(width: Composer.height, height: Composer.height)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .contentShape(.circle)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        .bareMenu()
+        .font(.title3.weight(.semibold))
+        .glassCircle(side: Composer.height)
         .picksMedia(into: picker, isPresented: $isPickingMedia)
         .picksFiles(into: picker, isPresented: $isPickingFiles)
         .findsGamesToPlayTogether($games)

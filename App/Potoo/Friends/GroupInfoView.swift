@@ -53,6 +53,7 @@ struct GroupInfoView: View {
                             Text("You’re the only admin. Make someone else an admin first, or nobody will be able to rename the group or change who is in it.")
                         }
                     }
+                    .formRowButtons()
                 }
             }
             #if os(iOS)
@@ -124,6 +125,7 @@ struct GroupInfoView: View {
         } footer: {
             Text("Everyone in the group sees its name and photo.")
         }
+        .formRowButtons()
     }
 
     private func members(of group: ChatGroup) -> some View {
@@ -148,6 +150,7 @@ struct GroupInfoView: View {
                             .background(.tint.opacity(0.15), in: .circle)
                     }
                 }
+                .formRowButtons()
             }
         } header: {
             Text("\(group.members.count) members")
@@ -168,7 +171,8 @@ extension GroupRole {
 
 /// One member: picture, name and role. A tap opens the person's page; for an admin it opens a
 /// menu with the page, the role to give and the way to take them out, the same menu a long
-/// press or a right click shows, and a swipe takes them out too.
+/// press or a right click shows, and a swipe takes them out too. The Mac draws a menu's label as
+/// a bare title, so there a click opens the page and the menu sits behind a "⋯" at the end.
 private struct MemberRow: View {
     let member: GroupMemberRow
     let permissions: GroupPermissions
@@ -181,10 +185,7 @@ private struct MemberRow: View {
 
     var body: some View {
         if permissions.canManage(member) {
-            Menu { menu } label: { label.contentShape(.rect) }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .menuIndicator(.hidden)
+            managed
                 .contextMenu { menu }
                 .swipeActions {
                     Button("Remove", systemImage: "person.badge.minus", action: remove)
@@ -196,6 +197,29 @@ private struct MemberRow: View {
         } else {
             label
         }
+    }
+
+    @ViewBuilder
+    private var managed: some View {
+        #if os(macOS)
+        HStack {
+            if member.known != nil {
+                Button(action: show) { label.contentShape(.rect) }
+                    .buttonStyle(.plain)
+            } else {
+                label
+            }
+            Spacer(minLength: 8)
+            Menu { menu } label: {
+                Label("More", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+            }
+            .bareMenu()
+            .fixedSize()
+        }
+        #else
+        Menu { menu } label: { label.contentShape(.rect) }
+            .bareMenu()
+        #endif
     }
 
     @ViewBuilder
