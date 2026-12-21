@@ -135,13 +135,16 @@ public final class FriendsModel {
         return view
     }
 
-    /// Marks what others said in a chat that is on screen as read, which also clears its unread
-    /// count and sends read receipts where the person allows them.
-    public func markRead(in view: ConversationView) async {
-        let me = burrow.identity.me
-        let unread = view.unread.filter { $0.sender != me }.map(\.id)
-        guard !unread.isEmpty else { return }
-        _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.markRead(unread) }
+    /// What the chat list counts as unread in a chat, whether or not its messages are loaded.
+    public func unread(in scope: Scope) -> Int {
+        burrow.conversations.list.summaries[scope]?.unread ?? 0
+    }
+
+    /// Marks everything others said in a chat that is on screen as read, which also clears its
+    /// unread count and sends read receipts where the person allows them.
+    public func markRead(in scope: Scope) async {
+        guard unread(in: scope) > 0 else { return }
+        _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.markRead(in: scope) }
     }
 
     /// Every friend, whatever the search says: who a new group can be made of.
