@@ -1,7 +1,7 @@
 import Foundation
 import PotooInterface
 
-public struct Game: Identifiable, Hashable, Sendable {
+nonisolated public struct Game: Identifiable, Hashable, Sendable {
     public var id: TitleID
     public var name: String
     public var lastPlayed: Date?
