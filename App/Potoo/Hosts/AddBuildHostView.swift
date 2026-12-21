@@ -3,9 +3,10 @@ import PotooAppModel
 import SwiftUI
 
 /// Adds a build host the way a friend is added: its friend code, typed or scanned. The host's owner
-/// has to allow the request, so once it is sent the host found says it waits for them.
+/// has to allow the request, so once it is sent the page goes back to the list, where the request waits.
 struct AddBuildHostView: View {
     let model: BuildHostsModel
+    @Environment(\.dismiss) private var dismiss
     @State private var code = ""
     @State private var found: BuildHostsModel.Found?
     #if os(iOS)
@@ -33,7 +34,7 @@ struct AddBuildHostView: View {
                     Section {
                         if found.standing == .new {
                             AsyncButton("Send Request") {
-                                if let sent = await model.send(found) { self.found = sent }
+                                if await model.send(found) != nil { dismiss() }
                             }
                             .buttonStyle(.borderedProminent)
                             .controlSize(.large)
