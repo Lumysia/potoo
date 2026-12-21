@@ -53,6 +53,7 @@ struct BuildHostPage: View {
             }
             Section {
                 Button("Remove Build Host", role: .destructive) { removing = entry }
+                    .formRowButtons()
             } footer: {
                 Text("It stops building games for you on all your devices. Games you installed stay, and you can add it again with its friend code.")
             }
