@@ -116,10 +116,19 @@ private struct GlassCircleMenuStyle: MenuStyle {
 
 private struct GlassCircleMenuLabelStyle: ButtonStyle {
     let side: CGFloat
-    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        GlassCircleMenuLabel(label: configuration.label, side: side)
+    }
+}
+
+private struct GlassCircleMenuLabel<Content: View>: View {
+    let label: Content
+    let side: CGFloat
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        label
             .frame(width: side, height: side)
             .contentShape(.circle)
             .glassEffect(.regular.interactive(), in: .circle)
