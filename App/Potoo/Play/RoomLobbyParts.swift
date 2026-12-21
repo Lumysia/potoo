@@ -139,7 +139,7 @@ struct RoomSeatsCard: View {
                     }
                 }
             }
-            .padding(DividedRows.inset)
+            .padding(DividedRowMetrics.inset)
         }
     }
 

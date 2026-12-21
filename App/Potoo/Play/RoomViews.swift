@@ -19,7 +19,7 @@ struct CreateRoomView: View {
                 Stepper(value: $capacity, in: RoomModel.capacities) {
                     Text("Up to \(capacity) players")
                 }
-                .padding(DividedRows.inset)
+                .padding(DividedRowMetrics.inset)
             }
             RoomAccessPicker(access: $access)
         } actions: {
@@ -68,7 +68,7 @@ struct RoomAccessPicker: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             }
-            .padding(DividedRows.inset)
+            .padding(DividedRowMetrics.inset)
         }
     }
 }

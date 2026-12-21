@@ -105,7 +105,7 @@ struct RoomInviteCard: View {
                     .buttonStyle(.borderless)
                     .font(.footnote)
             }
-            .padding(DividedRows.inset)
+            .padding(DividedRowMetrics.inset)
         }
     }
 }
