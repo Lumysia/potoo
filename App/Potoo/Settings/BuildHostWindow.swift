@@ -31,7 +31,7 @@ struct BuildHostWindow: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("View", selection: $pane) {
-                    Text("Activity").tag(Pane.activity)
+                    Text("Build Activity").tag(Pane.activity)
                     Text("Stored Builds").tag(Pane.stored)
                 }
                 .pickerStyle(.segmented)

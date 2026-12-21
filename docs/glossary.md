@@ -22,7 +22,8 @@ The core words of the interface in each language. A new term goes here before it
 | Joining a room | Join | 加入 | |
 | Asking someone in | Invite | 邀请 | |
 | The 16-character code | Friend Code | 好友码 | |
-| Posts to friends | Moments | 动态 | |
+| The tab of friends' posts and play | Activity | 动态 | |
+| One thing written there | Post | 动态 | Facebook |
 | A machine that prepares games | Build Host | 构建主机 | |
 | Folders a build host reads game files from | Game Folders | 游戏文件夹 | |
 | What a build host has prepared for devices to download, and the folder it keeps them in | Builds for Your Devices | 供你的设备下载的构建结果 | |

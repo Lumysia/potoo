@@ -112,7 +112,7 @@ public final class AppModel {
             section = .friends
             isAddingFriend = true
         case .newMoment:
-            section = .moments
+            section = .activity
             isComposingMoment = true
         case .play(let title):
             Task { await play.play(title) }
@@ -165,7 +165,7 @@ public final class AppModel {
         let title: TitleID? = switch section {
         case .home: paths[section]?.last?.title ?? featured
         case .library: paths[section]?.last?.title ?? library.selectedGame?.id
-        case .friends, .moments: paths[section]?.last?.title
+        case .friends, .activity: paths[section]?.last?.title
         }
         return title.flatMap { title in library.games.first { $0.id == title } }
     }

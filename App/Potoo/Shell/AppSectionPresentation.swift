@@ -6,7 +6,7 @@ extension AppSection {
         switch self {
         case .home: "Home"
         case .friends: "Friends"
-        case .moments: "Moments"
+        case .activity: "Activity"
         case .library: "Library"
         }
     }
@@ -15,7 +15,7 @@ extension AppSection {
         switch self {
         case .home: "house.fill"
         case .friends: "person.2.fill"
-        case .moments: "text.bubble.fill"
+        case .activity: "text.bubble.fill"
         case .library: "square.grid.2x2.fill"
         }
     }

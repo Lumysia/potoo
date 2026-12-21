@@ -1,10 +1,6 @@
 import PotooAppModel
 import SwiftUI
 import BurrowCore
-
-/// A moment on a page of its own: the moment, then every comment as a row, which whoever may
-/// delete it can swipe away, and a field at the bottom to add one. The feed keeps a moment's
-/// latest comments inside its card, where a row to swipe would have nothing to slide over.
 struct MomentPage: View {
     let id: Moment.ID
     let model: MomentsModel
@@ -14,14 +10,16 @@ struct MomentPage: View {
     @State private var deletingComment: MomentComment?
     @State private var answering: MomentComment?
     @Environment(\.dismiss) private var dismiss
+    @Environment(PlayersModel.self) private var players
 
     private var moment: Moment? { model.moments.first { $0.id == id } }
 
     var body: some View {
         List {
             if let moment {
-                MomentCard(moment: moment, model: model, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
+                PostCard(moment: moment, model: model, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
                     .listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets())
                 if !moment.comments.isEmpty {
                     Section("Comments") {
                         ForEach(moment.comments) { comment in
@@ -30,12 +28,12 @@ struct MomentPage: View {
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     if model.canDelete(comment, in: moment) {
                                         Button("Delete Comment", systemImage: "trash") { deletingComment = comment }
-                                            .tint(.red)
+                                            .tint(Theme.destructive)
                                     }
                                 }
                                 .swipeActions(edge: .leading) {
                                     Button("Reply", systemImage: "arrowshape.turn.up.left") { answering = comment }
-                                        .tint(.accentColor)
+                                        .tint(Theme.reply)
                                 }
                         }
                     }
@@ -44,7 +42,7 @@ struct MomentPage: View {
         }
         .listStyle(.plain)
         .readingColumn()
-        .navigationTitle("Moment")
+        .navigationTitle(moment.map { Text("\(model.displayName(of: $0.author, ownName: players.active?.name))’s Post") } ?? Text(verbatim: ""))
         .toolbarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
             if let moment {
@@ -67,10 +65,6 @@ struct MomentPage: View {
         }
     }
 }
-
-/// The bar under a moment's page: a field for a comment and its send button, with a plus beside
-/// it for a comment with photos or videos. While a comment is being answered a line above the
-/// field says whose.
 private struct CommentBar: View {
     let model: MomentsModel
     let moment: Moment

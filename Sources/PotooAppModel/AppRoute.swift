@@ -4,7 +4,7 @@ import PotooInterface
 public enum AppSection: String, Hashable, Sendable, CaseIterable {
     case home
     case friends
-    case moments
+    case activity
     case library
 }
 

@@ -4,14 +4,18 @@ import SwiftUI
 import BurrowCore
 
 struct MomentComposer: View {
+    enum Start: String {
+        case text, photo, game
+    }
+
     enum Mode: Identifiable {
-        case post
+        case post(Start)
         case comment(Moment)
         case reply(Moment, MomentComment)
 
         var id: String {
             switch self {
-            case .post: "post"
+            case .post(let start): "post-\(start.rawValue)"
             case .comment(let moment): "comment-\(moment.id)"
             case .reply(_, let comment): "reply-\(comment.id)"
             }
@@ -25,6 +29,9 @@ struct MomentComposer: View {
     @State private var text = ""
     @State private var picker: MediaPicker
     @State private var isConfirmingDiscard = false
+    @State private var isPickingMedia = false
+    @State private var game: MomentGame?
+    @State private var recentGames: [MomentGame] = []
     @FocusState private var isFocused: Bool
 
     init(model: MomentsModel, mode: Mode) {
@@ -37,7 +44,11 @@ struct MomentComposer: View {
         }
     }
 
-    private var hasContent: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !picker.selection.isEmpty }
+    private var hasContent: Bool { !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !picker.selection.isEmpty || game != nil }
+
+    private var start: Start? {
+        if case .post(let start) = mode { start } else { nil }
+    }
 
     var body: some View {
         NavigationStack {
@@ -52,10 +63,16 @@ struct MomentComposer: View {
                 } footer: {
                     footer
                 }
+                if start != nil {
+                    Section {
+                        GameAttachment(game: $game, games: recentGames, model: model)
+                    }
+                }
                 Section {
                     MediaSection(picker: picker)
                 }
             }
+            .picksMedia(into: picker, isPresented: $isPickingMedia)
             .navigationTitle(title)
             .failureAlert(model.failure) { model.failure = nil }
             .toolbarTitleDisplayMode(.inline)
@@ -65,7 +82,7 @@ struct MomentComposer: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton(sendTitle) { if await send() { dismiss() } }
-                        .disabled(!model.canSend(text: text, media: picker.selection) || picker.isImporting)
+                        .disabled(!model.canSend(text: text, media: picker.selection, game: game) || picker.isImporting)
                 }
             }
             .confirmationDialog("Discard what you wrote?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
@@ -74,8 +91,21 @@ struct MomentComposer: View {
             .interactiveDismissDisabled(hasContent)
             .busyScope()
         }
-        .defaultFocus($isFocused, true)
-        .task { isFocused = true }
+        .defaultFocus($isFocused, start == .text || start == nil)
+        .task {
+            switch start {
+            case .photo?:
+                isPickingMedia = true
+            case .game?:
+                recentGames = await model.recentGames()
+                game = game ?? recentGames.first
+            case .text?:
+                isFocused = true
+                recentGames = await model.recentGames()
+            case nil:
+                isFocused = true
+            }
+        }
     }
 
     private func close() {
@@ -86,7 +116,7 @@ struct MomentComposer: View {
     private func send() async -> Bool {
         let hasMedia = !picker.selection.isEmpty
         let sent = switch mode {
-        case .post: await model.post(text, media: picker.selection)
+        case .post: await model.post(text, media: picker.selection, game: game)
         case .comment(let moment): await model.comment(text, media: picker.selection, on: moment)
         case .reply(let moment, let comment): await model.comment(text, media: picker.selection, on: moment, replyingTo: comment)
         }
@@ -96,7 +126,7 @@ struct MomentComposer: View {
 
     private var title: LocalizedStringKey {
         switch mode {
-        case .post: "New Moment"
+        case .post: "New Post"
         case .comment: "Comment"
         case .reply: "Reply"
         }
@@ -108,7 +138,7 @@ struct MomentComposer: View {
 
     private var prompt: LocalizedStringKey {
         switch mode {
-        case .post: "What’s Happening?"
+        case .post: "What are you playing?"
         case .comment: "Add a Comment"
         case .reply: "Add a Reply"
         }
@@ -118,7 +148,7 @@ struct MomentComposer: View {
         if case .post = mode {
             Text("Your friends see this, with its likes and comments, for 30 days.")
         } else {
-            Text("Everyone who can see this moment sees your comment, including people who aren’t your friends.")
+            Text("Everyone who can see this post sees your comment, including people who aren’t your friends.")
         }
     }
 
@@ -128,9 +158,9 @@ struct MomentComposer: View {
         case .post:
             return nil
         case .comment(let moment):
-            return ComposerContext(person: moment.author, model: model, line: "Comment on \(model.displayName(of: moment.author, ownName: ownName))’s moment", excerpt: moment.text, count: moment.attachments.count)
+            return ComposerContext(person: moment.author, model: model, line: "Comment on \(model.displayName(of: moment.author, ownName: ownName))’s post", excerpt: moment.text, count: moment.attachments.count)
         case .reply(let moment, let comment):
-            return ComposerContext(person: comment.author, model: model, line: "Reply to \(model.displayName(of: comment.author, ownName: ownName)) on \(model.displayName(of: moment.author, ownName: ownName))’s moment", excerpt: comment.text, count: comment.attachments.count)
+            return ComposerContext(person: comment.author, model: model, line: "Reply to \(model.displayName(of: comment.author, ownName: ownName)) on \(model.displayName(of: moment.author, ownName: ownName))’s post", excerpt: comment.text, count: comment.attachments.count)
         }
     }
 }
@@ -189,8 +219,70 @@ private struct MediaSection: View {
             ForEach(picker.problems, id: \.self) { problem in
                 Label(problem.message, systemImage: "exclamationmark.triangle")
                     .font(.footnote)
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Theme.warning)
             }
         }
+    }
+}
+
+private struct GameAttachment: View {
+    @Binding var game: MomentGame?
+    let games: [MomentGame]
+    let model: MomentsModel
+
+    var body: some View {
+        if let game {
+            HStack(spacing: 12) {
+                Image(systemName: "gamecontroller.fill")
+                    .font(.title3)
+                    .foregroundStyle(.tint)
+                    .frame(width: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(game.gameName)
+                        .font(.body.weight(.semibold))
+                    Text(detail(of: game))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                gameMenu {
+                    Text("Change")
+                }
+                Button("Remove Game", systemImage: "xmark.circle.fill") { self.game = nil }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+            }
+            .accessibilityElement(children: .contain)
+        } else {
+            gameMenu {
+                Label("Add a Game You Played", systemImage: "gamecontroller")
+            }
+            .disabled(games.isEmpty)
+        }
+    }
+
+    private func gameMenu(@ViewBuilder label: () -> some View) -> some View {
+        Menu {
+            ForEach(games, id: \.self) { candidate in
+                Button {
+                    game = candidate
+                } label: {
+                    Text(candidate.gameName)
+                    Text(detail(of: candidate))
+                }
+            }
+        } label: {
+            label()
+        }
+        .menuIndicator(.hidden)
+    }
+
+    private func detail(of game: MomentGame) -> String {
+        let length = game.played.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        let ended = game.ended.formatted(.relative(presentation: .named))
+        let players = model.players(of: game, postedBy: model.burrow.identity.me)
+        guard !players.isEmpty else { return "\(length) · \(ended)" }
+        return String(localized: "With \(model.names(of: players)) · \(length) · \(ended)")
     }
 }

@@ -6,7 +6,7 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
-            Button("New Moment") { app?.open(.newMoment) }
+            Button("New Post") { app?.open(.newMoment) }
                 .keyboardShortcut("n")
                 .disabled(app == nil)
             Button("Add Game…") { app?.open(.addGame) }

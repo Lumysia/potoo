@@ -211,16 +211,6 @@
         }
       }
     },
-    "Comment on %@’s moment": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "评论 %@ 的动态"
-          }
-        }
-      }
-    },
     "Connecting…": {
       "localizations": {
         "zh-Hans": {
@@ -261,26 +251,6 @@
         }
       }
     },
-    "Delete Moment": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除动态"
-          }
-        }
-      }
-    },
-    "Delete this moment?": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除这条动态？"
-          }
-        }
-      }
-    },
     "Discard": {
       "localizations": {
         "zh-Hans": {
@@ -317,16 +287,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑头像和名字"
-          }
-        }
-      }
-    },
-    "Everyone who can see this moment sees your comment, including people who aren’t your friends.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "能看到这条动态的人都会看到你的评论，包括不是你好友的人。"
           }
         }
       }
@@ -1059,16 +1019,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "回复给"
-          }
-        }
-      }
-    },
-    "Reply to %@ on %@’s moment": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回复 %1$@ 在 %2$@ 动态下的评论"
           }
         }
       }
@@ -4333,26 +4283,6 @@
         }
       }
     },
-    "Moments": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "动态"
-          }
-        }
-      }
-    },
-    "Moments need an online identity.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "动态需要联机身份。"
-          }
-        }
-      }
-    },
     "More Settings": {
       "localizations": {
         "zh-Hans": {
@@ -4379,16 +4309,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "网络"
-          }
-        }
-      }
-    },
-    "New Moment": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发布动态"
           }
         }
       }
@@ -4469,16 +4389,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有已安装的游戏"
-          }
-        }
-      }
-    },
-    "No Moments Yet": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有动态"
           }
         }
       }
@@ -6133,16 +6043,6 @@
         }
       }
     },
-    "What’s Happening?": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有什么新鲜事？"
-          }
-        }
-      }
-    },
     "When a friend opens a room for this game, it appears here.": {
       "localizations": {
         "zh-Hans": {
@@ -6959,16 +6859,6 @@
         }
       }
     },
-    "Moment": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "动态"
-          }
-        }
-      }
-    },
     "Comments": {
       "localizations": {
         "zh-Hans": {
@@ -7354,7 +7244,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "活动"
+            "value": "动态"
           }
         }
       }
@@ -8949,6 +8839,354 @@
           "stringUnit": {
             "state": "translated",
             "value": "“默认”跟随系统设置中的强调色。你的选择会同步到你玩游戏的每一台设备。"
+          }
+        }
+      }
+    },
+    "No Activity Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有动态"
+          }
+        }
+      }
+    },
+    "Activity needs an online identity.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态需要联机身份。"
+          }
+        }
+      }
+    },
+    "New Post": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布动态"
+          }
+        }
+      }
+    },
+    "Delete Post": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除动态"
+          }
+        }
+      }
+    },
+    "Delete this post?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这条动态？"
+          }
+        }
+      }
+    },
+    "%@’s Post": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的动态"
+          }
+        }
+      }
+    },
+    "Comment on %@’s post": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评论 %@ 的动态"
+          }
+        }
+      }
+    },
+    "Reply to %@ on %@’s post": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复 %1$@ 在 %2$@ 动态下的评论"
+          }
+        }
+      }
+    },
+    "Everyone who can see this post sees your comment, including people who aren’t your friends.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能看到这条动态的人都会看到你的评论，包括不是你好友的人。"
+          }
+        }
+      }
+    },
+    "What are you playing?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在玩什么？"
+          }
+        }
+      }
+    },
+    "%@ played %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 玩了 %2$@"
+          }
+        }
+      }
+    },
+    "%@ played %@ with %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 和 %3$@ 一起玩了 %2$@"
+          }
+        }
+      }
+    },
+    "Played · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "玩了 · %@"
+          }
+        }
+      }
+    },
+    "Played Together · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一起玩了 · %@"
+          }
+        }
+      }
+    },
+    "Add a comment…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加评论…"
+          }
+        }
+      }
+    },
+    "Add a Game You Played": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加玩过的游戏"
+          }
+        }
+      }
+    },
+    "Change": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更换"
+          }
+        }
+      }
+    },
+    "Remove Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除游戏"
+          }
+        }
+      }
+    },
+    "With %@ · %@ · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与 %1$@ 一起 · %2$@ · %3$@"
+          }
+        }
+      }
+    },
+    "Build Activity": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活动"
+          }
+        }
+      }
+    },
+    "%lld comments": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld comment"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld comments"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 条评论"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@ and %lld others": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ and %#@others@"
+          },
+          "substitutions": {
+            "others": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg other"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg others"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 和其他 %#@others@"
+          },
+          "substitutions": {
+            "others": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg 人"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%@, %@ and %lld others": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@ and %#@others@"
+          },
+          "substitutions": {
+            "others": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg other"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg others"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、%2$@ 和其他 %#@others@"
+          },
+          "substitutions": {
+            "others": {
+              "argNum": 3,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg 人"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
