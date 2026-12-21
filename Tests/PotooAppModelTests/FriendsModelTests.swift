@@ -140,6 +140,80 @@ struct FriendsModelTests {
         #expect(app.friendsBadge == waiting())
     }
 
+    @Test func aChatOnScreenIsKeptReadFromTheListsScopeAsMessagesArriveInIt() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        let row = try #require(model.sections.flatMap(\.rows).first { $0.chat != nil })
+        let friend = row.person.id
+        let before = model.unread(in: row.scope)
+        let waiting = fake.receive(.text("Ready when you are"), from: friend)
+        #expect(model.unread(in: row.scope) == before + 1)
+
+        let shown = await model.open(row.scope)
+        let keeping = Task { await model.keepRead(row.scope, isShown: true) }
+        defer { keeping.cancel() }
+        try await waitUntil { shown.messages.first { $0.id == waiting.id }?.isRead == true }
+        #expect(model.unread(in: row.scope) == 0)
+
+        for text in ["Now?", "Hello?"] {
+            let arriving = fake.receive(.text(text), from: friend)
+            try await waitUntil { shown.messages.first { $0.id == arriving.id }?.isRead == true }
+            #expect(model.unread(in: row.scope) == 0)
+        }
+        #expect(model.failure == nil)
+    }
+
+    @Test func aChatThatIsNotShownIsLeftUnreadUntilItIs() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        let friend = try #require(burrow.friends.directory.friends.first).id
+        let scope = Scope.pair(friend)
+        _ = fake.receive(.text("Ready when you are"), from: friend)
+
+        await model.keepRead(scope, isShown: false)
+        #expect(model.unread(in: scope) == 1)
+
+        let keeping = Task { await model.keepRead(scope, isShown: true) }
+        defer { keeping.cancel() }
+        try await waitUntil { model.unread(in: scope) == 0 }
+    }
+
+    @Test func aGroupOnScreenIsKeptReadWhateverPartOfItIsLoaded() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.friends(on: burrow)
+        let friend = try #require(burrow.friends.directory.friends.first).id
+        let group = try #require(await model.createGroup(named: "Lobby", with: [friend]))
+        for number in 1...60 { _ = fake.receive(.text("Message \(number)"), from: friend, in: group) }
+        #expect(model.unread(in: group) == 60)
+
+        let shown = await model.open(group)
+        let keeping = Task { await model.keepRead(group, isShown: true) }
+        defer { keeping.cancel() }
+        try await waitUntil { model.unread(in: group) == 0 }
+        let arriving = fake.receive(.text("One more"), from: friend, in: group)
+        try await waitUntil { shown.messages.first { $0.id == arriving.id }?.isRead == true }
+        #expect(model.unread(in: group) == 0)
+    }
+
+    @Test func savedMessagesOnScreenStayQuiet() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let model = app.friends(on: try #require(app.identity.burrow))
+        let shown = await model.open(.own)
+        let keeping = Task { await model.keepRead(.own, isShown: true) }
+        defer { keeping.cancel() }
+        _ = try await model.burrow.conversations.send(Draft(.text("A note")), to: .own)
+        try await waitUntil { shown.messages.contains { $0.content == .text("A note") } }
+        #expect(model.unread(in: .own) == 0)
+        #expect(model.failure == nil)
+    }
+
     @Test func aMistypedFriendCodeIsRefusedBeforeAnyLookup() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.friends(on: try #require(app.identity.burrow))

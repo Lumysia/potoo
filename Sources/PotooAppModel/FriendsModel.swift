@@ -31,6 +31,8 @@ public final class FriendsModel {
     /// The friends kept at the top of the list, the same on all of the player's devices.
     public private(set) var favorites: Set<BurrowCore.PersonID> = []
 
+    private static let log = Log("chats")
+
     private let services: AppServices
 
     public let attachments: AttachmentStore
@@ -149,11 +151,22 @@ public final class FriendsModel {
         burrow.conversations.list.summaries[scope]?.unread ?? 0
     }
 
-    /// Marks everything others said in a chat that is on screen as read, which also clears its
-    /// unread count and sends read receipts where the person allows them.
+    /// Marks everything others said in a chat as read, which also clears its unread count and
+    /// sends read receipts where the person allows them.
     public func markRead(in scope: Scope) async {
         guard unread(in: scope) > 0 else { return }
         _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.markRead(in: scope) }
+    }
+
+    /// Keeps a chat read for as long as the task runs while it is shown, which is when it is on
+    /// screen loaded and the app is in front: what is unread when it starts and every message
+    /// that comes meanwhile is marked read as the chat list counts it.
+    public func keepRead(_ scope: Scope, isShown: Bool) async {
+        guard isShown else { return Self.log.note("chat=\(scope.kind) not shown") }
+        for await unread in Observations({ self.unread(in: scope) }) {
+            Self.log.note("chat=\(scope.kind) unread=\(unread) \(unread > 0 ? "marking" : "nothing to mark")")
+            await markRead(in: scope)
+        }
     }
 
     /// Every friend, whatever the search says: who a new group can be made of.
@@ -321,6 +334,16 @@ public final class FriendsModel {
         case .failure(let error):
             failure = error
             return nil
+        }
+    }
+}
+
+private extension Scope {
+    var kind: String {
+        switch self {
+        case .own: "saved"
+        case .pair: "pair"
+        case .group: "group"
         }
     }
 }

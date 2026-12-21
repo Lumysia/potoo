@@ -91,11 +91,10 @@ struct ConversationScreen: View {
             }
         }
         .task { view = await friends.open(scope) }
-        .task(id: scenePhase == .active && view != nil ? friends.unread(in: scope) : nil) {
-            guard scenePhase == .active, view != nil else { return }
-            await friends.markRead(in: scope)
-        }
+        .task(id: isShown) { await friends.keepRead(scope, isShown: isShown) }
     }
+
+    private var isShown: Bool { scenePhase == .active && view != nil }
 
     private var title: ChatTitle { burrow.conversations.list.title(of: scope) }
 
