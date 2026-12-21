@@ -52,16 +52,24 @@ public struct Reclaimable: Hashable, Sendable {
 
     public var title: TitleID
     public var kind: Kind
+    /// What giving the offer up frees.
     public var bytes: Int64
+    /// What the offer's files take beyond `bytes` and stays after it is given up, because the
+    /// build host this Mac runs holds the same files; always 0 on a device without one.
+    public var shared: Int64
     public var lastPlayed: Date?
     /// The builds the offer gives up. `reclaim` refuses an offer whose builds are no longer the
     /// ones it names; ask `reclaimable()` again.
     public var builds: Set<BuildRequestID>
 
-    public init(title: TitleID, kind: Kind, bytes: Int64, lastPlayed: Date? = nil, builds: Set<BuildRequestID>) {
+    /// What the offer's files take on the disk, each file once.
+    public var size: Int64 { bytes + shared }
+
+    public init(title: TitleID, kind: Kind, bytes: Int64, shared: Int64 = 0, lastPlayed: Date? = nil, builds: Set<BuildRequestID>) {
         self.title = title
         self.kind = kind
         self.bytes = bytes
+        self.shared = shared
         self.lastPlayed = lastPlayed
         self.builds = builds
     }

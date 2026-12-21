@@ -8009,6 +8009,26 @@
         }
       }
     },
+    "Shared with This Mac’s Build Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与这台 Mac 的构建主机共享"
+          }
+        }
+      }
+    },
+    "The build host on this Mac holds the same files, so they take this space only once and are counted in the sizes above. Removing the game here frees only the rest until the host lets them go too.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 上的构建主机也存着同样的文件，所以它们只占一份空间，上面各项的大小里已经算进去了。在这里移除游戏只会腾出其余部分，等构建主机也放掉它们，这些空间才会腾出来。"
+          }
+        }
+      }
+    },
     "Caches": {
       "localizations": {
         "zh-Hans": {
@@ -8069,22 +8089,22 @@
         }
       }
     },
-    "The new version hasn’t started yet, and this is what the game goes back to if it doesn’t. Removing it frees the space but leaves nothing to go back to.": {
+    "The new version hasn’t started yet, and this is what the game goes back to if it doesn’t. Removing it frees %@ but leaves nothing to go back to.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新版本还没启动过，如果它启动不了，游戏会退回到这个版本。移除后能腾出空间，但就没有可以退回的版本了。"
+            "value": "新版本还没启动过，如果它启动不了，游戏会退回到这个版本。移除后能腾出 %@，但就没有可以退回的版本了。"
           }
         }
       }
     },
-    "Frees the space. The game can’t go back to its previous version afterwards.": {
+    "Frees %@. The game can’t go back to its previous version afterwards.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以腾出空间，但之后游戏就不能退回上一版本了。"
+            "value": "可腾出 %@，但之后游戏就不能退回上一版本了。"
           }
         }
       }

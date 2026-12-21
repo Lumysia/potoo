@@ -209,6 +209,31 @@ import Testing
         await rig.finish()
     }
 
+    @Test("a reclaim offer tells what the host holds apart from the rest, and sharing never changes how big the game is")
+    func sharingKeepsTheSize() async throws {
+        let (source, _) = try await Self.source()
+        defer { source.remove() }
+        let plain = try await Rig.make()
+        let alone = try await Self.twoBuilds(on: plain)
+        let linked = try await Rig.make(thisMacChunks: source.chunks)
+        let shared = try await Self.twoBuilds(on: linked)
+
+        #expect(alone.installed.shared == 0 && alone.previous.shared == 0)
+        #expect(shared.installed.shared > 0 && shared.previous.shared > 0)
+        #expect(shared.installed.bytes + shared.installed.shared == alone.installed.bytes)
+        #expect(shared.previous.bytes + shared.previous.shared == alone.previous.bytes)
+        await plain.finish()
+        await linked.finish()
+    }
+
+    static func twoBuilds(on rig: Rig) async throws -> (installed: Reclaimable, previous: Reclaimable) {
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
+        let offers = await rig.installer.reclaimable()
+        return (try #require(offers.first { $0.kind == .installed }), try #require(offers.first { $0.kind == .fallback }))
+    }
+
     @Test("stored copies of what the host holds become links at the next start")
     func sharesAtStart() async throws {
         let rig = try await Rig.make()
