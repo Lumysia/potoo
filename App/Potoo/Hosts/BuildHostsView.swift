@@ -10,6 +10,7 @@ struct BuildHostsView: View {
     @State private var renaming: HostEntry?
     @State private var draftName = ""
     @State private var removing: HostEntry?
+    @State private var isOnTop = false
 
     init(model: BuildHostsModel) {
         _model = State(initialValue: model)
@@ -54,9 +55,11 @@ struct BuildHostsView: View {
         .busyScope()
         .navigationTitle("Build Hosts")
         .task { await model.follow() }
+        .onAppear { isOnTop = true }
+        .onDisappear { isOnTop = false }
         .renameHostAlert($renaming, draft: $draftName, model: model)
         .removeHostDialog($removing, model: model)
-        .failureAlert(model.failure) { model.failure = nil }
+        .failureAlert(model.failure, covered: !isOnTop) { model.failure = nil }
         #if os(macOS)
         .failureAlert(Binding(get: { model.thisMac?.failure }, set: { model.thisMac?.failure = $0 }))
         #endif
@@ -69,10 +72,7 @@ struct HostRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "desktopcomputer")
-                .font(.title2)
-                .foregroundStyle(.secondary)
-                .frame(width: 40)
+            HostAvatarView()
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: name)
                 Text(verbatim: detail)
@@ -84,6 +84,20 @@ struct HostRow: View {
     }
 }
 
+/// A build host's picture: a Mac on a circle, sized like a person's so hosts line up with them.
+struct HostAvatarView: View {
+    var size: CGFloat = 40
+
+    var body: some View {
+        Image(systemName: "desktopcomputer")
+            .font(.system(size: size * 0.42, weight: .medium))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Color.gray.gradient, in: .circle)
+            .accessibilityHidden(true)
+    }
+}
+
 extension View {
     func renameHostAlert(_ host: Binding<HostEntry?>, draft: Binding<String>, model: BuildHostsModel) -> some View {
         alert("Rename Build Host", isPresented: Binding(get: { host.wrappedValue != nil }, set: { if !$0 { host.wrappedValue = nil } }), presenting: host.wrappedValue) { entry in
@@ -91,7 +105,7 @@ extension View {
             Button("Cancel", role: .cancel) {}
             Button("Save") { Task { await model.rename(entry.id, to: draft.wrappedValue) } }
         } message: { _ in
-            Text("Leave it empty to use the name the host gives itself.")
+            Text("Only you see this name. Leave it empty to use the name the host gives itself.")
         }
     }
 

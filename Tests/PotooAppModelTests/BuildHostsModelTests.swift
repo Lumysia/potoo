@@ -96,13 +96,13 @@ struct BuildHostsModelTests {
         let found = try #require(await rig.model.lookUp(code: code(of: studio)))
         #expect(found.standing == .new)
         #expect(found.name == "Studio Mac")
-        #expect(await rig.model.send(found))
+        #expect(await rig.model.send(found)?.standing == .asked)
         #expect(rig.model.failure == nil)
         #expect(rig.model.waiting.map(\.id) == [studio])
 
         let again = try #require(await rig.model.lookUp(code: code(of: studio)))
         #expect(again.standing == .asked)
-        #expect(!(await rig.model.send(again)))
+        #expect(await rig.model.send(again) == nil)
         #expect(rig.model.waiting.count == 1)
     }
 
@@ -110,7 +110,7 @@ struct BuildHostsModelTests {
         let rig = try await rig()
         let studio = try await stranger(rig.fake, HostProfile.marked(Profile(name: "Studio Mac")))
         let found = try #require(await rig.model.lookUp(code: code(of: studio)))
-        #expect(await rig.model.send(found))
+        #expect(await rig.model.send(found) != nil)
         let friends = rig.app.friends(on: rig.fake.burrow)
         #expect(friends.sentRequests.isEmpty)
         #expect(!friends.people.contains { $0.id == studio })
@@ -122,7 +122,7 @@ struct BuildHostsModelTests {
         let mira = try await stranger(rig.fake, Profile(name: "Mira"))
         let found = try #require(await rig.model.lookUp(code: code(of: mira)))
         #expect(found.standing == .notAHost)
-        #expect(!(await rig.model.send(found)))
+        #expect(await rig.model.send(found) == nil)
         #expect(rig.fake.burrow.friends.directory.sentRequests.isEmpty)
     }
 
@@ -131,7 +131,7 @@ struct BuildHostsModelTests {
         let studio = try await friend(rig.fake, HostProfile.marked(Profile(name: "Studio Mac")))
         let found = try #require(await rig.model.lookUp(code: code(of: studio)))
         #expect(found.standing == .added)
-        #expect(!(await rig.model.send(found)))
+        #expect(await rig.model.send(found) == nil)
     }
 
     @Test func textThatIsNoFriendCodeFails() async throws {

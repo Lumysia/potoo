@@ -150,25 +150,26 @@ private struct HostPersonRow: View {
     let answer: (Bool) async -> Void
 
     var body: some View {
-        LabeledContent {
+        HStack(spacing: 12) {
+            Image(systemName: "person.crop.circle.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: person.name)
+                Text(person.isAllowed ? "Can build games on this Mac" : "Wants to build games on this Mac")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
             if person.isAllowed {
                 AsyncButton("Remove", role: .destructive) { await answer(false) }
+                    .buttonStyle(.bordered)
             } else {
-                HStack {
-                    AsyncButton("Decline") { await answer(false) }
-                    AsyncButton("Allow") { await answer(true) }
-                }
-            }
-        } label: {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: person.name)
-                    Text(person.isAllowed ? "Can build games on this Mac" : "Wants to build games on this Mac")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            } icon: {
-                Image(systemName: "person.crop.circle")
+                AsyncButton("Decline") { await answer(false) }
+                    .buttonStyle(.bordered)
+                AsyncButton("Allow") { await answer(true) }
+                    .buttonStyle(.borderedProminent)
             }
         }
     }

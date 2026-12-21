@@ -91,6 +91,16 @@
         }
       }
     },
+    "Already one of your build hosts": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经是你的构建主机"
+          }
+        }
+      }
+    },
     "Block %@?": {
       "localizations": {
         "zh-Hans": {
@@ -381,6 +391,16 @@
         }
       }
     },
+    "Its owner has to allow you. Once they do, it appears under Build Hosts and its games in Add Game.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要主人允许。允许后，它会显示在“构建主机”里，它的游戏会出现在“添加游戏”里。"
+          }
+        }
+      }
+    },
     "Kind": {
       "localizations": {
         "zh-Hans": {
@@ -397,6 +417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "上次在线"
+          }
+        }
+      }
+    },
+    "Only you see this name. Leave it empty to use the name the host gives itself.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个名称只有你看得到。留空则使用构建主机自己的名称。"
           }
         }
       }
@@ -557,16 +587,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出群聊"
-          }
-        }
-      }
-    },
-    "Leave it empty to use the name the host gives itself.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "留空则使用构建主机自己的名称。"
           }
         }
       }
@@ -4103,26 +4123,6 @@
         }
       }
     },
-    "Its owner has to allow you. It appears under Build Hosts once they do.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要主人允许。允许后，它会显示在“构建主机”里。"
-          }
-        }
-      }
-    },
-    "Its owner has to allow you. Once they do, its games appear in Add Game.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要主人允许。允许后，它的游戏会出现在“添加游戏”里。"
-          }
-        }
-      }
-    },
     "Join": {
       "localizations": {
         "zh-Hans": {
@@ -6233,16 +6233,6 @@
         }
       }
     },
-    "You already asked %@. It shows up here once its owner allows you.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你已向“%@”发送过请求。主人允许后，它会显示在这里。"
-          }
-        }
-      }
-    },
     "You can’t join this room.": {
       "localizations": {
         "zh-Hans": {
@@ -6649,16 +6639,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "回复 %@"
-          }
-        }
-      }
-    },
-    "Request Sent to %@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已向“%@”发送请求"
           }
         }
       }
@@ -7465,16 +7445,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "构建占用 %1$@，可用 %2$@"
-          }
-        }
-      }
-    },
-    "%@ is already one of your build hosts.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@”已经是你的构建主机。"
           }
         }
       }

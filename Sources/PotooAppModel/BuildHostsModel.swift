@@ -90,7 +90,7 @@ public final class BuildHostsModel {
 
     /// The hosts of other people that build for this person, which the page lets them rename and remove.
     public var used: [HostEntry] {
-        entries.filter { !$0.isThisMac && isFriend($0.id) }
+        entries.filter { !$0.isThisMac && person($0.id)?.relation == .friend }
     }
 
     public var thisMacEntry: HostEntry? { entries.first(where: \.isThisMac) }
@@ -120,19 +120,22 @@ public final class BuildHostsModel {
         return Found(introduction: introduction, standing: standing(of: introduction))
     }
 
-    /// Asks the host's owner to allow this person; the host shows up once they do.
-    public func send(_ found: Found) async -> Bool {
-        guard found.standing == .new else { return false }
-        return await perform { () async throws(BurrowError) in try await self.burrow.friends.sendRequest(to: found.introduction) } != nil
+    /// Asks the host's owner to allow this person and says where the host stands now; the host shows
+    /// up once they allow it. Nothing is sent, and nil comes back, for a host that isn't new.
+    public func send(_ found: Found) async -> Found? {
+        guard found.standing == .new,
+              await perform({ () async throws(BurrowError) in try await self.burrow.friends.sendRequest(to: found.introduction) }) != nil
+        else { return nil }
+        return Found(introduction: found.introduction, standing: standing(of: found.introduction))
     }
 
     /// Gives the host a name on this person's devices; an empty name goes back to the one the host gives itself.
     public func rename(_ host: PotooInterface.PersonID, to name: String) async {
-        guard let id = burrowPerson(host), let person = burrow.friends.directory.person(id) else { return }
+        guard let person = person(host) else { return }
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let nickname = name.isEmpty || name == person.profile.name ? nil : name
         guard nickname != person.nickname else { return }
-        await perform { () async throws(BurrowError) in try await self.burrow.friends.setNickname(nickname, for: id) }
+        await perform { () async throws(BurrowError) in try await self.burrow.friends.setNickname(nickname, for: person.id) }
     }
 
     /// Stops the host building for this person: they stop being its friend, and its chat leaves the lists.
@@ -141,6 +144,11 @@ public final class BuildHostsModel {
         guard await perform({ () async throws(BurrowError) in try await self.burrow.friends.remove(person) }) != nil else { return }
         await perform { () async throws(BurrowError) in try await self.burrow.conversations.hide(.pair(person)) }
         await reload()
+    }
+
+    /// The host as a friend in Burrow, with the name it gives itself and the one this person gave it.
+    public func person(_ host: PotooInterface.PersonID) -> Person? {
+        burrowPerson(host).flatMap { burrow.friends.directory.person($0) }
     }
 
     private func standing(of introduction: Introduction) -> Standing {
@@ -154,11 +162,6 @@ public final class BuildHostsModel {
 
     private func burrowPerson(_ host: PotooInterface.PersonID) -> BurrowCore.PersonID? {
         BurrowCore.PersonID(host.rawValue)
-    }
-
-    private func isFriend(_ host: PotooInterface.PersonID) -> Bool {
-        guard let id = burrowPerson(host) else { return false }
-        return burrow.friends.directory.person(id)?.relation == .friend
     }
 
     private func reload() async {
