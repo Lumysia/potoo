@@ -24,7 +24,9 @@ enum ActivityStyle {
 extension View {
     func activityCard() -> some View {
         background(ActivityStyle.card, in: .rect(cornerRadius: ActivityStyle.cardRadius))
+            #if os(iOS)
             .contentShape(.contextMenuPreview, .rect(cornerRadius: ActivityStyle.cardRadius))
+            #endif
     }
 }
 

@@ -1,4 +1,5 @@
 import PotooAppModel
+import PotooInterface
 import SwiftUI
 import BurrowCore
 
