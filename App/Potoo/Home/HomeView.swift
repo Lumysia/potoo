@@ -21,6 +21,10 @@ private struct HomeView: View {
         _model = State(initialValue: model)
     }
 
+    private func choose(_ title: TitleID?) {
+        if app.featured != title { app.featured = title }
+    }
+
     private var selection: Binding<TitleID?> {
         Binding(get: { app.featured }, set: { app.featured = $0 })
     }
@@ -45,7 +49,7 @@ private struct HomeView: View {
         } else {
             GeometryReader { proxy in
                 let features = model.features
-                let index = features.firstIndex { $0.id == app.featured } ?? 0
+                let index = Feature.position(of: app.featured, in: features)
                 ScrollView {
                     VStack(alignment: .leading, spacing: HomeMetrics.sectionSpacing) {
                         if !features.isEmpty {
@@ -72,11 +76,11 @@ private struct HomeView: View {
                         .ignoresSafeArea()
                     }
                 }
-                .onChange(of: features.map(\.id), initial: true) { _, ids in
-                    if app.featured.map(ids.contains) != true { app.featured = ids.first }
+                .onChange(of: features.map(\.id), initial: true) {
+                    choose(Feature.chosen(app.featured, in: features))
                 }
                 .onChange(of: app.play.now?.title) { _, title in
-                    if let title, features.contains(where: { $0.id == title }) { app.featured = title }
+                    choose(Feature.chosen(app.featured, in: features, started: title))
                 }
                 #if os(iOS)
                 .toolbar {

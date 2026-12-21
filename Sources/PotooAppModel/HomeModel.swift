@@ -75,6 +75,20 @@ public struct Feature: Identifiable, Hashable, Sendable {
         return picked
     }
 
+    /// The game Home's lead stays on as its games change: the one chosen while it is still among them,
+    /// the game just started when there is one, and otherwise the first.
+    public static func chosen(_ current: TitleID?, in features: [Feature], started: TitleID? = nil) -> TitleID? {
+        let ids = features.map(\.id)
+        if let started, ids.contains(started) { return started }
+        if let current, ids.contains(current) { return current }
+        return ids.first
+    }
+
+    /// Where the chosen game stands among Home's lead games, the first when it is not there.
+    public static func position(of chosen: TitleID?, in features: [Feature]) -> Int {
+        features.firstIndex { $0.id == chosen } ?? 0
+    }
+
     static func recentlyPlayed(_ games: [Game]) -> [Game] {
         games.filter { $0.lastPlayed != nil }.sorted(by: LibraryModel.Order.recent.areInIncreasingOrder)
     }

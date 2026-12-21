@@ -58,6 +58,42 @@ struct HomeModelTests {
         #expect(features.map(\.id) == [8, 7, 6, 5, 4].map { TitleID("game-\($0)") })
     }
 
+    @Test func theChosenGameStaysChosenWhenTheGamesReorder() {
+        let games = (1...4).map { Sample.game(TitleID("game-\($0)"), lastPlayed: Sample.day($0), installed: true) }
+        let before = Feature.pick(from: games, limit: HomeModel.featureLimit)
+        let chosen = TitleID("game-2")
+        #expect(Feature.position(of: chosen, in: before) == 2)
+
+        let replayed = games.map { $0.id == TitleID("game-1") ? Sample.game($0.id, lastPlayed: Sample.day(9), installed: true) : $0 }
+        let after = Feature.pick(from: replayed, limit: HomeModel.featureLimit)
+
+        #expect(after.map(\.id) != before.map(\.id))
+        #expect(Feature.chosen(chosen, in: after) == chosen)
+        #expect(after[Feature.position(of: chosen, in: after)].id == chosen)
+        #expect(Feature.position(of: chosen, in: after) == 3)
+    }
+
+    @Test func aGameThatLeavesTheLeadHandsTheChoiceToTheFirst() {
+        let games = (1...2).map { Sample.game(TitleID("game-\($0)"), lastPlayed: Sample.day($0), installed: true) }
+        let features = Feature.pick(from: games, limit: HomeModel.featureLimit)
+        #expect(Feature.chosen(TitleID("gone"), in: features) == TitleID("game-2"))
+        #expect(Feature.chosen(nil, in: features) == TitleID("game-2"))
+        #expect(Feature.chosen(nil, in: []) == nil)
+        #expect(Feature.position(of: TitleID("gone"), in: features) == 0)
+    }
+
+    @Test func startingAGameChoosesItWhereverItWas() {
+        let games = (1...4).map { Sample.game(TitleID("game-\($0)"), lastPlayed: Sample.day($0), installed: true) }
+        let started = TitleID("game-1")
+        let playing = Feature.pick(from: games, now: NowPlaying(title: started, since: Sample.day(10), room: nil), limit: HomeModel.featureLimit)
+
+        let chosen = Feature.chosen(TitleID("game-3"), in: playing, started: started)
+
+        #expect(chosen == started)
+        #expect(Feature.position(of: chosen, in: playing) == 0)
+        #expect(Feature.chosen(TitleID("game-3"), in: playing, started: TitleID("elsewhere")) == TitleID("game-3"))
+    }
+
     @Test func continuePlayingLeavesOutTheGamesTheCardsShow() {
         let games = (1...8).map { Sample.game(TitleID("game-\($0)"), lastPlayed: Sample.day($0), installed: true) }
         let features = Feature.pick(from: games, limit: HomeModel.featureLimit)
