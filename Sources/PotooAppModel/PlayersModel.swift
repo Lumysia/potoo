@@ -303,6 +303,7 @@ public final class PlayersModel {
             let app = AppModel(services: opened.services)
             app.reopen = { [weak self] route in Task { await self?.reopen(resuming: route) } }
             if let section { app.section = section }
+            await app.appearance.reload()
             await refresh()
             phase = .ready(app)
             if case .ready(let burrow) = opened.services.burrow {

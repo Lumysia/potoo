@@ -143,6 +143,6 @@ let package = Package(
         .target(name: "NxnativeVlanEngine", path: "Tests/NxnativeVlanEngine", exclude: ["vendor"]),
         .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooNxnative", "PotooLoopback", "NxnativeVlanEngine"], swiftSettings: concurrency),
         .testTarget(name: "PotooAssemblyTests", dependencies: ["PotooAssembly", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
-        .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooBurrow", "PotooTestWorld", "PotooFakes", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
+        .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooSettings", "PotooBurrow", "PotooTestWorld", "PotooFakes", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
     ]
 )
