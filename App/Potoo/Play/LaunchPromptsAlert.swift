@@ -6,14 +6,20 @@ extension View {
     /// A launch's questions and its failure, shown by the presentation in front: on the Mac a
     /// window queues an alert behind a sheet it already shows, so only the front one may ask.
     func launchFeedback(_ play: PlayModel, inFront: Bool) -> some View {
-        launchPrompts(play.prompts, inFront: inFront)
+        modifier(LaunchPromptsAsker(prompts: play.prompts, inFront: inFront))
             .failureAlert(Binding(get: { inFront ? play.failure : nil }, set: { play.failure = $0 }))
     }
+}
 
-    private func launchPrompts(_ prompts: LaunchPrompts, inFront: Bool) -> some View {
+private struct LaunchPromptsAsker: ViewModifier {
+    let prompts: LaunchPrompts
+    let inFront: Bool
+    @State private var presentation = QuestionPresentation<LaunchPrompts.Prompt>()
+
+    func body(content: Content) -> some View {
         let current = inFront ? prompts.current : nil
-        let usesPanel = ControllerInput.shared.isControllerInUse
-        return alert(
+        let usesPanel = presentation.usesPanel(for: current)
+        return content.alert(
             current.map { Text($0.title) } ?? Text(verbatim: ""),
             isPresented: Binding(get: { current != nil && !usesPanel }, set: { if !$0 { prompts.dismiss() } }),
             presenting: current
@@ -43,6 +49,7 @@ extension View {
             Text(prompt.message(holder: prompts.holder))
         }
         .choicePanel(Binding(get: { usesPanel ? current?.panel(prompts) : nil }, set: { if $0 == nil { prompts.dismiss() } }))
+        .asking(current, in: $presentation)
     }
 }
 

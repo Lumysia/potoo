@@ -47,10 +47,14 @@ public struct CommandTargets<ID: Hashable & Sendable>: Sendable {
         entries.removeAll { $0.id == id }
     }
 
+    /// The layer whose screens answer: the topmost from `minimumLayer` up.
+    public func topLayer(from minimumLayer: Int = InputLayer.window) -> Int? {
+        entries.map(\.layer).filter { $0 >= minimumLayer }.max()
+    }
+
     public func answering(from minimumLayer: Int = InputLayer.window) -> [ID] {
-        let open = entries.filter { $0.layer >= minimumLayer }
-        guard let top = open.map(\.layer).max() else { return [] }
-        return open.filter { $0.layer == top }
+        guard let top = topLayer(from: minimumLayer) else { return [] }
+        return entries.filter { $0.layer == top }
             .sorted { ($0.isFallback ? 0 : 1, $0.order) > ($1.isFallback ? 0 : 1, $1.order) }
             .map(\.id)
     }

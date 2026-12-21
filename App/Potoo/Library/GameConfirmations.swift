@@ -16,6 +16,7 @@ private struct GameConfirmations: ViewModifier {
     @Binding var confirming: GameConfirmation?
     @Environment(AppModel.self) private var app
     @State private var failure: Reason?
+    @State private var presentation = QuestionPresentation<GameConfirmation>()
 
     private var installing: Game? {
         if case .install(let game) = confirming { game } else { nil }
@@ -33,7 +34,7 @@ private struct GameConfirmations: ViewModifier {
         if case .remove(let game) = confirming { game } else { nil }
     }
 
-    private var usesPanel: Bool { ControllerInput.shared.isControllerInUse }
+    private var usesPanel: Bool { presentation.usesPanel(for: confirming) }
 
     private var panel: Binding<ChoiceList?> {
         Binding(get: { usesPanel ? confirming.map(question) : nil }, set: { if $0 == nil { confirming = nil } })
@@ -103,6 +104,7 @@ private struct GameConfirmations: ViewModifier {
                 if command == .back { confirming = nil }
                 return true
             }
+            .asking(confirming, in: $presentation)
             .failureAlert($failure)
     }
 }
