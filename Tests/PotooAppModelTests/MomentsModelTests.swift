@@ -24,6 +24,47 @@ struct MomentsModelTests {
         #expect(!(await model.post("   ", media: MediaSelection(limit: MediaLimits.momentItems))))
     }
 
+    @Test func aGameRidesWithAPostAndNamesWhoElsePlayed() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let burrow = try #require(app.identity.burrow)
+        let model = app.moments(on: burrow)
+        let me = PotooInterface.PersonID(burrow.identity.me.description)
+        let friend = try #require(burrow.friends.directory.friends.first).id
+        let game = MomentGame(title: "0100aaaa00010000", gameName: "Lantern Valley", players: [me, PotooInterface.PersonID(friend.description)], played: .seconds(5400), ended: Date(timeIntervalSince1970: 1_800_000_000))
+        #expect(model.canSend(text: "", media: MediaSelection(limit: MediaLimits.momentItems), game: game))
+        #expect(await model.post("", media: MediaSelection(limit: MediaLimits.momentItems), game: game))
+        try await waitUntil { model.moments.contains { model.game(of: $0) != nil } }
+        let posted = try #require(model.moments.first { model.game(of: $0) != nil })
+        #expect(model.game(of: posted) == game)
+        #expect(model.players(of: game) == [friend])
+        #expect(model.moments.filter { model.game(of: $0) == nil }.allSatisfy { $0.payload == nil })
+    }
+
+    @Test func recentGamesAreTheNewestPlayedSessionPerGame() async throws {
+        let services = try await TestWorld.services(.preview, deviceClass: .iPhone)
+        let app = AppModel(services: services)
+        let model = app.moments(on: try #require(app.identity.burrow))
+        let items = await services.library.items().prefix(2).map(\.entry)
+        try #require(items.count == 2)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        func record(_ id: String, _ title: TitleID, hoursAgo: Double, minutes: Double, with people: Set<PotooInterface.PersonID>? = nil) -> PlayRecord {
+            let from = start.addingTimeInterval(-hoursAgo * 3600)
+            return PlayRecord(session: SessionID(id), title: title, device: "phone", gameBuild: "build", started: from, playable: minutes > 0 ? from : nil, ended: from.addingTimeInterval(minutes * 60), outcome: .exited, playedWith: people)
+        }
+        _ = try await services.sessions.importRecords([
+            record("old", items[0].title, hoursAgo: 30, minutes: 20),
+            record("newest", items[0].title, hoursAgo: 2, minutes: 45, with: ["juno"]),
+            record("other", items[1].title, hoursAgo: 5, minutes: 10),
+            record("failed", items[1].title, hoursAgo: 1, minutes: 0),
+        ])
+        let games = await model.recentGames()
+        let mine = games.filter { [items[0].title, items[1].title].contains($0.title) }
+        #expect(mine.map(\.title) == [items[0].title, items[1].title])
+        #expect(mine.first?.players == ["juno"])
+        #expect(mine.first?.played == .seconds(45 * 60))
+        #expect(mine.first?.gameName == items[0].name)
+    }
+
     @Test func searchMatchesTextAndAuthorInFeedOrder() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))

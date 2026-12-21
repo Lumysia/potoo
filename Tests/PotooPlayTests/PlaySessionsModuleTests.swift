@@ -85,6 +85,30 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         await sessions.waitUntilSettled(id)
     }
 
+    @Test func aSessionInAFriendRoomRemembersWhoElseTookASeat() async throws {
+        let scenario = try await FakeScenario.standard()
+        let device = scenario.device
+        let friend = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: .mac, cloud: FakeSaveCloud(account: "friend"), hosts: [scenario.host])
+        try await friend.install(FakeSamples.lanternValley, like: device)
+        let sessions = try module(on: device, database: try DatabaseQueue())
+        let build = try #require(await device.installer.state(of: lantern).current)
+        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends))
+        let id = try await sessions.start(LaunchRequest(title: lantern, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
+        let engine = try #require(await device.engine.session(id))
+        await engine.becomePlayable()
+        let pass = try #require(await device.rooms.state(of: room.id)?.pass)
+        _ = try await friend.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "account-guest", compatibility: pass.compatibility))
+        await engine.end(.exited)
+        await sessions.waitUntilSettled(id)
+        #expect(await sessions.records(of: lantern).first?.playedWith == [FakeScenario.friend])
+
+        let alone = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await device.engine.session(alone)?.end(.exited)
+        await sessions.waitUntilSettled(alone)
+        #expect(await sessions.records(of: lantern).first { $0.session == alone }?.playedWith == nil)
+        await device.rooms.close(room.id)
+    }
+
     @Test func aPlayerWithAPhotoShowsItToTheGameAndOneWhosePhotoIsMissingShowsTheirAnimal() async throws {
         let scenario = try await FakeScenario.standard()
         let device = scenario.device

@@ -19,6 +19,7 @@ public enum DataKinds {
         RoomStatus.self,
         RoomTicketStatus.self,
         WorkshopEntry.self,
+        MomentGame.self,
         CollectionMembership.self,
         FavoriteFriend.self,
         SavePolicy.self,

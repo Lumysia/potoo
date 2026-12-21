@@ -112,8 +112,9 @@ public struct PlayRecord: RecordKind {
     public var outcome: SessionOutcome
     /// The last save committed in the session, so another device can tell whether the cloud has caught up.
     public var lastSave: SaveCommit?
+    public var playedWith: Set<PersonID>?
 
-    public init(session: SessionID, title: TitleID, device: DeviceID, gameBuild: GameBuildID, started: Date, playable: Date?, ended: Date, outcome: SessionOutcome, lastSave: SaveCommit? = nil) {
+    public init(session: SessionID, title: TitleID, device: DeviceID, gameBuild: GameBuildID, started: Date, playable: Date?, ended: Date, outcome: SessionOutcome, lastSave: SaveCommit? = nil, playedWith: Set<PersonID>? = nil) {
         self.session = session
         self.title = title
         self.device = device
@@ -123,6 +124,7 @@ public struct PlayRecord: RecordKind {
         self.ended = ended
         self.outcome = outcome
         self.lastSave = lastSave
+        self.playedWith = playedWith
     }
 
     public var recordKey: String { session.rawValue }

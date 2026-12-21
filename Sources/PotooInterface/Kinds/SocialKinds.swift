@@ -260,3 +260,21 @@ extension Identifier where Tag == GameBuildTag {
         return !mine.isEmpty && !theirs.isEmpty && (mine.hasPrefix(theirs) || theirs.hasPrefix(mine))
     }
 }
+
+public struct MomentGame: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.moment-game", version: 1, category: .message, maximumBytes: 4 * 1024)
+
+    public var title: TitleID
+    public var gameName: String
+    public var players: [PersonID]
+    public var played: Duration
+    public var ended: Date
+
+    public init(title: TitleID, gameName: String, players: [PersonID] = [], played: Duration = .zero, ended: Date) {
+        self.title = title
+        self.gameName = gameName
+        self.players = players
+        self.played = played
+        self.ended = ended
+    }
+}

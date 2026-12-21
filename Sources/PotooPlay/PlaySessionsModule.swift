@@ -65,6 +65,7 @@ public actor PlaySessionsModule: PlaySessions {
     private var friendWatcher: Task<Void, Never>?
     let presence = PlayingPresence()
     private let hub = EventHub<SessionChange>()
+    private var companions: [SessionID: Set<PersonID>] = [:]
 
     public init(database: any DatabaseWriter, device: DeviceInfo, parts: Parts) throws(Reason) {
         self.database = database
@@ -340,7 +341,12 @@ public actor PlaySessionsModule: PlaySessions {
         var beginning = Date()
         var activity: FriendActivity?
         let requests = forwardOverlayRequests(of: connection)
-        defer { requests.cancel() }
+        let seats = launch.room.flatMap { followSeats(of: $0, in: id) }
+        defer {
+            requests.cancel()
+            seats?.cancel()
+            companions[id] = nil
+        }
         for await event in connection.events() {
             switch event {
             case .started(let at):
@@ -364,10 +370,12 @@ public actor PlaySessionsModule: PlaySessions {
             case .saveCommitted(let commit):
                 if playable == nil { saves.held.append(commit) } else { await keep([commit], of: launch, in: &saves) }
             case .ended(let outcome, let at):
-                LaunchPreparation.log.note("session=\(id.rawValue) phase=ended outcome=\(outcome.logName)")
+                if let room = launch.room { await meet(room, in: id) }
+                let playedWith = companions[id].flatMap { $0.isEmpty ? nil : $0 }
+                LaunchPreparation.log.note("session=\(id.rawValue) phase=ended outcome=\(outcome.logName) with=\(playedWith?.count ?? 0)")
                 started.finish()
                 if launch.firstLaunch, playable == nil, outcome.failedToRun, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: false) }
-                let record = PlayRecord(session: id, title: title, device: device.id, gameBuild: launch.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: saves.last)
+                let record = PlayRecord(session: id, title: title, device: device.id, gameBuild: launch.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: saves.last, playedWith: playedWith)
                 if await settle(record, activity: activity), !saves.unrecorded {
                     await forget(id, runtime: launch.runtime)
                 }
@@ -378,6 +386,24 @@ public actor PlaySessionsModule: PlaySessions {
             running = nil
             await presence.publish(nil)
         }
+    }
+
+    private func followSeats(of room: RoomID, in session: SessionID) -> Task<Void, Never>? {
+        guard let rooms = parts.rooms else { return nil }
+        let changes = rooms.changes()
+        return Task { [weak self] in
+            await self?.meet(room, in: session)
+            for await change in changes where change == .state(room) {
+                await self?.meet(room, in: session)
+            }
+        }
+    }
+
+    private func meet(_ room: RoomID, in session: SessionID) async {
+        guard let state = await parts.rooms?.state(of: room), case .friends = state.kind else { return }
+        var people = Set(state.seats.seats.filter { $0.device != device.id }.map(\.person))
+        if let identity { people.remove(identity) }
+        companions[session, default: []].formUnion(people)
     }
 
     private nonisolated func forwardOverlayRequests(of connection: any EngineSession) -> Task<Void, Never> {
