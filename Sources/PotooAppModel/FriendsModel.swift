@@ -160,12 +160,6 @@ public final class FriendsModel {
         return group.map { Scope.group($0) }
     }
 
-    public func rename(_ group: GroupID, to name: String) async -> Bool {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return false }
-        return await perform { () async throws(BurrowError) in try await self.burrow.groups.rename(group, to: name) } != nil
-    }
-
     /// What can be done with a chat from its row, its header and its menus, in the order they are
     /// listed; only what applies to it now.
     public func actions(for scope: Scope) -> [ChatAction] {
