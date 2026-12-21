@@ -21,9 +21,9 @@ struct RootView: View {
                     .environment(\.tabSection, .friends)
             }
             .badge(model.friendsBadge)
-            Tab(AppSection.moments.title, systemImage: AppSection.moments.systemImage, value: AppSection.moments) {
-                MomentsSection()
-                    .environment(\.tabSection, .moments)
+            Tab(AppSection.activity.title, systemImage: AppSection.activity.systemImage, value: AppSection.activity) {
+                ActivitySection()
+                    .environment(\.tabSection, .activity)
             }
             Tab(AppSection.library.title, systemImage: AppSection.library.systemImage, value: AppSection.library) {
                 GameStack(section: .library) {

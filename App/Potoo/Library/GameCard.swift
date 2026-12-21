@@ -290,9 +290,12 @@ struct CoverBackdrop: View {
 }
 
 extension Game {
-    /// A colour of the game's own, taken from its title id, for while it has no cover.
+    var tint: Color { id.tint }
+}
+
+extension TitleID {
     var tint: Color {
-        let hash = id.rawValue.unicodeScalars.reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1.value)) &* 0x100_0000_01b3 }
+        let hash = rawValue.unicodeScalars.reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1.value)) &* 0x100_0000_01b3 }
         return Color(hue: Double(hash % 360) / 360, saturation: 0.55, brightness: 0.75)
     }
 }

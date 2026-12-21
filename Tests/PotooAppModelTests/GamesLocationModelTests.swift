@@ -15,7 +15,7 @@ struct GamesLocationModelTests {
         let stacks = TestStacks(players: [Self.noor], games: games)
         let model = PlayersModel(stacks: stacks)
         await model.start()
-        model.app?.section = .moments
+        model.app?.section = .activity
         let location = model.gamesLocation
         await location.choose(Self.drive)
         #expect(location.failure == nil)
@@ -26,7 +26,7 @@ struct GamesLocationModelTests {
         #expect(await stacks.closeCount == 1)
         #expect(await stacks.openCount == 2)
         #expect(model.active?.id == Self.noor.id)
-        #expect(model.app?.section == .moments)
+        #expect(model.app?.section == .activity)
 
         await location.choose(Self.drive)
         #expect(location.failure == nil)

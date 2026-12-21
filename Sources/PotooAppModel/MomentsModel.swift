@@ -12,6 +12,16 @@ import struct BurrowCore.Person
 import typealias BurrowCore.PersonID
 import enum BurrowCore.PersonName
 
+public struct MomentLikers: Hashable, Sendable {
+    public var named: [PersonID]
+    public var others: Int
+
+    public init(named: [PersonID], others: Int) {
+        self.named = named
+        self.others = others
+    }
+}
+
 public enum MomentShare: Hashable, Sendable {
     case allFriends
     case friends(Int)
@@ -20,7 +30,8 @@ public enum MomentShare: Hashable, Sendable {
 
 @Observable
 public final class MomentsModel {
-    public static let commentPreview = 3
+    public static let commentPreview = 2
+    public static let namedLikers = 2
     public static let recentGameCount = 6
 
     public let burrow: Burrow
@@ -45,8 +56,9 @@ public final class MomentsModel {
         return try? MomentGame.decoded(from: payload.bytes, version: payload.version)
     }
 
-    public func players(of game: MomentGame) -> [BurrowCore.PersonID] {
-        game.players.compactMap { BurrowCore.PersonID($0.rawValue) }.filter { !isMine($0) }
+    public func players(of game: MomentGame, postedBy author: BurrowCore.PersonID) -> [BurrowCore.PersonID] {
+        let others = game.players.compactMap { BurrowCore.PersonID($0.rawValue) }.filter { $0 != author }
+        return others.filter(isMine) + others.filter { !isMine($0) }
     }
 
     public func recentGames() async -> [MomentGame] {
@@ -90,6 +102,17 @@ public final class MomentsModel {
 
     public func isLiked(_ moment: Moment) -> Bool {
         moment.likes.contains(burrow.identity.me)
+    }
+
+    public func likers(of moment: Moment) -> MomentLikers {
+        let me = burrow.identity.me
+        let friends = moment.likes
+            .compactMap { id in person(id).map { (id, $0.displayName) } }
+            .filter { $0.0 != me }
+            .sorted { $0.1.localizedStandardCompare($1.1) == .orderedAscending }
+            .map(\.0)
+        let named = Array(((moment.likes.contains(me) ? [me] : []) + friends).prefix(Self.namedLikers))
+        return MomentLikers(named: named, others: moment.likes.count - named.count)
     }
 
     public func share(of moment: Moment) -> MomentShare? {

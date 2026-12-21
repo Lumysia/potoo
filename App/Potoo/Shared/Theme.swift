@@ -15,6 +15,8 @@ nonisolated enum Theme {
     static let mute = Color.indigo
     static let unread = Color.blue
     static let favorite = Color.yellow
+    static let like = Color.red
+    static let reply = Color.blue
     static let onFill = Color.white
     static let scrim = Color.black
     static let shadow = Color.black

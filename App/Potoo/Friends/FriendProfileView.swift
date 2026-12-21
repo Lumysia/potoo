@@ -105,7 +105,7 @@ private struct FriendProfileView: View {
                 }
                 if model.isFriend {
                     if !model.moments.isEmpty {
-                        Section("Moments") {
+                        Section("Activity") {
                             ForEach(model.moments.prefix(3)) { moment in
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: moment.text)

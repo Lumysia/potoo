@@ -36,7 +36,7 @@ struct IdentityModelTests {
         await app.identity.create(name: "Robin", deviceName: "Test Phone")
         app.identity.confirmRecoveryPhraseSaved()
         #expect(app.isComposingMoment)
-        #expect(app.section == .moments)
+        #expect(app.section == .activity)
         app.open(.addFriend)
         #expect(app.isAddingFriend)
         #expect(app.section == .friends)

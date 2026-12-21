@@ -120,7 +120,7 @@ Known leftovers, each with what would close it.
 - The picker sends a photo or video as it is, in full size; a smaller copy for slow connections is an option once someone asks for it.
 - Link previews are fetched by the device that reads the message, which shows the link's host that device's address; the sender fetching once and sending the title, picture and address inside the message (Burrow caps a message's attachments) would keep readers' addresses private and work offline.
 - Home shows nothing but friends when the device has games and none of them was played, installed or is being prepared here: such a library needs a card of its own, or the page an empty state.
-- Home shows no Moments yet: a row of friends' recent Moments could sit under Friends Playing Now, read from the same feed as the Moments tab and drawn with its `MomentCard`.
+- Home shows no posts yet: a row of friends' recent posts could sit under Friends Playing Now, read from the same feed as the Activity tab and drawn with its `PostCard`.
 - A photo that a friend replaced stays in the pictures folder (about 20 KB each); a sweep at start that deletes pictures neither a player nor a person in the directory uses would close it.
 - A friend's photo is fetched only from devices linked at that moment (Burrow asks linked peers for a file no message carries), so it can wait until the friend is online; Burrow naming the friend's devices as sources for a profile's picture would fetch it as soon as it is seen.
 - The Mac crops a chosen photo to its middle square without letting the person move it; `IKPictureTaker` would offer the system's own cropping panel once it can be tried in a window session.

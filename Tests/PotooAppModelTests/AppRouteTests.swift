@@ -27,10 +27,10 @@ struct AppRouteTests {
     @Test func meOpensOverWhateverSectionIsShown() async throws {
         let model = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         #expect(model.section == .home)
-        model.open(.section(.moments))
+        model.open(.section(.activity))
         model.open(try #require(URL(string: "potoo://me")))
         #expect(model.isShowingMe)
-        #expect(model.section == .moments)
+        #expect(model.section == .activity)
     }
 
     @Test func aGameOpenedFromASectionStaysInThatSection() async throws {
@@ -56,7 +56,7 @@ struct AppRouteTests {
         app.push(.game(harbor))
         #expect(app.currentGame?.id == harbor)
         app.paths[.library] = []
-        app.open(.section(.moments))
+        app.open(.section(.activity))
         #expect(app.currentGame == nil)
     }
 

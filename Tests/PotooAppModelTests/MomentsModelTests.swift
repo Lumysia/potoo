@@ -36,7 +36,8 @@ struct MomentsModelTests {
         try await waitUntil { model.moments.contains { model.game(of: $0) != nil } }
         let posted = try #require(model.moments.first { model.game(of: $0) != nil })
         #expect(model.game(of: posted) == game)
-        #expect(model.players(of: game) == [friend])
+        #expect(model.players(of: game, postedBy: burrow.identity.me) == [friend])
+        #expect(model.players(of: game, postedBy: friend) == [burrow.identity.me])
         #expect(model.moments.filter { model.game(of: $0) == nil }.allSatisfy { $0.payload == nil })
     }
 
@@ -141,8 +142,22 @@ struct MomentsModelTests {
         for number in 1...5 { #expect(await model.comment("Comment \(number)", media: MediaSelection(limit: 1), on: moment)) }
         try await waitUntil { model.moments.first { $0.id == moment.id }?.comments.count == 5 }
         let current = try #require(model.moments.first { $0.id == moment.id })
-        #expect(model.previewComments(of: current).map(\.text) == ["Comment 3", "Comment 4", "Comment 5"])
-        #expect(model.hiddenCommentCount(of: current) == 2)
+        #expect(model.previewComments(of: current).map(\.text) == ["Comment 4", "Comment 5"])
+        #expect(model.hiddenCommentCount(of: current) == 3)
+    }
+
+    @Test func likesNameYouFirstThenFriendsByNameAndCountTheRest() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
+        let model = app.moments(on: try #require(app.identity.burrow))
+        try await waitUntil { !model.moments.isEmpty }
+        let friends = model.burrow.friends.directory.friends.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        try #require(friends.count >= 3)
+        let me = model.burrow.identity.me
+        let moment = try #require(model.moments.first)
+        let liked = Moment(id: moment.id, author: moment.author, postedAt: moment.postedAt, text: moment.text, likes: Set(friends.prefix(3).map(\.id)).union([me]))
+        #expect(model.likers(of: liked) == MomentLikers(named: [me, friends[0].id], others: 2))
+        let unliked = Moment(id: moment.id, author: moment.author, postedAt: moment.postedAt, text: moment.text, likes: [friends[2].id, friends[1].id])
+        #expect(model.likers(of: unliked) == MomentLikers(named: [friends[1].id, friends[2].id], others: 0))
     }
 
     @Test func theOwnerSeesWhoCanSeeAMomentAndOthersSeeNothing() async throws {
