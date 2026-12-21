@@ -21,7 +21,7 @@ struct ModShareSheet: View {
                             }
                         } label: {
                             HStack(spacing: 12) {
-                                ChatAvatarView(title: title(of: scope), person: person(of: scope), size: 32)
+                                ChatAvatarView(scope: scope, size: 32)
                                 Text(verbatim: scope == .own ? String(localized: "My Devices") : title(of: scope).text)
                                     .foregroundStyle(.primary)
                                 Spacer()
@@ -68,11 +68,6 @@ struct ModShareSheet: View {
 
     private func title(of scope: Scope) -> ChatTitle {
         app.identity.burrow?.conversations.list.title(of: scope) ?? .unknownGroup
-    }
-
-    private func person(of scope: Scope) -> Person? {
-        guard case .pair(let id) = scope else { return nil }
-        return app.identity.burrow?.friends.directory.person(id)
     }
 
     private func audience(of scope: Scope) -> Audience {

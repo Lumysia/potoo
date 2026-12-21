@@ -16,7 +16,7 @@ struct InGameFriendsView: View {
                     Section("Chats") {
                         ForEach(model.otherChats) { chat in
                             NavigationLink(value: InGameOverlayModel.Page.chat(chat.id)) {
-                                ChatRow(chat: chat, person: model.person(in: chat.id))
+                                ChatRow(chat: chat)
                             }
                             .listRowSeparator(chat.id == model.otherChats.last?.id ? .hidden : .automatic, edges: .bottom)
                         }
@@ -59,10 +59,7 @@ struct InGameFriendsView: View {
     }
 
     private func friend(_ row: FriendRow, _ person: PotooInterface.PersonID) -> some View {
-        HStack(spacing: 12) {
-            PersonAvatarView(person: row.person, size: 40, showsPresence: true)
-            FriendSummary(row: row)
-            Spacer()
+        FriendRowContent(row: row) {
             if overlay.invited.contains(person) {
                 Text("Invited")
                     .font(.subheadline)
@@ -71,8 +68,6 @@ struct InGameFriendsView: View {
                 AsyncButton("Invite") { await overlay.invite(person) }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
-            } else {
-                RowTrailing(chat: row.chat)
             }
         }
     }

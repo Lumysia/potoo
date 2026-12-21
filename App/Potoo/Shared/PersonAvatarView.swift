@@ -27,36 +27,41 @@ struct PersonAvatarView: View {
 }
 
 /// The picture of a chat: the person's own, the player's with a bookmark for Saved Messages, or
-/// a symbol for a group.
+/// the group's photo or colour.
 struct ChatAvatarView: View {
-    let title: ChatTitle
-    let person: Person?
+    let scope: Scope
+    var size: CGFloat = 44
+    var showsPresence = false
+    @Environment(AppModel.self) private var app
+
+    private var directory: FriendDirectory? { app.identity.burrow?.friends.directory }
+
+    var body: some View {
+        switch scope {
+        case .own:
+            SavedMessagesAvatar(size: size)
+        case .pair(let id):
+            if let person = directory?.person(id) {
+                PersonAvatarView(person: person, size: size, showsPresence: showsPresence)
+            } else {
+                PlayerAvatarView(avatar: .derived(of: id), size: size)
+                    .pictureOrigin(size: size)
+            }
+        case .group(let id):
+            GroupAvatarView(group: id, photo: directory?.groups[id]?.avatar, size: size)
+        }
+    }
+}
+
+/// A group's picture: the photo its admins chose, or two people on a colour of the group's own.
+struct GroupAvatarView: View {
+    let group: BurrowCore.GroupID
+    let photo: FileRef?
     var size: CGFloat = 44
 
     var body: some View {
-        if let person {
-            PersonAvatarView(person: person, size: size)
-        } else if case .saved = title {
-            SavedMessagesAvatar(size: size)
-        } else {
-            Circle()
-                .fill(.fill.secondary)
-                .frame(width: size, height: size)
-                .overlay {
-                    Image(systemName: isGroup ? "person.3.fill" : "person.fill")
-                        .font(.system(size: size * 0.42))
-                        .foregroundStyle(.secondary)
-                }
-                .pictureOrigin(size: size)
-                .accessibilityHidden(true)
-        }
-    }
-
-    private var isGroup: Bool {
-        switch title {
-        case .group, .leftGroup, .unknownGroup: true
-        case .saved, .person: false
-        }
+        PlayerAvatarView(avatar: PlayerAvatar(of: group, photo: photo), size: size)
+            .pictureOrigin(size: size)
     }
 }
 

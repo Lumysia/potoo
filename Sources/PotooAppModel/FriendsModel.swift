@@ -166,8 +166,54 @@ public final class FriendsModel {
         return await perform { () async throws(BurrowError) in try await self.burrow.groups.rename(group, to: name) } != nil
     }
 
-    public func setMuted(_ muted: Bool, in group: GroupID) async {
-        _ = await perform { () async throws(BurrowError) in try await self.burrow.groups.setMuted(muted, group) }
+    /// What can be done with a chat from its row, its header and its menus, in the order they are
+    /// listed; only what applies to it now.
+    public func actions(for scope: Scope) -> [ChatAction] {
+        var actions: [ChatAction] = []
+        if unread(in: scope) > 0 { actions.append(.markRead) }
+        if let muted = isMuted(scope) { actions.append(muted ? .unmute : .mute) }
+        if hasInfo(scope) { actions.append(.showInfo) }
+        if burrow.conversations.list.summaries[scope]?.last != nil { actions.append(.delete) }
+        if let person = person(in: scope), person.relation == .friend, !hosts.contains(person) { actions.append(.removeFriend) }
+        if case .group(let group) = scope, burrow.friends.directory.groups[group]?.myRole != nil { actions.append(.leaveGroup) }
+        return actions
+    }
+
+    /// Whether a chat is muted, or nil when it can't be: Saved Messages, a group the player
+    /// left, someone who isn't a friend.
+    private func isMuted(_ scope: Scope) -> Bool? {
+        switch scope {
+        case .own: nil
+        case .pair: person(in: scope).flatMap { $0.relation == .friend ? $0.isMuted : nil }
+        case .group(let id): burrow.friends.directory.groups[id].flatMap { $0.myRole == nil ? nil : $0.isMuted }
+        }
+    }
+
+    private func hasInfo(_ scope: Scope) -> Bool {
+        switch scope {
+        case .own: false
+        case .pair: person(in: scope) != nil
+        case .group(let id): burrow.friends.directory.groups[id]?.myRole != nil
+        }
+    }
+
+    public func setMuted(_ muted: Bool, in scope: Scope) async {
+        switch scope {
+        case .own: break
+        case .pair(let person): _ = await perform { () async throws(BurrowError) in try await self.burrow.friends.setMuted(muted, person) }
+        case .group(let group): _ = await perform { () async throws(BurrowError) in try await self.burrow.groups.setMuted(muted, group) }
+        }
+    }
+
+    /// Deletes a chat's messages from all the player's devices and takes it off the list until
+    /// someone writes again; Saved Messages and friends keep their row, empty.
+    public func delete(_ scope: Scope) async {
+        guard await perform({ () async throws(BurrowError) in try await self.burrow.conversations.clear(scope) }) != nil, scope != .own else { return }
+        _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.hide(scope) }
+    }
+
+    public func removeFriend(_ person: BurrowCore.PersonID) async -> Bool {
+        await perform { () async throws(BurrowError) in try await self.burrow.friends.remove(person) } != nil
     }
 
     public func leave(_ group: GroupID) async -> Bool {
@@ -260,6 +306,18 @@ public final class FriendsModel {
         case .failure(let error):
             failure = error
             return nil
+        }
+    }
+}
+
+public enum ChatAction: Hashable, Sendable, CaseIterable {
+    case markRead, mute, unmute, showInfo, delete, removeFriend, leaveGroup
+
+    /// Whether the action ends something and asks first.
+    public var isDestructive: Bool {
+        switch self {
+        case .delete, .removeFriend, .leaveGroup: true
+        case .markRead, .mute, .unmute, .showInfo: false
         }
     }
 }
