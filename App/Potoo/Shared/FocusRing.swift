@@ -49,7 +49,6 @@ private struct InputFocus: ViewModifier {
                 }
                 .brightness(isShown ? 0.04 : 0)
                 .shadow(color: Theme.shadow.opacity(isShown ? 0.32 : 0), radius: isShown ? 18 : 0, y: isShown ? 10 : 0)
-                .zIndex(isShown ? 1 : 0)
                 .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: isShown)
         case .ring(let shape):
             content.overlay {
