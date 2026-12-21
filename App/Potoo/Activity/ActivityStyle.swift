@@ -33,9 +33,9 @@ extension View {
 
     func activityChips() -> some View {
         font(.subheadline.weight(.semibold))
+            .lineLimit(1)
             .foregroundStyle(.primary)
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
-            .controlSize(.large)
     }
 }
