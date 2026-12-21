@@ -1,6 +1,3 @@
-#if os(iOS)
-import GameController
-#endif
 import PotooAppModel
 import SwiftUI
 
@@ -43,8 +40,7 @@ struct RootView: View {
         .focusedSceneValue(model)
         .controllerCommands(switchSection)
         #if os(iOS)
-        .background { PointerWatcher().accessibilityHidden(true) }
-        .handlesGameControllerEvents(matching: .gamepad)
+        .background { WindowInput().accessibilityHidden(true) }
         .onChange(of: play.now?.isRunning == true, initial: true) { _, running in
             ControllerInput.shared.isGameInFront = running
         }

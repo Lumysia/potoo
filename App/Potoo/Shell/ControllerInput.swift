@@ -177,18 +177,19 @@ private extension InputCommand {
 }
 
 #if os(iOS)
-/// Tells `ControllerInput` when the player touches the window or moves a pointer over it, without
-/// taking part in any touch: it fails at once and cancels nothing.
-struct PointerWatcher: UIViewRepresentable {
-    func makeUIView(context: Context) -> WatchingView {
-        let view = WatchingView()
+/// Sets up the window it is in for `ControllerInput`: gamepad events go to the Game Controller
+/// framework only, and a touch or a pointer over the window tells `ControllerInput` the player
+/// used it, without taking part in any touch (it fails at once and cancels nothing).
+struct WindowInput: UIViewRepresentable {
+    func makeUIView(context: Context) -> WindowView {
+        let view = WindowView()
         view.isUserInteractionEnabled = false
         return view
     }
 
-    func updateUIView(_ view: WatchingView, context: Context) {}
+    func updateUIView(_ view: WindowView, context: Context) {}
 
-    final class WatchingView: UIView {
+    final class WindowView: UIView {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard let window, !(window.gestureRecognizers ?? []).contains(where: { $0 is TouchWatcher }) else { return }
@@ -197,6 +198,9 @@ struct PointerWatcher: UIViewRepresentable {
             touches.delaysTouchesEnded = false
             window.addGestureRecognizer(touches)
             window.addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
+            let gamepad = GCEventInteraction()
+            gamepad.handledEventTypes = .gamepad
+            window.addInteraction(gamepad)
         }
 
         @objc private func hovered() {

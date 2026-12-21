@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On a large iPhone that shows the tabs down the side of the screen, the tabs take taps again.
 - A controller reaches a sheet's Cancel: ↓ from the last row of the Play panel lands on it, as it does on the in-game menu's close button. A question shown in the controller's panel stays there when you click, so the mouse can answer it too instead of making it vanish.
 
 - The Play panel, rooms and the in-game menu work with a game controller. After A on a game, the d-pad goes through Play Together, Play Offline and the rooms, A opens or presses what you're on and B goes back a page. In a room, focus starts on Start Game, and Close Room only asks, starting on Cancel. In the in-game menu, B or Menu returns to the game, and Quit Game asks first. Every sheet's Done, Add, Save or Send is pressed by A, and by Return on an iPad too. B in a sheet goes back a page before it closes the sheet, and a post you've started writing asks before it's discarded. A game's save question at launch appears in the controller panel as well.

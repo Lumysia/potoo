@@ -1,5 +1,4 @@
 #if os(iOS)
-import GameController
 import PotooAppModel
 import SwiftUI
 import UIKit
@@ -44,7 +43,7 @@ private struct OverlayRoot: View {
         InGameOverlayView(overlay: overlay, play: app.play)
             .appModels(app, players: players)
             .environment(\.inputLayer, InputLayer.overlay)
-            .handlesGameControllerEvents(matching: .gamepad)
+            .background { WindowInput().accessibilityHidden(true) }
     }
 }
 

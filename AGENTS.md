@@ -23,7 +23,7 @@ Later targets (modules, engine runtimes, the build service `nx2potoo`) are added
 
 - `swift build` and `swift test` from the repo root, with the Swift that `.swift-version` names (swiftly picks it up), the same compiler Xcode's CI job uses. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
 - Apple-only targets build on macOS (Xcode 26 or later). Minimum OS everywhere: iOS 26, iPadOS 26, macOS 26.
-- The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. The repo holds no UI test suite or screenshot tour. The maintainer reviews the look herself on her devices: make sure UI changes build and their logic is tested, and say in the report that the look wasn't checked.
+- The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. The one UI test, `App/UITests`, checks only that the system bars (tabs, Me) take taps; run it with `xcodebuild test -scheme Potoo` on the iPhone Duo simulator, where iOS stands the tab bar at the side, after changing the root view or how the window takes input. There is no screenshot tour. The maintainer reviews the look herself on her devices: make sure UI changes build and their logic is tested, and say in the report that the look wasn't checked.
 - PR titles are Conventional Commit subjects (checked by `.github/workflows/pr-title.yml`).
 
 ## Design rules
