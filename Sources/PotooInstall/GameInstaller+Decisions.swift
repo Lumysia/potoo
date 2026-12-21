@@ -207,13 +207,12 @@ extension GameInstaller {
             let others = Set(records.filter { $0.title != record.title }.flatMap { $0.builds.flatMap { digests(of: $0) } }).union(preparing)
             if let fallback = record.fallback {
                 let current = record.current.map { Set(digests(of: $0)) } ?? []
-                let bytes = folder.size(of: Set(digests(of: fallback)).subtracting(others).subtracting(current).subtracting(shared)) + layoutBytes(of: fallback.artifact)
-                items.append(Reclaimable(title: record.title, kind: .fallback, bytes: bytes, builds: [fallback.request]))
+                let kept = Set(digests(of: fallback)).subtracting(others).subtracting(current)
+                items.append(offer(.fallback, of: record.title, digests: kept, layouts: [fallback], shared: shared, builds: [fallback.request]))
             }
             if !record.isEmpty {
-                let bytes = folder.size(of: Set(record.builds.flatMap { digests(of: $0) }).subtracting(others).subtracting(shared))
-                    + record.builds.reduce(0) { $0 + layoutBytes(of: $1.artifact) }
-                items.append(Reclaimable(title: record.title, kind: .installed, bytes: bytes, builds: record.requests))
+                let kept = Set(record.builds.flatMap { digests(of: $0) }).subtracting(others)
+                items.append(offer(.installed, of: record.title, digests: kept, layouts: record.builds, shared: shared, builds: record.requests))
             }
         }
         for record in records {
@@ -224,6 +223,19 @@ extension GameInstaller {
             }
         }
         return items.sorted { ($0.bytes, $1.title) > ($1.bytes, $0.title) }
+    }
+
+    /// An offer for chunks and the layouts of builds. `bytes` is what giving them up frees, so a
+    /// chunk the host on this Mac holds as the same file is left out of it and counted in
+    /// `shared`, which keeps every offer's size on disk the same whoever else holds the files.
+    private func offer(_ kind: Reclaimable.Kind, of title: TitleID, digests: Set<Digest>, layouts: [InstallRecord.Build], shared: Set<Digest>, builds: Set<BuildRequestID>) -> Reclaimable {
+        Reclaimable(
+            title: title,
+            kind: kind,
+            bytes: folder.size(of: digests.subtracting(shared)) + layouts.reduce(0) { $0 + layoutBytes(of: $1.artifact) },
+            shared: folder.size(of: digests.intersection(shared)),
+            builds: builds
+        )
     }
 
     /// Frees what an offer named, only if the game still has exactly those builds. Removing the
