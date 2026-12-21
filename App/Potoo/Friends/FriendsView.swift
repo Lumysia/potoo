@@ -280,6 +280,7 @@ private extension View {
 extension FriendSection.Status {
     var title: LocalizedStringKey {
         switch self {
+        case .favorites: "Favorites"
         case .playing: "Playing"
         case .online: "Online"
         case .offline: "Offline"

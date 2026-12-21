@@ -28,6 +28,8 @@ public final class FriendsModel {
     public var failure: BurrowError?
     /// True while the device has no network: friends, chats and rooms wait until it is back.
     public private(set) var isOffline = false
+    /// The friends kept at the top of the list, the same on all of the player's devices.
+    public private(set) var favorites: Set<BurrowCore.PersonID> = []
 
     private let services: AppServices
 
@@ -41,11 +43,11 @@ public final class FriendsModel {
         self.attachments = attachments
     }
 
-    /// One row per friend, with the chat they share when there is one, grouped by what they are
-    /// doing; empty groups are left out.
+    /// One row per friend, with the chat they share when there is one: favourites first, the others
+    /// grouped by what they are doing; empty groups are left out.
     public var sections: [FriendSection] {
         let chats = Dictionary(uniqueKeysWithValues: burrow.conversations.list.items.map { ($0.id, $0) })
-        let rows = friends.map { FriendRow(person: $0, chat: chats[.pair($0.id)], room: room(of: $0)) }
+        let rows = friends.map { FriendRow(person: $0, chat: chats[.pair($0.id)], room: room(of: $0), isFavorite: favorites.contains($0.id)) }
         return FriendSection.Status.allCases.compactMap { status in
             let inSection = rows.filter { $0.status == status }.sorted(by: FriendRow.listOrder)
             return inSection.isEmpty ? nil : FriendSection(status: status, rows: inSection)
@@ -109,6 +111,7 @@ public final class FriendsModel {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.followRooms() }
             group.addTask { await self.followConnectivity() }
+            group.addTask { await self.followFavorites() }
         }
     }
 
@@ -123,6 +126,10 @@ public final class FriendsModel {
         for await online in services.system.device.connectivity() {
             isOffline = !online
         }
+    }
+
+    private func followFavorites() async {
+        await FavoriteFriends.follow(on: burrow) { favorites = $0 }
     }
 
     /// Opens a chat with its latest page of messages already loaded, as a chat is shown.
@@ -166,6 +173,9 @@ public final class FriendsModel {
         var actions: [ChatAction] = []
         if unread(in: scope) > 0 { actions.append(.markRead) }
         if let muted = isMuted(scope) { actions.append(muted ? .unmute : .mute) }
+        if let person = person(in: scope), person.relation == .friend, !hosts.contains(person) {
+            actions.append(favorites.contains(person.id) ? .unfavorite : .favorite)
+        }
         if hasInfo(scope) { actions.append(.showInfo) }
         if burrow.conversations.list.summaries[scope]?.last != nil { actions.append(.delete) }
         if let person = person(in: scope), person.relation == .friend, !hosts.contains(person) { actions.append(.removeFriend) }
@@ -197,6 +207,14 @@ public final class FriendsModel {
         case .pair(let person): _ = await perform { () async throws(BurrowError) in try await self.burrow.friends.setMuted(muted, person) }
         case .group(let group): _ = await perform { () async throws(BurrowError) in try await self.burrow.groups.setMuted(muted, group) }
         }
+    }
+
+    /// Keeps a friend at the top of the list on all of the player's devices, or puts them back
+    /// with the others.
+    public func setFavorite(_ favorite: Bool, _ person: BurrowCore.PersonID) async {
+        let saved = await perform { () async throws(BurrowError) in try await FavoriteFriends.set(favorite, person, on: self.burrow) }
+        guard saved != nil else { return }
+        if favorite { favorites.insert(person) } else { favorites.remove(person) }
     }
 
     /// Deletes a chat's messages from all the player's devices and takes it off the list until
@@ -305,13 +323,13 @@ public final class FriendsModel {
 }
 
 public enum ChatAction: Hashable, Sendable, CaseIterable {
-    case markRead, mute, unmute, showInfo, delete, removeFriend, leaveGroup
+    case markRead, mute, unmute, favorite, unfavorite, showInfo, delete, removeFriend, leaveGroup
 
     /// Whether the action ends something and asks first.
     public var isDestructive: Bool {
         switch self {
         case .delete, .removeFriend, .leaveGroup: true
-        case .markRead, .mute, .unmute, .showInfo: false
+        case .markRead, .mute, .unmute, .favorite, .unfavorite, .showInfo: false
         }
     }
 }
@@ -320,11 +338,12 @@ public struct FriendRow: Identifiable, Hashable, Sendable {
     public let person: Person
     public let chat: ChatListItem?
     public let room: FriendRoom?
+    public let isFavorite: Bool
 
     public var id: BurrowCore.PersonID { person.id }
     public var scope: Scope { .pair(person.id) }
     public var status: FriendSection.Status {
-        if person.playingGame != nil { .playing } else if person.presence.isOnline { .online } else { .offline }
+        if isFavorite { .favorites } else if person.playingGame != nil { .playing } else if person.presence.isOnline { .online } else { .offline }
     }
     public var canJoin: Bool { room.map { $0.players < $0.capacity } ?? false }
 
@@ -337,7 +356,7 @@ public struct FriendRow: Identifiable, Hashable, Sendable {
 
 public struct FriendSection: Identifiable, Hashable, Sendable {
     public enum Status: Int, CaseIterable, Hashable, Sendable {
-        case playing, online, offline
+        case favorites, playing, online, offline
     }
 
     public let status: Status

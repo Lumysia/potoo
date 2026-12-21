@@ -33,6 +33,7 @@ struct DataKindTests {
         RoomTicketStatus(room: "room-1", ticket: Data([1, 2, 3])),
         WorkshopEntry(id: "e1", version: 2, parts: [WorkshopPart(kind: .resourceMod, files: ["file:7"])], author: "p2", name: "Night Sky", summary: "Darker nights", games: ["0100aaaa00010000"], builds: ["b1"], published: when),
         CollectionMembership(collection: CollectionMembership.favorites, title: "0100aaaa00010000"),
+        FavoriteFriend(person: "p2"),
         SavePolicy(title: "0100aaaa00010000", userIDs: .followsPerson, consoleUser: "00112233aabbccdd", chosen: when),
         InstallIntent(device: "device-a", title: "0100aaaa00010000", wanted: true, at: when),
         PlayRecord(session: "s1", title: "0100aaaa00010000", device: "device-a", gameBuild: "b1", started: when, playable: when.addingTimeInterval(5), ended: when.addingTimeInterval(65), outcome: .crashed(Reason.unexpected.with(["signal": "11"])), lastSave: commit),
