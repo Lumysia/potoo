@@ -76,10 +76,12 @@ public final class FriendsActivity {
     }
 
     public func follow() async {
+        async let rows: Void = friends.follow()
         let burrow = friends.burrow
         let changed = burrow.data.others(changing: Self.kind)
         for person in burrow.friends.directory.friends.map(\.id) { await load(person) }
         for await person in changed { await load(person) }
+        await rows
     }
 
     private func load(_ person: BurrowCore.PersonID) async {

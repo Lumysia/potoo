@@ -293,7 +293,6 @@ private struct FeatureActions: View {
 
     private var symbol: String {
         switch feature.action {
-        case .join: "person.2.fill"
         case .play: "play.fill"
         case .stop: "stop.fill"
         case .showDetail: "info.circle.fill"
@@ -307,8 +306,6 @@ private struct FeatureActions: View {
     @ViewBuilder
     private var reasonLine: some View {
         switch feature.reason {
-        case .room(let open):
-            Text("\(open.host) is playing, \(open.room.players) of \(open.room.capacity) seats taken")
         case .lastPlayed(let date):
             Text("Played \(date, format: .relative(presentation: .named))")
         case .updated:
@@ -322,7 +319,6 @@ private struct FeatureActions: View {
 
     private var buttonTitle: LocalizedStringKey {
         switch feature.action {
-        case .join: "Join"
         case .play: "Play"
         case .stop: "Stop"
         case .showDetail: "View"
@@ -331,7 +327,6 @@ private struct FeatureActions: View {
 
     private func perform() {
         switch feature.action {
-        case .join(let pass): app.open(.join(pass))
         case .play: actions.play(feature.game.id)
         case .stop: actions.stop(feature.game.id)
         case .showDetail: actions.showDetail(feature.game.id)

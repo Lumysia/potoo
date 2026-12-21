@@ -10,7 +10,7 @@ struct HomeModelTests {
     @Test func anEmptyLibraryFeaturesNothing() async throws {
         let library = LibraryModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         await library.reload()
-        let home = HomeModel(library: library, friends: nil)
+        let home = HomeModel(library: library)
         #expect(home.features.isEmpty)
         #expect(home.continuePlaying.isEmpty)
     }
@@ -18,7 +18,7 @@ struct HomeModelTests {
     @Test func theLastPlayedGameLeadsAndContinuesPlaying() async throws {
         let library = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await library.reload()
-        let home = HomeModel(library: library, friends: nil)
+        let home = HomeModel(library: library)
         let first = try #require(home.features.first)
         #expect(first.id == FakeSamples.lanternValley.title)
         #expect(first.action == .play)
@@ -26,40 +26,31 @@ struct HomeModelTests {
         #expect(home.continuePlaying.isEmpty)
     }
 
-    @Test func aJoinableRoomComesFirstThenLastPlayedUpdatedAddedAndPreparing() {
+    @Test func theLastPlayedLeadsThenUpdatedAddedAndPreparing() {
         let played = Sample.game("played", lastPlayed: Sample.day(3), installed: true)
         let older = Sample.game("older", lastPlayed: Sample.day(1), installed: true)
         let updated = Sample.game("updated", installed: true, awaitingFirstLaunch: true, fallback: true)
         let added = Sample.game("added", installed: true, awaitingFirstLaunch: true)
         let preparing = Sample.game("preparing", preparation: .placing)
-        let room = Feature.OpenRoom(room: Sample.room(for: older.id), host: "Robin")
 
-        let features = Feature.pick(from: [preparing, added, updated, older, played], rooms: [room], limit: 10)
+        let features = Feature.pick(from: [preparing, added, updated, older, played], limit: 10)
 
-        #expect(features.map(\.id) == [older.id, played.id, updated.id, added.id, preparing.id])
-        #expect(features[0].reason == .room(room))
-        #expect(features[0].action == .join(room.room.pass))
-        #expect(features[2].reason == .updated)
-        #expect(features[3].reason == .added)
-        #expect(features[4].action == .stop(isStoppable: false))
+        #expect(features.map(\.id) == [played.id, updated.id, added.id, preparing.id, older.id])
+        #expect(features[1].reason == .updated)
+        #expect(features[2].reason == .added)
+        #expect(features[3].action == .stop(isStoppable: false))
     }
 
     @Test func aGameBeingPreparedLeadsWithItsPreparationInsteadOfPlay() {
         let switching = Sample.game("switching", lastPlayed: Sample.day(3), installed: true, preparation: .building(nil))
-        let features = Feature.pick(from: [switching], rooms: [], limit: 3)
+        let features = Feature.pick(from: [switching], limit: 3)
         #expect(features.map(\.id) == [switching.id])
         #expect(features[0].action == .stop(isStoppable: true))
     }
 
-    @Test func aRoomForAGameThePlayerLacksIsLeftOut() {
-        let played = Sample.game("played", lastPlayed: Sample.day(2), installed: true)
-        let room = Feature.OpenRoom(room: Sample.room(for: "missing"), host: "Robin")
-        #expect(Feature.pick(from: [played], rooms: [room], limit: 5).map(\.id) == [played.id])
-    }
-
     @Test func eachGameAppearsOnceAndTheLimitHolds() {
         let games = (1...8).map { Sample.game(TitleID("game-\($0)"), lastPlayed: Sample.day($0), installed: true) }
-        let features = Feature.pick(from: games, rooms: [], limit: HomeModel.featureLimit)
+        let features = Feature.pick(from: games, limit: HomeModel.featureLimit)
         #expect(features.count == HomeModel.featureLimit)
         #expect(Set(features.map(\.id)).count == features.count)
         #expect(features.map(\.id) == [8, 7, 6, 5, 4].map { TitleID("game-\($0)") })
@@ -67,7 +58,7 @@ struct HomeModelTests {
 
     @Test func continuePlayingLeavesOutTheGamesTheCardsShow() {
         let games = (1...8).map { Sample.game(TitleID("game-\($0)"), lastPlayed: Sample.day($0), installed: true) }
-        let features = Feature.pick(from: games, rooms: [], limit: HomeModel.featureLimit)
+        let features = Feature.pick(from: games, limit: HomeModel.featureLimit)
         let rest = Feature.recentlyPlayed(games, besides: features, limit: HomeModel.continuePlayingLimit)
         #expect(rest.map(\.id) == [3, 2, 1].map { TitleID("game-\($0)") })
         #expect(Feature.recentlyPlayed(games, besides: features, limit: 2).count == 2)
@@ -140,10 +131,5 @@ private enum Sample {
     static func build(_ title: TitleID, _ request: String) -> InstalledBuild {
         let artifact = ArtifactManifest(engine: "made-up", engineCommit: "c1", title: title, gameBuild: "b1", buildKey: Digest("sha256:\(request)"), chunks: [])
         return InstalledBuild(request: BuildRequestID(request), artifact: artifact, files: [:], folder: URL(filePath: "/nowhere"))
-    }
-
-    static func room(for title: TitleID) -> FriendRoom {
-        let pass = RoomPass(room: RoomID("room-\(title.rawValue)"), ticket: Data([1]), title: title, gameName: title.rawValue, compatibility: RoomCompatibility(gameBuild: "b1"))
-        return FriendRoom(host: "friend", pass: pass, phase: .playing, players: 1, capacity: 4, since: day(4))
     }
 }
