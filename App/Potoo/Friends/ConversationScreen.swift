@@ -86,9 +86,9 @@ struct ConversationScreen: View {
             }
         }
         .task { view = await friends.open(scope) }
-        .task(id: scenePhase == .active ? view?.unread.map(\.id) : nil) {
-            guard scenePhase == .active, let view else { return }
-            await friends.markRead(in: view)
+        .task(id: scenePhase == .active && view != nil ? friends.unread(in: scope) : nil) {
+            guard scenePhase == .active, view != nil else { return }
+            await friends.markRead(in: scope)
         }
     }
 
