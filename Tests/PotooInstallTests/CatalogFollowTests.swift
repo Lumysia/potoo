@@ -36,6 +36,32 @@ import Testing
         await rig.finish()
     }
 
+    @Test("a play choice made without its version number gets it from a catalog, and no new build starts for it")
+    func versionNumberIsRecordedWithoutABuild() async throws {
+        let rig = try await Rig.make()
+        #expect(await rig.library.choice(for: rig.title)?.versionNumber == Rig.game.versions.first?.number)
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        let builds = await rig.host.buildsRun
+
+        var choice = Rig.choice(update: Rig.game.versions.last?.update)
+        choice.chosen = Date(timeIntervalSince1970: 2_000)
+        try await rig.library.choose(choice)
+        try await eventually { await rig.settled(after: first.request) }
+        let updated = try #require(await rig.state().current?.request)
+        #expect(await rig.library.choice(for: rig.title)?.versionNumber == nil)
+        let afterUpdate = await rig.host.buildsRun
+
+        try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.library.choice(for: rig.title)?.versionNumber == Rig.game.versions.last?.number }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(await rig.state().current?.request == updated)
+        #expect(await rig.state().preparation == nil)
+        #expect(await rig.host.buildsRun == afterUpdate)
+        #expect(afterUpdate > builds)
+        await rig.finish()
+    }
+
     @Test("turning on a mod that is laid over the game at launch asks the host for nothing")
     func resourceModNeedsNoBuild() async throws {
         let rig = try await Rig.make()

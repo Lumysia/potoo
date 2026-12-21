@@ -30,7 +30,17 @@ struct InstallOptionsView: View {
                         LabeledContent("Comes From") { Text("A build host you no longer have") }
                     }
                     ForEach(model.otherSources) { other in
-                        AsyncButton("Get from \(other.host.name)") { await model.use(other) }
+                        AsyncButton {
+                            await model.use(other)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Get from \(other.host.name)")
+                                Text(detail(of: other))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .disabled(other.blocker != nil)
                     }
                 } header: {
                     Text("Source")
@@ -74,5 +84,17 @@ struct InstallOptionsView: View {
         .task { await model.load() }
         .failureAlert($model.failure)
         .gameConfirmations($confirming)
+    }
+
+    private func detail(of source: InstallOptionsModel.Source) -> String {
+        [source.version?.shown, source.blocker.map(reason)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func reason(_ blocker: InstallOptionsModel.Blocker) -> String {
+        switch blocker {
+        case .olderVersion: String(localized: "Older than the version you have")
+        case .unknownVersion: String(localized: "Your version isn’t known, so it can’t be compared")
+        case .missingAddOns: String(localized: "Doesn’t have all your add-ons")
+        }
     }
 }

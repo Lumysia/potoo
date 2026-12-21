@@ -24,15 +24,18 @@ public struct PlayChoice: Codable, Hashable, Sendable {
     public var host: PersonID
     public var base: Digest
     public var update: Digest?
+    /// The update's version number as the host listed it; nil for choices made before it was kept.
+    public var versionNumber: Int64?
     public var dlc: [Digest]
     public var mods: [ModSelection]
     public var chosen: Date
 
-    public init(title: TitleID, host: PersonID, base: Digest, update: Digest? = nil, dlc: [Digest] = [], mods: [ModSelection] = [], chosen: Date) {
+    public init(title: TitleID, host: PersonID, base: Digest, update: Digest? = nil, versionNumber: Int64? = nil, dlc: [Digest] = [], mods: [ModSelection] = [], chosen: Date) {
         self.title = title
         self.host = host
         self.base = base
         self.update = update
+        self.versionNumber = versionNumber
         self.dlc = dlc
         self.mods = mods
         self.chosen = chosen

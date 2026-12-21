@@ -9,7 +9,7 @@ public final class InstallOptionsModel {
     public private(set) var storage: GameStorage?
     public private(set) var chosen: InstallPlan?
     /// Where the game comes from now, nil once that host is gone (a removed build folder), and
-    /// the other hosts that offer this very game.
+    /// the other hosts that offer the same game, each at the version a switch would bring.
     public private(set) var source: BuildHost?
     public private(set) var otherSources: [Source] = []
     public var plan: InstallPlan?
@@ -19,7 +19,16 @@ public final class InstallOptionsModel {
     public struct Source: Identifiable, Hashable, Sendable {
         public var host: BuildHost
         public var plan: InstallPlan
+        public var blocker: Blocker?
         public var id: PersonID { host.id }
+        public var version: HostGame.Version? { plan.version }
+    }
+
+    /// Why another host's copy can't take over the game.
+    public enum Blocker: Hashable, Sendable {
+        case olderVersion
+        case unknownVersion
+        case missingAddOns
     }
 
     private let services: AppServices
@@ -57,9 +66,10 @@ public final class InstallOptionsModel {
         if failure == nil { chosen = plan }
     }
 
-    /// Switches the game to another host that offers the same game, version and add-ons. The
-    /// installer prepares it there like an update and keeps the build in use until the new one has started.
+    /// Switches the game to another host at the same version or a newer one, with every add-on.
+    /// The installer prepares it there like an update and keeps the build in use until the new one has started.
     public func use(_ source: Source) async {
+        guard source.blocker == nil else { return }
         failure = await attempt { try await self.services.library.choose(source.plan.choice()) }
         await load()
     }
@@ -89,16 +99,25 @@ public final class InstallOptionsModel {
 
     private func sources(offering choice: PlayChoice?, among hosts: [BuildHost]) async -> [Source] {
         guard let choice else { return [] }
+        var games: [(BuildHost, HostGame)] = []
+        for host in hosts {
+            guard let game = await services.buildClient.catalog(of: host.id)?.games.first(where: { $0.title == title && $0.base == choice.base }) else { continue }
+            games.append((host, game))
+        }
+        let installed = choice.versionNumber ?? games.lazy.compactMap { $0.1.versions.first { $0.update == choice.update }?.number }.first
         var found: [Source] = []
-        for host in hosts where host.id != choice.host {
-            guard let game = await services.buildClient.catalog(of: host.id)?.games.first(where: { $0.title == title && $0.base == choice.base }),
-                  game.versions.contains(where: { $0.update == choice.update }),
-                  Set(choice.dlc).isSubset(of: Set(game.dlc.map(\.digest))),
-                  let plan = InstallPlan(game: game, current: choice, on: host.id)
-            else { continue }
-            found.append(Source(host: host, plan: plan))
+        for (host, game) in games where host.id != choice.host {
+            guard let plan = InstallPlan(game: game, current: choice, on: host.id) else { continue }
+            found.append(Source(host: host, plan: plan, blocker: blocker(plan, game: game, choice: choice, installed: installed)))
         }
         return found.sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
+    }
+
+    private func blocker(_ plan: InstallPlan, game: HostGame, choice: PlayChoice, installed: Int64?) -> Blocker? {
+        if !Set(choice.dlc).isSubset(of: Set(game.dlc.map(\.digest))) { return .missingAddOns }
+        if plan.version?.update == choice.update { return nil }
+        guard let installed, let number = plan.version?.number else { return .unknownVersion }
+        return number < installed ? .olderVersion : nil
     }
 
     private func reloadInstall() async {

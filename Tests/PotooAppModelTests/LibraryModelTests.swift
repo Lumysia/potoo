@@ -31,7 +31,7 @@ struct LibraryModelTests {
         model.filter = .all
 
         let lantern = try #require(shelf.offers.first { $0.game.name == "Lantern Valley" })
-        #expect(await model.get(lantern.plan) == nil)
+        #expect(await model.get(lantern.sources[0].plan) == nil)
         #expect(model.games.map(\.name) == ["Lantern Valley"])
         #expect(model.shelves.first?.offers.map(\.game.name) == ["Harbor Racers"])
         #expect(await services.library.item(lantern.game.title)?.choice?.update == lantern.game.versions.last?.update)
