@@ -9,17 +9,21 @@ enum FocusRingShape {
 
 extension View {
     /// The accent ring around what a keyboard's or a controller's focus is on, a little outside
-    /// its edge so it never covers the art, as the Library's grid first drew it. It follows the
-    /// accent the player chose, as the system's own focus rings do.
-    func focusRing(_ isShown: Bool, _ shape: FocusRingShape) -> some View {
-        modifier(FocusRing(isShown: isShown, shape: shape))
+    /// its edge so it never covers the art, as the Library's grid first drew it. It shows only
+    /// while the screen shows its focus (`showsInputFocus`), and follows the accent the player
+    /// chose, as the system's own focus rings do.
+    func focusRing(_ isFocused: Bool, _ shape: FocusRingShape) -> some View {
+        modifier(FocusRing(isFocused: isFocused, shape: shape))
     }
 }
 
 private struct FocusRing: ViewModifier {
-    let isShown: Bool
+    let isFocused: Bool
     let shape: FocusRingShape
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.showsInputFocus) private var showsInputFocus
+
+    private var isShown: Bool { isFocused && showsInputFocus }
 
     private static let gap: CGFloat = 3
     private static let width: CGFloat = 3

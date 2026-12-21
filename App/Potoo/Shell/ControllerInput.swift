@@ -12,6 +12,10 @@ import SwiftUI
     /// Whether a controller has been used since one connected, so screens show where its focus is.
     private(set) var isInUse = false
 
+    /// Whether keys can move focus: always on a Mac, and on iPhone and iPad while a hardware
+    /// keyboard is connected, so touch alone never shows a focus ring.
+    private(set) var hasKeyboard = ControllerInput.keyboardIsConnected
+
     /// Whether a game covers the app's window, so only the in-game menu takes commands.
     @ObservationIgnored var isGameInFront = false {
         didSet { follow() }
@@ -31,6 +35,8 @@ import SwiftUI
         let changes: [(Notification.Name, Bool?)] = [
             (.GCControllerDidConnect, nil),
             (.GCControllerDidDisconnect, nil),
+            (.GCKeyboardDidConnect, nil),
+            (.GCKeyboardDidDisconnect, nil),
             (Self.didBecomeActive, true),
             (Self.didResignActive, false),
         ]
@@ -64,6 +70,8 @@ import SwiftUI
     }
 
     private func follow() {
+        let keyboard = Self.keyboardIsConnected
+        if hasKeyboard != keyboard { hasKeyboard = keyboard }
         let pads = GCController.controllers().compactMap(\.extendedGamepad)
         if pads.isEmpty, isInUse { isInUse = false }
         let reads = !pads.isEmpty && isAppActive && !answering.isEmpty
@@ -113,6 +121,14 @@ import SwiftUI
             }
         }
         return state
+    }
+
+    private static var keyboardIsConnected: Bool {
+        #if os(macOS)
+        true
+        #else
+        GCKeyboard.coalesced != nil
+        #endif
     }
 
     #if os(macOS)

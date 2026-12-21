@@ -8,7 +8,6 @@ struct LibraryView: View {
     @State private var getting: LibraryModel.Offer?
     @State private var updateFailure: Reason?
     @State private var gridWidth: CGFloat = 0
-    @FocusState private var gridHasFocus: Bool
     @Environment(\.sheetOrigins) private var origins
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var width
@@ -56,17 +55,10 @@ struct LibraryView: View {
         let games = model.shown
         return ScrollViewReader { scroller in
             gameScroll(games)
-                .focusable()
-                .focused($gridHasFocus)
-                .focusEffectDisabled()
-                .onKeyPress(phases: [.down, .repeat], action: handle)
+                .inputCommands(handle, keys: handleKey)
                 .onChange(of: model.selection) { _, selection in
                     if let selection { scroller.scrollTo(selection) }
                 }
-                #if os(macOS)
-                .defaultFocus($gridHasFocus, true)
-                .onAppear { gridHasFocus = true }
-                #endif
         }
     }
 
@@ -107,7 +99,7 @@ struct LibraryView: View {
                     } else if isWide {
                         LazyVGrid(columns: LibraryGrid.columns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
                             ForEach(games) { game in
-                                GameTile(game: game, primary: actions, isSelected: gridHasFocus && model.selection == game.id)
+                                GameTile(game: game, primary: actions, isSelected: model.selection == game.id)
                                     .id(game.id)
                                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
                             }
@@ -115,7 +107,8 @@ struct LibraryView: View {
                     } else {
                         LazyVStack(spacing: 22) {
                             ForEach(games) { game in
-                                GameRow(game: game, primary: actions)
+                                GameRow(game: game, primary: actions, isSelected: model.selection == game.id)
+                                    .id(game.id)
                                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
                             }
                         }
@@ -136,13 +129,15 @@ struct LibraryView: View {
                         if isWide {
                             LazyVGrid(columns: LibraryGrid.columns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
                                 ForEach(shelf.offers) { offer in
-                                    OfferTile(offer: offer) { getting = offer }
+                                    OfferTile(offer: offer, isSelected: model.selection == offer.id) { getting = offer }
+                                        .id(offer.id)
                                 }
                             }
                         } else {
                             LazyVStack(spacing: 22) {
                                 ForEach(shelf.offers) { offer in
-                                    OfferRow(offer: offer) { getting = offer }
+                                    OfferRow(offer: offer, isSelected: model.selection == offer.id) { getting = offer }
+                                        .id(offer.id)
                                 }
                             }
                         }
@@ -158,24 +153,43 @@ struct LibraryView: View {
         }
     }
 
-    private func handle(_ press: KeyPress) -> KeyPress.Result {
-        guard isWide, press.modifiers.isEmpty else { return .ignored }
-        let columns = LibraryGrid.columnCount(fitting: gridWidth)
+    private func handle(_ command: InputCommand) -> Bool {
+        switch command {
+        case .move(let direction):
+            let before = model.selection
+            model.moveSelection(direction, columns: isWide ? LibraryGrid.columnCount(fitting: gridWidth) : 1)
+            return model.selection != before
+        case .activate:
+            if let game = model.selectedGame {
+                actions.open(game)
+            } else if let offer = model.selectedOffer {
+                getting = offer
+            } else {
+                return false
+            }
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Space opens the selected game's page and Delete asks to remove it, as in the Finder.
+    private func handleKey(_ press: KeyPress) -> KeyPress.Result {
+        guard press.modifiers.isEmpty else { return .ignored }
         switch press.key {
-        case .leftArrow: model.moveSelection(.left, columns: columns)
-        case .rightArrow: model.moveSelection(.right, columns: columns)
-        case .upArrow: model.moveSelection(.up, columns: columns)
-        case .downArrow: model.moveSelection(.down, columns: columns)
-        case .return:
-            guard let game = model.selectedGame else { return .ignored }
-            actions.open(game)
         case .space:
-            guard let game = model.selectedGame else { return .ignored }
-            actions.showDetail(game.id)
+            if let game = model.selectedGame {
+                actions.showDetail(game.id)
+            } else if let offer = model.selectedOffer {
+                getting = offer
+            } else {
+                return .ignored
+            }
         case .delete, .deleteForward:
             guard let game = model.selectedGame else { return .ignored }
             actions.remove(game.id)
-        default: return .ignored
+        default:
+            return .ignored
         }
         return .handled
     }
@@ -252,12 +266,14 @@ private struct OfferCover: View {
 /// A host's offer in the grid, with Get where a game's tile has Play.
 private struct OfferTile: View {
     let offer: LibraryModel.Offer
+    let isSelected: Bool
     let get: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             OfferCover(offer: offer)
+                .focusRing(isSelected, .rounded(GameCover.defaultRadius))
                 .overlay(alignment: .bottomTrailing) {
                     TileAction(isShown: showsAction, action: get) { Text("Get") }
                         .accessibilityLabel(Text("Get \(offer.game.name)"))
@@ -285,12 +301,14 @@ private struct OfferTile: View {
 
 private struct OfferRow: View {
     let offer: LibraryModel.Offer
+    let isSelected: Bool
     let get: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             OfferCover(offer: offer)
                 .frame(width: 62)
+                .focusRing(isSelected, .rounded(GameCover.defaultRadius))
             VStack(alignment: .leading, spacing: 3) {
                 Text(offer.game.name).font(.headline).lineLimit(3)
                 if let version = offer.game.versions.last {

@@ -14,15 +14,21 @@ extension View {
     /// Makes a screen answer the arrow keys, Return, Space and Escape while it has keyboard focus,
     /// and a game controller while it is the screen in front, through one handler that says
     /// whether it did something with the command. The screen takes keyboard focus when it
-    /// appears, and its views read `showsInputFocus` to draw their focus.
-    func inputCommands(_ perform: @escaping (InputCommand) -> Bool) -> some View {
-        modifier(KeyCommands(perform: perform))
+    /// appears, and its views read `showsInputFocus` to draw their focus. `keys` sees each key
+    /// first, for keys a screen gives a meaning of its own, such as Delete.
+    func inputCommands(_ perform: @escaping (InputCommand) -> Bool, keys: @escaping (KeyPress) -> KeyPress.Result = { _ in .ignored }) -> some View {
+        modifier(KeyCommands(perform: perform, keys: keys))
     }
 
     /// Answers a game controller only, for what takes no keyboard focus of its own (the window's
     /// tabs, an alert), at `layer` or else the layer it is in.
     func controllerCommands(layer: Int? = nil, isEnabled: Bool = true, _ perform: @escaping (InputCommand) -> Bool) -> some View {
         modifier(ControllerTarget(layer: layer, isEnabled: isEnabled, perform: perform))
+    }
+
+    /// Makes B go back from a page pushed onto a stack, as the back button does.
+    func controllerBack() -> some View {
+        modifier(BackDismisses())
     }
 
     /// Makes what this view presents a layer of its own above what presented it, so a controller
@@ -34,15 +40,17 @@ extension View {
 
 private struct KeyCommands: ViewModifier {
     let perform: (InputCommand) -> Bool
+    let keys: (KeyPress) -> KeyPress.Result
     @FocusState private var hasFocus: Bool
 
     func body(content: Content) -> some View {
         content
-            .environment(\.showsInputFocus, hasFocus || ControllerInput.shared.isInUse)
+            .environment(\.showsInputFocus, (hasFocus && ControllerInput.shared.hasKeyboard) || ControllerInput.shared.isInUse)
             .focusable()
             .focused($hasFocus)
             .focusEffectDisabled()
             .onKeyPress(phases: [.down, .repeat]) { press in
+                if keys(press) == .handled { return .handled }
                 guard press.modifiers.isEmpty, let command = Self.command(for: press.key) else { return .ignored }
                 return perform(command) ? .handled : .ignored
             }
@@ -87,6 +95,18 @@ private struct ControllerTarget: ViewModifier {
     }
 
     private var isAnswering: Bool { isShown && isEnabled && appearsActive }
+}
+
+private struct BackDismisses: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content.controllerCommands { command in
+            guard command == .back else { return false }
+            dismiss()
+            return true
+        }
+    }
 }
 
 private struct PresentedLayer: ViewModifier {

@@ -65,12 +65,17 @@ public final class LibraryModel {
         selection = title
     }
 
-    /// Moves the selection through the shown games laid out `columns` to a row; with nothing
-    /// selected, or the selection filtered out, it starts at the first.
+    /// The offer the player moved to, when it is still shown.
+    public var selectedOffer: Offer? {
+        guard let selection else { return nil }
+        return shelves.lazy.flatMap(\.offers).first { $0.id == selection }
+    }
+
+    /// Moves the selection through the shown games and then each host's offers, laid out
+    /// `columns` to a row; with nothing selected, or the selection filtered out, it starts at the first.
     public func moveSelection(_ direction: GridDirection, columns: Int) {
-        let games = shown
-        let current = selection.flatMap { title in games.firstIndex { $0.id == title } }
-        selection = GridSelection.moved(from: current, direction, columns: columns, count: games.count).map { games[$0].id }
+        let sections = [shown.map(\.id)] + shelves.map { $0.offers.map(\.id) }
+        selection = GridSelection.moved(from: selection, direction, columns: columns, sections: sections)
     }
 
     /// The offers that fit the search, by host; none while only installed games are shown.

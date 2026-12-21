@@ -30,6 +30,7 @@ private struct FriendsView: View {
     @State private var model: FriendsModel
     @State private var isAddingGroup = false
     @State private var groupInfo: GroupInfoTarget?
+    @State private var controllerRow: FriendsDestination?
     @Environment(AppModel.self) private var app
     @Environment(PlayersModel.self) private var players
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -51,8 +52,15 @@ private struct FriendsView: View {
 
     private var chatList: some View {
         @Bindable var app = app
-        return List(selection: $app.friendsDestination) {
-            chats.listSectionSeparator(.hidden)
+        return ScrollViewReader { reader in
+            List(selection: $app.friendsDestination) {
+                chats.listSectionSeparator(.hidden)
+            }
+            .environment(\.showsInputFocus, ControllerInput.shared.isInUse)
+            .controllerCommands(handle)
+            .onChange(of: controllerRow) { _, row in
+                if let row { withAnimation { reader.scrollTo(row) } }
+            }
         }
         .chatListStyle(isCompact: sizeClass == .compact)
         .navigationTitle("Friends")
@@ -117,6 +125,11 @@ private struct FriendsView: View {
                 .onDisappear { isReturningToChats = false }
         } detail: {
             detail
+                .controllerCommands { command in
+                    guard command == .back, sizeClass == .compact, app.friendsDestination != nil else { return false }
+                    app.friendsDestination = nil
+                    return true
+                }
                 .meButton(sizeClass != .compact)
                 .toolbar(tabBar, for: .tabBar)
         }
@@ -182,7 +195,7 @@ private struct FriendsView: View {
         if model.showsSavedMessages(titled: ChatTitle.saved.text) {
             Section {
                 SavedMessagesRow(chat: model.savedMessages)
-                    .tag(FriendsDestination.chat(.own))
+                    .listRow(.chat(.own), controllerRow: controllerRow)
                     .chatRowActions(.own, title: ChatTitle.saved.text, model: model, showInfo: {}, ended: { _ in })
             }
         }
@@ -190,14 +203,14 @@ private struct FriendsView: View {
             Section {
                 Label("Friend Requests", systemImage: "person.crop.circle.badge.questionmark")
                     .badge(model.requests.count)
-                    .tag(FriendsDestination.requests)
+                    .listRow(.requests, controllerRow: controllerRow)
             }
         }
         if !model.blocked.isEmpty {
             Section {
                 Label("Blocked", systemImage: "hand.raised")
                     .badge(model.blocked.count)
-                    .tag(FriendsDestination.blocked)
+                    .listRow(.blocked, controllerRow: controllerRow)
             }
         }
         if !model.sentRequests.isEmpty {
@@ -211,7 +224,7 @@ private struct FriendsView: View {
             Section("Chats") {
                 ForEach(model.otherChats) { chat in
                     ChatRow(chat: chat)
-                        .tag(FriendsDestination.chat(chat.id))
+                        .listRow(.chat(chat.id), controllerRow: controllerRow)
                         .chatRowActions(chat.id, title: chat.title.text, model: model, showInfo: { showInfo(chat.id) }, ended: { ended($0, chat.id) })
                 }
             }
@@ -220,10 +233,40 @@ private struct FriendsView: View {
             Section(section.status.title) {
                 ForEach(section.rows) { row in
                     FriendRowView(row: row)
-                        .tag(FriendsDestination.chat(row.scope))
+                        .listRow(.chat(row.scope), controllerRow: controllerRow)
                         .chatRowActions(row.scope, title: row.person.displayName, model: model, showInfo: { showInfo(row.scope) }, ended: { ended($0, row.scope) })
                 }
             }
+        }
+    }
+
+    /// The rows a controller moves through, in the list's order.
+    private var rows: [FriendsDestination] {
+        var rows: [FriendsDestination] = []
+        if model.showsSavedMessages(titled: ChatTitle.saved.text) { rows.append(.chat(.own)) }
+        if !model.requests.isEmpty { rows.append(.requests) }
+        if !model.blocked.isEmpty { rows.append(.blocked) }
+        rows += model.otherChats.map { .chat($0.id) }
+        rows += model.sections.flatMap(\.rows).map { .chat($0.scope) }
+        return rows
+    }
+
+    /// A controller moves its own highlight through the list and A opens the row, since on an
+    /// iPhone the list's selection is the open chat.
+    private func handle(_ command: InputCommand) -> Bool {
+        switch command {
+        case .move(let direction):
+            guard direction == .up || direction == .down else { return false }
+            let moved = GridSelection.moved(from: controllerRow ?? app.friendsDestination, direction, columns: 1, sections: [rows])
+            guard moved != controllerRow else { return false }
+            controllerRow = moved
+            return true
+        case .activate:
+            guard let row = controllerRow, rows.contains(row) else { return false }
+            app.friendsDestination = row
+            return true
+        default:
+            return false
         }
     }
 
@@ -265,6 +308,13 @@ private struct FriendsView: View {
 }
 
 private extension View {
+    /// A row of the list of chats, tagged with what it opens and ringed while a controller is on it.
+    func listRow(_ destination: FriendsDestination, controllerRow: FriendsDestination?) -> some View {
+        focusRing(controllerRow == destination, .rounded(10))
+            .id(destination)
+            .tag(destination)
+    }
+
     /// A plain list of chats when it fills an iPhone-width screen, as Messages has it, and the
     /// sidebar's own style beside an open chat.
     @ViewBuilder
