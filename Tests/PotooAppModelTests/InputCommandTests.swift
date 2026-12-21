@@ -36,6 +36,22 @@ struct CommandTargetsTests {
         targets.add("menu", layer: InputLayer.overlay)
         #expect(targets.answering(from: InputLayer.overlay) == ["menu"])
     }
+
+    @Test func aSheetsOwnButtonsAnswerBeforeClosingIt() {
+        var targets = CommandTargets<String>()
+        targets.add("close", layer: 1, isFallback: true)
+        targets.add("confirm", layer: 1, isFallback: true)
+        targets.add("discard question", layer: 1)
+        targets.add("list", layer: 1)
+        #expect(targets.answering() == ["list", "discard question", "confirm", "close"])
+    }
+
+    @Test func aFallbackStillOnlyAnswersInTheTopLayer() {
+        var targets = CommandTargets<String>()
+        targets.add("home", layer: 0)
+        targets.add("close", layer: 1, isFallback: true)
+        #expect(targets.answering() == ["close"])
+    }
 }
 
 struct SectionNeighbourTests {

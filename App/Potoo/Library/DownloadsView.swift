@@ -30,6 +30,7 @@ struct DownloadsView: View {
                 if showsDone {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
+                            .defaultButton { dismiss() }
                     }
                 }
             }

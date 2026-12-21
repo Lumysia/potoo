@@ -69,6 +69,7 @@ struct PlayerEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton(editing == nil ? "Add" : "Done") { await save() }
+                        .defaultButton()
                         .disabled(keptName == nil)
                 }
             }

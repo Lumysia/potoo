@@ -32,7 +32,7 @@ struct CreateRoomView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
-                .keyboardShortcut(.defaultAction)
+                .defaultButton()
                 #if os(iOS)
                 Text("The room closes if this device locks or leaves Potoo.")
                     .font(.footnote)
@@ -84,6 +84,7 @@ struct RoomView: View {
     @State private var isConfirmingEnd = false
     @State private var isInviting = false
     @State private var profile: PotooInterface.PersonID?
+    @State private var choices: ChoiceList?
     @Environment(\.dismiss) private var dismiss
 
     init(model: RoomModel, play: PlayModel, inGame: Bool = false) {
@@ -106,6 +107,7 @@ struct RoomView: View {
         .navigationTitle(model.state?.isHost == true ? String(localized: "Your Room") : String(localized: "Room"))
         .task { await model.follow() }
         .failureAlert($model.failure)
+        .choicePanel($choices)
         .friendProfile($profile)
         .navigationDestination(isPresented: $isInviting) {
             RoomInviteView(model: model)
@@ -132,6 +134,32 @@ struct RoomView: View {
         model.state?.isHost == true ? Text("Close This Room?") : Text("Leave This Room?")
     }
 
+    /// Asks before the room ends, in the controller's panel while one is in use, starting on
+    /// Cancel so A never ends a room by default.
+    private func askToEnd() {
+        guard ControllerInput.shared.isControllerInUse else {
+            isConfirmingEnd = true
+            return
+        }
+        let isHost = model.state?.isHost == true
+        let leave = Choice(id: "end", title: isHost ? Text("Close Room") : Text("Leave Room"), role: .destructive) {
+            Task {
+                await model.leave()
+                dismiss()
+            }
+        }
+        choices = ChoiceList(id: "end", title: endTitle, message: isHost ? Text("Everyone leaves the room, and its link and invitations stop working.") : nil, choices: [leave], startsOnCancel: true)
+    }
+
+    private func askForNewLink() {
+        guard ControllerInput.shared.isControllerInUse else {
+            isConfirmingNewLink = true
+            return
+        }
+        let renew = Choice(id: "renew", title: Text("Get New Link")) { Task { await model.renewLink() } }
+        choices = ChoiceList(id: "renew", title: Text("Get a New Room Link?"), message: Text("The old link and every invitation sent so far stop working. People already in the room stay."), choices: [renew], startsOnCancel: true)
+    }
+
     private func lobbyPage(_ state: RoomState, _ lobby: RoomLobby) -> some View {
         RoomPage {
             RoomHeader(title: state.spec.title, gameName: state.spec.gameName) {
@@ -142,7 +170,7 @@ struct RoomView: View {
             }
             RoomSeatsCard(model: model, state: state, lobby: lobby, inGame: inGame, profile: $profile, isInviting: $isInviting)
             if let link = model.link {
-                RoomInviteCard(link: link, invite: { isInviting = true }, renew: { isConfirmingNewLink = true })
+                RoomInviteCard(link: link, invite: { isInviting = true }, renew: askForNewLink)
             }
             if state.isHost, let access = model.access {
                 RoomAccessPicker(access: Binding(get: { access }, set: { new in Task { await model.setAccess(new) } }))
@@ -154,8 +182,9 @@ struct RoomView: View {
             RoomActionBar(lobby: lobby, isHost: state.isHost) {
                 await play.startHosting(model.id)
             } end: {
-                isConfirmingEnd = true
+                askToEnd()
             }
         }
+        .controllerFocusGroup()
     }
 }

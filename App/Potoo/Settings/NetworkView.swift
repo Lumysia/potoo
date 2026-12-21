@@ -114,6 +114,7 @@ private struct AddServerView: View {
                     AsyncButton("Add") {
                         if let url, await model.add(url, to: list) { dismiss() }
                     }
+                    .defaultButton()
                     .disabled(!isReachable)
                 }
             }

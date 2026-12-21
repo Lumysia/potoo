@@ -126,6 +126,11 @@ private struct AddDeviceSheet: View {
         Task { await model.add(link: link) }
     }
 
+    private func finish() {
+        model.finishAdding()
+        dismiss()
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             SettingsForm {
@@ -169,10 +174,8 @@ private struct AddDeviceSheet: View {
             .toolbar {
                 if case .added = model.adding {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") {
-                            model.finishAdding()
-                            dismiss()
-                        }
+                        Button("Done", action: finish)
+                            .defaultButton(finish)
                     }
                 } else {
                     ToolbarItem(placement: .cancellationAction) {
@@ -181,6 +184,7 @@ private struct AddDeviceSheet: View {
                     if model.adding == nil {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Add", action: add)
+                                .defaultButton(add)
                                 .disabled(!canAdd)
                         }
                     }

@@ -32,6 +32,7 @@ struct FriendRoomRow: View {
             Spacer()
             AsyncButton("Join", action: join)
                 .buttonStyle(.borderedProminent)
+                .controllerFocus(entry.room.pass.room, shape: .capsule)
                 .disabled(!entry.isJoinable)
         }
     }
@@ -62,6 +63,7 @@ struct FriendRoomsView: View {
                 FriendRoomRows(play: play)
             }
         }
+        .controllerFocusGroup()
         .navigationTitle("Friends’ Rooms")
     }
 }
@@ -75,13 +77,14 @@ struct PublicRoomsView: View {
         SettingsForm {
             Section {
                 if let room = play.hostedRoom, room.kind == .public {
-                    HostedRoomLink(room: room)
+                    HostedRoomLink(room: room, path: $path)
                 } else {
                     Button {
                         path.append(.publicConsent(.create))
                     } label: {
                         Label("Create Public Room", systemImage: "plus.circle")
                     }
+                    .controllerFocus(PlayPanelPage.publicConsent(.create)) { path.append(.publicConsent(.create)) }
                     .disabled(play.hostedRoom != nil)
                 }
             } footer: {
@@ -102,6 +105,7 @@ struct PublicRoomsView: View {
                                 Text("\(listing.details.openSeats) open")
                             }
                         }
+                        .controllerFocus(listing.id) { path.append(.publicConsent(.join(listing))) }
                         .rowActions {
                             Button("Hide", systemImage: "eye.slash", role: .destructive) {
                                 Task {
@@ -116,6 +120,7 @@ struct PublicRoomsView: View {
                 }
             }
         }
+        .controllerFocusGroup()
         .navigationTitle("Public Rooms")
         .task { listings = await play.publicRooms() }
         .refreshable { listings = await play.publicRooms() }
@@ -152,14 +157,17 @@ struct PublicConsentView: View {
                     AsyncButton("Agree and Create Room") {
                         if let room = await play.openPublicRoom(capacity: capacity) { path.show(room) }
                     }
+                    .controllerFocus(purpose)
                 }
             case .join(let listing):
                 Section {
                     AsyncButton("Agree and Ask to Join") { await play.join(listing) }
+                        .controllerFocus(purpose)
                 }
             }
         }
         .busyScope()
+        .controllerFocusGroup()
         .navigationTitle("Public Room")
     }
 }

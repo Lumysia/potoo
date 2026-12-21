@@ -280,8 +280,10 @@ struct JoinRequestsCard: View {
                         Spacer()
                         AsyncButton("Deny", systemImage: "xmark") { await model.deny(request) }
                             .buttonStyle(.bordered)
+                            .controllerFocus(RoomFocus.deny(request.id), shape: .circle)
                         AsyncButton("Approve", systemImage: "checkmark") { await model.approve(request) }
                             .buttonStyle(.borderedProminent)
+                            .controllerFocus(RoomFocus.approve(request.id), shape: .circle)
                     }
                     .labelStyle(.iconOnly)
                     .buttonBorderShape(.circle)

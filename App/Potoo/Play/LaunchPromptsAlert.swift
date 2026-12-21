@@ -12,9 +12,10 @@ extension View {
 
     private func launchPrompts(_ prompts: LaunchPrompts, inFront: Bool) -> some View {
         let current = inFront ? prompts.current : nil
+        let usesPanel = ControllerInput.shared.isControllerInUse
         return alert(
             current.map { Text($0.title) } ?? Text(verbatim: ""),
-            isPresented: Binding(get: { current != nil }, set: { if !$0 { prompts.dismiss() } }),
+            isPresented: Binding(get: { current != nil && !usesPanel }, set: { if !$0 { prompts.dismiss() } }),
             presenting: current
         ) { prompt in
             switch prompt {
@@ -41,6 +42,7 @@ extension View {
         } message: { prompt in
             Text(prompt.message(holder: prompts.holder))
         }
+        .choicePanel(Binding(get: { usesPanel ? current?.panel(prompts) : nil }, set: { if $0 == nil { prompts.dismiss() } }))
     }
 }
 
@@ -50,6 +52,25 @@ private struct SaveOffer {
 }
 
 private extension LaunchPrompts.Prompt {
+    /// The same question as a controller's panel, with the same answers and the same way out.
+    func panel(_ prompts: LaunchPrompts) -> ChoiceList {
+        switch self {
+        case .save(let question):
+            let choices = question.offers.map { offer in
+                Choice(id: String(describing: offer.choice), title: Text(offer.label)) { prompts.choose(offer.choice) }
+            }
+            let cancel: Text = switch question.cancelStyle {
+            case .wait: Text("Wait")
+            case .cancel: Text("Cancel")
+            case .notNow: Text("Not Now")
+            }
+            return ChoiceList(id: "launch-save", title: Text(title), message: Text(message(holder: prompts.holder)), choices: choices, startsOnCancel: !question.prefersFirstOffer, cancelTitle: cancel)
+        case .warning:
+            let playHere = Choice(id: "play-here", title: Text("Play Here")) { prompts.decide(true) }
+            return ChoiceList(id: "launch-warning", title: Text(title), message: Text(message(holder: prompts.holder)), choices: [playHere], startsOnCancel: true)
+        }
+    }
+
     var title: LocalizedStringResource {
         switch self {
         case .save(let question): question.title

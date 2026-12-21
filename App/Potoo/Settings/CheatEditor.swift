@@ -63,6 +63,7 @@ struct CheatEditor: View {
                         problem = await model.save(draft, replacing: replacing)
                         if problem == nil { dismiss() }
                     }
+                    .defaultButton()
                     .disabled(draft.name.allSatisfy(\.isWhitespace) || draft.code.allSatisfy(\.isWhitespace))
                 }
             }

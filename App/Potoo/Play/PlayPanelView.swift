@@ -30,6 +30,7 @@ struct PlayPanelView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
+                        .controllerFocus(PlayPanelFocus.together, isDefault: true, shape: .capsule) { path.append(.together) }
                         AsyncButton {
                             await play.playOffline()
                         } label: {
@@ -37,6 +38,7 @@ struct PlayPanelView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
+                        .controllerFocus(PlayPanelFocus.offline, shape: .capsule)
                     }
                     .labelStyle(.titleAndIcon)
                     .controlSize(.large)
@@ -45,7 +47,7 @@ struct PlayPanelView: View {
                 }
                 if let room = play.hostedRoom {
                     Section {
-                        HostedRoomLink(room: room)
+                        HostedRoomLink(room: room, path: $path)
                     }
                 }
                 if !play.friendRooms.isEmpty {
@@ -54,6 +56,7 @@ struct PlayPanelView: View {
                     }
                 }
             }
+            .controllerFocusGroup()
             .task { await play.followPanel() }
             .navigationTitle(panel.name)
             .toolbarTitleDisplayMode(.inline)
@@ -65,7 +68,7 @@ struct PlayPanelView: View {
             .navigationDestination(for: PlayPanelPage.self) { page in
                 Group {
                     switch page {
-                    case .together: PlayTogetherView(panel: panel, play: play)
+                    case .together: PlayTogetherView(panel: panel, play: play, path: $path)
                     case .createRoom: CreateRoomView(play: play, path: $path)
                     case .room(let id): RoomView(model: play.room(id), play: play)
                     case .joinWithLink: JoinWithLinkView(play: play)
@@ -75,6 +78,7 @@ struct PlayPanelView: View {
                     }
                 }
                 .toolbarTitleDisplayMode(.inline)
+                .controllerBack()
             }
         }
         .opacity(play.launching == nil ? 1 : 0)
@@ -92,6 +96,11 @@ struct PlayPanelView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .controllerCommands(isEnabled: play.launching != nil) { command in
+            guard command == .back else { return false }
+            play.cancelLaunch()
+            return true
+        }
         .launchFeedback(play, inFront: true)
         .alert(
             "You Already Have a Room Open",
@@ -107,6 +116,14 @@ struct PlayPanelView: View {
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
+}
+
+/// The Play panel's own stops for a controller, beside its pages' links.
+private enum PlayPanelFocus: Hashable {
+    case together
+    case offline
+    case hosted
+    case identity
 }
 
 enum PlayPanelPage: Hashable {
@@ -131,6 +148,7 @@ extension [PlayPanelPage] {
 /// The room this device hosts, wherever a new one would be created.
 struct HostedRoomLink: View {
     let room: RoomState
+    @Binding var path: [PlayPanelPage]
 
     var body: some View {
         NavigationLink(value: PlayPanelPage.room(room.id)) {
@@ -149,12 +167,14 @@ struct HostedRoomLink: View {
                 Image(systemName: room.kind == .public ? "globe" : "door.left.hand.open")
             }
         }
+        .controllerFocus(PlayPanelFocus.hosted) { path.append(.room(room.id)) }
     }
 }
 
 private struct PlayTogetherView: View {
     let panel: PlayModel.Panel
     let play: PlayModel
+    @Binding var path: [PlayPanelPage]
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -167,36 +187,37 @@ private struct PlayTogetherView: View {
                 Section {
                     Text(reason.message)
                     if reason.code == Reason.noOnlineIdentity.code {
-                        Button("Set Up Online Identity") {
-                            play.closePanel()
-                            app.identity.begin(resuming: .play(panel.title))
-                        }
+                        Button("Set Up Online Identity", action: setUpIdentity)
+                            .controllerFocus(PlayPanelFocus.identity, action: setUpIdentity)
                     }
                 }
             } else {
                 Section {
                     if let room = play.hostedRoom {
-                        HostedRoomLink(room: room)
+                        HostedRoomLink(room: room, path: $path)
                     } else {
-                        NavigationLink(value: PlayPanelPage.createRoom) {
-                            Label("Create Room", systemImage: "plus.circle")
-                        }
+                        link(.createRoom) { Label("Create Room", systemImage: "plus.circle") }
                     }
-                    NavigationLink(value: PlayPanelPage.friendRooms) {
-                        Label("Friends’ Rooms", systemImage: "person.2")
-                    }
-                    NavigationLink(value: PlayPanelPage.publicRooms) {
-                        Label("Public Rooms", systemImage: "globe")
-                    }
+                    link(.friendRooms) { Label("Friends’ Rooms", systemImage: "person.2") }
+                    link(.publicRooms) { Label("Public Rooms", systemImage: "globe") }
                 }
                 Section {
-                    NavigationLink(value: PlayPanelPage.joinWithLink) {
-                        Label("Join with Link", systemImage: "link")
-                    }
+                    link(.joinWithLink) { Label("Join with Link", systemImage: "link") }
                 }
             }
         }
+        .controllerFocusGroup()
         .navigationTitle("Play Together")
+    }
+
+    private func link(_ page: PlayPanelPage, @ViewBuilder label: () -> some View) -> some View {
+        NavigationLink(value: page, label: label)
+            .controllerFocus(page) { path.append(page) }
+    }
+
+    private func setUpIdentity() {
+        play.closePanel()
+        app.identity.begin(resuming: .play(panel.title))
     }
 }
 

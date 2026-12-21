@@ -2,12 +2,18 @@ import SwiftUI
 
 /// A button whose action takes a while. From the tap until the action returns, it shows a
 /// spinner beside its label and is disabled, and so is every other action in the same busy scope
-/// (`busyScope()`), so nothing is started twice or raced by a competing action.
+/// (`busyScope()`), so nothing is started twice or raced by a competing action. A game
+/// controller's A presses it the same way where it is the default button (`defaultButton()`)
+/// or a stop of a controller focus group (`controllerFocus`).
 struct AsyncButton<Content: View>: View {
     private let role: ButtonRole?
     private let action: () async -> Void
     private let content: Content
     @Environment(BusyScope.self) private var scope: BusyScope?
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isDefaultButton) private var isDefault
+    @Environment(\.controllerFocus) private var focusGroup
+    @Environment(\.controllerFocusItem) private var focusItem
     @State private var isRunning = false
 
     init(role: ButtonRole? = nil, action: @escaping () async -> Void, @ViewBuilder label: () -> Content) {
@@ -17,20 +23,28 @@ struct AsyncButton<Content: View>: View {
     }
 
     var body: some View {
-        let scope = scope
-        return Button(role: role) {
-            guard !isRunning, !(scope?.isBusy ?? false) else { return }
-            isRunning = true
-            scope?.begin()
-            Task {
-                await action()
-                isRunning = false
-                scope?.end()
-            }
-        } label: {
+        if let focusItem { focusGroup?.setAction(focusItem, press) }
+        return Button(role: role, action: press) {
             ProgressLabel(isRunning: isRunning) { content }
         }
         .disabled(isRunning || (scope?.isBusy ?? false))
+        .controllerCommands(isEnabled: isDefault && isEnabled && !isRunning, isFallback: true) { command in
+            guard command == .activate else { return false }
+            press()
+            return true
+        }
+    }
+
+    private func press() {
+        let scope = scope
+        guard !isRunning, !(scope?.isBusy ?? false) else { return }
+        isRunning = true
+        scope?.begin()
+        Task {
+            await action()
+            isRunning = false
+            scope?.end()
+        }
     }
 }
 

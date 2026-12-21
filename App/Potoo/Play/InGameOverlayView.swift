@@ -11,6 +11,7 @@ struct InGameOverlayView: View {
     let play: PlayModel
     @State private var isShown = false
     @State private var isConfirmingQuit = false
+    @State private var choices: ChoiceList?
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -43,7 +44,7 @@ struct InGameOverlayView: View {
     private func panel(fitting height: CGFloat) -> some View {
         NavigationStack(path: $overlay.path) {
             menu
-                .navigationDestination(for: InGameOverlayModel.Page.self) { page($0) }
+                .navigationDestination(for: InGameOverlayModel.Page.self) { page($0).controllerBack() }
         }
         .scrollContentBackground(.hidden)
         .environment(\.isOnGlass, true)
@@ -64,6 +65,13 @@ struct InGameOverlayView: View {
         }
         .listStyle(.plain)
         .reportsContentHeight()
+        .controllerFocusGroup()
+        .controllerCommands(isFallback: true) { command in
+            guard command == .back || command == .menu else { return false }
+            resume()
+            return true
+        }
+        .choicePanel($choices)
         .onGlassPage(title: Text(verbatim: overlay.gameName))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -81,41 +89,46 @@ struct InGameOverlayView: View {
     @ViewBuilder
     private var rows: some View {
         if let room = overlay.session.room {
-            NavigationLink(value: InGameOverlayModel.Page.room(room)) {
-                Label("Room", systemImage: "person.2")
-            }
+            link(.room(room)) { Label("Room", systemImage: "person.2") }
         }
         if app.identity.burrow != nil {
-            NavigationLink(value: InGameOverlayModel.Page.friends) {
-                Label("Friends", systemImage: "person.2")
-            }
+            link(.friends) { Label("Friends", systemImage: "person.2") }
         }
         if overlay.adjustments != nil {
-            NavigationLink(value: InGameOverlayModel.Page.adjustments) {
-                Label("Adjustments", systemImage: "slider.horizontal.3")
-            }
+            link(.adjustments) { Label("Adjustments", systemImage: "slider.horizontal.3") }
         }
         if overlay.cheats != nil {
-            NavigationLink(value: InGameOverlayModel.Page.cheats) {
-                Label("Cheats", systemImage: "wand.and.stars")
-            }
+            link(.cheats) { Label("Cheats", systemImage: "wand.and.stars") }
         }
         if overlay.valueSearch != nil {
-            NavigationLink(value: InGameOverlayModel.Page.valueSearch) {
-                Label("Find a Value", systemImage: "magnifyingglass")
-            }
+            link(.valueSearch) { Label("Find a Value", systemImage: "magnifyingglass") }
         }
         if overlay.amiibo != nil {
-            NavigationLink(value: InGameOverlayModel.Page.amiibo) {
-                Label("Scan Amiibo", systemImage: "dot.radiowaves.left.and.right")
-            }
+            link(.amiibo) { Label("Scan Amiibo", systemImage: "dot.radiowaves.left.and.right") }
         }
         if overlay.offersScreenshot {
             AsyncButton("Take Screenshot", systemImage: "camera") { await play.takeScreenshot() }
+                .controllerFocus(OverlayFocus.screenshot)
         }
-        Button("Quit Game", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { isConfirmingQuit = true }
+        Button("Quit Game", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive, action: askToQuit)
             .foregroundStyle(Theme.destructive)
+            .controllerFocus(OverlayFocus.quit, action: askToQuit)
             .listRowSeparator(.hidden, edges: .bottom)
+    }
+
+    private func link(_ page: InGameOverlayModel.Page, @ViewBuilder label: () -> some View) -> some View {
+        NavigationLink(value: page, label: label)
+            .controllerFocus(OverlayFocus.page(page)) { overlay.path.append(page) }
+    }
+
+    /// Asks before quitting, in the controller's panel while one is in use, starting on Cancel.
+    private func askToQuit() {
+        guard ControllerInput.shared.isControllerInUse else {
+            isConfirmingQuit = true
+            return
+        }
+        let quit = Choice(id: "quit", title: Text("Quit Game"), role: .destructive) { Task { await overlay.quit() } }
+        choices = ChoiceList(id: "quit", title: Text("Quit \(overlay.gameName)?"), message: Text("Anything not saved in the game is lost."), choices: [quit], startsOnCancel: true)
     }
 
     @ViewBuilder
@@ -162,6 +175,13 @@ struct InGameOverlayView: View {
             Task { await play.closeOverlay() }
         }
     }
+}
+
+/// The in-game menu's stops for a controller.
+private enum OverlayFocus: Hashable {
+    case page(InGameOverlayModel.Page)
+    case screenshot
+    case quit
 }
 
 private extension View {

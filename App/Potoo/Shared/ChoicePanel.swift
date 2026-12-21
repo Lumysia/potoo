@@ -16,13 +16,15 @@ struct Choice: Identifiable {
 }
 
 /// What a controller's menu panel shows: a title, perhaps a line under it, the choices and
-/// Cancel. A question that ends something starts on Cancel, so A never confirms it by default.
+/// Cancel, or what stands for it (Not Now, Wait). A question that ends something starts on
+/// Cancel, so A never confirms it by default.
 struct ChoiceList: Identifiable {
     let id: String
     let title: Text
     var message: Text?
     let choices: [Choice]
     var startsOnCancel = false
+    var cancelTitle = Text("Cancel")
 }
 
 /// A choice as a menu button.
@@ -60,8 +62,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Presents `list` as a controller's menu panel while it is set, and runs the choice made once
-    /// the panel is gone, so a choice that presents something of its own finds the way clear.
+    /// Presents `list` as a controller's menu panel while it is set. Once the panel is gone it
+    /// runs the choice made, so a choice that presents something of its own finds the way clear,
+    /// and only then sets `list` to nil, so what was asked is answered before it is let go.
     func choicePanel(_ list: Binding<ChoiceList?>) -> some View {
         modifier(ChoicePanelPresenter(list: list))
     }
@@ -69,16 +72,19 @@ extension View {
 
 private struct ChoicePanelPresenter: ViewModifier {
     @Binding var list: ChoiceList?
+    @State private var shown: ChoiceList?
     @State private var chosen: Choice?
 
     func body(content: Content) -> some View {
-        content.sheet(item: $list, onDismiss: {
-            chosen?.perform()
+        content.sheet(item: $shown, onDismiss: {
+            let choice = chosen
             chosen = nil
+            choice?.perform()
+            list = nil
         }) { list in
             ChoicePanel(list: list) { choice in
                 chosen = choice
-                self.list = nil
+                shown = nil
             }
             .inputLayer()
             #if os(iOS)
@@ -87,6 +93,9 @@ private struct ChoicePanelPresenter: ViewModifier {
             .frame(width: 340)
             .fixedSize(horizontal: false, vertical: true)
             #endif
+        }
+        .onChange(of: list?.id, initial: true) {
+            shown = list
         }
     }
 }
@@ -124,7 +133,7 @@ private struct ChoicePanel: View {
                     row(choice.id, title: choice.title, systemImage: choice.systemImage, isDestructive: choice.isDestructive) { choose(choice) }
                         .disabled(!choice.isEnabled)
                 }
-                row(Self.cancel, title: Text("Cancel"), systemImage: nil, isDestructive: false) { choose(nil) }
+                row(Self.cancel, title: list.cancelTitle, systemImage: nil, isDestructive: false) { choose(nil) }
                     .padding(.top, 8)
             }
             .padding(20)

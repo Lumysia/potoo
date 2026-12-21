@@ -134,6 +134,7 @@ struct InstallPlanView: View {
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 AsyncButton("Install") { await confirm(plan) }
+                    .defaultButton()
             }
         }
     }
