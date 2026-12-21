@@ -8,8 +8,7 @@ enum GameProcess {
         guard let pid else { return false }
         return await MainActor.run {
             guard let game = NSRunningApplication(processIdentifier: pid) else { return false }
-            NSRunningApplication.current.yieldActivation(to: game)
-            return game.activate()
+            return game.activate(from: NSRunningApplication.current, options: [])
         }
         #else
         return false
