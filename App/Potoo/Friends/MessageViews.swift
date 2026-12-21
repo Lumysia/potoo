@@ -193,7 +193,7 @@ struct MessageRow: View {
             .padding(.vertical, 8)
             .padding(bubble.isMine ? .trailing : .leading, BubbleShape.tailWidth)
             .background(bubble.isMine ? AnyShapeStyle(.tint) : AnyShapeStyle(.fill.secondary), in: BubbleShape(isMine: bubble.isMine, hasTail: tail))
-            .foregroundStyle(bubble.isMine ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .foregroundStyle(bubble.isMine ? AnyShapeStyle(Theme.onFill) : AnyShapeStyle(.primary))
             #if os(macOS)
             .textSelection(.enabled)
             #endif

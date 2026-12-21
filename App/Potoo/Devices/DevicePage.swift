@@ -42,7 +42,7 @@ struct DevicePage: View {
             }
             Section {
                 ChoiceGrid(choices: DeviceRing.colors, chosen: Binding(get: { device.color ?? "" }, set: { color in Task { await model.setRing(color, of: device) } }), name: ColorName.name) { color, _ in
-                    Circle().fill((PlayerAvatarView.colors[color] ?? .gray).gradient)
+                    Circle().fill(PlayerAvatarView.color(named: color).gradient)
                 }
             } header: {
                 Text("Ring Color")

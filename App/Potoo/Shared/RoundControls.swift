@@ -60,7 +60,7 @@ private struct GlassCircle: ViewModifier {
         switch look {
         case .bar: AnyShapeStyle(.primary)
         case .action: AnyShapeStyle(.tint)
-        case .on: AnyShapeStyle(.white)
+        case .on: AnyShapeStyle(Theme.onFill)
         }
     }
 
@@ -73,7 +73,7 @@ private struct GlassCircle: ViewModifier {
 private struct FormRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(configuration.role == .destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
+            .foregroundStyle(configuration.role == .destructive ? AnyShapeStyle(Theme.destructive) : AnyShapeStyle(.tint))
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(.rect)
             .opacity(configuration.isPressed ? 0.5 : 1)

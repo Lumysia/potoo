@@ -189,7 +189,7 @@ private struct MemberRow: View {
                 .contextMenu { menu }
                 .swipeActions {
                     Button("Remove", systemImage: "person.badge.minus", action: remove)
-                        .tint(.red)
+                        .tint(Theme.destructive)
                 }
         } else if member.known != nil, !member.isMe {
             Button(action: show) { label.contentShape(.rect) }

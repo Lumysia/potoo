@@ -48,11 +48,11 @@ struct GameTile: View {
             .buttonStyle(ArtworkPressStyle())
             .accessibilityHidden(true)
             .coverTransitionSource(game.id)
-            .shadow(color: .black.opacity(isHovered ? 0.22 : 0.1), radius: isHovered ? 12 : 5, y: isHovered ? 6 : 2)
+            .shadow(color: Theme.shadow.opacity(isHovered ? 0.22 : 0.1), radius: isHovered ? 12 : 5, y: isHovered ? 6 : 2)
             .updateBadge(for: game)
             .overlay {
                 RoundedRectangle(cornerRadius: GameCover.defaultRadius + Self.ringGap, style: .continuous)
-                    .strokeBorder(Color.accentColor, lineWidth: 3)
+                    .strokeBorder(.tint, lineWidth: 3)
                     .padding(-Self.ringGap - 3)
                     .opacity(isSelected ? 1 : 0)
                     .allowsHitTesting(false)

@@ -174,7 +174,7 @@ private struct FriendsView: View {
                     }
                 } icon: {
                     Image(systemName: "wifi.slash")
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Theme.warning)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -344,7 +344,7 @@ struct FriendRowContent<Accessory: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 if let game = row.playing?.gameName {
                     Label("Playing \(game)", systemImage: "gamecontroller.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Theme.playing)
                         .lineLimit(1)
                 }
                 if let chat = row.chat, chat.last != nil {

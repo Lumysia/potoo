@@ -95,8 +95,12 @@ private struct FriendProfileView: View {
                 }
                 if model.identityNeedsAttention {
                     Section {
-                        Label("This person’s identity changed. Compare the safety code with them before you trust it.", systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
+                        Label {
+                            Text("This person’s identity changed. Compare the safety code with them before you trust it.")
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(Theme.warning)
+                        }
                     }
                 }
                 if model.isFriend {
@@ -174,7 +178,7 @@ private struct FriendProfileView: View {
             Text("Blocked")
         } else if let game = model.playing?.gameName {
             Label("Playing \(game)", systemImage: "gamecontroller.fill")
-                .foregroundStyle(.green)
+                .foregroundStyle(Theme.playing)
         } else if model.isFriend {
             PresenceText(presence: person.presence)
         }

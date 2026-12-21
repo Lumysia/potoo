@@ -132,7 +132,7 @@ private struct PickedThumbnail: View {
                 if item.kind == .video {
                     Image(systemName: "play.circle.fill")
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .black.opacity(0.5))
+                        .foregroundStyle(Theme.onFill, Theme.scrim.opacity(0.5))
                 }
             }
             .clipShape(.rect(cornerRadius: 8))
@@ -141,7 +141,7 @@ private struct PickedThumbnail: View {
                     Label("Remove", systemImage: "xmark.circle.fill")
                         .labelStyle(.iconOnly)
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .black.opacity(0.6))
+                        .foregroundStyle(Theme.onFill, Theme.scrim.opacity(0.6))
                 }
                 .buttonStyle(.borderless)
                 .padding(3)

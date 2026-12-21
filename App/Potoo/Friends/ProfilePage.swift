@@ -157,6 +157,6 @@ struct MuteAction: View {
     let setMuted: (Bool) async -> Void
 
     var body: some View {
-        ProfileToggle(title: "Mute", systemImage: "bell.slash", color: .indigo, isOn: isMuted, set: setMuted)
+        ProfileToggle(title: "Mute", systemImage: "bell.slash", color: Theme.mute, isOn: isMuted, set: setMuted)
     }
 }

@@ -218,7 +218,7 @@ private struct JoinWithLinkView: View {
                 }
             } footer: {
                 if let problem {
-                    Text(problem.message).foregroundStyle(.red)
+                    Text(problem.message).foregroundStyle(Theme.failure)
                 } else {
                     Text("Paste the link a friend shared to go straight into their room.")
                 }

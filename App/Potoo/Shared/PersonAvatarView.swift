@@ -17,7 +17,7 @@ struct PersonAvatarView: View {
             .overlay(alignment: .bottomTrailing) {
                 if showsPresence, person.presence.isOnline {
                     Circle()
-                        .fill(.green)
+                        .fill(Theme.online)
                         .frame(width: size * 0.3, height: size * 0.3)
                         .overlay(Circle().stroke(.background, lineWidth: max(1.5, size * 0.05)))
                         .offset(x: size * 0.02, y: size * 0.02)

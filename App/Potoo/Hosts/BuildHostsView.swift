@@ -91,9 +91,9 @@ struct HostAvatarView: View {
     var body: some View {
         Image(systemName: "desktopcomputer")
             .font(.system(size: size * 0.42, weight: .medium))
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.onFill)
             .frame(width: size, height: size)
-            .background(Color.gray.gradient, in: .circle)
+            .background(Theme.placeholder.gradient, in: .circle)
             .accessibilityHidden(true)
     }
 }

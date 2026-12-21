@@ -47,11 +47,11 @@ struct UpdateBadge: View {
     var body: some View {
         Image(systemName: "arrow.down")
             .font(.system(size: size * 0.52, weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Theme.onFill)
             .frame(width: size, height: size)
-            .background(Color.accentColor.gradient, in: .circle)
-            .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: size / 14))
-            .shadow(color: .black.opacity(0.28), radius: 2, y: 1)
+            .background(.tint, in: .circle)
+            .overlay(Circle().strokeBorder(Theme.onFill.opacity(0.85), lineWidth: size / 14))
+            .shadow(color: Theme.shadow.opacity(0.28), radius: 2, y: 1)
             .accessibilityHidden(true)
     }
 }

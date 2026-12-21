@@ -15,7 +15,7 @@ struct PlayerPictureRenderer: PlayerPictures {
         guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil), let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
         let side = CGFloat(image.width)
         return await MainActor.run {
-            let color = PlayerAvatarView.colors[ring] ?? .gray
+            let color = PlayerAvatarView.color(named: ring)
             return Self.encode(ImageRenderer(content: Image(decorative: image, scale: 1)
                 .resizable()
                 .frame(width: side, height: side)

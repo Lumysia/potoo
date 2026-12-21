@@ -80,7 +80,7 @@ struct GameDetailView: View {
         return layout {
             GameCover(game: game)
                 .frame(width: side)
-                .shadow(color: .black.opacity(0.22), radius: 12, y: 5)
+                .shadow(color: Theme.shadow.opacity(0.22), radius: 12, y: 5)
             VStack(alignment: .leading, spacing: isWide ? 6 : 4) {
                 Text(game.name)
                     .font(isWide ? .largeTitle.bold() : .title2.bold())
@@ -144,7 +144,7 @@ struct GameDetailView: View {
         if case .failed(let reason) = game.install.preparation {
             Text(reason.message)
                 .font(.footnote)
-                .foregroundStyle(.red)
+                .foregroundStyle(Theme.failure)
         }
     }
 

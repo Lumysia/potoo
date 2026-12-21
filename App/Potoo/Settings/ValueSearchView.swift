@@ -176,7 +176,7 @@ private struct FoundPlaceView: View {
             } footer: {
                 if let problem {
                     Text(problem.message)
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Theme.failure)
                 } else {
                     Text("Changing a game’s memory can break the game or its save data. A held value stays until you release it or quit the game.")
                 }

@@ -31,7 +31,7 @@ struct GamesLocationSettings: View {
                             Text(failure.message)
                         } icon: {
                             Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.yellow)
+                                .foregroundStyle(Theme.warning)
                         }
                     }
                     HStack {

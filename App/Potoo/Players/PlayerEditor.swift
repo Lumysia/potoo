@@ -118,14 +118,14 @@ private struct AvatarAnimalPicker: View {
     @Binding var avatar: PlayerAvatar
 
     var body: some View {
-        let color = PlayerAvatarView.colors[avatar.color] ?? .gray
+        let color = PlayerAvatarView.color(named: avatar.color)
         ChoiceGrid(choices: PlayerAvatar.animals, chosen: $avatar.animal, name: AnimalName.name) { animal, isChosen in
             Image(systemName: "\(animal).fill")
                 .resizable()
                 .scaledToFit()
                 .padding(ChoiceMetrics.side * 0.24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .foregroundStyle(isChosen ? AnyShapeStyle(.white) : AnyShapeStyle(color))
+                .foregroundStyle(isChosen ? AnyShapeStyle(Theme.onFill) : AnyShapeStyle(color))
                 .background(isChosen ? AnyShapeStyle(color.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
         }
     }
@@ -136,7 +136,7 @@ private struct AvatarColorPicker: View {
 
     var body: some View {
         ChoiceGrid(choices: PlayerAvatar.colors, chosen: $avatar.color, name: ColorName.name) { color, _ in
-            Circle().fill((PlayerAvatarView.colors[color] ?? .gray).gradient)
+            Circle().fill(PlayerAvatarView.color(named: color).gradient)
         }
     }
 }

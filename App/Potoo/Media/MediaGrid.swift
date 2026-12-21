@@ -120,7 +120,7 @@ struct MediaTile: View {
                                 arrival
                                     .frame(width: 22, height: 22)
                                     .padding(8)
-                                    .background(.black.opacity(0.35), in: .circle)
+                                    .background(Theme.scrim.opacity(0.35), in: .circle)
                             }
                         }
                 } else {
@@ -133,7 +133,7 @@ struct MediaTile: View {
                     Image(systemName: "play.circle.fill")
                         .font(.title)
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .black.opacity(0.5))
+                        .foregroundStyle(Theme.onFill, Theme.scrim.opacity(0.5))
                         .shadow(radius: 2)
                 }
             }
@@ -154,20 +154,20 @@ private extension MediaTile {
         case .fetching(let fraction?):
             ProgressView(value: fraction)
                 .progressViewStyle(.circular)
-                .tint(.white)
+                .tint(Theme.onFill)
                 .accessibilityLabel(Text("Loading"))
         case .waiting:
             Image(systemName: "icloud.slash")
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onFill)
                 .accessibilityLabel(Text("Waiting for the sender to be online"))
         case .failed:
             Image(systemName: "exclamationmark.triangle")
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onFill)
                 .accessibilityLabel(Text("Couldn’t Load"))
         case .idle, .fetching, .ready:
             ProgressView()
                 .controlSize(.small)
-                .tint(.white)
+                .tint(Theme.onFill)
                 .accessibilityLabel(Text("Loading"))
         }
     }

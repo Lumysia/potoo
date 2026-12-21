@@ -291,9 +291,14 @@ private struct Composer: View {
                     }
                 }
                 ForEach(picker.problems, id: \.self) { problem in
-                    Label(problem.message, systemImage: "exclamationmark.triangle")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
+                    Label {
+                        Text(problem.message)
+                            .foregroundStyle(.secondary)
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(Theme.warning)
+                    }
+                    .font(.footnote)
                 }
                 HStack(alignment: .bottom, spacing: 8) {
                     AttachMenu(picker: picker, chat: chat)
@@ -449,9 +454,9 @@ private struct SendButton: View {
             Label("Send", systemImage: "arrow.up")
                 .labelStyle(.iconOnly)
                 .font(.system(size: 17, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Theme.onFill)
                 .frame(width: 32, height: 32)
-                .background(Color.accentColor, in: .circle)
+                .background(.tint, in: .circle)
         }
         .buttonStyle(.plain)
         .keyboardShortcut(.return, modifiers: .command)

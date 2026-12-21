@@ -227,7 +227,7 @@ private struct ConnectionRow: View {
     var body: some View {
         LabeledContent {
             Image(systemName: isGood ? "checkmark.circle.fill" : "circle.dashed")
-                .foregroundStyle(isGood ? .green : .secondary)
+                .foregroundStyle(isGood ? Theme.success : .secondary)
                 .accessibilityLabel(isGood ? Text("Yes") : Text("Not Yet"))
         } label: {
             Text(title)

@@ -16,14 +16,14 @@ struct InGameOverlayView: View {
 
     private static let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
     private static let margin: CGFloat = 16
-    private static let shade = Color.black.opacity(0.4)
+    private static let shade = Theme.scrim.opacity(0.4)
     private static let arrival = Animation.spring(duration: 0.42, bounce: 0.3)
     private static let departure = Animation.smooth(duration: 0.2)
 
     var body: some View {
         GeometryReader { screen in
             ZStack {
-                Color.black
+                Theme.scrim
                     .opacity(isShown ? 0.2 : 0)
                     .ignoresSafeArea()
                     .onTapGesture(perform: resume)
@@ -114,7 +114,7 @@ struct InGameOverlayView: View {
             AsyncButton("Take Screenshot", systemImage: "camera") { await play.takeScreenshot() }
         }
         Button("Quit Game", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { isConfirmingQuit = true }
-            .foregroundStyle(.red)
+            .foregroundStyle(Theme.destructive)
             .listRowSeparator(.hidden, edges: .bottom)
     }
 
