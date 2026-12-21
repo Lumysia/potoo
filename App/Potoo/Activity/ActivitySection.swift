@@ -195,10 +195,11 @@ private struct ActivityFeed: View {
     }
 
     private func row(opening id: Moment.ID, @ViewBuilder content: () -> some View) -> some View {
-        row(.post(id), content: content)
-            .contentShape(.rect)
-            .onTapGesture { opened = id }
-            .accessibilityElement(children: .contain)
+        Button { opened = id } label: {
+            row(.post(id), content: content)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .contain)
             .accessibilityAction(named: Text("Show Comments")) { opened = id }
     }
 }
@@ -231,15 +232,18 @@ private struct ComposerCard: View {
             HStack(spacing: 8) {
                 Button { compose(.photo) } label: {
                     Label { Text("Photo") } icon: { Image(systemName: "photo.fill").foregroundStyle(Theme.success) }
+                        .frame(maxWidth: .infinity)
                 }
                 Button { compose(.game) } label: {
                     Label { Text("Game") } icon: { Image(systemName: "gamecontroller.fill").foregroundStyle(.tint) }
+                        .frame(maxWidth: .infinity)
                 }
                 HostRoomMenu {
                     Label { Text("Room") } icon: { Image(systemName: "person.2.fill").foregroundStyle(Theme.warning) }
+                        .frame(maxWidth: .infinity)
                 }
             }
-            .buttonStyle(ActivityChipStyle(height: 36))
+            .activityChips()
             .menuStyle(.button)
         }
         .padding(14)

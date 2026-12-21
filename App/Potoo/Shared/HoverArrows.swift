@@ -31,14 +31,11 @@ private struct HoverArrows: ViewModifier {
     }
 
     private func arrow(_ symbol: String, title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.title3.weight(.semibold))
-                .frame(width: 40, height: 40)
-                .glassEffect(.regular.interactive(), in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(title))
+        Button(title, systemImage: symbol, action: action)
+            .labelStyle(.iconOnly)
+            .fontWeight(.semibold)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.circle)
+            .controlSize(.large)
     }
 }

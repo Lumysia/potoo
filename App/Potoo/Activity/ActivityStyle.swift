@@ -30,18 +30,12 @@ extension View {
             .contentShape(.contextMenuPreview, .rect(cornerRadius: ActivityStyle.cardRadius))
             #endif
     }
-}
 
-struct ActivityChipStyle: ButtonStyle {
-    var height: CGFloat = 40
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: height)
-            .background(.fill.tertiary, in: .capsule)
-            .contentShape(.capsule)
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .animation(.snappy, value: configuration.isPressed)
+    func activityChips() -> some View {
+        font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .foregroundStyle(.primary)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
     }
 }

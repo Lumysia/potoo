@@ -184,6 +184,7 @@ struct PostCard: View {
                     .foregroundStyle(liked ? AnyShapeStyle(Theme.like) : AnyShapeStyle(.primary))
                     .symbolEffect(.bounce, value: liked)
                     .contentTransition(.symbolEffect(.replace))
+                    .frame(maxWidth: .infinity)
             }
             .sensoryFeedback(.impact(weight: .light), trigger: liked)
             .accessibilityLabel(liked ? Text("Unlike") : Text("Like"))
@@ -192,10 +193,11 @@ struct PostCard: View {
                 compose(.comment(moment))
             } label: {
                 Label("Comment", systemImage: "bubble.right")
+                    .frame(maxWidth: .infinity)
             }
             .accessibilityValue(Text(moment.comments.count, format: .number))
         }
-        .buttonStyle(ActivityChipStyle())
+        .activityChips()
     }
 
     private func comments(open: @escaping () -> Void) -> some View {

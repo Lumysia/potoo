@@ -124,11 +124,12 @@ private struct PersonActivityFeed: View {
                     .padding(.top, 12)
                     .padding(.bottom, ActivityStyle.gap)
                 ForEach(posts) { moment in
-                    card {
-                        PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
+                    Button { opened = moment.id } label: {
+                        card {
+                            PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
+                        }
                     }
-                    .contentShape(.rect)
-                    .onTapGesture { opened = moment.id }
+                    .buttonStyle(.plain)
                     .accessibilityElement(children: .contain)
                     .accessibilityAction(named: Text("Show Comments")) { opened = moment.id }
                 }
