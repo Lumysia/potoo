@@ -136,3 +136,49 @@ struct HomeFocusTests {
         #expect(HomeFocus.settings.placed(lead: lead, shelf: []) == .settings)
     }
 }
+
+@Suite struct SectionedGridTests {
+    let sections = [["a", "b", "c", "d", "e"], [], ["x", "y"], ["p"]]
+
+    private func move(_ id: String?, _ direction: GridDirection, columns: Int = 3) -> String? {
+        GridSelection.moved(from: id, direction, columns: columns, sections: sections)
+    }
+
+    @Test func startsAtTheFirstItem() {
+        #expect(move(nil, .down) == "a")
+        #expect(move("gone", .right) == "a")
+        #expect(GridSelection.moved(from: "a", .down, columns: 3, sections: [[String]]()) == nil)
+    }
+
+    @Test func movesInsideASectionFirst() {
+        #expect(move("a", .down) == "d")
+        #expect(move("b", .down) == "e")
+        #expect(move("e", .up) == "b")
+        #expect(move("c", .right) == "d")
+    }
+
+    @Test func leftAndRightStopAtASectionsEnds() {
+        #expect(move("e", .right) == "e")
+        #expect(move("x", .left) == "x")
+    }
+
+    @Test func downFromTheLastRowGoesToTheSameColumnBelowSkippingEmptySections() {
+        #expect(move("d", .down) == "x")
+        #expect(move("e", .down) == "y")
+        #expect(move("y", .down) == "p")
+        #expect(move("p", .down) == "p")
+    }
+
+    @Test func upFromTheFirstRowGoesToTheLastRowAbove() {
+        #expect(move("x", .up) == "d")
+        #expect(move("y", .up) == "e")
+        #expect(move("p", .up) == "x")
+        #expect(move("a", .up) == "a")
+    }
+
+    @Test func aListIsOneColumn() {
+        #expect(move("e", .down, columns: 1) == "x")
+        #expect(move("x", .up, columns: 1) == "e")
+        #expect(move("x", .down, columns: 1) == "y")
+    }
+}

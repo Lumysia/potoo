@@ -28,6 +28,7 @@ struct GameStack<Root: View>: View {
                         }
                     }
                     .toolbarTitleDisplayMode(.inline)
+                    .controllerBack()
                 }
         }
         .environment(\.coverTransitions, covers)

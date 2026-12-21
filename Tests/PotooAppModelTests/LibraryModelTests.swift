@@ -37,6 +37,20 @@ struct LibraryModelTests {
         #expect(await services.library.item(lantern.game.title)?.choice?.update == lantern.game.versions.last?.update)
     }
 
+    @Test func theSelectionMovesOnFromTheGamesToAHostsOffers() async throws {
+        let model = LibraryModel(services: try await TestWorld.services(.empty, deviceClass: .iPad))
+        await model.reload()
+        let lantern = try #require(model.shelves.first?.offers.first { $0.game.name == "Lantern Valley" })
+        #expect(await model.get(lantern.sources[0].plan) == nil)
+        model.moveSelection(.down, columns: 2)
+        #expect(model.selectedGame?.name == "Lantern Valley")
+        model.moveSelection(.down, columns: 2)
+        #expect(model.selectedGame == nil)
+        #expect(model.selectedOffer?.game.name == "Harbor Racers")
+        model.moveSelection(.up, columns: 2)
+        #expect(model.selectedGame?.name == "Lantern Valley")
+    }
+
     @Test func theLastPlayedGameComesFirst() async throws {
         let model = LibraryModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.reload()

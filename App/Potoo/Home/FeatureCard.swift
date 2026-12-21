@@ -107,7 +107,6 @@ private struct FeatureBanners: View {
     let isInline: Bool
     let isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.showsInputFocus) private var showsInputFocus
     @State private var scroll = ScrollPosition(idType: TitleID.self)
     @State private var shown: Int?
     @Namespace private var viewport
@@ -174,7 +173,7 @@ private struct FeatureBanners: View {
                 .overlay { shape.strokeBorder(Theme.onFill.opacity(0.16)) }
                 .contentShape(shape)
                 .shadow(color: Theme.shadow.opacity(0.35), radius: 16, y: 10)
-                .focusRing(showsInputFocus && isFocused && position == index, .rounded(min(24, width / 15)))
+                .focusRing(isFocused && position == index, .rounded(min(24, width / 15)))
         }
         .buttonStyle(ArtworkPressStyle())
         .accessibilityLabel(Text(feature.game.name))
@@ -252,7 +251,6 @@ private struct FeatureActions: View {
     let isSettingsFocused: Bool
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.showsInputFocus) private var showsInputFocus
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -303,7 +301,7 @@ private struct FeatureActions: View {
                     }
                     .font(.headline)
                     .glassCircle(side: height)
-                    .focusRing(showsInputFocus && isSettingsFocused, .circle)
+                    .focusRing(isSettingsFocused, .circle)
                 }
             }
         }

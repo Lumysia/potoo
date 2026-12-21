@@ -36,6 +36,7 @@ private struct ActivityFeed: View {
     @State private var viewing: MediaViewing?
     @State private var deleting: Moment?
     @State private var opened: Moment.ID?
+    @State private var focus: FeedItem?
     @Environment(AppModel.self) private var app
     @Environment(\.sheetOrigins) private var origins
 
@@ -52,23 +53,29 @@ private struct ActivityFeed: View {
     var body: some View {
         @Bindable var app = app
         let shown = model.shown
-        return ScrollView {
-            if hasSidebar {
-                HStack(alignment: .top, spacing: 0) {
+        return ScrollViewReader { reader in
+            ScrollView {
+                if hasSidebar {
+                    HStack(alignment: .top, spacing: 0) {
+                        posts(shown)
+                        ActivitySidebar(activity: activity, model: model)
+                            .frame(width: ActivityStyle.sidebarWidth)
+                            .padding(.vertical, ActivityStyle.gap)
+                            .padding(.trailing, 20)
+                    }
+                } else {
+                    if !isSearching, !activity.playingNow.isEmpty || app.play.now != nil {
+                        PlayingNowStrip(activity: activity, model: model) { isShowingPlayingNow = true }
+                            .frame(maxWidth: ActivityStyle.feedWidth + 32, alignment: .leading)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 8)
+                    }
                     posts(shown)
-                    ActivitySidebar(activity: activity, model: model)
-                        .frame(width: ActivityStyle.sidebarWidth)
-                        .padding(.vertical, ActivityStyle.gap)
-                        .padding(.trailing, 20)
                 }
-            } else {
-                if !isSearching, !activity.playingNow.isEmpty || app.play.now != nil {
-                    PlayingNowStrip(activity: activity, model: model) { isShowingPlayingNow = true }
-                        .frame(maxWidth: ActivityStyle.feedWidth + 32, alignment: .leading)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 8)
-                }
-                posts(shown)
+            }
+            .inputCommands(handle)
+            .onChange(of: focus) { _, focus in
+                if let focus { withAnimation { reader.scrollTo(focus, anchor: .center) } }
             }
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
@@ -105,15 +112,15 @@ private struct ActivityFeed: View {
         }
         .mediaViewer(item: $viewing, store: model.media)
         .momentDeletion($deleting, by: model)
-        .navigationDestination(item: $opened) { MomentPage(id: $0, model: model) }
-        .navigationDestination(isPresented: $isShowingPlayingNow) { PlayingNowPage(activity: activity, model: model) }
+        .navigationDestination(item: $opened) { MomentPage(id: $0, model: model).controllerBack() }
+        .navigationDestination(isPresented: $isShowingPlayingNow) { PlayingNowPage(activity: activity, model: model).controllerBack() }
         .failureAlert(model.failure, covered: composing != nil || opened != nil || app.isComposingMoment) { model.failure = nil }
     }
 
     private func posts(_ shown: [Moment]) -> some View {
         LazyVStack(spacing: 0) {
             if !isSearching {
-                row {
+                row(.composer) {
                     ComposerCard(model: model) { composing = .post($0) }
                 }
                 if !feed.hasOlder, shown.isEmpty {
@@ -145,9 +152,36 @@ private struct ActivityFeed: View {
         .padding(.vertical, ActivityStyle.gap / 2)
     }
 
-    private func row(@ViewBuilder content: () -> some View) -> some View {
+    /// The feed's cards in the order a keyboard or a controller moves through them.
+    private var items: [FeedItem] {
+        (isSearching ? [] : [.composer]) + model.shown.map { .post($0.id) }
+    }
+
+    private func handle(_ command: InputCommand) -> Bool {
+        switch command {
+        case .move(let direction):
+            guard direction == .up || direction == .down else { return false }
+            let moved = GridSelection.moved(from: focus, direction, columns: 1, sections: [items])
+            guard moved != focus else { return false }
+            focus = moved
+            return true
+        case .activate:
+            switch focus {
+            case .composer: composing = .post(.text)
+            case .post(let id): opened = id
+            case nil: return false
+            }
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func row(_ item: FeedItem, @ViewBuilder content: () -> some View) -> some View {
         content()
             .activityCard()
+            .focusRing(focus == item, .rounded(ActivityStyle.cardRadius))
+            .id(item)
             .frame(maxWidth: ActivityStyle.feedWidth)
             .padding(.horizontal, 16)
             .padding(.vertical, ActivityStyle.gap / 2)
@@ -155,12 +189,18 @@ private struct ActivityFeed: View {
     }
 
     private func row(opening id: Moment.ID, @ViewBuilder content: () -> some View) -> some View {
-        row(content: content)
+        row(.post(id), content: content)
             .contentShape(.rect)
             .onTapGesture { opened = id }
             .accessibilityElement(children: .contain)
             .accessibilityAction(named: Text("Show Comments")) { opened = id }
     }
+}
+
+/// A card of the feed a keyboard's or a controller's focus can be on.
+private enum FeedItem: Hashable {
+    case composer
+    case post(Moment.ID)
 }
 
 private struct ComposerCard: View {

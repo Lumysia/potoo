@@ -265,11 +265,10 @@ private struct ContinuePlayingCover: View {
     let actions: GameActions
     let isFocused: Bool
     @ScaledMetric(relativeTo: .largeTitle) private var side = Self.baseSide
-    @Environment(\.showsInputFocus) private var showsInputFocus
 
     var body: some View {
         CoverButton(game: game, primary: actions)
-            .focusRing(showsInputFocus && isFocused, .rounded(GameCover.defaultRadius))
+            .focusRing(isFocused, .rounded(GameCover.defaultRadius))
             .frame(width: side)
             .coverTransitionSource(game.id)
             .gameContextMenu(game, primary: actions)

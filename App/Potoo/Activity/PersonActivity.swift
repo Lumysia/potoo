@@ -169,7 +169,7 @@ private struct PersonActivityFeed: View {
         }
         .mediaViewer(item: $viewing, store: model.media)
         .momentDeletion($deleting, by: model)
-        .navigationDestination(item: $opened) { MomentPage(id: $0, model: model) }
+        .navigationDestination(item: $opened) { MomentPage(id: $0, model: model).controllerBack() }
         .failureAlert(model.failure, covered: composing != nil || opened != nil) { model.failure = nil }
     }
 

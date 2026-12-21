@@ -8,6 +8,7 @@ import SwiftUI
 struct GameRow: View {
     let game: Game
     let primary: GameActions
+    var isSelected = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -26,6 +27,7 @@ struct GameRow: View {
                 .frame(width: 62)
                 .coverTransitionSource(game.id)
                 .updateBadge(for: game, size: 20)
+                .focusRing(isSelected, .rounded(GameCover.defaultRadius))
                 NavigationLink(value: LibraryDestination.game(game.id)) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(game.name).font(.headline).lineLimit(3)
