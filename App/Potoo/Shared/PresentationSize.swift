@@ -95,12 +95,15 @@ private final class ContentFit {
     private struct Page {
         let id: UUID
         var extent: ContentExtent
+        var before: ContentExtent?
     }
 
     private var pages: [Page] = []
     /// How much of the scroll view the bars over the content cover, top and bottom together. A
     /// page doesn't know it until it is laid out, and the next page has the same bars, so the
-    /// presentation doesn't shrink around a new page for the moment before it says so.
+    /// presentation doesn't shrink around a new page for the moment before it says so. It only
+    /// grows: bars whose inset changes as the presentation resizes would otherwise resize it again
+    /// within the same layout, and AppKit ends a window whose layout never settles.
     private(set) var barsHeight: CGFloat = 0
 
     /// How tall the content in front is, whatever room it has, without the bars over it.
@@ -113,14 +116,22 @@ private final class ContentFit {
     }
 
     func show(_ id: UUID, _ extent: ContentExtent) {
+        if pages.last?.id == id, pages.last?.extent == extent { return }
         pages.removeAll { $0.id == id }
         pages.append(Page(id: id, extent: extent))
         remember(extent)
     }
 
+    /// A page whose height goes back to the one it had just before is flipping with the size it
+    /// is given, so it keeps the larger of the two and the presentation settles.
     func change(_ id: UUID, _ extent: ContentExtent) {
         guard let index = pages.firstIndex(where: { $0.id == id }) else { return }
-        pages[index].extent = extent
+        let page = pages[index]
+        let settled = extent == page.before ? page.extent.larger(extent) : extent
+        if settled != page.extent {
+            pages[index].before = page.extent
+            pages[index].extent = settled
+        }
         remember(extent)
     }
 
@@ -129,7 +140,7 @@ private final class ContentFit {
     }
 
     private func remember(_ extent: ContentExtent) {
-        if case .filled(_, let bars) = extent, bars > 0 { barsHeight = bars }
+        if case .filled(_, let bars) = extent, bars > barsHeight { barsHeight = bars }
     }
 }
 
@@ -139,6 +150,14 @@ private enum ContentExtent: Equatable {
     case empty
     case filled(height: CGFloat, bars: CGFloat)
     case fills
+
+    func larger(_ other: ContentExtent) -> ContentExtent {
+        switch (self, other) {
+        case (.filled(let a, _), .filled(let b, _)): a >= b ? self : other
+        case (.empty, _): other
+        default: self
+        }
+    }
 }
 
 private extension EnvironmentValues {
@@ -154,7 +173,7 @@ private struct ReportsContentHeight: ViewModifier {
         content
             .onScrollGeometryChange(for: ContentExtent.self) { geometry in
                 guard geometry.contentSize.height > 0 else { return .empty }
-                return .filled(height: geometry.contentSize.height, bars: geometry.contentInsets.top + geometry.contentInsets.bottom)
+                return .filled(height: geometry.contentSize.height.rounded(.up), bars: (geometry.contentInsets.top + geometry.contentInsets.bottom).rounded(.up))
             } action: { _, new in
                 extent = new
                 fit?.change(page, new)

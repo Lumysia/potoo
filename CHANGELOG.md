@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On a Mac, Potoo no longer quits while a sheet sizes itself to its page, as it could when getting a game.
 - Round glass buttons respond across the whole circle, not just on their symbol: Game Settings on Home, the buttons at the top of a profile, Mute, a chat's "+" and, on a Mac, its "⋯" menu. On a Mac a click near the edge did nothing.
 - Home's lead card has one set of buttons: Play is a capsule in black or white, whichever reads on the page, and Game Settings beside it is a glass circle of the same height, alike on Mac, iPad and iPhone, instead of a small circle filled with the accent colour next to a bigger Play.
 - Posts, messages and everything else from your other devices and friends arrive sooner after a device comes back. A device now finds where the other one is in a second or two instead of about 16 s. Anything you write also reaches a device that was out of reach as soon as it is back, instead of at the next retry, which could be up to 30 minutes later.
