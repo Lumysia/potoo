@@ -61,8 +61,7 @@ public actor BurrowBuildClient: BuildServiceClient {
             }
         })
         followers.append(Task { [weak self] in
-            let people = Observations { @MainActor in burrow.friends.directory.people.mapValues(\.displayName) }
-            for await names in people {
+            for await names in await Self.names(in: burrow) {
                 guard let self else { return }
                 await self.rename(to: names)
             }
@@ -336,9 +335,9 @@ extension BurrowBuildClient {
                 hostOf[try BuildRequest.decoded(from: payload.bytes, version: payload.version).id] = host
             case HostCatalog.descriptor.name where fromHost:
                 let catalog = try HostCatalog.decoded(from: payload.bytes, version: payload.version)
+                if names[host] == nil { await name(friend) }
                 if let known = catalogs[host], known.published > catalog.published { return }
                 catalogs[host] = catalog
-                if names[host] == nil { await name(friend) }
                 hub.send(.catalog(host))
                 hub.send(.hosts)
             case BuildAccepted.descriptor.name where fromHost:
@@ -379,6 +378,11 @@ extension BurrowBuildClient {
     }
 
     /// Follows the names the directory gives people, which change when the person renames a host.
+    @MainActor
+    static func names(in burrow: Burrow) -> Observations<[BurrowCore.PersonID: String], Never> {
+        Observations { burrow.friends.directory.people.mapValues(\.displayName) }
+    }
+
     func rename(to people: [BurrowCore.PersonID: String]) {
         var changed = false
         for host in Set(catalogs.keys).union(statuses.keys) {
