@@ -5,10 +5,11 @@ import BurrowCore
 
 extension View {
     /// Shows a person's page over this view while `person` is set, growing out of `picture` when
-    /// a tap on one opened it.
-    func friendProfile(_ person: Binding<PotooInterface.PersonID?>, from picture: Binding<Namespace.ID?> = .constant(nil)) -> some View {
+    /// a tap on one opened it; `closed` runs once the page has gone.
+    func friendProfile(_ person: Binding<PotooInterface.PersonID?>, from picture: Binding<Namespace.ID?> = .constant(nil), closed: @escaping () -> Void = {}) -> some View {
         sheet(item: Binding(get: { person.wrappedValue.map(ShownProfile.init) }, set: { person.wrappedValue = $0?.id })) {
             picture.wrappedValue = nil
+            closed()
         } content: { shown in
             FriendProfileSheet(person: shown.id)
                 .sheetSize()
@@ -173,12 +174,14 @@ private struct FriendProfileView: View {
     }
 }
 
-/// What the player can do with a friend, as a contact card offers it: Message, Join while the
-/// friend hosts a room with a free seat, Invite while the player hosts one, and Mute.
+/// What the player can do with a friend, as a contact card offers it: Message; Join while the
+/// friend hosts a room with a free seat, Invite while the player hosts one, otherwise Play, the
+/// games to open a room for them in; and Mute.
 private struct Actions: View {
     let person: Person
     let model: FriendProfileModel
     @Environment(AppModel.self) private var app
+    @State private var games: [Game] = []
 
     var body: some View {
         ProfileAction(title: "Message", systemImage: "message.fill", isProminent: true) {
@@ -194,6 +197,11 @@ private struct Actions: View {
                 app.play.failure = await model.invite()
             }
             .disabled(model.isInvited)
+        } else if !model.canJoin {
+            ProfileMenu(title: "Play Together", systemImage: "gamecontroller.fill") {
+                PlayTogetherGames(games: games, chat: .person(model.id))
+            }
+            .findsGamesToPlayTogether($games)
         }
         MuteAction(isMuted: person.isMuted) { await model.setMuted($0) }
     }

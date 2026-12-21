@@ -74,7 +74,7 @@ public final class InGameOverlayModel: Identifiable {
     public func invite(_ person: PersonID) async {
         guard let hostedRoom else { return }
         do throws(Reason) {
-            _ = try await services.rooms.invite(person, to: hostedRoom.id)
+            _ = try await services.rooms.invite(.person(person), to: hostedRoom.id)
             invited.insert(person)
         } catch {
             failure = error

@@ -9,6 +9,13 @@ public enum RoomAccess: String, Codable, Hashable, Sendable {
     case inviteOnly
 }
 
+/// The chat a room invite goes into: one with a friend, or a group the player is in, whose
+/// members all get it.
+public enum InviteChat: Hashable, Sendable {
+    case person(PersonID)
+    case group(GroupID)
+}
+
 /// What a host chooses when opening a room.
 public struct RoomSpec: Hashable, Sendable {
     public var title: TitleID
@@ -213,8 +220,9 @@ public protocol Rooms: Sendable {
     /// inside stay, old invites and links stop working.
     func renewTicket(of room: RoomID) async throws(Reason) -> RoomPass
     func setCapacity(_ capacity: Int, of room: RoomID) async throws(Reason)
-    /// Sends an invite message and returns its content; works in both friend room modes.
-    func invite(_ person: PersonID, to room: RoomID) async throws(Reason) -> RoomInvite
+    /// Sends an invite message into a friend's chat or a group's and returns its content; works
+    /// in both friend room modes.
+    func invite(_ chat: InviteChat, to room: RoomID) async throws(Reason) -> RoomInvite
     /// Whether a pass can still be used, with the reason if not (expired, closed, full, void).
     func availability(of pass: RoomPass) async -> Availability
     /// Public rooms listed for a game build, without the ones hidden on this device.

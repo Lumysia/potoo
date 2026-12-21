@@ -49,6 +49,7 @@ public final class AppModel {
     /// Opens this player's part of the app again and then goes to the route; set by whoever
     /// opened it, so an identity set up here takes effect everywhere.
     public var reopen: ((AppRoute?) -> Void)?
+    @ObservationIgnored private var waitingForProfile: (TitleID, InviteChat)?
     @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
     private let followingDownloads: Task<Void, Never>
 
@@ -122,6 +123,25 @@ public final class AppModel {
             section = .friends
             friendsDestination = .chat(.pair(id))
         }
+    }
+
+    /// Opens the Play panel on Play Together for a game, its next room inviting the chat. A
+    /// person's page in the way closes first and the panel follows once it is gone, since both
+    /// are presented by the window and only one at a time can be.
+    public func playTogether(_ title: TitleID, inviting chat: InviteChat) {
+        guard friendProfile != nil else {
+            Task { await play.playTogether(title, inviting: chat) }
+            return
+        }
+        waitingForProfile = (title, chat)
+        friendProfile = nil
+    }
+
+    /// The window calls this once a person's page has gone.
+    public func profileClosed() {
+        guard let (title, chat) = waitingForProfile else { return }
+        waitingForProfile = nil
+        Task { await play.playTogether(title, inviting: chat) }
     }
 
     public func confirmInstall(_ title: TitleID) {

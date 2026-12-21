@@ -44,7 +44,7 @@ struct ProfileAction: View {
     let action: () async -> Void
     @State private var isRunning = false
 
-    private static let side: CGFloat = 30
+    static let side: CGFloat = 30
 
     var body: some View {
         VStack(spacing: 6) {
@@ -81,6 +81,33 @@ struct ProfileAction: View {
                     if isRunning { ProgressView().controlSize(.small) }
                 }
         }
+    }
+}
+
+/// A round glass button of a page's top that opens a menu, named underneath like the others.
+struct ProfileMenu<Content: View>: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Menu { content } label: {
+                Label(title, systemImage: systemImage)
+                    .labelStyle(.iconOnly)
+                    .font(.title3)
+                    .frame(width: ProfileAction.side, height: ProfileAction.side)
+            }
+            .menuStyle(.button)
+            .buttonStyle(.glass)
+            .menuIndicator(.hidden)
+            Text(title)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
     }
 }
 

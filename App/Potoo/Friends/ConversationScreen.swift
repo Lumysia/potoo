@@ -57,6 +57,10 @@ struct ConversationScreen: View {
                     JoinRoomButton(room: room)
                         .buttonStyle(.bordered)
                 }
+                menu
+                    .menuStyle(.button)
+                    .buttonStyle(.borderless)
+                    .fixedSize()
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
@@ -68,11 +72,14 @@ struct ConversationScreen: View {
             if let room = openRoom {
                 ToolbarItem(placement: .primaryAction) { JoinRoomButton(room: room) }
             }
+            if !isInGameMenu {
+                ToolbarItem(placement: .primaryAction) { menu }
+            }
         }
         .toolbarVisibility(isTyping && height == .compact ? .hidden : .automatic, for: .navigationBar)
         #endif
         .safeAreaBar(edge: .bottom) {
-            Composer(friends: friends, picker: picker, mode: $mode, view: view, isFocused: $isTyping) { text, media in
+            Composer(friends: friends, picker: picker, chat: inviteChat, mode: $mode, view: view, isFocused: $isTyping) { text, media in
                 let sent = await friends.send(text, media: media, to: scope, replying: mode.replyTarget)
                 if sent, !media.isEmpty { ServingWindow.open() }
                 return sent
@@ -103,6 +110,13 @@ struct ConversationScreen: View {
 
     private var headerOverhang: CGFloat { ChatHeader.overhang(in: height) }
 
+    private var menu: some View {
+        ChatMenu(scope: scope, title: title.text, model: friends, showInfo: { openHeader?() }) { action in
+            app.chatEnded(scope, by: action, in: friends)
+        }
+        .id(scope)
+    }
+
     /// What a tap on the header does: the friend's page or the group's info, grown out of the
     /// header's picture; nothing for Saved Messages or a group the player has left.
     private var openHeader: (() -> Void)? {
@@ -120,6 +134,12 @@ struct ConversationScreen: View {
     private var activeGroup: BurrowCore.GroupID? {
         guard case .group(let id) = scope, burrow.friends.directory.groups[id]?.myRole != nil else { return nil }
         return id
+    }
+
+    /// Who an invitation to play from this chat goes to: a friend, or a group the player is in.
+    private var inviteChat: InviteChat? {
+        if let counterpart, counterpart.relation == .friend { return .person(PotooInterface.PersonID(counterpart.id.description)) }
+        return activeGroup.map { .group(PotooInterface.GroupID($0.description)) }
     }
 
     /// The room the friend is in, while it has a free seat.
@@ -250,6 +270,7 @@ private struct Composer: View {
 
     let friends: FriendsModel
     let picker: MediaPicker
+    let chat: InviteChat?
     @Binding var mode: ComposerMode
     let view: ConversationView?
     let isFocused: FocusState<Bool>.Binding
@@ -278,14 +299,8 @@ private struct Composer: View {
                         .foregroundStyle(.orange)
                 }
                 HStack(alignment: .bottom, spacing: 8) {
-                    MediaPickerButton(picker: picker) {
-                        Label("Add Photos or Videos", systemImage: "plus")
-                            .labelStyle(.iconOnly)
-                            .font(.title3.weight(.semibold))
-                            .frame(width: Self.height, height: Self.height)
-                            .glassEffect(.regular.interactive(), in: .circle)
-                    }
-                    .buttonStyle(.plain)
+                    AttachMenu(picker: picker, chat: chat)
+                        .frame(width: Self.height, height: Self.height)
                     field
                 }
             }
@@ -344,6 +359,53 @@ private struct Composer: View {
                 picker.selection = media
             }
         }
+    }
+}
+
+/// The "+" beside the field: photos and videos, files of any kind, and an invitation to play,
+/// into the room the player hosts or, without one, through a game picked here. Over a running
+/// game only the hosted room is offered, since picking a game would leave the one being played.
+private struct AttachMenu: View {
+    let picker: MediaPicker
+    let chat: InviteChat?
+    @Environment(AppModel.self) private var app
+    @Environment(\.isOnGlass) private var isInGameMenu
+    @State private var isPickingMedia = false
+    @State private var isPickingFiles = false
+    @State private var games: [Game] = []
+
+    var body: some View {
+        Menu {
+            Section {
+                Button("Photos and Videos", systemImage: "photo.on.rectangle") { isPickingMedia = true }
+                Button("File", systemImage: "doc") { isPickingFiles = true }
+            }
+            .disabled(!picker.canAdd)
+            if let chat {
+                if let room = app.play.hostedFriendRoom {
+                    Button("Invite to \(room.spec.gameName)", systemImage: "gamecontroller") {
+                        Task { _ = await app.play.inviteToHostedRoom(chat) }
+                    }
+                } else if !isInGameMenu {
+                    Menu("Invite to Play", systemImage: "gamecontroller") {
+                        PlayTogetherGames(games: games, chat: chat)
+                    }
+                }
+            }
+        } label: {
+            Label("Attach", systemImage: "plus")
+                .labelStyle(.iconOnly)
+                .font(.title3.weight(.semibold))
+                .frame(width: Composer.height, height: Composer.height)
+                .glassEffect(.regular.interactive(), in: .circle)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .picksMedia(into: picker, isPresented: $isPickingMedia)
+        .picksFiles(into: picker, isPresented: $isPickingFiles)
+        .findsGamesToPlayTogether($games)
+        .task { await app.play.refreshHostedRoom() }
     }
 }
 
