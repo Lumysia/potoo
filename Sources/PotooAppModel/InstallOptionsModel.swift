@@ -8,7 +8,8 @@ public final class InstallOptionsModel {
     public private(set) var install: InstallState?
     public private(set) var storage: GameStorage?
     public private(set) var chosen: InstallPlan?
-    /// Where the game comes from now, and the other hosts that offer this very game.
+    /// Where the game comes from now, nil once that host is gone (a removed build folder), and
+    /// the other hosts that offer this very game.
     public private(set) var source: BuildHost?
     public private(set) var otherSources: [Source] = []
     public var plan: InstallPlan?

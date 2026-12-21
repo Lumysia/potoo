@@ -41,7 +41,7 @@ public actor FolderBuildClient: BuildServiceClient {
             guard let index = try? buildFolder.read() else { return nil }
             let catalog = index.catalog
             let status = HostStatus(engine: catalog.engine, engineCommit: catalog.engineCommit, targets: catalog.targets, freeBytes: 0)
-            return BuildHost(id: Self.host(of: buildFolder), name: index.host, status: status, origin: .buildFolder)
+            return BuildHost(id: Self.host(of: buildFolder), name: index.host, status: status, origin: .buildFolder(name: buildFolder.url.lastPathComponent, bytes: buildFolder.bytes))
         }
     }
 
@@ -131,6 +131,19 @@ public actor FolderBuildClient: BuildServiceClient {
 
     public nonisolated func changes() -> AsyncStream<BuildClientChange> {
         hub.subscribe()
+    }
+
+    public func removeBuildFolder(_ host: PersonID) async throws(Reason) {
+        guard let buildFolder = Self.buildFolder(host, in: folder), FileManager.default.fileExists(atPath: buildFolder.url.path) else { throw .unknownHost }
+        do {
+            try FileManager.default.removeItem(at: buildFolder.url)
+        } catch {
+            throw Reason(error)
+        }
+        let before = asked.count
+        asked = asked.filter { $0.value.host != host }
+        if asked.count != before { try save() }
+        hub.send(.hosts)
     }
 
     private func result(of request: BuildRequestID) -> BuildFinished.Result? {

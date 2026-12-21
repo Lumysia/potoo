@@ -22,9 +22,13 @@ struct InstallOptionsView: View {
                     }
                 }
             }
-            if let source = model.source, !model.otherSources.isEmpty {
+            if !model.otherSources.isEmpty {
                 Section {
-                    LabeledContent("Comes From", value: source.name)
+                    if let source = model.source {
+                        LabeledContent("Comes From", value: source.name)
+                    } else {
+                        LabeledContent("Comes From") { Text("A build host you no longer have") }
+                    }
                     ForEach(model.otherSources) { other in
                         AsyncButton("Get from \(other.host.name)") { await model.use(other) }
                     }

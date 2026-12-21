@@ -288,6 +288,7 @@ actor Switchboard: BuildServiceClient {
         try await base.submit(result, files: files)
     }
 
+    func removeBuildFolder(_ host: PersonID) async throws(Reason) { try await base.removeBuildFolder(host) }
     nonisolated func changes() -> AsyncStream<BuildClientChange> { base.changes() }
 }
 

@@ -1,5 +1,6 @@
 import Foundation
 import PotooAppModel
+import PotooInterface
 
 extension HostEntry {
     var text: String {
@@ -11,5 +12,13 @@ extension HostEntry {
         case .connecting: String(localized: "Connecting…")
         case .offline: String(localized: "Offline")
         }
+    }
+}
+
+extension BuildHost {
+    /// What a build folder's row says under its name: that it is one, which folder, and its size.
+    var folderText: String {
+        guard case .buildFolder(let name, let bytes) = origin else { return "" }
+        return String(localized: "Build Folder · \(name) · \(bytes.formatted(.byteCount(style: .file)))")
     }
 }

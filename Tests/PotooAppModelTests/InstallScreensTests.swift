@@ -128,7 +128,7 @@ struct InstallScreensTests {
         let world = FakeWorld()
         var folderCatalog = FakeSamples.catalog()
         folderCatalog.engineCommit = "folder01"
-        let folder = FakeBuildHost(id: "build-folder:shelf", name: "shelf", world: world, catalog: folderCatalog, origin: .buildFolder)
+        let folder = FakeBuildHost(id: "build-folder:shelf", name: "shelf", world: world, catalog: folderCatalog, origin: .buildFolder(name: "shelf", bytes: 1_000))
         let studio = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
         await world.befriend(FakeScenario.player, FakeScenario.hostPerson)
         try await studio.publish(to: [FakeScenario.player])
@@ -155,6 +155,31 @@ struct InstallScreensTests {
         #expect(model.source?.name == "Studio Mac")
         #expect(model.otherSources.map(\.host.name) == ["shelf"])
         #expect(model.install?.awaitingFirstLaunch == true)
+    }
+
+    @Test func aGameStaysWhenItsBuildFolderIsRemovedAndCanMoveToAnotherHost() async throws {
+        let world = FakeWorld()
+        let folder = FakeBuildHost(id: "build-folder:shelf", name: "shelf", world: world, catalog: FakeSamples.catalog(), origin: .buildFolder(name: "shelf", bytes: 1_000))
+        let studio = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
+        await world.befriend(FakeScenario.player, FakeScenario.hostPerson)
+        try await studio.publish(to: [FakeScenario.player])
+        try await folder.publish(to: [FakeScenario.player])
+        let phone = try await FakeDevice.make(world: world, person: FakeScenario.player, cloud: FakeSaveCloud(), hosts: [folder, studio])
+        try await phone.library.add(lantern, from: folder.id)
+        try await phone.library.choose(PlayChoice(title: lantern.title, host: folder.id, base: lantern.base, update: nil, chosen: Date()))
+        try await phone.installer.prepare(lantern.title, on: nil)
+        await phone.installer.waitUntilIdle(lantern.title)
+
+        try await phone.client.removeBuildFolder(folder.id)
+        #expect(await phone.installer.state(of: lantern.title).current != nil)
+        let model = InstallOptionsModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.load()
+        #expect(model.source == nil)
+        let other = try #require(model.otherSources.first)
+        #expect(other.host.name == "Studio Mac")
+        await model.use(other)
+        #expect(model.failure == nil)
+        #expect(await phone.library.choice(for: lantern.title)?.host == studio.id)
     }
 
     @Test func aGameIsOnlyOfferedToHostsThatHoldItsVersionAndAddOns() async throws {

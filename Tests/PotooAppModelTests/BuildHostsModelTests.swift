@@ -61,10 +61,10 @@ struct BuildHostsModelTests {
         #expect(HostEntry(host: BuildHost(id: PotooInterface.PersonID("h"), name: "H", status: busy), thisMac: nil).state == .working(running: 0, waiting: 2))
     }
 
-    @Test func exportedBuildFoldersAreNotListedAsHosts() async throws {
+    @Test func exportedBuildFoldersAreListedApartAndCanBeRemoved() async throws {
         let world = FakeWorld()
         let friend = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
-        let folder = FakeBuildHost(id: "build-folder:test", name: "Test builds", world: world, catalog: FakeSamples.catalog(), origin: .buildFolder)
+        let folder = FakeBuildHost(id: "build-folder:test", name: "Test builds", world: world, catalog: FakeSamples.catalog(), origin: .buildFolder(name: "test", bytes: 2_000))
         let device = try await FakeDevice.make(world: world, person: FakeScenario.player, cloud: FakeSaveCloud(), hosts: [friend, folder])
         let app = AppModel(services: TestWorld.services(on: device))
         let model = app.buildHosts(on: try #require(app.identity.burrow))
@@ -72,7 +72,16 @@ struct BuildHostsModelTests {
         defer { following.cancel() }
         try await waitUntil { !model.hosts.isEmpty }
         #expect(model.hosts.map(\.name) == ["Studio Mac"])
-        #expect(await device.client.hosts().count == 2)
+        #expect(model.folders.map(\.name) == ["Test builds"])
+
+        await model.removeFolder(folder.id)
+        #expect(model.folderFailure == nil)
+        #expect(model.folders.isEmpty)
+        #expect(model.hosts.map(\.name) == ["Studio Mac"])
+        #expect(await device.client.hosts().count == 1)
+
+        await model.removeFolder(friend.id)
+        #expect(model.folderFailure?.code == Reason.unknownHost.code)
     }
 
     @Test func theHostsYouUseAreFriendsThatBuildForYouAndNotThisMacsOwn() async throws {

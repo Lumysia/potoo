@@ -73,7 +73,11 @@ public final class BuildHostsModel {
     public let thisMac: ThisMacHostModel?
     /// The people who build for this device; exported build folders are a way to install, not a host.
     public private(set) var hosts: [BuildHost] = []
+    /// Builds copied onto this device as folders, each a host of what it holds.
+    public private(set) var folders: [BuildHost] = []
     public var failure: BurrowError?
+    /// Why a build folder couldn't be removed.
+    public var folderFailure: Reason?
 
     private let services: AppServices
 
@@ -151,6 +155,13 @@ public final class BuildHostsModel {
         burrowPerson(host).flatMap { burrow.friends.directory.person($0) }
     }
 
+    /// Deletes a build folder from this device. Games got from it stay installed; another host
+    /// that has the same game can become their source.
+    public func removeFolder(_ host: PotooInterface.PersonID) async {
+        folderFailure = await attempt { try await self.services.buildClient.removeBuildFolder(host) }
+        await reload()
+    }
+
     private func standing(of introduction: Introduction) -> Standing {
         guard HostProfile.isHost(introduction.profile) else { return .notAHost }
         switch burrow.friends.directory.person(introduction.person)?.relation {
@@ -165,7 +176,9 @@ public final class BuildHostsModel {
     }
 
     private func reload() async {
-        hosts = await services.buildClient.hosts().filter { $0.origin == .person }
+        let all = await services.buildClient.hosts()
+        hosts = all.filter { $0.origin == .person }
+        folders = all.filter { if case .buildFolder = $0.origin { true } else { false } }
     }
 
     @discardableResult
