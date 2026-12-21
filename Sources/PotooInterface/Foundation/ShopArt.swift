@@ -2,18 +2,17 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
-import PotooInterface
 
 /// A game's wide key art: the 1920×1080 banner of its Nintendo eShop listing, served per title
 /// id by api.nlib.cc, so the host needs no copy of a whole shop database.
-enum ShopArt {
-    static let timeout: TimeInterval = 15
+public enum ShopArt {
+    public static let timeout: TimeInterval = 15
 
-    static func bannerURL(of title: TitleID) -> URL {
+    public static func bannerURL(of title: TitleID) -> URL {
         URL(string: "https://api.nlib.cc/nx/\(title.rawValue.uppercased())/banner")!
     }
 
-    static func fetch(_ title: TitleID, to file: URL) async throws(Reason) -> Bool {
+    public static func fetch(_ title: TitleID, to file: URL) async throws(Reason) -> Bool {
         let data: Data
         let response: URLResponse
         do {
@@ -32,7 +31,7 @@ enum ShopArt {
 
     /// The image a response carries; nil when the service doesn't know the title. Anything else
     /// leaves the answer unknown.
-    static func banner(from data: Data, status: Int) throws(Reason) -> Data? {
+    public static func banner(from data: Data, status: Int) throws(Reason) -> Data? {
         switch status {
         case 200 where data.starts(with: [0xFF, 0xD8, 0xFF]): data
         case 404: nil
