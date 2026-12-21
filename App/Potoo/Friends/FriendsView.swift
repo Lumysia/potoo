@@ -31,6 +31,7 @@ private struct FriendsView: View {
     @State private var isAddingGroup = false
     @State private var groupInfo: GroupInfoTarget?
     @Environment(AppModel.self) private var app
+    @Environment(PlayersModel.self) private var players
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.sheetOrigins) private var origins
 
@@ -153,7 +154,7 @@ private struct FriendsView: View {
                     .growsFrom(.newGroup, in: origins)
             }
             .sheet(item: $groupInfo) { target in
-                GroupProfileView(id: target.id, model: model)
+                GroupInfoView(id: target.id, friends: model, pictures: players.pictures)
                     .sheetSize()
             }
             .failureAlert(model.failure, covered: app.isAddingFriend || isAddingGroup || groupInfo != nil) { model.failure = nil }

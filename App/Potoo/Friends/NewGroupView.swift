@@ -17,25 +17,7 @@ struct NewGroupView: View {
                         .submitLabel(.done)
                 }
                 Section("Members") {
-                    ForEach(model.groupCandidates) { person in
-                        Button {
-                            if members.contains(person.id) { members.remove(person.id) } else { members.insert(person.id) }
-                        } label: {
-                            HStack(spacing: 12) {
-                                PersonAvatarView(person: person, size: 32)
-                                Text(verbatim: person.displayName)
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                if members.contains(person.id) {
-                                    Image(systemName: "checkmark")
-                                        .foregroundStyle(.tint)
-                                }
-                            }
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(members.contains(person.id) ? .isSelected : [])
-                    }
+                    PeoplePicker(people: model.groupCandidates, picked: $members)
                 }
             }
             .navigationTitle("New Group")
@@ -56,6 +38,34 @@ struct NewGroupView: View {
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || members.isEmpty)
                 }
             }
+        }
+    }
+}
+
+/// Friends to pick from, each a row that a tap ticks or unticks.
+struct PeoplePicker: View {
+    let people: [Person]
+    @Binding var picked: Set<BurrowCore.PersonID>
+
+    var body: some View {
+        ForEach(people) { person in
+            Button {
+                if picked.contains(person.id) { picked.remove(person.id) } else { picked.insert(person.id) }
+            } label: {
+                HStack(spacing: 12) {
+                    PersonAvatarView(person: person, size: 32)
+                    Text(verbatim: person.displayName)
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    if picked.contains(person.id) {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.tint)
+                    }
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(picked.contains(person.id) ? .isSelected : [])
         }
     }
 }

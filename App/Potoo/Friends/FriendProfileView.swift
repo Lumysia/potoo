@@ -48,26 +48,34 @@ struct ProfileButton<Label: View>: View {
 
 private struct FriendProfileSheet: View {
     let person: PotooInterface.PersonID
-    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            if let burrow = app.identity.burrow {
-                FriendProfileView(model: app.profile(of: person, on: burrow))
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { dismiss() }
-                        }
+            FriendProfilePage(person: person)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
                     }
-            }
+                }
+        }
+    }
+}
+
+/// A person's page, for a sheet of its own or pushed onto another page's stack.
+struct FriendProfilePage: View {
+    let person: PotooInterface.PersonID
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let burrow = app.identity.burrow {
+            FriendProfileView(model: app.profile(of: person, on: burrow))
         }
     }
 }
 
 private struct FriendProfileView: View {
     @State var model: FriendProfileModel
-    @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var nickname = ""
     @State private var isConfirmingRemoval = false
@@ -76,14 +84,13 @@ private struct FriendProfileView: View {
     var body: some View {
         SettingsForm {
             if let person = model.person {
-                Section {
-                    VStack(spacing: 18) {
-                        Header(person: person, model: model)
-                        if model.isFriend { Actions(model: model) }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                ProfileTop(name: person.displayName) {
+                    PersonAvatarView(person: person, size: 96, showsPresence: true)
+                } details: {
+                    if let name = model.profileName { Text(verbatim: name) }
+                    status(of: person)
+                } actions: {
+                    if model.isFriend { Actions(person: person, model: model) }
                 }
                 if model.identityNeedsAttention {
                     Section {
@@ -92,17 +99,6 @@ private struct FriendProfileView: View {
                     }
                 }
                 if model.isFriend {
-                    Section {
-                        LabeledContent("Nickname") {
-                            TextField("Nickname", text: $nickname, prompt: Text(verbatim: person.profile.name))
-                                .labelsHidden()
-                                .multilineTextAlignment(.trailing)
-                                .submitLabel(.done)
-                                .onSubmit { Task { await model.setNickname(nickname) } }
-                        }
-                    } footer: {
-                        Text("Only you see a nickname.")
-                    }
                     if !model.moments.isEmpty {
                         Section("Moments") {
                             ForEach(model.moments.prefix(3)) { moment in
@@ -117,10 +113,16 @@ private struct FriendProfileView: View {
                         }
                     }
                     Section {
-                        Toggle("Mute", isOn: Binding(get: { person.isMuted }, set: { muted in Task { await model.setMuted(muted) } }))
+                        LabeledContent("Nickname") {
+                            TextField("Nickname", text: $nickname, prompt: Text(verbatim: person.profile.name))
+                                .labelsHidden()
+                                .multilineTextAlignment(.trailing)
+                                .submitLabel(.done)
+                                .onSubmit { Task { await model.setNickname(nickname) } }
+                        }
                         NavigationLink("Safety Code") { SafetyCodeView(model: model) }
                     } footer: {
-                        Text("A muted friend’s messages arrive without notifications.")
+                        Text("Only you see a nickname.")
                     }
                 }
                 Section {
@@ -137,7 +139,6 @@ private struct FriendProfileView: View {
                 ContentUnavailableView("Person Not Found", systemImage: "person.slash")
             }
         }
-        .navigationTitle(Text(verbatim: model.person?.displayName ?? ""))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -158,31 +159,9 @@ private struct FriendProfileView: View {
             Text("They stop being your friend and can’t send you messages or friend requests.")
         }
     }
-}
-
-private struct Header: View {
-    let person: Person
-    let model: FriendProfileModel
-
-    var body: some View {
-        VStack(spacing: 6) {
-            PersonAvatarView(person: person, size: 96, showsPresence: true)
-            Text(verbatim: person.displayName)
-                .font(.title2.bold())
-            if let name = model.profileName {
-                Text(verbatim: name)
-                    .foregroundStyle(.secondary)
-            }
-            status
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.top, 12)
-        .accessibilityElement(children: .combine)
-    }
 
     @ViewBuilder
-    private var status: some View {
+    private func status(of person: Person) -> some View {
         if model.isBlocked {
             Text("Blocked")
         } else if let game = person.playingGame {
@@ -194,82 +173,29 @@ private struct Header: View {
     }
 }
 
-/// What the player can do with a friend, as a contact card offers it: a row of round glass
-/// buttons, each named underneath. Message is always there, Join while the friend hosts a room
-/// with a free seat, Invite while the player hosts one.
+/// What the player can do with a friend, as a contact card offers it: Message, Join while the
+/// friend hosts a room with a free seat, Invite while the player hosts one, and Mute.
 private struct Actions: View {
+    let person: Person
     let model: FriendProfileModel
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        GlassEffectContainer {
-            HStack(alignment: .top, spacing: 28) {
-                ProfileAction(title: "Message", systemImage: "message.fill", isProminent: true) {
-                    app.open(.chat(model.id))
-                }
-                if model.canJoin, let room = model.room {
-                    ProfileAction(title: "Join", systemImage: "gamecontroller.fill") {
-                        app.play.failure = await app.play.join(room.pass)
-                    }
-                }
-                if model.canInvite {
-                    ProfileAction(title: model.isInvited ? "Invited" : "Invite", systemImage: model.isInvited ? "checkmark" : "person.badge.plus") {
-                        app.play.failure = await model.invite()
-                    }
-                    .disabled(model.isInvited)
-                }
+        ProfileAction(title: "Message", systemImage: "message.fill", isProminent: true) {
+            app.open(.chat(model.id))
+        }
+        if model.canJoin, let room = model.room {
+            ProfileAction(title: "Join", systemImage: "gamecontroller.fill") {
+                app.play.failure = await app.play.join(room.pass)
             }
         }
-        .padding(.bottom, 4)
-    }
-}
-
-/// One round glass button of a person's page with its name underneath; the picture gives way to
-/// a spinner while the action runs, so the circle keeps its size.
-private struct ProfileAction: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    var isProminent = false
-    let action: () async -> Void
-    @State private var isRunning = false
-
-    private static let side: CGFloat = 30
-
-    var body: some View {
-        VStack(spacing: 6) {
-            if isProminent {
-                button.buttonStyle(.glassProminent)
-            } else {
-                button.buttonStyle(.glass)
+        if model.canInvite {
+            ProfileAction(title: model.isInvited ? "Invited" : "Invite", systemImage: model.isInvited ? "checkmark" : "person.badge.plus") {
+                app.play.failure = await model.invite()
             }
-            Text(title)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
+            .disabled(model.isInvited)
         }
-        .buttonBorderShape(.circle)
-        .controlSize(.large)
-    }
-
-    private var button: some View {
-        Button {
-            guard !isRunning else { return }
-            isRunning = true
-            Task {
-                await action()
-                isRunning = false
-            }
-        } label: {
-            Label(title, systemImage: systemImage)
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .contentTransition(.symbolEffect(.replace))
-                .opacity(isRunning ? 0 : 1)
-                .frame(width: Self.side, height: Self.side)
-                .overlay {
-                    if isRunning { ProgressView().controlSize(.small) }
-                }
-        }
+        MuteAction(isMuted: person.isMuted) { await model.setMuted($0) }
     }
 }
 

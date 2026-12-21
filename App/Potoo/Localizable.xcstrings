@@ -71,16 +71,6 @@
         }
       }
     },
-    "A muted friend’s messages arrive without notifications.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "静音好友的消息到达时不会通知你。"
-          }
-        }
-      }
-    },
     "Added": {
       "localizations": {
         "zh-Hans": {
@@ -567,16 +557,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出群聊"
-          }
-        }
-      }
-    },
-    "Leave Group?": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退出群聊？"
           }
         }
       }
@@ -8739,6 +8719,106 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Everyone in the group sees its name and photo.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "群里的每个人都能看到群名称和照片。"
+          }
+        }
+      }
+    },
+    "You’re the only admin. Make someone else an admin first, or nobody will be able to rename the group or change who is in it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你是唯一的管理员。请先让其他人成为管理员，否则没人能再修改群名称或成员。"
+          }
+        }
+      }
+    },
+    "You stop getting its messages, and its members see that you left.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你将不再收到群消息，群成员会看到你已退出。"
+          }
+        }
+      }
+    },
+    "Remove from Group": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移出群聊"
+          }
+        }
+      }
+    },
+    "They stop getting the group’s messages. You can add them again later.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方将不再收到群消息。之后你可以再把对方加回来。"
+          }
+        }
+      }
+    },
+    "Can Add People": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可邀请成员"
+          }
+        }
+      }
+    },
+    "Member": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成员"
+          }
+        }
+      }
+    },
+    "Can Only Read": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅可查看"
+          }
+        }
+      }
+    },
+    "Role": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "身份"
+          }
+        }
+      }
+    },
+    "Add People": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加成员"
           }
         }
       }

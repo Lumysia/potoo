@@ -21,6 +21,7 @@ struct ConversationScreen: View {
     @Environment(\.isOnGlass) private var isInGameMenu
     @Environment(\.verticalSizeClass) private var height
     @Environment(AppModel.self) private var app
+    @Environment(PlayersModel.self) private var players
 
     private var burrow: Burrow { friends.burrow }
     private var counterpart: Person? {
@@ -80,7 +81,7 @@ struct ConversationScreen: View {
         .mediaViewer(item: $viewing, store: friends.attachments)
         .sheet(isPresented: $showsGroupInfo) {
             if let activeGroup {
-                GroupProfileView(id: activeGroup, model: friends)
+                GroupInfoView(id: activeGroup, friends: friends, pictures: players.pictures)
                     .sheetSize()
                     .growsFrom(.picture, in: picture)
             }
