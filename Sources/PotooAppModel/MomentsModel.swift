@@ -3,6 +3,8 @@ import Observation
 import PotooInterface
 import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
+import struct BurrowCore.AppPayload
+import struct BurrowCore.KindName
 import struct BurrowCore.Moment
 import enum BurrowCore.MomentAudience
 import struct BurrowCore.MomentComment
@@ -19,9 +21,11 @@ public enum MomentShare: Hashable, Sendable {
 @Observable
 public final class MomentsModel {
     public static let commentPreview = 3
+    public static let recentGameCount = 6
 
     public let burrow: Burrow
     public let media: AttachmentStore
+    public let services: AppServices
     public var failure: BurrowError?
     public var searchText = ""
     public private(set) var page = 0
@@ -29,10 +33,33 @@ public final class MomentsModel {
 
     private let hosts: BuildHostPeople
 
-    public init(burrow: Burrow, media: AttachmentStore, hosts: BuildHostPeople) {
+    public init(burrow: Burrow, media: AttachmentStore, services: AppServices, hosts: BuildHostPeople) {
         self.hosts = hosts
         self.burrow = burrow
         self.media = media
+        self.services = services
+    }
+
+    public func game(of moment: Moment) -> MomentGame? {
+        guard let payload = moment.payload, payload.kind.rawValue == MomentGame.descriptor.name else { return nil }
+        return try? MomentGame.decoded(from: payload.bytes, version: payload.version)
+    }
+
+    public func players(of game: MomentGame) -> [BurrowCore.PersonID] {
+        game.players.compactMap { BurrowCore.PersonID($0.rawValue) }.filter { !isMine($0) }
+    }
+
+    public func recentGames() async -> [MomentGame] {
+        let records = await services.sessions.records(of: nil)
+        var seen = Set<TitleID>()
+        var games: [MomentGame] = []
+        for record in records where record.played > .zero && seen.insert(record.title).inserted {
+            guard let item = await services.library.item(record.title) else { continue }
+            let players = (record.playedWith ?? []).sorted { $0.rawValue < $1.rawValue }
+            games.append(MomentGame(title: record.title, gameName: item.entry.name, players: players, played: record.played, ended: record.ended))
+            if games.count == Self.recentGameCount { break }
+        }
+        return games
     }
 
     public var moments: [Moment] { burrow.moments.feed.moments }
@@ -107,8 +134,8 @@ public final class MomentsModel {
         await run { () async throws(BurrowError) in try await self.burrow.moments.deleteComment(comment.id, on: moment.id) }
     }
 
-    public func canSend(text: String, media: MediaSelection) -> Bool {
-        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !media.isEmpty
+    public func canSend(text: String, media: MediaSelection, game: MomentGame? = nil) -> Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !media.isEmpty || game != nil
     }
 
     public func comment(_ text: String, media selection: MediaSelection, on moment: Moment, replyingTo reply: MomentComment? = nil) async -> Bool {
@@ -120,13 +147,14 @@ public final class MomentsModel {
         return finished(selection)
     }
 
-    public func post(_ text: String, media selection: MediaSelection) async -> Bool {
-        guard canSend(text: text, media: selection) else { return false }
+    public func post(_ text: String, media selection: MediaSelection, game: MomentGame? = nil) async -> Bool {
+        guard canSend(text: text, media: selection, game: game) else { return false }
         failure = nil
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let everyone = MomentAudience.friends(friendIDs)
         let drafts = selection.attachmentDrafts
-        await run { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, to: everyone) }
+        let payload = game.flatMap { game in (try? game.encoded()).map { AppPayload(kind: KindName(MomentGame.descriptor.name), version: MomentGame.descriptor.version, bytes: $0) } }
+        await run { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, payload: payload, to: everyone) }
         return finished(selection)
     }
 

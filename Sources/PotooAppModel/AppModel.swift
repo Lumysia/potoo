@@ -216,7 +216,11 @@ public final class AppModel {
     }
 
     public func moments(on burrow: Burrow) -> MomentsModel {
-        MomentsModel(burrow: burrow, media: attachments(on: burrow), hosts: hostPeople)
+        MomentsModel(burrow: burrow, media: attachments(on: burrow), services: services, hosts: hostPeople)
+    }
+
+    public func friendsActivity(on burrow: Burrow) -> FriendsActivity {
+        FriendsActivity(friends: friends(on: burrow), library: library)
     }
 
     public func attachments(on burrow: Burrow) -> AttachmentStore {
