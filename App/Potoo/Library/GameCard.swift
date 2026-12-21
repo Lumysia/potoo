@@ -142,48 +142,57 @@ struct GameMenu: View {
     let primary: GameActions
 
     var body: some View {
-        if let now = primary.now, now.title == game.id {
-            if now.isRunning {
-                Button("Back to Game", systemImage: "play.fill") { primary.bringForward() }
+        ChoiceMenu(sections: primary.menu(for: game))
+    }
+}
+
+extension GameActions {
+    /// A game's menu, in sections: what to do with it now, its settings, and what ends or removes
+    /// it. Its context menu and a controller's menu panel both show it.
+    func menu(for game: Game) -> [[Choice]] {
+        var now: [Choice] = []
+        if let playing = self.now, playing.title == game.id {
+            if playing.isRunning {
+                now.append(Choice(id: "back", title: Text("Back to Game"), systemImage: "play.fill", perform: bringForward))
             }
-            if let room = now.room {
-                Button("Show Room", systemImage: "person.2") { primary.showRoom(room.id) }
+            if let room = playing.room {
+                now.append(Choice(id: "room", title: Text("Show Room"), systemImage: "person.2") { showRoom(room.id) })
             }
         } else {
-            main
+            switch game.mainAction {
+            case .play:
+                now.append(Choice(id: "play", title: Text("Play"), systemImage: "play.fill") { play(game.id) })
+            case .install:
+                now.append(Choice(id: "install", title: Text("Install"), systemImage: "arrow.down") { install(game.id) })
+            case .stop(let isStoppable):
+                now.append(Choice(id: "stop", title: Text("Stop Preparing…"), systemImage: "stop.fill", isEnabled: isStoppable) { stop(game.id) })
+                if game.canPlayWhilePreparing {
+                    now.append(Choice(id: "play", title: Text("Play Installed Version"), systemImage: "play.fill") { play(game.id) })
+                }
+            case .view:
+                break
+            }
         }
         if game.hasUpdate {
-            Button("Update", systemImage: "arrow.down.circle") { primary.install(game.id) }
+            now.append(Choice(id: "update", title: Text("Update"), systemImage: "arrow.down.circle") { install(game.id) })
         }
-        Button("Show Details", systemImage: "info.circle") { primary.showDetail(game.id) }
-            .keyboardShortcut("i")
-        Divider()
-        Button("Game Settings…", systemImage: "slider.horizontal.3") { primary.showSettings(game.id, .settings) }
-        Button("Version and Storage…", systemImage: "internaldrive") { primary.showSettings(game.id, .storage) }
-        Divider()
-        if let now = primary.now, now.title == game.id, now.isRunning {
-            Button("Quit Game…", systemImage: "xmark.circle", role: .destructive) { primary.quit(game.id) }
+        now.append(Choice(id: "details", title: Text("Show Details"), systemImage: "info.circle", shortcut: "i") { showDetail(game.id) })
+        let settings = [
+            Choice(id: "settings", title: Text("Game Settings…"), systemImage: "slider.horizontal.3") { showSettings(game.id, .settings) },
+            Choice(id: "storage", title: Text("Version and Storage…"), systemImage: "internaldrive") { showSettings(game.id, .storage) },
+        ]
+        let ending: Choice
+        if let playing = self.now, playing.title == game.id, playing.isRunning {
+            ending = Choice(id: "quit", title: Text("Quit Game…"), systemImage: "xmark.circle", role: .destructive) { quit(game.id) }
         } else {
-            Button("Remove from This Device", systemImage: "trash", role: .destructive) { primary.remove(game.id) }
+            ending = Choice(id: "remove", title: Text("Remove from This Device"), systemImage: "trash", role: .destructive) { remove(game.id) }
         }
+        return [now, settings, [ending]]
     }
 
-    @ViewBuilder
-    private var main: some View {
-        switch game.mainAction {
-        case .play:
-            Button("Play", systemImage: "play.fill") { primary.play(game.id) }
-        case .install:
-            Button("Install", systemImage: "arrow.down") { primary.install(game.id) }
-        case .stop(let isStoppable):
-            Button("Stop Preparing…", systemImage: "stop.fill") { primary.stop(game.id) }
-                .disabled(!isStoppable)
-            if game.canPlayWhilePreparing {
-                Button("Play Installed Version", systemImage: "play.fill") { primary.play(game.id) }
-            }
-        case .view:
-            EmptyView()
-        }
+    /// A game's menu as a controller's menu panel.
+    func menuPanel(for game: Game) -> ChoiceList {
+        ChoiceList(id: "menu-\(game.id)", title: Text(game.name), choices: menu(for: game).flatMap { $0 })
     }
 }
 

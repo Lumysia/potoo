@@ -9,6 +9,7 @@ struct LibraryView: View {
     @State private var updateFailure: Reason?
     @State private var gridWidth: CGFloat = 0
     @Environment(\.sheetOrigins) private var origins
+    @Environment(\.showChoices) private var showChoices
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var width
 
@@ -167,6 +168,10 @@ struct LibraryView: View {
             } else {
                 return false
             }
+            return true
+        case .menu:
+            guard let game = model.selectedGame else { return false }
+            showChoices(actions.menuPanel(for: game))
             return true
         default:
             return false

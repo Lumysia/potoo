@@ -37,6 +37,7 @@ private struct ActivityFeed: View {
     @State private var deleting: Moment?
     @State private var opened: Moment.ID?
     @State private var focus: FeedItem?
+    @Environment(\.showChoices) private var showChoices
     @Environment(AppModel.self) private var app
     @Environment(\.sheetOrigins) private var origins
 
@@ -171,6 +172,11 @@ private struct ActivityFeed: View {
             case .post(let id): opened = id
             case nil: return false
             }
+            return true
+        case .menu:
+            guard case .post(let id) = focus, let moment = model.shown.first(where: { $0.id == id }) else { return false }
+            let choices = PostCard.choices(for: moment, model: model, compose: { composing = $0 }, delete: { deleting = $0 })
+            showChoices(ChoiceList(id: "post-\(id)", title: moment.text.isEmpty ? Text("Post") : Text(verbatim: moment.text), choices: choices))
             return true
         default:
             return false

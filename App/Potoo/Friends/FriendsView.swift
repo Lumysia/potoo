@@ -31,6 +31,7 @@ private struct FriendsView: View {
     @State private var isAddingGroup = false
     @State private var groupInfo: GroupInfoTarget?
     @State private var controllerRow: FriendsDestination?
+    @Environment(\.showChoices) private var showChoices
     @Environment(AppModel.self) private var app
     @Environment(PlayersModel.self) private var players
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -265,9 +266,22 @@ private struct FriendsView: View {
             guard let row = controllerRow, rows.contains(row) else { return false }
             app.friendsDestination = row
             return true
+        case .menu:
+            guard case .chat(let scope) = controllerRow, let title = title(of: scope) else { return false }
+            let runner = ChatActionRunner(scope: scope, model: model, showInfo: { showInfo(scope) }, ended: { ended($0, scope) })
+            let panel = runner.panel(title: title, show: showChoices)
+            guard !panel.choices.isEmpty else { return false }
+            showChoices(panel)
+            return true
         default:
             return false
         }
+    }
+
+    private func title(of scope: Scope) -> String? {
+        if scope == .own { return ChatTitle.saved.text }
+        if let chat = model.otherChats.first(where: { $0.id == scope }) { return chat.title.text }
+        return model.sections.flatMap(\.rows).first { $0.scope == scope }?.person.displayName
     }
 
     private func showInfo(_ scope: Scope) {

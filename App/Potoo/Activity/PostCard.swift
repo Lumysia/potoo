@@ -58,14 +58,25 @@ struct PostCard: View {
     }
 
     @ViewBuilder private var momentActions: some View {
-        Button("Comment", systemImage: "bubble.right") { compose(.comment(moment)) }
+        let choices = Self.choices(for: moment, model: model, compose: compose, delete: delete)
+        ForEach(choices.filter { !$0.isDestructive }) { ChoiceButton(choice: $0) }
         if !moment.text.isEmpty {
-            Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(moment.text, sensitive: false) }
             ShareLink(item: moment.text)
         }
-        if model.isMine(moment.author) {
-            Button("Delete Post", systemImage: "trash", role: .destructive) { delete(moment) }
+        ForEach(choices.filter(\.isDestructive)) { ChoiceButton(choice: $0) }
+    }
+
+    /// What can be done with a post, for its context menu and a controller's menu panel; the
+    /// context menu adds Share, which a panel can't offer.
+    static func choices(for moment: Moment, model: MomentsModel, compose: @escaping (MomentComposer.Mode) -> Void, delete: @escaping (Moment) -> Void) -> [Choice] {
+        var choices = [Choice(id: "comment", title: Text("Comment"), systemImage: "bubble.right") { compose(.comment(moment)) }]
+        if !moment.text.isEmpty {
+            choices.append(Choice(id: "copy", title: Text("Copy"), systemImage: "doc.on.doc") { Pasteboard.copy(moment.text, sensitive: false) })
         }
+        if model.isMine(moment.author) {
+            choices.append(Choice(id: "delete", title: Text("Delete Post"), systemImage: "trash", role: .destructive) { delete(moment) })
+        }
+        return choices
     }
 
     private var header: some View {
@@ -216,12 +227,20 @@ struct PostCard: View {
 }
 
 extension View {
+    /// Asks before a post is deleted: in the system's dialog, or in a menu panel while a
+    /// controller is in use, since a controller can't answer the dialog.
     func momentDeletion(_ moment: Binding<Moment?>, by model: MomentsModel) -> some View {
-        confirmationDialog("Delete this post?", isPresented: Binding(get: { moment.wrappedValue != nil }, set: { if !$0 { moment.wrappedValue = nil } }), titleVisibility: .visible, presenting: moment.wrappedValue) { moment in
+        confirmationDialog("Delete this post?", isPresented: Binding(get: { moment.wrappedValue != nil && !ControllerInput.shared.isInUse }, set: { if !$0 { moment.wrappedValue = nil } }), titleVisibility: .visible, presenting: moment.wrappedValue) { moment in
             Button("Delete Post", role: .destructive) { Task { await model.delete(moment) } }
         } message: { _ in
             Text("It disappears for your friends too.")
         }
+        .choicePanel(Binding(get: {
+            guard ControllerInput.shared.isInUse, let shown = moment.wrappedValue else { return nil }
+            return ChoiceList(id: "delete-\(shown.id)", title: Text("Delete this post?"), message: Text("It disappears for your friends too."), choices: [
+                Choice(id: "delete", title: Text("Delete Post"), role: .destructive) { Task { await model.delete(shown) } },
+            ], startsOnCancel: true)
+        }, set: { if $0 == nil { moment.wrappedValue = nil } }))
     }
 
     func commentDeletion(_ comment: Binding<MomentComment?>, in moment: Moment?, by model: MomentsModel) -> some View {

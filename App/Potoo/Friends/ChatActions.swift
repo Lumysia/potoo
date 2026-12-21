@@ -33,21 +33,56 @@ struct ChatActionLabel: View {
     let scope: Scope
 
     var body: some View {
-        switch action {
-        case .markRead: Label("Mark as Read", systemImage: "envelope.open")
-        case .mute: Label("Mute", systemImage: "bell.slash")
-        case .unmute: Label("Unmute", systemImage: "bell")
-        case .favorite: Label("Add to Favorites", systemImage: "star")
-        case .unfavorite: Label("Remove from Favorites", systemImage: "star.slash")
+        Label { action.title(in: scope) } icon: { Image(systemName: action.systemImage(in: scope)) }
+    }
+}
+
+extension ChatAction {
+    func title(in scope: Scope) -> Text {
+        switch self {
+        case .markRead: Text("Mark as Read")
+        case .mute: Text("Mute")
+        case .unmute: Text("Unmute")
+        case .favorite: Text("Add to Favorites")
+        case .unfavorite: Text("Remove from Favorites")
         case .showInfo:
-            if case .group = scope {
-                Label("Group Info", systemImage: "info.circle")
-            } else {
-                Label("Profile", systemImage: "person.crop.circle")
-            }
-        case .delete: Label("Delete Chat", systemImage: "trash")
-        case .removeFriend: Label("Remove Friend", systemImage: "person.badge.minus")
-        case .leaveGroup: Label("Leave Group", systemImage: "rectangle.portrait.and.arrow.right")
+            if case .group = scope { Text("Group Info") } else { Text("Profile") }
+        case .delete: Text("Delete Chat")
+        case .removeFriend: Text("Remove Friend")
+        case .leaveGroup: Text("Leave Group")
+        }
+    }
+
+    func systemImage(in scope: Scope) -> String {
+        switch self {
+        case .markRead: "envelope.open"
+        case .mute: "bell.slash"
+        case .unmute: "bell"
+        case .favorite: "star"
+        case .unfavorite: "star.slash"
+        case .showInfo: if case .group = scope { "info.circle" } else { "person.crop.circle" }
+        case .delete: "trash"
+        case .removeFriend: "person.badge.minus"
+        case .leaveGroup: "rectangle.portrait.and.arrow.right"
+        }
+    }
+
+    /// What asking before this action says under its question, when it says anything.
+    var consequence: Text? {
+        switch self {
+        case .delete: Text("Its messages are deleted from all your devices.")
+        case .removeFriend: Text("You stop seeing each other’s status and rooms. You can add them again later.")
+        case .leaveGroup: Text("You stop getting its messages. An admin can add you again.")
+        case .markRead, .mute, .unmute, .favorite, .unfavorite, .showInfo: nil
+        }
+    }
+
+    /// The question asked before this action ends something in the chat titled `title`.
+    func question(in scope: Scope, title: String) -> Text {
+        switch self {
+        case .removeFriend: Text("Remove \(title)?")
+        case .leaveGroup: Text("Leave \(title)?")
+        default: scope == .own ? Text("Delete Everything in Saved Messages?") : Text("Delete Your Chat with \(title)?")
         }
     }
 }
@@ -101,7 +136,7 @@ extension View {
     /// Asks before the action the runner holds ends a chat, a friendship or a membership.
     func chatActionConfirmation(_ runner: ChatActionRunner, title: String) -> some View {
         confirmationDialog(
-            Self.question(runner.asking, in: runner.scope, title: title),
+            (runner.asking ?? .delete).question(in: runner.scope, title: title),
             isPresented: Binding(get: { runner.asking != nil }, set: { if !$0 { runner.asking = nil } }),
             titleVisibility: .visible,
             presenting: runner.asking
@@ -112,21 +147,34 @@ extension View {
                 ChatActionLabel(action: action, scope: .own).labelStyle(.titleOnly)
             }
         } message: { action in
-            switch action {
-            case .delete: Text("Its messages are deleted from all your devices.")
-            case .removeFriend: Text("You stop seeing each other’s status and rooms. You can add them again later.")
-            case .leaveGroup: Text("You stop getting its messages. An admin can add you again.")
-            case .markRead, .mute, .unmute, .favorite, .unfavorite, .showInfo: EmptyView()
-            }
+            if let consequence = action.consequence { consequence }
         }
     }
+}
 
-    private static func question(_ action: ChatAction?, in scope: Scope, title: String) -> Text {
-        switch action {
-        case .removeFriend: Text("Remove \(title)?")
-        case .leaveGroup: Text("Leave \(title)?")
-        default: scope == .own ? Text("Delete Everything in Saved Messages?") : Text("Delete Your Chat with \(title)?")
+extension ChatActionRunner {
+    /// The chat's actions as a controller's menu panel, those that end something last. Those ask
+    /// first in a panel of their own that starts on Cancel, since a controller can't answer the
+    /// system's dialog.
+    func panel(title: String, show: @escaping (ChoiceList) -> Void) -> ChoiceList {
+        let actions = model.actions(for: scope)
+        let ordered = actions.filter { !$0.isDestructive } + actions.filter(\.isDestructive)
+        let choices = ordered.map { action in
+            Choice(id: "\(action)", title: action.title(in: scope), systemImage: action.systemImage(in: scope), role: action.isDestructive ? .destructive : nil) {
+                if action.isDestructive {
+                    show(self.confirmation(action, title: title))
+                } else {
+                    self.run(action)
+                }
+            }
         }
+        return ChoiceList(id: "chat-\(scope)", title: Text(verbatim: title), choices: choices)
+    }
+
+    private func confirmation(_ action: ChatAction, title: String) -> ChoiceList {
+        ChoiceList(id: "confirm-\(action)-\(scope)", title: action.question(in: scope, title: title), message: action.consequence, choices: [
+            Choice(id: "confirm", title: action.title(in: .own), role: .destructive) { Task { await self.confirm(action) } },
+        ], startsOnCancel: true)
     }
 }
 
