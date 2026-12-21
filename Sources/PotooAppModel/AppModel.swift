@@ -6,7 +6,7 @@ import enum BurrowCore.Scope
 import typealias BurrowCore.PersonID
 
 /// What a game's menu asks the player to confirm before it happens.
-public enum GameConfirmation: Hashable, Sendable {
+nonisolated public enum GameConfirmation: Hashable, Sendable {
     case install(Game)
     case remove(Game)
     case stop(Game)
