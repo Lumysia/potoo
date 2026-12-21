@@ -43,6 +43,7 @@ struct RootView: View {
         .focusedSceneValue(model)
         .controllerCommands(switchSection)
         #if os(iOS)
+        .background { PointerWatcher().accessibilityHidden(true) }
         .handlesGameControllerEvents(matching: .gamepad)
         .onChange(of: play.now?.isRunning == true, initial: true) { _, running in
             ControllerInput.shared.isGameInFront = running

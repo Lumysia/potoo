@@ -1,6 +1,9 @@
 import GameController
 import PotooAppModel
 import SwiftUI
+#if os(iOS)
+import UIKit.UIGestureRecognizerSubclass
+#endif
 
 /// Reads the connected game controllers while there are any and the app is in front, and hands
 /// what they say, as commands, to the screens in front (`CommandTargets`). It reads the
@@ -9,12 +12,16 @@ import SwiftUI
 @MainActor @Observable final class ControllerInput {
     static let shared = ControllerInput()
 
-    /// Whether a controller has been used since one connected, so screens show where its focus is.
-    private(set) var isInUse = false
+    /// What the player used last: the pointer or touch, the keys, or a controller. Focus shows
+    /// only while it is the keys or a controller, and goes as soon as the player clicks, scrolls
+    /// or touches the screen (or moves the pointer on an iPad), as a Mac's keyboard focus does.
+    private(set) var source = InputSource.pointer
 
-    /// Whether keys can move focus: always on a Mac, and on iPhone and iPad while a hardware
-    /// keyboard is connected, so touch alone never shows a focus ring.
-    private(set) var hasKeyboard = ControllerInput.keyboardIsConnected
+    var isControllerInUse: Bool { source == .controller }
+
+    func used(_ source: InputSource) {
+        if self.source != source { self.source = source }
+    }
 
     /// Whether a game covers the app's window, so only the in-game menu takes commands.
     @ObservationIgnored var isGameInFront = false {
@@ -35,8 +42,6 @@ import SwiftUI
         let changes: [(Notification.Name, Bool?)] = [
             (.GCControllerDidConnect, nil),
             (.GCControllerDidDisconnect, nil),
-            (.GCKeyboardDidConnect, nil),
-            (.GCKeyboardDidDisconnect, nil),
             (Self.didBecomeActive, true),
             (Self.didResignActive, false),
         ]
@@ -45,6 +50,12 @@ import SwiftUI
                 Task { @MainActor in ControllerInput.shared.changed(active: active) }
             }
         }
+        #if os(macOS)
+        NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]) { event in
+            MainActor.assumeIsolated { ControllerInput.shared.used(.pointer) }
+            return event
+        }
+        #endif
         follow()
     }
 
@@ -70,10 +81,8 @@ import SwiftUI
     }
 
     private func follow() {
-        let keyboard = Self.keyboardIsConnected
-        if hasKeyboard != keyboard { hasKeyboard = keyboard }
         let pads = GCController.controllers().compactMap(\.extendedGamepad)
-        if pads.isEmpty, isInUse { isInUse = false }
+        if pads.isEmpty, source == .controller { source = .pointer }
         let reads = !pads.isEmpty && isAppActive && !answering.isEmpty
         if reads, reading == nil {
             reader = GamepadReader()
@@ -95,7 +104,7 @@ import SwiftUI
     }
 
     private func send(_ command: InputCommand) {
-        if !isInUse { isInUse = true }
+        used(.controller)
         for id in answering {
             if handlers[id]?(command) == true { return }
         }
@@ -123,14 +132,6 @@ import SwiftUI
         return state
     }
 
-    private static var keyboardIsConnected: Bool {
-        #if os(macOS)
-        true
-        #else
-        GCKeyboard.coalesced != nil
-        #endif
-    }
-
     #if os(macOS)
     private static let didBecomeActive = NSApplication.didBecomeActiveNotification
     private static let didResignActive = NSApplication.didResignActiveNotification
@@ -139,3 +140,46 @@ import SwiftUI
     private static let didResignActive = UIApplication.willResignActiveNotification
     #endif
 }
+
+enum InputSource {
+    case pointer
+    case keys
+    case controller
+}
+
+#if os(iOS)
+/// Tells `ControllerInput` when the player touches the window or moves a pointer over it, without
+/// taking part in any touch: it fails at once and cancels nothing.
+struct PointerWatcher: UIViewRepresentable {
+    func makeUIView(context: Context) -> WatchingView {
+        let view = WatchingView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: WatchingView, context: Context) {}
+
+    final class WatchingView: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard let window, !(window.gestureRecognizers ?? []).contains(where: { $0 is TouchWatcher }) else { return }
+            let touches = TouchWatcher(target: nil, action: nil)
+            touches.cancelsTouchesInView = false
+            touches.delaysTouchesEnded = false
+            window.addGestureRecognizer(touches)
+            window.addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
+        }
+
+        @objc private func hovered() {
+            ControllerInput.shared.used(.pointer)
+        }
+    }
+
+    private final class TouchWatcher: UIGestureRecognizer {
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            ControllerInput.shared.used(.pointer)
+            state = .failed
+        }
+    }
+}
+#endif

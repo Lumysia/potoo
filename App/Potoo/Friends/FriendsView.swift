@@ -57,7 +57,7 @@ private struct FriendsView: View {
             List(selection: $app.friendsDestination) {
                 chats.listSectionSeparator(.hidden)
             }
-            .environment(\.showsInputFocus, ControllerInput.shared.isInUse)
+            .environment(\.showsInputFocus, ControllerInput.shared.isControllerInUse)
             .controllerCommands(handle)
             .onChange(of: controllerRow) { _, row in
                 if let row { withAnimation { reader.scrollTo(row) } }
@@ -324,7 +324,7 @@ private struct FriendsView: View {
 private extension View {
     /// A row of the list of chats, tagged with what it opens and ringed while a controller is on it.
     func listRow(_ destination: FriendsDestination, controllerRow: FriendsDestination?) -> some View {
-        focusRing(controllerRow == destination, .rounded(10))
+        inputFocus(controllerRow == destination, .ring(.rounded(10)))
             .id(destination)
             .tag(destination)
     }

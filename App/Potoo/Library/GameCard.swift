@@ -27,7 +27,7 @@ struct GameRow: View {
                 .frame(width: 62)
                 .coverTransitionSource(game.id)
                 .updateBadge(for: game, size: 20)
-                .focusRing(isSelected, .rounded(GameCover.defaultRadius))
+                .inputFocus(isSelected, .lift)
                 NavigationLink(value: LibraryDestination.game(game.id)) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(game.name).font(.headline).lineLimit(3)

@@ -186,7 +186,7 @@ private struct ActivityFeed: View {
     private func row(_ item: FeedItem, @ViewBuilder content: () -> some View) -> some View {
         content()
             .activityCard()
-            .focusRing(focus == item, .rounded(ActivityStyle.cardRadius))
+            .inputFocus(focus == item, .lift)
             .id(item)
             .frame(maxWidth: ActivityStyle.feedWidth)
             .padding(.horizontal, 16)

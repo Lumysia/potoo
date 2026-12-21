@@ -45,14 +45,18 @@ private struct KeyCommands: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.showsInputFocus, (hasFocus && ControllerInput.shared.hasKeyboard) || ControllerInput.shared.isInUse)
+            .environment(\.showsInputFocus, (hasFocus && ControllerInput.shared.source == .keys) || ControllerInput.shared.isControllerInUse)
             .focusable()
             .focused($hasFocus)
             .focusEffectDisabled()
             .onKeyPress(phases: [.down, .repeat]) { press in
-                if keys(press) == .handled { return .handled }
-                guard press.modifiers.isEmpty, let command = Self.command(for: press.key) else { return .ignored }
-                return perform(command) ? .handled : .ignored
+                if keys(press) == .handled {
+                    ControllerInput.shared.used(.keys)
+                    return .handled
+                }
+                guard press.modifiers.isEmpty, let command = Self.command(for: press.key), perform(command) else { return .ignored }
+                ControllerInput.shared.used(.keys)
+                return .handled
             }
             .defaultFocus($hasFocus, true)
             .onAppear { hasFocus = true }
