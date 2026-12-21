@@ -64,6 +64,8 @@ private struct ChosenAccent: ViewModifier {
     let appearance: AppearanceModel?
 
     func body(content: Content) -> some View {
-        content.tint(appearance?.accent.color)
+        content
+            .tint(appearance?.accent.color)
+            .listItemTint(appearance?.accent.color)
     }
 }
