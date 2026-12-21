@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home's Play button and Game Settings are now the system's own glass buttons, so they press, highlight and dim the way buttons do everywhere else on iOS and macOS, and the arrows that appear over a row under the pointer are system glass buttons too. In Activity, Like, Comment and the Photo, Game and Room buttons are standard bordered buttons, and a whole post is one button that opens it, so a click, a tap or VoiceOver opens it the same way.
 - On a large iPhone that shows the tabs down the side of the screen, the tabs take taps again.
 - A controller reaches a sheet's Cancel: ↓ from the last row of the Play panel lands on it, as it does on the in-game menu's close button. A question shown in the controller's panel stays there when you click, so the mouse can answer it too instead of making it vanish.
 
