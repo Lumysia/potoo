@@ -235,11 +235,8 @@ private struct FriendsView: View {
         }
     }
 
-    /// Leaves the chat on screen once it is gone from the list: a group left, or a chat deleted
-    /// with someone who isn't a friend.
     private func ended(_ action: ChatAction, _ scope: Scope) {
-        guard app.friendsDestination == .chat(scope), action != .removeFriend else { return }
-        if action == .leaveGroup || model.person(in: scope)?.relation != .friend { app.friendsDestination = nil }
+        app.chatEnded(scope, by: action, in: model)
     }
 
     /// New Group and Add Friend. On the Mac they sit in the window's toolbar with the player's

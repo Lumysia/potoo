@@ -115,12 +115,17 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         try await publish(room)
     }
 
-    public func invite(_ friend: PersonID, to room: RoomID) async throws(Reason) -> RoomInvite {
+    public func invite(_ chat: InviteChat, to room: RoomID) async throws(Reason) -> RoomInvite {
         guard let entry = hosted[room], !entry.closed, case .friends = entry.kind else { throw .roomClosed }
         let invite = RoomInvite(pass: pass(of: room, entry), expires: Date(timeIntervalSinceNow: 3600), state: inviteState(of: entry))
-        let id = try await world.send(invite, from: person, to: [friend])
+        let id = try await world.send(invite, from: person, to: Self.recipients(of: chat))
         hosted[room]?.invites[id] = invite
         return invite
+    }
+
+    /// The fake world has no groups, so an invite into one reaches nobody.
+    private static func recipients(of chat: InviteChat) -> [PersonID] {
+        if case .person(let person) = chat { [person] } else { [] }
     }
 
     public func availability(of pass: RoomPass) async -> Availability {

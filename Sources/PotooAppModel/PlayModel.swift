@@ -25,8 +25,11 @@ public final class PlayModel {
             if panel?.title != oldValue?.title || panel?.options.together.isAvailable != true {
                 friendRooms = []
             }
+            if panel == nil { invitee = nil }
         }
     }
+    /// The chat the panel's next new room invites as soon as it is open.
+    public private(set) var invitee: InviteChat?
     public private(set) var launching: TitleID?
     public private(set) var friendRooms: [FriendRoomEntry] = []
     /// The room this device hosts now. It stays open until its host closes it, so every place
@@ -72,13 +75,44 @@ public final class PlayModel {
     }
 
     /// Opens the Play panel on Play Together; a game that can't play with others just starts.
-    public func playTogether(_ title: TitleID) async {
+    /// With a chat, the room the panel opens next invites it.
+    public func playTogether(_ title: TitleID, inviting chat: InviteChat? = nil) async {
         guard case .choose(let options) = await action(for: title) else {
             await play(title)
             return
         }
         let name = await services.library.item(title)?.entry.name ?? title.rawValue
         panel = Panel(title: title, name: name, options: options, opening: .together)
+        invitee = chat
+    }
+
+    /// The games of the list that open the Play panel, so that a room can be opened for them,
+    /// in the list's order.
+    public func playableTogether(_ games: [Game]) async -> [Game] {
+        var playable: [Game] = []
+        for game in games {
+            if case .choose = await action(for: game.id) { playable.append(game) }
+        }
+        return playable
+    }
+
+    /// The friend room this device hosts, which an invitation from a chat goes to.
+    public var hostedFriendRoom: RoomState? {
+        guard let hostedRoom, case .friends = hostedRoom.kind else { return nil }
+        return hostedRoom
+    }
+
+    /// Invites a chat to the friend room this device hosts; false when it hosts none, so the
+    /// player picks a game instead.
+    public func inviteToHostedRoom(_ chat: InviteChat) async -> Bool {
+        await refreshHostedRoom()
+        guard let room = hostedFriendRoom else { return false }
+        do throws(Reason) {
+            _ = try await services.rooms.invite(chat, to: room.id)
+        } catch {
+            failure = error
+        }
+        return true
     }
 
     public func playOffline() async {
@@ -131,6 +165,16 @@ public final class PlayModel {
         do throws(Reason) {
             let room = try await open()
             hostedRoom = room
+            if let invitee {
+                self.invitee = nil
+                if case .friends = room.kind {
+                    do throws(Reason) {
+                        _ = try await services.rooms.invite(invitee, to: room.id)
+                    } catch {
+                        failure = error
+                    }
+                }
+            }
             return room.id
         } catch {
             await refreshHostedRoom()

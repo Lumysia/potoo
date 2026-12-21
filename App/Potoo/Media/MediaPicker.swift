@@ -16,11 +16,21 @@ final class MediaPicker {
 
     func importPicked() async {
         guard !picked.isEmpty else { return }
+        let items = picked
+        await add { await MediaImport.drafts(from: items) }
+        picked = []
+    }
+
+    /// Adds files chosen in the system's file browser, of any kind.
+    func importFiles(_ files: [URL]) async {
+        await add { await MediaImport.drafts(fromFiles: files) }
+    }
+
+    private func add(_ drafts: () async -> [MediaDraft]) async {
         isImporting = true
-        let drafts = await MediaImport.drafts(from: picked)
+        let drafts = await drafts()
         problems = selection.add(drafts)
         MediaImport.discard(drafts.filter { draft in !selection.items.contains { $0.id == draft.id } })
-        picked = []
         isImporting = false
     }
 
@@ -41,17 +51,48 @@ final class MediaPicker {
 }
 
 struct MediaPickerButton<Label: View>: View {
-    @Bindable var picker: MediaPicker
+    let picker: MediaPicker
     @ViewBuilder let label: Label
+    @State private var isPicking = false
 
     var body: some View {
-        PhotosPicker(selection: $picker.picked, maxSelectionCount: max(1, picker.selection.remaining), matching: .any(of: [.images, .videos]), preferredItemEncoding: .current) {
-            label
+        Button { isPicking = true } label: { label }
+            .disabled(!picker.canAdd)
+            .picksMedia(into: picker, isPresented: $isPicking)
+    }
+}
+
+extension MediaPicker {
+    var canAdd: Bool { selection.remaining > 0 && !isImporting }
+}
+
+extension View {
+    /// The system's photo picker for photos and videos, shown while `isPresented` is true;
+    /// what is picked goes into `picker`.
+    func picksMedia(into picker: MediaPicker, isPresented: Binding<Bool>) -> some View {
+        modifier(PicksMedia(picker: picker, isPresented: isPresented))
+    }
+
+    /// The system's file browser for files of any kind, shown while `isPresented` is true; what
+    /// is chosen goes into `picker`.
+    func picksFiles(into picker: MediaPicker, isPresented: Binding<Bool>) -> some View {
+        fileImporter(isPresented: isPresented, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            guard case .success(let files) = result, !files.isEmpty else { return }
+            Task { await picker.importFiles(files) }
         }
-        .disabled(picker.selection.remaining == 0 || picker.isImporting)
-        .onChange(of: picker.picked) { _, items in
-            if !items.isEmpty { Task { await picker.importPicked() } }
-        }
+    }
+}
+
+private struct PicksMedia: ViewModifier {
+    @Bindable var picker: MediaPicker
+    @Binding var isPresented: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .photosPicker(isPresented: $isPresented, selection: $picker.picked, maxSelectionCount: max(1, picker.selection.remaining), matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
+            .onChange(of: picker.picked) { _, items in
+                if !items.isEmpty { Task { await picker.importPicked() } }
+            }
     }
 }
 

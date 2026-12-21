@@ -9,16 +9,8 @@ struct PickedFile: Transferable {
     let url: URL
 
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(importedContentType: .movie) { PickedFile(url: try copy($0.file)) }
-        FileRepresentation(importedContentType: .image) { PickedFile(url: try copy($0.file)) }
-    }
-
-    private static func copy(_ file: URL) throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("picked-media", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let target = folder.appendingPathComponent("\(UUID().uuidString)-\(file.lastPathComponent)")
-        try FileManager.default.copyItem(at: file, to: target)
-        return target
+        FileRepresentation(importedContentType: .movie) { PickedFile(url: try MediaImport.copy($0.file)) }
+        FileRepresentation(importedContentType: .image) { PickedFile(url: try MediaImport.copy($0.file)) }
     }
 }
 
@@ -30,6 +22,27 @@ enum MediaImport {
             drafts.append(await draft(at: picked.url))
         }
         return drafts
+    }
+
+    /// Copies files from the file browser, which lends them only while it is asked to, so the
+    /// copies stay readable until they are sent.
+    static func drafts(fromFiles files: [URL]) async -> [MediaDraft] {
+        var drafts: [MediaDraft] = []
+        for file in files {
+            let lent = file.startAccessingSecurityScopedResource()
+            defer { if lent { file.stopAccessingSecurityScopedResource() } }
+            guard let copy = try? copy(file) else { continue }
+            drafts.append(await draft(at: copy))
+        }
+        return drafts
+    }
+
+    fileprivate static func copy(_ file: URL) throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("picked-media", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let target = folder.appendingPathComponent("\(UUID().uuidString)-\(file.lastPathComponent)")
+        try FileManager.default.copyItem(at: file, to: target)
+        return target
     }
 
     private static func draft(at url: URL) async -> MediaDraft {

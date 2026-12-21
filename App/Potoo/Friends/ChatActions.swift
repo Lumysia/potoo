@@ -164,3 +164,38 @@ extension View {
         modifier(ChatRowActions(scope: scope, title: title, model: model, showInfo: showInfo, ended: ended))
     }
 }
+
+/// A chat's own menu behind "⋯" in its bar, with the same actions as its row in the list.
+struct ChatMenu: View {
+    let scope: Scope
+    let title: String
+    @State private var runner: ChatActionRunner
+
+    init(scope: Scope, title: String, model: FriendsModel, showInfo: @escaping () -> Void, ended: @escaping (ChatAction) -> Void) {
+        self.scope = scope
+        self.title = title
+        _runner = State(initialValue: ChatActionRunner(scope: scope, model: model, showInfo: showInfo, ended: ended))
+    }
+
+    var body: some View {
+        let actions = runner.model.actions(for: scope)
+        if !actions.isEmpty {
+            Menu {
+                ChatActionButtons(scope: scope, actions: actions, run: runner.run)
+            } label: {
+                Label("More", systemImage: "ellipsis")
+            }
+            .menuIndicator(.hidden)
+            .chatActionConfirmation(runner, title: title)
+        }
+    }
+}
+
+extension AppModel {
+    /// Leaves the chat on screen once it is gone from the list: a group left, or a chat deleted
+    /// with someone who isn't a friend.
+    func chatEnded(_ scope: Scope, by action: ChatAction, in model: FriendsModel) {
+        guard friendsDestination == .chat(scope), action != .removeFriend else { return }
+        if action == .leaveGroup || model.person(in: scope)?.relation != .friend { friendsDestination = nil }
+    }
+}

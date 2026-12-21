@@ -4,14 +4,14 @@ import PotooBurrow
 import PotooInterface
 
 extension RoomsModule {
-    public func invite(_ person: PotooInterface.PersonID, to id: PotooInterface.RoomID) async throws(Reason) -> RoomInvite {
+    public func invite(_ chat: InviteChat, to id: PotooInterface.RoomID) async throws(Reason) -> RoomInvite {
         guard let entry = rooms[id], entry.state.isHost, let pass = entry.state.pass else { throw .notHost }
-        guard let friend = BurrowCore.PersonID(person.rawValue) else { throw .notFound }
+        guard let scope = Self.scope(of: chat) else { throw .notFound }
         let invite = RoomInvite(pass: pass, expires: Date().addingTimeInterval(Self.inviteLife), state: Self.inviteState(of: entry.state))
         let conversations = try connected().conversations
         let message: MessageID
         do {
-            message = try await conversations.send(Draft(try Self.content(invite)), to: .pair(friend))
+            message = try await conversations.send(Draft(try Self.content(invite)), to: scope)
         } catch {
             throw Reason(error)
         }
@@ -55,6 +55,13 @@ extension RoomsModule {
         return entry.invites.compactMap { message, invite in
             guard invite.state != state, let content = try? content(invite.updating(state)) else { return nil }
             return (message, content)
+        }
+    }
+
+    static func scope(of chat: InviteChat) -> Scope? {
+        switch chat {
+        case .person(let person): BurrowCore.PersonID(person.rawValue).map { .pair($0) }
+        case .group(let group): BurrowCore.GroupID(group.rawValue).map { .group($0) }
         }
     }
 

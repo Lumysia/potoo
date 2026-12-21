@@ -73,7 +73,7 @@ public final class FriendProfileModel {
     public func invite() async -> Reason? {
         guard let hostedRoom else { return nil }
         do throws(Reason) {
-            _ = try await services.rooms.invite(id, to: hostedRoom)
+            _ = try await services.rooms.invite(.person(id), to: hostedRoom)
             isInvited = true
             return nil
         } catch {

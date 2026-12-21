@@ -46,7 +46,7 @@ struct RootView: View {
                 .growsFrom(.me(model.section), in: sheetOrigins)
         }
         .identitySheet(model.identity, isInFront: !model.isShowingMe)
-        .friendProfile($model.friendProfile, from: $profileOrigin)
+        .friendProfile($model.friendProfile, from: $profileOrigin, closed: model.profileClosed)
         .sheet(item: Binding(get: { play.panel }, set: { if $0 == nil { play.closePanel() } })) { panel in
             PlayPanelView(panel: panel, play: play)
                 .sheetSize()
