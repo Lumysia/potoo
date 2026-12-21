@@ -45,7 +45,7 @@ public actor FakeSettings: SettingsStore {
     public func set(_ setting: SettingID, to value: SettingValue?, layer: SettingLayer, for title: TitleID?) async throws(Reason) {
         guard let definition = await definitions(for: title).first(where: { $0.id == setting }) else { throw .notFound }
         guard definition.layers.contains(layer), layer != .registered, layer != .session else { throw Reason.settingLayerNotAllowed.with(["layer": String(describing: layer)]) }
-        if title != nil, definition.scope == .global { throw .settingGlobalOnly }
+        if title != nil, definition.scope == .global || definition.scope == .app { throw .settingGlobalOnly }
         if let value, !definition.accepts(value) { throw .settingValueInvalid }
         switch layer {
         case .person:

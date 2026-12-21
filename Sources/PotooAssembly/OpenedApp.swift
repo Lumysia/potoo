@@ -104,6 +104,7 @@ public struct OpenedApp: Sendable {
 
     func registerModuleSettings() async {
         await settings.register(SavesModule.settings, from: "saves", for: nil)
+        await settings.register([AccentTheme.definition], from: "appearance", for: nil)
     }
 
     func connect(_ burrow: Burrow) async throws(BurrowError) {

@@ -88,6 +88,9 @@ public enum SettingScope: String, Codable, Hashable, Sendable {
     /// Global, and a game may change it.
     case globalOrGame
     case game
+    /// The app's own, not a game's: the page it belongs to draws it, never a page of game
+    /// settings.
+    case app
 }
 
 /// The layers a value can come from; a later layer wins.

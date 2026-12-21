@@ -22,6 +22,15 @@ struct MacSettings: View {
                     }
                 }
             }
+            Tab("Appearance", systemImage: "paintpalette") {
+                pane {
+                    if let app = players.app {
+                        AppearanceView(model: app.appearance)
+                    } else {
+                        PlayerSettingsUnavailable(phase: players.phase)
+                    }
+                }
+            }
             Tab("Storage", systemImage: "internaldrive") {
                 pane { GamesLocationSettings(model: players.gamesLocation, moving: players.moving) }
             }
@@ -45,6 +54,7 @@ struct MacSettings: View {
         }
         .environment(players)
         .environment(players.pictures)
+        .chosenAccent(players.app?.appearance)
     }
 
     private func pane<Page: View>(@ViewBuilder _ page: () -> Page) -> some View {

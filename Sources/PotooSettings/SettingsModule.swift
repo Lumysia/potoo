@@ -69,7 +69,7 @@ public actor SettingsModule: SettingsStore {
         guard layer != .registered, layer != .session, definition.layers.contains(layer) else {
             throw Reason.settingLayerNotAllowed.with(["layer": String(describing: layer)])
         }
-        if title != nil, definition.scope == .global { throw .settingGlobalOnly }
+        if title != nil, definition.scope == .global || definition.scope == .app { throw .settingGlobalOnly }
         if let value, !definition.accepts(value) { throw .settingValueInvalid }
 
         let layerClass = layer == .deviceClass ? deviceClass : nil

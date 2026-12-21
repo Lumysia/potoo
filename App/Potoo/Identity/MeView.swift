@@ -207,6 +207,7 @@ struct SettingsHome: View {
     var body: some View {
         List {
             NavigationLink("Game Defaults") { SettingsView(model: app.settings(for: nil)) }
+            NavigationLink("Appearance") { AppearanceView(model: app.appearance) }
             if let amiibo = app.amiibo() {
                 NavigationLink("amiibo") { AmiiboView(model: amiibo) }
             }

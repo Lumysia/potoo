@@ -46,6 +46,7 @@ public final class AppModel {
     public let services: AppServices
     public let hostPeople: BuildHostPeople
     public let saveImport: SaveImportModel
+    public let appearance: AppearanceModel
     /// Opens this player's part of the app again and then goes to the route; set by whoever
     /// opened it, so an identity set up here takes effect everywhere.
     public var reopen: ((AppRoute?) -> Void)?
@@ -63,6 +64,7 @@ public final class AppModel {
         followingDownloads = Task { await downloads.follow() }
         play = PlayModel(services: services)
         saveImport = SaveImportModel(services: services)
+        appearance = AppearanceModel(settings: services.settings)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
         identity.onFinish { [weak self] route in
             guard let self else { return }
@@ -192,7 +194,8 @@ public final class AppModel {
         async let library: Void = library.follow()
         async let overlay: Void = play.followOverlay()
         async let imports: Void = saveImport.pickUp()
-        _ = await (library, overlay, imports)
+        async let appearance: Void = appearance.follow()
+        _ = await (library, overlay, imports, appearance)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {

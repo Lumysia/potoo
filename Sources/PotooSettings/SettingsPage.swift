@@ -54,7 +54,7 @@ public struct SettingsPage: Hashable, Sendable {
     /// never moves a row between the page and "More" while it is open; a setting that depends on
     /// another sits under it, in its list.
     public static func build(from store: any SettingsStore, for title: TitleID?, editors: Set<String> = [], keepingPlacesOf previous: SettingsPage? = nil) async -> SettingsPage {
-        let definitions = await store.definitions(for: title).filter { title == nil || $0.scope != .global }
+        let definitions = await store.definitions(for: title).filter { $0.scope != .app && (title == nil || $0.scope != .global) }
         var resolved: [SettingID: ResolvedSetting] = [:]
         var changed: Set<SettingID> = []
         for definition in definitions {
