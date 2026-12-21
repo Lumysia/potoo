@@ -40,13 +40,3 @@ extension PlayerAvatar {
     }
 }
 
-extension Person {
-    /// What a friend is playing, from their presence.
-    public var playing: PlayingStatus? {
-        guard case .online(let activity?) = presence else { return nil }
-        return try? PlayingStatus.decoded(from: activity.payload, version: PlayingStatus.descriptor.version)
-    }
-
-    /// The name of the game a friend is playing.
-    public var playingGame: String? { playing?.gameName }
-}

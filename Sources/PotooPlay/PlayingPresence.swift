@@ -10,6 +10,7 @@ import PotooInterface
 /// person's other devices publish. Without Burrow nothing is published and nothing is seen.
 actor PlayingPresence {
     static let refresh: Duration = .seconds(25)
+    private static let log = Log("playing")
 
     private let kind = StatusKind<PlayingStatus>(PlayingStatus.self)
     private var data: AppData?
@@ -38,7 +39,12 @@ actor PlayingPresence {
         keeper?.cancel()
         guard let data else { return }
         let kind = kind
-        try? await data.publish(status, as: kind)
+        do {
+            try await data.publish(status, as: kind)
+            Self.log.note("playing \(status.map { "published title=\($0.title.rawValue)" } ?? "withdrawn")")
+        } catch {
+            Self.log.problem("playing publish failed error=\(error)")
+        }
         guard status != nil else { return }
         keeper = Task { [weak self] in
             while !Task.isCancelled {

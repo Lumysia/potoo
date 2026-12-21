@@ -170,7 +170,7 @@ private struct FriendProfileView: View {
     private func status(of person: Person) -> some View {
         if model.isBlocked {
             Text("Blocked")
-        } else if let game = person.playingGame {
+        } else if let game = model.playing?.gameName {
             Label("Playing \(game)", systemImage: "gamecontroller.fill")
                 .foregroundStyle(.green)
         } else if model.isFriend {

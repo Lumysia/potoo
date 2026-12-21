@@ -26,11 +26,13 @@ public final class FriendProfileModel {
     public var failure: BurrowError?
 
     private let services: AppServices
+    private let friendsPlaying: FriendsPlaying
 
-    public init(id: PotooInterface.PersonID, burrow: Burrow, services: AppServices) {
+    public init(id: PotooInterface.PersonID, burrow: Burrow, services: AppServices, playing: FriendsPlaying) {
         self.id = id
         self.burrow = burrow
         self.services = services
+        self.friendsPlaying = playing
     }
 
     public var person: Person? {
@@ -38,6 +40,8 @@ public final class FriendProfileModel {
     }
 
     public var avatar: PlayerAvatar? { person.map { PlayerAvatar(of: $0) } }
+    /// What the person is playing now, from the status their devices publish.
+    public var playing: PlayingStatus? { person.flatMap { friendsPlaying.playing($0.id) } }
     public var isFriend: Bool { person?.relation == .friend }
     public var isBlocked: Bool { person?.relation == .blocked }
     public var scope: Scope? { person.map { .pair($0.id) } }

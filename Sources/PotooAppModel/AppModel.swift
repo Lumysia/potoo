@@ -51,6 +51,7 @@ public final class AppModel {
     public var reopen: ((AppRoute?) -> Void)?
     @ObservationIgnored private var waitingForProfile: (TitleID, InviteChat)?
     @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
+    @ObservationIgnored private var playingFriends: [ObjectIdentifier: FriendsPlaying] = [:]
     private let followingDownloads: Task<Void, Never>
 
     public init(services: AppServices) {
@@ -207,11 +208,11 @@ public final class AppModel {
     }
 
     public func friends(on burrow: Burrow) -> FriendsModel {
-        FriendsModel(burrow: burrow, services: services, attachments: attachments(on: burrow), hosts: hostPeople)
+        FriendsModel(burrow: burrow, services: services, attachments: attachments(on: burrow), playing: playing(on: burrow), hosts: hostPeople)
     }
 
     public func profile(of person: PotooInterface.PersonID, on burrow: Burrow) -> FriendProfileModel {
-        FriendProfileModel(id: person, burrow: burrow, services: services)
+        FriendProfileModel(id: person, burrow: burrow, services: services, playing: playing(on: burrow))
     }
 
     public func moments(on burrow: Burrow) -> MomentsModel {
@@ -224,6 +225,15 @@ public final class AppModel {
         let store = AttachmentStore(burrow: burrow, folder: services.system.storage.folder(.attachments))
         attachmentStores[key] = store
         return store
+    }
+
+    /// What friends are playing now, read once per Burrow for every page that shows it.
+    public func playing(on burrow: Burrow) -> FriendsPlaying {
+        let key = ObjectIdentifier(burrow)
+        if let known = playingFriends[key] { return known }
+        let playing = FriendsPlaying(burrow: burrow)
+        playingFriends[key] = playing
+        return playing
     }
 
     public func settings(for title: TitleID?) -> SettingsModel {
