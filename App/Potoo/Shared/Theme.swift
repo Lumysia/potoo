@@ -36,10 +36,15 @@ extension AccentTheme {
         }
     }
 
-    /// How the choice looks among the others: Default shows the platform's own accent, which a
-    /// tint never changes.
+    /// How the choice looks among the others. Default shows the platform's own accent, read from
+    /// the system, since `Color.accentColor` follows the tint the chosen theme sets.
     var swatch: Color {
-        color ?? .accentColor
+        if let color { return color }
+        #if os(macOS)
+        return Color(nsColor: .controlAccentColor)
+        #else
+        return Color(uiColor: .systemBlue)
+        #endif
     }
 
     var name: LocalizedStringResource {
