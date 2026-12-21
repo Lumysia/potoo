@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A titled box on a game's page: its rows on a soft fill under a heading, as the Mac's grouped
+/// A titled box on a game's or a room's page: its rows on a soft fill under a heading, as the Mac's grouped
 /// boxes and a phone's grouped lists both read.
 struct GameInfoCard<Content: View>: View {
     let title: LocalizedStringKey

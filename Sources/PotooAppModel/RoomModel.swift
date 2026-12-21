@@ -8,6 +8,10 @@ public final class RoomModel {
     public private(set) var state: RoomState?
     public private(set) var diagnostics: RoomDiagnostics?
     public private(set) var link: URL?
+    /// The seats, the room's one-line state and whether it can start, for the page.
+    public private(set) var lobby: RoomLobby?
+    /// Friends invited from this page while it is open.
+    public private(set) var invited: Set<PersonID> = []
     public var failure: Reason?
 
     private let services: AppServices
@@ -26,12 +30,25 @@ public final class RoomModel {
     public var isPublic: Bool { state?.kind == .public }
 
     public func follow() async {
-        let changes = services.rooms.changes()
+        let rooms = services.rooms.changes()
+        let sessions = services.sessions.changes()
         await reload()
-        for await change in changes {
-            switch change {
-            case .state(id), .diagnostics(id), .closed(id): await reload()
-            default: break
+        await withTaskGroup { group in
+            group.addTask {
+                for await change in rooms {
+                    switch change {
+                    case .state(self.id), .diagnostics(self.id), .closed(self.id): await self.reload()
+                    default: break
+                    }
+                }
+            }
+            group.addTask {
+                for await change in sessions {
+                    switch change {
+                    case .started, .ended: await self.reload()
+                    case .playable, .overlayRequested: break
+                    }
+                }
             }
         }
     }
@@ -46,6 +63,24 @@ public final class RoomModel {
         }
         diagnostics = await services.rooms.diagnostics(of: id)
         link = try? state?.pass?.link()
+        let session = await services.sessions.current()
+        lobby = state.map { RoomLobby(state: $0, diagnostics: diagnostics, session: session) }
+    }
+
+    /// Whether Invite is offered for this friend: the host of a friend room offers it to those
+    /// not in the room and not yet invited from this page.
+    public func canInvite(_ person: PersonID) -> Bool {
+        guard let state, state.isHost, case .friends = state.kind, !invited.contains(person) else { return false }
+        return !state.seats.seats.contains { $0.person == person }
+    }
+
+    public func invite(_ person: PersonID) async {
+        do throws(Reason) {
+            _ = try await services.rooms.invite(.person(person), to: id)
+            invited.insert(person)
+        } catch {
+            failure = error
+        }
     }
 
     public func setAccess(_ access: RoomAccess) async {

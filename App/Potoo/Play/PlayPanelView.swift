@@ -136,13 +136,17 @@ struct HostedRoomLink: View {
         NavigationLink(value: PlayPanelPage.room(room.id)) {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Your Room")
+                    if room.kind == .public {
+                        Text("Your Public Room")
+                    } else {
+                        Text("Your Room")
+                    }
                     Text(verbatim: room.spec.gameName)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             } icon: {
-                Image(systemName: "door.left.hand.open")
+                Image(systemName: room.kind == .public ? "globe" : "door.left.hand.open")
             }
         }
     }

@@ -291,7 +291,7 @@ struct InviteCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                artwork
+                TitleArtwork(title: invite.pass.title, cornerRadius: Self.artworkCorner)
                     .frame(width: Self.artworkSide, height: Self.artworkSide)
                     .saturation(isOver ? 0 : 1)
                     .opacity(isOver ? 0.6 : 1)
@@ -318,22 +318,6 @@ struct InviteCard: View {
             now = Date()
         }
         .failureAlert($problem)
-    }
-
-    @ViewBuilder
-    private var artwork: some View {
-        if let game = app.library.games.first(where: { $0.id == invite.pass.title }) {
-            GameCover(game: game, cornerRadius: Self.artworkCorner)
-        } else {
-            RoundedRectangle(cornerRadius: Self.artworkCorner, style: .continuous)
-                .fill(.fill.secondary)
-                .overlay {
-                    Image(systemName: "gamecontroller.fill")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityHidden(true)
-        }
     }
 
     @ViewBuilder
