@@ -25,7 +25,9 @@ public actor NxnativeRuntime: EngineRuntime {
     private let heartbeatInterval: Duration
     private let saves: any SaveCalls
     var running: [SessionID: Running] = [:]
-    private var starting = false
+    private var starting: TitleID?
+    private var saveWork: [TitleID: Int] = [:]
+    private var waitingForSaveWork: [CheckedContinuation<Void, Never>] = []
 
     public init(places: NxnativePlaces) {
         #if os(iOS)
@@ -43,9 +45,10 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
-        guard running.isEmpty, !starting else { throw Reason.busy }
-        starting = true
-        defer { starting = false }
+        guard running.isEmpty, starting == nil else { throw Reason.busy }
+        starting = plan.build.title
+        defer { starting = nil }
+        await saveWorkEnds(of: plan.build.title)
         let layout = GameLayout(folder: plan.build.folder)
         try await checkCloud(plan)
         #if os(macOS)
@@ -185,9 +188,8 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func sendSave(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> Bool {
-        guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
         let saves = saves
-        return try await offThePool { () throws(Reason) in try saves.send(of: title, slot: slot, cloudFolder: cloudFolder) }
+        return try await workingOnSave(of: title) { () throws(Reason) in try saves.send(of: title, slot: slot, cloudFolder: cloudFolder) }
     }
 
     public nonisolated func onlineAccount(for identity: PersonID) -> String {
@@ -211,9 +213,30 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func exportLocalSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
-        guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
         let saves = saves
-        try await offThePool { () throws(Reason) in try saves.exportLocal(of: title, slot: slot, to: folder) }
+        try await workingOnSave(of: title) { () throws(Reason) in try saves.exportLocal(of: title, slot: slot, to: folder) }
+    }
+
+    private func workingOnSave<T: Sendable>(of title: TitleID, _ work: @escaping @Sendable () throws(Reason) -> T) async throws(Reason) -> T {
+        guard starting != title, !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
+        saveWork[title, default: 0] += 1
+        defer { saveWorkEnded(of: title) }
+        return try await offThePool(work)
+    }
+
+    private func saveWorkEnded(of title: TitleID) {
+        let left = saveWork[title, default: 1] - 1
+        saveWork[title] = left > 0 ? left : nil
+        guard left <= 0 else { return }
+        let waiting = waitingForSaveWork
+        waitingForSaveWork = []
+        for continuation in waiting { continuation.resume() }
+    }
+
+    private func saveWorkEnds(of title: TitleID) async {
+        while saveWork[title] != nil {
+            await withCheckedContinuation { waitingForSaveWork.append($0) }
+        }
     }
 
     private func checkCloud(_ plan: SessionPlan) async throws(Reason) {
@@ -250,9 +273,8 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {
-        guard !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
         let saves = saves
-        return try await offThePool { () throws(Reason) in try saves.restore(of: title, slot: slot, from: folder) }
+        return try await workingOnSave(of: title) { () throws(Reason) in try saves.restore(of: title, slot: slot, from: folder) }
     }
 
     public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {

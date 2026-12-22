@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pressing Play while a save is still being restored or sent to iCloud waits for that to finish, so on iPhone and iPad a game can't open a save that is only half in place.
 - In a room, Animal Crossing: New Horizons gets an answer from the online service it asks first when you open your gate at the airport. It stopped there with an error code before; whether it now goes all the way is not known until the real game has tried.
 - A game's page shows its play record: how long you played in each of the last twelve weeks, and Play Time by Day lists every day you played it. Time on all your devices counts, and time on two at once counts once.
 - Photos in chats and Activity load quickly on any connection: Potoo sends a smaller copy for showing with the original beside it. Open a photo and Load Original brings the full picture, with its size on the button; after that Share hands over the original too.
