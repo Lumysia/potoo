@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- In a room, a game's own search for players only puts you together on something you both picked. Clubhouse Games could start a game only one of you had picked.
 - Start Game works in a room you open. The room waited for you to take your seat, and you only got a seat once the game started, so the button stayed grey under "You can start once you're in the room." You're now the first player in your room as soon as it opens, and friends see you counted in it.
 - Round buttons are the system's own glass buttons now: the ones at the top of a profile and a group, Mute, a chat's "+" and Send. They press, highlight and dim the way other iPhone, iPad and Mac buttons do, the whole circle answers a tap, and Message, Join or Invite shows its spinner inside the circle while it works.
 - Your picture at the top of each section is a standard toolbar button, so it presses like the buttons beside it, and on an iPhone that shows the tabs down the side it sits in that column with them.

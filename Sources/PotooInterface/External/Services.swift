@@ -13,7 +13,8 @@ public struct RoomServerConfiguration: Hashable, Sendable {
     }
 }
 
-/// A diagnostic line from the room server: ids, counts and errors, never contents or keys.
+/// A diagnostic line from the room server: game session numbers, search criteria and counts,
+/// never players, contents or keys.
 public struct RoomServerLog: Hashable, Sendable {
     public var at: Date
     public var event: String
