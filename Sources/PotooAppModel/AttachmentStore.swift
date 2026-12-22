@@ -6,6 +6,7 @@ import class BurrowCore.Burrow
 import enum BurrowCore.BurrowError
 import struct BurrowCore.FileID
 import struct BurrowCore.FileLocation
+import struct BurrowCore.FileRef
 
 @MainActor
 @Observable
@@ -31,24 +32,49 @@ public final class AttachmentStore {
     }
 
     public func state(of attachment: Attachment) -> State {
-        if let known = states[attachment.file.id] { return known }
-        let url = location(of: attachment)
-        return FileManager.default.fileExists(atPath: url.path) ? .ready(url) : .idle
+        state(of: attachment.file, named: attachment.name)
     }
 
     public func load(_ attachment: Attachment) {
-        let id = attachment.file.id
-        switch state(of: attachment) {
+        load(attachment.file, named: attachment.name)
+    }
+
+    public func location(of attachment: Attachment) -> URL {
+        location(of: attachment.file, named: attachment.name)
+    }
+
+    public func originalState(of attachment: Attachment) -> State? {
+        attachment.original.map { state(of: $0.file, named: $0.name) }
+    }
+
+    public func loadOriginal(_ attachment: Attachment) {
+        if let original = attachment.original { load(original.file, named: original.name) }
+    }
+
+    public func bestFile(of attachment: Attachment) -> URL? {
+        if case .ready(let original) = originalState(of: attachment) { return original }
+        if case .ready(let shown) = state(of: attachment) { return shown }
+        return nil
+    }
+
+    private func state(of file: FileRef, named name: String) -> State {
+        if let known = states[file.id] { return known }
+        let url = location(of: file, named: name)
+        return FileManager.default.fileExists(atPath: url.path) ? .ready(url) : .idle
+    }
+
+    private func load(_ file: FileRef, named name: String) {
+        switch state(of: file, named: name) {
         case .idle, .failed:
-            states[id] = .fetching(fraction: nil)
-            Task { await fetch(attachment) }
+            states[file.id] = .fetching(fraction: nil)
+            Task { await fetch(file, named: name) }
         case .fetching, .waiting, .ready:
             break
         }
     }
 
-    public func location(of attachment: Attachment) -> URL {
-        folder.appendingPathComponent(Self.fileName(of: attachment))
+    private func location(of file: FileRef, named name: String) -> URL {
+        folder.appendingPathComponent(Self.fileName(of: file.id, named: name))
     }
 
     public nonisolated static func prune(folder: URL, olderThan cutoff: Date) {
@@ -59,19 +85,19 @@ public final class AttachmentStore {
         }
     }
 
-    nonisolated static func fileName(of attachment: Attachment) -> String {
-        let name = (attachment.name as NSString).pathExtension.filter { $0.isLetter || $0.isNumber }
-        return name.isEmpty ? "\(attachment.file.id)" : "\(attachment.file.id).\(name)"
+    nonisolated static func fileName(of file: FileID, named name: String) -> String {
+        let kind = (name as NSString).pathExtension.filter { $0.isLetter || $0.isNumber }
+        return kind.isEmpty ? "\(file)" : "\(file).\(kind)"
     }
 
-    private func fetch(_ attachment: Attachment) async {
-        let id = attachment.file.id
+    private func fetch(_ file: FileRef, named name: String) async {
+        let id = file.id
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let transfer = burrow.files.fetch(attachment.file, to: FileLocation(root: AppFolder.attachments.rawValue, path: Self.fileName(of: attachment)))
+        let transfer = burrow.files.fetch(file, to: FileLocation(root: AppFolder.attachments.rawValue, path: Self.fileName(of: id, named: name)))
         for await progress in transfer.progress {
             switch progress.state {
             case .done:
-                states[id] = .ready(location(of: attachment))
+                states[id] = .ready(location(of: file, named: name))
                 return
             case .failed(let error):
                 states[id] = .failed(error)

@@ -51,10 +51,15 @@ enum MediaImport {
         let kind = MediaKind(mediaType: mediaType)
         let preview = await MediaPreview.make(from: url, kind: kind) ?? Data()
         let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
-        return MediaDraft(url: url, name: String(url.lastPathComponent.dropFirst(UUID().uuidString.count + 1)), mediaType: mediaType, preview: preview, bytes: bytes)
+        let name = String(url.lastPathComponent.dropFirst(UUID().uuidString.count + 1))
+        guard kind == .image, let shown = MediaDisplay.copy(of: url, named: name, bytes: bytes) else {
+            return MediaDraft(url: url, name: name, mediaType: mediaType, preview: preview, bytes: bytes)
+        }
+        let original = MediaDraft.Original(url: url, name: name, mediaType: mediaType, bytes: bytes)
+        return MediaDraft(url: shown.url, name: shown.name, mediaType: shown.mediaType, preview: preview, bytes: shown.bytes, original: original)
     }
 
     static func discard(_ drafts: [MediaDraft]) {
-        for draft in drafts { try? FileManager.default.removeItem(at: draft.url) }
+        for file in drafts.flatMap(\.files) { try? FileManager.default.removeItem(at: file) }
     }
 }
