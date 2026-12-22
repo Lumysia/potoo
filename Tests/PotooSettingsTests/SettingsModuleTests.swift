@@ -140,3 +140,49 @@ private func storedRows(_ database: DatabaseQueue) throws -> Int {
         #expect(await reopened.definitions(for: game).map(\.id).contains(frameRate) == false)
     }
 }
+
+@Suite struct EachGameHasItsOwnDefaults {
+    private let other: TitleID = "0100000000aa0000"
+    private let mode: SettingID = "engine.fake.mode"
+    private let extra: SettingID = "engine.fake.extra"
+
+    private func definition(_ id: SettingID, _ value: String) -> SettingDefinition {
+        SettingDefinition(id: id, kind: .choice(["docked", "handheld"].map { SettingOption(value: .string($0), title: LocalizedText(["en": $0])) }), title: "Mode", group: "Game", defaultValue: Varying(.string(value)), delivery: .engine)
+    }
+
+    private func stores() throws -> [any SettingsStore] {
+        [try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac), FakeSettings(world: FakeWorld(), person: "person-a", deviceClass: .mac)]
+    }
+
+    @Test func aGamesOwnListStandsInPlaceOfTheSharedOne() async throws {
+        for settings in try stores() {
+            await settings.register([definition(mode, "handheld")], from: "engine.fake", for: nil)
+            await settings.register([nil: [definition(mode, "handheld"), definition(extra, "docked")], game: [definition(mode, "docked")], other: [definition(mode, "handheld")]], from: "engine.fake")
+            #expect(await settings.resolve(for: game, delivery: .engine, session: [:]) == [mode: .string("docked")])
+            #expect(await settings.resolve(for: other, delivery: .engine, session: [:]) == [mode: .string("handheld")])
+            #expect(Set(await settings.definitions(for: nil).map(\.id)) == [mode, extra])
+            let page = await SettingsPage.build(from: settings, for: game)
+            #expect((page.sections + page.more).flatMap(\.rows).allSatisfy { !$0.changedForGame })
+
+            await settings.register([nil: [definition(mode, "handheld")], other: [definition(mode, "handheld")]], from: "engine.fake")
+            #expect(await settings.value(of: mode, for: game)?.value == .string("handheld"))
+        }
+    }
+
+    @Test func aChoiceForEveryGameIsKeptWhereGamesDiffer() async throws {
+        let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac)
+        await settings.register([nil: [definition(mode, "handheld")], game: [definition(mode, "docked")]], from: "engine.fake")
+        try await settings.set(mode, to: .string("handheld"), layer: .person, for: nil)
+        #expect(await settings.value(of: mode, for: game) == ResolvedSetting(value: .string("handheld"), layer: .person))
+        try await settings.set(mode, to: nil, layer: .person, for: nil)
+        #expect(await settings.value(of: mode, for: game)?.value == .string("docked"))
+    }
+
+    @Test func aChoiceForOneGameShowsAsChangedWhateverTheSharedDefaultIs() async throws {
+        let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac)
+        await settings.register([nil: [definition(mode, "handheld")], game: [definition(mode, "docked")]], from: "engine.fake")
+        try await settings.set(mode, to: .string("handheld"), layer: .person, for: game)
+        let page = await SettingsPage.build(from: settings, for: game)
+        #expect(page.sections.flatMap(\.rows).map(\.changedForGame) == [true])
+    }
+}

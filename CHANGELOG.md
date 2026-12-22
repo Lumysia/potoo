@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Each game starts with its own default settings. Every game had been using those of the first one installed, so on a Mac Tears of the Kingdom could run in Handheld at 720p though nobody chose it. A Mac and an iPad now start games in Docked unless the game needs its touch screen, and an iPhone in Handheld. A game's settings also list only what that game offers.
 - On a Mac, newer games such as Tears of the Kingdom show their real name in the menu bar and the Dock instead of a string of random characters. Games you already have are put right at their next start.
 - In a room, a game's own search for players only puts you together on something you both picked. Clubhouse Games could start a game only one of you had picked.
 - Start Game works in a room you open. The room waited for you to take your seat, and you only got a seat once the game started, so the button stayed grey under "You can start once you're in the room." You're now the first player in your room as soon as it opens, and friends see you counted in it.

@@ -29,21 +29,44 @@ public actor SettingsModule: SettingsStore {
     public func register(_ definitions: [SettingDefinition], from source: String, for title: TitleID?) async {
         let titleKey = SettingsTables.titleKey(title)
         do {
-            let encoded = try Wire.encode(definitions)
             try await database.write { db in
                 if definitions.isEmpty {
                     try db.execute(sql: "DELETE FROM \(SettingsTables.registration) WHERE source = ? AND title = ?", arguments: [source, titleKey])
                 } else {
-                    try db.execute(
-                        sql: "INSERT INTO \(SettingsTables.registration) (source, title, definitions) VALUES (?, ?, ?) ON CONFLICT(source, title) DO UPDATE SET definitions = excluded.definitions",
-                        arguments: [source, titleKey, encoded]
-                    )
+                    try Self.write(definitions, source: source, titleKey: titleKey, in: db)
                 }
             }
         } catch {
             return
         }
         definitions.forEach { hub.send($0.id) }
+    }
+
+    public func register(_ definitions: [TitleID?: [SettingDefinition]], from source: String) async {
+        let wanted = Dictionary(uniqueKeysWithValues: definitions.filter { !$0.value.isEmpty }.map { (SettingsTables.titleKey($0.key), $0.value) })
+        let changed = (try? await database.write { db -> Set<SettingID> in
+            let rows = try Row.fetchAll(db, sql: "SELECT title, definitions FROM \(SettingsTables.registration) WHERE source = ?", arguments: [source])
+            let before = Dictionary(uniqueKeysWithValues: rows.map { row in
+                (row["title"] as String, (try? Wire.decode([SettingDefinition].self, from: row["definitions"] as Data)) ?? [])
+            })
+            for title in before.keys where wanted[title] == nil {
+                try db.execute(sql: "DELETE FROM \(SettingsTables.registration) WHERE source = ? AND title = ?", arguments: [source, title])
+            }
+            var changed: Set<SettingID> = []
+            for title in Set(before.keys).union(wanted.keys).sorted() where before[title] != wanted[title] {
+                if let definitions = wanted[title] { try Self.write(definitions, source: source, titleKey: title, in: db) }
+                changed.formUnion([before[title], wanted[title]].compactMap { $0 }.joined().map(\.id))
+            }
+            return changed
+        }) ?? []
+        changed.forEach { hub.send($0) }
+    }
+
+    private static func write(_ definitions: [SettingDefinition], source: String, titleKey: String, in db: Database) throws {
+        try db.execute(
+            sql: "INSERT INTO \(SettingsTables.registration) (source, title, definitions) VALUES (?, ?, ?) ON CONFLICT(source, title) DO UPDATE SET definitions = excluded.definitions",
+            arguments: [source, titleKey, try Wire.encode(definitions)]
+        )
     }
 
     public func definitions(for title: TitleID?) async -> [SettingDefinition] {
@@ -74,7 +97,8 @@ public actor SettingsModule: SettingsStore {
 
         let layerClass = layer == .deviceClass ? deviceClass : nil
         let below = await layersBelow(layer, of: setting, for: title)
-        let stored = value.flatMap { definition.resolve(below, on: deviceClass).value == $0 ? nil : $0 }
+        let games = title == nil ? await everyRegistration(of: setting) : []
+        let stored = value.flatMap { value in ([definition] + games).allSatisfy { $0.resolve(below, on: deviceClass).value == value } ? nil : value }
         let synced = Self.synced(layer, deviceClass: deviceClass)
         do {
             try await database.write { db in
@@ -164,18 +188,22 @@ public actor SettingsModule: SettingsStore {
     private func definition(_ setting: SettingID, for title: TitleID?) async -> SettingDefinition? {
         if let found = await definitions(for: title).first(where: { $0.id == setting }) { return found }
         guard title == nil else { return nil }
-        let everyGame = (try? await registrations(for: nil, everyTitle: true)) ?? []
-        return everyGame.lazy.flatMap(\.1).first { $0.id == setting && $0.scope != .game }
+        return await everyRegistration(of: setting).first
+    }
+
+    private func everyRegistration(of setting: SettingID) async -> [SettingDefinition] {
+        ((try? await registrations(for: nil, everyTitle: true)) ?? []).flatMap(\.1).filter { $0.id == setting && $0.scope != .game }
     }
 
     private func registrations(for title: TitleID?, everyTitle: Bool = false) async throws -> [(TitleID?, [SettingDefinition])] {
         let titleKeys = [SettingsTables.allGames] + (title.map { [$0.rawValue] } ?? [])
         let filter = everyTitle ? "" : "WHERE title IN (\(titleKeys.map { _ in "?" }.joined(separator: ",")))"
         let rows = try await database.read { db in
-            try Row.fetchAll(db, sql: "SELECT title, definitions FROM \(SettingsTables.registration) \(filter) ORDER BY position", arguments: everyTitle ? [] : StatementArguments(titleKeys))
-                .map { row in (row["title"] as String, row["definitions"] as Data) }
+            try Row.fetchAll(db, sql: "SELECT source, title, definitions FROM \(SettingsTables.registration) \(filter) ORDER BY position", arguments: everyTitle ? [] : StatementArguments(titleKeys))
+                .map { row in (row["source"] as String, row["title"] as String, row["definitions"] as Data) }
         }
-        return try rows.map { key, definitions in
+        let forTheGame = Set(rows.filter { $0.1 == title?.rawValue }.map(\.0))
+        return try rows.filter { everyTitle || $0.1 != SettingsTables.allGames || !forTheGame.contains($0.0) }.map { _, key, definitions in
             (key == SettingsTables.allGames ? nil : TitleID(key), try Wire.decode([SettingDefinition].self, from: definitions))
         }
     }

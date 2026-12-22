@@ -32,7 +32,7 @@ public struct SettingsPage: Hashable, Sendable {
         public var definition: SettingDefinition
         public var resolved: ResolvedSetting
         public var editor: SettingEditor
-        /// The game's value differs from the global one (game pages only).
+        /// The player chose a value for this game (game pages only).
         public var changedForGame: Bool
         /// The value comes from a layer the player set, so one tap clears it back to the layer below.
         public var resettable: Bool
@@ -60,7 +60,7 @@ public struct SettingsPage: Hashable, Sendable {
         for definition in definitions {
             guard let value = await store.value(of: definition.id, for: title) else { continue }
             resolved[definition.id] = value
-            if title != nil, let global = await store.value(of: definition.id, for: nil), global.value != value.value {
+            if title != nil, value.layer > .recommended, let global = await store.value(of: definition.id, for: nil), global.layer <= .recommended || global.value != value.value {
                 changed.insert(definition.id)
             }
         }
