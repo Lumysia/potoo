@@ -56,7 +56,7 @@ let package = Package(
         ),
         .target(name: "NxnativeSaveSync", exclude: ["vendor"]),
         .target(name: "PotooLoopback", dependencies: ["PotooInterface"], swiftSettings: concurrency),
-        .target(name: "PotooNxnative", dependencies: ["PotooInterface", "PotooLoopback", "NxnativeSaveSync", .product(name: "Crypto", package: "swift-crypto")], swiftSettings: concurrency),
+        .target(name: "PotooNxnative", dependencies: ["PotooInterface", "PotooLoopback", "NxnativeSaveSync", .product(name: "Crypto", package: "swift-crypto"), .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .target(
             name: "PotooBuildHost",
             dependencies: ["PotooInterface", .product(name: "GRDB", package: "GRDB.swift"), .product(name: "Subprocess", package: "swift-subprocess")],
@@ -141,7 +141,7 @@ let package = Package(
         .testTarget(name: "PotooPlayTests", dependencies: ["PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooSettingsTests", dependencies: ["PotooSettings", "PotooFakes", .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .target(name: "NxnativeVlanEngine", path: "Tests/NxnativeVlanEngine", exclude: ["vendor"]),
-        .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooNxnative", "PotooLoopback", "NxnativeVlanEngine"], swiftSettings: concurrency),
+        .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooNxnative", "PotooLoopback", "NxnativeVlanEngine", .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .testTarget(name: "PotooAssemblyTests", dependencies: ["PotooAssembly", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooAppModelTests", dependencies: ["PotooAppModel", "PotooSettings", "PotooBurrow", "PotooTestWorld", "PotooFakes", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
     ]
