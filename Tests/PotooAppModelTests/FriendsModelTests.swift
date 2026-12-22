@@ -308,6 +308,7 @@ extension FriendsModelTests {
 
     @Test func aBuildHostIsNeitherAFriendNorAChatNorUnread() async throws {
         let fake = FakeBurrow()
+        try await fake.burrow.data.register(DataKinds.all)
         var services = TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow))
         let person = try #require(fake.burrow.friends.directory.friends.first).id
         let world = FakeWorld()
@@ -316,18 +317,16 @@ extension FriendsModelTests {
         let app = AppModel(services: services)
         let burrow = try #require(app.identity.burrow)
         let model = app.friends(on: burrow)
+        let badge = app.friendsBadge
         #expect(model.people.contains { $0.id == person })
         _ = fake.receive(.app(AppPayload(kind: KindName(HostCatalog.descriptor.name), version: HostCatalog.descriptor.version, bytes: Data())), from: person)
         for _ in 0..<200 where !app.hostPeople.ids.contains(person) { try await Task.sleep(for: .milliseconds(10)) }
 
         #expect(app.hostPeople.ids.contains(person))
-        let chat = try #require(burrow.conversations.list.items.first { $0.id == .pair(person) })
-        #expect(chat.unread > 0)
-        let counted = chat.isMuted ? 0 : chat.unread
         #expect(!model.people.contains { $0.id == person })
         #expect(!model.sections.flatMap(\.rows).contains { $0.person.id == person })
         #expect(!model.otherChats.contains { $0.id == .pair(person) })
-        #expect(app.friendsBadge == burrow.conversations.list.unreadTotal + burrow.friends.directory.requests.count - counted)
+        #expect(app.friendsBadge == badge)
     }
 
     @Test func aHostThatMarksItselfIsNeitherAFriendNorAnAskedForOne() async throws {

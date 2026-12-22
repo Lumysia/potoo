@@ -50,7 +50,7 @@ public actor BuildHostServer {
         defer { ticker.cancel() }
         for await event in events {
             switch event {
-            case .messageReceived(let message, _, let isFromMe):
+            case .appMessageReceived(let message, let isFromMe):
                 if !isFromMe, await isFriend(message.sender) { await handle(message) }
             case .friendAccepted(let person):
                 await catchUp(with: person)
@@ -116,7 +116,13 @@ public actor BuildHostServer {
     /// Takes every request, cancel and report a friend sent, and sends the catalog when the last
     /// one this host sent them differs from what it offers now.
     func catchUp(with friend: BurrowCore.PersonID) async {
-        let messages = await history(with: friend)
+        let messages: [Message]
+        do {
+            messages = try await burrow.conversations.appMessages(in: .pair(friend))
+        } catch {
+            Self.log("messages of \(friend.shortCode) not read: \(error)")
+            return
+        }
         for message in messages where message.sender == friend { await handle(message) }
         let sent = messages.last { message in
             guard message.sender != friend, case .app(let payload) = message.content else { return false }
@@ -127,10 +133,6 @@ public actor BuildHostServer {
             return try? HostCatalog.decoded(from: payload.bytes, version: payload.version)
         }
         await sendCatalog(to: friend)
-    }
-
-    func history(with friend: BurrowCore.PersonID) async -> [Message] {
-        await burrow.conversations.open(.pair(friend)).everything()
     }
 
     /// Everyone besides the owner who asked to be the host's friend or is one. The host's friends

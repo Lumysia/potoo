@@ -2,6 +2,7 @@ import BurrowCore
 import BurrowFake
 import Foundation
 @testable import PotooBuildClient
+import PotooBurrow
 import PotooInterface
 import Synchronization
 import Testing
@@ -14,6 +15,7 @@ struct BurrowBuildClientTests {
     let client = BurrowBuildClient(roots: [:])
 
     init() async throws {
+        try await fake.burrow.data.register(DataKinds.all)
         host = fake.requestFriendship(from: Profile(name: "Studio Mac"))
         try await fake.burrow.friends.accept(host)
     }
@@ -60,12 +62,13 @@ struct BurrowBuildClientTests {
         await client.connect(fake.burrow)
         let request = request()
         try await client.submit(request, to: hostID, attachments: [])
-        let sent = await fake.burrow.conversations.open(.pair(host)).messages.compactMap { message -> AppPayload? in
+        let sent = try await fake.burrow.conversations.appMessages(in: .pair(host)).compactMap { message -> AppPayload? in
             guard case .app(let payload) = message.content else { return nil }
             return payload
         }
         #expect(sent.map(\.kind.rawValue) == [BuildRequest.descriptor.name])
-        #expect(try BuildRequest.decoded(from: sent[0].bytes, version: sent[0].version).id == request.id)
+        let first = try #require(sent.first)
+        #expect(try BuildRequest.decoded(from: first.bytes, version: first.version).id == request.id)
 
         let accepted = BuildAccepted(request: request.id, job: "job", steps: [])
         try fromHost(accepted)
@@ -90,8 +93,8 @@ struct BurrowBuildClientTests {
         #expect(await pipelines.next() == .failed(request: request.id, reason: .unsupported))
     }
 
-    func sentKinds() async -> [String] {
-        await fake.burrow.conversations.open(.pair(host)).messages.compactMap { message -> String? in
+    func sentKinds() async throws -> [String] {
+        try await fake.burrow.conversations.appMessages(in: .pair(host)).compactMap { message -> String? in
             guard case .app(let payload) = message.content else { return nil }
             return payload.kind.rawValue
         }
@@ -101,10 +104,10 @@ struct BurrowBuildClientTests {
         let request = request()
         let submitting = Task { try await client.submit(request, to: hostID, attachments: []) }
         try await Task.sleep(for: .milliseconds(50))
-        #expect(await sentKinds().isEmpty)
+        #expect(try await sentKinds().isEmpty)
         await client.connect(fake.burrow)
         try await submitting.value
-        #expect(await sentKinds() == [BuildRequest.descriptor.name])
+        #expect(try await sentKinds() == [BuildRequest.descriptor.name])
     }
 
     @Test func aCallWaitingForBurrowEndsWhenItsTaskIsCancelled() async throws {
@@ -123,6 +126,16 @@ struct BurrowBuildClientTests {
         #expect(waits.map { $0?.kind } == [nil, .source, .source, .directPath, nil, nil])
         #expect(waits[1]?.since == waits[2]?.since)
         #expect(last.waiting == nil && last.downloaded == 10)
+    }
+
+    @Test func whatTheHostAndTheAppSayIsInNoChat() async throws {
+        await client.connect(fake.burrow)
+        try fromHost(catalog())
+        try await client.submit(request(), to: hostID, attachments: [])
+        try await eventually { await client.catalog(of: hostID) != nil }
+        #expect(await fake.burrow.conversations.open(.pair(host)).messages.isEmpty)
+        #expect(fake.burrow.conversations.list.unreadTotal == 0)
+        #expect(try await sentKinds() == [HostCatalog.descriptor.name, BuildRequest.descriptor.name])
     }
 
     @Test func anOlderCatalogDoesNotReplaceANewerOne() async throws {

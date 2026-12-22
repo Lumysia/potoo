@@ -29,7 +29,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.2.0"),
-        .package(url: "https://github.com/Lumysia/burrow.git", revision: "355d72bed3d5608f10d22a94c93b71f1c4c6aa29"),
+        .package(url: "https://github.com/Lumysia/burrow.git", revision: "13162a3dafec91804e72e182988809a1708e3f7b"),
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
         .package(url: "https://github.com/swiftlang/swift-subprocess.git", from: "1.0.3"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2"),
@@ -98,7 +98,7 @@ let package = Package(
         .testTarget(name: "PotooBuildFolderTests", dependencies: ["PotooBuildFolder", "PotooInterface"], swiftSettings: concurrency),
         .testTarget(
             name: "PotooBuildClientTests",
-            dependencies: ["PotooBuildClient", "PotooInterface", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")],
+            dependencies: ["PotooBuildClient", "PotooBurrow", "PotooInterface", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")],
             swiftSettings: concurrency
         ),
         .testTarget(name: "PotooBuildHostTests", dependencies: ["PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
