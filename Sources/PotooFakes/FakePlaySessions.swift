@@ -184,15 +184,7 @@ public actor FakePlaySessions: PlaySessions {
     }
 
     public func playTime(of title: TitleID) async -> Duration {
-        let spans = await records(of: title).compactMap { record in record.playable.map { ($0, record.ended) } }.sorted { $0.0 < $1.0 }
-        var total: TimeInterval = 0
-        var reach: Date?
-        for (start, end) in spans {
-            let from = max(start, reach ?? start)
-            if end > from { total += end.timeIntervalSince(from) }
-            reach = max(reach ?? end, end)
-        }
-        return .milliseconds(Int64((total * 1000).rounded()))
+        await records(of: title).playTime
     }
 
     public func importRecords(_ records: [PlayRecord]) async throws(Reason) -> Int {

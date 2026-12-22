@@ -10,12 +10,13 @@ public enum AppSection: String, Hashable, Sendable, CaseIterable {
 
 public enum LibraryDestination: Hashable, Sendable {
     case game(TitleID)
+    case playRecord(TitleID)
     case installOptions(TitleID)
     case gameSettings(TitleID)
 
     public var title: TitleID {
         switch self {
-        case .game(let title), .installOptions(let title), .gameSettings(let title): title
+        case .game(let title), .playRecord(let title), .installOptions(let title), .gameSettings(let title): title
         }
     }
 }
