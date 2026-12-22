@@ -3,7 +3,7 @@ import PotooInterface
 import Testing
 @testable import PotooRooms
 
-@Suite(.timeLimit(.minutes(1))) struct HostSeatTests {
+@MainActor @Suite(.timeLimit(.minutes(1))) struct HostSeatTests {
     static let ines = SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: RoomsModuleTests.build)
 
     @Test(arguments: [RoomState.Kind.friends(.allFriends), .public])
@@ -79,7 +79,7 @@ import Testing
     }
 }
 
-private extension RoomLobby {
+@MainActor private extension RoomLobby {
     var seated: [String] {
         places.compactMap { if case .taken(let seat, _) = $0 { "\(seat.number) \(seat.name)" } else { nil } }
     }

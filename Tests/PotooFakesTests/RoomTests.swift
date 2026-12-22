@@ -70,9 +70,9 @@ struct RoomTests {
         let stranger = try await installedFriend(scenario)
         let build = try #require(await host.installer.state(of: game.title).current)
         let spec = RoomSpec(title: game.title, gameName: game.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 3)
-        let seat = try await host.sessions.hostSeat(for: game.title)
-        await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(spec, as: seat, consented: false) }
-        let room = try await host.rooms.openPublic(spec, as: seat, consented: true)
+        let hostSeat = try await host.sessions.hostSeat(for: game.title)
+        await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(spec, as: hostSeat, consented: false) }
+        let room = try await host.rooms.openPublic(spec, as: hostSeat, consented: true)
         #expect(room.kind == .public)
         #expect(room.seats.seats[0].person != FakeScenario.player, "a public room runs under a temporary identity")
 
