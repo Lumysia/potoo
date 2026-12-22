@@ -1,11 +1,20 @@
 import SwiftUI
 
 enum DividedRowMetrics {
-    static let inset: CGFloat = 14
+    #if os(macOS)
+    static let inset: CGFloat = 9
+    static let underTitle: CGFloat = 9
+    #else
+    static let inset: CGFloat = 0
+    static let underTitle: CGFloat = 6
+    #endif
+    static let spacing: CGFloat = 11
 }
 
 /// Rows one under another with a hairline between each two, as a grouped form draws them, for a
-/// box that isn't a form: a `GameInfoCard`.
+/// box that isn't a form: a `GameInfoCard`. The box already keeps its rows off its edges, on a
+/// Mac only by a few points, so `inset` adds what it lacks there; a phone's title sits right on
+/// the first row without `underTitle`.
 struct DividedRows<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -17,10 +26,13 @@ struct DividedRows<Content: View>: View {
                     row
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, DividedRowMetrics.inset)
-                        .padding(.vertical, 11)
+                        .padding(.top, row.id == rows.first?.id ? 0 : DividedRowMetrics.spacing)
+                        .padding(.bottom, row.id == rows.last?.id ? 0 : DividedRowMetrics.spacing)
                 }
             }
         }
+        .padding(.top, DividedRowMetrics.underTitle)
+        .padding(.bottom, DividedRowMetrics.inset)
     }
 }
 

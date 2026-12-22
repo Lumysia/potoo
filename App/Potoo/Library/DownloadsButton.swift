@@ -46,18 +46,8 @@ private struct DownloadsRing: View {
 
     var body: some View {
         if let fraction = downloads.fraction {
-            Image(systemName: "arrow.down")
-                .font(.caption.weight(.bold))
-                .frame(width: 22, height: 22)
-                .background {
-                    Circle().stroke(.tertiary, lineWidth: 2.5)
-                }
-                .overlay {
-                    Circle()
-                        .trim(from: 0, to: max(fraction, 0.02))
-                        .stroke(.tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                }
+            Image(systemName: "arrow.down.circle", variableValue: max(fraction, 0.02))
+                .symbolVariableValueMode(.draw)
                 .animation(reduceMotion ? nil : .smooth, value: fraction)
                 .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
         } else {
