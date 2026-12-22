@@ -22,7 +22,10 @@ public actor EmbeddedRoomServer: PotooInterface.RoomServer {
         guard let title = UInt64(configuration.title.rawValue, radix: 16) else { throw Reason.malformed.with(["title": configuration.title.rawValue]) }
         let hub = hub
         let changes = changes
-        let started = RoomServerKit.RoomServer.start(titleID: title, log: { hub.send(RoomServerLog(at: Date(), event: $0)) }, kept: { record in
+        let started = RoomServerKit.RoomServer.start(titleID: title, log: { line in
+            guard let event = MatchmakingLines.event(from: line) else { return }
+            hub.send(RoomServerLog(at: Date(), event: event))
+        }, kept: { record in
             changes.send(PotooInterface.KeptRecord(account: Self.account(record.account), key: record.key, value: record.value))
         })
         guard let port = started else { throw .unexpected }

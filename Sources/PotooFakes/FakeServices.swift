@@ -131,6 +131,11 @@ public actor FakeRoomServer: RoomServer {
         if configuration != nil { matchedAccounts = accounts }
     }
 
+    /// Plays the server writing a line about a game's search.
+    public func log(_ event: String) {
+        if configuration != nil { hub.send(RoomServerLog(at: Date(), event: event)) }
+    }
+
     public func keep(_ records: [KeptRecord]) {
         guard configuration != nil else { return }
         for record in records { hold(record) }

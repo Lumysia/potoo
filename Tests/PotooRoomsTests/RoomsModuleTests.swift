@@ -263,6 +263,20 @@ import Testing
         #expect(await host.rooms.joined().isEmpty)
     }
 
+    @Test(.timeLimit(.minutes(1))) func theHostLogsWhatItsServerWritesWhileTheRoomIsOpen() async throws {
+        let server = FakeRoomServer()
+        let (lines, written) = AsyncStream.makeStream(of: String.self)
+        let device = await Device(Switchboard(), name: "Mira")
+        let rooms = RoomsModule(server: server, serverLog: { written.yield($0) })
+        await rooms.connect(device.parts(on: Switchboard()))
+        let room = try await rooms.open(Self.spec, as: Self.mira)
+
+        await server.log("search creates gathering 1")
+        var heard = lines.makeAsyncIterator()
+        #expect(await heard.next() == "search creates gathering 1")
+        await rooms.close(room.id)
+    }
+
     @Test func aRoomThatCouldNotOpenLeavesNothingInTheWay() async throws {
         let board = Switchboard()
         let host = await Device(board, name: "Mira")

@@ -60,6 +60,7 @@ public actor RoomsModule: Rooms {
     }
 
     let server: any RoomServer
+    private let serverLog: @Sendable (String) -> Void
     let sentInvites: SentInvites?
     var parts: Parts?
     var rooms: [PotooInterface.RoomID: Entry] = [:]
@@ -79,8 +80,10 @@ public actor RoomsModule: Rooms {
 
     /// `sentInvites` is the file that remembers this device's open invitations between starts;
     /// without one, an invitation whose room ended with the app stays as it was.
-    public init(server: any RoomServer, sentInvites: URL? = nil) {
+    /// `serverLog` takes the lines the room server writes while this device hosts.
+    public init(server: any RoomServer, sentInvites: URL? = nil, serverLog: @escaping @Sendable (String) -> Void = Log("room-server").note) {
         self.server = server
+        self.serverLog = serverLog
         self.sentInvites = sentInvites.map(SentInvites.init(file:))
     }
 
@@ -177,6 +180,7 @@ public actor RoomsModule: Rooms {
         if case .friends = kind, let friendRoom = room as? any BurrowCore.FriendRoom { state.pass = pass(for: state, ticket: friendRoom.ticket) }
         var entry = Entry(state: state, room: room, hosted: room, link: link, network: RoomNetwork(link: link, server: serving ? server : nil), mySeat: host.number)
         entry.tasks = listen(to: room, in: id)
+        if serving { entry.tasks.append(logServer()) }
         if serving, case .friends = kind { entry.tasks.append(await keepRecords(of: spec.title, in: id)) }
         if let publicRoom = room as? any PublicRoomHost {
             entry.tasks.append(Task { [weak self] in
@@ -188,6 +192,13 @@ public actor RoomsModule: Rooms {
         hub.send(.state(id))
         await showRoom()
         return state
+    }
+
+    private func logServer() -> Task<Void, Never> {
+        let lines = server.logs()
+        return Task { [serverLog] in
+            for await line in lines { serverLog(line.event) }
+        }
     }
 
     func pass(for state: RoomState, ticket: RoomTicket) -> RoomPass {
