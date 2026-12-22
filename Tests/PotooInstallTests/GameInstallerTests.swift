@@ -155,11 +155,12 @@ struct GameInstallerTests {
     func resumesAfterRestart() async throws {
         let rig = try await Rig.make()
         await rig.host.hold(true)
+        await rig.client.gate.trap(.updates)
         try await rig.installer.prepare(rig.title, on: nil)
-        try await eventually { await rig.world.messages(BuildAccepted.self, for: Rig.person).count == 1 }
-        await rig.client.freeze()
+        try await eventually { await rig.client.gate.isHolding(.updates) }
 
         let reopened = try await rig.reopened()
+        await rig.client.gate.release(.updates)
         try await rig.host.release()
         try await eventually { await reopened.state(of: rig.title).current != nil }
         #expect(await reopened.state(of: rig.title).awaitingFirstLaunch)

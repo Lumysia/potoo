@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The version or add-ons you just picked for a game stay picked. Potoo could write your earlier pick back over them while noting its version number.
 - Each game starts with its own default settings. Every game had been using those of the first one installed, so on a Mac Tears of the Kingdom could run in Handheld at 720p though nobody chose it. A Mac and an iPad now start games in Docked unless the game needs its touch screen, and an iPhone in Handheld. A game's settings also list only what that game offers.
 - On a Mac, newer games such as Tears of the Kingdom show their real name in the menu bar and the Dock instead of a string of random characters. Games you already have are put right at their next start.
 - In a room, a game's own search for players only puts you together on something you both picked. Clubhouse Games could start a game only one of you had picked.

@@ -160,7 +160,6 @@ extension GameInstaller {
     }
 
     func catalogChanged(_ host: PersonID) async {
-        await recordVersionNumbers()
         for title in await knownTitles() where await library.choice(for: title)?.host == host {
             await recheck(title)
         }
@@ -178,28 +177,6 @@ extension GameInstaller {
               let catalog = await client.catalog(of: choice.host)
         else { return false }
         return catalog.engineCommit != made
-    }
-
-    /// Keeps the version number with every play choice made before choices carried it, from any
-    /// catalog that still lists its update, so the game's version stays known once that host is gone.
-    func recordVersionNumbers() async {
-        let unnumbered = await library.items().compactMap(\.choice).filter { $0.versionNumber == nil }
-        guard !unnumbered.isEmpty else { return }
-        var numbers: [VersionKey: Int64] = [:]
-        for host in await client.hosts() {
-            for game in await client.catalog(of: host.id)?.games ?? [] {
-                for version in game.versions {
-                    numbers[VersionKey(title: game.title, base: game.base, update: version.update)] = version.number
-                }
-            }
-        }
-        for var choice in unnumbered {
-            guard let number = numbers[VersionKey(title: choice.title, base: choice.base, update: choice.update)],
-                  await library.choice(for: choice.title) == choice
-            else { continue }
-            choice.versionNumber = number
-            try? await library.choose(choice)
-        }
     }
 
     /// What of a play choice a build is made from. A choice that differs only in mods laid over
@@ -315,10 +292,4 @@ extension GameInstaller {
     func layoutBytes(of artifact: ArtifactManifest) -> Int64 {
         artifact.uniqueChunks(for: device).filter { $0.role == .code }.reduce(0) { $0 + $1.size }
     }
-}
-
-private struct VersionKey: Hashable {
-    var title: TitleID
-    var base: Digest
-    var update: Digest?
 }

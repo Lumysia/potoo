@@ -57,6 +57,7 @@ struct Rig {
 
     /// The same device after the app was killed and opened again: same tables and files, a fresh installer.
     func reopened(client: (any BuildServiceClient)? = nil, volumes: URL = FolderPresence.volumes, thisMacChunks: (any ThisMacChunks)? = nil) async throws -> GameInstaller {
+        await finish()
         let installer = try Rig.makeInstaller(database: installDatabase, device: device, library: library, client: client ?? FakeBuildServiceClient(world: world, person: Rig.person, hosts: [host]), engines: engines, storage: storage, clock: clock, volumes: volumes, thisMacChunks: thisMacChunks)
         opened.add(installer)
         await installer.start()
@@ -138,6 +139,7 @@ actor Gate {
         case cancel
         case fetch
         case pipeline
+        case updates
     }
 
     private var counts: [Call: Int] = [:]
@@ -181,7 +183,6 @@ actor Switchboard: BuildServiceClient {
     private let base: FakeBuildServiceClient
     let gate = Gate()
     private(set) var isOffline = false
-    private(set) var isFrozen = false
     private(set) var hidesCatalogs = false
     private(set) var fetchDelay: Duration = .zero
     private(set) var fetched: [Digest] = []
@@ -202,11 +203,6 @@ actor Switchboard: BuildServiceClient {
     /// Makes each fetch take a while, so a watcher sees the download in progress.
     func setFetchDelay(_ delay: Duration) {
         fetchDelay = delay
-    }
-
-    /// Stops delivering anything, as an app the system killed would.
-    func freeze() {
-        isFrozen = true
     }
 
     func hosts() async -> [BuildHost] { await base.hosts() }
@@ -251,11 +247,8 @@ actor Switchboard: BuildServiceClient {
     nonisolated func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate> {
         let (stream, continuation) = AsyncStream.makeStream(of: BuildUpdate.self)
         let task = Task {
+            await gate.pass(.updates)
             for await update in base.updates(of: request) {
-                if await isFrozen {
-                    try? await Task.sleep(for: .seconds(3600))
-                    return
-                }
                 continuation.yield(update)
             }
             continuation.finish()
