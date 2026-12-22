@@ -181,8 +181,9 @@ private struct ChoicePanel: View {
         }
     }
 
+    @ViewBuilder
     private func row(_ id: String, title: Text, systemImage: String?, role: ButtonRole?, action: @escaping () -> Void) -> some View {
-        Button(role: role, action: action) {
+        let button = Button(role: role, action: action) {
             Group {
                 if let systemImage {
                     Label { title } icon: { Image(systemName: systemImage) }
@@ -192,8 +193,12 @@ private struct ChoicePanel: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .tint(role == .destructive ? Theme.destructive : nil)
         .inputFocus(focused == id, .ring(.capsule))
+        if role == .destructive {
+            button.tint(Theme.destructive)
+        } else {
+            button
+        }
     }
 
     private func handle(_ command: InputCommand) -> Bool {
