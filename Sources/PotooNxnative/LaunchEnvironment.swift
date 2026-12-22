@@ -41,6 +41,16 @@ struct GameLayout: Sendable {
 
     var app: URL { folder.appendingPathComponent("Game.app", isDirectory: true) }
     var framework: URL { folder.appendingPathComponent("DmGame.framework", isDirectory: true) }
+    /// The game's own code with the engine in it.
+    var code: URL {
+        let framework = framework.appendingPathComponent("DmGame")
+        return FileManager.default.fileExists(atPath: framework.path) ? framework : app.appendingPathComponent("Contents/MacOS/dmhost")
+    }
+    /// What the game declares about itself.
+    var control: URL {
+        let framework = framework.appendingPathComponent("dm/control.nacp")
+        return FileManager.default.fileExists(atPath: framework.path) ? framework : app.appendingPathComponent("Contents/Resources/control.nacp")
+    }
     var launcher: URL { app.appendingPathComponent("Contents/MacOS/nxnative") }
     var data: URL { folder.appendingPathComponent("data", isDirectory: true) }
     var launcherList: URL {
@@ -74,6 +84,7 @@ struct GameLayout: Sendable {
 enum LaunchEnvironment {
     enum Switch: String, CaseIterable {
         case deviceUID = "DM_DEVICE_UID"
+        case userUIDs = "DM_USER_UIDS"
         case launcher = "DM_LAUNCHER"
         case savedChoices = "DM_SAVED_CHOICES"
         case events = "DM_EVENTS"
@@ -92,8 +103,9 @@ enum LaunchEnvironment {
         case saveFirstFrame = "DM_SAVE_FIRST_FRAME"
         case saveSync = "DM_SAVE_SYNC"
         case saveSnapshots = "DM_SAVE_SNAPSHOTS"
-        case saveSyncOneUser = "DM_SAVE_SYNC_ONE_USER"
+        case saveSyncUsers = "DM_SAVE_SYNC_USERS"
         case saveSyncChoice = "DM_SAVE_SYNC_CHOICE"
+        case saveSyncDeviceChoice = "DM_SAVE_SYNC_DEVICE_CHOICE"
         case romfsOverlay = "DM_ROMFS_OVERLAY"
         case cheats = "DM_CHEATS"
         case networkAccount = "DM_NSA_ID"
@@ -126,6 +138,7 @@ enum LaunchEnvironment {
             .romfs: layout.romfs.path,
             .network: plan.offline ? "off" : "lan",
         ]
+        switches[.userUIDs] = DeviceUID.users(of: plan, device: deviceUID)
         switches[.addOnContent] = layout.addOnContent?.path
         switches[.shaders] = layout.shaders?.path
         switches[.pipelineArchive] = layout.pipelineArchive?.path
@@ -189,21 +202,23 @@ enum LaunchEnvironment {
             .temporary: root.appendingPathComponent("temp", isDirectory: true).path,
             .saveFirstFrame: "1",
             .saveSync: "0",
+            .saveSyncUsers: SaveStems.users([:]),
         ]
         guard case .play = plan.purpose else { return switches }
         switches[.saveSnapshots] = folder.snapshots.path
-        guard let cloud = plan.saves.cloudFolder else { return switches }
-        switches[.saveSync] = cloud.path
-        switches[.saveSyncOneUser] = "1"
-        switches[.saveSyncChoice] = choice(plan.saves)
+        guard let cloud = plan.saves.cloud else { return switches }
+        switches[.saveSync] = cloud.folder.path
+        switches[.saveSyncUsers] = SaveStems.users(cloud.people)
+        switches[.saveSyncChoice] = choice(plan.saves.starts[.player(plan.userSlot)])
+        switches[.saveSyncDeviceChoice] = choice(plan.saves.starts[.device])
         return switches
     }
 
-    private static func choice(_ saves: SavePlan) -> String {
-        switch (saves.choice, saves.against) {
+    private static func choice(_ start: SaveStart?) -> String {
+        switch (start?.choice, start?.against) {
         case (.offline, _): "offline"
         case (.cloud, let against?): "cloud:\(against.rawValue)"
-        case (.cloud, nil): "ask"
+        case (.cloud, nil), (nil, _): "ask"
         case (.local, let against): "local:\(against?.rawValue ?? "none")"
         }
     }

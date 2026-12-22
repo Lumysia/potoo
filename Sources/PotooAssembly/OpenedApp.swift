@@ -58,11 +58,17 @@ public struct OpenedApp: Sendable {
         let installer = try GameInstaller(database: parts.installs, device: parts.device, library: library, client: client, engines: engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop, thisMacChunks: thisMacChunks, announceCableWants: Self.cableWants)
         let saves = try SavesModule(
             database: try Assembly.database("saves", in: place.databases),
+            store: parts.saves,
+            player: player,
             device: parts.device.id,
             cloud: player.person.map { ICloudSaveCloud(container: parts.iCloudContainer, device: parts.device.id, person: $0) },
-            runtime: { [engine = parts.engine] title throws(Reason) in
-                guard let build = await installer.state(of: title).current else { return engine }
-                return try engines.runtime(for: build)
+            people: { [players = parts.players] in
+                let online = await players.all().compactMap { player in player.person.map { (player.slot, $0) } }
+                return Dictionary(online) { first, _ in first }
+            },
+            engine: { [engine = parts.engine] title throws(Reason) in
+                guard let build = await installer.state(of: title).current else { return SavesModule.GameEngine(runtime: engine, build: nil) }
+                return SavesModule.GameEngine(runtime: try engines.runtime(for: build), build: build)
             },
             storage: parts.storage,
             settings: settings

@@ -19,7 +19,7 @@ struct SavesEngineTests {
         let put = try #require(try await app.saves.importSave(found, of: title, slot: .primary))
         #expect(put.digest == found.digest)
 
-        let history = try await app.saves.lineage(of: title, slot: .primary)
+        let history = try await app.saves.lineage(of: title, part: .player(.primary))
         #expect(history.heads.map(\.digest) == [put.digest])
         #expect(history.heads.first?.origin == .converted)
     }

@@ -15,33 +15,35 @@ private actor ChangingCloudSaves: Saves {
         changesLeft = changes
     }
 
-    func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck {
+    func check(_ title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveCheck {
         checks += 1
-        return try await inner.check(title, slot: slot, expected: expected)
+        return try await inner.check(title, part: part, expected: expected)
     }
 
-    func standing(of title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveStanding {
-        try await inner.standing(of: title, slot: slot, expected: expected)
+    func standing(of title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveStanding {
+        try await inner.standing(of: title, part: part, expected: expected)
     }
 
-    func plan(_ title: TitleID, slot: UserSlot, decision: SaveDecision) async throws(Reason) -> SavePlan {
+    func plan(_ title: TitleID, playing slot: UserSlot, decisions: [SavePart: SaveDecision]) async throws(Reason) -> SavePlan {
         if changesLeft > 0 {
             changesLeft -= 1
             throw .cloudChanged
         }
-        return try await inner.plan(title, slot: slot, decision: decision)
+        return try await inner.plan(title, playing: slot, decisions: decisions)
     }
 
     func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID) async throws(Reason) {
         try await inner.committed(title, commit, session: session, gameBuild: gameBuild)
     }
 
-    func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot] { await inner.snapshots(of: title, slot: slot) }
+    func snapshots(of title: TitleID, part: SavePart) async -> [SaveSnapshot] { await inner.snapshots(of: title, part: part) }
+    func parts(of title: TitleID, for slot: UserSlot) async -> [SavePart] { await inner.parts(of: title, for: slot) }
+    func eraseSaves(of slot: UserSlot) async throws(Reason) { try await inner.eraseSaves(of: slot) }
     func sendWaiting() async { await inner.sendWaiting() }
-    func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage { try await inner.lineage(of: title, slot: slot) }
+    func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage { try await inner.lineage(of: title, part: part) }
     func restore(_ snapshot: SaveSnapshot) async throws(Reason) { try await inner.restore(snapshot) }
-    func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason) {
-        try await inner.keepOutsideSave(folder, of: title, slot: slot, digest: digest, taken: taken)
+    func keepOutsideSave(_ folder: URL, of title: TitleID, part: SavePart, digest: Digest, taken: Date) async throws(Reason) {
+        try await inner.keepOutsideSave(folder, of: title, part: part, digest: digest, taken: taken)
     }
     func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
         try await inner.findSaves(in: source, of: title)

@@ -1,0 +1,135 @@
+import Foundation
+import GRDB
+import PotooInterface
+
+extension SavesModule {
+    public func check(_ title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveCheck {
+        try await compare(title, part, expected: expected).check
+    }
+
+    public func standing(of title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveStanding {
+        let compared = try await compare(title, part, expected: expected)
+        let report: SaveReport?
+        if let known = compared.report {
+            report = known
+        } else {
+            report = try? await engine(title).runtime.saveReport(of: title, part: part, cloud: nil)
+        }
+        return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: report?.local, cloudCopy: compared.folder == nil ? nil : report?.cloud, check: compared.check)
+    }
+
+    private struct Comparison {
+        var cloud: SaveCloudStatus?
+        var folder: URL?
+        var report: SaveReport?
+        var check: SaveCheck
+    }
+
+    private func compare(_ title: TitleID, _ part: SavePart, expected: Digest?) async throws(Reason) -> Comparison {
+        let game = try await ready(title)
+        guard let cloud, await owner(of: part) != nil else { return Comparison(check: .ready(SaveDecision(choice: .offline))) }
+        let status = await cloud.status()
+        switch status {
+        case .available: break
+        case .signedOut: return Comparison(cloud: status, check: .ask(.cloudUnavailable(.cloudUnavailable)))
+        case .unavailable(let reason): return Comparison(cloud: status, check: .ask(.cloudUnavailable(reason)))
+        }
+        let place: SaveCloudPlace
+        do throws(Reason) {
+            try await cloud.download(title)
+            place = try await self.place(of: title, in: cloud)
+            try await separateCloud(title, game, cloud, into: place)
+        } catch {
+            return Comparison(cloud: status, check: .ask(.cloudUnavailable(error)))
+        }
+        await appendWaiting()
+        let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
+        let alwaysAsk = await settings?.value(of: Self.alwaysAsk, for: nil)?.value == .bool(true)
+        let check = SaveRule.check(local: report.local, cloud: report.cloud, lineage: try await lineage(of: title, part: part), expected: expected, alwaysAsk: alwaysAsk)
+        return Comparison(cloud: status, folder: place.folder, report: report, check: check)
+    }
+
+    private struct Start {
+        var part: SavePart
+        var decision: SaveDecision
+        var report: SaveReport
+        var history: SaveLineage
+    }
+
+    public func plan(_ title: TitleID, playing slot: UserSlot, decisions: [SavePart: SaveDecision]) async throws(Reason) -> SavePlan {
+        let game = try await ready(title)
+        let offline = decisions[.player(slot)]?.choice == .offline || decisions.values.allSatisfy { $0.choice == .offline }
+        var place: SaveCloudPlace?
+        if !offline, let cloud { place = try await self.place(of: title, in: cloud) }
+        var starts: [Start] = []
+        for (part, decision) in decisions.sorted(by: { $0.key < $1.key }) {
+            let syncing = place != nil && decision.choice != .offline
+            let report = try await game.runtime.saveReport(of: title, part: part, cloud: syncing ? place : nil)
+            if syncing, report.cloud?.digest != decision.against { throw .cloudChanged }
+            starts.append(Start(part: part, decision: decision, report: report, history: try await lineage(of: title, part: part)))
+        }
+        for start in starts { try await begin(start, of: title, game.runtime, in: place) }
+        guard var synced = place else { return .localOnly }
+        for other in synced.people.keys.sorted() where other != slot {
+            if await !bringUp(title, .player(other), game.runtime, in: synced) { synced.people[other] = nil }
+        }
+        return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced)
+    }
+
+    /// Keeps the copy a start replaces and records what the session goes on from.
+    private func begin(_ start: Start, of title: TitleID, _ runtime: any EngineRuntime, in place: SaveCloudPlace?) async throws(Reason) {
+        let part = start.part, history = start.history, report = start.report
+        if let place, start.decision.choice == .local, let replaced = report.cloud, replaced.digest != report.local?.digest {
+            let known = history.version(of: replaced.digest)
+            try await keep(.replaced, of: title, part: part, digest: replaced.digest, gameBuild: known?.gameBuild, entry: known?.id) { target throws(Reason) in
+                try await runtime.exportCloudSave(of: title, part: part, cloud: place, to: target)
+            }
+        }
+        if start.decision.choice == .cloud, let replaced = report.local, replaced.digest != report.cloud?.digest {
+            let known = history.version(of: replaced.digest)
+            try await keep(.replaced, of: title, part: part, digest: replaced.digest, gameBuild: known?.gameBuild, entry: known?.id) { target throws(Reason) in
+                try await runtime.exportLocalSave(of: title, part: part, to: target)
+            }
+        }
+        let chosen = start.decision.choice == .cloud ? report.cloud?.digest : report.local?.digest
+        try await record(start.decision, chosen: chosen, of: title, part: part, history: history)
+    }
+
+    /// Has another player's save start from its newest version, since a game can let them join and
+    /// the engine asks nobody then. False when only that player can say which copy goes on: the
+    /// save stays as it is and out of this session's sync.
+    private func bringUp(_ title: TitleID, _ part: SavePart, _ runtime: any EngineRuntime, in place: SaveCloudPlace) async -> Bool {
+        do throws(Reason) {
+            let compared = try await compare(title, part, expected: nil)
+            guard case .ready(let decision) = compared.check, decision.choice != .offline, let report = compared.report else { return false }
+            try await begin(Start(part: part, decision: decision, report: report, history: try await lineage(of: title, part: part)), of: title, runtime, in: place)
+            guard decision.choice == .cloud else { return true }
+            let folder = storage.folder(.temporary).appendingPathComponent("cloud-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try await runtime.exportCloudSave(of: title, part: part, cloud: place, to: folder)
+            return try await runtime.restoreSave(of: title, part: part, from: folder).digest == decision.against
+        } catch {
+            Self.log.problem("other player title=\(title.rawValue) reason=\(error.code)")
+            return false
+        }
+    }
+
+    /// Where the session starts in the lineage: a choice entry when the decision settles heads or
+    /// takes content whose history hasn't arrived here, else the version itself, or nothing when
+    /// it starts without a save.
+    private func record(_ decision: SaveDecision, chosen: Digest?, of title: TitleID, part: SavePart, history: SaveLineage) async throws(Reason) {
+        let start = chosen.flatMap { history.version(of: $0) }
+        var written: SaveLineageEntry?
+        if let chosen, !decision.settles.isEmpty || start == nil {
+            let picked = history.entries.first { decision.settles.contains($0.id) && $0.digest == chosen } ?? start
+            written = SaveLineageEntry(title: title, part: part, digest: chosen, parents: decision.settles, device: device, peer: peer, gameBuild: picked?.gameBuild, at: Date(), origin: .chosen, source: picked?.id)
+        }
+        let entry = written
+        let current = written ?? start
+        try await writing(store) { db in
+            if let entry { try SavesTables.insert(entry, in: db) }
+            if let current { try SavesTables.setCurrent(current, in: db) } else { try SavesTables.clearCurrent(of: title, part: part, in: db) }
+        }
+        await appendWaiting()
+    }
+}

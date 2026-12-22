@@ -7,7 +7,7 @@ private let phone: DeviceID = "phone"
 private let mac: DeviceID = "mac"
 
 private func entry(_ id: String, _ digest: String, after parents: [String] = [], on device: DeviceID = phone, origin: SaveOrigin = .played, source: String? = nil) -> SaveLineageEntry {
-    SaveLineageEntry(id: id, title: "0100f00d00010000", slot: .primary, digest: Digest(digest), parents: parents, device: device, gameBuild: "build", at: Date(timeIntervalSince1970: 1_800_000_000), origin: origin, source: source)
+    SaveLineageEntry(id: id, title: "0100f00d00010000", part: .player(.primary), digest: Digest(digest), parents: parents, device: device, gameBuild: "build", at: Date(timeIntervalSince1970: 1_800_000_000), origin: origin, source: source)
 }
 
 private func ready(_ choice: SaveChoice, against: String?) -> SaveCheck {

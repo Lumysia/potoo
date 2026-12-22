@@ -16,6 +16,15 @@ extension SaveQuestion {
         message(holder: .unknown)
     }
 
+    /// The question's message, which for a device's save also says whose it is: the answer
+    /// changes it for every player here.
+    func message(holder: LaunchPrompts.Holder, about kind: SaveKind) -> LocalizedStringResource {
+        switch kind {
+        case .player: message(holder: holder)
+        case .device: "\(message(holder: holder)) Everyone who plays on this device shares this save."
+        }
+    }
+
     func message(holder: LaunchPrompts.Holder) -> LocalizedStringResource {
         switch self {
         case .fork: "This device and iCloud both have progress the other doesn’t. The save you don’t choose is kept as a backup."

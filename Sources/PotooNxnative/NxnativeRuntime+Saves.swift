@@ -1,0 +1,90 @@
+import Foundation
+import PotooInterface
+
+extension NxnativeRuntime {
+    public func saveKinds(of build: InstalledBuild) async -> Set<SaveKind> {
+        SaveKinds.read((try? Data(contentsOf: GameLayout(folder: build.folder).control)) ?? Data())
+    }
+
+    public func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport {
+        let saves = saves
+        return try await offThePool { () throws(Reason) in try saves.report(of: title, part: part, cloud: cloud) }
+    }
+
+    public func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, to folder: URL) async throws(Reason) {
+        let saves = saves
+        try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, part: part, cloud: cloud, to: folder) }
+    }
+
+    public func exportLocalSave(of title: TitleID, part: SavePart, to folder: URL) async throws(Reason) {
+        let saves = saves
+        try await workingOnSave(of: title) { () throws(Reason) in try saves.exportLocal(of: title, part: part, to: folder) }
+    }
+
+    public func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool {
+        let saves = saves
+        return try await workingOnSave(of: title) { () throws(Reason) in try saves.send(of: title, part: part, cloud: cloud) }
+    }
+
+    public func snapshotSave(of title: TitleID, part: SavePart, commit: Int, to folder: URL) async throws(Reason) {
+        guard let snapshot = snapshotFolder(of: title, part: part, commit: commit) else { throw Reason.notFound.with(["commit": String(commit)]) }
+        try await offThePool { () throws(Reason) in try SaveCopy.clone(snapshot, into: folder) }
+    }
+
+    private func snapshotFolder(of title: TitleID, part: SavePart, commit: Int) -> URL? {
+        if let entry = running.values.first(where: { $0.title == title }), let name = entry.session.history.snapshots[part]?[commit] {
+            return entry.folder.snapshots.appendingPathComponent(name)
+        }
+        for folder in sessionFolders() {
+            guard let facts = folder.readFacts(), facts.title == title, !folder.isAlive, let name = settledHistory(of: folder, facts: facts).snapshots[part]?[commit] else { continue }
+            return folder.snapshots.appendingPathComponent(name)
+        }
+        return nil
+    }
+
+    public func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion {
+        let saves = saves
+        return try await workingOnSave(of: title) { () throws(Reason) in try saves.restore(of: title, part: part, from: folder) }
+    }
+
+    public func eraseSave(of title: TitleID, part: SavePart) async throws(Reason) {
+        let saves = saves
+        try await workingOnSave(of: title) { () throws(Reason) in try saves.erase(title, part: part) }
+    }
+
+    public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {
+        let saves = saves
+        return try await offThePool { () throws(Reason) in
+            try SaveFinder(staging: staging, hash: { save throws(Reason) in try saves.hash(of: save) }).find(in: source, of: title)
+        }
+    }
+
+    public func separateSaves(of build: InstalledBuild) async throws(Reason) -> JointSave? {
+        let saves = saves, kinds = await saveKinds(of: build), title = build.title
+        return try await workingOnSave(of: title) { () throws(Reason) in try saves.separate(title, kinds: kinds) }
+    }
+
+    public func separateCopy(_ folder: URL, of build: InstalledBuild, into target: URL) async throws(Reason) -> JointSave? {
+        let saves = saves, kinds = await saveKinds(of: build)
+        return try await offThePool { () throws(Reason) in try saves.separateCopy(folder, kinds: kinds, into: target) }
+    }
+
+    public func separateCloudSave(of build: InstalledBuild, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave? {
+        let saves = saves, kinds = await saveKinds(of: build), title = build.title
+        return try await offThePool { () throws(Reason) in try saves.separateCloud(title, kinds: kinds, from: folder, slot: slot, into: cloud) }
+    }
+
+    /// Whether the cloud still holds what each start was decided against.
+    func checkCloud(_ plan: SessionPlan) async throws(Reason) {
+        guard case .play = plan.purpose, let cloud = plan.saves.cloud else { return }
+        for (part, start) in plan.saves.starts.sorted(by: { $0.key < $1.key }) where start.choice != .offline {
+            let report = try await saveReport(of: plan.build.title, part: part, cloud: cloud)
+            guard report.cloud?.digest == start.against else { throw Reason.cloudChanged }
+        }
+    }
+
+    var saveHash: (URL) -> String? {
+        let saves = saves
+        return { save in try? saves.hash(of: save) }
+    }
+}

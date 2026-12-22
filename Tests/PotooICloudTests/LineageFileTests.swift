@@ -3,29 +3,54 @@ import PotooInterface
 import Testing
 @testable import PotooICloud
 
-private func entry(_ id: String, _ digest: String, slot: UserSlot = .primary) -> SaveLineageEntry {
-    SaveLineageEntry(id: id, title: "0100f00d00010000", slot: slot, digest: Digest(digest), parents: [], device: "phone", gameBuild: "build", at: Date(timeIntervalSince1970: 1_800_000_000), origin: .played)
+private let mira = SaveOwner.person("person-1")
+private let noor = SaveOwner.person("person-2")
+
+private func entry(_ id: String, _ digest: String, part: SavePart = .player(.primary)) -> SaveLineageEntry {
+    SaveLineageEntry(id: id, title: "0100f00d00010000", part: part, digest: Digest(digest), parents: [], device: "phone", gameBuild: "build", at: Date(timeIntervalSince1970: 1_800_000_000), origin: .played)
 }
 
 @Suite struct LineageFileTests {
-    @Test func appendedEntriesReadBack() throws {
+    @Test func eachOwnersEntriesReadBackAsTheirPartHere() throws {
+        let second = SavePart.player(UserSlot(rawValue: 2)!)
         var file = try LineageFile.header()
-        file += try LineageFile.line(entry("a", "d1"))
-        file += try LineageFile.line(entry("b", "d2", slot: UserSlot(rawValue: 2)!))
-        #expect(LineageFile.entries(in: file) == [entry("a", "d1"), entry("b", "d2", slot: UserSlot(rawValue: 2)!)])
+        file += try LineageFile.line(entry("a", "d1"), owner: mira)
+        file += try LineageFile.line(entry("b", "d2"), owner: noor)
+        file += try LineageFile.line(entry("c", "d3", part: .device), owner: .device)
+        #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)) == [entry("a", "d1")])
+        #expect(LineageFile.entries(in: file, owner: noor, as: second) == [entry("b", "d2", part: second)])
+        #expect(LineageFile.entries(in: file, owner: .device, as: .device) == [entry("c", "d3", part: .device)])
+        #expect(LineageFile.jointEntries(in: file).isEmpty)
+    }
+
+    @Test func noFileNamesAnyone() throws {
+        let line = String(decoding: try LineageFile.line(entry("a", "d1"), owner: mira), as: UTF8.self)
+        #expect(!line.contains("person-1"))
+        #expect(LineageFile.name(of: mira).wholeMatch(of: /p_[0-9a-f]{16}/) != nil)
+        #expect(LineageFile.name(of: .device) == "device")
+    }
+
+    @Test func aFileFromBeforeSavesWereSeparateReadsAsItWas() {
+        let file = Data("""
+        {"format":"potoo.save-lineage","version":1}
+        {"at":1800000000000,"device":"phone","digest":"d1","gameBuild":"build","id":"a","origin":"played","parents":[],"slot":1,"title":"0100f00d00010000"}
+
+        """.utf8)
+        #expect(LineageFile.jointEntries(in: file) == [entry("a", "d1")])
+        #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)).isEmpty)
     }
 
     @Test func aLineCutShortIsSkipped() throws {
         var file = try LineageFile.header()
-        file += try LineageFile.line(entry("a", "d1"))
-        file += try LineageFile.line(entry("b", "d2")).prefix(20)
-        #expect(LineageFile.entries(in: file).map(\.id) == ["a"])
+        file += try LineageFile.line(entry("a", "d1"), owner: mira)
+        file += try LineageFile.line(entry("b", "d2"), owner: mira).prefix(20)
+        #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)).map(\.id) == ["a"])
     }
 
     @Test func aNewerFormatIsSkippedWhole() throws {
         var file = Data(#"{"format":"potoo.save-lineage","version":99}"#.utf8) + Data("\n".utf8)
-        file += try LineageFile.line(entry("a", "d1"))
-        #expect(LineageFile.entries(in: file).isEmpty)
-        #expect(LineageFile.entries(in: Data("not a lineage file\n".utf8)).isEmpty)
+        file += try LineageFile.line(entry("a", "d1"), owner: mira)
+        #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)).isEmpty)
+        #expect(LineageFile.entries(in: Data("not a lineage file\n".utf8), owner: mira, as: .player(.primary)).isEmpty)
     }
 }

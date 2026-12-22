@@ -3,12 +3,10 @@ import PotooInterface
 import Testing
 @testable import PotooNxnative
 
-struct DataFileHash: SaveCalls {
-    func report(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> SaveReport { SaveReport(local: nil, cloud: nil) }
-    func exportCloud(of title: TitleID, slot: UserSlot, cloudFolder: URL, to target: URL) throws(Reason) {}
-    func send(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> Bool { true }
-    func restore(of title: TitleID, slot: UserSlot, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
-    func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) {}
+struct DataFileHash: StandInSaves {
+    var cloudVersion: SaveVersion?
+
+    func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport { SaveReport(local: nil, cloud: cloudVersion) }
     func hash(of save: URL) throws(Reason) -> String? {
         (try? String(contentsOf: save.appendingPathComponent("data.bin"), encoding: .utf8))?.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -29,7 +27,7 @@ struct DataFileHash: SaveCalls {
         let evidence = try #require(await restarted.unsettledSessions().first)
         #expect(evidence.commits.map(\.digest) == ["cafe"])
         let copy = game.root.appendingPathComponent("copy", isDirectory: true)
-        try await restarted.snapshotSave(of: game.build.title, slot: .primary, commit: 1, to: copy)
+        try await restarted.snapshotSave(of: game.build.title, part: .player(.primary), commit: 1, to: copy)
         #expect(try String(contentsOf: copy.appendingPathComponent("save/data.bin"), encoding: .utf8) == "cafe\n")
     }
 

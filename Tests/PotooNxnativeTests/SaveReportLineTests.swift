@@ -21,13 +21,6 @@ import Testing
         #expect(throws: Reason.cloudUnavailable) { try SaveReportLine("sync=1 cloud=-1 local=- saved=0 chash=- csaved=0").report() }
     }
 
-    @Test func eachSlotHasItsOwnCloudFile() {
-        let folder = URL(fileURLWithPath: "/clouds/saves", isDirectory: true)
-        #expect(SaveReportLine.bundle(of: "0100000000010000", slot: .primary, in: folder).path == "/clouds/saves/0100000000010000/save.dmsync")
-        #expect(SaveReportLine.bundle(of: "0100000000010000", slot: UserSlot(rawValue: 3)!, in: folder).path == "/clouds/saves/0100000000010000/save_user3.dmsync")
-        #expect(SaveReportLine.bundle(of: "0100000000010000", slot: .primary, in: folder.appendingPathComponent("0100000000010000")).path == "/clouds/saves/0100000000010000/save.dmsync")
-    }
-
     @Test func aSessionThatNeverReachedItsFirstFrameReportsTheSaveItStartedFrom() throws {
         let save = FileManager.default.temporaryDirectory.appendingPathComponent("pending-\(UUID().uuidString)/save", isDirectory: true)
         try FileManager.default.createDirectory(at: save.deletingLastPathComponent(), withIntermediateDirectories: true)

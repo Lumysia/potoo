@@ -11,7 +11,7 @@ struct SessionHistory: Sendable {
     private(set) var started: Date?
     private(set) var playable: Date?
     private(set) var commits: [SaveCommit] = []
-    private(set) var snapshots: [UserSlot: [Int: String]] = [:]
+    private(set) var snapshots: [SavePart: [Int: String]] = [:]
     private(set) var end: SessionLine?
     private(set) var latest: Date?
     private(set) var unsnapshotted: [SessionLine] = []
@@ -29,13 +29,13 @@ struct SessionHistory: Sendable {
     mutating func recover(in snapshots: URL, hash: (URL) -> String?) -> [SaveCommit] {
         var recovered: [SaveCommit] = []
         for line in unsnapshotted {
-            guard let user = line.user, let slot = UserSlot(rawValue: user), let number = line.commitNumber else { continue }
+            guard let user = line.user, let part = SavePart(rawValue: user), let number = line.commitNumber else { continue }
             let name = "\(user)-\(number)"
             let folder = snapshots.appendingPathComponent(name, isDirectory: true)
-            guard FileManager.default.fileExists(atPath: folder.path), let digest = hash(folder.appendingPathComponent("save", isDirectory: true)), !digest.isEmpty else { continue }
-            let commit = SaveCommit(slot: slot, number: base + number, digest: Digest(digest), at: line.time)
+            guard FileManager.default.fileExists(atPath: folder.path), let digest = hash(SaveCopy.save(in: folder)), !digest.isEmpty else { continue }
+            let commit = SaveCommit(part: part, number: base + number, digest: Digest(digest), at: line.time)
             commits.append(commit)
-            self.snapshots[slot, default: [:]][commit.number] = name
+            self.snapshots[part, default: [:]][commit.number] = name
             recovered.append(commit)
         }
         unsnapshotted = []
@@ -58,7 +58,7 @@ struct SessionHistory: Sendable {
             unsnapshotted.removeAll { $0.user == line.user && $0.commitNumber == line.commitNumber }
             guard let commit = commit(line), let folder = line.snapshot else { return nil }
             commits.append(commit)
-            snapshots[commit.slot, default: [:]][commit.number] = folder
+            snapshots[commit.part, default: [:]][commit.number] = folder
             return .saveCommitted(commit)
         case .end where end == nil:
             end = line
@@ -85,8 +85,8 @@ struct SessionHistory: Sendable {
     }
 
     private func commit(_ line: SessionLine) -> SaveCommit? {
-        guard let user = line.user, let slot = UserSlot(rawValue: user), let number = line.commitNumber, let hash = line.hash, !hash.isEmpty else { return nil }
-        return SaveCommit(slot: slot, number: base + number, digest: Digest(hash), at: line.time)
+        guard let user = line.user, let part = SavePart(rawValue: user), let number = line.commitNumber, let hash = line.hash, !hash.isEmpty else { return nil }
+        return SaveCommit(part: part, number: base + number, digest: Digest(hash), at: line.time)
     }
 
     private static func outcome(_ end: SessionLine, playable: Bool) -> SessionOutcome {

@@ -12,7 +12,7 @@ import Testing
         try await phone.play(saving: "first launch")
         let a = try #require(try await phone.play(saving: "harvest A"))
         let b = try #require(try await phone.play(saving: "harvest B"))
-        await scenario.cloud.serverKeeps(Data("harvest A".utf8), version: SaveVersion(digest: a.digest, modified: a.at, device: phone.fake.info.id), of: game.title)
+        await scenario.cloud.serverKeeps(Data("harvest A".utf8), version: SaveVersion(digest: a.digest, modified: a.at, device: phone.fake.info.id), of: game.title, owner: .person(FakeScenario.player))
 
         let asked = RecordedDecisions(choosing: nil)
         await #expect(throws: Reason.cancelled) {
@@ -37,9 +37,9 @@ import Testing
         let oldApp: DeviceID = "old-app"
         let converted = Data("carried over".utf8)
         let digest = FakeDigest.of(converted)
-        await cloud.serverKeeps(converted, version: SaveVersion(digest: digest, modified: Date(timeIntervalSince1970: 1_790_000_000), device: oldApp), of: game.title)
+        await cloud.serverKeeps(converted, version: SaveVersion(digest: digest, modified: Date(timeIntervalSince1970: 1_790_000_000), device: oldApp), of: game.title, owner: .person(FakeScenario.player))
         await cloud.holdLineage(of: oldApp, true)
-        try await cloud.append(SaveLineageEntry(title: game.title, slot: .primary, digest: digest, parents: [], device: oldApp, gameBuild: nil, at: Date(timeIntervalSince1970: 1_790_000_000), origin: .converted))
+        try await cloud.append(SaveLineageEntry(title: game.title, part: .player(.primary), digest: digest, parents: [], device: oldApp, gameBuild: nil, at: Date(timeIntervalSince1970: 1_790_000_000), origin: .converted), owner: .person(FakeScenario.player))
 
         let asked = RecordedDecisions(choosing: .cloud)
         let child = try #require(try await phone.play(asked, saving: "after the move"))

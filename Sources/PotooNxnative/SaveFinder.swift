@@ -18,8 +18,8 @@ struct SaveFinder {
         var title: TitleID?
         var source: FoundSave.Source
         var player: String?
-        var account: Part?
-        var device: Part?
+        var kind = SaveKind.player
+        var part: Part
     }
 
     private static let skipped = ["-backups", ".work", "pso_archive", ".replaced-", ".rollback-", ".restoring", ".pending"]
@@ -30,7 +30,7 @@ struct SaveFinder {
         var candidates = ryujinx(in: source)
         if candidates.isEmpty { candidates = nxnative(in: source, of: title) }
         if candidates.isEmpty, Self.hasEntries(source) {
-            candidates = [Candidate(title: Self.titleNamed(by: source) ?? title, source: .files, account: Part(folder: source))]
+            candidates = [Candidate(title: Self.titleNamed(by: source) ?? title, source: .files, part: Part(folder: source))]
         }
         var found: [FoundSave] = []
         for candidate in candidates {
@@ -49,15 +49,14 @@ struct SaveFinder {
             for name in Self.names(in: parent) where name.hasPrefix(prefix) {
                 if let slot = Int(name.dropFirst(prefix.count)), slot > 1 { slots.append((slot, parent.appendingPathComponent(name, isDirectory: true))) }
             }
-            return slots.sorted { $0.0 < $1.0 }.map { slot, folder in
-                let device = URL(fileURLWithPath: folder.path + "_device", isDirectory: true)
-                return Candidate(
-                    title: named, source: .nxnative, player: nicknames[slot],
-                    account: Part(folder: folder, size: URL(fileURLWithPath: folder.path + ".size")),
-                    device: slot == 1 && Self.hasEntries(device) ? Part(folder: device, size: URL(fileURLWithPath: device.path + ".size")) : nil
-                )
-            }
+            let device = URL(fileURLWithPath: base.path + "_device", isDirectory: true)
+            let players = slots.sorted { $0.0 < $1.0 }.map { slot, folder in Candidate(title: named, source: .nxnative, player: nicknames[slot], part: Self.part(folder)) }
+            return players + (Self.hasEntries(device) ? [Candidate(title: named, source: .nxnative, kind: .device, part: Self.part(device))] : [])
         }
+    }
+
+    private static func part(_ folder: URL) -> Part {
+        Part(folder: folder, size: SaveCopy.piece(".size", of: folder))
     }
 
     private static func isNxnativeBase(_ folder: URL) -> Bool {
@@ -86,41 +85,31 @@ struct SaveFinder {
             switch extra[0x20] {
             case Self.accountType:
                 let user = String(format: "%016llx%016llx", Self.integer(extra, at: 0x08), Self.integer(extra, at: 0x10))
-                accounts["\(title.rawValue)/\(user)"] = Candidate(title: title, source: .ryujinx, player: profiles[user] ?? user, account: part)
+                accounts["\(title.rawValue)/\(user)"] = Candidate(title: title, source: .ryujinx, player: profiles[user] ?? user, part: part)
             case Self.deviceType:
                 devices[title] = part
             default:
                 continue
             }
         }
-        var found = accounts.sorted { $0.key < $1.key }.map(\.value)
-        for index in found.indices {
-            if let title = found[index].title { found[index].device = devices[title] }
-        }
-        for (title, device) in devices.sorted(by: { $0.key.rawValue < $1.key.rawValue }) where !found.contains(where: { $0.title == title }) {
-            found.append(Candidate(title: title, source: .ryujinx, device: device))
-        }
-        return found
+        return accounts.sorted { $0.key < $1.key }.map(\.value)
+            + devices.sorted { $0.key.rawValue < $1.key.rawValue }.map { Candidate(title: $0.key, source: .ryujinx, kind: .device, part: $0.value) }
     }
 
     private func stage(_ candidate: Candidate) throws(Reason) -> FoundSave? {
         let staged = staging.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        let save = staged.appendingPathComponent("save", isDirectory: true)
+        let save = SaveCopy.save(in: staged)
         let manager = FileManager.default
         var files: [URL] = []
         do {
             try manager.createDirectory(at: staged, withIntermediateDirectories: true)
-            for (part, name) in [(candidate.account, "save"), (candidate.device, "save_device")] {
-                guard let part else { continue }
-                let target = staged.appendingPathComponent(name, isDirectory: true)
-                try manager.copyItem(at: part.folder, to: target)
-                files += Self.regularFiles(in: target)
-                let size = staged.appendingPathComponent(name + ".size")
-                if let record = part.sizeRecord {
-                    try Data(record.utf8).write(to: size)
-                } else if let source = part.size, Self.exists(source) {
-                    try manager.copyItem(at: source, to: size)
-                }
+            try manager.copyItem(at: candidate.part.folder, to: save)
+            files = Self.regularFiles(in: save)
+            let size = SaveCopy.piece(".size", of: save)
+            if let record = candidate.part.sizeRecord {
+                try Data(record.utf8).write(to: size)
+            } else if let source = candidate.part.size, Self.exists(source) {
+                try manager.copyItem(at: source, to: size)
             }
         } catch {
             try? manager.removeItem(at: staged)
@@ -132,7 +121,7 @@ struct SaveFinder {
         }
         let values = files.compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]) }
         return FoundSave(
-            title: candidate.title, source: candidate.source, player: candidate.player, digest: Digest(digest),
+            title: candidate.title, source: candidate.source, player: candidate.player, kind: candidate.kind, digest: Digest(digest),
             saved: values.compactMap(\.contentModificationDate).max() ?? Date(),
             bytes: values.reduce(0) { $0 + Int64($1.fileSize ?? 0) }, folder: staged
         )

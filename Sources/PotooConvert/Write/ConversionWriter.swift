@@ -78,19 +78,22 @@ public struct ConversionWriter: Sendable {
                 continue
             }
             let inHistory = "save of \(title): already in Potoo's history"
-            guard try await saves.lineage(of: TitleID(title), slot: target.slot).version(of: Digest(hash)) == nil else {
+            guard try await !isKnown(Digest(hash), of: TitleID(title), slot: target.slot, in: saves) else {
                 report.skipped.append(inHistory)
                 continue
             }
             let folder = scratch.appendingPathComponent(title, isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
-            try SaveStaging.stage(chosen, from: snapshot, into: folder)
-            let found = FoundSave(title: TitleID(title), source: .nxnative, player: nil, digest: Digest(hash), saved: chosen.fingerprint.saved ?? Date(), bytes: chosen.fingerprint.bytes, folder: folder)
-            guard let put = try await saves.importSave(found, of: TitleID(title), slot: target.slot) else {
+            var put: [SaveVersion] = []
+            for part in try SaveStaging.parts(of: chosen, from: snapshot, into: folder) {
+                let found = FoundSave(title: TitleID(title), source: .nxnative, player: nil, kind: part.kind, digest: part.digest, saved: chosen.fingerprint.saved ?? Date(), bytes: part.bytes, folder: part.folder)
+                if let version = try await saves.importSave(found, of: TitleID(title), slot: target.slot) { put.append(version) }
+            }
+            guard let version = put.first else {
                 report.skipped.append(inHistory)
                 continue
             }
-            report.saves[TitleID(title)] = put
+            report.saves[TitleID(title)] = version
             try await keepOlderCopies(of: plans[0], on: target, in: saves, scratch: scratch, report: &report)
         }
         for (title, shared) in Dictionary(grouping: person.consoleUsers.sharedIDs, by: \.title) {
@@ -128,6 +131,13 @@ public struct ConversionWriter: Sendable {
         return report
     }
 
+    private func isKnown(_ digest: Digest, of title: TitleID, slot: UserSlot, in saves: any Saves) async throws -> Bool {
+        for part in await saves.parts(of: title, for: slot) {
+            if try await saves.lineage(of: title, part: part).version(of: digest) != nil { return true }
+        }
+        return false
+    }
+
     private func keepOlderCopies(of save: SavePlan, on target: ConversionTarget, in saves: any Saves, scratch: URL, report: inout ConversionReport) async throws {
         let title = TitleID(save.title)
         for alternative in save.alternatives {
@@ -139,9 +149,12 @@ public struct ConversionWriter: Sendable {
             guard let hash = copy.fingerprint.hash else { continue }
             let folder = scratch.appendingPathComponent("\(save.title)-kept-\(hash)", isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
-            try SaveStaging.stage(copy, from: snapshot, into: folder)
-            try await saves.keepOutsideSave(folder, of: title, slot: target.slot, digest: Digest(hash), taken: copy.fingerprint.saved ?? Date())
-            report.kept[title, default: []].append(Digest(hash))
+            let kinds = Set(await saves.parts(of: title, for: target.slot).map(\.kind))
+            for part in try SaveStaging.parts(of: copy, from: snapshot, into: folder) {
+                let kind = kinds.count == 1 ? kinds.first! : part.kind
+                try await saves.keepOutsideSave(part.folder, of: title, part: SavePart(kind, of: target.slot), digest: part.digest, taken: copy.fingerprint.saved ?? Date())
+                report.kept[title, default: []].append(part.digest)
+            }
         }
     }
 }

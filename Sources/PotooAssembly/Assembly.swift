@@ -29,6 +29,7 @@ struct DeviceParts: Sendable {
     let folders: FolderBuildClient
     let library: DatabaseQueue
     let installs: DatabaseQueue
+    let saves: DatabaseQueue
     let workshop: WorkshopModule
     let workshopKinds: Registry<WorkshopKind>
     let players: PlayersModule
@@ -80,6 +81,7 @@ public enum Assembly {
             folders: try FolderBuildClient(folder: buildFolders(root: root), state: root.appendingPathComponent("build-folder-requests.json")),
             library: try database("library", in: databases),
             installs: try database("install", in: databases),
+            saves: try database("saves", in: databases),
             workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layout: ConsoleMods(), kinds: workshopKinds, platform: deviceClass.platform),
             workshopKinds: workshopKinds,
             players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
@@ -207,6 +209,21 @@ struct LiveStacks: PlayerStacks {
         return OpenedPlayer(services: app.services(burrow: opened, players: device.players)) {
             await app.close(following: following)
         }
+    }
+
+    func forget(_ player: PlayerID) async throws(Reason) -> Bool {
+        let configuration = await BurrowPlace.configuration(PlayerPlace(root: device.root, player: player), storage: device.storage)
+        do {
+            return try Burrow.forget(configuration)
+        } catch .notAllowed {
+            throw .keeperHasDevices
+        } catch {
+            throw Reason.unexpected.with(["burrow": String(describing: error)])
+        }
+    }
+
+    func eraseSaves(of player: Player) async throws(Reason) {
+        try await OpenedApp.open(player, on: device).saves.eraseSaves(of: player.slot)
     }
 
     func erase(_ player: PlayerID) async throws(Reason) {

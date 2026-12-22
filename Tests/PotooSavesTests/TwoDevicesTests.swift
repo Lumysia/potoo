@@ -22,8 +22,8 @@ import Testing
         let b1 = try #require(try await mac.play(RecordedDecisions(choosing: .offline), saving: "mac harvest 2"))
         let a1 = try #require(try await phone.play(RecordedDecisions(choosing: .offline), saving: "phone harvest 2"))
         await cloud.setStatus(.available(account: "fake-account"))
-        _ = try await mac.saves.check(game.title, slot: .primary, expected: nil)
-        await cloud.serverKeeps(Data("mac harvest 2".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.fake.info.id), of: game.title)
+        _ = try await mac.saves.check(game.title, part: .player(.primary), expected: nil)
+        await cloud.serverKeeps(Data("mac harvest 2".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.fake.info.id), of: game.title, owner: .person(FakeScenario.player))
 
         let asked = RecordedDecisions(choosing: .local)
         try await phone.play(asked, saving: "phone harvest 3")
@@ -37,11 +37,11 @@ import Testing
         #expect(other.digest == b1.digest)
         #expect(Set(heads.map(\.digest)) == [a1.digest, b1.digest])
 
-        let kept = await phone.saves.snapshots(of: game.title, slot: .primary).first { $0.digest == b1.digest }
+        let kept = await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == b1.digest }
         let macSave = try #require(kept)
         try await phone.saves.restore(macSave)
         #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("mac harvest 2".utf8))
-        let lineage = try await phone.saves.lineage(of: game.title, slot: .primary)
+        let lineage = try await phone.saves.lineage(of: game.title, part: .player(.primary))
         #expect(lineage.heads.count == 1)
         #expect(lineage.heads.first?.digest == b1.digest)
     }
@@ -59,14 +59,14 @@ import Testing
         let b1 = try #require(try await mac.play(RecordedDecisions(choosing: .offline), saving: "mac harvest 2"))
         try await phone.play(RecordedDecisions(choosing: .offline), saving: "phone harvest 2")
         await cloud.setStatus(.available(account: "fake-account"))
-        _ = try await mac.saves.check(game.title, slot: .primary, expected: nil)
-        await cloud.serverKeeps(Data("mac harvest 2".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.fake.info.id), of: game.title)
+        _ = try await mac.saves.check(game.title, part: .player(.primary), expected: nil)
+        await cloud.serverKeeps(Data("mac harvest 2".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.fake.info.id), of: game.title, owner: .person(FakeScenario.player))
         try await phone.play(RecordedDecisions(choosing: .local), saving: "phone harvest 3")
 
         let followed = RecordedDecisions(choosing: .local)
         try await mac.play(followed)
         #expect(await followed.questions.isEmpty)
         #expect(await mac.fake.engine.localSaveData(of: game.title) == Data("phone harvest 3".utf8))
-        #expect(await mac.saves.snapshots(of: game.title, slot: .primary).contains { $0.digest == b1.digest })
+        #expect(await mac.saves.snapshots(of: game.title, part: .player(.primary)).contains { $0.digest == b1.digest })
     }
 }

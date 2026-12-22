@@ -22,12 +22,12 @@ struct SavesScreenTests {
         let model = SavesModel(title: lantern.title, services: TestWorld.services(on: world.device))
         await model.reload()
 
-        let standing = try #require(model.standing)
+        let standing = try #require(model.saves.first?.standing)
         guard case .available = standing.cloud else {
             Issue.record("the fake cloud is signed in")
             return
         }
-        #expect(standing.folder != nil && model.folder == standing.folder)
+        #expect(standing.folder != nil && model.saves.map(\.part) == [.player(.primary)])
         #expect(standing.local?.digest == FakeDigest.of("one"))
         #expect(standing.cloudCopy?.digest == FakeDigest.of("one"))
         guard case .ready = standing.check else {
@@ -37,26 +37,39 @@ struct SavesScreenTests {
         #expect(model.isLoaded && model.failure == nil)
     }
 
+    @Test func aGameThatKeepsTwoSavesShowsBoth() async throws {
+        let world = try await FakeScenario.standard()
+        let phone = world.device
+        await phone.engine.setSaveKinds([.player, .device], of: lantern.title)
+        await phone.engine.setLocalSave(Data("the house".utf8), of: lantern.title, part: .device)
+        try await play(phone, saving: ["one"])
+        let model = SavesModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.reload()
+        #expect(model.saves.map(\.part) == [.player(.primary), .device])
+        #expect(model.saves.map { $0.standing?.local?.digest } == [FakeDigest.of("one"), FakeDigest.of("the house")])
+        #expect(model.saves.map(\.backups.count) == [1, 0])
+    }
+
     @Test func aForkShowsTheQuestionALaunchWouldAskAndChangesNothing() async throws {
         let world = try await FakeScenario.standard()
         let phone = world.device
         try await play(phone, saving: ["one"])
-        let lineage = try await world.cloud.lineage(of: lantern.title, slot: .primary)
+        let lineage = try await world.cloud.lineage(of: lantern.title, owner: .person(FakeScenario.player), as: .player(.primary))
         let base = try #require(lineage.heads.first)
-        let other = SaveLineageEntry(id: "elsewhere", title: lantern.title, slot: .primary, digest: FakeDigest.of("theirs"), parents: base.parents, device: "elsewhere", gameBuild: nil, at: Date(), origin: .played)
-        try await world.cloud.append(other)
-        await world.cloud.serverKeeps(Data("theirs".utf8), version: SaveVersion(digest: FakeDigest.of("theirs"), modified: Date(), device: "elsewhere"), of: lantern.title)
+        let other = SaveLineageEntry(id: "elsewhere", title: lantern.title, part: .player(.primary), digest: FakeDigest.of("theirs"), parents: base.parents, device: "elsewhere", gameBuild: nil, at: Date(), origin: .played)
+        try await world.cloud.append(other, owner: .person(FakeScenario.player))
+        await world.cloud.serverKeeps(Data("theirs".utf8), version: SaveVersion(digest: FakeDigest.of("theirs"), modified: Date(), device: "elsewhere"), of: lantern.title, owner: .person(FakeScenario.player))
 
         let model = SavesModel(title: lantern.title, services: TestWorld.services(on: phone))
         await model.reload()
-        guard case .ask(.fork(let heads, _, _)) = model.standing?.check else {
+        guard case .ask(.fork(let heads, _, _)) = model.saves.first?.standing?.check else {
             Issue.record("two lines of play are a fork")
             return
         }
         #expect(heads.count == 2)
-        #expect(model.standing?.cloudCopy?.digest == FakeDigest.of("theirs"))
-        #expect(model.standing?.local?.digest == FakeDigest.of("one"))
-        #expect(try await world.cloud.lineage(of: lantern.title, slot: .primary).heads.count == 2)
+        #expect(model.saves.first?.standing?.cloudCopy?.digest == FakeDigest.of("theirs"))
+        #expect(model.saves.first?.standing?.local?.digest == FakeDigest.of("one"))
+        #expect(try await world.cloud.lineage(of: lantern.title, owner: .person(FakeScenario.player), as: .player(.primary)).heads.count == 2)
     }
 
     @Test func backupsListNewestFirstAndRestoringOneKeepsWhatItReplaced() async throws {
@@ -65,14 +78,14 @@ struct SavesScreenTests {
         try await play(phone, saving: ["one", "two"])
         let model = SavesModel(title: lantern.title, services: TestWorld.services(on: phone))
         await model.reload()
-        #expect(model.backups.map(\.digest) == [FakeDigest.of("two"), FakeDigest.of("one")])
+        #expect(model.saves.first?.backups.map(\.digest) == [FakeDigest.of("two"), FakeDigest.of("one")])
 
-        let older = try #require(model.backups.last)
+        let older = try #require(model.saves.first?.backups.last)
         await model.restore(older)
         #expect(model.failure == nil)
         #expect(await phone.engine.localSaveData(of: lantern.title) == Data("one".utf8))
-        #expect(model.standing?.local?.digest == FakeDigest.of("one"))
-        #expect(model.backups.contains { $0.digest == FakeDigest.of("two") })
+        #expect(model.saves.first?.standing?.local?.digest == FakeDigest.of("one"))
+        #expect(model.saves.first?.backups.contains { $0.digest == FakeDigest.of("two") } == true)
     }
 
     @Test func restoringIsRefusedWhileTheGameRuns() async throws {
@@ -82,7 +95,7 @@ struct SavesScreenTests {
         let model = SavesModel(title: lantern.title, services: TestWorld.services(on: phone))
         await model.reload()
         let id = try await phone.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
-        await model.restore(try #require(model.backups.last))
+        await model.restore(try #require(model.saves.first?.backups.last))
         #expect(model.failure?.code == Reason.busy.code)
         await phone.engine.session(id)?.end(.exited)
         await phone.sessions.waitUntilSettled(id)

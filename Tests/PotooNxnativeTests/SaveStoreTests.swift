@@ -1,0 +1,239 @@
+#if canImport(Darwin)
+import Foundation
+import NxnativeSaveSync
+import PotooInterface
+import Testing
+@testable import PotooNxnative
+
+/// A made-up title's folders and cloud, with the engine's own code over them.
+private struct Shelf {
+    static let ana = PersonID("ana"), bo = PersonID("bo")
+
+    let root: URL
+    let store: SaveStore
+    let title = TitleID("0100000000010000")
+
+    init() throws {
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-store-\(UUID().uuidString)", isDirectory: true)
+        store = SaveStore(places: NxnativePlaces(root: root.appendingPathComponent("engine"), caches: root.appendingPathComponent("caches")), cloudWait: .seconds(1))
+        try FileManager.default.createDirectory(at: titleFolder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: oldCloud, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: store.places.caches, withIntermediateDirectories: true)
+    }
+
+    var titleFolder: URL { store.places.title(title) }
+    var oldCloud: URL { root.appendingPathComponent("cloud/\(title.rawValue)", isDirectory: true) }
+    var jointFile: URL { oldCloud.appendingPathComponent("save.dmsync") }
+
+    func remove() { try? FileManager.default.removeItem(at: root) }
+
+    func cloud(_ people: [UserSlot: PersonID]) -> SaveCloudPlace { SaveCloudPlace(folder: oldCloud, people: people) }
+
+    func place(_ text: String, in folder: String, size: String? = nil) throws {
+        let folder = titleFolder.appendingPathComponent(folder, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("deep"), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: folder.appendingPathComponent("deep/main.dat"))
+        if let size { try Data(size.utf8).write(to: URL(fileURLWithPath: folder.path + ".size")) }
+    }
+
+    func text(_ folder: String) -> String? {
+        try? String(contentsOf: titleFolder.appendingPathComponent("\(folder)/deep/main.dat"), encoding: .utf8)
+    }
+
+    /// What an app from before the saves were apart sends: one file, by nobody's name.
+    func sendTheOldWay() {
+        save_sync_people(nil)
+        #expect(save_sync_send_user(store.base(of: title).path, title.rawValue, oldCloud.path, 0) == 1)
+    }
+
+    /// Every file under a folder, with what it holds.
+    func contents(of folder: URL, where keep: (String) -> Bool = { _ in true }) throws -> [String: Data] {
+        let names = FileManager.default.enumerator(atPath: folder.path)?.allObjects as? [String] ?? []
+        var contents: [String: Data] = [:]
+        for name in names where keep(name) {
+            var isFolder: ObjCBool = false
+            let file = folder.appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: file.path, isDirectory: &isFolder), !isFolder.boolValue else { continue }
+            contents[name] = try Data(contentsOf: file)
+        }
+        return contents
+    }
+}
+
+@Suite(.serialized, .timeLimit(.minutes(1))) struct SaveStoreTests {
+    @Test func aGameWithOnlyADeviceSaveGetsItCopiedAndTheOldOneStays() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("island", in: "save", size: "4096")
+        shelf.sendTheOldWay()
+        let before = try shelf.contents(of: shelf.titleFolder) { !$0.hasSuffix(".lock") }
+        let joint = try #require(try shelf.store.separate(shelf.title, kinds: [.device]))
+        #expect(joint.parts[.device]?.digest == joint.digest && joint.parts.count == 1)
+        #expect(shelf.text("save_device") == "island")
+        #expect(try String(contentsOf: shelf.titleFolder.appendingPathComponent("save_device.size"), encoding: .utf8) == "4096")
+        #expect(try shelf.store.report(of: shelf.title, part: .device, cloud: nil).local?.digest == joint.digest)
+        #expect(try shelf.contents(of: shelf.titleFolder) { before.keys.contains($0) } == before)
+    }
+
+    @Test func separatingAgainLeavesWhatWasPlayedSince() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("island", in: "save")
+        _ = try shelf.store.separate(shelf.title, kinds: [.device])
+        try shelf.place("island, a week on", in: "save_device")
+        _ = try shelf.store.separate(shelf.title, kinds: [.device])
+        #expect(shelf.text("save_device") == "island, a week on")
+        #expect(shelf.text("save") == "island")
+    }
+
+    @Test func aCopyCutShortIsMadeAgain() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("island", in: "save", size: "4096")
+        try Data("half".utf8).write(to: shelf.titleFolder.appendingPathComponent("save_device.size"))
+        try FileManager.default.createDirectory(at: shelf.titleFolder.appendingPathComponent("save_device.separating"), withIntermediateDirectories: true)
+        _ = try shelf.store.separate(shelf.title, kinds: [.device])
+        #expect(shelf.text("save_device") == "island")
+        #expect(try String(contentsOf: shelf.titleFolder.appendingPathComponent("save_device.size"), encoding: .utf8) == "4096")
+        #expect(!FileManager.default.fileExists(atPath: shelf.titleFolder.appendingPathComponent("save_device.separating").path))
+    }
+
+    @Test func aGameWithBothSavesKeepsThemWhereTheyAre() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("hers", in: "save")
+        try shelf.place("everyone's", in: "save_device")
+        shelf.sendTheOldWay()
+        let before = try shelf.contents(of: shelf.titleFolder) { !$0.hasSuffix(".lock") }
+        let joint = try #require(try shelf.store.separate(shelf.title, kinds: [.player, .device]))
+        #expect(Set(joint.parts.keys) == [.player, .device])
+        #expect(Set([joint.digest] + joint.parts.values.map(\.digest)).count == 3)
+        #expect(try shelf.contents(of: shelf.titleFolder) { before.keys.contains($0) } == before)
+    }
+
+    @Test func nothingSavedIsNothingToSeparate() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        #expect(try shelf.store.separate(shelf.title, kinds: [.device]) == nil)
+        #expect(try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: shelf.cloud([.primary: Shelf.ana])) == nil)
+        #expect(!FileManager.default.fileExists(atPath: shelf.titleFolder.appendingPathComponent("save_device").path))
+    }
+
+    @Test func aSessionThatNeverShowedAFrameCountsWithWhatItStartedFrom() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("before", in: "save")
+        let started = try #require(try shelf.store.hash(of: shelf.titleFolder.appendingPathComponent("save")))
+        let copy = shelf.titleFolder.appendingPathComponent("save-backups/2026-01-02 03.04.05 start", isDirectory: true)
+        try FileManager.default.createDirectory(at: copy, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: shelf.titleFolder.appendingPathComponent("save"), to: copy.appendingPathComponent("save"))
+        try Data("\(started)\t10\n".utf8).write(to: copy.appendingPathComponent(".hash"))
+        try shelf.place("half written", in: "save")
+        try Data("\(started)\n".utf8).write(to: shelf.titleFolder.appendingPathComponent("save.pending"))
+        let joint = try #require(try shelf.store.separate(shelf.title, kinds: [.device]))
+        #expect(joint.digest.rawValue == started)
+        #expect(shelf.text("save_device") == "before")
+        #expect(shelf.text("save") == "half written")
+    }
+
+    @Test func aPullThatNeverEndedCountsWithThisDevicesOwn() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("ours", in: "save")
+        let save = shelf.titleFolder.appendingPathComponent("save"), kept = shelf.titleFolder.appendingPathComponent("save-backups/2026-01-02 03.04.05 local", isDirectory: true)
+        var state = stat()
+        #expect(stat(save.path, &state) == 0)
+        try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: save, to: kept.appendingPathComponent("save"))
+        try shelf.place("half the cloud's", in: "save")
+        try Data("kept\t\(kept.path)\nfolder\t0\t2\t\(state.st_dev)\t\(state.st_ino)\nsize\t0\t0\t0\t0\n".utf8).write(to: shelf.titleFolder.appendingPathComponent("save.pull"))
+        _ = try #require(try shelf.store.separate(shelf.title, kinds: [.device]))
+        #expect(shelf.text("save_device") == "ours")
+        #expect(shelf.text("save") == "half the cloud's")
+    }
+
+    @Test func theCloudsJointFileIsTakenApartAndStays() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("hers", in: "save", size: "4096")
+        try shelf.place("everyone's", in: "save_device")
+        shelf.sendTheOldWay()
+        let old = try Data(contentsOf: shelf.jointFile), cloud = shelf.cloud([.primary: Shelf.ana])
+        let joint = try #require(try shelf.store.separateCloud(shelf.title, kinds: [.player, .device], from: shelf.oldCloud, slot: .primary, into: cloud))
+        let names = Set(try FileManager.default.contentsOfDirectory(atPath: shelf.oldCloud.path).filter { $0.hasSuffix(".dmsync") })
+        #expect(names == ["save.dmsync", "device.dmsync", "\(SaveStems.stem(of: Shelf.ana)).dmsync"])
+        #expect(try Data(contentsOf: shelf.jointFile) == old)
+        let here = try #require(try shelf.store.separate(shelf.title, kinds: [.player, .device]))
+        #expect(here == joint)
+        for part in [SavePart.player(.primary), .device] {
+            let report = try shelf.store.report(of: shelf.title, part: part, cloud: cloud)
+            #expect(report.cloud?.digest == report.local?.digest && report.cloud != nil)
+        }
+    }
+
+    @Test func aDeviceSaveInTheCloudKeepsItsDigest() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("island", in: "save", size: "4096")
+        shelf.sendTheOldWay()
+        let cloud = shelf.cloud([.primary: Shelf.ana])
+        let joint = try #require(try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: cloud))
+        _ = try shelf.store.separate(shelf.title, kinds: [.device])
+        let report = try shelf.store.report(of: shelf.title, part: .device, cloud: cloud)
+        #expect(report.cloud?.digest == joint.digest && report.local?.digest == joint.digest)
+    }
+
+    @Test func aNewerCloudSaveIsNeverReplacedByTheOldOne() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("island", in: "save")
+        shelf.sendTheOldWay()
+        let cloud = shelf.cloud([.primary: Shelf.ana])
+        _ = try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: cloud)
+        _ = try shelf.store.separate(shelf.title, kinds: [.device])
+        #expect(try shelf.store.send(of: shelf.title, part: .device, cloud: cloud))
+        try shelf.place("island, a week on", in: "save_device")
+        #expect(try shelf.store.send(of: shelf.title, part: .device, cloud: cloud))
+        let newer = try #require(try shelf.store.report(of: shelf.title, part: .device, cloud: cloud).cloud)
+        _ = try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: cloud)
+        #expect(try shelf.store.report(of: shelf.title, part: .device, cloud: cloud).cloud?.digest == newer.digest)
+    }
+
+    @Test func twoPlayersSendAndTakeBackTheirOwn() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        let second = UserSlot.allCases[1], cloud = shelf.cloud([.primary: Shelf.ana, second: Shelf.bo])
+        try shelf.place("ana's", in: "save")
+        try shelf.place("bo's", in: "save_user2")
+        for part in [SavePart.player(.primary), .player(second)] { #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud)) }
+        for (part, folder, text) in [(SavePart.player(.primary), "save", "ana's"), (.player(second), "save_user2", "bo's")] {
+            let copy = shelf.root.appendingPathComponent("copy-\(folder)", isDirectory: true)
+            try shelf.store.exportCloud(of: shelf.title, part: part, cloud: cloud, to: copy)
+            try shelf.place("lost", in: folder)
+            _ = try shelf.store.restore(of: shelf.title, part: part, from: copy)
+            #expect(shelf.text(folder) == text)
+        }
+    }
+
+    @Test func aBackupIsTakenApart() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("hers", in: "save")
+        try shelf.place("everyone's", in: "save_device")
+        let into = shelf.root.appendingPathComponent("apart", isDirectory: true)
+        let joint = try #require(try shelf.store.separateCopy(shelf.titleFolder, kinds: [.player, .device], into: into))
+        #expect(joint == (try shelf.store.separate(shelf.title, kinds: [.player, .device])))
+        #expect(try String(contentsOf: into.appendingPathComponent("player/save/deep/main.dat"), encoding: .utf8) == "hers")
+        #expect(try String(contentsOf: into.appendingPathComponent("device/save/deep/main.dat"), encoding: .utf8) == "everyone's")
+    }
+
+    @Test func erasingOnePlayersSaveLeavesTheOthers() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        for folder in ["save", "save_user2", "save_device"] { try shelf.place(folder, in: folder, size: "1") }
+        try shelf.store.erase(shelf.title, part: .player(.primary))
+        #expect(shelf.text("save") == nil && !FileManager.default.fileExists(atPath: shelf.titleFolder.appendingPathComponent("save.size").path))
+        #expect(shelf.text("save_user2") == "save_user2" && shelf.text("save_device") == "save_device")
+    }
+}
+#endif

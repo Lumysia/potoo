@@ -229,11 +229,11 @@ extension EngineEvent {
         }
         let first = game.root.appendingPathComponent("first", isDirectory: true)
         let second = game.root.appendingPathComponent("second", isDirectory: true)
-        try await game.runtime.snapshotSave(of: game.build.title, slot: .primary, commit: 1, to: first)
-        try await game.runtime.snapshotSave(of: game.build.title, slot: .primary, commit: 2, to: second)
+        try await game.runtime.snapshotSave(of: game.build.title, part: .player(.primary), commit: 1, to: first)
+        try await game.runtime.snapshotSave(of: game.build.title, part: .player(.primary), commit: 2, to: second)
         #expect(try String(contentsOf: first.appendingPathComponent("save/data.bin"), encoding: .utf8) == "aa\n")
         #expect(try String(contentsOf: second.appendingPathComponent("save/data.bin"), encoding: .utf8) == "bb\n")
-        await #expect(throws: Reason.self) { try await game.runtime.snapshotSave(of: game.build.title, slot: UserSlot(rawValue: 2)!, commit: 1, to: first) }
+        await #expect(throws: Reason.self) { try await game.runtime.snapshotSave(of: game.build.title, part: .player(UserSlot(rawValue: 2)!), commit: 1, to: first) }
         try await session.send(.stop)
         for await _ in session.events() {}
     }
@@ -258,24 +258,15 @@ extension EngineEvent {
     }
 
     @Test func aCloudThatChangedSinceTheCheckRefusesTheStart() async throws {
-        struct Cloud: SaveCalls {
-            func report(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> SaveReport {
-                SaveReport(local: nil, cloud: SaveVersion(digest: "newer", modified: Date()))
-            }
-            func exportCloud(of title: TitleID, slot: UserSlot, cloudFolder: URL, to target: URL) throws(Reason) {}
-            func send(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> Bool { true }
-            func restore(of title: TitleID, slot: UserSlot, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
-            func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) {}
-            func hash(of save: URL) throws(Reason) -> String? { nil }
-        }
+        let calls = DataFileHash(cloudVersion: SaveVersion(digest: "newer", modified: Date()))
         let game = try FakeGame()
         defer { game.remove() }
-        let runtime = NxnativeRuntime(places: NxnativePlaces(root: game.root.appendingPathComponent("engine", isDirectory: true), caches: game.root.appendingPathComponent("caches", isDirectory: true)), starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: Cloud())
-        let cloud = game.root.appendingPathComponent("cloud", isDirectory: true)
-        let stale = game.plan("start frame end:quit exit:0", saves: SavePlan(choice: .cloud, against: "older", cloudFolder: cloud))
+        let runtime = NxnativeRuntime(places: NxnativePlaces(root: game.root.appendingPathComponent("engine", isDirectory: true), caches: game.root.appendingPathComponent("caches", isDirectory: true)), starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: calls)
+        let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "person-1"])
+        let stale = game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [.player(.primary): SaveStart(choice: .cloud, against: "older")], cloud: cloud))
         await #expect(throws: Reason.cloudChanged) { try await runtime.start(stale) }
         #expect(await runtime.unsettledSessions().isEmpty)
-        let current = game.plan("start frame end:quit exit:0", saves: SavePlan(choice: .cloud, against: "newer", cloudFolder: cloud))
+        let current = game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [.player(.primary): SaveStart(choice: .cloud, against: "newer")], cloud: cloud))
         let session = try await runtime.start(current)
         for await _ in session.events() {}
         #expect(await runtime.unsettledSessions().map(\.buildRequest) == ["request-1"])

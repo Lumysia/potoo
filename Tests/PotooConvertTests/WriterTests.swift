@@ -44,7 +44,7 @@ private let usual = "Application Support/nxnative/\(title)/save"
         #expect(again.playRecords == 0)
         #expect(again.saves.isEmpty)
         #expect(again.skipped.contains("save of \(title): already in Potoo's history"))
-        #expect(try await device.saves.lineage(of: TitleID(title), slot: .primary).heads.map(\.digest) == [played.digest])
+        #expect(try await device.saves.lineage(of: TitleID(title), part: .player(.primary)).heads.map(\.digest) == [played.digest])
     }
 
     @Test func theOlderCopyOfTheWrittenDeviceIsKeptAsASnapshotOnce() async throws {
@@ -65,12 +65,12 @@ private let usual = "Application Support/nxnative/\(title)/save"
         let report = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
         let digest = Digest(try #require(older.fingerprint.hash))
         #expect(report.kept == [TitleID(title): [digest]])
-        let snapshots = await device.saves.snapshots(of: TitleID(title), slot: .primary).filter { $0.digest == digest }
+        let snapshots = await device.saves.snapshots(of: TitleID(title), part: .player(.primary)).filter { $0.digest == digest }
         #expect(snapshots.count == 1)
         #expect(snapshots.first?.taken == older.fingerprint.saved)
 
         _ = try await writer.write(target, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))
-        #expect(await device.saves.snapshots(of: TitleID(title), slot: .primary).filter { $0.digest == digest }.count == 1)
+        #expect(await device.saves.snapshots(of: TitleID(title), part: .player(.primary)).filter { $0.digest == digest }.count == 1)
 
         let phone = ConversionTarget(person: "ada", oldDevice: "phone", newDevices: ["phone": device.info.id], slot: .primary)
         let elsewhere = try await writer.write(phone, runtime: device.engine, saves: device.saves, play: device.sessions, settings: device.settings, engineSetting: { _, _, _ in nil }, gameBuild: { _ in "build-1" }, scratch: snap.scratch.url("staging"))

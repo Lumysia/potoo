@@ -21,23 +21,23 @@ struct SaveSafetyTests {
         let phone = scenario.device
         let a = Data("a".utf8)
         let entries = [
-            SaveLineageEntry(id: "base", title: game.title, slot: .primary, digest: FakeDigest.of("base"), parents: [], device: phone.info.id, gameBuild: nil, at: Date(), origin: .played),
-            SaveLineageEntry(id: "a", title: game.title, slot: .primary, digest: FakeDigest.of(a), parents: ["base"], device: phone.info.id, gameBuild: nil, at: Date(), origin: .played),
-            SaveLineageEntry(id: "b", title: game.title, slot: .primary, digest: FakeDigest.of("b"), parents: ["base"], device: "elsewhere", gameBuild: nil, at: Date(), origin: .played),
+            SaveLineageEntry(id: "base", title: game.title, part: .player(.primary), digest: FakeDigest.of("base"), parents: [], device: phone.info.id, gameBuild: nil, at: Date(), origin: .played),
+            SaveLineageEntry(id: "a", title: game.title, part: .player(.primary), digest: FakeDigest.of(a), parents: ["base"], device: phone.info.id, gameBuild: nil, at: Date(), origin: .played),
+            SaveLineageEntry(id: "b", title: game.title, part: .player(.primary), digest: FakeDigest.of("b"), parents: ["base"], device: "elsewhere", gameBuild: nil, at: Date(), origin: .played),
         ]
-        for entry in entries { try await scenario.cloud.append(entry) }
+        for entry in entries { try await scenario.cloud.append(entry, owner: .person(FakeScenario.player)) }
         if copies != .cloudOnly { await phone.engine.setLocalSave(a, of: game.title) }
-        if copies != .localOnly { await scenario.cloud.serverKeeps(a, version: SaveVersion(digest: FakeDigest.of(a), modified: Date(), device: phone.info.id), of: game.title) }
+        if copies != .localOnly { await scenario.cloud.serverKeeps(a, version: SaveVersion(digest: FakeDigest.of(a), modified: Date(), device: phone.info.id), of: game.title, owner: .person(FakeScenario.player)) }
 
         await #expect(throws: Reason.cancelled) {
             try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: nil))
         }
-        #expect(try await scenario.cloud.lineage(of: game.title, slot: .primary).heads.map(\.id) == ["a", "b"])
+        #expect(try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary)).heads.map(\.id) == ["a", "b"])
 
         let id = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: copies == .cloudOnly ? .cloud : .local))
         await phone.engine.session(id)?.end(.exited)
         await phone.sessions.waitUntilSettled(id)
-        let lineage = try await scenario.cloud.lineage(of: game.title, slot: .primary)
+        let lineage = try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary))
         let choice = try #require(lineage.heads.first)
         #expect(lineage.heads.count == 1)
         #expect(choice.origin == .chosen && choice.source == "a" && Set(choice.parents) == ["a", "b"])
@@ -47,18 +47,18 @@ struct SaveSafetyTests {
         let scenario = try await FakeScenario.standard()
         let phone = scenario.device
         try await play(phone) { await $0.commitSave(Data("a".utf8)) }
-        guard case .ready(let decision) = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
+        guard case .ready(let decision) = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
             Issue.record("one line of play needs no question")
             return
         }
-        let plan = try await phone.saves.plan(game.title, slot: .primary, decision: decision)
-        await scenario.cloud.serverKeeps(Data("b".utf8), version: SaveVersion(digest: FakeDigest.of("b"), modified: Date(), device: "elsewhere"), of: game.title)
+        let plan = try await phone.saves.plan(game.title, playing: .primary, decisions: [.player(.primary): decision])
+        await scenario.cloud.serverKeeps(Data("b".utf8), version: SaveVersion(digest: FakeDigest.of("b"), modified: Date(), device: "elsewhere"), of: game.title, owner: .person(FakeScenario.player))
 
-        await #expect(throws: Reason.cloudChanged) { try await phone.saves.plan(game.title, slot: .primary, decision: decision) }
+        await #expect(throws: Reason.cloudChanged) { try await phone.saves.plan(game.title, playing: .primary, decisions: [.player(.primary): decision]) }
         let build = try #require(await phone.installer.state(of: game.title).current)
         await #expect(throws: Reason.cloudChanged) { try await phone.engine.start(SessionPlan(build: build, saves: plan)) }
         #expect(await phone.engine.localSaveData(of: game.title) == Data("a".utf8))
-        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.data == Data("b".utf8))
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.data == Data("b".utf8))
     }
 
     @Test func takingTheCloudCopyKeepsTheLocalOne() async throws {
@@ -66,8 +66,8 @@ struct SaveSafetyTests {
         let phone = scenario.device
         try await play(phone) { await $0.commitSave(Data("a".utf8)) }
         await phone.engine.setLocalSave(Data("mine".utf8), of: game.title)
-        _ = try await phone.saves.plan(game.title, slot: .primary, decision: SaveDecision(choice: .cloud, against: FakeDigest.of("a")))
-        let kept = try #require(await phone.saves.snapshots(of: game.title, slot: .primary).first { $0.digest == FakeDigest.of("mine") })
+        _ = try await phone.saves.plan(game.title, playing: .primary, decisions: [.player(.primary): SaveDecision(choice: .cloud, against: FakeDigest.of("a"))])
+        let kept = try #require(await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == FakeDigest.of("mine") })
         #expect(try Data(contentsOf: kept.location.appendingPathComponent("save")) == Data("mine".utf8))
     }
 
@@ -80,7 +80,7 @@ struct SaveSafetyTests {
         await phone.engine.session(id)?.end(.launchFailed(.launchFailed))
         await phone.sessions.waitUntilSettled(id)
         #expect(await phone.installer.state(of: game.title).current?.request == old)
-        let report = try await phone.engine.saveReport(of: game.title, slot: .primary, cloudFolder: try await scenario.cloud.folder(of: game.title))
+        let report = try await phone.engine.saveReport(of: game.title, part: .player(.primary), cloud: SaveCloudPlace(folder: try await scenario.cloud.folder(of: game.title), people: [.primary: FakeScenario.player]))
         #expect(report.local?.digest == FakeDigest.of("original"))
 
         await phone.engine.setStartsPlayable(true)
@@ -128,7 +128,7 @@ struct SaveSafetyTests {
         await phone.engine.session(id)?.commitSave(Data("family".utf8))
         await phone.engine.session(id)?.end(.exited)
         await family.waitUntilSettled(id)
-        #expect(try await scenario.cloud.lineage(of: game.title, slot: second).entries.isEmpty)
+        #expect(try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(second)).entries.isEmpty)
     }
 
     func updatedGame() async throws -> (FakeScenario, BuildRequestID?) {

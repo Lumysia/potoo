@@ -18,16 +18,20 @@ public struct FoundSave: Hashable, Sendable {
     /// Who played it there, as the files name them (a profile name, a user number or id); nil
     /// when they don't.
     public var player: String?
-    /// The digest the engine's save report gives these bytes once they are a slot's save.
+    /// A player's save or a device's, as far as the files tell: a game that keeps only one kind
+    /// takes it as that one.
+    public var kind: SaveKind
+    /// The digest the engine's save report gives these bytes once they are a save here.
     public var digest: Digest
     /// When the save was last written there.
     public var saved: Date
     public var bytes: Int64
     public var folder: URL
 
-    public init(title: TitleID?, source: Source, player: String?, digest: Digest, saved: Date, bytes: Int64, folder: URL) {
+    public init(title: TitleID?, source: Source, player: String?, kind: SaveKind = .player, digest: Digest, saved: Date, bytes: Int64, folder: URL) {
         self.title = title
         self.source = source
+        self.kind = kind
         self.player = player
         self.digest = digest
         self.saved = saved

@@ -4,7 +4,7 @@ import Testing
 
 struct SaveLineageTests {
     func entry(_ id: String, _ digest: String, _ parents: [String], origin: SaveOrigin = .played, source: String? = nil) -> SaveLineageEntry {
-        SaveLineageEntry(id: id, title: "0100aaaa00010000", slot: .primary, digest: Digest(digest), parents: parents, device: "d", gameBuild: "b1", at: Date(timeIntervalSince1970: Double(id.hashValue & 0xffff)), origin: origin, source: source)
+        SaveLineageEntry(id: id, title: "0100aaaa00010000", part: .player(.primary), digest: Digest(digest), parents: parents, device: "d", gameBuild: "b1", at: Date(timeIntervalSince1970: Double(id.hashValue & 0xffff)), origin: origin, source: source)
     }
 
     @Test func restoringOldContentKeepsOneHead() {

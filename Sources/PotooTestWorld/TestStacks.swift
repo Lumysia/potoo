@@ -20,6 +20,9 @@ public actor TestStacks: PlayerStacks {
     public private(set) var openCount = 0
     public private(set) var closeCount = 0
     public private(set) var erased: [PlayerID] = []
+    public private(set) var forgotten: [PlayerID] = []
+    public private(set) var erasedSaves: [UserSlot] = []
+    private var forgetting: [PlayerID: Result<Bool, Reason>] = [:]
 
     /// `services` builds a player's services instead of the default fake devices, for a
     /// screen that needs a particular world.
@@ -65,6 +68,23 @@ public actor TestStacks: PlayerStacks {
             for room in await services.rooms.joined() { await services.rooms.leave(room) }
             await self?.closed()
         }
+    }
+
+    /// What forgetting a player's closed identity gives: whether no list names this device any
+    /// more, or why it is refused.
+    public func setForgetting(_ result: Result<Bool, Reason>, of player: PlayerID) {
+        forgetting[player] = result
+    }
+
+    public func forget(_ player: PlayerID) async throws(Reason) -> Bool {
+        let removed = try forgetting[player, default: .success(true)].get()
+        forgotten.append(player)
+        return removed
+    }
+
+    public func eraseSaves(of player: Player) async throws(Reason) {
+        erasedSaves.append(player.slot)
+        try await devices[player.id]?.saves.eraseSaves(of: player.slot)
     }
 
     public func erase(_ player: PlayerID) async throws(Reason) {

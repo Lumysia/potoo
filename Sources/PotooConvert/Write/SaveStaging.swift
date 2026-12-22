@@ -1,10 +1,44 @@
 import Foundation
+import PotooInterface
 
 #if canImport(Darwin)
 import Darwin
 #endif
 
+/// One of the saves a copy held together: the player's, or the device's.
+struct StagedPart {
+    var kind: SaveKind
+    var folder: URL
+    var digest: Digest
+    var bytes: Int64
+}
+
 enum SaveStaging {
+    /// Stages a copy checked as a whole, then lays each save it held out alone, the way
+    /// `EngineRuntime.restoreSave` takes one.
+    static func parts(of copy: SaveCopy, from snapshot: Snapshot, into folder: URL) throws -> [StagedPart] {
+        let manager = FileManager.default
+        let joint = folder.appendingPathComponent("joint", isDirectory: true)
+        try stage(copy, from: snapshot, into: joint)
+        var parts: [StagedPart] = []
+        for (index, kind) in [SaveKind.player, .device].enumerated() {
+            let source = joint.appendingPathComponent(EngineSaveFormat.folderNames[index], isDirectory: true)
+            guard Files.isDirectory(source) else { continue }
+            let target = folder.appendingPathComponent(kind.rawValue, isDirectory: true)
+            try manager.createDirectory(at: target, withIntermediateDirectories: true)
+            let save = target.appendingPathComponent(EngineSaveFormat.folderNames[0], isDirectory: true)
+            try manager.moveItem(at: source, to: save)
+            let size = joint.appendingPathComponent(EngineSaveFormat.sizeNames[index])
+            if manager.fileExists(atPath: size.path) {
+                try manager.moveItem(at: size, to: target.appendingPathComponent(EngineSaveFormat.sizeNames[0]))
+            }
+            let fingerprint = try SavePacker.fingerprint(of: LocalSaveFolders(base: save, includesDeviceSave: false))
+            guard let hash = fingerprint.hash else { continue }
+            parts.append(StagedPart(kind: kind, folder: target, digest: Digest(hash), bytes: fingerprint.bytes))
+        }
+        return parts
+    }
+
     static func stage(_ copy: SaveCopy, from snapshot: Snapshot, into folder: URL) throws {
         let manager = FileManager.default
         try manager.createDirectory(at: folder, withIntermediateDirectories: true)

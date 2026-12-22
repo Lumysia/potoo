@@ -82,10 +82,11 @@ import Glibc
             .init(event: .commit, time: at(109), user: 1, commitNumber: 1),
             .init(event: .snapshot, time: at(110), user: 1, commitNumber: 1, hash: "aa", snapshot: "1-1"),
             .init(event: .snapshot, time: at(120), user: 1, commitNumber: 2, snapshot: "1-2"),
+            .init(event: .snapshot, time: at(125), user: 0, commitNumber: 1, hash: "dd", snapshot: "0-1"),
             .init(event: .snapshot, time: at(130), user: 9, commitNumber: 3, hash: "bb", snapshot: "9-3"),
         ])
-        #expect(history.commits == [SaveCommit(slot: .primary, number: 1, digest: "aa", at: at(110))])
-        #expect(history.snapshots == [.primary: [1: "1-1"]])
+        #expect(history.commits == [SaveCommit(part: .player(.primary), number: 1, digest: "aa", at: at(110)), SaveCommit(part: .device, number: 1, digest: "dd", at: at(125))])
+        #expect(history.snapshots == [.player(.primary): [1: "1-1"], .device: [1: "0-1"]])
         #expect(SessionHistory([.init(event: .snapshot, time: at(110), user: 1, commitNumber: 1, hash: "aa", snapshot: "1-1")], base: 40).commits.map(\.number) == [41])
     }
 }

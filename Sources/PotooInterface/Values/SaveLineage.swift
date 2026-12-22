@@ -19,10 +19,10 @@ public enum SaveOrigin: String, Codable, Hashable, Sendable {
 /// back (a restore, a game writing identical bytes), while an entry is one version in history.
 public struct SaveLineageEntry: Codable, Hashable, Sendable {
     /// Stable for what it records, so writing the same fact twice adds nothing: a commit's id is
-    /// its session, slot and commit number.
+    /// its session, part and commit number.
     public var id: String
     public var title: TitleID
-    public var slot: UserSlot
+    public var part: SavePart
     public var digest: Digest
     /// What this version follows in time: the version a session started on, the heads a choice
     /// settled, or the version a restore replaced.
@@ -38,11 +38,11 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
     public var at: Date
     public var origin: SaveOrigin
 
-    public init(id: String = UUID().uuidString, title: TitleID, slot: UserSlot, digest: Digest, parents: [String], device: DeviceID, peer: String? = nil, gameBuild: GameBuildID?, at: Date, origin: SaveOrigin, source: String? = nil) {
+    public init(id: String = UUID().uuidString, title: TitleID, part: SavePart, digest: Digest, parents: [String], device: DeviceID, peer: String? = nil, gameBuild: GameBuildID?, at: Date, origin: SaveOrigin, source: String? = nil) {
         self.id = id
         self.source = source
         self.title = title
-        self.slot = slot
+        self.part = part
         self.digest = digest
         self.parents = parents
         self.device = device
@@ -53,8 +53,13 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
     }
 
     /// The commit entry's id, the same on every replay of the session's evidence.
-    public static func commitID(session: SessionID, slot: UserSlot, number: Int) -> String {
-        "\(session.rawValue)/\(slot.rawValue)/\(number)"
+    public static func commitID(session: SessionID, part: SavePart, number: Int) -> String {
+        "\(session.rawValue)/\(part.rawValue)/\(number)"
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, digest, parents, source, device, peer, gameBuild, at, origin
+        case part = "slot"
     }
 
     /// Holds content taken from another entry rather than written by a session.
@@ -63,7 +68,7 @@ public struct SaveLineageEntry: Codable, Hashable, Sendable {
     }
 }
 
-/// A slot's merged save history from every device, and what it says about a pair of copies.
+/// One save's merged history from every device, and what it says about a pair of copies.
 public struct SaveLineage: Hashable, Sendable {
     public var entries: [SaveLineageEntry]
 
