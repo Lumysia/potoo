@@ -19,6 +19,7 @@ struct GameIdentity {
 
     func isNamed(_ info: [String: Any]) -> Bool {
         info["LSHasLocalizedDisplayName"] as? Bool == true && info["CFBundleDisplayName"] as? String == fileName
+            && writtenStrings() == titles(info).mapValues(Self.strings(title:))
     }
 
     func named(_ info: [String: Any]) -> [String: Any] {
@@ -30,7 +31,7 @@ struct GameIdentity {
     }
 
     static func titles(control: Data?, bundleName: String?) -> [String: String] {
-        let named = control.map(ControlLanguages.titles(in:)) ?? []
+        let named = control.map(ControlTitles.read) ?? []
         var titles = Dictionary(named, uniquingKeysWith: { first, _ in first })
         if let fallback = named.first?.title ?? bundleName, !fallback.isEmpty {
             titles[fallbackLocalization] = fallback
@@ -38,12 +39,23 @@ struct GameIdentity {
         return titles
     }
 
-    static func strings(title: String) throws(Reason) -> Data {
-        do {
-            return try PropertyListSerialization.data(fromPropertyList: ["CFBundleDisplayName": title, "CFBundleName": title], format: .binary, options: 0)
-        } catch {
-            throw Reason(error)
-        }
+    func titles(_ info: [String: Any]) -> [String: String] {
+        Self.titles(control: try? Data(contentsOf: control), bundleName: info["CFBundleName"] as? String)
+    }
+
+    static func strings(title: String) -> [String: String] {
+        ["CFBundleDisplayName": title, "CFBundleName": title]
+    }
+
+    func writtenStrings() -> [String: [String: String]] {
+        let folders = (try? FileManager.default.contentsOfDirectory(at: resources, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)) ?? []
+        let localizations = folders.filter { $0.pathExtension == "lproj" }.map { $0.deletingPathExtension().lastPathComponent }
+        return Dictionary(uniqueKeysWithValues: localizations.compactMap { name in
+            let file = localization(name)
+            guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+            let strings = (try? Data(contentsOf: file)).flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) }
+            return (name, strings as? [String: String] ?? [:])
+        })
     }
 
     func readInfo() throws(Reason) -> [String: Any] {
@@ -61,16 +73,17 @@ struct GameIdentity {
     func writeNames() throws(Reason) -> Bool {
         let info = try readInfo()
         guard !isNamed(info) else { return false }
-        let titles = Self.titles(control: try? Data(contentsOf: control), bundleName: info["CFBundleName"] as? String)
+        let titles = titles(info)
         do {
+            for localization in writtenStrings().keys where titles[localization] == nil {
+                try FileManager.default.removeItem(at: self.localization(localization).deletingLastPathComponent())
+            }
             for (localization, title) in titles {
                 let file = self.localization(localization)
                 try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-                try Self.strings(title: title).write(to: file, options: .atomic)
+                try PropertyListSerialization.data(fromPropertyList: Self.strings(title: title), format: .binary, options: 0).write(to: file, options: .atomic)
             }
             try PropertyListSerialization.data(fromPropertyList: named(info), format: .xml, options: 0).write(to: infoPlist, options: .atomic)
-        } catch let reason as Reason {
-            throw reason
         } catch {
             throw Reason(error)
         }

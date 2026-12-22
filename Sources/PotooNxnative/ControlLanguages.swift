@@ -9,19 +9,4 @@ public enum ControlLanguages {
     ]
 
     public static let tags = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0.tag) })
-
-    static let entrySize = 0x300
-    static let nameSize = 0x200
-    static let entriesEnd = 0x3000
-
-    static func titles(in control: Data) -> [(tag: String, title: String)] {
-        let bytes = [UInt8](control)
-        return all.enumerated().compactMap { index, language in
-            let start = index * entrySize
-            guard start + nameSize <= min(bytes.count, entriesEnd) else { return nil }
-            let field = bytes[start..<(start + nameSize)].prefix { $0 != 0 }
-            let title = String(decoding: field, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            return title.isEmpty ? nil : (language.tag, title)
-        }
-    }
 }

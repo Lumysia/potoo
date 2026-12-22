@@ -1,17 +1,36 @@
 import Foundation
 import PotooInterface
 import Testing
+import ZIPFoundation
 @testable import PotooNxnative
 
 @Suite struct GameIdentityTests {
-    private func control(_ titles: [String: String]) -> Data {
-        var bytes = [UInt8](repeating: 0, count: 0x4000)
-        for (index, language) in ControlLanguages.all.enumerated() {
-            guard let title = titles[language.tag], (index + 1) * ControlLanguages.entrySize <= ControlLanguages.entriesEnd else { continue }
-            let start = index * ControlLanguages.entrySize
+    private func entries(_ titles: [String: String], count: Int) -> Data {
+        var bytes = Data(count: count * ControlTitles.entrySize)
+        for (index, language) in ControlLanguages.all.prefix(count).enumerated() {
+            guard let title = titles[language.tag] else { continue }
+            let start = index * ControlTitles.entrySize
             bytes.replaceSubrange(start..<(start + title.utf8.count), with: Array(title.utf8))
         }
-        return Data(bytes)
+        return bytes
+    }
+
+    private func control(area: Data, format: UInt8) -> Data {
+        var bytes = area + Data(count: 0x4000 - area.count)
+        bytes[ControlTitles.formatOffset] = format
+        return bytes
+    }
+
+    private func control(_ titles: [String: String]) -> Data {
+        control(area: entries(titles, count: 16), format: 0)
+    }
+
+    private func compressed(_ entries: Data) throws -> Data {
+        var deflated = Data()
+        _ = try Data.compress(size: Int64(entries.count), bufferSize: 0x10000) { position, size in
+            entries.subdata(in: Int(position)..<(Int(position) + size))
+        } consumer: { deflated += $0 }
+        return control(area: Data([UInt8(deflated.count & 0xff), UInt8(deflated.count >> 8)]) + deflated, format: 1)
     }
 
     private func app(info: [String: Any], control: Data?) throws -> URL {
@@ -29,10 +48,51 @@ import Testing
     }
 
     @Test func controlDataNamesTheGameInEachLanguageItHas() {
-        let titles = ControlLanguages.titles(in: control(["en-US": "Lantern Valley", "zh-Hans": "灯笼谷", "ja": "  "]))
+        let titles = ControlTitles.read(control(["en-US": "Lantern Valley", "zh-Hans": "灯笼谷", "ja": "  "]))
         #expect(titles.map(\.tag) == ["en-US", "zh-Hans"])
         #expect(titles.map(\.title) == ["Lantern Valley", "灯笼谷"])
-        #expect(ControlLanguages.titles(in: Data(count: 0x100)).isEmpty)
+        #expect(ControlTitles.read(Data(count: 0x100)).isEmpty)
+    }
+
+    @Test func compressedControlDataNamesTheGameInEveryLanguage() throws {
+        let titles = ["en-US": "Lantern Valley", "zh-Hans": "灯笼谷", "pl": "Dolina Latarni", "th": "หุบเขาโคมไฟ"]
+        let read = ControlTitles.read(try compressed(entries(titles, count: 32)))
+        #expect(Dictionary(uniqueKeysWithValues: read.map { ($0.tag, $0.title) }) == titles)
+    }
+
+    @Test func unreadableTitlesNeverBecomeAName() throws {
+        let whole = try compressed(entries(["en-US": "Lantern Valley"], count: 32))
+        var truncated = whole
+        truncated[0] = 8
+        truncated[1] = 0
+        var empty = whole
+        empty[0] = 0
+        empty[1] = 0
+        var corrupt = whole
+        corrupt[2] = 0xff
+        var unknown = whole
+        unknown[ControlTitles.formatOffset] = 2
+        let notText = control(area: Data([0x4c, 0xff, 0xfe, 0x41]), format: 0)
+        let short = try compressed(entries(["en-US": "Lantern Valley"], count: 16))
+        let bomb = try compressed(Data(count: 0x100000))
+        for control in [truncated, empty, corrupt, unknown, notText, short, bomb] {
+            #expect(GameIdentity.titles(control: control, bundleName: "Lantern Valley") == ["en": "Lantern Valley"])
+        }
+    }
+
+    @Test func namesThatDisagreeWithTheControlDataArePutRight() throws {
+        let app = try app(info: ["CFBundleName": "Lantern Valley"], control: control(["en-US": "Wrong", "fr": "Faux"]))
+        defer { try? FileManager.default.removeItem(at: app.deletingLastPathComponent()) }
+        let identity = GameIdentity(app: app)
+        #expect(try identity.writeNames())
+        try compressed(entries(["en-US": "Lantern Valley", "zh-Hans": "灯笼谷"], count: 32)).write(to: identity.control)
+        #expect(try identity.writeNames())
+        #expect(identity.writtenStrings() == ["en": "Lantern Valley", "en-US": "Lantern Valley", "zh-Hans": "灯笼谷"].mapValues(GameIdentity.strings(title:)))
+        #expect(!FileManager.default.fileExists(atPath: identity.localization("fr").deletingLastPathComponent().path))
+        #expect(try identity.writeNames() == false)
+        try Data("damaged".utf8).write(to: identity.localization("en"))
+        #expect(try identity.writeNames())
+        #expect(try identity.writeNames() == false)
     }
 
     @Test func languagesWithoutATitleFallBackToTheFirstOne() {
