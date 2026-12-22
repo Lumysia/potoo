@@ -89,6 +89,12 @@ public actor FakePlaySessions: PlaySessions {
         return plan.id
     }
 
+    public func hostSeat(for title: TitleID) async throws(Reason) -> SeatRequest {
+        guard let build = await installer.state(of: title).current else { throw .notInstalled }
+        let mods = await library.choice(for: title)?.mods ?? []
+        return SeatRequest(userSlot: slot, account: await (try engines.runtime(for: build)).onlineAccount(for: person), compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()))
+    }
+
     private func planSaves(_ request: LaunchRequest, expected: Digest?, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
         var attempts = 0
         while true {

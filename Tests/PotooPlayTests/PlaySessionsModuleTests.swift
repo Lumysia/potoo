@@ -67,7 +67,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         await sessions.waitUntilSettled(id)
     }
 
-    @Test func theHostsSeatCarriesThePlayersName() async throws {
+    @Test func theHostSitsInTheirRoomAsThePlayerTheyLaunchAs() async throws {
         let scenario = try await FakeScenario.standard()
         let device = scenario.device
         let players = FakePlayers([Player(name: "Mira", avatar: PlayerAvatar(animal: "hare", color: "orange"))])
@@ -76,11 +76,17 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
             library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
             overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: mira.id, pictures: FakePlayerPictures()
         ))
+        await #expect(throws: Reason.noOnlineIdentity) { try await sessions.hostSeat(for: lantern) }
+        let burrow = await FakeBurrow(.fresh("Mira"))
+        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await #expect(throws: Reason.notInstalled) { try await sessions.hostSeat(for: "0100000000990000") }
+        let seat = try await sessions.hostSeat(for: lantern)
         let build = try #require(await device.installer.state(of: lantern).current)
-        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends))
+        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends), as: seat)
+        #expect(room.seats.seat(1)?.name == "Mira")
         let id = try await sessions.start(LaunchRequest(title: lantern, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
         let plan = try #require(await device.engine.session(id)).plan
-        #expect(plan.online?.mine?.name == "Mira")
+        #expect(plan.online?.mine == room.seats.seat(1), "the launch asks for the seat the room opened with")
         await device.engine.session(id)?.end(.exited)
         await sessions.waitUntilSettled(id)
     }
@@ -92,7 +98,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         try await friend.install(FakeSamples.lanternValley, like: device)
         let sessions = try module(on: device, database: try DatabaseQueue())
         let build = try #require(await device.installer.state(of: lantern).current)
-        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends))
+        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends), as: try await device.sessions.hostSeat(for: lantern))
         let id = try await sessions.start(LaunchRequest(title: lantern, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
         let engine = try #require(await device.engine.session(id))
         await engine.becomePlayable()

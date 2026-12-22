@@ -9,12 +9,13 @@ import Testing
 @Suite(.timeLimit(.minutes(1))) struct RoomsModuleTests {
     static let build = RoomCompatibility(gameBuild: "lantern-1")
     static let spec = RoomSpec(title: "0100000000010000", gameName: "Lantern", compatibility: build, services: [.nex], capacity: 3)
+    static let mira = SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: build)
 
     @Test func friendsTakeSeatsAndTheirGamesMeetOnTheVirtualLAN() async throws {
         let board = Switchboard()
         let host = await Device(board, name: "Mira")
         let guest = await Device(board, name: "Ines")
-        let room = try await host.rooms.open(Self.spec)
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
         #expect(await host.server.isRunning())
         let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: Self.build))
         let pass = try #require(room.pass)
@@ -82,7 +83,7 @@ import Testing
         let board = Switchboard()
         let host = await Device(board, name: "Mira", scenario: .sample)
         let group = try #require(await MainActor.run { host.burrow.burrow.friends.directory.myGroups.first?.id })
-        let room = try await host.rooms.open(Self.spec)
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
 
         let sent = try await host.rooms.invite(.group(PotooInterface.GroupID(group.description)), to: room.id)
         let chat = await host.burrow.burrow.conversations.open(.group(group))
@@ -95,7 +96,7 @@ import Testing
         let host = await Device(board, name: "Mira", scenario: .sample)
         let guest = await Device(board, name: "Ines")
         let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
-        let room = try await host.rooms.open(Self.spec)
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
         _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: Self.build))
 
         let sent = try await host.rooms.invite(.person(PotooInterface.PersonID(friend.description)), to: room.id)
@@ -121,7 +122,7 @@ import Testing
         let guest = await Device(board, name: "Ines")
         var spec = Self.spec
         spec.services = []
-        let room = try await host.rooms.open(spec)
+        let room = try await host.rooms.open(spec, as: Self.mira)
         _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "a1", compatibility: Self.build))
         let pass = try #require(room.pass)
         let other = RoomCompatibility(gameBuild: "lantern-2")
@@ -147,8 +148,8 @@ import Testing
         let host = await Device(board, name: "Mira")
         let guest = await Device(board, name: "Ines")
         let late = await Device(board, name: "Oren")
-        await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(Self.spec, consented: false) }
-        let room = try await host.rooms.openPublic(Self.spec, consented: true)
+        await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(Self.spec, as: Self.mira, consented: false) }
+        let room = try await host.rooms.openPublic(Self.spec, as: Self.mira, consented: true)
         #expect(room.pass == nil)
         let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "a1", compatibility: Self.build))
 
@@ -183,16 +184,16 @@ import Testing
     @Test func aDeviceHostsOneRoomAtATimeAndNamesTheOneThatIsOpen() async throws {
         let board = Switchboard()
         let host = await Device(board, name: "Mira")
-        let first = try await host.rooms.open(Self.spec)
+        let first = try await host.rooms.open(Self.spec, as: Self.mira)
         let taken = Reason.hostingRoom.with(["room": first.id.rawValue])
-        await #expect(throws: taken) { try await host.rooms.open(Self.spec) }
-        await #expect(throws: taken) { try await host.rooms.openPublic(Self.spec, consented: true) }
+        await #expect(throws: taken) { try await host.rooms.open(Self.spec, as: Self.mira) }
+        await #expect(throws: taken) { try await host.rooms.openPublic(Self.spec, as: Self.mira, consented: true) }
         #expect(board.rooms.withLock { $0.count } == 1, "a refused room is never opened in Burrow")
         #expect(await host.rooms.hosted()?.id == first.id)
 
         await host.rooms.close(first.id)
         #expect(await host.rooms.hosted() == nil)
-        let second = try await host.rooms.open(Self.spec)
+        let second = try await host.rooms.open(Self.spec, as: Self.mira)
         #expect(await host.server.configuration?.room == second.id)
         await host.rooms.close(second.id)
     }
@@ -205,7 +206,7 @@ import Testing
         try await host.burrow.burrow.data.register([records])
         try await guest.burrow.burrow.data.register([records])
         let (mira, ines) = ("00000000000000a1", "00000000000000b2")
-        let room = try await host.rooms.open(Self.spec)
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
         _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: mira, name: "Mira", compatibility: Self.build))
         _ = try await guest.rooms.enter(.pass(try #require(room.pass)), as: SeatRequest(userSlot: .primary, account: ines, name: "Ines", compatibility: Self.build))
 
@@ -223,11 +224,9 @@ import Testing
         try await guest.burrow.share(hosts, in: records, from: friend)
         let other = GameRecord(title: "0100000000020000", account: mira, key: "board/rank", value: Data([1]))
         try await guest.burrow.burrow.data.set(other, for: other.recordKey, in: records)
-        let next = try await guest.rooms.open(Self.spec)
+        _ = try await guest.rooms.open(Self.spec, as: SeatRequest(userSlot: .primary, account: ines, name: "Ines", compatibility: Self.build))
         #expect(Set(await guest.server.held) == [KeptRecord(account: ines, key: "board/rank", value: Data([17])), KeptRecord(account: mira, key: "board/rank", value: Data([15]))])
 
-        await guest.server.change(KeptRecord(account: ines, key: "board/rank", value: nil))
-        _ = try await guest.rooms.enter(.hosting(next.id), as: SeatRequest(userSlot: .primary, account: ines, name: "Ines", compatibility: Self.build))
         await guest.server.change(KeptRecord(account: ines, key: "board/rank", value: nil))
         try await eventually { try! await guest.burrow.burrow.data.values(in: records).values.map(\.title) == ["0100000000020000"] }
     }
@@ -243,22 +242,22 @@ import Testing
         for record in [GameRecord(title: Self.spec.title, account: ines, key: "board/rank", value: Data([17])), GameRecord(title: Self.spec.title, account: "00000000000000a1", key: "board/rank", value: Data([99]))] {
             try await guest.burrow.burrow.data.set(record, for: record.recordKey, in: records)
         }
-        let room = try await host.rooms.open(Self.spec)
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
         _ = try await guest.rooms.enter(.pass(try #require(room.pass)), as: SeatRequest(userSlot: .primary, account: ines, name: "Ines", compatibility: Self.build))
         try await eventually { await host.server.held == [KeptRecord(account: ines, key: "board/rank", value: Data([17]))] }
     }
 
     @Test func aHostedRoomFreesTheRoomServerHoweverItEnds() async throws {
         let host = await Device(Switchboard(), name: "Mira")
-        let closed = try await host.rooms.open(Self.spec)
+        let closed = try await host.rooms.open(Self.spec, as: Self.mira)
         await host.rooms.close(closed.id)
         #expect(await !host.server.isRunning())
 
-        let left = try await host.rooms.open(Self.spec)
+        let left = try await host.rooms.open(Self.spec, as: Self.mira)
         await host.rooms.leave(left.id)
         #expect(await !host.server.isRunning())
 
-        let dropped = try await host.rooms.open(Self.spec)
+        let dropped = try await host.rooms.open(Self.spec, as: Self.mira)
         await host.rooms.drop(dropped.id)
         #expect(await !host.server.isRunning())
         #expect(await host.rooms.joined().isEmpty)
@@ -268,11 +267,11 @@ import Testing
         let board = Switchboard()
         let host = await Device(board, name: "Mira")
         try await host.server.start(RoomServerConfiguration(room: "another-room", title: Self.spec.title, services: Self.spec.services))
-        await #expect(throws: Reason.busy) { try await host.rooms.open(Self.spec) }
+        await #expect(throws: Reason.busy) { try await host.rooms.open(Self.spec, as: Self.mira) }
         #expect(await host.rooms.joined().isEmpty)
 
         await host.server.stop()
-        let room = try await host.rooms.open(Self.spec)
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
         #expect(await host.rooms.hosted()?.id == room.id)
         await host.rooms.close(room.id)
     }
@@ -283,10 +282,10 @@ import Testing
         defer { try? FileManager.default.removeItem(at: file) }
         let host = await Device(board, name: "Mira", scenario: .sample, sentInvites: file)
         let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
-        let room = try await host.rooms.open(Self.spec)
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
         _ = try await host.rooms.invite(.person(PotooInterface.PersonID(friend.description)), to: room.id)
         let chat = await host.burrow.burrow.conversations.open(.pair(friend))
-        try await eventually { await MainActor.run { Self.invite(in: chat.messages.last)?.state == .open(players: 0, capacity: Self.spec.capacity) } }
+        try await eventually { await MainActor.run { Self.invite(in: chat.messages.last)?.state == .open(players: 1, capacity: Self.spec.capacity) } }
 
         let startedAgain = RoomsModule(server: FakeRoomServer(), sentInvites: file)
         await startedAgain.connect(await host.parts(on: board))
@@ -300,7 +299,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: file) }
         let host = await Device(board, name: "Mira", scenario: .sample, sentInvites: file)
         let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
-        let room = try await host.rooms.open(Self.spec)
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
         _ = try await host.rooms.invite(.person(PotooInterface.PersonID(friend.description)), to: room.id)
         #expect(FileManager.default.fileExists(atPath: file.path))
         let chat = await host.burrow.burrow.conversations.open(.pair(friend))
@@ -317,7 +316,7 @@ import Testing
 
     @Test func roomsWaitForABurrow() async {
         let rooms = RoomsModule(server: FakeRoomServer())
-        await #expect(throws: Reason.noOnlineIdentity) { try await rooms.open(Self.spec) }
+        await #expect(throws: Reason.noOnlineIdentity) { try await rooms.open(Self.spec, as: Self.mira) }
         #expect(await rooms.friendRooms(title: nil).isEmpty)
         #expect(await !rooms.server.isRunning())
     }

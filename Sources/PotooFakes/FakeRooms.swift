@@ -76,13 +76,13 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         try? await world.setStatus(status, of: device.id, person: person)
     }
 
-    public func open(_ spec: RoomSpec) async throws(Reason) -> RoomState {
-        try await host(spec, kind: .friends(spec.access), identity: person)
+    public func open(_ spec: RoomSpec, as host: SeatRequest) async throws(Reason) -> RoomState {
+        try await run(spec, kind: .friends(spec.access), host: host, identity: person)
     }
 
-    public func openPublic(_ spec: RoomSpec, consented: Bool) async throws(Reason) -> RoomState {
+    public func openPublic(_ spec: RoomSpec, as host: SeatRequest, consented: Bool) async throws(Reason) -> RoomState {
         guard consented else { throw .publicConsentRequired }
-        let state = try await host(spec, kind: .public, identity: PersonID("temporary-\(UUID().uuidString.prefix(8).lowercased())"))
+        let state = try await run(spec, kind: .public, host: host, identity: PersonID("temporary-\(UUID().uuidString.prefix(8).lowercased())"))
         let details = PublicRoomDetails(title: spec.title, gameName: spec.gameName, compatibility: spec.compatibility, openSeats: spec.capacity - 1)
         _ = try details.encoded()
         await world.list(state.id.rawValue, room: state.id, topic: PublicRoomDetails.topic(title: spec.title, gameBuild: spec.compatibility.gameBuild), details: details)
@@ -338,10 +338,10 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         hub.subscribe()
     }
 
-    private func host(_ spec: RoomSpec, kind: RoomState.Kind, identity: PersonID) async throws(Reason) -> RoomState {
+    private func run(_ spec: RoomSpec, kind: RoomState.Kind, host: SeatRequest, identity: PersonID) async throws(Reason) -> RoomState {
         if let open = hosted.first(where: { !$0.value.closed }) { throw Reason.hostingRoom.with(["room": open.key.rawValue]) }
         let id = RoomID.random()
-        let seats = SeatTable(room: id, version: 1, seats: [Seat(number: 1, person: identity, device: device.id, userSlot: .primary, account: "account-\(identity.rawValue)", name: "Host")])
+        let seats = SeatTable(room: id, version: 1, seats: [Seat(number: 1, person: identity, device: device.id, userSlot: host.userSlot, account: host.account, name: host.name ?? "Player 1")])
         let entry = Hosted(spec: spec, kind: kind, seats: seats, ticket: Data(UUID().uuidString.utf8))
         hosted[id] = entry
         if !spec.services.isEmpty {

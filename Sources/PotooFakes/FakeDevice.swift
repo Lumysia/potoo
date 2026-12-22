@@ -118,7 +118,7 @@ public struct FakeScenario: Sendable {
         try await friend.installer.prepare(lantern.title, on: nil)
         await friend.installer.waitUntilIdle(lantern.title)
         if let build = await friend.installer.state(of: lantern.title).current {
-            let room = try await friend.rooms.open(RoomSpec(title: lantern.title, gameName: lantern.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 4))
+            let room = try await friend.rooms.open(RoomSpec(title: lantern.title, gameName: lantern.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 4), as: try await friend.sessions.hostSeat(for: lantern.title))
             _ = try await friend.sessions.start(LaunchRequest(title: lantern.title, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
         }
         let pack = friend.storage.folder(.temporary).appendingPathComponent("Autumn Valley.pak")

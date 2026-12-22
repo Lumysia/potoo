@@ -331,7 +331,7 @@ sequenceDiagram
   opt game needs an official service
     RH->>RS: Start
   end
-  RH->>RH: Seat table v1
+  RH->>RH: Seat table v1 (the host in seat 1)
   H->>RH: Invite a friend
   RH->>BUR: Message: invite card (room, ticket, expiry, build)
   BUR-->>F: Invite in chat and notifications

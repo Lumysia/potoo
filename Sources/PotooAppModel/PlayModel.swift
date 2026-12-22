@@ -156,11 +156,11 @@ public final class PlayModel {
     }
 
     public func openRoom(access: RoomAccess, capacity: Int) async -> RoomID? {
-        await opened { () async throws(Reason) in try await self.services.rooms.open(try await self.spec(capacity: capacity, access: access)) }
+        await opened { () async throws(Reason) in try await self.services.rooms.open(try await self.spec(capacity: capacity, access: access), as: try await self.hostSeat()) }
     }
 
     public func openPublicRoom(capacity: Int) async -> RoomID? {
-        await opened { () async throws(Reason) in try await self.services.rooms.openPublic(try await self.spec(capacity: capacity), consented: true) }
+        await opened { () async throws(Reason) in try await self.services.rooms.openPublic(try await self.spec(capacity: capacity), as: try await self.hostSeat(), consented: true) }
     }
 
     private func opened(_ open: () async throws(Reason) -> RoomState) async -> RoomID? {
@@ -293,6 +293,11 @@ public final class PlayModel {
         guard let panel else { throw .notFound }
         let compatibility = try await services.roomCompatibility(of: panel.title)
         return RoomSpec(title: panel.title, gameName: panel.name, compatibility: compatibility, services: panel.options.services, capacity: capacity, access: access)
+    }
+
+    private func hostSeat() async throws(Reason) -> SeatRequest {
+        guard let panel else { throw .notFound }
+        return try await services.sessions.hostSeat(for: panel.title)
     }
 
     public func startHosting(_ room: RoomID) async {
