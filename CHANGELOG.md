@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- In a room, Animal Crossing: New Horizons gets an answer from the online service it asks first when you open your gate at the airport. It stopped there with an error code before; whether it now goes all the way is not known until the real game has tried.
 - A game's page shows its play record: how long you played in each of the last twelve weeks, and Play Time by Day lists every day you played it. Time on all your devices counts, and time on two at once counts once.
 - Photos in chats and Activity load quickly on any connection: Potoo sends a smaller copy for showing with the original beside it. Open a photo and Load Original brings the full picture, with its size on the button; after that Share hands over the original too.
 - When a download can only go on through a relay, the time it would take is now realistic. Potoo said minutes where the public relays take hours.
