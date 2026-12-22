@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Pressing Play while a save is still being restored or sent to iCloud waits for that to finish, so on iPhone and iPad a game can't open a save that is only half in place.
 - What Potoo and a build host say to each other in the background no longer counts as chat: it adds no unread messages and moves no chat to the top.
 - Chats, activity and everything else keep arriving after the connection to a device drops and comes back. Two devices could stop syncing until the connection dropped again, and the same happened to two people who became friends while their devices were already connected.
 - The version or add-ons you just picked for a game stay picked. Potoo could write your earlier pick back over them while noting its version number.
