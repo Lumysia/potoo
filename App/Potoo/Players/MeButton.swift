@@ -14,6 +14,8 @@ private struct MeButton: View {
     #else
     private static let size: CGFloat = 32
     #endif
+    /// The width of a symbol, for which the bar draws a circle; a wider label gets an oval.
+    private static let symbolWidth: CGFloat = 24
 
     var body: some View {
         if let active = players?.active {
@@ -21,6 +23,7 @@ private struct MeButton: View {
                 app.open(.me)
             } label: {
                 PlayerAvatarView(avatar: active.avatar, size: Self.size)
+                    .frame(width: Self.symbolWidth)
             }
             .accessibilityLabel(Text("Me: \(active.name)"))
             .accessibilityHint(Text("Shows your player, online identity and the other players."))
