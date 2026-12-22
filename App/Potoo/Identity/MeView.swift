@@ -104,7 +104,7 @@ private struct PlayerHeader: View {
                             Image(systemName: "pencil")
                                 .font(.subheadline.weight(.semibold))
                                 .padding(8)
-                                .glassEffect(.regular.interactive(), in: .circle)
+                                .glassEffect(.regular, in: .circle)
                         }
                 }
                 .buttonStyle(.plain)
