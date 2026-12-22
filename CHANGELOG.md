@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A game's page shows its play record: how long you played in each of the last twelve weeks, and Play Time by Day lists every day you played it. Time on all your devices counts, and time on two at once counts once.
 - Photos in chats and Activity load quickly on any connection: Potoo sends a smaller copy for showing with the original beside it. Open a photo and Load Original brings the full picture, with its size on the button; after that Share hands over the original too.
 - When a download can only go on through a relay, the time it would take is now realistic. Potoo said minutes where the public relays take hours.
 - What Potoo and a build host say to each other in the background no longer counts as chat: it adds no unread messages and moves no chat to the top.
