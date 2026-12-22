@@ -51,6 +51,14 @@ struct CablePusherTests {
         #expect(device.file(whole(chunk.digest)) == chunk.bytes)
     }
 
+    @Test
+    func aListThatCannotBeReadIsToldApartFromAFailingCable() async throws {
+        let rig = try Rig()
+        let device = FakeCableDevice()
+        device.put(Data("not a list".utf8), at: CablePusher.path(CableWantList.fileName), offset: 0)
+        await #expect(throws: Reason.malformed.with(["list-bytes": "10"])) { try await rig.pusher.pushWanted(to: device) }
+    }
+
     private func want(_ digest: Digest, _ size: Int64, from: Int64) -> CableWantList.Want {
         CableWantList.Want(digest: digest, size: size, folder: "partial/" + digest.rawValue, from: from)
     }

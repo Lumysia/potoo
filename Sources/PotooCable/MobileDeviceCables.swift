@@ -25,12 +25,16 @@ public final class MobileDeviceCables: CableDevices {
     }
 }
 
-struct MobileDeviceError: Error, CustomStringConvertible {
-    let call: String
-    let code: Int32
-
-    var description: String { "\(call) failed: 0x\(String(UInt32(bitPattern: code), radix: 16))" }
+extension Reason {
+    /// A MobileDevice call that failed, with the framework's code under the call's name, so a log
+    /// line says which call it was.
+    static func mobileDevice(_ call: String, _ code: Int32) -> Reason {
+        Reason.unexpected.with([call: String(code)])
+    }
 }
+
+/// AFC's code for a path that isn't there.
+private let afcNotFound: Int32 = 8
 
 typealias DeviceRef = UnsafeMutableRawPointer
 
@@ -58,7 +62,7 @@ final class AttachWatcher: Sendable {
             var subscription: DeviceRef?
             let code = api.subscribe(attachEvent, 0, 0, Unmanaged.passUnretained(self).toOpaque(), &subscription, nil)
             guard code == 0, let subscription else {
-                log.problem("phase=subscribe reason=\(MobileDeviceError(call: "subscribe", code: code))")
+                log.problem("phase=subscribe reason=\(Reason.mobileDevice("subscribe", code).logged)")
                 found.finish()
                 return
             }
@@ -131,12 +135,12 @@ final class MobileDeviceCable: CableDevice, @unchecked Sendable {
         name = id
         queue = DispatchQueue(label: "cable \(id)")
         try Self.check(api.connect(device), "connect")
-        try Self.check(api.validatePairing(device), "validate pairing")
-        try Self.check(api.startSession(device), "start session")
+        try Self.check(api.validatePairing(device), "validate-pairing")
+        try Self.check(api.startSession(device), "start-session")
         defer { _ = api.stopSession(device) }
         var afc: DeviceRef?
-        try Self.check(api.houseArrest(device, CableWantList.appBundle as CFString, nil, &afc), "house arrest")
-        guard let afc else { throw Reason(MobileDeviceError(call: "house arrest", code: -1)) }
+        try Self.check(api.houseArrest(device, CableWantList.appBundle as CFString, nil, &afc), "house-arrest")
+        guard let afc else { throw .mobileDevice("house-arrest", -1) }
         self.afc = afc
         var notifications: DeviceRef?
         if api.startService(device, "com.apple.mobile.notification_proxy" as CFString, nil, &notifications) != 0 {
@@ -183,7 +187,9 @@ final class MobileDeviceCable: CableDevice, @unchecked Sendable {
     func read(_ path: String) async throws(Reason) -> Data? {
         try await run { () throws(Reason) -> Data? in
             var ref: UInt64 = 0
-            guard self.api.fileOpen(self.afc, path, 1, &ref) == 0 else { return nil }
+            let opened = self.api.fileOpen(self.afc, path, 1, &ref)
+            guard opened != afcNotFound else { return nil }
+            try Self.check(opened, "open")
             defer { _ = self.api.fileClose(self.afc, ref) }
             var data = Data()
             var buffer = [UInt8](repeating: 0, count: 1 << 20)
@@ -260,7 +266,7 @@ final class MobileDeviceCable: CableDevice, @unchecked Sendable {
     }
 
     private static func check(_ code: Int32, _ call: String) throws(Reason) {
-        guard code == 0 else { throw Reason(MobileDeviceError(call: call, code: code)) }
+        guard code == 0 else { throw .mobileDevice(call, code) }
     }
 }
 
