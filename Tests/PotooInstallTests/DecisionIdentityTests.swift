@@ -1,7 +1,6 @@
 import struct BurrowCore.LatestRecords
 import BurrowFake
 import Foundation
-import GRDB
 import PotooBurrow
 import PotooFakes
 import PotooInstall
@@ -91,16 +90,17 @@ struct DecisionIdentityTests {
         await rig.host.hold(true)
         try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
         try await eventually { await rig.world.messages(BuildAccepted.self, for: Rig.person).count == 2 }
-        await rig.client.freeze()
+        await rig.installer.stop()
 
         let latest = Rig.choice(update: Rig.game.versions[1].update, dlc: [Rig.game.dlc[0].digest])
-        try await Library(device: rig.libraryDatabase, player: try DatabaseQueue()).choose(latest)
+        try await rig.library.choose(latest)
         let reopened = try await rig.reopened()
         try await rig.host.release()
         try await eventually {
             guard let current = await reopened.state(of: rig.title).current else { return false }
             return await rig.world.messages(BuildRequest.self, for: rig.host.id).first { $0.content.id == current.request }?.content.manifest.dlc.count == 1
         }
+        #expect(await rig.library.choice(for: rig.title) == latest)
         await rig.finish()
     }
 
