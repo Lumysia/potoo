@@ -3,8 +3,8 @@ import PotooInterface
 
 /// An engine runtime that plays pretend games. Tests drive each session through
 /// `FakeEngineSession`; saves live in memory and sync to a `FakeSaveCloud` the way the
-/// engine's own save sync would, under the runtime save rules (slot 1 only, nothing offline,
-/// nothing before a first frame, saves from before it provisional).
+/// engine's own save sync would, under the runtime save rules (only the players the plan names,
+/// nothing offline, nothing before a first frame, saves from before it provisional).
 public actor FakeEngineRuntime: EngineRuntime {
     struct StoredSave {
         var version: SaveVersion
@@ -17,22 +17,24 @@ public actor FakeEngineRuntime: EngineRuntime {
     }
 
     public nonisolated let engine: EngineID
-    private let device: DeviceID
-    private let cloud: FakeSaveCloud?
+    let device: DeviceID
+    let cloud: FakeSaveCloud?
     private(set) var capabilitySet: Set<Capability>
     private var settingDefinitions: [SettingDefinition]
-    private var saves: [String: StoredSave] = [:]
-    private var replaceable: [String: Digest] = [:]
-    private var committed: [String: [Int: Data]] = [:]
-    private var pending: Set<String> = []
-    private var provisional: [String: Fallback] = [:]
+    var saves: [String: StoredSave] = [:]
+    var kinds: [TitleID: Set<SaveKind>] = [:]
+    var joint: [TitleID: FakeJointSave] = [:]
+    var replaceable: [String: Digest] = [:]
+    var committed: [String: [Int: Data]] = [:]
+    var pending: Set<String> = []
+    var provisional: [String: Fallback] = [:]
     private var blockers: [Digest: Reason] = [:]
     private var copied: Set<BuildRequestID> = []
     /// How many times each build was laid out.
     public private(set) var placements: [BuildRequestID: Int] = [:]
-    private var sessions: [SessionID: FakeEngineSession] = [:]
+    var sessions: [SessionID: FakeEngineSession] = [:]
     public private(set) var adoptedIdentity: String?
-    private var evidence: [SessionID: SessionEvidence] = [:]
+    var evidence: [SessionID: SessionEvidence] = [:]
     private var launchFailure: Reason?
     private var startsPlayable = true
     private(set) var live: Set<SettingID> = []
@@ -83,52 +85,6 @@ public actor FakeEngineRuntime: EngineRuntime {
         settingDefinitions
     }
 
-    public func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport {
-        SaveReport(local: local(Self.key(title, slot))?.version, cloud: await cloud?.stored(title, slot: slot)?.version)
-    }
-
-    public func sendSave(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> Bool {
-        let key = Self.key(title, slot)
-        for session in sessions.values where session.plan.build.title == title {
-            if await session.isRunning { throw .busy }
-        }
-        guard slot.syncsToCloud, let cloud, provisional[key] == nil, pending.contains(key), let save = saves[key] else { return true }
-        guard await cloud.replace(title, slot: slot, ifCurrent: replaceable[key], with: save.data, version: save.version) else { return false }
-        replaceable[key] = save.version.digest
-        pending.remove(key)
-        return true
-    }
-
-    public func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason) {
-        guard let data = committed[Self.key(title, slot)]?[commit] else { throw .notFound }
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try data.write(to: folder.appendingPathComponent("save"))
-        } catch {
-            throw Reason(error)
-        }
-    }
-
-    public func exportCloudSave(of title: TitleID, slot: UserSlot, cloudFolder: URL, to folder: URL) async throws(Reason) {
-        guard let stored = await cloud?.stored(title, slot: slot) else { throw .notFound }
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try stored.data.write(to: folder.appendingPathComponent("save"))
-        } catch {
-            throw Reason(error)
-        }
-    }
-
-    public func exportLocalSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
-        guard let save = local(Self.key(title, slot)) else { throw .notFound }
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try save.data.write(to: folder.appendingPathComponent("save"))
-        } catch {
-            throw Reason(error)
-        }
-    }
-
     public func onlineAccount(for identity: PersonID) -> String {
         "account-\(identity.rawValue)"
     }
@@ -137,17 +93,6 @@ public actor FakeEngineRuntime: EngineRuntime {
         guard !identity.isEmpty else { throw .malformed }
         for session in sessions.values where await session.isRunning { throw .busy }
         adoptedIdentity = identity
-    }
-
-    public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {
-        for session in sessions.values where session.plan.build.title == title {
-            if await session.isRunning { throw .busy }
-        }
-        guard let data = Self.contents(of: folder.appendingPathComponent("save")) else { throw .notFound }
-        let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
-        saves[Self.key(title, slot)] = StoredSave(version: version, data: data, commits: saves[Self.key(title, slot)]?.commits ?? 0)
-        pending.insert(Self.key(title, slot))
-        return version
     }
 
     /// Finds `source` itself when it holds a `save`, else each folder in it that does; a folder
@@ -174,7 +119,7 @@ public actor FakeEngineRuntime: EngineRuntime {
         return found
     }
 
-    private static func contents(of save: URL) -> Data? {
+    static func contents(of save: URL) -> Data? {
         if let file = FileManager.default.contents(atPath: save.path) { return file }
         guard let walker = FileManager.default.enumerator(atPath: save.path) else { return nil }
         var data = Data()
@@ -186,19 +131,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     }
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
-        let key = Self.key(plan.build.title, plan.userSlot)
-        if let fallback = provisional.removeValue(forKey: key) {
-            saves[key] = fallback.save
-        }
-        if plan.userSlot.syncsToCloud, plan.saves.cloudFolder != nil, plan.saves.choice != .offline, let cloud {
-            let stored = await cloud.stored(plan.build.title, slot: plan.userSlot)
-            guard stored?.version.digest == plan.saves.against else { throw .cloudChanged }
-            if plan.saves.choice == .cloud, let stored {
-                saves[key] = StoredSave(version: stored.version, data: stored.data, commits: saves[key]?.commits ?? 0)
-                pending.remove(key)
-            }
-        }
-        replaceable[key] = plan.saves.against
+        try await beginSaves(plan)
         let session = FakeEngineSession(plan: plan, runtime: self)
         sessions[plan.id] = session
         let now = Date()
@@ -269,15 +202,6 @@ public actor FakeEngineRuntime: EngineRuntime {
         sessions[id]
     }
 
-    /// Sets a slot's local save, as if written on this device earlier.
-    public func setLocalSave(_ data: Data, of title: TitleID, slot: UserSlot = .primary, modified: Date = Date()) {
-        saves[Self.key(title, slot)] = StoredSave(version: SaveVersion(digest: FakeDigest.of(data), modified: modified, device: device), data: data, commits: saves[Self.key(title, slot)]?.commits ?? 0)
-    }
-
-    public func localSaveData(of title: TitleID, slot: UserSlot = .primary) -> Data? {
-        saves[Self.key(title, slot)]?.data
-    }
-
     func record(_ event: EngineEvent, of session: SessionID) {
         let now = Date()
         evidence[session]?.lastEvidence = now
@@ -291,50 +215,10 @@ public actor FakeEngineRuntime: EngineRuntime {
         }
     }
 
-    func commit(_ data: Data, plan: SessionPlan, playable: Bool, log: ReplayLog<EngineEvent>) async -> SaveCommit? {
-        guard !log.isFinished, evidence[plan.id]?.ended == nil else { return nil }
-        let key = Self.key(plan.build.title, plan.userSlot)
-        if !playable, provisional[key] == nil {
-            provisional[key] = Fallback(save: saves[key])
-        }
-        let number = (saves[key]?.commits ?? 0) + 1
-        let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
-        saves[key] = StoredSave(version: version, data: data, commits: number)
-        committed[key, default: [:]][number] = data
-        pending.insert(key)
-        let commit = SaveCommit(slot: plan.userSlot, number: number, digest: version.digest, at: version.modified)
-        record(.saveCommitted(commit), of: plan.id)
-        log.append(.saveCommitted(commit))
-        if playable { await uploadPending(plan) }
-        return commit
-    }
-
     func end(_ plan: SessionPlan, _ outcome: SessionOutcome, log: ReplayLog<EngineEvent>) {
         record(.ended(outcome, Date()), of: plan.id)
         log.append(.ended(outcome, Date()))
         log.finish()
-    }
-
-    func reachedFirstFrame(_ plan: SessionPlan) async {
-        provisional[Self.key(plan.build.title, plan.userSlot)] = nil
-        await uploadPending(plan)
-    }
-
-    private func uploadPending(_ plan: SessionPlan) async {
-        let key = Self.key(plan.build.title, plan.userSlot)
-        guard pending.contains(key), let save = saves[key], plan.userSlot.syncsToCloud, plan.saves.cloudFolder != nil, plan.saves.choice != .offline, let cloud else { return }
-        guard await cloud.replace(plan.build.title, slot: plan.userSlot, ifCurrent: replaceable[key], with: save.data, version: save.version) else { return }
-        replaceable[key] = save.version.digest
-        pending.remove(key)
-    }
-
-    private func local(_ key: String) -> StoredSave? {
-        if let fallback = provisional[key] { return fallback.save }
-        return saves[key]
-    }
-
-    private static func key(_ title: TitleID, _ slot: UserSlot) -> String {
-        "\(title)/\(slot.rawValue)"
     }
 }
 
@@ -418,11 +302,12 @@ public actor FakeEngineSession: EngineSession {
         await runtime.reachedFirstFrame(plan)
     }
 
-    /// Commits a save; nil once the session ended, as a game that is gone writes nothing.
+    /// Commits a save, the playing player's unless `part` says another; nil once the session
+    /// ended, as a game that is gone writes nothing.
     @discardableResult
-    public func commitSave(_ data: Data) async -> SaveCommit? {
+    public func commitSave(_ data: Data, part: SavePart? = nil) async -> SaveCommit? {
         guard running else { return nil }
-        return await runtime.commit(data, plan: plan, playable: playable, log: log)
+        return await runtime.commit(data, part: part, plan: plan, playable: playable, log: log)
     }
 
     public func end(_ outcome: SessionOutcome) async {

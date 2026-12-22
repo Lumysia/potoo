@@ -110,7 +110,8 @@ public struct PlayRecord: RecordKind {
     public var playable: Date?
     public var ended: Date
     public var outcome: SessionOutcome
-    /// The last save committed in the session, so another device can tell whether the cloud has caught up.
+    /// The last save the player or the device committed in the session, so another device can tell
+    /// whether the cloud has caught up.
     public var lastSave: SaveCommit?
     public var playedWith: Set<PersonID>?
 
@@ -133,6 +134,15 @@ public struct PlayRecord: RecordKind {
     public var played: Duration {
         guard let playable, ended > playable else { return .zero }
         return .milliseconds(Int64((ended.timeIntervalSince(playable) * 1000).rounded()))
+    }
+}
+
+extension Sequence where Element == PlayRecord {
+    /// The newest save of `kind` these sessions, newest first, are known to have made. A game that
+    /// keeps one kind of save names it whatever the session called it: a device's save was once
+    /// committed as the first player's.
+    public func newestSave(_ kind: SaveKind, ofGameKeeping kinds: Set<SaveKind>) -> Digest? {
+        first { record in record.lastSave.map { $0.part.kind == kind || kinds == [kind] } ?? false }?.lastSave?.digest
     }
 }
 

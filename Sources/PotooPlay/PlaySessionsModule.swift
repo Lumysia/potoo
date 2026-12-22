@@ -306,7 +306,7 @@ public actor PlaySessionsModule: PlaySessions {
                 if followed.firstLaunch, evidence.playable == nil, outcome.failedToRun {
                     await parts.installer.firstLaunchEnded(evidence.title, request: evidence.buildRequest, playable: false)
                 }
-                let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: outcome, lastSave: saves.last)
+                let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: outcome, lastSave: saves.last { $0.isProgress(of: followed.slot) })
                 if await settle(record, activity: nil), failure == nil {
                     await forget(evidence.session, runtime: engine.runtime)
                 }
@@ -336,7 +336,7 @@ public actor PlaySessionsModule: PlaySessions {
     }
 
     private func keep(_ commits: [SaveCommit], of launch: Followed, in saves: inout SessionSaves) async {
-        saves.last = commits.last ?? saves.last
+        saves.last = commits.last { $0.isProgress(of: launch.slot) } ?? saves.last
         guard !saves.unrecorded else { return }
         saves.unrecorded = await recordSaves(commits, of: launch) != nil
     }

@@ -116,7 +116,7 @@ public struct SaveDecision: Hashable, Sendable {
     }
 }
 
-/// The pre-launch comparison of a slot's local and cloud saves.
+/// The pre-launch comparison of a save on this device with its cloud copy.
 public enum SaveCheck: Hashable, Sendable {
     /// No question: launch with this decision, which settles nothing.
     case ready(SaveDecision)
@@ -125,8 +125,9 @@ public enum SaveCheck: Hashable, Sendable {
 
 /// Answers the app layer gives while a launch runs.
 public protocol LaunchDecisions: Sendable {
-    /// The player's choice, or nil to stop the launch (and wait for the cloud).
-    func answer(_ question: SaveQuestion) async -> SaveChoice?
+    /// The player's choice for their own save or the device's, or nil to stop the launch (and
+    /// wait for the cloud).
+    func answer(_ question: SaveQuestion, about save: SaveKind) async -> SaveChoice?
     /// Whether to go on despite a warning, such as the game playing on another device.
     func proceed(despite warning: Reason) async -> Bool
 }
@@ -210,10 +211,10 @@ public protocol PlaySessions: Sendable {
     func changes() -> AsyncStream<SessionChange>
 }
 
-/// A kept copy of a slot's save at one commit.
+/// A kept copy of a save at one commit.
 public struct SaveSnapshot: Hashable, Sendable {
     public var title: TitleID
-    public var slot: UserSlot
+    public var part: SavePart
     public var commit: Int
     public var gameBuild: GameBuildID
     public var digest: Digest
@@ -221,9 +222,9 @@ public struct SaveSnapshot: Hashable, Sendable {
     /// The folder the engine filled, in its own layout; read-only. Only the engine runtime restores it.
     public var location: URL
 
-    public init(title: TitleID, slot: UserSlot, commit: Int, gameBuild: GameBuildID, digest: Digest, taken: Date, location: URL) {
+    public init(title: TitleID, part: SavePart, commit: Int, gameBuild: GameBuildID, digest: Digest, taken: Date, location: URL) {
         self.title = title
-        self.slot = slot
+        self.part = part
         self.commit = commit
         self.gameBuild = gameBuild
         self.digest = digest
@@ -238,10 +239,10 @@ public enum SaveChange: Hashable, Sendable {
     case changed(TitleID)
 }
 
-/// Where a slot's save stands, for a page that shows it: the comparison a launch makes, with
+/// Where a save stands, for a page that shows it: the comparison a launch makes, with
 /// the two copies it compared and where the cloud copy lives.
 public struct SaveStanding: Hashable, Sendable {
-    /// The cloud the slot syncs with; nil for a player who keeps saves on this device only.
+    /// The cloud the save syncs with; nil for a player who keeps saves on this device only.
     public var cloud: SaveCloudStatus?
     /// The folder the cloud copy is kept in, once the cloud answered.
     public var folder: URL?
@@ -261,31 +262,37 @@ public struct SaveStanding: Hashable, Sendable {
 
 /// Saves: the pre-launch comparison, the plan the engine follows, snapshots and rollback.
 /// Cloud copies are written only by the engine's own sync; this module decides whether it
-/// runs and which version a session starts from.
+/// runs and which version a session starts from. A player's own save and the one the device's
+/// players share each have their own history, backups and question.
 public protocol Saves: Sendable {
-    /// Compares local and cloud for a slot: the engine names both copies, the save lineage says
+    /// The saves a game keeps for the player in `slot`: their own first, then the device's.
+    func parts(of title: TitleID, for slot: UserSlot) async -> [SavePart]
+    /// Compares a save here with its cloud copy: the engine names both copies, the save lineage says
     /// whether they lie on one line of play. A launch goes ahead without asking only when the
     /// lineage has one head and both copies are on its path. `expected` is the last commit any
     /// of the person's devices recorded, so a slower cloud is noticed too.
-    func check(_ title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveCheck
+    func check(_ title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveCheck
     /// What `check` decides, with the copies it compared and the cloud folder, so a page can show
     /// the state a launch would meet. Writes nothing the check itself doesn't.
-    func standing(of title: TitleID, slot: UserSlot, expected: Digest?) async throws(Reason) -> SaveStanding
-    /// Turns a decision into what the engine does. Throws `cloudChanged` when the cloud copy is
-    /// no longer the one the decision was made against, before taking anything or recording a
-    /// choice; the caller checks again. Keeps the copy being replaced, local or cloud, as a
-    /// snapshot, and records a choice in the lineage when the decision settles heads.
-    func plan(_ title: TitleID, slot: UserSlot, decision: SaveDecision) async throws(Reason) -> SavePlan
+    func standing(of title: TitleID, part: SavePart, expected: Digest?) async throws(Reason) -> SaveStanding
+    /// Turns the decisions for a session of the player in `slot` into what the engine does.
+    /// Throws `cloudChanged` when a cloud copy is no longer the one its decision was made against,
+    /// before taking anything or recording a choice; the caller checks again. Keeps each copy
+    /// being replaced, local or cloud, as a snapshot, and records a choice in the lineage when a
+    /// decision settles heads. The player going offline keeps every save here. The other online
+    /// players' saves are brought up to date when that needs no answer, and stay as they are, out
+    /// of this session's sync, when it does.
+    func plan(_ title: TitleID, playing slot: UserSlot, decisions: [SavePart: SaveDecision]) async throws(Reason) -> SavePlan
     /// Records a commit of `session` the engine reported in the lineage and snapshots it, once:
     /// the same commit again (a replay of the session's evidence) adds nothing and finishes only
     /// what failed before. Throws when either write failed, so the caller keeps the evidence and
     /// calls again; commits of a session go in order.
     func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID) async throws(Reason)
-    /// The slot's save history from every device, this device's entries the cloud doesn't hold
-    /// yet included.
-    func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage
-    /// Snapshots of a slot by commit, oldest first.
-    func snapshots(of title: TitleID, slot: UserSlot) async -> [SaveSnapshot]
+    /// The save's history from every device, this device's entries the cloud doesn't hold yet
+    /// included.
+    func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage
+    /// Snapshots of a save by commit, oldest first.
+    func snapshots(of title: TitleID, part: SavePart) async -> [SaveSnapshot]
     /// Puts a snapshot back while no session runs. The save it replaces is kept as a snapshot
     /// first, and nothing is replaced if that fails.
     func restore(_ snapshot: SaveSnapshot) async throws(Reason)
@@ -293,18 +300,19 @@ public protocol Saves: Sendable {
     /// launcher) as a snapshot the player can restore. `folder` has the layout
     /// `EngineRuntime.snapshotSave` writes and is copied whole, never read; `digest` is the one
     /// the engine's save report gives those bytes, and `taken` when they were last written.
-    /// Keeping bytes the slot already has a snapshot of adds nothing.
-    func keepOutsideSave(_ folder: URL, of title: TitleID, slot: UserSlot, digest: Digest, taken: Date) async throws(Reason)
+    /// Keeping bytes the save already has a snapshot of adds nothing.
+    func keepOutsideSave(_ folder: URL, of title: TitleID, part: SavePart, digest: Digest, taken: Date) async throws(Reason)
     /// The game saves in `source`, a folder of files brought from elsewhere, as the engine of
     /// `title` (or this device's engine) finds them; `title` is the game when the files don't
     /// name it. Each is staged in a folder of its own that `importSave` takes, until the next
     /// `findSaves` clears them.
     func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave]
-    /// Makes a save from outside this app's history the slot's save while no session runs. It is
-    /// kept as a snapshot, the save it replaces is kept first, and the lineage records it as
-    /// converted on top of the slot's current save, so the next launch takes it without asking,
-    /// and it goes to the cloud at once. A save the slot's history already holds is never put
-    /// again: that returns nil and changes nothing. Otherwise returns the slot's save.
+    /// Makes a save from outside this app's history the save of the player in `slot`, or the
+    /// device's when it is one, while no session runs. It is kept as a snapshot, the save it
+    /// replaces is kept first, and the lineage records it as converted on top of the current save,
+    /// so the next launch takes it without asking, and it goes to the cloud at once. A save the
+    /// history already holds is never put again: that returns nil and changes nothing. Otherwise
+    /// returns the save as it is now.
     func importSave(_ save: FoundSave, of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion?
     /// Sends the saves no session ends to send, for every game this device keeps a history of: one
     /// `restore` or `importSave` put in place while the cloud couldn't be reached, or a
@@ -313,6 +321,9 @@ public protocol Saves: Sendable {
     /// newer save is never replaced. Called at app start; `restore` and `importSave` do the
     /// same for their own game as they finish.
     func sendWaiting() async
+    /// Removes a player's own saves from this device with their history and backups. The device's
+    /// saves and every cloud copy stay. `busy` while a session runs.
+    func eraseSaves(of slot: UserSlot) async throws(Reason)
     /// The title's policy, synced across the person's devices; `SavePolicy.standard` when none was chosen.
     func policy(of title: TitleID) async -> SavePolicy
     /// Throws `malformed` for a console user that isn't 16 hex digits.

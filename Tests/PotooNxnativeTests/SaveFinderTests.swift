@@ -25,7 +25,7 @@ struct SaveFinderTests {
         try? String(contentsOf: save.folder.appendingPathComponent(path), encoding: .utf8)
     }
 
-    @Test func anOlderAppsGameFolderGivesASavePerPlayerWithTheDeviceSaveOnTheFirst() throws {
+    @Test func anOlderAppsGameFolderGivesASavePerPlayerAndTheDevices() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try write("meadow", "Field Trip [0100AAAA0000B000]/save/main")
         try write("shared", "Field Trip [0100AAAA0000B000]/save_device/system")
@@ -36,13 +36,14 @@ struct SaveFinderTests {
 
         let found = try find("Field Trip [0100AAAA0000B000]")
 
-        #expect(found.map(\.player) == ["Mika", "Ren"])
+        #expect(found.map(\.player) == ["Mika", "Ren", nil])
+        #expect(found.map(\.kind) == [.player, .player, .device])
         #expect(found.allSatisfy { $0.title == "0100AAAA0000B000" && $0.source == .nxnative })
         #expect(staged(found[0], "save/main") == "meadow")
-        #expect(staged(found[0], "save_device/system") == "shared")
         #expect(staged(found[0], "save.size") == "4096 1024\n")
         #expect(staged(found[1], "save/main") == "river")
-        #expect(staged(found[1], "save_device/system") == nil)
+        #expect(staged(found[2], "save/system") == "shared")
+        #expect(staged(found[2], "save.size") == nil)
         #expect(found[0].digest != found[1].digest)
     }
 
@@ -71,12 +72,13 @@ struct SaveFinderTests {
 
         let found = try find("Ryujinx")
 
-        #expect(found.count == 1)
-        #expect(found.first?.title == "0100AAAA0000E000")
+        #expect(found.map(\.kind) == [.player, .device])
+        #expect(found.allSatisfy { $0.title == "0100AAAA0000E000" })
         #expect(found.first?.player == "Ren")
         #expect(found.first?.source == .ryujinx)
         #expect(staged(try #require(found.first), "save/main") == "committed")
-        #expect(staged(try #require(found.first), "save_device/system") == "console")
+        #expect(staged(try #require(found.last), "save/system") == "console")
+        #expect(staged(try #require(found.last), "save.size") == "65536 65536\n")
         #expect(staged(try #require(found.first), "save.size") == "524288 262144\n")
     }
 

@@ -177,7 +177,7 @@ struct FlowTests {
         #expect(records.count == 1)
         #expect(records.first?.outcome == .exited)
         #expect(records.first?.lastSave?.number == 1)
-        #expect(await phone.saves.snapshots(of: game.title, slot: .primary).map(\.commit) == [1])
+        #expect(await phone.saves.snapshots(of: game.title, part: .player(.primary)).map(\.commit) == [1])
         #expect(await scenario.world.statuses(PlayingStatus.self).isEmpty)
         #expect(await phone.sessions.current() == nil)
     }
@@ -237,7 +237,7 @@ struct FlowTests {
         await phone.sessions.waitUntilSettled(quit)
         #expect(await phone.installer.state(of: game.title).current?.request == updated, "quitting during shader preparation keeps the update")
         #expect(await phone.installer.state(of: game.title).awaitingFirstLaunch)
-        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest != early.digest, "nothing uploads before a first frame")
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.version.digest != early.digest, "nothing uploads before a first frame")
 
         await phone.engine.failNextLaunch(Reason.launchFailed.with(["detail": "boot"]))
         let failed = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
@@ -258,13 +258,13 @@ struct FlowTests {
         await scenario.cloud.setStatus(.available(account: "fake-account"))
         await phone.engine.session(first)?.end(.exited)
         await phone.sessions.waitUntilSettled(first)
-        #expect(await scenario.cloud.stored(game.title, slot: .primary) == nil)
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player)) == nil)
 
         await phone.engine.setStartsPlayable(false)
         let next = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions())
-        #expect(await scenario.cloud.stored(game.title, slot: .primary) == nil, "nothing uploads before a first frame")
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player)) == nil, "nothing uploads before a first frame")
         await phone.engine.session(next)?.becomePlayable()
-        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest == commit.digest)
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.version.digest == commit.digest)
         #expect(await phone.engine.runningSessions().map(\.evidence.session) == [next])
         await phone.engine.session(next)?.end(.exited)
         await phone.sessions.waitUntilSettled(next)
@@ -278,7 +278,7 @@ struct FlowTests {
         try await play(phone) { session in
             for number in 1...50 { await session.commitSave(Data("\(number)".utf8)) }
         }
-        let snapshots = await phone.saves.snapshots(of: game.title, slot: .primary)
+        let snapshots = await phone.saves.snapshots(of: game.title, part: .player(.primary))
         #expect(snapshots.count == 50)
         for snapshot in snapshots {
             let bytes = try Data(contentsOf: snapshot.location.appendingPathComponent("save"))
@@ -345,7 +345,7 @@ struct FlowTests {
         await phone.sessions.waitUntilSettled(second)
 
         try await mac.install(game, like: phone)
-        #expect(try await mac.saves.check(game.title, slot: .primary, expected: FakeDigest.of(save)) == .ready(SaveDecision(choice: .cloud, against: FakeDigest.of(save))))
+        #expect(try await mac.saves.check(game.title, part: .player(.primary), expected: FakeDigest.of(save)) == .ready(SaveDecision(choice: .cloud, against: FakeDigest.of(save))))
         let onMac = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: nil))
         #expect(await mac.engine.localSaveData(of: game.title) == save)
         await mac.engine.session(onMac)?.end(.exited)
@@ -371,16 +371,16 @@ struct FlowTests {
         await scenario.cloud.setStatus(.available(account: "fake-account"))
 
         try await play(phone) { await $0.commitSave(Data("a1".utf8)) }
-        await scenario.cloud.serverKeeps(Data("b1".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.info.id), of: game.title)
+        await scenario.cloud.serverKeeps(Data("b1".utf8), version: SaveVersion(digest: b1.digest, modified: b1.at, device: mac.info.id), of: game.title, owner: .person(FakeScenario.player))
         let a1 = SaveVersion(digest: FakeDigest.of(Data("a1".utf8)), modified: Date(), device: phone.info.id)
-        guard case .ask(.cloudUnknown(_, let local, let cloud)) = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
+        guard case .ask(.cloudUnknown(_, let local, let cloud)) = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
             Issue.record("a cloud save without history must be asked about")
             return
         }
         #expect(local?.digest == a1.digest && cloud.digest == b1.digest)
         await scenario.cloud.holdLineage(of: mac.info.id, false)
-        try await eventually { (try? await scenario.cloud.lineage(of: game.title, slot: .primary))?.knows(b1.digest) == true }
-        guard case .ask(.fork(_, let mine?, let theirs?)) = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
+        try await eventually { (try? await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary)))?.knows(b1.digest) == true }
+        guard case .ask(.fork(_, let mine?, let theirs?)) = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
             Issue.record("two lines of play must be asked about")
             return
         }
@@ -391,9 +391,9 @@ struct FlowTests {
         let chosen = try await phone.sessions.start(LaunchRequest(title: game.title), decisions: FakeLaunchDecisions(saveChoice: .local))
         await phone.engine.session(chosen)?.end(.exited)
         await phone.sessions.waitUntilSettled(chosen)
-        let lineage = try await scenario.cloud.lineage(of: game.title, slot: .primary)
+        let lineage = try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary))
         #expect(lineage.heads.count == 1)
-        guard case .ready = try await phone.saves.check(game.title, slot: .primary, expected: nil) else {
+        guard case .ready = try await phone.saves.check(game.title, part: .player(.primary), expected: nil) else {
             Issue.record("a settled choice must not be asked again")
             return
         }
@@ -405,13 +405,13 @@ struct FlowTests {
         let phone = scenario.device
         try await play(phone) { await $0.commitSave(Data("x".utf8)) }
         try await play(phone) { await $0.commitSave(Data("y".utf8)) }
-        let old = try #require(await phone.saves.snapshots(of: game.title, slot: .primary).first { $0.digest == FakeDigest.of(Data("x".utf8)) })
+        let old = try #require(await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == FakeDigest.of(Data("x".utf8)) })
         try await phone.saves.restore(old)
-        let lineage = try await scenario.cloud.lineage(of: game.title, slot: .primary)
+        let lineage = try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary))
         #expect(lineage.heads.count == 1)
         #expect(lineage.heads.first?.origin == .restored)
         try await play(phone) { await $0.commitSave(Data("z".utf8)) }
-        #expect(try await scenario.cloud.lineage(of: game.title, slot: .primary).heads.map(\.digest) == [FakeDigest.of(Data("z".utf8))])
+        #expect(try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary)).heads.map(\.digest) == [FakeDigest.of(Data("z".utf8))])
     }
 
     func play(_ device: FakeDevice, _ body: (FakeEngineSession) async -> Void) async throws {

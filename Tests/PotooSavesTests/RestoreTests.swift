@@ -35,8 +35,8 @@ import Testing
         try old.write(to: outside.appendingPathComponent("save"))
         let taken = Date(timeIntervalSince1970: 1_700_000_000)
 
-        try await phone.saves.keepOutsideSave(outside, of: game.title, slot: .primary, digest: FakeDigest.of(old), taken: taken)
-        try await phone.saves.keepOutsideSave(outside, of: game.title, slot: .primary, digest: FakeDigest.of(old), taken: taken)
+        try await phone.saves.keepOutsideSave(outside, of: game.title, part: .player(.primary), digest: FakeDigest.of(old), taken: taken)
+        try await phone.saves.keepOutsideSave(outside, of: game.title, part: .player(.primary), digest: FakeDigest.of(old), taken: taken)
         let kept = await phone.snapshots().filter { $0.digest == FakeDigest.of(old) }
         #expect(kept.count == 1)
         #expect(kept.first?.taken == taken)
@@ -71,7 +71,7 @@ import Testing
         #expect(try await phone.saves.importSave(again, of: game.title, slot: .primary) == nil)
         #expect(try await phone.lineage().entries.count == lineage.entries.count)
 
-        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest == FakeDigest.of(old))
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.version.digest == FakeDigest.of(old))
 
         let mac = try await Station.mac(beside: scenario)
         let elsewhere = RecordedDecisions(choosing: nil)
@@ -82,7 +82,7 @@ import Testing
         let decisions = RecordedDecisions(choosing: nil)
         try await phone.play(decisions)
         #expect(await decisions.questions.isEmpty)
-        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest == FakeDigest.of(old))
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.version.digest == FakeDigest.of(old))
     }
 
     @Test func aRestoredSaveWaitsForTheCloudAndGoesWhenItIsBack() async throws {
@@ -95,12 +95,12 @@ import Testing
         await scenario.cloud.setStatus(.unavailable(.cloudUnavailable))
         try await phone.saves.restore(older)
         await scenario.cloud.setStatus(.available(account: "fake-account"))
-        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.data == Data("harvest B".utf8))
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.data == Data("harvest B".utf8))
 
         let before = await scenario.cloud.downloaded.count
         await phone.saves.sendWaiting()
         #expect(await scenario.cloud.downloaded.count > before)
-        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.data == Data("harvest A".utf8))
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.data == Data("harvest A".utf8))
     }
 
     @Test func aForkedHistoryIsNeverSentAndAnotherDevicesNewerSaveIsNeverReplaced() async throws {
@@ -114,6 +114,6 @@ import Testing
 
         try await phone.saves.restore(older)
         await phone.saves.sendWaiting()
-        #expect(await scenario.cloud.stored(game.title, slot: .primary)?.version.digest == newer.digest)
+        #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.version.digest == newer.digest)
     }
 }

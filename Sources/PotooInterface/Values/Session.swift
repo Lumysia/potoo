@@ -32,8 +32,8 @@ public struct SessionPlan: Hashable, Sendable {
     public var offline: Bool
     /// The game's user id policy, from the title's `SavePolicy`.
     public var userIDPolicy: UserIDPolicy
-    /// The upper half of the console user id (16 hex digits) this game's save already names, when
-    /// it must stay that one on every device: Animal Crossing ties its residents to the user id
+    /// The upper half of the console user id (16 hex digits) this game's save already names for
+    /// the player who plays, when it must stay that one on every device: Animal Crossing ties its residents to the user id
     /// in the island save, so a converted island keeps the id it was played with. Comes from the
     /// title's `SavePolicy`; nil lets `userIDPolicy` decide. The runtime ignores a malformed one.
     public var consoleUser: String?
@@ -99,23 +99,35 @@ public enum UserIDPolicy: String, Codable, Hashable, Sendable {
     case followsPerson
 }
 
-/// How a session treats saves. Whatever the plan, the runtime's save rules apply (see
-/// `EngineRuntime.start`): no upload before a first frame, and saves from before it provisional.
-public struct SavePlan: Hashable, Sendable {
+/// Which copy one of a session's saves starts from.
+public struct SaveStart: Hashable, Sendable {
     public var choice: SaveChoice
     /// The cloud version the choice was made against; the engine replaces only that one, so a
     /// newer cloud save arriving meanwhile is never overwritten.
     public var against: Digest?
-    /// The cloud folder the engine syncs with; nil keeps saves on this device.
-    public var cloudFolder: URL?
 
-    public init(choice: SaveChoice, against: Digest? = nil, cloudFolder: URL?) {
+    public init(choice: SaveChoice, against: Digest? = nil) {
         self.choice = choice
         self.against = against
-        self.cloudFolder = cloudFolder
+    }
+}
+
+/// How a session treats saves. Whatever the plan, the runtime's save rules apply (see
+/// `EngineRuntime.start`): no upload before a first frame, and saves from before it provisional.
+public struct SavePlan: Hashable, Sendable {
+    /// Where the playing player's save and the device's start from. A save missing here had no
+    /// decision, so neither of its copies replaces the other.
+    public var starts: [SavePart: SaveStart]
+    /// Where the engine syncs; nil keeps every save on this device. It names the playing player
+    /// and the other players whose saves need no answer; anyone else's stays here this session.
+    public var cloud: SaveCloudPlace?
+
+    public init(starts: [SavePart: SaveStart], cloud: SaveCloudPlace?) {
+        self.starts = starts
+        self.cloud = cloud
     }
 
-    public static let localOnly = SavePlan(choice: .offline, cloudFolder: nil)
+    public static let localOnly = SavePlan(starts: [:], cloud: nil)
 }
 
 /// One version of a save, local or in the cloud.
@@ -132,7 +144,7 @@ public struct SaveVersion: Codable, Hashable, Sendable {
     }
 }
 
-/// The engine's view of a slot's local save and the cloud copy. Only the engine knows its save
+/// The engine's view of one save on this device and its cloud copy. Only the engine knows its save
 /// format and cloud file names, so only it can name each copy by digest; which one a session
 /// starts from is decided from the save lineage, not from the engine's own sync base, which
 /// can't see the cloud's server-side picks.
@@ -148,17 +160,28 @@ public struct SaveReport: Hashable, Sendable {
 
 /// A save the game committed during a session.
 public struct SaveCommit: Codable, Hashable, Sendable {
-    public var slot: UserSlot
-    /// The engine's commit counter for this slot; snapshots are kept by it.
+    public var part: SavePart
+    /// The engine's commit counter for this save; snapshots are kept by it.
     public var number: Int
     public var digest: Digest
     public var at: Date
 
-    public init(slot: UserSlot, number: Int, digest: Digest, at: Date) {
-        self.slot = slot
+    public init(part: SavePart, number: Int, digest: Digest, at: Date) {
+        self.part = part
         self.number = number
         self.digest = digest
         self.at = at
+    }
+
+    /// Whether it says where the player in `slot` is in the game: their own save or the
+    /// device's, not another player's who joined.
+    public func isProgress(of slot: UserSlot) -> Bool {
+        part == .player(slot) || part == .device
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case number, digest, at
+        case part = "slot"
     }
 }
 

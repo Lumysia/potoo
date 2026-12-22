@@ -5,7 +5,7 @@ import PotooInterface
 @Observable
 public final class LaunchPrompts: LaunchDecisions {
     nonisolated public enum Prompt: Hashable, Sendable {
-        case save(SaveQuestion)
+        case save(SaveQuestion, SaveKind)
         case warning(Reason)
     }
 
@@ -27,20 +27,20 @@ public final class LaunchPrompts: LaunchDecisions {
         self.holderOf = holderOf
     }
 
-    public nonisolated func answer(_ question: SaveQuestion) async -> SaveChoice? {
-        await ask(question)
+    public nonisolated func answer(_ question: SaveQuestion, about save: SaveKind) async -> SaveChoice? {
+        await ask(question, about: save)
     }
 
     public nonisolated func proceed(despite warning: Reason) async -> Bool {
         await warn(warning)
     }
 
-    private func ask(_ question: SaveQuestion) async -> SaveChoice? {
+    private func ask(_ question: SaveQuestion, about save: SaveKind) async -> SaveChoice? {
         dismiss()
         if case .cloudBehind(let newest, _) = question {
             holder = newest?.peer.map(holderOf) ?? .unknown
         }
-        current = .save(question)
+        current = .save(question, save)
         return await withCheckedContinuation { continuation in
             MainActor.assumeIsolated { pendingSave = continuation }
         }

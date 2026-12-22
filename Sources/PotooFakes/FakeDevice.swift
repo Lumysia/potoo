@@ -57,7 +57,7 @@ public struct FakeDevice: Sendable {
         let settings = FakeSettings(world: world, person: person, deviceClass: deviceClass)
         await settings.register(FakeSamples.appSettings, from: "app", for: nil)
         await settings.register(FakeSamples.engineSettings, from: "engine.fake", for: nil)
-        let saves = FakeSaves(engine: engine, cloud: cloud, storage: storage, device: info.id)
+        let saves = FakeSaves(engine: engine, cloud: cloud, storage: storage, device: info.id, people: [.primary: person])
         let rooms = FakeRooms(world: world, person: person, device: info, server: roomServer)
         let sessions = FakePlaySessions(world: world, person: person, device: info, library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: rooms)
         await installer.follow()
@@ -155,7 +155,7 @@ public struct FakeLaunchDecisions: LaunchDecisions {
         self.proceeds = proceeds
     }
 
-    public func answer(_ question: SaveQuestion) async -> SaveChoice? {
+    public func answer(_ question: SaveQuestion, about save: SaveKind) async -> SaveChoice? {
         saveChoice
     }
 

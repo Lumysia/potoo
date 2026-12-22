@@ -17,42 +17,8 @@ struct SavesView: View {
 
     var body: some View {
         SettingsForm {
-            if let standing = model.standing {
-                Section {
-                    SaveStandingRow(standing: standing)
-                }
-                Section("Latest Save") {
-                    SaveCopyRow(title: "This Device", version: standing.local, thisDevice: model.thisDevice)
-                    if standing.cloud != nil {
-                        SaveCopyRow(title: "iCloud", version: standing.cloudCopy, thisDevice: model.thisDevice)
-                    }
-                    #if os(macOS)
-                    if let folder = standing.folder {
-                        LabeledContent("Folder") {
-                            Text(verbatim: folder.abbreviatedPath)
-                                .lineLimit(1)
-                                .truncationMode(.middle)
-                                .help(Text(verbatim: folder.path))
-                        }
-                        Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
-                    }
-                    #endif
-                }
-            }
-            if model.isLoaded {
-                Section {
-                    if model.backups.isEmpty {
-                        Text("No Backups Yet")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(model.backups, id: \.location) { backup in
-                        BackupRow(backup: backup) { restoring = backup }
-                    }
-                } header: {
-                    Text("Backups")
-                } footer: {
-                    Text("Potoo keeps a backup after each session and whenever a save is replaced. Putting one back keeps the save it replaces as a backup first.")
-                }
+            ForEach(model.saves) { save in
+                SaveSections(save: save, isOnly: model.saves.count == 1, thisDevice: model.thisDevice) { restoring = $0 }
             }
             Section {
                 Button("Import Save…", systemImage: "square.and.arrow.down") { isChoosingImport = true }
@@ -87,6 +53,57 @@ struct SavesView: View {
             Button("Restore") { Task { await model.restore(backup) } }
         } message: { _ in
             Text("The save on this device is kept as a backup first.")
+        }
+    }
+}
+
+/// One of a game's saves: how it stands, its copies and its backups. A game with a save for the
+/// player and one for the device names each.
+private struct SaveSections: View {
+    let save: SavesModel.Save
+    let isOnly: Bool
+    let thisDevice: DeviceID
+    let restore: (SaveSnapshot) -> Void
+
+    var body: some View {
+        if let standing = save.standing {
+            Section {
+                SaveStandingRow(standing: standing)
+            } header: {
+                if !isOnly { Text(save.part.kind == .device ? "Shared Save" : "Your Save") }
+            } footer: {
+                if save.part.kind == .device { Text("Everyone who plays on this device shares this save.") }
+            }
+            Section("Latest Save") {
+                SaveCopyRow(title: "This Device", version: standing.local, thisDevice: thisDevice)
+                if standing.cloud != nil {
+                    SaveCopyRow(title: "iCloud", version: standing.cloudCopy, thisDevice: thisDevice)
+                }
+                #if os(macOS)
+                if let folder = standing.folder {
+                    LabeledContent("Folder") {
+                        Text(verbatim: folder.abbreviatedPath)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .help(Text(verbatim: folder.path))
+                    }
+                    Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+                }
+                #endif
+            }
+        }
+        Section {
+            if save.backups.isEmpty {
+                Text("No Backups Yet")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(save.backups, id: \.location) { backup in
+                BackupRow(backup: backup) { restore(backup) }
+            }
+        } header: {
+            Text("Backups")
+        } footer: {
+            Text("Potoo keeps a backup after each session and whenever a save is replaced. Putting one back keeps the save it replaces as a backup first.")
         }
     }
 }

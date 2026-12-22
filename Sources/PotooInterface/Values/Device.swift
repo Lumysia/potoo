@@ -100,8 +100,10 @@ public struct WorkProgress: Codable, Hashable, Sendable {
     }
 }
 
-/// One of the engine's local user slots, 1 to 8. Slot 1 is the only one with cloud saves.
-public struct UserSlot: RawRepresentable, Codable, Hashable, Comparable, Sendable {
+/// One of the engine's local user slots, 1 to 8, as a console's users.
+public struct UserSlot: RawRepresentable, CaseIterable, Codable, Hashable, Comparable, Sendable {
+    public static let allCases = (1...8).compactMap(UserSlot.init(rawValue:))
+
     public let rawValue: Int
 
     public init?(rawValue: Int) {
@@ -110,8 +112,6 @@ public struct UserSlot: RawRepresentable, Codable, Hashable, Comparable, Sendabl
     }
 
     public static let primary = UserSlot(rawValue: 1)!
-
-    public var syncsToCloud: Bool { self == .primary }
 
     public init(from decoder: any Decoder) throws {
         let value = try decoder.singleValueContainer().decode(Int.self)

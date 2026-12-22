@@ -82,17 +82,31 @@ public enum SaveCloudStatus: Hashable, Sendable {
 /// never looks inside, so no engine's file names or formats reach it.
 public protocol SaveCloud: Sendable {
     func status() async -> SaveCloudStatus
-    /// The folder the engine syncs a game's saves with.
+    /// The folder the engine syncs a game's saves with, one for everyone who uses this cloud.
     func folder(of title: TitleID) async throws(Reason) -> URL
     /// Makes sure the folder's files are on this device (the cloud may keep only placeholders).
     func download(_ title: TitleID) async throws(Reason)
-    /// A slot's save history as merged from every device's lineage file in the folder; it may
-    /// arrive later than the save itself.
-    func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage
+    /// The history of `owner`'s save as merged from every device's lineage file in the folder; it
+    /// may arrive later than the save itself. The entries name `part`, the save's place here.
+    func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage
     /// Appends to this device's lineage file in the folder; written locally at once, synced later.
-    func append(_ entry: SaveLineageEntry) async throws(Reason)
+    func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason)
+    /// What this cloud holds of a game from before saves were separate, brought to this device;
+    /// nil when there is nothing. It is only ever read.
+    func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves?
     /// Games whose cloud folder changed.
     func changes() -> AsyncStream<TitleID>
+}
+
+/// A game's cloud folder from before saves were separate, and the history kept in it.
+public struct JointCloudSaves: Hashable, Sendable {
+    public var folder: URL
+    public var history: [SaveLineageEntry]
+
+    public init(folder: URL, history: [SaveLineageEntry]) {
+        self.folder = folder
+        self.history = history
+    }
 }
 
 /// Files every device of the person's cloud account shares, the way saves travel: in the cloud

@@ -54,9 +54,8 @@ public actor FakePlaySessions: PlaySessions {
         let elsewhere = await world.statuses(PlayingStatus.self).contains { $0.person == person && $0.device != device.id && $0.status.title == request.title }
         if elsewhere, !(await decisions.proceed(despite: .playingElsewhere)) { throw .cancelled }
 
-        let expected = await records(of: request.title).first { $0.lastSave?.slot == slot }?.lastSave?.digest
         let firstLaunch = install.awaitingFirstLaunch
-        let savePlan = try await planSaves(request, expected: expected, decisions: decisions)
+        let savePlan = try await planSaves(request, decisions: decisions)
         let resolved = await settings.resolve(for: request.title, delivery: .engine, session: [:])
         let laid = try await overlays.overlays(for: request.title, build: build.artifact.gameBuild)
 
@@ -95,20 +94,24 @@ public actor FakePlaySessions: PlaySessions {
         return SeatRequest(userSlot: slot, account: await (try engines.runtime(for: build)).onlineAccount(for: person), compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()))
     }
 
-    private func planSaves(_ request: LaunchRequest, expected: Digest?, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
+    private func planSaves(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
+        let history = await records(of: request.title)
+        let parts = await saves.parts(of: request.title, for: slot)
         var attempts = 0
         while true {
             attempts += 1
-            let decision: SaveDecision
-            switch try await saves.check(request.title, slot: slot, expected: expected) {
-            case .ready(let ready):
-                decision = ready
-            case .ask(let question):
-                guard let answer = await decisions.answer(question) else { throw .cancelled }
-                decision = question.decision(answer)
+            var decided: [SavePart: SaveDecision] = [:]
+            for part in parts where decided[.player(slot)]?.choice != .offline {
+                switch try await saves.check(request.title, part: part, expected: history.newestSave(part.kind, ofGameKeeping: Set(parts.map(\.kind)))) {
+                case .ready(let ready):
+                    decided[part] = ready
+                case .ask(let question):
+                    guard let answer = await decisions.answer(question, about: part.kind) else { throw .cancelled }
+                    decided[part] = question.decision(answer)
+                }
             }
             do throws(Reason) {
-                return try await saves.plan(request.title, slot: slot, decision: decision)
+                return try await saves.plan(request.title, playing: slot, decisions: decided)
             } catch where error.code == Reason.cloudChanged.code && attempts < 2 {
                 continue
             }

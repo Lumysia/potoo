@@ -9,6 +9,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var state: SaveCloudStatus
     private var saves: [String: (version: SaveVersion, data: Data)] = [:]
     private var lineages: [String: [DeviceID: [SaveLineageEntry]]] = [:]
+    private var joint: [TitleID: (save: FakeJointSave, history: [SaveLineageEntry])] = [:]
     private var heldDevices: Set<DeviceID> = []
     private let hub = EventHub<TitleID>()
     /// The games whose folder was brought down, as the real cloud does before anything reads it.
@@ -34,15 +35,33 @@ public actor FakeSaveCloud: SaveCloud {
         downloaded.append(title)
     }
 
-    public func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {
+    public func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {
         guard case .available = state else { throw .cloudUnavailable }
-        let files = lineages[Self.key(title, slot)] ?? [:]
-        return SaveLineage(files.filter { !heldDevices.contains($0.key) }.sorted { $0.key < $1.key }.flatMap(\.value))
+        let files = lineages[Self.key(title, owner)] ?? [:]
+        return SaveLineage(files.filter { !heldDevices.contains($0.key) }.sorted { $0.key < $1.key }.flatMap(\.value).map { entry in
+            var entry = entry
+            entry.part = part
+            return entry
+        })
     }
 
-    public func append(_ entry: SaveLineageEntry) async throws(Reason) {
-        lineages[Self.key(entry.title, entry.slot), default: [:]][entry.device, default: []].append(entry)
+    public func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) {
+        lineages[Self.key(entry.title, owner), default: [:]][entry.device, default: []].append(entry)
         hub.send(entry.title)
+    }
+
+    public func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves? {
+        guard case .available = state else { throw .cloudUnavailable }
+        return joint[title].map { JointCloudSaves(folder: URL(fileURLWithPath: "/fake-cloud-before/\(title)"), history: $0.history) }
+    }
+
+    /// Leaves a save in the cloud as an app from before saves were separate did.
+    public func setJointSave(_ save: FakeJointSave, of title: TitleID, history: [SaveLineageEntry]) {
+        joint[title] = (save, history)
+    }
+
+    public func jointSave(of title: TitleID) -> FakeJointSave? {
+        joint[title]?.save
     }
 
     public nonisolated func changes() -> AsyncStream<TitleID> {
@@ -56,28 +75,31 @@ public actor FakeSaveCloud: SaveCloud {
 
     /// The cloud settles a write conflict on its servers by keeping another device's save, as
     /// iCloud does when two devices wrote the folder while out of touch.
-    public func serverKeeps(_ data: Data, version: SaveVersion, of title: TitleID, slot: UserSlot = .primary) {
-        saves[Self.key(title, slot)] = (version, data)
+    public func serverKeeps(_ data: Data, version: SaveVersion, of title: TitleID, owner: SaveOwner) {
+        saves[Self.key(title, owner)] = (version, data)
         hub.send(title)
     }
 
-    /// Writes a slot's copy only if the cloud still holds `expected`, checked and written in one
+    /// Writes an owner's copy only if the cloud still holds `expected`, checked and written in one
     /// step, as the engine's conditional upload does.
-    func replace(_ title: TitleID, slot: UserSlot, ifCurrent expected: Digest?, with data: Data, version: SaveVersion) -> Bool {
-        guard case .available = state, saves[Self.key(title, slot)]?.version.digest == expected else { return false }
-        saves[Self.key(title, slot)] = (version, data)
+    func replace(_ title: TitleID, owner: SaveOwner, ifCurrent expected: Digest?, with data: Data, version: SaveVersion) -> Bool {
+        guard case .available = state, saves[Self.key(title, owner)]?.version.digest == expected else { return false }
+        saves[Self.key(title, owner)] = (version, data)
         hub.send(title)
         return true
     }
 
-    /// What the cloud holds for a slot, as the engine's sync would see it.
-    public func stored(_ title: TitleID, slot: UserSlot) -> (version: SaveVersion, data: Data)? {
+    /// What the cloud holds of an owner's save, as the engine's sync would see it.
+    public func stored(_ title: TitleID, owner: SaveOwner) -> (version: SaveVersion, data: Data)? {
         guard case .available = state else { return nil }
-        return saves[Self.key(title, slot)]
+        return saves[Self.key(title, owner)]
     }
 
-    private static func key(_ title: TitleID, _ slot: UserSlot) -> String {
-        "\(title)/\(slot.rawValue)"
+    private static func key(_ title: TitleID, _ owner: SaveOwner) -> String {
+        switch owner {
+        case .device: "\(title)/device"
+        case .person(let person): "\(title)/\(person)"
+        }
     }
 }
 

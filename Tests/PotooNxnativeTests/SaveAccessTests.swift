@@ -4,28 +4,33 @@ import PotooInterface
 import Testing
 @testable import PotooNxnative
 
-struct HeldSaves: SaveCalls {
+struct HeldSaves: StandInSaves {
+    enum Call { case report, restore, separate }
+
+    let held: Call
     let entered = DispatchSemaphore(value: 0)
     let release = DispatchSemaphore(value: 0)
-    var holdsReport = false
 
-    private func hold() {
+    private func hold(at call: Call) {
+        guard call == held else { return }
         entered.signal()
         release.wait()
     }
 
-    func report(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> SaveReport {
-        if holdsReport { hold() }
+    func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport {
+        hold(at: .report)
         return SaveReport(local: nil, cloud: nil)
     }
-    func exportCloud(of title: TitleID, slot: UserSlot, cloudFolder: URL, to target: URL) throws(Reason) {}
-    func send(of title: TitleID, slot: UserSlot, cloudFolder: URL) throws(Reason) -> Bool { true }
-    func restore(of title: TitleID, slot: UserSlot, from source: URL) throws(Reason) -> SaveVersion {
-        if !holdsReport { hold() }
+
+    func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion {
+        hold(at: .restore)
         return SaveVersion(digest: "restored", modified: Date())
     }
-    func exportLocal(of title: TitleID, slot: UserSlot, to target: URL) throws(Reason) {}
-    func hash(of save: URL) throws(Reason) -> String? { nil }
+
+    func separate(_ title: TitleID, kinds: Set<SaveKind>) throws(Reason) -> JointSave? {
+        hold(at: .separate)
+        return nil
+    }
 
     func untilHeld() async {
         await withCheckedContinuation { continuation in
@@ -37,14 +42,22 @@ struct HeldSaves: SaveCalls {
     }
 }
 
+private actor Done {
+    private(set) var names: Set<String> = []
+
+    func add(_ name: String) { names.insert(name) }
+}
+
 @Suite(.serialized, .timeLimit(.minutes(1))) struct SaveAccessTests {
-    @Test func aGameStartsOnlyAfterItsSaveIsRestored() async throws {
+    @Test(arguments: [HeldSaves.Call.restore, .separate]) func aGameStartsOnlyAfterWorkOnItsSaveIsDone(_ call: HeldSaves.Call) async throws {
         let game = try FakeGame()
         defer { game.remove() }
-        let saves = HeldSaves()
+        let saves = HeldSaves(held: call)
         let runtime = FakeGame.runtime(at: game.root, saves: saves)
-        let title = game.build.title
-        async let restored = runtime.restoreSave(of: title, slot: .primary, from: game.root)
+        let build = game.build, folder = game.root
+        async let worked: Void = {
+            if call == .restore { _ = try await runtime.restoreSave(of: build.title, part: .player(.primary), from: folder) } else { _ = try await runtime.separateSaves(of: build) }
+        }()
         await saves.untilHeld()
         let plan = game.plan("start wait-term")
         async let started = runtime.start(plan)
@@ -52,22 +65,48 @@ struct HeldSaves: SaveCalls {
         let startedEarly = await runtime.running[plan.id] != nil
         saves.release.signal()
         #expect(!startedEarly)
-        #expect(try await restored.digest == "restored")
+        try await worked
         let session = try await started
         #expect(await runtime.running[plan.id] != nil)
         try await session.send(.stop)
         for await _ in session.events() {}
     }
 
-    @Test func aStartingGamesSaveIsNotReplaced() async throws {
+    @Test func aSaveIsNotSentWhileItIsBeingRestored() async throws {
         let game = try FakeGame()
         defer { game.remove() }
-        let saves = HeldSaves(holdsReport: true)
+        let saves = HeldSaves(held: .restore)
         let runtime = FakeGame.runtime(at: game.root, saves: saves)
-        let title = game.build.title
-        async let started = runtime.start(game.plan("start frame end:quit exit:0", saves: SavePlan(choice: .cloud, against: nil, cloudFolder: game.root)))
+        let title = game.build.title, folder = game.root, done = Done()
+        async let restored: Void = {
+            _ = try await runtime.restoreSave(of: title, part: .player(.primary), from: folder)
+            await done.add("restored")
+        }()
         await saves.untilHeld()
-        await #expect(throws: Reason.busy) { _ = try await runtime.restoreSave(of: title, slot: .primary, from: game.root) }
+        async let sent: Void = {
+            _ = try await runtime.sendSave(of: title, part: .player(.primary), cloud: SaveCloudPlace(folder: folder, people: [:]))
+            await done.add("sent")
+        }()
+        try await Task.sleep(for: .milliseconds(300))
+        let early = await done.names
+        saves.release.signal()
+        _ = try await (restored, sent)
+        #expect(early.isEmpty)
+        #expect(await done.names == ["restored", "sent"])
+    }
+
+    @Test func aStartingGamesSaveIsNotTouched() async throws {
+        let game = try FakeGame()
+        defer { game.remove() }
+        let saves = HeldSaves(held: .report)
+        let runtime = FakeGame.runtime(at: game.root, saves: saves)
+        let build = game.build, folder = game.root, part = SavePart.player(.primary)
+        let plan = game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [part: SaveStart(choice: .cloud, against: nil)], cloud: SaveCloudPlace(folder: folder, people: [.primary: "ana"])))
+        async let started = runtime.start(plan)
+        await saves.untilHeld()
+        await #expect(throws: Reason.busy) { _ = try await runtime.restoreSave(of: build.title, part: part, from: folder) }
+        await #expect(throws: Reason.busy) { _ = try await runtime.separateSaves(of: build) }
+        await #expect(throws: Reason.busy) { try await runtime.eraseSave(of: build.title, part: part) }
         saves.release.signal()
         for await _ in try await started.events() {}
     }

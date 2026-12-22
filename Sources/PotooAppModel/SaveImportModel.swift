@@ -16,7 +16,8 @@ public final class SaveImportModel {
         public let save: FoundSave
         /// The games to choose from when the files don't name one; empty when they do.
         public let games: [LibraryEntry]
-        /// The players to choose from when the files don't tell whose save it is; empty when they do.
+        /// The players to choose from when the files don't tell whose save it is; empty when they
+        /// do, or when it is the device's, which every player shares.
         public let players: [Player]
     }
 
@@ -153,7 +154,8 @@ public final class SaveImportModel {
         let entries = await services.library.items().map(\.entry).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         let players = await services.players.all()
         var title = save.title
-        var player = save.player.flatMap { named in players.first { $0.name.localizedCaseInsensitiveCompare(named) == .orderedSame } } ?? (players.count == 1 ? players.first : nil)
+        let named = save.player.flatMap { named in players.first { $0.name.localizedCaseInsensitiveCompare(named) == .orderedSame } }
+        var player = named ?? (players.count == 1 || save.kind == .device ? players.first : nil)
         if title == nil || player == nil {
             guard let answer = await ask(Question(item: item, save: save, games: title == nil ? entries : [], players: player == nil ? players : [])) else { return .skipped(item: item) }
             title = title ?? answer.title

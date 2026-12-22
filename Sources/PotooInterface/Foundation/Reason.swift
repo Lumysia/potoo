@@ -82,6 +82,8 @@ extension Reason {
     public static let noPlayChoice = declare("no-play-choice")
     public static let notInstalled = declare("not-installed")
     public static let noFallback = declare("no-fallback")
+    /// The installed build's engine can't do what this app asks of every session; a newer build of the game can.
+    public static let engineTooOld = declare("engine-too-old")
     public static let firstLaunchFailed = declare("first-launch-failed")
     public static let signatureExpired = declare("signature-expired")
     public static let buildFailed = declare("build-failed")

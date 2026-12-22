@@ -6,11 +6,10 @@ import PotooInterface
 /// before each session from the players, so a slot never falls back to the first user because
 /// the engine hadn't heard of it.
 enum UsersRegistry {
-    /// The registry for `users`; nil leaves the engine's own. The engine reads a registry only
-    /// when it lists slot 1, so slot 1 is listed even while no player has it.
+    /// The registry for `users`; nil leaves the engine's own.
     static func text(_ users: [UserSlot: String]) -> String? {
         guard !users.isEmpty else { return nil }
-        let mask = users.keys.reduce(1) { $0 | 1 << ($1.rawValue - 1) }
+        let mask = users.keys.reduce(0) { $0 | 1 << ($1.rawValue - 1) }
         let names = users.sorted { $0.key < $1.key }.map { "name \($0.key.rawValue) \($0.value)\n" }
         return String(format: "nxnative-users-2 %02x\n", mask) + names.joined()
     }

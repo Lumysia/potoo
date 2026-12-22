@@ -23,11 +23,12 @@ public actor NxnativeRuntime: EngineRuntime {
     let places: NxnativePlaces
     private let starter: any GameStarter
     private let heartbeatInterval: Duration
-    private let saves: any SaveCalls
+    let saves: any SaveCalls
     var running: [SessionID: Running] = [:]
     private var starting: TitleID?
-    private var saveWork: [TitleID: Int] = [:]
+    private var saveWork: Set<TitleID> = []
     private var waitingForSaveWork: [CheckedContinuation<Void, Never>] = []
+    private var savesApart: [GameCode: Bool] = [:]
 
     public init(places: NxnativePlaces) {
         #if os(iOS)
@@ -77,7 +78,7 @@ public actor NxnativeRuntime: EngineRuntime {
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
-        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.of(plan, places: places), relay: relay?.port, control: Self.controlPath(of: plan.id))
+        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.device(places), relay: relay?.port, control: Self.controlPath(of: plan.id))
         let alive: FileHandle
         do throws(Reason) {
             try prepareFolders(environment)
@@ -153,9 +154,20 @@ public actor NxnativeRuntime: EngineRuntime {
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {
         guard device.os >= Self.minimumOS else { return Reason.unsupported.with(["os": device.os.description]) }
         let layout = GameLayout(folder: build.folder)
-        let code = device.deviceClass == .mac ? layout.launcher : layout.framework.appendingPathComponent("DmGame")
-        guard FileManager.default.fileExists(atPath: code.path) else { return Reason.notInstalled.with(["missing": "code"]) }
+        let start = device.deviceClass == .mac ? layout.launcher : layout.framework.appendingPathComponent("DmGame")
+        guard FileManager.default.fileExists(atPath: start.path) else { return Reason.notInstalled.with(["missing": "code"]) }
+        guard await keepsSavesApart(layout.code) else { return .engineTooOld }
         return nil
+    }
+
+    /// Whether the game's engine gives each player's save and the device's a place of its own. An
+    /// older one would read and write them all as the first player's, so it must not start.
+    private func keepsSavesApart(_ file: URL) async -> Bool {
+        let code = GameCode(file)
+        if let known = savesApart[code] { return known }
+        let apart = (try? await offThePool { () throws(Reason) in code.names(LaunchEnvironment.Switch.saveSyncUsers.rawValue) }) ?? false
+        savesApart[code] = apart
+        return apart
     }
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {
@@ -177,72 +189,32 @@ public actor NxnativeRuntime: EngineRuntime {
         try LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList).setting(name, text: text)
     }
 
-    public func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport {
-        let saves = saves
-        return try await offThePool { () throws(Reason) in try saves.report(of: title, slot: slot, cloudFolder: cloudFolder) }
-    }
-
-    public func exportCloudSave(of title: TitleID, slot: UserSlot, cloudFolder: URL, to folder: URL) async throws(Reason) {
-        let saves = saves
-        try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, slot: slot, cloudFolder: cloudFolder, to: folder) }
-    }
-
-    public func sendSave(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> Bool {
-        let saves = saves
-        return try await workingOnSave(of: title) { () throws(Reason) in try saves.send(of: title, slot: slot, cloudFolder: cloudFolder) }
-    }
-
     public nonisolated func onlineAccount(for identity: PersonID) -> String {
         LaunchEnvironment.networkAccount(of: identity)
     }
 
-    public func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason) {
-        guard let snapshot = snapshotFolder(of: title, slot: slot, commit: commit) else { throw Reason.notFound.with(["commit": String(commit)]) }
-        try await offThePool { () throws(Reason) in try SaveCopy.clone(snapshot, into: folder) }
-    }
-
-    private func snapshotFolder(of title: TitleID, slot: UserSlot, commit: Int) -> URL? {
-        if let entry = running.values.first(where: { $0.title == title }), let name = entry.session.history.snapshots[slot]?[commit] {
-            return entry.folder.snapshots.appendingPathComponent(name)
-        }
-        for folder in sessionFolders() {
-            guard let facts = folder.readFacts(), facts.title == title, !folder.isAlive, let name = settledHistory(of: folder, facts: facts).snapshots[slot]?[commit] else { continue }
-            return folder.snapshots.appendingPathComponent(name)
-        }
-        return nil
-    }
-
-    public func exportLocalSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason) {
-        let saves = saves
-        try await workingOnSave(of: title) { () throws(Reason) in try saves.exportLocal(of: title, slot: slot, to: folder) }
-    }
-
-    private func workingOnSave<T: Sendable>(of title: TitleID, _ work: @escaping @Sendable () throws(Reason) -> T) async throws(Reason) -> T {
+    /// Runs work on a title's save folders with nothing else on them: work waits for work, a start
+    /// waits for both, and work is refused once a start began. The engine's own lock keeps other
+    /// processes out, not this one from itself.
+    func workingOnSave<T: Sendable>(of title: TitleID, _ work: @escaping @Sendable () throws(Reason) -> T) async throws(Reason) -> T {
+        await saveWorkEnds(of: title)
         guard starting != title, !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
-        saveWork[title, default: 0] += 1
+        saveWork.insert(title)
         defer { saveWorkEnded(of: title) }
         return try await offThePool(work)
     }
 
     private func saveWorkEnded(of title: TitleID) {
-        let left = saveWork[title, default: 1] - 1
-        saveWork[title] = left > 0 ? left : nil
-        guard left <= 0 else { return }
+        saveWork.remove(title)
         let waiting = waitingForSaveWork
         waitingForSaveWork = []
         for continuation in waiting { continuation.resume() }
     }
 
     private func saveWorkEnds(of title: TitleID) async {
-        while saveWork[title] != nil {
+        while saveWork.contains(title) {
             await withCheckedContinuation { waitingForSaveWork.append($0) }
         }
-    }
-
-    private func checkCloud(_ plan: SessionPlan) async throws(Reason) {
-        guard case .play = plan.purpose, plan.saves.choice != .offline, let cloud = plan.saves.cloudFolder else { return }
-        let report = try await saveReport(of: plan.build.title, slot: plan.userSlot, cloudFolder: cloud)
-        guard report.cloud?.digest == plan.saves.against else { throw Reason.cloudChanged }
     }
 
     public func cacheBytes(of title: TitleID) async -> Int64 {
@@ -272,18 +244,6 @@ public actor NxnativeRuntime: EngineRuntime {
         try DeviceUID.adopt(identity.lowercased(), places: places)
     }
 
-    public func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion {
-        let saves = saves
-        return try await workingOnSave(of: title) { () throws(Reason) in try saves.restore(of: title, slot: slot, from: folder) }
-    }
-
-    public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {
-        let saves = saves
-        return try await offThePool { () throws(Reason) in
-            try SaveFinder(staging: staging, hash: { save throws(Reason) in try saves.hash(of: save) }).find(in: source, of: title)
-        }
-    }
-
     func lastCommitNumber(of title: TitleID) throws(Reason) -> Int {
         let kept = sessionFolders().compactMap { folder -> Int? in
             guard let facts = folder.readFacts(), facts.title == title else { return nil }
@@ -296,11 +256,6 @@ public actor NxnativeRuntime: EngineRuntime {
         var history = SessionHistory(folder.readLines(), base: facts.commitBase)
         _ = history.recover(in: folder.snapshots, hash: saveHash)
         return history
-    }
-
-    private var saveHash: (URL) -> String? {
-        let saves = saves
-        return { save in try? saves.hash(of: save) }
     }
 
     func finish(_ id: SessionID, exit: ExitRecord?) {

@@ -29,8 +29,7 @@ struct LaunchPreparation: Sendable {
         }
         let users = await Users.of(parts, ring: ring)
 
-        let expected = history.first { $0.lastSave?.slot == users.slot }?.lastSave?.digest
-        let saves = try await Self.savePlan(for: request, slot: users.slot, expected: expected, saves: parts.saves, decisions: decisions)
+        let saves = try await Self.savePlan(for: request, slot: users.slot, history: history, saves: parts.saves, decisions: decisions)
         let settings = await parts.settings.resolve(for: request.title, delivery: .engine, session: [:])
         let overlays = try await parts.overlays.overlays(for: request.title, build: build.artifact.gameBuild)
 
@@ -50,7 +49,7 @@ struct LaunchPreparation: Sendable {
         let policy = await parts.saves.policy(of: request.title)
         let plan = SessionPlan(build: build, userSlot: users.slot, users: users.users, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, friends: friends, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let followed = Followed(
-            id: plan.id, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
+            id: plan.id, slot: users.slot, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
             gameName: await parts.library.item(request.title)?.entry.name ?? request.title.rawValue,
             firstLaunch: install.awaitingFirstLaunch
         )
@@ -58,29 +57,38 @@ struct LaunchPreparation: Sendable {
         return LaunchPreparation(plan: plan, followed: followed)
     }
 
-    /// Asks the saves module, lets the player answer, and plans; when the cloud changed between
-    /// the question and the plan, asks once more against the new copy.
-    private static func savePlan(for request: LaunchRequest, slot: UserSlot, expected: Digest?, saves: any Saves, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
+    /// Asks the saves module about each save the game keeps, lets the player answer, and plans;
+    /// when the cloud changed between a question and the plan, asks once more against the new copy.
+    private static func savePlan(for request: LaunchRequest, slot: UserSlot, history: [PlayRecord], saves: any Saves, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
+        let parts = await saves.parts(of: request.title, for: slot)
+        let kinds = Set(parts.map(\.kind))
         var attempts = 0
         while true {
             attempts += 1
-            let decision: SaveDecision
-            switch try await saves.check(request.title, slot: slot, expected: expected) {
-            case .ready(let ready):
-                decision = ready
-            case .ask(let question):
-                let asked = ContinuousClock.now
-                log.note("ask save=\(question.logName)")
-                let answer = await decisions.answer(question)
-                log.note("answered save=\(answer?.rawValue ?? "none") ms=\((ContinuousClock.now - asked).milliseconds)")
-                guard let answer else { throw .cancelled }
-                decision = question.decision(answer)
+            var decided: [SavePart: SaveDecision] = [:]
+            for part in parts where decided[.player(slot)]?.choice != .offline {
+                let check = try await saves.check(request.title, part: part, expected: history.newestSave(part.kind, ofGameKeeping: kinds))
+                decided[part] = try await decision(check, about: part.kind, decisions)
             }
             do throws(Reason) {
-                return try await saves.plan(request.title, slot: slot, decision: decision)
+                return try await saves.plan(request.title, playing: slot, decisions: decided)
             } catch where error == .cloudChanged && attempts < 2 {
                 continue
             }
+        }
+    }
+
+    private static func decision(_ check: SaveCheck, about kind: SaveKind, _ decisions: any LaunchDecisions) async throws(Reason) -> SaveDecision {
+        switch check {
+        case .ready(let ready):
+            return ready
+        case .ask(let question):
+            let asked = ContinuousClock.now
+            log.note("ask save=\(question.logName) kind=\(kind.rawValue)")
+            let answer = await decisions.answer(question, about: kind)
+            log.note("answered save=\(answer?.rawValue ?? "none") ms=\((ContinuousClock.now - asked).milliseconds)")
+            guard let answer else { throw .cancelled }
+            return question.decision(answer)
         }
     }
 }
@@ -89,6 +97,7 @@ struct LaunchPreparation: Sendable {
 /// still running from an earlier run of the app.
 struct Followed: Sendable {
     var id: SessionID
+    var slot: UserSlot
     var title: TitleID
     var gameBuild: GameBuildID
     /// The build request of the installed build the session runs, when known.
@@ -109,10 +118,11 @@ struct Followed: Sendable {
     static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts) async -> Followed {
         let install = await parts.installer.state(of: evidence.title)
         let current = install.current.flatMap { $0.request == evidence.buildRequest ? $0 : nil }
+        let slot = await parts.me()?.slot ?? .primary
         return Followed(
-            id: evidence.session, title: evidence.title, gameBuild: evidence.gameBuild, request: evidence.buildRequest, runtime: runtime, room: nil,
+            id: evidence.session, slot: slot, title: evidence.title, gameBuild: evidence.gameBuild, request: evidence.buildRequest, runtime: runtime, room: nil,
             gameName: await parts.library.item(evidence.title)?.entry.name ?? evidence.title.rawValue,
-            firstLaunch: current != nil && install.awaitingFirstLaunch, lastSave: evidence.playable == nil ? nil : evidence.commits.last
+            firstLaunch: current != nil && install.awaitingFirstLaunch, lastSave: evidence.playable == nil ? nil : evidence.commits.last { $0.isProgress(of: slot) }
         )
     }
 }

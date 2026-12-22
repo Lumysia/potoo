@@ -24,6 +24,7 @@ extension Reason {
         case Reason.buildFailed.code: "The build host couldn’t prepare this game."
         case Reason.engineNotSetUp.code: "The game engine isn’t set up on this Mac yet, so it can’t build games."
         case Reason.launchFailed.code: "The game couldn’t start."
+        case Reason.engineTooOld.code: "This copy of the game is too old to keep each player’s save apart. Update the game, then play."
         case Reason.playingElsewhere.code: "You’re playing this game on another device."
         case Reason.noOnlineIdentity.code: "This needs an online identity."
         case Reason.gamesLocationDisconnected.code: "Connect “\(details["volume"] ?? "")” to play the games kept on it."
@@ -35,7 +36,7 @@ extension Reason {
         case Reason.identityInUse.code: "Another player on this device already uses this online identity."
         case Reason.gameRunning.code: "Quit the game first."
         case Reason.keeperHasDevices.code: "This is your main device and you have other devices. Make another one your main device in Devices and Hosts first."
-        case Reason.stillListed.code: "Signed out. Your main device couldn’t be reached, so it still lists this device. Remove it in Devices and Hosts there."
+        case Reason.stillListed.code: "Signed out here, but your main device still lists this device. Remove it in Devices and Hosts there."
         case Reason.cloudUnavailable.code:
             switch details["step"] {
             case "download": "iCloud didn’t bring the saves down to this device. Check that it’s online and signed in to iCloud, then try again."

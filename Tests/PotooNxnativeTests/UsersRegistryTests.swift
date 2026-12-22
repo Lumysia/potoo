@@ -9,8 +9,8 @@ import Testing
         #expect(text == "nxnative-users-2 05\nname 1 Mira\nname 3 伊内斯\n")
     }
 
-    @Test func slotOneIsListedEvenWithoutItsPlayer() {
-        #expect(UsersRegistry.text([UserSlot(rawValue: 2)!: "Ines"]) == "nxnative-users-2 03\nname 2 Ines\n")
+    @Test func aSlotNobodyHasIsNotListed() {
+        #expect(UsersRegistry.text([UserSlot(rawValue: 2)!: "Ines"]) == "nxnative-users-2 02\nname 2 Ines\n")
     }
 
     @Test func noPlayersLeavesTheEnginesOwn() throws {

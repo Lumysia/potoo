@@ -811,16 +811,6 @@
         }
       }
     },
-    "Signed out. Your main device couldn’t be reached, so it still lists this device. Remove it in Devices and Hosts there.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已退出。没能联系上主设备，它的列表里还有这台设备。请在主设备的“设备与主机”里移除。"
-          }
-        }
-      }
-    },
     "System": {
       "localizations": {
         "zh-Hans": {
@@ -9917,6 +9907,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "游玩小时数"
+          }
+        }
+      }
+    },
+    "Signed out here, but your main device still lists this device. Remove it in Devices and Hosts there.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这里已退出，但主设备的列表里还有这台设备。请在主设备的“设备与主机”里移除。"
+          }
+        }
+      }
+    },
+    "This copy of the game is too old to keep each player’s save apart. Update the game, then play.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个游戏版本太旧，没法把每个玩家的存档分开。请先更新游戏再玩。"
+          }
+        }
+      }
+    },
+    "Shared Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共用存档"
+          }
+        }
+      }
+    },
+    "Your Save": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的存档"
+          }
+        }
+      }
+    },
+    "Everyone who plays on this device shares this save.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台设备上玩的人共用这个存档。"
+          }
+        }
+      }
+    },
+    "%@ Everyone who plays on this device shares this save.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@在这台设备上玩的人共用这个存档。"
           }
         }
       }

@@ -33,35 +33,39 @@ public protocol EngineRuntime: Sendable {
     /// At launch it turns the resolved values of its own settings into what the engine reads.
     func settings(of build: InstalledBuild) async throws(Reason) -> [SettingDefinition]
 
-    /// Compares a slot's local save with the copy in `cloudFolder`, the engine's own save sync
-    /// report. The cloud store only supplies the folder; file names and formats stay here.
-    /// While saves are provisional (see `start`), local is the save they will fall back to.
-    func saveReport(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> SaveReport
+    /// The kinds of save the game keeps, which its own data declares.
+    func saveKinds(of build: InstalledBuild) async -> Set<SaveKind>
 
-    /// Unpacks the cloud copy of a slot into `folder`, so the save a session is about to replace
+    /// Compares a save on this device with its copy in `cloud`, the engine's own save sync
+    /// report; without a cloud the report names only the save here. The cloud store supplies the
+    /// folder and the players' identities; file names and formats stay here. While saves are
+    /// provisional (see `start`), local is the save they will fall back to.
+    func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport
+
+    /// Unpacks the cloud copy of a save into `folder`, so the save a session is about to replace
     /// is kept as a snapshot the player can get back.
-    func exportCloudSave(of title: TitleID, slot: UserSlot, cloudFolder: URL, to folder: URL) async throws(Reason)
+    func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, to folder: URL) async throws(Reason)
 
-    /// Copies a slot's local save into `folder` while no session runs, so a local copy that taking
-    /// the cloud's replaces is kept as a snapshot too.
-    func exportLocalSave(of title: TitleID, slot: UserSlot, to folder: URL) async throws(Reason)
+    /// Copies a save on this device into `folder` while no session runs, so a local copy that
+    /// taking the cloud's replaces is kept as a snapshot too.
+    func exportLocalSave(of title: TitleID, part: SavePart, to folder: URL) async throws(Reason)
 
     /// The account the engine's games sign in with online under `identity`: the same for one
     /// identity on every device, so friends' games know each other from room to room. It goes into
     /// the seat table, so the game, the room server and the other seats all see this one.
     func onlineAccount(for identity: PersonID) async -> String
 
-    /// Sends a slot's local save to the cloud copy in `cloudFolder` when no session ends to do it:
+    /// Sends a save on this device to its copy in `cloud` when no session ends to do it:
     /// one a restore or a conversion put in place. It follows the rules of `start`: only the cloud
     /// version the engine last saw is replaced, in one cloud operation, and a session's
     /// provisional save is never sent. Returns whether the cloud is in step afterwards; false
     /// leaves the save for the next start. `busy` while a session of the game runs.
-    func sendSave(of title: TitleID, slot: UserSlot, cloudFolder: URL) async throws(Reason) -> Bool
+    func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool
 
-    /// Copies the save of one commit of a slot into `folder`, also while a session runs, so a
+    /// Copies one commit of a save into `folder`, also while a session runs, so a
     /// later commit landing meanwhile can't be filed under this one. `notFound` once the engine
     /// no longer keeps that commit.
-    func snapshotSave(of title: TitleID, slot: UserSlot, commit: Int, to folder: URL) async throws(Reason)
+    func snapshotSave(of title: TitleID, part: SavePart, commit: Int, to folder: URL) async throws(Reason)
 
     /// Sets this device's engine identity to one carried over from an older install of the same
     /// engine, an opaque value only that engine's conversion produces, so saves that name the
@@ -69,9 +73,27 @@ public protocol EngineRuntime: Sendable {
     /// session runs.
     func adoptDeviceIdentity(_ identity: String) async throws(Reason)
 
-    /// Replaces a slot's save with a folder `snapshotSave` made, and returns the slot's save as it
-    /// is now. Throws `busy` while a session of the game runs.
-    func restoreSave(of title: TitleID, slot: UserSlot, from folder: URL) async throws(Reason) -> SaveVersion
+    /// Replaces a save with a folder `snapshotSave` made, and returns the save as it is now.
+    /// Throws `busy` while a session of the game runs.
+    func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion
+
+    /// Removes a save from this device with everything the engine kept beside it. Its cloud copy
+    /// stays. Throws `busy` while a session of the game runs.
+    func eraseSave(of title: TitleID, part: SavePart) async throws(Reason)
+
+    /// Gives the saves on this device each a place of their own when the first slot's still holds
+    /// both, copying and never changing what is there. Doing it again changes nothing. Returns
+    /// what the first slot's place holds, nil when it holds no save.
+    func separateSaves(of build: InstalledBuild) async throws(Reason) -> JointSave?
+
+    /// Splits a kept copy from before saves were separate into a folder per kind inside
+    /// `target`, named by the kind, each as `snapshotSave` makes them. Nil when the copy holds no save.
+    func separateCopy(_ folder: URL, of build: InstalledBuild, into target: URL) async throws(Reason) -> JointSave?
+
+    /// Puts what the cloud folder from before saves were separate holds into `cloud`, under the
+    /// person in `slot` and the device. Only a save the cloud has no copy of is written, and the
+    /// old folder is never changed. Returns what it holds, nil when it holds no save.
+    func separateCloudSave(of build: InstalledBuild, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave?
 
     /// The game saves in `source`, a folder of files brought from elsewhere, each staged in a new
     /// folder inside `staging` as `restoreSave` takes it. Only a save's committed copy is taken,
@@ -82,8 +104,9 @@ public protocol EngineRuntime: Sendable {
     /// Starts a session. Returns once the session exists; its events tell the rest.
     ///
     /// Save rules every runtime keeps:
-    /// - It throws `cloudChanged` when a syncing plan's cloud copy is no longer
-    ///   `plan.saves.against`, and never takes cloud bytes or replaces a cloud copy other than that one.
+    /// - It throws `cloudChanged` when the cloud copy of a save the plan syncs is no longer the
+    ///   one its start was decided against, and never takes cloud bytes or replaces a cloud copy
+    ///   other than that one.
     /// - An upload replaces only the cloud version the engine last saw, checked and written as one
     ///   cloud operation.
     /// - No upload happens before the session's first frame. Saves committed before it are
@@ -120,7 +143,7 @@ public protocol EngineSession: Sendable {
 
     /// A new stream of the session's events. It first replays every event so far, in
     /// order (started, playable, each save commit, ended), then continues live, so a subscriber that
-    /// came late misses no commit; consumers deduplicate commits by session, slot and number.
+    /// came late misses no commit; consumers deduplicate commits by session, part and number.
     /// The stream finishes after `ended`, or without it when the process died (the system killed
     /// the game); such a session is settled later from `EngineRuntime.unsettledSessions()`.
     func events() -> AsyncStream<EngineEvent>

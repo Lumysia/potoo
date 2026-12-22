@@ -71,9 +71,39 @@ struct PlayersModelTests {
         #expect(model.players.map(\.id) == [Self.noor.id])
         #expect(model.active?.id == Self.noor.id)
         #expect(await stacks.erased == [Self.ines.id])
+        #expect(await stacks.erasedSaves == [.primary])
+        #expect(await stacks.forgotten.isEmpty)
         await model.remove(Self.noor.id)
         #expect(model.failure == .lastPlayer)
         #expect(model.players.count == 1)
+    }
+
+    @Test func removingAnOnlinePlayerWhoIsNotPlayingLeavesTheOneWhoIs() async throws {
+        let stacks = TestStacks(players: [Self.ines, Self.noor])
+        await stacks.setForgetting(.success(false), of: Self.noor.id)
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        let opened = await stacks.openCount
+        await model.remove(Self.noor.id)
+        #expect(await stacks.openCount == opened)
+        #expect(model.active?.id == Self.ines.id)
+        #expect(await stacks.forgotten == [Self.noor.id])
+        #expect(await stacks.erasedSaves == [Self.noor.slot])
+        #expect(await stacks.erased == [Self.noor.id])
+        #expect(model.players.map(\.id) == [Self.ines.id])
+        #expect(model.failure == .stillListed)
+    }
+
+    @Test func aPlayerWhoseIdentityCantBeForgottenKeepsEverything() async throws {
+        let stacks = TestStacks(players: [Self.ines, Self.noor])
+        await stacks.setForgetting(.failure(.keeperHasDevices), of: Self.noor.id)
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        await model.remove(Self.noor.id)
+        #expect(model.failure == .keeperHasDevices)
+        #expect(model.players.count == 2)
+        #expect(await stacks.erasedSaves.isEmpty)
+        #expect(await stacks.erased.isEmpty)
     }
 
     @Test func settingUpAnIdentityMakesItThePlayersAndReopens() async throws {

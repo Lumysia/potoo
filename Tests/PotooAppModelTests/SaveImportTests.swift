@@ -47,7 +47,7 @@ struct SaveImportTests {
         await picking.value
 
         #expect(model.outcomes == [.imported(game: lantern.name, player: ren.name)])
-        #expect(await world.device.engine.localSaveData(of: lantern.title, slot: ren.slot) == Data("an evening in the valley".utf8))
+        #expect(await world.device.engine.localSaveData(of: lantern.title, part: .player(ren.slot)) == Data("an evening in the valley".utf8))
 
         model.clearOutcomes()
         let done = model.folder.appendingPathComponent(SaveImportModel.doneFolder).appendingPathComponent("backup")

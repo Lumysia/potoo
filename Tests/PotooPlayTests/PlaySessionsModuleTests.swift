@@ -154,7 +154,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         #expect(records.first?.lastSave?.digest == commit.digest)
         #expect(records.first?.outcome == .exited)
         #expect(await sessions.current() == nil)
-        #expect(await scenario.device.saves.snapshots(of: lantern, slot: .primary).contains { $0.digest == commit.digest })
+        #expect(await scenario.device.saves.snapshots(of: lantern, part: .player(.primary)).contains { $0.digest == commit.digest })
     }
 
     @Test func aKilledSessionIsSettledOnceAfterARestart() async throws {

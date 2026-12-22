@@ -196,7 +196,8 @@ public final class PlayersModel {
     }
 
     /// Removes a player and everything they had on this device; an online player is signed out
-    /// here first. The last player stays.
+    /// here first, through Burrow when they are the one playing and quietly when they aren't.
+    /// The last player stays.
     public func remove(_ player: PlayerID) async {
         guard players.count > 1, let target = players.first(where: { $0.id == player }) else {
             failure = .lastPlayer
@@ -208,18 +209,20 @@ public final class PlayersModel {
         }
         let returning = active?.id == player ? players.first { $0.id != player } : active
         var removed = true
-        if target.isOnline {
-            if active?.id != player { await open(target, resuming: nil) }
-            guard active?.id == player, case .ready(let burrow)? = app?.services.burrow else { return }
+        var forgotten = !target.isOnline
+        if active?.id == player, target.isOnline, case .ready(let burrow)? = app?.services.burrow {
             do throws(Reason) {
                 removed = try await forget(burrow)
             } catch {
                 failure = error
                 return
             }
+            forgotten = true
         }
-        if let returning { await open(returning, resuming: nil) }
+        if let returning, returning.id != active?.id { await open(returning, resuming: nil) }
         guard await attempt({ () async throws(Reason) -> Bool in
+            if !forgotten { removed = try await stacks.forget(player) }
+            try await stacks.eraseSaves(of: target)
             try await stacks.players.remove(player)
             try await stacks.erase(player)
             return true

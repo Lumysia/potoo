@@ -3,13 +3,22 @@ import Observation
 import PotooInterface
 
 /// A game's saves page: where the save syncs and how it stands against this device's copy, the
-/// backups kept of it, and putting one of them back.
+/// backups kept of it, and putting one of them back. A game that keeps a save for the player and
+/// one for the device shows both.
 @Observable
 public final class SavesModel {
+    /// One of the saves the game keeps for the playing player: their own, or the device's.
+    public struct Save: Identifiable, Sendable {
+        public let part: SavePart
+        public let standing: SaveStanding?
+        /// Newest first.
+        public let backups: [SaveSnapshot]
+
+        public var id: SavePart { part }
+    }
+
     public let title: TitleID
-    public private(set) var standing: SaveStanding?
-    /// The backups of the playing player's save, newest first.
-    public private(set) var backups: [SaveSnapshot] = []
+    public private(set) var saves: [Save] = []
     public private(set) var isLoaded = false
     public var failure: Reason?
 
@@ -23,9 +32,6 @@ public final class SavesModel {
     public var slot: UserSlot { services.player.slot }
     public var thisDevice: DeviceID { services.system.device.device.id }
 
-    /// Where the cloud copy of this game's save is kept, for showing the folder.
-    public var folder: URL? { standing?.folder }
-
     public func follow() async {
         let changes = services.saves.changes()
         await reload()
@@ -38,14 +44,19 @@ public final class SavesModel {
 
     public func reload() async {
         let records = await services.sessions.records(of: title)
-        let expected = records.first { $0.lastSave?.slot == slot }?.lastSave?.digest
-        do throws(Reason) {
-            standing = try await services.saves.standing(of: title, slot: slot, expected: expected)
-        } catch {
-            standing = nil
-            failure = error
+        let parts = await services.saves.parts(of: title, for: slot)
+        var shown: [Save] = []
+        for part in parts {
+            var standing: SaveStanding?
+            do throws(Reason) {
+                standing = try await services.saves.standing(of: title, part: part, expected: records.newestSave(part.kind, ofGameKeeping: Set(parts.map(\.kind))))
+            } catch {
+                failure = error
+            }
+            let backups = await services.saves.snapshots(of: title, part: part).sorted { ($0.taken, $0.commit) > ($1.taken, $1.commit) }
+            shown.append(Save(part: part, standing: standing, backups: backups))
         }
-        backups = await services.saves.snapshots(of: title, slot: slot).sorted { ($0.taken, $0.commit) > ($1.taken, $1.commit) }
+        saves = shown
         isLoaded = true
     }
 

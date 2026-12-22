@@ -2,17 +2,18 @@
 import Foundation
 import PotooInterface
 
-/// One person's save cloud on Apple devices: in the app's iCloud container, a folder of their
-/// own under Documents, so two people signed in to one Apple account never share a save, and
-/// one folder per game inside it. The engine's own sync reads and writes the save files; this
-/// type only finds the folder, brings its files down, keeps this device's lineage file and
-/// reports changes.
+/// The save cloud on Apple devices: in the app's iCloud container, one folder per game under
+/// `Saves`, where the engine keeps a file per person and one for the device's own save, so two
+/// people signed in to one Apple account never share a player's save. The engine's own sync reads
+/// and writes the save files; this type only finds the folder, brings its files down, keeps this
+/// device's lineage file and reports changes.
 public actor ICloudSaveCloud: SaveCloud {
     static let accountMarker = ".potoo-account"
+    static let savesFolder = "Saves"
 
     private let container: String?
     private let device: DeviceID
-    private let space: String
+    private let person: PersonID
     private let hub = EventHub<TitleID>()
     private var watch: CloudWatch?
 
@@ -20,13 +21,7 @@ public actor ICloudSaveCloud: SaveCloud {
     public init(container: String?, device: DeviceID, person: PersonID) {
         self.container = container
         self.device = device
-        space = Self.space(of: person)
-    }
-
-    /// The folder name of a person's saves: a digest of their id, the same on every device.
-    static func space(of person: PersonID) -> String {
-        let digest = Digest.sha256(of: Data("potoo-saves:\(person.rawValue)".utf8)).rawValue
-        return "p_" + digest.drop { $0 != ":" }.dropFirst().prefix(16)
+        self.person = person
     }
 
     public func status() async -> SaveCloudStatus {
@@ -50,23 +45,34 @@ public actor ICloudSaveCloud: SaveCloud {
         try await CloudFiles.bringDown(CloudFiles.files(under: try await folder(of: title)))
     }
 
-    public func lineage(of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveLineage {
-        let folder = try await folder(of: title).appendingPathComponent(LineageFile.folderName, isDirectory: true)
-        let files = CloudFiles.files(under: folder).filter { $0.pathExtension == LineageFile.fileExtension }
-        try await CloudFiles.bringDown(files)
-        var entries: [SaveLineageEntry] = []
-        for file in files {
-            try CloudFiles.coordinated(reading: file) { url in
-                entries += LineageFile.entries(in: try Data(contentsOf: url)).filter { $0.slot == slot }
-            }
-        }
-        return SaveLineage(entries)
+    public func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {
+        SaveLineage(try await history(in: try await folder(of: title)) { LineageFile.entries(in: $0, owner: owner, as: part) })
     }
 
-    public func append(_ entry: SaveLineageEntry) async throws(Reason) {
+    public func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves? {
+        let folder = try await documents().appendingPathComponent(LineageFile.space(of: person), isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
+        let files = CloudFiles.files(under: folder)
+        guard !files.isEmpty else { return nil }
+        try await CloudFiles.bringDown(files)
+        return JointCloudSaves(folder: folder, history: try await history(in: folder, LineageFile.jointEntries))
+    }
+
+    private func history(in folder: URL, _ entries: (Data) -> [SaveLineageEntry]) async throws(Reason) -> [SaveLineageEntry] {
+        let files = CloudFiles.files(under: folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)).filter { $0.pathExtension == LineageFile.fileExtension }
+        try await CloudFiles.bringDown(files)
+        var found: [SaveLineageEntry] = []
+        for file in files {
+            try CloudFiles.coordinated(reading: file) { url in
+                found += entries(try Data(contentsOf: url))
+            }
+        }
+        return found
+    }
+
+    public func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) {
         let folder = try await folder(of: entry.title).appendingPathComponent(LineageFile.folderName, isDirectory: true)
         let file = folder.appendingPathComponent(LineageFile.name(for: device))
-        let line = try LineageFile.line(entry)
+        let line = try LineageFile.line(entry, owner: owner)
         let header = try LineageFile.header()
         if FileManager.default.fileExists(atPath: file.path) { try await CloudFiles.bringDown([file]) }
         try CloudFiles.coordinated(writing: file, options: .forMerging) { url in
@@ -99,7 +105,7 @@ public actor ICloudSaveCloud: SaveCloud {
     }
 
     private func saves() async throws(Reason) -> URL {
-        try await documents().appendingPathComponent(space, isDirectory: true)
+        try await documents().appendingPathComponent(Self.savesFolder, isDirectory: true)
     }
 
     /// An id every device signed in to the same iCloud account reads alike: a marker file the
@@ -120,7 +126,7 @@ public actor ICloudSaveCloud: SaveCloud {
     }
 }
 
-/// Watches a person's saves folder for changes iCloud brings in and names the game folders
+/// Watches the saves folder for changes iCloud brings in and names the game folders
 /// they touched. NSMetadataQuery needs the main run loop.
 @MainActor
 final class CloudWatch {

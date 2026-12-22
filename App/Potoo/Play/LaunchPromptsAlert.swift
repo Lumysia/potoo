@@ -25,7 +25,7 @@ private struct LaunchPromptsAsker: ViewModifier {
             presenting: current
         ) { prompt in
             switch prompt {
-            case .save(let question):
+            case .save(let question, _):
                 ForEach(question.offers, id: \.choice) { offer in
                     if question.prefersFirstOffer, offer.choice == question.offers.first?.choice {
                         Button { prompts.choose(offer.choice) } label: { Text(offer.label) }
@@ -62,7 +62,7 @@ private extension LaunchPrompts.Prompt {
     /// The same question as a controller's panel, with the same answers and the same way out.
     func panel(_ prompts: LaunchPrompts) -> ChoiceList {
         switch self {
-        case .save(let question):
+        case .save(let question, _):
             let choices = question.offers.map { offer in
                 Choice(id: String(describing: offer.choice), title: Text(offer.label)) { prompts.choose(offer.choice) }
             }
@@ -80,14 +80,14 @@ private extension LaunchPrompts.Prompt {
 
     var title: LocalizedStringResource {
         switch self {
-        case .save(let question): question.title
+        case .save(let question, _): question.title
         case .warning: "Play Here Anyway?"
         }
     }
 
     func message(holder: LaunchPrompts.Holder) -> LocalizedStringResource {
         switch self {
-        case .save(let question): question.message(holder: holder)
+        case .save(let question, let kind): question.message(holder: holder, about: kind)
         case .warning(let reason): "\(reason.message) Both devices’ progress is kept, and you choose which to continue next time."
         }
     }
