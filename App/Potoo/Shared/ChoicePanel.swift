@@ -164,6 +164,7 @@ private struct ChoicePanel: View {
                 row(Self.cancel, title: list.cancelTitle, systemImage: nil, role: .cancel) { choose(nil) }
                     .padding(.top, 8)
             }
+            .labelReservedIconWidth(24)
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
             #if os(macOS)
