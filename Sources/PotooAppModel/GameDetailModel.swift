@@ -13,6 +13,9 @@ public final class GameDetailModel {
     public private(set) var game: Game?
     public private(set) var source: Source?
     public private(set) var playTime = Duration.zero
+    /// The weeks and the days with at least a minute of play, latest first.
+    public private(set) var weeksPlayed: [PlayedPeriod] = []
+    public private(set) var daysPlayed: [PlayedPeriod] = []
     /// Whether this game can be played with others from this device, so the page offers it.
     public private(set) var playsTogether = false
     public private(set) var friendRooms: [FriendRoomEntry] = []
@@ -69,13 +72,15 @@ public final class GameDetailModel {
             return
         }
         async let install = services.installer.state(of: title)
-        async let records = services.sessions.records(of: title)
+        let records = await services.sessions.records(of: title)
         async let playTime = services.sessions.playTime(of: title)
         game = Game(
-            item: item, install: await install, records: await records,
+            item: item, install: await install, records: records,
             cover: await services.covers.cover(of: item), banner: await services.covers.banner(of: item)
         )
         self.playTime = await playTime
+        weeksPlayed = Self.shown(records, by: .weekOfYear)
+        daysPlayed = Self.shown(records, by: .day)
         source = await source(of: item)
         await reloadFriendRooms()
         isLoaded = true
@@ -83,6 +88,10 @@ public final class GameDetailModel {
 
     public func install() async {
         failure = await attempt { try await self.services.installer.prepare(self.title, on: nil) }
+    }
+
+    private static func shown(_ records: [PlayRecord], by period: Calendar.Component) -> [PlayedPeriod] {
+        records.playTime(by: period, in: .current).filter { $0.played >= .seconds(60) }
     }
 
     private func source(of item: LibraryItem) async -> Source? {

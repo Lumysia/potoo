@@ -35,19 +35,3 @@ enum PlayTables {
         return try Data.fetchAll(db, sql: sql, arguments: title.map { [$0.rawValue] } ?? []).map { try Wire.decode(PlayRecord.self, from: $0) }
     }
 }
-
-extension Collection where Element == PlayRecord {
-    /// Time from first frame to end across every session, with time played on two devices at
-    /// once counted once.
-    public var playTime: Duration {
-        let spans = compactMap { record in record.playable.map { ($0, record.ended) } }.sorted { $0.0 < $1.0 }
-        var total: TimeInterval = 0
-        var reach: Date?
-        for (start, end) in spans {
-            let from = Swift.max(start, reach ?? start)
-            if end > from { total += end.timeIntervalSince(from) }
-            reach = Swift.max(reach ?? end, end)
-        }
-        return .milliseconds(Int64((total * 1000).rounded()))
-    }
-}

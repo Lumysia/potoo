@@ -21,6 +21,8 @@ struct GameStack<Root: View>: View {
                                 #if os(iOS)
                                 .navigationTransition(.zoom(sourceID: title, in: covers))
                                 #endif
+                        case .playRecord(let title):
+                            PlayRecordPage(model: app.detail(of: title))
                         case .installOptions(let title):
                             InstallOptionsView(model: app.installOptions(of: title))
                         case .gameSettings(let title):

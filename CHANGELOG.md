@@ -3,6 +3,10 @@
 ## Unreleased
 
 - Pressing Play while a save is still being restored or sent to iCloud waits for that to finish, so on iPhone and iPad a game can't open a save that is only half in place.
+- A game's page shows its play record: how long you played in each of the last twelve weeks, and Play Time by Day lists every day you played it. Time on all your devices counts, and time on two at once counts once.
+- Photos in chats and Activity load quickly on any connection: Potoo sends a smaller copy for showing with the original beside it. Open a photo and Load Original brings the full picture, with its size on the button; after that Share hands over the original too.
+- When a download can only go on through a relay, the time it would take is now realistic. Potoo said minutes where the public relays take hours.
+- Friends' devices and your own connect more reliably and faster. Two devices reaching for each other at the same moment could cancel each other's connection, and a device just woken from a long sleep could wait up to a minute on an attempt that had gone nowhere; it now starts a fresh one at once.
 - What Potoo and a build host say to each other in the background no longer counts as chat: it adds no unread messages and moves no chat to the top.
 - Chats, activity and everything else keep arriving after the connection to a device drops and comes back. Two devices could stop syncing until the connection dropped again, and the same happened to two people who became friends while their devices were already connected.
 - The version or add-ons you just picked for a game stay picked. Potoo could write your earlier pick back over them while noting its version number.

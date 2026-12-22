@@ -32,6 +32,7 @@ private struct MediaViewer: View {
     @State private var position: Int?
 
     private var current: Int { position ?? viewing.index }
+    private var shown: Attachment { viewing.attachments[min(current, viewing.attachments.count - 1)] }
 
     var body: some View {
         NavigationStack {
@@ -50,6 +51,10 @@ private struct MediaViewer: View {
             .scrollPosition(id: $position)
             .hoverArrows(canGoBack: current > 0, canGoForward: current < viewing.attachments.count - 1, goBack: { _ = step(-1) }, goForward: { _ = step(1) })
             .background(Theme.scrim)
+            .overlay(alignment: .bottom) {
+                OriginalButton(attachment: shown, store: store)
+                    .padding(.bottom, 16)
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
@@ -62,7 +67,7 @@ private struct MediaViewer: View {
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    if case .ready(let url) = store.state(of: viewing.attachments[min(current, viewing.attachments.count - 1)]) {
+                    if let url = store.bestFile(of: shown) {
                         ShareLink(item: url)
                     }
                 }
@@ -87,6 +92,40 @@ private struct MediaViewer: View {
     }
 }
 
+private struct OriginalButton: View {
+    let attachment: Attachment
+    let store: AttachmentStore
+
+    var body: some View {
+        if let original = attachment.original, let state = store.originalState(of: attachment) {
+            switch state {
+            case .ready:
+                EmptyView()
+            case .idle:
+                button(Text("Load Original (\(size(of: original)))"))
+            case .fetching(let fraction):
+                button(fraction.map { Text("Loading Original… \($0.formatted(.percent.precision(.fractionLength(0))))") } ?? Text("Loading Original…"))
+                    .monospacedDigit()
+                    .disabled(true)
+            case .waiting:
+                button(Text("Waiting for the sender to be online"))
+                    .disabled(true)
+            case .failed:
+                button(Text("Couldn’t Load Original. Try Again"))
+            }
+        }
+    }
+
+    private func button(_ title: Text) -> some View {
+        Button { store.loadOriginal(attachment) } label: { title }
+            .buttonStyle(.glass)
+    }
+
+    private func size(of original: AttachmentOriginal) -> String {
+        Int64(original.file.size).formatted(.byteCount(style: .file))
+    }
+}
+
 private struct MediaPage: View {
     let attachment: Attachment
     let store: AttachmentStore
@@ -97,7 +136,7 @@ private struct MediaPage: View {
             switch store.state(of: attachment) {
             case .ready(let url):
                 switch MediaKind(mediaType: attachment.mediaType) {
-                case .image: ZoomableImage(url: url, preview: attachment.thumbnail)
+                case .image: ZoomableImage(url: original ?? url, preview: attachment.thumbnail, maxPixel: original == nil ? 3072 : 6144)
                 case .video: VideoPage(url: url, isCurrent: isCurrent)
                 case .other: FilePage(attachment: attachment, url: url)
                 }
@@ -117,6 +156,10 @@ private struct MediaPage: View {
             }
         }
         .task(id: isCurrent) { if isCurrent { store.load(attachment) } }
+    }
+
+    private var original: URL? {
+        if case .ready(let url) = store.originalState(of: attachment) { url } else { nil }
     }
 
     private var fraction: Double? {
@@ -160,6 +203,7 @@ private struct Loading: View {
 private struct ZoomableImage: View {
     let url: URL
     let preview: Data?
+    let maxPixel: Int
     @State private var image: Image?
     @State private var zoom: CGFloat = 1
     @State private var settledZoom: CGFloat = 1
@@ -181,7 +225,7 @@ private struct ZoomableImage: View {
                 Loading(preview: preview, fraction: nil)
             }
         }
-        .task(id: url) { image = await Image.decoded(from: url, maxPixel: 3072) }
+        .task(id: url) { if let decoded = await Image.decoded(from: url, maxPixel: maxPixel) { image = decoded } }
     }
 
     private var magnify: some Gesture {

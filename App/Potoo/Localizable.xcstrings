@@ -1133,6 +1133,46 @@
         }
       }
     },
+    "Load Original (%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入原图（%@）"
+          }
+        }
+      }
+    },
+    "Loading Original…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在载入原图…"
+          }
+        }
+      }
+    },
+    "Loading Original… %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在载入原图… %@"
+          }
+        }
+      }
+    },
+    "Couldn’t Load Original. Try Again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原图没能载入，重试"
+          }
+        }
+      }
+    },
     "Loading": {
       "localizations": {
         "zh-Hans": {
@@ -9827,6 +9867,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "回到游戏"
+          }
+        }
+      }
+    },
+    "Play Record": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游玩记录"
+          }
+        }
+      }
+    },
+    "Play Time by Day": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每日游玩时间"
+          }
+        }
+      }
+    },
+    "Not Played Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没玩过"
+          }
+        }
+      }
+    },
+    "Week": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周"
+          }
+        }
+      }
+    },
+    "Hours Played": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游玩小时数"
           }
         }
       }

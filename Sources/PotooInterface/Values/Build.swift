@@ -205,8 +205,9 @@ public struct TransferProgress: Codable, Hashable, Sendable {
 
     /// How long a transfer waits for a direct path before the player is offered the relay.
     public static let relayOfferDelay: TimeInterval = 120
-    /// A rough relay speed for telling the player how long the rest would take through one.
-    public static let relayBytesPerSecond: Int64 = 4_000_000
+    /// What a public relay lets one connection send, for telling the player how long the rest
+    /// would take through one.
+    public static let relayBytesPerSecond: Int64 = 64_000
 
     /// Whether the player should be offered to download the rest through a relay at `now`.
     public func offersRelay(at now: Date) -> Bool {
