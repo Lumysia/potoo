@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Chats, activity and everything else keep arriving after the connection to a device drops and comes back. Two devices could stop syncing until the connection dropped again, and the same happened to two people who became friends while their devices were already connected.
 - The version or add-ons you just picked for a game stay picked. Potoo could write your earlier pick back over them while noting its version number.
 - Each game starts with its own default settings. Every game had been using those of the first one installed, so on a Mac Tears of the Kingdom could run in Handheld at 720p though nobody chose it. A Mac and an iPad now start games in Docked unless the game needs its touch screen, and an iPhone in Handheld. A game's settings also list only what that game offers.
 - On a Mac, newer games such as Tears of the Kingdom show their real name in the menu bar and the Dock instead of a string of random characters. Games you already have are put right at their next start.
