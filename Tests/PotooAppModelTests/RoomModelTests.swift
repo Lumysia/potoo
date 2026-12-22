@@ -21,6 +21,8 @@ struct RoomModelTests {
         #expect(room.access == .allFriends)
         #expect(room.state?.spec.capacity == 4)
         #expect(room.link != nil)
+        #expect(room.lobby?.players == 1)
+        #expect(room.lobby?.start == .ready)
 
         await play.startHosting(id)
         #expect(play.failure == nil)

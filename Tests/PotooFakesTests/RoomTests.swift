@@ -12,7 +12,7 @@ struct RoomTests {
     func openRoom(_ scenario: FakeScenario, access: RoomAccess = .allFriends) async throws -> (RoomState, SessionID) {
         let host = scenario.device
         let build = try #require(await host.installer.state(of: game.title).current)
-        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: access))
+        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: access), as: try await host.sessions.hostSeat(for: game.title))
         let session = try await host.sessions.start(LaunchRequest(title: game.title, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
         return (room, session)
     }
@@ -70,8 +70,9 @@ struct RoomTests {
         let stranger = try await installedFriend(scenario)
         let build = try #require(await host.installer.state(of: game.title).current)
         let spec = RoomSpec(title: game.title, gameName: game.name, compatibility: build.compatibility(gameplayMods: nil), capacity: 3)
-        await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(spec, consented: false) }
-        let room = try await host.rooms.openPublic(spec, consented: true)
+        let seat = try await host.sessions.hostSeat(for: game.title)
+        await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(spec, as: seat, consented: false) }
+        let room = try await host.rooms.openPublic(spec, as: seat, consented: true)
         #expect(room.kind == .public)
         #expect(room.seats.seats[0].person != FakeScenario.player, "a public room runs under a temporary identity")
 

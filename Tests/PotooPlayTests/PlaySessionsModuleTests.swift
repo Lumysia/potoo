@@ -77,7 +77,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
             overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: mira.id, pictures: FakePlayerPictures()
         ))
         let build = try #require(await device.installer.state(of: lantern).current)
-        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends))
+        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends), as: try await device.sessions.hostSeat(for: lantern))
         let id = try await sessions.start(LaunchRequest(title: lantern, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
         let plan = try #require(await device.engine.session(id)).plan
         #expect(plan.online?.mine?.name == "Mira")
@@ -92,7 +92,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         try await friend.install(FakeSamples.lanternValley, like: device)
         let sessions = try module(on: device, database: try DatabaseQueue())
         let build = try #require(await device.installer.state(of: lantern).current)
-        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends))
+        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends), as: try await device.sessions.hostSeat(for: lantern))
         let id = try await sessions.start(LaunchRequest(title: lantern, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
         let engine = try #require(await device.engine.session(id))
         await engine.becomePlayable()

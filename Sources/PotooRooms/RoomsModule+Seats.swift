@@ -71,7 +71,6 @@ extension RoomsModule {
         table.seats.append(seat)
         table.seats.sort { $0.number < $1.number }
         table.version += 1
-        if seat.number == Self.hostSeat { rooms[id]?.mySeat = seat.number }
         await publish(table, in: id)
     }
 

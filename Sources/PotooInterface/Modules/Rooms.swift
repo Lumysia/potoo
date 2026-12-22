@@ -210,13 +210,15 @@ public struct FriendRoom: Hashable, Sendable {
 /// and the room server. Entry is a valid ticket plus a real identity; only public rooms ask the
 /// host. The host writes the seat table; members only read it.
 public protocol Rooms: Sendable {
-    /// Opens a friend room, all friends by default. A device hosts one room at a time: while
-    /// one is open this fails with `.hostingRoom`, naming it.
-    func open(_ spec: RoomSpec) async throws(Reason) -> RoomState
+    /// Opens a friend room, all friends by default, with the host in its first seat from the
+    /// start (`PlaySessions.hostSeat(for:)`); the seat is theirs until the room closes, whether
+    /// or not their game runs. A device hosts one room at a time: while one is open this fails
+    /// with `.hostingRoom`, naming it.
+    func open(_ spec: RoomSpec, as host: SeatRequest) async throws(Reason) -> RoomState
     /// Opens a public room under a temporary identity, relayed only. `consented` records that
     /// the host accepted what playing with strangers reveals; without it this fails. Fails with
     /// `.hostingRoom` like `open`.
-    func openPublic(_ spec: RoomSpec, consented: Bool) async throws(Reason) -> RoomState
+    func openPublic(_ spec: RoomSpec, as host: SeatRequest, consented: Bool) async throws(Reason) -> RoomState
     /// Switches a friend room between all friends and invite only.
     func setAccess(_ access: RoomAccess, of room: RoomID) async throws(Reason)
     /// Voids the room's ticket and returns a new pass (the UI's "Get New Link"); people already
@@ -238,7 +240,8 @@ public protocol Rooms: Sendable {
     func approve(_ request: JoinRequest, in room: RoomID) async throws(Reason)
     func deny(_ request: JoinRequest, in room: RoomID) async throws(Reason)
     /// Takes a seat, after the launch has settled install and saves. Friend rooms seat anyone
-    /// with a valid ticket and a matching build; public rooms wait for the host's approval.
+    /// with a valid ticket and a matching build; public rooms wait for the host's approval. The
+    /// host already has its seat, which takes what this request says.
     func enter(_ entry: RoomEntry, as request: SeatRequest) async throws(Reason) -> OnlineParameters
     /// Connects a running session to the room and returns once packets and seat tables flow;
     /// they keep flowing until the session ends, and then a member's seat is freed.

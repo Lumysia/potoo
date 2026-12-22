@@ -36,7 +36,7 @@ struct LaunchPreparation: Sendable {
 
         var online: OnlineParameters?
         if let entry = request.room, let rooms = parts.rooms {
-            let seat = SeatRequest(userSlot: users.slot, account: await runtime.onlineAccount(for: entry.playsUnder(onlineIdentity)), name: users.users[users.slot]?.name, compatibility: compatibility)
+            let seat = await parts.seat(under: entry.playsUnder(onlineIdentity), runtime: runtime, compatibility: compatibility)
             let entering = ContinuousClock.now
             log.note("room phase=entering kind=\(entry.logName)")
             do throws(Reason) {
@@ -138,6 +138,17 @@ extension SaveQuestion {
     }
 }
 
+extension PlaySessionsModule.Parts {
+    func me() async -> Player? {
+        await players?.all().first { $0.id == player }
+    }
+
+    func seat(under identity: PersonID, runtime: any EngineRuntime, compatibility: RoomCompatibility) async -> SeatRequest {
+        let me = await me()
+        return SeatRequest(userSlot: me?.slot ?? .primary, account: await runtime.onlineAccount(for: identity), name: me?.name, compatibility: compatibility)
+    }
+}
+
 /// Who plays and who else the game may offer: the player's slot and every player as the game
 /// sees them, by name and picture.
 struct Users: Sendable {
@@ -147,7 +158,7 @@ struct Users: Sendable {
     static let pictureSide = PlayerPhoto.side
 
     static func of(_ parts: PlaySessionsModule.Parts, ring: String?) async -> Users {
-        guard let players = await parts.players?.all(), let me = players.first(where: { $0.id == parts.player }) else { return Users(slot: .primary, users: [:]) }
+        guard let players = await parts.players?.all(), let me = await parts.me() else { return Users(slot: .primary, users: [:]) }
         var users: [UserSlot: SessionUser] = [:]
         for player in players where users[player.slot] == nil {
             let picture = await Self.picture(of: player, parts, ring: ring)

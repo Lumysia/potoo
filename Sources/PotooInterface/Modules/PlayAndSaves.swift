@@ -167,6 +167,9 @@ public protocol PlaySessions: Sendable {
     /// Checks the install and saves, resolves settings and overlays, enters the room when there
     /// is one, and starts the engine. Returns once the session started.
     func start(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SessionID
+    /// The seat the player takes in a room they open for a game, the same one a launch into that
+    /// room asks for. `notInstalled` without a build of the game.
+    func hostSeat(for title: TitleID) async throws(Reason) -> SeatRequest
     func stop() async
     func current() async -> ActiveSession?
     /// The settings the running session can change now; empty when nothing runs.

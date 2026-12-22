@@ -19,12 +19,11 @@ import Testing
         defer { watcher.cancel() }
         let current = { seen.first }
 
-        let room = try await host.rooms.open(RoomsModuleTests.spec)
+        let room = try await host.rooms.open(RoomsModuleTests.spec, as: RoomsModuleTests.mira)
         try await eventually { current()?.room == room.id }
-        #expect(current()?.phase == .waiting && current()?.capacity == 3 && current()?.title == RoomsModuleTests.spec.title)
+        #expect(current()?.phase == .waiting && current()?.players == 1 && current()?.capacity == 3 && current()?.title == RoomsModuleTests.spec.title)
 
         let online = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: RoomsModuleTests.build))
-        try await eventually { current()?.players == 1 }
         let game = TestSession(online)
         try await host.rooms.attach(game, to: room.id)
         try await eventually { current()?.phase == .playing }
@@ -46,7 +45,7 @@ import Testing
         let tablet = RoomsModule(server: FakeRoomServer())
         await tablet.connect(mac.parts(on: board, as: other))
 
-        let room = try await mac.rooms.open(RoomsModuleTests.spec)
+        let room = try await mac.rooms.open(RoomsModuleTests.spec, as: RoomsModuleTests.mira)
         let ticket = try #require(room.pass?.ticket)
         try await eventually { await tablet.friendRooms(title: nil).count == 1 }
         let listed: PotooInterface.FriendRoom = try #require(await tablet.friendRooms(title: nil).first)

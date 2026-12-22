@@ -133,7 +133,7 @@ public actor RoomsModule: Rooms {
         opening = true
     }
 
-    public func open(_ spec: RoomSpec) async throws(Reason) -> RoomState {
+    public func open(_ spec: RoomSpec, as host: SeatRequest) async throws(Reason) -> RoomState {
         let parts = try connected()
         try beginOpening()
         defer { opening = false }
@@ -143,10 +143,10 @@ public actor RoomsModule: Rooms {
         } catch {
             throw Reason(error)
         }
-        return try await host(room, spec: spec, kind: .friends(spec.access), as: Self.person(parts.me.person))
+        return try await run(room, spec: spec, kind: .friends(spec.access), host: Self.seat(for: host, person: Self.person(parts.me.person), device: PotooInterface.DeviceID(parts.me.device.description)))
     }
 
-    public func openPublic(_ spec: RoomSpec, consented: Bool) async throws(Reason) -> RoomState {
+    public func openPublic(_ spec: RoomSpec, as host: SeatRequest, consented: Bool) async throws(Reason) -> RoomState {
         guard consented else { throw .publicConsentRequired }
         let details = try PublicRoomDetails(title: spec.title, gameName: spec.gameName, compatibility: spec.compatibility, openSeats: spec.capacity - 1).encoded()
         let live = try connected().live
@@ -158,10 +158,10 @@ public actor RoomsModule: Rooms {
         } catch {
             throw Reason(error)
         }
-        return try await host(room, spec: spec, kind: .public, as: .random())
+        return try await run(room, spec: spec, kind: .public, host: Self.seat(for: host, person: .random(), device: .random()))
     }
 
-    private func host(_ room: any HostedRoom, spec: RoomSpec, kind: RoomState.Kind, as person: PotooInterface.PersonID) async throws(Reason) -> RoomState {
+    private func run(_ room: any HostedRoom, spec: RoomSpec, kind: RoomState.Kind, host: Seat) async throws(Reason) -> RoomState {
         let id = PotooInterface.RoomID(room.id.description)
         let serving = !spec.services.isEmpty
         if serving {
@@ -173,9 +173,9 @@ public actor RoomsModule: Rooms {
             }
         }
         let link = BurrowLink(room: room, host: nil, hostSeat: Self.hostSeat)
-        var state = RoomState(id: id, host: person, spec: spec, kind: kind, seats: SeatTable(room: id, version: 0, seats: []), isHost: true)
+        var state = RoomState(id: id, host: host.person, spec: spec, kind: kind, seats: SeatTable(room: id, version: 1, seats: [host]), isHost: true, seat: host.number)
         if case .friends = kind, let friendRoom = room as? any BurrowCore.FriendRoom { state.pass = pass(for: state, ticket: friendRoom.ticket) }
-        var entry = Entry(state: state, room: room, hosted: room, link: link, network: RoomNetwork(link: link, server: serving ? server : nil))
+        var entry = Entry(state: state, room: room, hosted: room, link: link, network: RoomNetwork(link: link, server: serving ? server : nil), mySeat: host.number)
         entry.tasks = listen(to: room, in: id)
         if serving, case .friends = kind { entry.tasks.append(await keepRecords(of: spec.title, in: id)) }
         if let publicRoom = room as? any PublicRoomHost {
@@ -219,8 +219,8 @@ public actor RoomsModule: Rooms {
         case .hosting(let id):
             guard let room = rooms[id], room.state.isHost else { throw .notHost }
             guard !room.state.isClosed else { throw .roomClosed }
-            let seat = Seat(number: Self.hostSeat, person: room.state.host, device: hostDevice(of: room), userSlot: request.userSlot, account: request.account, name: request.name ?? "Player 1")
-            try await place(seat, in: id)
+            guard let seat = room.state.seats.seat(Self.hostSeat) else { throw .roomClosed }
+            try await place(Self.seat(for: request, person: seat.person, device: seat.device), in: id)
             return try parameters(in: id)
         case .pass(let pass):
             let live = try connected().live
@@ -238,9 +238,8 @@ public actor RoomsModule: Rooms {
         }
     }
 
-    private func hostDevice(of entry: Entry) -> PotooInterface.DeviceID {
-        if case .public = entry.state.kind { return .random() }
-        return parts.map { PotooInterface.DeviceID($0.me.device.description) } ?? .random()
+    private static func seat(for host: SeatRequest, person: PotooInterface.PersonID, device: PotooInterface.DeviceID) -> Seat {
+        Seat(number: hostSeat, person: person, device: device, userSlot: host.userSlot, account: host.account, name: host.name ?? "Player \(hostSeat)")
     }
 
     private func take(_ joined: any JoinedRoom, spec: RoomSpec, kind: RoomState.Kind, as request: SeatRequest) async throws(Reason) -> OnlineParameters {
