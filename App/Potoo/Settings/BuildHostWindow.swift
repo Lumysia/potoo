@@ -100,25 +100,21 @@ struct BuildHostWindow: View {
                 }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 0) {
-                Divider()
-                VStack(spacing: 2) {
-                    if let available = model.availableBytes {
-                        Text("\(model.storedBytes.formatted(.byteCount(style: .file))) in builds, \(available.formatted(.byteCount(style: .file))) available")
-                    }
-                    if model.builds.contains(where: { !model.isCurrent($0) }) {
-                        Text("Builds made with an earlier engine are no longer offered to devices and can be deleted.")
-                    }
+        .safeAreaBar(edge: .bottom) {
+            VStack(spacing: 2) {
+                if let available = model.availableBytes {
+                    Text("\(model.storedBytes.formatted(.byteCount(style: .file))) in builds, \(available.formatted(.byteCount(style: .file))) available")
                 }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 8)
+                if model.builds.contains(where: { !model.isCurrent($0) }) {
+                    Text("Builds made with an earlier engine are no longer offered to devices and can be deleted.")
+                }
             }
-            .background(.bar)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
         }
     }
 }

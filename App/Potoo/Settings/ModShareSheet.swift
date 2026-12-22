@@ -20,19 +20,18 @@ struct ModShareSheet: View {
                                 if await model.share(item, with: audience(of: scope)) { dismiss() }
                             }
                         } label: {
-                            HStack(spacing: 12) {
-                                ChatAvatarView(scope: scope, size: 32)
+                            Label {
                                 Text(verbatim: scope == .own ? String(localized: "My Devices") : title(of: scope).text)
-                                    .foregroundStyle(.primary)
-                                Spacer()
+                            } icon: {
+                                ChatAvatarView(scope: scope, size: 32)
                             }
-                            .contentShape(.rect)
                         }
-                        .buttonStyle(.plain)
+                        .tint(.primary)
                     }
                 } footer: {
                     Text("The mod’s files are sent with it. It appears in the chat and on the game’s Mods page, ready to get.")
                 }
+                .formRowButtons()
             }
             .disabled(model.isSharing)
             .overlay {

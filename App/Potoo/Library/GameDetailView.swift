@@ -134,8 +134,14 @@ struct GameDetailView: View {
     }
 
     private var storageRow: some View {
-        CardRowButton("Version and Storage", systemImage: "internaldrive", showsChevron: true) {
+        Button {
             app.showGameSettings(model.title, pane: .storage)
+        } label: {
+            #if os(macOS)
+            Label("Version and Storage…", systemImage: "internaldrive")
+            #else
+            Label("Version and Storage", systemImage: "internaldrive")
+            #endif
         }
     }
 
