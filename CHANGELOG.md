@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Round buttons are the system's own glass buttons now: the ones at the top of a profile and a group, Mute, a chat's "+" and Send. They press, highlight and dim the way other iPhone, iPad and Mac buttons do, the whole circle answers a tap, and Message, Join or Invite shows its spinner inside the circle while it works.
 - Your picture at the top of each section is a standard toolbar button, so it presses like the buttons beside it, and on an iPhone that shows the tabs down the side it sits in that column with them.
 - Home's Play button and Game Settings are now the system's own glass buttons, so they press, highlight and dim the way buttons do everywhere else on iOS and macOS, and the arrows that appear over a row under the pointer are system glass buttons too. In Activity, Like, Comment and the Photo, Game and Room buttons are standard bordered buttons, and a whole post is one button that opens it, so a click, a tap or VoiceOver opens it the same way.
 - On a large iPhone that shows the tabs down the side of the screen, the tabs take taps again.

@@ -42,26 +42,14 @@ struct ProfileAction: View {
     let title: LocalizedStringKey
     let systemImage: String
     let action: () async -> Void
-    @State private var isRunning = false
 
     static let side: CGFloat = 50
 
     var body: some View {
         ProfileActionName(title: title) {
-            Button {
-                guard !isRunning else { return }
-                isRunning = true
-                Task {
-                    await action()
-                    isRunning = false
-                }
-            } label: {
+            AsyncButton(action: action) {
                 Label(title, systemImage: systemImage)
                     .contentTransition(.symbolEffect(.replace))
-                    .opacity(isRunning ? 0 : 1)
-                    .overlay {
-                        if isRunning { ProgressView().controlSize(.small) }
-                    }
             }
             .glassCircle(side: Self.side, look: .action)
         }
@@ -109,21 +97,8 @@ struct ProfileToggle: View {
                     .symbolVariant(shown ? .fill : .none)
                     .contentTransition(.symbolEffect(.replace))
             }
-            .toggleStyle(GlassCircleToggleStyle(color: color))
+            .toggleStyle(GlassCircleToggleStyle(side: ProfileAction.side, color: color))
         }
-    }
-}
-
-private struct GlassCircleToggleStyle: ToggleStyle {
-    let color: Color
-
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            configuration.label
-        }
-        .glassCircle(side: ProfileAction.side, look: configuration.isOn ? .on(color) : .action)
-        .accessibilityAddTraits(.isToggle)
-        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
     }
 }
 
