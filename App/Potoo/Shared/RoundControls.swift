@@ -58,6 +58,7 @@ struct GlassCircleToggleStyle: ToggleStyle {
         Toggle(configuration)
             .toggleStyle(.button)
             .modifier(GlassCircle(side: side, look: nil))
+            .foregroundStyle(configuration.isOn ? AnyShapeStyle(Theme.onFill) : AnyShapeStyle(.tint))
             .tint(configuration.isOn ? color : nil)
         #endif
     }
@@ -66,6 +67,7 @@ struct GlassCircleToggleStyle: ToggleStyle {
 private struct GlassCircle: ViewModifier {
     let side: CGFloat
     let look: GlassCircleLook?
+    @Environment(\.isEnabled) private var isEnabled
 
     func body(content: Content) -> some View {
         styled(content)
@@ -79,11 +81,15 @@ private struct GlassCircle: ViewModifier {
     @ViewBuilder
     private func styled(_ content: Content) -> some View {
         switch look {
-        case .bar?: menus(content.buttonStyle(.glass).foregroundStyle(.primary))
-        case .action?: menus(content.buttonStyle(.glass).foregroundStyle(.tint))
+        case .bar?: menus(content.buttonStyle(.glass).foregroundStyle(symbol(.primary)))
+        case .action?: menus(content.buttonStyle(.glass).foregroundStyle(symbol(.tint)))
         case .prominent?: menus(content.buttonStyle(.glassProminent))
         case nil: content.buttonStyle(.glass)
         }
+    }
+
+    private func symbol(_ style: some ShapeStyle) -> AnyShapeStyle {
+        isEnabled ? AnyShapeStyle(style) : AnyShapeStyle(.tertiary)
     }
 
     private func menus(_ content: some View) -> some View {
@@ -118,21 +124,10 @@ private struct GlassCircleMenuLabelStyle: ButtonStyle {
     let side: CGFloat
 
     func makeBody(configuration: Configuration) -> some View {
-        GlassCircleMenuLabel(label: configuration.label, side: side)
-    }
-}
-
-private struct GlassCircleMenuLabel<Content: View>: View {
-    let label: Content
-    let side: CGFloat
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        label
+        configuration.label
             .frame(width: side, height: side)
             .contentShape(.circle)
             .glassEffect(.regular.interactive(), in: .circle)
-            .opacity(isEnabled ? 1 : 0.4)
     }
 }
 
