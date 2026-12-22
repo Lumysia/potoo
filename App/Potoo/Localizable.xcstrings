@@ -1133,6 +1133,46 @@
         }
       }
     },
+    "Load Original (%@)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "载入原图（%@）"
+          }
+        }
+      }
+    },
+    "Loading Original…": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在载入原图…"
+          }
+        }
+      }
+    },
+    "Loading Original… %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在载入原图… %@"
+          }
+        }
+      }
+    },
+    "Couldn’t Load Original. Try Again": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原图没能载入，重试"
+          }
+        }
+      }
+    },
     "Loading": {
       "localizations": {
         "zh-Hans": {

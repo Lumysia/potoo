@@ -240,6 +240,50 @@ struct MomentsModelTests {
         try? FileManager.default.removeItem(at: source.url)
     }
 
+    @Test func aPictureWithASmallerCopyIsSentWithItsOriginalAndBothFilesAreLetGo() async throws {
+        let shown = try Self.draft("ridge.heic", "image/heic")
+        let picked = try Self.draft("ridge.png", "image/png")
+        let draft = MediaDraft(url: shown.url, name: shown.name, mediaType: shown.mediaType, preview: shown.preview, bytes: 12, original: .init(url: picked.url, name: picked.name, mediaType: picked.mediaType, bytes: MediaLimits.fileBytes + 1))
+        var selection = MediaSelection(limit: 2)
+        #expect(selection.add([draft]) == [.tooBig(name: "ridge.heic", limit: MediaLimits.fileBytes)])
+        let fitting = MediaDraft(url: shown.url, name: shown.name, mediaType: shown.mediaType, preview: shown.preview, bytes: 12, original: .init(url: picked.url, name: picked.name, mediaType: picked.mediaType, bytes: 20))
+        #expect(selection.add([fitting]).isEmpty)
+        let sent = try #require(selection.attachmentDrafts.first)
+        #expect(sent.source == .copy(shown.url) && sent.name == "ridge.heic" && sent.mediaType == "image/heic")
+        #expect(sent.original == AttachmentDraft.Original(source: .copy(picked.url), name: "ridge.png", mediaType: "image/png"))
+        selection.discardFiles()
+        #expect(!FileManager.default.fileExists(atPath: shown.url.path) && !FileManager.default.fileExists(atPath: picked.url.path))
+    }
+
+    @Test func anOriginalIsFetchedOnlyWhenAskedForAndBesideItsShownCopy() async throws {
+        let fake = FakeBurrow()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("moments-\(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        fake.fileRoots[AppFolder.attachments.rawValue] = folder
+        let shown = try Self.draft("cove.heic", "image/heic")
+        let picked = try Self.draft("cove.png", "image/png")
+        let attachment = Attachment(
+            file: try await fake.burrow.files.add(.copy(shown.url), readers: .messageReaders), name: "cove.heic", mediaType: "image/heic",
+            original: AttachmentOriginal(file: try await fake.burrow.files.add(.copy(picked.url), readers: .messageReaders), name: "cove.png", mediaType: "image/png")
+        )
+        let plain = Attachment(file: attachment.file, name: "cove.heic", mediaType: "image/heic")
+
+        let store = AttachmentStore(burrow: fake.burrow, folder: folder)
+        #expect(store.originalState(of: plain) == nil)
+        store.load(attachment)
+        try await waitUntil { if case .ready = store.state(of: attachment) { true } else { false } }
+        #expect(store.originalState(of: attachment) == .idle)
+        #expect(store.bestFile(of: attachment) == store.location(of: attachment))
+        store.loadOriginal(attachment)
+        try await waitUntil { if case .ready = store.originalState(of: attachment) { true } else { false } }
+        guard case .ready(let original) = store.originalState(of: attachment) else { return }
+        #expect(store.bestFile(of: attachment) == original)
+        #expect(original.pathExtension == "png" && original != store.location(of: attachment))
+        #expect(try Data(contentsOf: original) == Data(contentsOf: picked.url))
+        for file in [shown.url, picked.url] { try? FileManager.default.removeItem(at: file) }
+    }
+
     static func draft(_ name: String, _ type: String) throws -> MediaDraft {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID())-\(name)")
         try Data("picked \(name)".utf8).write(to: url)

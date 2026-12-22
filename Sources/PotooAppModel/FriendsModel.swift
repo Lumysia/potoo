@@ -279,7 +279,9 @@ public final class FriendsModel {
     /// Puts a copy of the message in Saved Messages; photos and videos go along once their files are on this device.
     public func saveToSavedMessages(_ message: Message) async {
         let drafts = message.attachments.compactMap { attachment in
-            localFile(of: attachment).map { AttachmentDraft(source: .copy($0), name: attachment.name, mediaType: attachment.mediaType, thumbnail: attachment.thumbnail) }
+            localFile(of: attachment).map { file in
+                AttachmentDraft(source: .copy(file), name: attachment.name, mediaType: attachment.mediaType, thumbnail: attachment.thumbnail, original: localOriginal(of: attachment))
+            }
         }
         let draft = Draft(message.content, attachments: drafts)
         _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.send(draft, to: .own) }
@@ -287,7 +289,7 @@ public final class FriendsModel {
 
     /// The files of a message's photos and videos, when every one is on this device: what Share hands over.
     public func files(of message: Message) -> [URL]? {
-        let urls = message.attachments.compactMap(localFile(of:))
+        let urls = message.attachments.compactMap(attachments.bestFile(of:))
         return urls.isEmpty || urls.count != message.attachments.count ? nil : urls
     }
 
@@ -326,6 +328,11 @@ public final class FriendsModel {
 
     private func localFile(of attachment: Attachment) -> URL? {
         if case .ready(let url) = attachments.state(of: attachment) { url } else { nil }
+    }
+
+    private func localOriginal(of attachment: Attachment) -> AttachmentDraft.Original? {
+        guard let original = attachment.original, case .ready(let url) = attachments.originalState(of: attachment) else { return nil }
+        return AttachmentDraft.Original(source: .copy(url), name: original.name, mediaType: original.mediaType)
     }
 
     private func perform<T>(function: String = #function, _ action: () async throws(BurrowError) -> T) async -> T? {
