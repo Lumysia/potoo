@@ -45,6 +45,15 @@ import Testing
         #expect(settings.environment([prebuild.id: .bool(true)])["DM_PSO_PREBUILD"] == "1")
     }
 
+    @Test func consoleModeFollowsTheGameExceptOnAnIPhone() throws {
+        for (profile, device, expected) in [("1", DeviceClass.mac, "1"), ("1", .iPad, "1"), ("1", .iPhone, "0"), ("0", .mac, "0"), ("0", .iPhone, "0")] {
+            let settings = LauncherSettings(rows: [LauncherSettings.Row(env: "DM_OPMODE", kind: "choice", label: "Console mode", default: profile, options: [["1", "Docked"], ["0", "Handheld"]])])
+            let definition = try #require(settings.definitions.first)
+            #expect(definition.defaultValue[device] == .string(expected))
+            #expect(settings.environment([definition.id: definition.defaultValue[device]]) == ["DM_OPMODE": expected])
+        }
+    }
+
     @Test func anOldAssignmentBecomesTheSettingItStandsFor() throws {
         let settings = try settings()
         #expect(settings.setting("DM_FPS_TARGET", text: "30")! == (LauncherSettings.id(of: "DM_FPS_TARGET"), .string("30")))

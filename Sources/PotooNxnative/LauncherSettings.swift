@@ -25,7 +25,10 @@ struct LauncherSettings: Sendable {
     }
 
     static let prefix = "engine.nxnative."
-    static let potooDefaults = ["DM_PSO_PREBUILD": "0"]
+    static let potooDefaults: [String: Varying<DeviceClass, String?>] = [
+        "DM_PSO_PREBUILD": Varying("0"),
+        "DM_OPMODE": Varying(nil, exceptions: [.iPhone: "0"]),
+    ]
 
     let rows: [Row]
 
@@ -54,8 +57,8 @@ struct LauncherSettings: Sendable {
 
     var definitions: [SettingDefinition] {
         rows.compactMap { row in
-            guard let kind = kind(of: row), let value = value(Self.potooDefaults[row.env] ?? row.default, of: row) else { return nil }
-            return SettingDefinition(id: Self.id(of: row.env), kind: kind, title: LocalizedText(["en": row.label]), summary: row.note.map { LocalizedText(["en": $0]) }, group: row.section ?? "Game", isCommon: row.level == "basic", condition: condition(of: row), defaultValue: Varying(value), scope: .globalOrGame, effect: .nextSession, delivery: .engine)
+            guard let kind = kind(of: row), let defaultValue = defaultValue(of: row) else { return nil }
+            return SettingDefinition(id: Self.id(of: row.env), kind: kind, title: LocalizedText(["en": row.label]), summary: row.note.map { LocalizedText(["en": $0]) }, group: row.section ?? "Game", isCommon: row.level == "basic", condition: condition(of: row), defaultValue: defaultValue, scope: .globalOrGame, effect: .nextSession, delivery: .engine)
         }
     }
 
@@ -83,6 +86,13 @@ struct LauncherSettings: Sendable {
 
     func text(_ value: SettingValue, of env: String) -> String? {
         rows.first { $0.env == env }.flatMap { text(value, of: $0) }
+    }
+
+    private func defaultValue(of row: Row) -> Varying<DeviceClass, SettingValue>? {
+        let chosen = Self.potooDefaults[row.env]
+        guard let base = value((chosen?.base).flatMap { $0 } ?? row.default, of: row) else { return nil }
+        let exceptions = (chosen?.exceptions ?? [:]).compactMapValues { $0.flatMap { value($0, of: row) } }
+        return Varying(base, exceptions: exceptions)
     }
 
     private func kind(of row: Row) -> SettingKind? {

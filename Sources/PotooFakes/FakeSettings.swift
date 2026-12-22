@@ -27,9 +27,16 @@ public actor FakeSettings: SettingsStore {
         definitions.forEach { hub.send($0.id) }
     }
 
+    public func register(_ definitions: [TitleID?: [SettingDefinition]], from source: String) async {
+        let before = registered.filter { $0.key.source == source }.values.joined()
+        registered = registered.filter { $0.key.source != source }
+        for (title, definitions) in definitions where !definitions.isEmpty { registered[Scope(source: source, title: title)] = definitions }
+        Set([Array(before), Array(definitions.values.joined())].joined().map(\.id)).forEach { hub.send($0) }
+    }
+
     public func definitions(for title: TitleID?) async -> [SettingDefinition] {
         var seen: [SettingID: SettingDefinition] = [:]
-        for (scope, definitions) in registered.sorted(by: { ($0.key.source, $0.key.title?.rawValue ?? "") < ($1.key.source, $1.key.title?.rawValue ?? "") }) where scope.title == nil || scope.title == title {
+        for (scope, definitions) in registered.sorted(by: { ($0.key.source, $0.key.title?.rawValue ?? "") < ($1.key.source, $1.key.title?.rawValue ?? "") }) where scope.title == title || scope.title == nil && registered[Scope(source: scope.source, title: title)] == nil {
             for definition in definitions where title != nil || definition.scope != .game {
                 seen[definition.id] = definition
             }
