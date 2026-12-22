@@ -118,7 +118,7 @@ struct BurrowBuildClientTests {
         let states: [FileProgress.State] = [.running(sources: 1), .waitingForSource, .waitingForSource, .waitingForDirectPath, .running(sources: 1), .done]
         let fetch = ScriptedFetch(states)
         let seen = Mutex<[TransferWait?]>([])
-        let last = try await BurrowBuildClient.follow(fetch) { progress in seen.withLock { $0.append(progress.waiting) } }
+        let (last, _) = try await BurrowBuildClient.follow(fetch) { progress in seen.withLock { $0.append(progress.waiting) } }
         let waits = seen.withLock { $0 }
         #expect(waits.map { $0?.kind } == [nil, .source, .source, .directPath, nil, nil])
         #expect(waits[1]?.since == waits[2]?.since)

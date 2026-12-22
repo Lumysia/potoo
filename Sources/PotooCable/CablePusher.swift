@@ -69,7 +69,7 @@ public struct CablePusher: Sendable {
         do {
             return try JSONDecoder().decode(CableWantList.self, from: data).wants
         } catch {
-            throw Reason(error)
+            throw Reason.malformed.with(["list-bytes": String(data.count)])
         }
     }
 

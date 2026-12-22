@@ -127,14 +127,14 @@ public actor BurrowBuildClient: BuildServiceClient {
         let watching = Task { await cable.run(changes) }
         defer { watching.cancel() }
         do {
-            let moved = try await withTaskCancellationHandler {
+            let (moved, meter) = try await withTaskCancellationHandler {
                 try await Self.follow(job, log: transferLog, as: transfer) { shown in
                     if share.fromSources(shown) { progress(shown) }
                 }
             } onCancel: {
                 Task { await job.pause() }
             }
-            transferLog.note("\(transfer) phase=done reused=\(moved.reused) downloaded=\(moved.downloaded) ms=\((ContinuousClock.now - started).milliseconds)")
+            transferLog.note("\(transfer) phase=done reused=\(moved.reused) downloaded=\(moved.downloaded) \(meter.logged) ms=\((ContinuousClock.now - started).milliseconds)")
         } catch {
             let reason = Reason(error)
             transferLog.problem("\(transfer) phase=\(reason.code == Reason.cancelled.code ? "paused" : "failed") reason=\(reason.logged) ms=\((ContinuousClock.now - started).milliseconds)")
@@ -151,10 +151,12 @@ public actor BurrowBuildClient: BuildServiceClient {
     }
 
     /// Passes on a fetch's progress until it ends, saying what it waits for, and returns its last
-    /// progress.
-    static func follow(_ job: any FileFetch, log: Log? = nil, as transfer: String = "", progress: @Sendable (TransferProgress) -> Void) async throws(Reason) -> TransferProgress {
+    /// progress and how fast its sources were.
+    static func follow(_ job: any FileFetch, log: Log? = nil, as transfer: String = "", progress: @Sendable (TransferProgress) -> Void) async throws(Reason) -> (last: TransferProgress, meter: TransferMeter) {
         var last = TransferProgress(toDownload: Int64(job.file.size))
+        var meter = TransferMeter()
         for await state in job.progress {
+            meter.saw(state, at: .now)
             let kind = waitKind(of: state.state)
             let waiting = last.waiting?.continued(as: kind, at: Date()) ?? kind.map { TransferWait($0, since: Date()) }
             if waiting?.kind != last.waiting?.kind {
@@ -163,7 +165,7 @@ public actor BurrowBuildClient: BuildServiceClient {
             last = TransferProgress(reused: Int64(state.reusedLocally), downloaded: Int64(state.downloaded), toDownload: Int64(state.total) - Int64(state.reusedLocally), waiting: waiting, heldFromStart: Int64(state.heldFromStart))
             progress(last)
             switch state.state {
-            case .done: return last
+            case .done: return (last, meter)
             case .failed(let error): throw Reason(burrow: error)
             case .running, .paused, .waitingForSource, .waitingForDirectPath: continue
             }
