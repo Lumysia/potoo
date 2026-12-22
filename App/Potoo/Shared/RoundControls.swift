@@ -45,21 +45,27 @@ struct GlassCircleToggleStyle: ToggleStyle {
     let side: CGFloat
     let color: Color
 
+    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
         #if os(macOS)
-        Button { configuration.isOn.toggle() } label: {
+        let button = Button { configuration.isOn.toggle() } label: {
             configuration.label
         }
-        .glassCircle(side: side, look: configuration.isOn ? .prominent : .action)
-        .tint(configuration.isOn ? color : nil)
         .accessibilityAddTraits(.isToggle)
-        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+        if configuration.isOn {
+            button.glassCircle(side: side, look: .prominent).tint(color).accessibilityAddTraits(.isSelected)
+        } else {
+            button.glassCircle(side: side, look: .action)
+        }
         #else
-        Toggle(configuration)
+        let toggle = Toggle(configuration)
             .toggleStyle(.button)
             .modifier(GlassCircle(side: side, look: nil))
-            .foregroundStyle(configuration.isOn ? AnyShapeStyle(Theme.onFill) : AnyShapeStyle(.tint))
-            .tint(configuration.isOn ? color : nil)
+        if configuration.isOn {
+            toggle.foregroundStyle(Theme.onFill).tint(color)
+        } else {
+            toggle.foregroundStyle(.tint)
+        }
         #endif
     }
 }
