@@ -46,7 +46,7 @@ public struct RoomPass: Codable, Hashable, Sendable {
 /// Message inviting someone into a room; also the card in chat and the notification's content.
 /// The host edits the message as the room fills or closes, so every copy shows the same state.
 public struct RoomInvite: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.room-invite", version: 1, category: .message, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.room-invite", version: 1, category: .message(.person), retention: .days(30))
 
     public enum State: Codable, Hashable, Sendable {
         case open(players: Int, capacity: Int)
@@ -213,7 +213,7 @@ public struct WorkshopPart: Codable, Hashable, Sendable {
 /// Message sharing a mod with the people of a conversation: what it is, with its files as one
 /// archive attached. A later message with the same entry replaces the earlier one.
 public struct WorkshopEntry: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.workshop-entry", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes)
+    public static let descriptor = DataKindDescriptor(name: "potoo.workshop-entry", version: 1, category: .message(.person), maximumBytes: DataKindDescriptor.largestBytes)
 
     public var id: WorkshopEntryID
     public var version: Int
@@ -262,7 +262,7 @@ extension Identifier where Tag == GameBuildTag {
 }
 
 public struct MomentGame: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.moment-game", version: 1, category: .message, maximumBytes: 4 * 1024)
+    public static let descriptor = DataKindDescriptor(name: "potoo.moment-game", version: 1, category: .message(.person), maximumBytes: 4 * 1024)
 
     public var title: TitleID
     public var gameName: String

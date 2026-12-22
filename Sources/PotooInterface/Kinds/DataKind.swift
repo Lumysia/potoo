@@ -22,12 +22,20 @@ public enum Retention: Hashable, Sendable {
     case days(Int)
 }
 
+/// Who a message is written for.
+public enum MessageReader: String, Hashable, Sendable {
+    /// A person, who reads it in a chat, where its card draws it.
+    case person
+    /// The app itself, such as a build host's answers: it is in no chat, count or notification.
+    case app
+}
+
 /// Which Burrow category carries a kind, with its category's parameters.
 public enum DataCategory: Hashable, Sendable {
     /// A personal record under a key, merged by a fixed rule.
     case record(MergeRule, Readers)
     /// A persistent message to a person or group, chosen per send; the author may edit it.
-    case message
+    case message(MessageReader)
     /// Short-lived state, one value per device, gone after `expiry` without a refresh.
     case status(Readers, expiry: Duration)
 }

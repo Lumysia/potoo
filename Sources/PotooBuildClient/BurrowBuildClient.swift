@@ -292,14 +292,18 @@ extension BurrowBuildClient {
 
     func read(_ friend: BurrowCore.PersonID) async {
         guard let burrow = connection?.burrow else { return }
-        for message in await burrow.conversations.open(.pair(friend)).everything() {
-            await absorb(message, in: friend)
+        do {
+            for message in try await burrow.conversations.appMessages(in: .pair(friend)) {
+                await absorb(message, in: friend)
+            }
+        } catch {
+            transferLog.problem("phase=read-host-messages reason=\(Reason(burrow: error).logged)")
         }
     }
 
     func absorb(_ event: BurrowEvent) async {
         switch event {
-        case .messageReceived(let message, _, _), .messageChanged(let message):
+        case .appMessageReceived(let message, _):
             guard case .pair(let friend) = message.id.scope else { return }
             await absorb(message, in: friend)
         case .friendAccepted(let friend):

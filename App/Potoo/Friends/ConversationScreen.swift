@@ -473,7 +473,7 @@ private struct MessagesList: View {
     let open: (MediaViewing) -> Void
 
     var body: some View {
-        let rows = ConversationLayout.rows(for: view.messages.filter { !$0.isTraffic }, me: me, isGroup: isGroup)
+        let rows = ConversationLayout.rows(for: view.messages, me: me, isGroup: isGroup)
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {

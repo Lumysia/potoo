@@ -19,7 +19,7 @@ extension KindDescriptor.Category {
     init(_ category: DataCategory, version: UInt32) {
         switch category {
         case .record(let rule, let readers): self = .record(BurrowCore.MergeRule(rule), BurrowCore.Readers(readers))
-        case .message: self = .message(version: version)
+        case .message(let reader): self = .message(version: version, reader: BurrowCore.MessageReader(reader))
         case .status(let readers, let expiry): self = .status(BurrowCore.Readers(readers), expiry: expiry)
         }
     }
@@ -34,6 +34,15 @@ extension BurrowCore.MergeRule {
 extension BurrowCore.Readers {
     init(_ readers: PotooInterface.Readers) {
         self.init(rawValue: readers.rawValue)!
+    }
+}
+
+extension BurrowCore.MessageReader {
+    init(_ reader: PotooInterface.MessageReader) {
+        switch reader {
+        case .person: self = .person
+        case .app: self = .app
+        }
     }
 }
 

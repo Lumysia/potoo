@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- What Potoo and a build host say to each other in the background no longer counts as chat: it adds no unread messages and moves no chat to the top.
 - Chats, activity and everything else keep arriving after the connection to a device drops and comes back. Two devices could stop syncing until the connection dropped again, and the same happened to two people who became friends while their devices were already connected.
 - The version or add-ons you just picked for a game stay picked. Potoo could write your earlier pick back over them while noting its version number.
 - Each game starts with its own default settings. Every game had been using those of the first one installed, so on a Mac Tears of the Kingdom could run in Handheld at 720p though nobody chose it. A Mac and an iPad now start games in Docked unless the game needs its touch screen, and an iPhone in Handheld. A game's settings also list only what that game offers.

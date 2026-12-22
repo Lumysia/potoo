@@ -78,7 +78,6 @@ Known leftovers, each with what would close it.
 - A public room's host plays under its own online account (`RoomEntry.playsUnder` treats `.hosting` as a friend room, and `PlaySessions.hostSeat(for:)` does the same), while its guests get a new one each time, so a stranger who also knows the host's account can link the two. The host needs one random identity per public room, kept from opening through every launch in it.
 - Build folders: Add Game reads them when it opens; a folder dropped in while it is open shows after reopening, since `FolderBuildClient.changes()` has no folder watcher yet.
 - Attaching a chunk to a host message makes Burrow chunk and hash the file again (`Files.add`), and `verify` on a device does the same after a download (BotW's 15 GB data image is the worst). A Burrow `add` that reuses its entry when the location, size and modification time are unchanged would make both free.
-- The client reads every friend's whole conversation on each start to find hosts and their answers; with long chats a cursor per conversation would be cheaper.
 - A request's code mods are fetched again on every host start until the service tells the server it already knows the request.
 - A host with more than 16 chunks in one build attaches only the first 16 (Burrow's attachment limit); the rest are fetched from linked peers only.
 - The app keeps build folders beside Burrow hosts (`BuildClients` routes by host, and by chunk id form) for the developer import; once devices take games from hosts over Burrow, the folder client and the router go.

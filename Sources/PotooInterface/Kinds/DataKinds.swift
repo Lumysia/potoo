@@ -31,16 +31,6 @@ public enum DataKinds {
         DeviceDetails.self,
     ]
 
-    /// The message kinds a person reads in a chat, each drawn by its card. Every other message
-    /// kind is traffic between the app and a service, such as a build host, and never shows.
-    public static let shownInChats: [any DataKind.Type] = [RoomInvite.self, WorkshopEntry.self]
-
-    /// Whether a message of this kind is traffic no chat shows. A name this app doesn't know is
-    /// not: that message came from a newer app and is shown as such.
-    public static func isTraffic(named name: String) -> Bool {
-        kind(named: name) != nil && !shownInChats.contains { $0.descriptor.name == name }
-    }
-
     /// The kind in `all` with this name.
     public static func kind(named name: String) -> (any DataKind.Type)? {
         all.first { $0.descriptor.name == name }

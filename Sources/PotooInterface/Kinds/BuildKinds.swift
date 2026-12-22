@@ -101,7 +101,7 @@ public struct CoverImage: Codable, Hashable, Sendable {
 /// Message from a build host to each person allowed to use it: what it can build.
 /// A newer catalog replaces the older one.
 public struct HostCatalog: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.host-catalog", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes)
+    public static let descriptor = DataKindDescriptor(name: "potoo.host-catalog", version: 1, category: .message(.app), maximumBytes: DataKindDescriptor.largestBytes)
 
     public var games: [HostGame]
     public var engine: EngineID
@@ -124,7 +124,7 @@ public struct HostCatalog: DataKind {
 /// Message from a device to a build host asking for a build. Code mod files travel as its
 /// attachments, visible only to the sender and the host.
 public struct BuildRequest: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.build-request", version: 1, category: .message, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-request", version: 1, category: .message(.app), retention: .days(30))
 
     public var id: BuildRequestID
     public var manifest: BuildManifest
@@ -142,7 +142,7 @@ public struct BuildRequest: DataKind {
 
 /// Message from a device withdrawing its request; the job stops only when nobody else waits on it.
 public struct BuildCancel: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.build-cancel", version: 1, category: .message, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-cancel", version: 1, category: .message(.app), retention: .days(30))
 
     public var request: BuildRequestID
 
@@ -168,7 +168,7 @@ public struct BuildStep: Codable, Hashable, Sendable {
 
 /// Message from a host accepting a request: the job it joined and the planned steps.
 public struct BuildAccepted: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.build-accepted", version: 1, category: .message, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-accepted", version: 1, category: .message(.app), retention: .days(30))
 
     public var request: BuildRequestID
     public var job: BuildJobID
@@ -186,7 +186,7 @@ public struct BuildAccepted: DataKind {
 
 /// Message from a host: one chunk is ready to fetch before the whole build ends.
 public struct BuildChunkReady: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.build-chunk-ready", version: 1, category: .message, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-chunk-ready", version: 1, category: .message(.app), retention: .days(30))
 
     public var request: BuildRequestID
     public var chunk: Chunk
@@ -199,7 +199,7 @@ public struct BuildChunkReady: DataKind {
 
 /// Message from a host when a request's build ends.
 public struct BuildFinished: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.build-finished", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.build-finished", version: 1, category: .message(.app), maximumBytes: DataKindDescriptor.largestBytes, retention: .days(30))
 
     public enum Result: Codable, Hashable, Sendable {
         case built(ArtifactManifest)
@@ -221,7 +221,7 @@ public struct BuildFinished: DataKind {
 /// one meanwhile and adds it to the installed build without a switch. The chunk's variant is
 /// the architecture.
 public struct PipelineReady: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.pipeline-ready", version: 1, category: .message, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.pipeline-ready", version: 1, category: .message(.app), retention: .days(30))
 
     public var request: BuildRequestID
     public var chunk: Chunk
@@ -235,7 +235,7 @@ public struct PipelineReady: DataKind {
 /// Message from a host to a device: no pipeline archive will come for this build request. The
 /// game still plays, building its pipelines as it goes.
 public struct PipelineFailed: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.pipeline-failed", version: 1, category: .message, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.pipeline-failed", version: 1, category: .message(.app), retention: .days(30))
 
     public var request: BuildRequestID
     public var reason: Reason
@@ -248,7 +248,7 @@ public struct PipelineFailed: DataKind {
 
 /// Message from a device to a host: the chunks it keeps, which the host must not clean up.
 public struct HeldChunks: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.held-chunks", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes)
+    public static let descriptor = DataKindDescriptor(name: "potoo.held-chunks", version: 1, category: .message(.app), maximumBytes: DataKindDescriptor.largestBytes)
 
     public var device: DeviceID
     public var chunks: [Digest]
@@ -262,7 +262,7 @@ public struct HeldChunks: DataKind {
 /// Message from a host asking the requesting device to run a capture session with a temporary
 /// build, because the host can't capture this game itself.
 public struct CaptureRequest: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.capture-request", version: 1, category: .message, maximumBytes: DataKindDescriptor.largestBytes, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.capture-request", version: 1, category: .message(.app), maximumBytes: DataKindDescriptor.largestBytes, retention: .days(30))
 
     public var id: CaptureID
     public var request: BuildRequestID
@@ -277,7 +277,7 @@ public struct CaptureRequest: DataKind {
 
 /// Message from a device returning what a capture session caught; the files are attachments.
 public struct CaptureResult: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.capture-result", version: 1, category: .message, retention: .days(30))
+    public static let descriptor = DataKindDescriptor(name: "potoo.capture-result", version: 1, category: .message(.app), retention: .days(30))
 
     public var capture: CaptureID
     public var files: [Digest]

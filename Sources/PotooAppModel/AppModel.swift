@@ -85,7 +85,7 @@ public final class AppModel {
     /// What waits for the player in Friends: unread messages and friend requests.
     public var friendsBadge: Int {
         guard let burrow = identity.burrow else { return 0 }
-        let unread = burrow.conversations.list.items.filter { !$0.isMuted && !hostPeople.contains($0.id) }.map(\.unread).reduce(0, +)
+        let unread = burrow.conversations.list.items.filter { !$0.isMuted }.map(\.unread).reduce(0, +)
         return unread + burrow.friends.directory.requests.count
     }
 

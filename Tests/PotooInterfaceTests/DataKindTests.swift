@@ -117,11 +117,8 @@ struct DataKindTests {
         #expect(String(decoding: data, as: UTF8.self) == #"{"engine.fake.frame-rate":{"int":60}}"#)
     }
 
-    @Test func onlyKindsWithACardShowInAChat() {
-        #expect(DataKinds.isTraffic(named: BuildRequest.descriptor.name))
-        #expect(DataKinds.isTraffic(named: HostCatalog.descriptor.name))
-        #expect(!DataKinds.isTraffic(named: RoomInvite.descriptor.name))
-        #expect(!DataKinds.isTraffic(named: WorkshopEntry.descriptor.name))
-        #expect(!DataKinds.isTraffic(named: "a-kind-of-a-newer-app"))
+    @Test func onlyWhatAPersonReadsIsMarkedForOne() {
+        let forPeople = DataKinds.all.map { $0.descriptor }.filter { $0.category == .message(.person) }.map { $0.name }
+        #expect(Set(forPeople) == [RoomInvite.descriptor.name, WorkshopEntry.descriptor.name, MomentGame.descriptor.name])
     }
 }
