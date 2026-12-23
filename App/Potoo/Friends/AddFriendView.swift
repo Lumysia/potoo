@@ -23,9 +23,11 @@ struct AddFriendView: View {
                             #endif
                             .onSubmit { Task { await lookUp() } }
                             .disabledWhileBusy()
+                            .controllerField()
                         AsyncButton("Find", action: lookUp)
                             .buttonStyle(.bordered)
                             .disabled(code.isEmpty)
+                            .controllerFocus()
                     }
                 }
                 if let found {
@@ -40,6 +42,7 @@ struct AddFriendView: View {
                         .controlSize(.large)
                         .frame(maxWidth: .infinity)
                         .defaultButton()
+                        .controllerFocus(isDefault: true, shape: .capsule)
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                     } footer: {
@@ -68,6 +71,7 @@ struct AddFriendView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .controllerFocus(isInBar: true) { dismiss() }
                 }
             }
             .task {

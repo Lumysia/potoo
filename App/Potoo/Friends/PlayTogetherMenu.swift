@@ -11,13 +11,15 @@ struct PlayTogetherGames: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        if games.isEmpty {
-            Text("No Games to Play Together")
-        } else {
-            ForEach(games) { game in
-                Button(game.name) { app.playTogether(game.id, inviting: chat) }
-            }
-        }
+        ChoiceMenu(sections: Self.choices(games, inviting: chat, app: app).sections)
+    }
+
+    /// The same games as choices, for a controller's menu panel too.
+    static func choices(_ games: [Game], inviting chat: InviteChat, app: AppModel) -> ChoiceList {
+        let choices = games.isEmpty
+            ? [Choice(id: "none", title: Text("No Games to Play Together"), isEnabled: false) {}]
+            : games.map { game in Choice(id: "\(game.id)", title: Text(verbatim: game.name)) { app.playTogether(game.id, inviting: chat) } }
+        return ChoiceList(id: "play-together", title: Text("Play Together"), choices: choices)
     }
 }
 

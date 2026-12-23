@@ -1,5 +1,6 @@
 import CoreImage.CIFilterBuiltins
 import PotooAppModel
+import PotooInterface
 import SwiftUI
 
 struct IdentitySheet: View {
@@ -21,23 +22,21 @@ struct IdentitySheet: View {
             .toolbar {
                 if model.step.allowsCancel {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Cancel") { model.cancel() }
+                        Button("Cancel", action: model.cancel)
                             .disabled(!model.canCancel)
+                            .controllerFocus(isInBar: true, action: model.cancel)
                     }
                 }
             }
         }
         .interactiveDismissDisabled()
-        .alert("Couldn’t Finish", isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure) { _ in
-            Button("OK") {}
-        } message: { failure in
-            Text(failure.message)
-        }
-        .alert("Already Used Here", isPresented: Binding(get: { model.conflict != nil }, set: { if !$0 { model.conflict = nil } }), presenting: model.conflict) { _ in
-            Button("OK") {}
-        } message: { player in
-            Text("\(player.name) already plays with this identity on this device. Switch to \(player.name) to use it.")
-        }
+        .controllerCommands { $0 == .back && !(model.step.allowsCancel && model.canCancel) }
+        .question(model.failure.map { ChoiceList.failure(Text($0.message)) }, style: .alert) { model.failure = nil }
+        .question(model.conflict.map(Self.conflict), style: .alert) { model.conflict = nil }
+    }
+
+    private static func conflict(_ player: Player) -> ChoiceList {
+        ChoiceList(id: "conflict-\(player.id)", title: Text("Already Used Here"), message: Text("\(player.name) already plays with this identity on this device. Switch to \(player.name) to use it."), choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
     }
 }
 
@@ -67,32 +66,40 @@ private struct ChooseIdentityView: View {
                 TextField("Your Name", text: $name)
                     .textContentType(.nickname)
                     .disabled(model.isWorking)
-                Button {
-                    Task { await model.create(name: name.trimmingCharacters(in: .whitespacesAndNewlines), deviceName: DeviceName.current) }
-                } label: {
+                    .controllerField()
+                Button(action: create) {
                     ProgressLabel(isRunning: model.working == .create) { Text("Create Online Identity") }
                 }
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.isWorking)
+                .controllerFocus(action: create)
             } header: {
                 Text("New to Potoo Online")
             } footer: {
                 Text("Friends, rooms and build hosts need an online identity. This device becomes your main device.")
             }
             Section {
-                Button {
-                    Task { await model.link(deviceName: DeviceName.current) }
-                } label: {
+                Button(action: link) {
                     ProgressLabel(isRunning: model.working == .link) { Text("Use the Identity from Another Device") }
                 }
                 .disabled(model.isWorking)
-                Button("Recover with Recovery Phrase") { model.showRecovery() }
+                .controllerFocus(action: link)
+                Button("Recover with Recovery Phrase", action: model.showRecovery)
                     .disabled(model.isWorking)
+                    .controllerFocus(action: model.showRecovery)
             } header: {
                 Text("Already Have One")
             }
         }
         .navigationTitle("Online Identity")
         .onAppear { if name.isEmpty { name = model.player.name } }
+    }
+
+    private func create() {
+        Task { await model.create(name: name.trimmingCharacters(in: .whitespacesAndNewlines), deviceName: DeviceName.current) }
+    }
+
+    private func link() {
+        Task { await model.link(deviceName: DeviceName.current) }
     }
 }
 
@@ -122,7 +129,8 @@ private struct RecoveryPhraseView: View {
                 Text("Write these words down in order and keep them offline. They’re the only way back if you lose every device, and they’re shown only now.")
             }
             Section {
-                Button("I Wrote Them Down in Order") { model.confirmRecoveryPhraseSaved() }
+                Button("I Wrote Them Down in Order", action: model.confirmRecoveryPhraseSaved)
+                    .controllerFocus(isDefault: true, action: model.confirmRecoveryPhraseSaved)
             }
         }
         .navigationTitle("Recovery Phrase")
@@ -189,12 +197,18 @@ private struct CompareWordsView: View {
                         Text("Waiting for your other device…")
                     }
                 } else {
-                    Button("They Match") { Task { await model.confirmWords(match: true) } }
-                    Button("They Don’t Match", role: .destructive) { Task { await model.confirmWords(match: false) } }
+                    Button("They Match") { confirm(true) }
+                        .controllerFocus { confirm(true) }
+                    Button("They Don’t Match", role: .destructive) { confirm(false) }
+                        .controllerFocus { confirm(false) }
                 }
             }
         }
         .navigationTitle("Compare Words")
+    }
+
+    private func confirm(_ match: Bool) {
+        Task { await model.confirmWords(match: match) }
     }
 }
 
@@ -243,13 +257,19 @@ private struct RecoverView: View {
                     .textInputAutocapitalization(.never)
                     #endif
                     .disabled(model.isWorking)
-                Button { Task { await model.recover(phrase: text, deviceName: DeviceName.current) } } label: {
+                    .controllerField()
+                Button(action: recover) {
                     ProgressLabel(isRunning: model.working == .recover) { Text("Recover") }
                 }
                 .disabled(text.split(whereSeparator: \.isWhitespace).count != 24 || model.isWorking)
+                .controllerFocus(action: recover)
             }
         }
         .navigationTitle("Recover")
+    }
+
+    private func recover() {
+        Task { await model.recover(phrase: text, deviceName: DeviceName.current) }
     }
 }
 

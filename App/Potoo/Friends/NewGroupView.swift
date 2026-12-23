@@ -15,6 +15,7 @@ struct NewGroupView: View {
                 Section {
                     TextField("Group Name", text: $name)
                         .submitLabel(.done)
+                        .controllerField()
                 }
                 Section("Members") {
                     PeoplePicker(people: model.groupCandidates, picked: $members)
@@ -28,6 +29,7 @@ struct NewGroupView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .controllerFocus(isInBar: true) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton("Create") {
@@ -38,6 +40,7 @@ struct NewGroupView: View {
                     }
                     .defaultButton()
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || members.isEmpty)
+                    .controllerFocus(isInBar: true)
                 }
             }
         }
@@ -52,7 +55,7 @@ struct PeoplePicker: View {
     var body: some View {
         ForEach(people) { person in
             Button {
-                if picked.contains(person.id) { picked.remove(person.id) } else { picked.insert(person.id) }
+                toggle(person)
             } label: {
                 HStack(spacing: 12) {
                     PersonAvatarView(person: person, size: 32)
@@ -68,6 +71,11 @@ struct PeoplePicker: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(picked.contains(person.id) ? .isSelected : [])
+            .controllerFocus { toggle(person) }
         }
+    }
+
+    private func toggle(_ person: Person) {
+        if picked.contains(person.id) { picked.remove(person.id) } else { picked.insert(person.id) }
     }
 }

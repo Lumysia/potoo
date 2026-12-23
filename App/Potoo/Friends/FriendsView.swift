@@ -84,9 +84,11 @@ private struct FriendsView: View {
                 } description: {
                     Text("Add a friend with their friend code to chat and play together.")
                 } actions: {
-                    Button("Add Friend") { app.isAddingFriend = true }
+                    Button("Add Friend", action: addFriend)
                         .buttonStyle(.borderedProminent)
+                        .controllerFocus(isDefault: true, shape: .capsule, action: addFriend)
                 }
+                .controllerFocusGroup()
             }
         }
     }
@@ -119,8 +121,9 @@ private struct FriendsView: View {
         }
         .toolbarWithMeButton {
             ToolbarItem(placement: .navigation) {
-                Button("Toggle Sidebar", systemImage: "sidebar.left") { showsChats.toggle() }
+                Button("Toggle Sidebar", systemImage: "sidebar.left", action: toggleSidebar)
                     .keyboardShortcut("s", modifiers: [.control, .command])
+                    .controllerFocus(isInBar: true, shape: .circle, action: toggleSidebar)
             }
             actions
         }
@@ -145,6 +148,12 @@ private struct FriendsView: View {
         #endif
     }
 
+    #if os(macOS)
+    private func toggleSidebar() {
+        showsChats.toggle()
+    }
+    #endif
+
     #if os(iOS)
     private var fillsScreenWithChat: Bool {
         guard sizeClass == .compact, case .chat = app.friendsDestination else { return false }
@@ -162,6 +171,7 @@ private struct FriendsView: View {
     var body: some View {
         @Bindable var app = app
         columns
+            .controllerBar()
             .task { await model.follow() }
             .sheet(isPresented: $app.isAddingFriend) {
                 AddFriendView(model: model)
@@ -308,22 +318,28 @@ private struct FriendsView: View {
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarItem {
-            Button {
-                isAddingGroup = true
-            } label: {
+            Button(action: addGroup) {
                 Label("New Group", systemImage: "person.3")
             }
             .disabled(model.groupCandidates.isEmpty)
+            .controllerFocus(isInBar: true, shape: .circle, action: addGroup)
         }
         .sheetOrigin(.newGroup, in: origins)
         ToolbarItem {
-            Button {
-                app.isAddingFriend = true
-            } label: {
+            Button(action: addFriend) {
                 Label("Add Friend", systemImage: "person.badge.plus")
             }
+            .controllerFocus(isInBar: true, shape: .circle, action: addFriend)
         }
         .sheetOrigin(.addFriend, in: origins)
+    }
+
+    private func addGroup() {
+        isAddingGroup = true
+    }
+
+    private func addFriend() {
+        app.isAddingFriend = true
     }
 }
 
@@ -466,93 +482,5 @@ private struct SentRequestRow: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct BlockedView: View {
-    let model: FriendsModel
-
-    var body: some View {
-        List(model.blocked) { person in
-            ProfileButton(person: PotooInterface.PersonID(person.id.description)) {
-                HStack(spacing: 12) {
-                    PersonAvatarView(person: person, size: 40)
-                    Text(person.displayName)
-                        .foregroundStyle(.primary)
-                }
-            }
-            .buttonStyle(.plain)
-        }
-        .navigationTitle("Blocked People")
-        .overlay {
-            if model.blocked.isEmpty {
-                ContentUnavailableView("No Blocked People", systemImage: "hand.raised")
-            }
-        }
-    }
-}
-
-private struct RequestsView: View {
-    let model: FriendsModel
-
-    var body: some View {
-        List(model.requests) { person in
-            HStack(spacing: 12) {
-                PersonAvatarView(person: person, size: 40)
-                Text(person.displayName)
-                Spacer()
-                AsyncButton("Decline") { await model.decline(person) }
-                    .buttonStyle(.bordered)
-                AsyncButton("Accept") { await model.accept(person) }
-                    .buttonStyle(.borderedProminent)
-            }
-            .busyScope()
-        }
-        .navigationTitle("Friend Requests")
-        .overlay {
-            if model.requests.isEmpty {
-                ContentUnavailableView("No Friend Requests", systemImage: "person.crop.circle.badge.checkmark")
-            }
-        }
-    }
-}
-
-extension ChatTitle {
-    var text: String {
-        switch self {
-        case .saved: String(localized: "Saved Messages")
-        case .person(let name): name.text
-        case .group(let name), .leftGroup(let name): name
-        case .unknownGroup: String(localized: "Group")
-        }
-    }
-}
-
-extension Message {
-    var text: String? {
-        if case .text(let text) = content { text } else { nil }
-    }
-
-    var preview: String {
-        switch content {
-        case .text(let text): text.isEmpty ? attachmentSummary : text
-        case .retracted: String(localized: "Message withdrawn")
-        case .app(let payload):
-            switch payload.kind.rawValue {
-            case RoomInvite.descriptor.name: String(localized: "Invitation to play")
-            case WorkshopEntry.descriptor.name: String(localized: "Mod")
-            default: String(localized: "Something this version of Potoo can’t show")
-            }
-        }
-    }
-
-    private var attachmentSummary: String {
-        guard let first = attachments.first else { return "" }
-        if attachments.count > 1 { return String(localized: "\(attachments.count) attachments") }
-        switch MediaKind(mediaType: first.mediaType) {
-        case .image: return String(localized: "Photo")
-        case .video: return String(localized: "Video")
-        case .other: return String(localized: "File")
-        }
     }
 }

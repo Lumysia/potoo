@@ -63,6 +63,7 @@ private struct FriendProfileSheet: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
                             .defaultButton { dismiss() }
+                            .controllerFocus(isInBar: true) { dismiss() }
                     }
                 }
         }
@@ -126,17 +127,21 @@ private struct FriendProfileView: View {
                         AsyncButton(model.isFavorite ? "Remove from Favorites" : "Add to Favorites") {
                             await model.setFavorite(!model.isFavorite)
                         }
+                        .controllerFocus()
                         .formRowButtons()
                     }
                 }
                 Section {
                     if model.isFriend {
                         Button("Remove Friend", role: .destructive) { isConfirmingRemoval = true }
+                            .controllerFocus { isConfirmingRemoval = true }
                     }
                     if model.isBlocked {
                         AsyncButton("Unblock") { await model.setBlocked(false) }
+                            .controllerFocus()
                     } else {
                         Button("Block", role: .destructive) { isConfirmingBlock = true }
+                            .controllerFocus { isConfirmingBlock = true }
                     }
                 }
                 .formRowButtons()
@@ -149,18 +154,24 @@ private struct FriendProfileView: View {
         #endif
         .task { await model.follow() }
         .failureAlert(model.failure) { model.failure = nil }
-        .confirmationDialog("Remove \(model.person?.displayName ?? "")?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
-            AsyncButton("Remove Friend", role: .destructive) {
-                if await model.remove() { dismiss() }
-            }
-        } message: {
-            Text("You stop seeing each other’s status and rooms. You can add them again later.")
-        }
-        .confirmationDialog("Block \(model.person?.displayName ?? "")?", isPresented: $isConfirmingBlock, titleVisibility: .visible) {
-            AsyncButton("Block", role: .destructive) { await model.setBlocked(true) }
-        } message: {
-            Text("They stop being your friend and can’t send you messages or friend requests.")
-        }
+        .question(isPresented: $isConfirmingRemoval) { removal }
+        .question(isPresented: $isConfirmingBlock) { blocking }
+    }
+
+    private var name: String { model.person?.displayName ?? "" }
+
+    private var removal: ChoiceList {
+        ChoiceList(id: "remove-friend", title: Text("Remove \(name)?"), message: Text("You stop seeing each other’s status and rooms. You can add them again later."), choices: [
+            Choice(id: "remove", title: Text("Remove Friend"), role: .destructive) {
+                Task { if await model.remove() { dismiss() } }
+            },
+        ], startsOnCancel: true)
+    }
+
+    private var blocking: ChoiceList {
+        ChoiceList(id: "block", title: Text("Block \(name)?"), message: Text("They stop being your friend and can’t send you messages or friend requests."), choices: [
+            Choice(id: "block", title: Text("Block"), role: .destructive) { Task { await model.setBlocked(true) } },
+        ], startsOnCancel: true)
     }
 
     @ViewBuilder
@@ -200,9 +211,7 @@ private struct Actions: View {
             }
             .disabled(model.isInvited)
         } else if !model.canJoin {
-            ProfileMenu(title: "Play Together", systemImage: "gamecontroller.fill") {
-                PlayTogetherGames(games: games, chat: .person(model.id))
-            }
+            ProfileMenu(title: "Play Together", systemImage: "gamecontroller.fill", list: PlayTogetherGames.choices(games, inviting: .person(model.id), app: app))
             .findsGamesToPlayTogether($games)
         }
         MuteAction(isMuted: person.isMuted) { await model.setMuted($0) }
@@ -230,6 +239,7 @@ private struct SafetyCodeView: View {
             if model.identityNeedsAttention {
                 Section {
                     AsyncButton("The Words Match") { await model.confirmIdentity() }
+                        .controllerFocus()
                         .formRowButtons()
                 }
             }
