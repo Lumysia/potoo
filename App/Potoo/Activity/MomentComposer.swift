@@ -105,18 +105,11 @@ struct MomentComposer: View {
         }
         .defaultFocus($isFocused, start == .text || start == nil)
         .task {
-            switch start {
-            case .photo?:
-                isPickingMedia = true
-            case .game?:
-                recentGames = await model.recentGames()
-                game = game ?? recentGames.first
-            case .text?:
-                isFocused = true
-                recentGames = await model.recentGames()
-            case nil:
-                isFocused = true
-            }
+            isPickingMedia = start == .photo
+            isFocused = start == .text || start == nil
+            guard start != nil else { return }
+            recentGames = await model.recentGames()
+            if start == .game { game = game ?? recentGames.first }
         }
     }
 

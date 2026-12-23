@@ -111,13 +111,14 @@ public enum Loopback {
 }
 
 /// A TCP connection on 127.0.0.1 as a LAN stream. Reads arrive through a dispatch source;
-/// writes wait for the socket's buffer, which on loopback the game empties.
+/// writes wait, off any thread, for room in the socket's buffer, which the game empties.
 public final class LoopbackStream: LANStream, @unchecked Sendable {
     private let fd: Int32
     private let queue: DispatchQueue
     private let source: DispatchSourceRead
     private let inbox = ChunkInbox()
     private let closed = Mutex(false)
+    private static let emptying: Duration = .milliseconds(2)
 
     public init(fd: Int32, queue: DispatchQueue) {
         self.fd = fd
@@ -156,29 +157,36 @@ public final class LoopbackStream: LANStream, @unchecked Sendable {
     }
 
     public func send(_ data: Data) async throws(Reason) {
-        let sent = closed.withLock { closed in !closed && write(data) }
-        guard sent else { throw .sessionEnded }
+        var left = data[...]
+        while !left.isEmpty {
+            switch closed.withLock({ closed in closed ? .ended : write(left) }) {
+            case .took(let count):
+                left = left.dropFirst(count)
+            case .full:
+                do {
+                    try await Task.sleep(for: Self.emptying)
+                } catch {
+                    throw .cancelled
+                }
+            case .ended:
+                throw .sessionEnded
+            }
+        }
     }
 
-    private func write(_ data: Data) -> Bool {
-        data.withUnsafeBytes { raw -> Bool in
-            guard var base = raw.baseAddress else { return true }
-            var left = raw.count
-            while left > 0 {
-                let written = Loopback.write(fd, base, left)
-                if written < 0 {
-                    if errno == EINTR { continue }
-                    if errno == EAGAIN || errno == EWOULDBLOCK {
-                        var waiting = pollfd(fd: fd, events: Int16(POLLOUT), revents: 0)
-                        _ = poll(&waiting, 1, 1000)
-                        continue
-                    }
-                    return false
-                }
-                left -= written
-                base += written
+    private enum Written {
+        case took(Int), full, ended
+    }
+
+    private func write(_ data: Data) -> Written {
+        data.withUnsafeBytes { raw in
+            guard let base = raw.baseAddress else { return .took(0) }
+            while true {
+                let written = Loopback.write(fd, base, raw.count)
+                if written >= 0 { return .took(written) }
+                if errno == EINTR { continue }
+                return errno == EAGAIN || errno == EWOULDBLOCK ? .full : .ended
             }
-            return true
         }
     }
 

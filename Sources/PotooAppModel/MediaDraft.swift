@@ -3,7 +3,7 @@ import struct BurrowCore.AttachmentDraft
 import struct BurrowCore.AttachmentKeeping
 import enum BurrowCore.Limits
 
-public enum MediaLimits {
+nonisolated public enum MediaLimits {
     public static let momentItems = 9
     public static let messageItems = 9
     public static let commentItems = BurrowCore.Limits.commentAttachments
@@ -16,7 +16,7 @@ public enum MediaLimits {
     public static let kept = AttachmentKeeping(mediaTypes: ["image/", "video/"], largestFile: 16 * 1024 * 1024, space: 2 * 1024 * 1024 * 1024)
 }
 
-public enum MediaKind: Hashable, Sendable {
+nonisolated public enum MediaKind: Hashable, Sendable {
     case image
     case video
     case other
@@ -32,7 +32,7 @@ public enum MediaKind: Hashable, Sendable {
     }
 }
 
-public struct MediaDraft: Identifiable, Hashable, Sendable {
+nonisolated public struct MediaDraft: Identifiable, Hashable, Sendable {
     public struct Original: Hashable, Sendable {
         public let url: URL
         public let name: String
@@ -70,7 +70,8 @@ public struct MediaDraft: Identifiable, Hashable, Sendable {
     public var files: [URL] { [url] + (original.map { [$0.url] } ?? []) }
 }
 
-public enum MediaProblem: Hashable, Sendable {
+nonisolated public enum MediaProblem: Hashable, Sendable {
+    case unreadable(count: Int)
     case tooMany(limit: Int)
     case tooBig(name: String, limit: Int64)
 }

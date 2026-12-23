@@ -6,6 +6,7 @@ import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import Synchronization
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -48,6 +49,30 @@ struct PlayersModelTests {
         #expect(model.app?.section == .activity)
         #expect(await stacks.closeCount == 1)
         #expect(await stacks.players.active().id == Self.noor.id)
+    }
+
+    @Test func aPlayerWhoCantBeOpenedIsNotTheOneWhoPlayedLastAndOthersStillPlay() async throws {
+        let broken = Mutex(true), noor = Self.noor.id
+        let stacks = TestStacks(players: [Self.ines, Self.noor]) { player throws(Reason) in
+            if player.id == noor, broken.withLock({ $0 }) { throw .unreadableData }
+            return await TestWorld.services(on: try await FakeScenario.standard().device, player: player)
+        }
+        let model = PlayersModel(stacks: stacks)
+        await model.start()
+        await model.play(as: noor)
+        guard case .failed(.unreadableData) = model.phase else {
+            Issue.record("expected the failure, got \(model.phase)")
+            return
+        }
+        #expect(await stacks.players.active().id == Self.ines.id)
+        model.chooseAfterFailure()
+        await model.play(as: Self.ines.id)
+        #expect(model.active?.id == Self.ines.id)
+        await model.play(as: noor)
+        broken.withLock { $0 = false }
+        await model.openAgain()
+        #expect(model.active?.id == noor)
+        #expect(await stacks.players.active().id == noor)
     }
 
     @Test func aRunningGameKeepsThePlayer() async throws {

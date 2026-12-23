@@ -5,7 +5,7 @@ import PotooAppModel
 import SwiftUI
 import UniformTypeIdentifiers
 
-struct PickedFile: Transferable {
+nonisolated struct PickedFile: Transferable {
     let url: URL
 
     static var transferRepresentation: some TransferRepresentation {
@@ -14,30 +14,43 @@ struct PickedFile: Transferable {
     }
 }
 
-enum MediaImport {
-    static func drafts(from items: [PhotosPickerItem]) async -> [MediaDraft] {
-        var drafts: [MediaDraft] = []
+/// What came of picking: what can be sent, and how many of the picked couldn't be read.
+nonisolated struct PickedMedia: Sendable {
+    var drafts: [MediaDraft] = []
+    var unreadable = 0
+}
+
+/// Copies and shrinks what was picked, away from the main thread: a large photo takes a while.
+nonisolated enum MediaImport {
+    @concurrent static func drafts(from items: [PhotosPickerItem]) async -> PickedMedia {
+        var picked = PickedMedia()
         for item in items {
-            guard let picked = try? await item.loadTransferable(type: PickedFile.self) else { continue }
-            drafts.append(await draft(at: picked.url))
+            guard let file = try? await item.loadTransferable(type: PickedFile.self) else {
+                picked.unreadable += 1
+                continue
+            }
+            picked.drafts.append(await draft(at: file.url))
         }
-        return drafts
+        return picked
     }
 
     /// Copies files from the file browser, which lends them only while it is asked to, so the
     /// copies stay readable until they are sent.
-    static func drafts(fromFiles files: [URL]) async -> [MediaDraft] {
-        var drafts: [MediaDraft] = []
+    @concurrent static func drafts(fromFiles files: [URL]) async -> PickedMedia {
+        var picked = PickedMedia()
         for file in files {
             let lent = file.startAccessingSecurityScopedResource()
             defer { if lent { file.stopAccessingSecurityScopedResource() } }
-            guard let copy = try? copy(file) else { continue }
-            drafts.append(await draft(at: copy))
+            guard let copy = try? copy(file) else {
+                picked.unreadable += 1
+                continue
+            }
+            picked.drafts.append(await draft(at: copy))
         }
-        return drafts
+        return picked
     }
 
-    fileprivate nonisolated static func copy(_ file: URL) throws -> URL {
+    fileprivate static func copy(_ file: URL) throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("picked-media", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let target = folder.appendingPathComponent("\(UUID().uuidString)-\(file.lastPathComponent)")

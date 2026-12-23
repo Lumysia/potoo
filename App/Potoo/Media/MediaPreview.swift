@@ -3,8 +3,8 @@ import ImageIO
 import PotooAppModel
 import UniformTypeIdentifiers
 
-enum MediaPreview {
-    static func make(from url: URL, kind: MediaKind) async -> Data? {
+nonisolated enum MediaPreview {
+    @concurrent static func make(from url: URL, kind: MediaKind) async -> Data? {
         let source: CGImage? = switch kind {
         case .image: still(at: url)
         case .video: await frame(of: url)

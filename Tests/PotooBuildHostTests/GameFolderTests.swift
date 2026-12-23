@@ -26,6 +26,16 @@ struct GameFolderTests {
         #expect(!fixture.host.layout.sources.contains(catalog.games[0].base))
     }
 
+    @Test func aFileThatCantBeReadHoldsBackNoOther() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let games = fixture.root.appending(path: "games")
+        try fixture.file("A broken one.nsp", TestEngine.unreadable, in: games)
+        try fixture.file("Puzzle.nsp", "\(puzzle) base 0", in: games)
+        try await fixture.host.scan([games])
+        #expect(try await fixture.host.catalog().games.map(\.title.rawValue) == [puzzle])
+    }
+
     @Test func aFileIsReadOnceAndAgainWhenItChanges() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
