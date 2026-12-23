@@ -89,7 +89,7 @@ struct ProfileToggle: View {
     var body: some View {
         let shown = pending ?? isOn
         ProfileActionName(title: title) {
-            Toggle(isOn: Binding(get: { shown }, set: change)) {
+            Toggle(isOn: Binding(get: { shown }, set: { change($0) })) {
                 Label(title, systemImage: systemImage)
                     .symbolVariant(shown ? .fill : .none)
                     .contentTransition(.symbolEffect(.replace))
