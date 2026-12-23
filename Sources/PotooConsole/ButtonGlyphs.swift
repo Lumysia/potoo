@@ -1,5 +1,5 @@
 /// Cheat authors write controller buttons with the console font's private characters, which no
-/// other font draws. Names shown to the player spell them out instead.
+/// other font draws.
 enum ButtonGlyphs {
     static let names: [Character: String] = [
         "\u{E0A0}": "A", "\u{E0A1}": "B", "\u{E0A2}": "X", "\u{E0A3}": "Y",

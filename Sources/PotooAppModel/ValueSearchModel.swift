@@ -2,26 +2,19 @@ import Foundation
 import Observation
 import PotooInterface
 
-/// Find a Value: the player types a number they see in the running game, plays until it
-/// changes, and narrows the places that hold it down to the one that is it; then sets it, keeps
-/// it there, or saves it as a cheat. The search itself lives with the game, so the page shows
-/// the same search when it is opened again.
 @Observable
 public final class ValueSearchModel {
     public let title: TitleID
     public var kind: ValueKind = .whole32
     public var comparison: ValueComparison = .equal
     public var text = ""
-    /// Nil while there is no search.
     public private(set) var state: ValueSearchState?
-    /// The first places of the search, once few enough are left to tell apart.
     public private(set) var places: [FoundPlace] = []
     public private(set) var held: [HeldPlace] = []
     public private(set) var isSearching = false
     public private(set) var isLoaded = false
     public var failure: Reason?
 
-    /// Places are listed once no more than this many are left; more than that can't be told apart by eye.
     public static let listed = 50
 
     private let search: any ValueSearch
@@ -33,8 +26,6 @@ public final class ValueSearchModel {
         self.services = services
     }
 
-    /// The comparisons that make sense now: a new search, and one that matched too many places
-    /// to keep, compare with a typed value only.
     public var comparisons: [ValueComparison] {
         guard let state, !state.hasTooMany else { return ValueComparison.opening }
         return ValueComparison.allCases
@@ -56,7 +47,6 @@ public final class ValueSearchModel {
         isLoaded = true
     }
 
-    /// Searches everywhere when there is no search yet, and narrows the search otherwise.
     public func go() async {
         isSearching = true
         defer { isSearching = false }
@@ -80,7 +70,6 @@ public final class ValueSearchModel {
         settleComparison()
     }
 
-    /// Reads the listed places' values again, as the game has them now.
     public func refresh() async {
         failure = await attempt { try await self.list() }
     }
@@ -95,7 +84,6 @@ public final class ValueSearchModel {
         held.contains { $0.id == place.id }
     }
 
-    /// Keeps the place at a value for as long as the game runs.
     public func hold(_ place: FoundPlace, at value: String) async -> Reason? {
         let problem = await attempt { try await self.search.hold(value, as: self.kind, at: place.id) }
         await refresh()
@@ -107,8 +95,6 @@ public final class ValueSearchModel {
         await refresh()
     }
 
-    /// Saves "keep this place at this value" as a cheat of the player's own, turned on, which the
-    /// running game takes over from a hold at once. Returns what is wrong with the name or value.
     public func saveCheat(named name: String, holding value: String, at place: FoundPlace) async -> Reason? {
         guard let library = services.cheats, let build = await services.installer.state(of: title).current?.artifact.gameBuild else { return .notInstalled }
         let problem = await attempt {

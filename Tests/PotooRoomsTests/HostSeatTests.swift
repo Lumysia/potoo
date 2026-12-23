@@ -74,7 +74,7 @@ import Testing
         await host.rooms.close(room.id)
     }
 
-    private func lobby(of id: RoomID, on rooms: RoomsModule) async throws -> RoomLobby {
+    private func lobby(of id: RoomRef, on rooms: RoomsModule) async throws -> RoomLobby {
         let state = try #require(await rooms.state(of: id))
         return RoomLobby(state: state, diagnostics: await rooms.diagnostics(of: id), session: nil)
     }

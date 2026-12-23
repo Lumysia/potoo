@@ -1,34 +1,23 @@
+import BurrowCore
 import Foundation
 import Observation
 import PotooInterface
-import class BurrowCore.Burrow
-import enum BurrowCore.BurrowError
-import struct BurrowCore.Moment
-import struct BurrowCore.Person
-import enum BurrowCore.Relation
-import enum BurrowCore.Scope
-import enum BurrowCore.IdentityStatus
 
-/// One person's page: who they are, what they are doing, how to reach them and what the player can
-/// change about them. It reads the person from Burrow's directory, so every change shows at once.
 @Observable
 public final class FriendProfileModel: BurrowActing {
     public let burrow: Burrow
-    public let id: PotooInterface.PersonID
-    public private(set) var room: FriendRoom?
-    /// The friend room the player hosts now and this person has no seat in.
-    public private(set) var hostedRoom: RoomID?
-    /// Whether this person got an invitation to `hostedRoom` from this page.
+    public let id: PersonRef
+    public private(set) var room: PotooInterface.FriendRoom?
+    public private(set) var hostedRoom: RoomRef?
     public private(set) var isInvited = false
     public private(set) var safetyWords: [String]?
-    /// Whether the player keeps this person at the top of their friends list.
     public private(set) var isFavorite = false
     public var failure: BurrowError?
 
     private let services: AppServices
     private let friendsPlaying: FriendsPlaying
 
-    public init(id: PotooInterface.PersonID, burrow: Burrow, services: AppServices, playing: FriendsPlaying) {
+    public init(id: PersonRef, burrow: Burrow, services: AppServices, playing: FriendsPlaying) {
         self.id = id
         self.burrow = burrow
         self.services = services
@@ -40,7 +29,6 @@ public final class FriendProfileModel: BurrowActing {
     }
 
     public var avatar: PlayerAvatar? { person.map { PlayerAvatar(of: $0) } }
-    /// What the person is playing now, from the status their devices publish.
     public var playing: PlayingStatus? { person.flatMap { friendsPlaying.playing($0.id) } }
     public var isFriend: Bool { person?.relation == .friend }
     public var isBlocked: Bool { person?.relation == .blocked }
@@ -48,7 +36,6 @@ public final class FriendProfileModel: BurrowActing {
     public var canJoin: Bool { room.map { $0.players < $0.capacity } ?? false }
     public var canInvite: Bool { isFriend && hostedRoom != nil }
 
-    /// The person's own name, shown under a nickname the player gave them.
     public var profileName: String? {
         guard let person, person.nickname != nil else { return nil }
         return person.profile.name
@@ -59,7 +46,6 @@ public final class FriendProfileModel: BurrowActing {
         return person.identity != .trusted
     }
 
-    /// What this person posted, newest first.
     public var moments: [Moment] {
         guard let person else { return [] }
         return burrow.moments.feed.moments.filter { $0.author == person.id }
@@ -88,7 +74,6 @@ public final class FriendProfileModel: BurrowActing {
         }
     }
 
-    /// Sends this person an invitation to the room the player hosts.
     public func invite() async -> Reason? {
         guard let hostedRoom else { return nil }
         do throws(Reason) {
@@ -142,7 +127,7 @@ public final class FriendProfileModel: BurrowActing {
 
     private func reloadRooms() async {
         room = await services.rooms.friendRooms(title: nil).first { $0.host == id }
-        let hosted: RoomID? = if let state = await services.rooms.hosted(), case .friends = state.kind, !state.seats.seats.contains(where: { $0.person == id }) {
+        let hosted: RoomRef? = if let state = await services.rooms.hosted(), case .friends = state.kind, !state.seats.seats.contains(where: { $0.person == id }) {
             state.id
         } else {
             nil

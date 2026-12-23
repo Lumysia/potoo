@@ -1,9 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A console's keys and system data on this device. The keys file is kept only to open system
-/// software at import; games read the data archives unpacked under the engine's system folder,
-/// one folder per archive named by its id.
 public actor ConsoleSystemFiles: SystemFiles {
     static let archivesFolder = "sysdata"
     static let versionArchive = "0100000000000809"
@@ -12,7 +9,6 @@ public actor ConsoleSystemFiles: SystemFiles {
     private let keysFile: URL
     private let archives: URL
 
-    /// `systemFolder` is the folder the engine reads a console's own files from.
     public init(keysFile: URL, systemFolder: URL) {
         self.keysFile = keysFile
         archives = systemFolder.appendingPathComponent(Self.archivesFolder, isDirectory: true)
@@ -68,7 +64,6 @@ public actor ConsoleSystemFiles: SystemFiles {
         }
     }
 
-    /// Unpacks every data archive among the folder's content archives; returns how many.
     private static func unpack(_ folder: URL, keys: ConsoleKeys, into staging: URL) throws -> Int {
         var unpacked = 0
         for file in contentArchives(in: folder) {
@@ -87,8 +82,8 @@ public actor ConsoleSystemFiles: SystemFiles {
         return unpacked
     }
 
-    /// A system software folder holds content archives as `<id>.nca` files, or as folders of
-    /// that name with the archive in a file `00`.
+    /// A system software folder holds content archives as `<id>.nca` files, or as folders of that
+    /// name with the archive in a file `00`.
     private static func contentArchives(in folder: URL) -> [URL] {
         let walker = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey])
         let files = walker?.compactMap { $0 as? URL }.filter { (try? $0.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true } ?? []

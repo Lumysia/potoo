@@ -39,6 +39,8 @@ targets:
         product: PotooAppModel
       - package: Potoo
         product: PotooAssembly
+      - package: Potoo
+        product: PotooBurrow
       - target: nx2potoo
         destinationFilters: [macOS]
         embed: true

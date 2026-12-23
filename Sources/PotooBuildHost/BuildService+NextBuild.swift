@@ -3,10 +3,6 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
-    /// What each game's next build at the offered engine will be made of, by title: one per
-    /// platform and set of game files this host has built. It is worked out from the newest
-    /// finished build whose folder is still here, since that is the folder a build starts from
-    /// (`nearestWorkFolder`); without one everything is made anew and nothing can be said.
     func nextBuilds() async throws(Reason) -> [String: [NextBuild]] {
         let builds = try database.reading { db in
             try BuildRow.filter(Column("engine") == offer.engine.rawValue).order(Column("finishedAt").desc).fetchAll(db)

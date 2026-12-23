@@ -1,11 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// Play sessions on one device: the single launch path every entry point uses, the "playing"
-/// status, and settling each session exactly once.
 public actor FakePlaySessions: PlaySessions {
     private let world: FakeWorld
-    private let person: PersonID
+    private let person: PersonRef
     private let device: DeviceInfo
     private let library: any GameLibrary
     private let installer: any Installer
@@ -20,10 +18,9 @@ public actor FakePlaySessions: PlaySessions {
     private var starting = false
     private var watchers: [SessionID: Task<Void, Never>] = [:]
     private let hub = EventHub<SessionChange>()
-    /// The user slot of the player whose sessions these are.
     private let slot: UserSlot
 
-    public init(world: FakeWorld, person: PersonID, device: DeviceInfo, library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, slot: UserSlot = .primary) {
+    public init(world: FakeWorld, person: PersonRef, device: DeviceInfo, library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, slot: UserSlot = .primary) {
         self.world = world
         self.slot = slot
         self.person = person
@@ -60,7 +57,7 @@ public actor FakePlaySessions: PlaySessions {
         let laid = try await overlays.overlays(for: request.title, build: build.artifact.gameBuild)
 
         var online: OnlineParameters?
-        var room: RoomID?
+        var room: RoomRef?
         if let entry = request.room, let rooms {
             let seat = SeatRequest(userSlot: slot, account: await runtime.onlineAccount(for: entry.playsUnder(person)), name: person.rawValue, compatibility: compatibility)
             online = try await rooms.enter(entry, as: seat)
@@ -177,7 +174,6 @@ public actor FakePlaySessions: PlaySessions {
         try? await activeSession?.send(.stop)
     }
 
-    /// The player presses the running game's menu button.
     public func requestOverlay() async {
         await (activeSession as? FakeEngineSession)?.requestOverlay()
     }
@@ -186,7 +182,6 @@ public actor FakePlaySessions: PlaySessions {
         active
     }
 
-    /// Waits until a session's events have all been handled.
     public func waitUntilSettled(_ session: SessionID) async {
         _ = await watchers[session]?.valueUnlessCancelled()
     }

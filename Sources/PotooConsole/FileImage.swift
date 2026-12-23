@@ -1,7 +1,6 @@
 import Foundation
 
-/// The read-only file system image (RomFS) inside a data archive: lists its files and copies
-/// them out. Names come from the image, so each is checked before it becomes a path.
+/// Names come from the image, so each is checked before it becomes a path.
 struct FileImage {
     struct File: Equatable {
         var path: [String]
@@ -49,7 +48,6 @@ struct FileImage {
         self.files = files
     }
 
-    /// Copies every file into `folder`, keeping the image's own tree.
     func extract(to folder: URL) throws {
         for file in files {
             try Task.checkCancellation()
@@ -73,7 +71,6 @@ struct FileImage {
         return Array(try archive.read(offset, Int(size)))
     }
 
-    /// The name whose length field is at `field`: one path component, never a way out of the folder.
     private static func name(in table: [UInt8], at field: Int) throws -> String {
         guard field + 4 <= table.count else { throw ContentArchive.Failure.unreadable }
         let length = Int(table.integer(at: field) as UInt32)

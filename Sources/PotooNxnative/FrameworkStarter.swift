@@ -11,7 +11,6 @@ extension FrameworkImages {
 
 struct FrameworkStarter: GameStarter {
     let runsInThisProcess = true
-    /// Where each session's own copy of the game's framework goes.
     let copies: URL
 
     func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
@@ -155,7 +154,6 @@ struct GameFramework: @unchecked Sendable {
         startCall().map { String(cString: $0) }
     }
 
-    /// The touch controls' menu button runs `opened`; the framework keeps it for the life of the process, which ends with the game.
     @MainActor func onMenu(_ opened: @escaping @Sendable () -> Void) {
         let context = Unmanaged.passRetained(MenuOpened(opened)).toOpaque()
         menuCall({ context in
@@ -182,8 +180,7 @@ struct GameFramework: @unchecked Sendable {
 
     var canEnd: Bool { endCall != nil }
 
-    /// Ends the game as a quit does and leaves its image dormant; `done` runs on the main
-    /// thread once it is. Should the end fail, the framework ends the process instead.
+    /// Should the end fail, the framework ends the process instead.
     @MainActor func end(_ done: @escaping @MainActor () -> Void) {
         guard let endCall else { return }
         let context = Unmanaged.passRetained(MainThreadCall(done)).toOpaque()
@@ -200,7 +197,8 @@ struct GameFramework: @unchecked Sendable {
         return true
     }
 
-    /// A search of all the game's memory answers only when it is done, so this runs off the main thread.
+    /// A search of all the game's memory answers only when it is done, so this runs off the main
+    /// thread.
     func command(_ line: String) -> String? {
         guard let commandCall else { return nil }
         var answer = [CChar](repeating: 0, count: Self.longestAnswer)
@@ -217,7 +215,7 @@ struct GameFramework: @unchecked Sendable {
         }
     }
 
-    /// dm_setting_live touches the game's views, so it runs on the main thread; a framework without it changes nothing live.
+    /// dm_setting_live touches the game's views, so it runs on the main thread.
     @MainActor func live(_ env: String, value: String?) -> Bool {
         guard let liveCall else { return false }
         return env.withCString { name in

@@ -5,12 +5,9 @@ import ImageIO
 import PotooInterface
 import UniformTypeIdentifiers
 
-/// Cuts a picked photo down to the picture a player keeps: the middle square, `PlayerPhoto.side`
-/// pixels wide, upright and in sRGB, as a small JPEG.
 public enum SquarePhoto {
     static let quality = 0.8
 
-    /// The JPEG for any image the system reads (HEIC and JPEG from Photos, PNG), or nil when `image` isn't one.
     public static func jpeg(from image: Data) -> Data? {
         let side = PlayerPhoto.side
         guard let source = CGImageSourceCreateWithData(image as CFData, nil),

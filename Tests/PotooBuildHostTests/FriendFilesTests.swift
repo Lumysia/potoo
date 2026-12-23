@@ -4,16 +4,16 @@ import Foundation
 import GRDB
 import PotooBuildHost
 import PotooBurrow
-@testable import PotooHostBurrow
 import PotooInterface
 import Testing
+@testable import PotooHostBurrow
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct FriendFilesTests {
     let fixture: HostFixture
     let fake = FakeBurrow(.fresh("Studio Mac"))
-    let friend: BurrowCore.PersonID
+    let friend: PersonID
     let server: BuildHostServer
 
     init() async throws {
@@ -35,7 +35,6 @@ struct FriendFilesTests {
         await fixture.host.waitUntilIdle()
     }
 
-    /// The catalog's games without the builds that would come next, which a build changes.
     func offered() async throws -> [HostGame] {
         try await fixture.host.catalog().games.map { game in
             var game = game

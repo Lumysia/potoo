@@ -4,9 +4,9 @@ import Foundation
 import PotooAppModel
 import PotooBurrow
 import PotooFakes
-import PotooTestWorld
 import PotooInterface
 import PotooTestSupport
+import PotooTestWorld
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -34,7 +34,7 @@ struct FriendsModelTests {
     func aChatLinkReplacesTheSelectedDirectoryPage(_ page: FriendsDestination) async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
         let friend = try #require(app.identity.burrow?.friends.directory.friends.first)
-        let id = PotooInterface.PersonID(friend.id.description)
+        let id = PersonRef(friend.id)
         app.friendsDestination = page
         app.open(.friend(id))
         app.open(.chat(id))
@@ -313,7 +313,7 @@ extension FriendsModelTests {
         var services = TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow))
         let person = try #require(fake.burrow.friends.directory.friends.first).id
         let world = FakeWorld()
-        let host = FakeBuildHost(id: PotooInterface.PersonID(person.description), name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
+        let host = FakeBuildHost(id: PersonRef(person), name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
         services.buildClient = FakeBuildServiceClient(world: world, person: "player", hosts: [host])
         let app = AppModel(services: services)
         let burrow = try #require(app.identity.burrow)
@@ -370,10 +370,10 @@ extension FriendsModelTests {
         #expect(model.sections.flatMap(\.rows).filter { $0.id == tom }.count == 1)
         #expect(model.actions(for: .pair(tom)).contains(.unfavorite))
         let kind = RecordSet<FavoriteFriend>(FavoriteFriend.self)
-        let record = FavoriteFriend(person: PotooInterface.PersonID(tom.description))
+        let record = FavoriteFriend(person: PersonRef(tom))
         #expect(try await burrow.data.elements(in: kind) == [record])
 
-        let page = app.profile(of: PotooInterface.PersonID(tom.description), on: burrow)
+        let page = app.profile(of: PersonRef(tom), on: burrow)
         let followingPage = Task { await page.follow() }
         defer { followingPage.cancel() }
         try await eventually { page.isFavorite }

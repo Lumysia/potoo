@@ -16,7 +16,7 @@ struct PlayedTimeTests {
 
     private func record(_ start: Date?, _ end: Date, on device: String = "a") -> PlayRecord {
         PlayRecord(
-            session: SessionID(UUID().uuidString), title: TitleID("0100000000010000"), device: DeviceID(device),
+            session: SessionID(UUID().uuidString), title: TitleID("0100000000010000"), device: DeviceRef(device),
             gameBuild: GameBuildID("b"), started: start ?? end, playable: start, ended: end, outcome: .exited
         )
     }

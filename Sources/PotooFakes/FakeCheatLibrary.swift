@@ -1,9 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Cheats held in memory. `source` is what a fetch finds for each game: names per build, from
-/// one made-up collection, with `versions` naming builds' version numbers. A draft needs a name
-/// and code; any text is code here.
 public actor FakeCheatLibrary: CheatLibrary {
     public static let collection = CheatSource(name: "Made-Up Cheats", page: URL(string: "https://example.com/cheats")!)
 
@@ -28,7 +25,6 @@ public actor FakeCheatLibrary: CheatLibrary {
         isOffline = offline
     }
 
-    /// While set, no list can be read and a launch can't take the cheats along.
     public func setUnreadable(_ reason: Reason?) {
         unreadable = reason
     }

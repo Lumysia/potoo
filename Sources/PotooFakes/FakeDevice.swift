@@ -1,10 +1,8 @@
 import Foundation
 import PotooInterface
 
-/// One person's device with every fake wired the way the app's startup wires real parts:
-/// system services, the engine registry, the build client, and all nine modules.
 public struct FakeDevice: Sendable {
-    public let person: PersonID
+    public let person: PersonRef
     public let info: DeviceInfo
     public let storage: FakeStorage
     public let notifier: FakeNotifier
@@ -27,13 +25,10 @@ public struct FakeDevice: Sendable {
         SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers, pictures: FakePlayerPictures(), photos: FakePlayerPhotos())
     }
 
-    /// Sessions on this device for the player in another user slot, sharing everything else.
     public func sessions(as slot: UserSlot, world: FakeWorld) -> FakePlaySessions {
         FakePlaySessions(world: world, person: person, device: info, library: library, installer: installer, saves: saves, settings: settings, overlays: workshop, engines: engines, rooms: rooms, slot: slot)
     }
 
-    /// Adds a game another device has, with the same host and play choice, and installs it, as
-    /// a player does on each of their devices: every device keeps its own library.
     public func install(_ game: HostGame, like other: FakeDevice) async throws(Reason) {
         guard let item = await other.library.item(game.title), let choice = item.choice else { throw .notFound }
         try await library.add(game, from: item.entry.host)
@@ -42,8 +37,8 @@ public struct FakeDevice: Sendable {
         await installer.waitUntilIdle(game.title)
     }
 
-    public static func make(world: FakeWorld, person: PersonID, deviceClass: DeviceClass = .iPhone, cloud: FakeSaveCloud, hosts: [FakeBuildHost], gpuArchitecture: String = "applegpu_g17p") async throws(Reason) -> FakeDevice {
-        let info = DeviceInfo(id: DeviceID("\(person)-\(deviceClass.rawValue)-\(UUID().uuidString.prefix(4).lowercased())"), deviceClass: deviceClass, os: OSVersion(26, 2), gpuArchitecture: gpuArchitecture)
+    public static func make(world: FakeWorld, person: PersonRef, deviceClass: DeviceClass = .iPhone, cloud: FakeSaveCloud, hosts: [FakeBuildHost], gpuArchitecture: String = "applegpu_g17p") async throws(Reason) -> FakeDevice {
+        let info = DeviceInfo(id: DeviceRef("\(person)-\(deviceClass.rawValue)-\(UUID().uuidString.prefix(4).lowercased())"), deviceClass: deviceClass, os: OSVersion(26, 2), gpuArchitecture: gpuArchitecture)
         let storage = FakeStorage()
         let engine = FakeEngineRuntime(device: info.id, cloud: cloud)
         let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)])
@@ -70,19 +65,16 @@ public struct FakeDevice: Sendable {
     }
 }
 
-/// A ready world for previews and quick tests: one build host with the sample catalog, and one
-/// person whose phone has Lantern Valley installed and played once.
 public struct FakeScenario: Sendable {
     public let world: FakeWorld
     public let host: FakeBuildHost
     public let cloud: FakeSaveCloud
     public let device: FakeDevice
-    /// The friend's Mac, in `preview()` only.
     public let friendDevice: FakeDevice?
 
-    public static let player: PersonID = "player"
-    public static let friend: PersonID = "friend"
-    public static let hostPerson: PersonID = "build-host"
+    public static let player: PersonRef = "player"
+    public static let friend: PersonRef = "friend"
+    public static let hostPerson: PersonRef = "build-host"
 
     public static func standard(deviceClass: DeviceClass = .iPhone) async throws(Reason) -> FakeScenario {
         let world = FakeWorld()
@@ -100,8 +92,6 @@ public struct FakeScenario: Sendable {
         return FakeScenario(world: world, host: host, cloud: cloud, device: device, friendDevice: nil)
     }
 
-    /// A busy world for interface previews: Lantern Valley played once, Harbor Racers mid-build, a friend playing in an all-friends room the player
-    /// can join from the friend's status, and a resource mod from that friend in the workshop.
     public static func preview(deviceClass: DeviceClass = .iPhone) async throws(Reason) -> FakeScenario {
         let base = try await standard(deviceClass: deviceClass)
         let phone = base.device
@@ -145,7 +135,6 @@ public struct FakeScenario: Sendable {
     }
 }
 
-/// Launch answers fixed in advance, for tests and previews.
 public struct FakeLaunchDecisions: LaunchDecisions {
     public var saveChoice: SaveChoice?
     public var proceeds: Bool

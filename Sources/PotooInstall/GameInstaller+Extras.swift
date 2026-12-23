@@ -3,9 +3,8 @@ import GRDB
 import PotooInterface
 
 extension GameInstaller {
-    /// Keeps an archive the host sent for one of this device's requests until it joined that
-    /// build. The stream replays after a restart, so an archive the build already joined is
-    /// not kept again.
+    /// The stream replays after a restart, so an archive the build already joined is not kept
+    /// again.
     func archiveArrived(_ chunk: Chunk, for request: BuildRequestID) async {
         guard chunk.variant == nil || chunk.variant == device.gpuArchitecture else { return }
         let kept = try? await transact { db -> Bool in
@@ -19,10 +18,8 @@ extension GameInstaller {
         await joinArchives()
     }
 
-    /// Adds each waiting archive to its installed build without a switch: fetched within the
-    /// space check, then the build is laid out again with it and recorded so, but only while no
-    /// session runs it; otherwise at the next cleanup point. An archive for a request that is
-    /// neither installed nor being prepared is dropped, and one that can't be fetched waits.
+    /// A build is laid out again only while no session runs it, otherwise at the next cleanup
+    /// point.
     func joinArchives() async {
         await joining.run { await joinWaitingArchives() }
     }
@@ -44,7 +41,7 @@ extension GameInstaller {
         }
     }
 
-    private func join(_ chunk: Chunk, to request: BuildRequestID, of title: TitleID, from host: PersonID) async throws(Reason) {
+    private func join(_ chunk: Chunk, to request: BuildRequestID, of title: TitleID, from host: PersonRef) async throws(Reason) {
         let key = "archive/" + request.rawValue
         var joined = false
         try await chunks.holding(key, missing: folder.has(chunk.digest) ? [] : [chunk], from: host, layout: 0) { () async throws(Reason) in
@@ -61,7 +58,6 @@ extension GameInstaller {
         if !joined { await collect() }
     }
 
-    /// Adds a chunk to the build made for `request`; says whether the game still has it.
     private func record(_ chunk: Chunk, with request: BuildRequestID, of title: TitleID) async throws(Reason) -> Bool {
         try await turn(title) { () async throws(Reason) -> Bool in
             try await self.transact { db in
@@ -79,7 +75,6 @@ extension GameInstaller {
         return await runtime.cacheBytes(of: title)
     }
 
-    /// Clears what every engine cached for a game; `busy` while a session runs it.
     func clearCache(of title: TitleID) async throws(Reason) {
         for engine in engines.all {
             try await engine.runtime.clearCache(of: title)
@@ -87,7 +82,6 @@ extension GameInstaller {
         try await write { db in try InstallTables.setCacheClear(title, false, db) }
     }
 
-    /// Clears a deleted game's caches, or, while a session still runs it, at a cleanup after it.
     func dropCache(of title: TitleID) async {
         do throws(Reason) {
             try await clearCache(of: title)
@@ -96,7 +90,6 @@ extension GameInstaller {
         }
     }
 
-    /// Clears the caches of deleted games whose sessions have ended since.
     func clearPendingCaches() async {
         let titles = (try? await transact { db in try InstallTables.cacheClears(db) }) ?? []
         for title in titles {

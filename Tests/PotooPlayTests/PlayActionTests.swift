@@ -1,4 +1,4 @@
-import struct BurrowCore.PeerDevice
+import BurrowCore
 import BurrowFake
 import Foundation
 import GRDB

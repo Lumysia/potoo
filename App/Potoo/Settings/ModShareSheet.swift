@@ -1,9 +1,9 @@
 import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
 
-/// Where a mod goes: one of the player's chats, their own devices first.
 struct ModShareSheet: View {
     let model: ModsModel
     let item: WorkshopItem
@@ -49,7 +49,6 @@ struct ModShareSheet: View {
         .sheetSize()
     }
 
-    /// The player's own devices, then every chat they can write in, then friends without one.
     private var chats: [Scope] {
         guard let burrow = app.identity.burrow else { return [] }
         let directory = burrow.friends.directory
@@ -77,8 +76,8 @@ struct ModShareSheet: View {
     private func audience(of scope: Scope) -> Audience {
         switch scope {
         case .own: .ownDevices
-        case .pair(let person): .people([PotooInterface.PersonID(person.description)])
-        case .group(let group): .group(PotooInterface.GroupID(group.description))
+        case .pair(let person): .people([PersonRef(person)])
+        case .group(let group): .group(GroupRef(group))
         }
     }
 }

@@ -5,8 +5,8 @@ import PotooAppModel
 import PotooBurrow
 import PotooFakes
 import PotooInterface
-import PotooTestWorld
 import PotooTestSupport
+import PotooTestWorld
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -17,7 +17,7 @@ struct FriendsPlayingTests {
         let friend = fake.requestFriendship(from: Profile(name: "Juno"))
         try await fake.burrow.friends.accept(friend)
         let friends = app.friends(on: fake.burrow)
-        let profile = app.profile(of: PotooInterface.PersonID(friend.description), on: fake.burrow)
+        let profile = app.profile(of: PersonRef(friend), on: fake.burrow)
         let phone = PeerDevice(person: friend, device: try #require(DeviceID(friend.description)))
         let kind = StatusKind<PlayingStatus>(PlayingStatus.self)
         let older = PlayingStatus(title: "0100aaaa00010000", gameName: "Lantern Valley", since: Date(timeIntervalSinceNow: -600))

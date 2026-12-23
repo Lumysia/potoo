@@ -3,13 +3,9 @@ import GRDB
 import PotooBurrow
 import PotooInterface
 
-/// Saves on this device, for the player who plays: the pre-launch comparison, the plan the engine
-/// follows, the save lineage that travels with the save, snapshots and restores. The engine's own
-/// sync is the only cloud writer; this module decides whether it runs and which version a session
-/// starts from. The history and backups of every save here are the device's, whoever plays, since
-/// the device's own save is shared and a game can save for several players in one session.
+/// The engine's own sync is the only cloud writer; this module decides whether it runs and which
+/// version a session starts from.
 public actor SavesModule: Saves {
-    /// The engine that runs a game here, and the installed build when there is one.
     public struct GameEngine: Sendable {
         public var runtime: any EngineRuntime
         public var build: InstalledBuild?
@@ -22,7 +18,6 @@ public actor SavesModule: Saves {
 
     public typealias EngineLookup = @Sendable (TitleID) async throws(Reason) -> GameEngine
 
-    /// The module's own settings, registered at startup.
     public static let settings: [SettingDefinition] = [
         SettingDefinition(
             id: alwaysAsk,
@@ -43,9 +38,9 @@ public actor SavesModule: Saves {
     let store: any DatabaseWriter
     let player: PlayerID
     let slot: UserSlot
-    let device: DeviceID
+    let device: DeviceRef
     let cloud: (any SaveCloud)?
-    let people: @Sendable () async throws(Reason) -> [UserSlot: PersonID]
+    let people: @Sendable () async throws(Reason) -> [UserSlot: PersonRef]
     let engine: EngineLookup
     let storage: any AppStorage
     let settings: (any SettingsStore)?
@@ -59,9 +54,7 @@ public actor SavesModule: Saves {
         listener?.cancel()
     }
 
-    /// `database` holds what is the player's alone and `store` what the device keeps of every
-    /// save; `people` names who plays in each slot, the online players only.
-    public init(database: any DatabaseWriter, store: any DatabaseWriter, player: Player, device: DeviceID, cloud: (any SaveCloud)?, people: @escaping @Sendable () async throws(Reason) -> [UserSlot: PersonID], engine: @escaping EngineLookup, storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
+    public init(database: any DatabaseWriter, store: any DatabaseWriter, player: Player, device: DeviceRef, cloud: (any SaveCloud)?, people: @escaping @Sendable () async throws(Reason) -> [UserSlot: PersonRef], engine: @escaping EngineLookup, storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
         self.database = database
         self.store = store
         self.player = player.id
@@ -81,14 +74,12 @@ public actor SavesModule: Saves {
         }
     }
 
-    /// The game's engine, with the saves it had from before each kind had its own place carried over.
     func ready(_ title: TitleID) async throws(Reason) -> GameEngine {
         let game = try await engine(title)
         try await separate(title, game)
         return game
     }
 
-    /// What the game keeps: what its build says, or without one what this device has of it.
     func kinds(of title: TitleID, _ game: GameEngine) async throws(Reason) -> Set<SaveKind> {
         if let build = game.build { return await game.runtime.saveKinds(of: build) }
         let known = try await reading(store) { db in try SavesTables.parts(in: db).filter { $0.0 == title }.map(\.1.kind) }
@@ -133,10 +124,8 @@ public actor SavesModule: Saves {
         for (title, part) in parts { await send(title, part) }
     }
 
-    /// Sends a save when it is the tip of the one line of play and the cloud doesn't hold it:
-    /// what a restore or a conversion put in place, or a session couldn't send. A fork waits for
-    /// the player's choice, and the engine's send replaces only the cloud version it last saw, so
-    /// another device's newer save is never overwritten.
+    /// The engine's send replaces only the cloud version it last saw, so another device's newer
+    /// save is never overwritten.
     func send(_ title: TitleID, _ part: SavePart) async {
         guard let cloud, case .available = await cloud.status() else { return }
         do throws(Reason) {
@@ -159,9 +148,8 @@ public actor SavesModule: Saves {
         hub.subscribe()
     }
 
-    /// The save's history from every device: what the cloud folder holds, and this device's own
-    /// entries not yet written there. Throws when the cloud is there and its part can't be read,
-    /// since a history without the other devices would hide a fork.
+    /// Throws when the cloud is there and its part can't be read, since a history without the other
+    /// devices would hide a fork.
     public func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
         var shared: [SaveLineageEntry] = []
         if let cloud, case .available = await cloud.status(), let owner = try await owner(of: part) {
@@ -170,7 +158,6 @@ public actor SavesModule: Saves {
         return try await lineage(of: title, part: part, sharing: shared)
     }
 
-    /// The history as far as this device can tell now, for a step that goes on without the cloud.
     func knownLineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
         do throws(Reason) {
             return try await lineage(of: title, part: part)
@@ -186,7 +173,6 @@ public actor SavesModule: Saves {
         return SaveLineage((shared + own).filter { seen.insert($0.id).inserted })
     }
 
-    /// Whose the save is in the cloud; nil for a player who keeps saves on this device only.
     func owner(of part: SavePart) async throws(Reason) -> SaveOwner? {
         switch part {
         case .device: .device

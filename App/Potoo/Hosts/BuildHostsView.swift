@@ -3,9 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// Every source this device gets games from, the same on every device, each opening to its page
-/// and removable there, by swipe and from its context menu. A Mac that can run a host of its own
-/// reaches its settings from one row below them.
 struct BuildHostsView: View {
     @State private var model: BuildHostsModel
     @State private var renaming: BuildSource?
@@ -135,8 +132,6 @@ struct HostRow: View {
     }
 }
 
-/// A build host's picture: a Mac, or a folder for builds copied onto the device, on a circle sized
-/// like a person's so hosts line up with them.
 struct HostAvatarView: View {
     static let host = "desktopcomputer"
 
@@ -165,8 +160,6 @@ extension View {
         .controllerCancels(while: source.wrappedValue != nil) { source.wrappedValue = nil }
     }
 
-    /// Asks before a source goes, offering to move its games elsewhere first when another source
-    /// has them.
     func removeSourceDialog(_ removal: Binding<SourceRemoval?>, model: BuildHostsModel) -> some View {
         question(removal) { removal in
             var choices: [Choice] = []

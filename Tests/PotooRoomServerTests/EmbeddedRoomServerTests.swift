@@ -9,9 +9,9 @@ import Testing
 
     @Test func servesOneRoomAtATimeOnItsGamePort() async throws {
         let server = EmbeddedRoomServer()
-        let room = RoomID(rawValue: "room-1")
+        let room = RoomRef(rawValue: "room-1")
         try await server.start(RoomServerConfiguration(room: room, title: "0100000000010000", services: [.nex]))
-        await #expect(throws: Reason.busy) { try await server.start(RoomServerConfiguration(room: RoomID(rawValue: "room-2"), title: "0100000000010000", services: [.nex])) }
+        await #expect(throws: Reason.busy) { try await server.start(RoomServerConfiguration(room: RoomRef(rawValue: "room-2"), title: "0100000000010000", services: [.nex])) }
         await #expect(throws: Reason.notFound) { try await server.connect(port: 80) }
         let stream = try await server.connect(port: 443)
         try await stream.send(Data([0x16, 0x03, 0x01]))

@@ -1,34 +1,22 @@
-import struct BurrowCore.AppData
-import enum BurrowCore.BurrowEvent
-import class BurrowCore.FriendDirectory
-import struct BurrowCore.GrowingSet
-import struct BurrowCore.PeerDevice
+import BurrowCore
 import Foundation
 import GRDB
 import PotooBurrow
 import PotooInterface
 
-/// Play sessions on this device: the one launch path every entry point takes, play records and
-/// play time from every device of the person, and settling each session exactly once, also
-/// after the system killed it.
 public actor PlaySessionsModule: PlaySessions {
-    /// The modules a launch goes through.
     public struct Parts: Sendable {
         public var library: any GameLibrary
         public var installer: any Installer
         public var saves: any Saves
         public var settings: any SettingsStore
-        /// Asked in order; each source's overlays come after the ones before.
+        /// In order: each source's overlays come after the ones before.
         public var overlays: [any LaunchOverlays]
         public var engines: EngineRegistry
         public var rooms: (any Rooms)?
-        /// The device's players and the one whose sessions these are; without them a session
-        /// plays as the first user and the game sees no other.
         public var players: (any Players)?
         public var player: PlayerID?
-        /// Draws the players' pictures for the game; without it the game shows its plain one.
         public var pictures: (any PlayerPictures)?
-        /// The players' photos: a player with one shows it to the game instead of the drawn picture.
         public var photos: (any PlayerPhotos)?
 
         public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: [any LaunchOverlays], engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil, pictures: (any PlayerPictures)? = nil, photos: (any PlayerPhotos)? = nil) {
@@ -60,13 +48,13 @@ public actor PlaySessionsModule: PlaySessions {
     private var watchers: [SessionID: Task<Void, Never>] = [:]
     private var startedSignals: [SessionID: AsyncStream<Void>] = [:]
     private let recordSync: RecordSync
-    private var identity: PersonID?
+    private var identity: PersonRef?
     private var inbound: Task<Void, Never>?
     private var friends: PlayingFriends?
     private var friendWatcher: Task<Void, Never>?
     let presence = PlayingPresence()
     private let hub = EventHub<SessionChange>()
-    private var companions: [SessionID: Set<PersonID>] = [:]
+    private var companions: [SessionID: Set<PersonRef>] = [:]
 
     public init(database: any DatabaseWriter, device: DeviceInfo, parts: Parts) throws(Reason) {
         self.database = database
@@ -175,8 +163,7 @@ public actor PlaySessionsModule: PlaySessions {
         try? await running?.connection.send(.stop)
     }
 
-    /// Stops a game whose launch failed after its engine started, and waits until it is gone
-    /// and recorded. One that can't be told to stop stays the running session.
+    /// A game that can't be told to stop stays the running session.
     private func end(_ connection: any EngineSession) async {
         do throws(Reason) {
             try await connection.send(.stop)
@@ -191,7 +178,6 @@ public actor PlaySessionsModule: PlaySessions {
         running?.summary
     }
 
-    /// Waits until every event of a session has been handled.
     public func waitUntilSettled(_ session: SessionID) async {
         await watchers[session]?.value
     }
@@ -236,16 +222,13 @@ public actor PlaySessionsModule: PlaySessions {
         hub.subscribe()
     }
 
-    /// Starts syncing play records and friend activity through Burrow, hands over what waited,
-    /// takes in the records of the person's other devices, publishes "playing" as `me`, and keeps
-    /// a running game's friend list to `directory`, nudged by `events`.
     public func showRing(from provider: @escaping @Sendable () async -> String?) {
         ring = provider
     }
 
     public func connect(_ data: AppData, as me: PeerDevice, directory: FriendDirectory, events: @escaping @Sendable () -> AsyncStream<BurrowEvent>) async {
         recordSync.connect(data)
-        identity = PersonID(me.person.description)
+        identity = PersonRef(me.person)
         let friends = PlayingFriends(directory: directory, events: events)
         self.friends = friends
         friendWatcher?.cancel()
@@ -333,9 +316,8 @@ public actor PlaySessionsModule: PlaySessions {
         }
     }
 
-    /// Settles every session the engines left unsettled. Evidence whose saves couldn't all be
-    /// recorded is kept for the next try; for `title`, that failure stops the launch, so no new
-    /// session starts ahead of saves the history doesn't have yet.
+    /// For `title`, a failure stops the launch, so no new session starts ahead of saves the history
+    /// doesn't have yet.
     private func settleEvidence(blocking title: TitleID?) async throws(Reason) {
         var blocked: Reason?
         for engine in parts.engines.all {
@@ -366,8 +348,7 @@ public actor PlaySessionsModule: PlaySessions {
         if let blocked { throw blocked }
     }
 
-    /// Records a session's saves in order and stops at the first that fails, so a later save is
-    /// never recorded ahead of an earlier one.
+    /// Stops at the first that fails, so a later save is never recorded ahead of an earlier one.
     private func recordSaves(_ commits: [SaveCommit], of session: Followed) async -> Reason? {
         for commit in commits {
             do throws(Reason) {
@@ -453,7 +434,7 @@ public actor PlaySessionsModule: PlaySessions {
         }
     }
 
-    private func followSeats(of room: RoomID, in session: SessionID) -> Task<Void, Never>? {
+    private func followSeats(of room: RoomRef, in session: SessionID) -> Task<Void, Never>? {
         guard let rooms = parts.rooms else { return nil }
         let changes = rooms.changes()
         return Task { [weak self] in
@@ -464,7 +445,7 @@ public actor PlaySessionsModule: PlaySessions {
         }
     }
 
-    private func meet(_ room: RoomID, in session: SessionID) async {
+    private func meet(_ room: RoomRef, in session: SessionID) async {
         guard let state = await parts.rooms?.state(of: room), case .friends = state.kind else { return }
         var people = Set(state.seats.seats.filter { $0.device != device.id }.map(\.person))
         if let identity { people.remove(identity) }
@@ -479,8 +460,6 @@ public actor PlaySessionsModule: PlaySessions {
         }
     }
 
-    /// Keeps a session's record. When that fails its evidence stays for the next try, and whoever
-    /// watched it running still hears that it ended.
     @discardableResult
     private func settle(_ record: PlayRecord, activity: FriendActivity?) async -> Bool {
         let inserted = await LaunchPreparation.log.attempt("record session=\(record.session.rawValue)") {

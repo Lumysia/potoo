@@ -14,13 +14,11 @@ nonisolated struct PickedFile: Transferable {
     }
 }
 
-/// What came of picking: what can be sent, and how many of the picked couldn't be read.
 nonisolated struct PickedMedia: Sendable {
     var drafts: [MediaDraft] = []
     var unreadable = 0
 }
 
-/// Copies and shrinks what was picked, away from the main thread: a large photo takes a while.
 nonisolated enum MediaImport {
     @concurrent static func drafts(from items: [PhotosPickerItem]) async -> PickedMedia {
         var picked = PickedMedia()
@@ -34,8 +32,7 @@ nonisolated enum MediaImport {
         return picked
     }
 
-    /// Copies files from the file browser, which lends them only while it is asked to, so the
-    /// copies stay readable until they are sent.
+    /// The file browser lends files only while it asks for them, so they are copied.
     @concurrent static func drafts(fromFiles files: [URL]) async -> PickedMedia {
         var picked = PickedMedia()
         for file in files {

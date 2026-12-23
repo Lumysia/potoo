@@ -87,10 +87,6 @@ private extension Attachment {
     }
 }
 
-/// One photo or video of a message or a moment. Until a photo's own file is on this device the
-/// tile has only the small picture that travels with the message; drawn at the tile's size that
-/// would be a mosaic, so it is shown blurred with a sign that the photo is on its way, the way
-/// the viewer does.
 struct MediaTile: View {
     let attachment: Attachment
     let store: AttachmentStore
@@ -147,7 +143,6 @@ struct MediaTile: View {
 }
 
 private extension MediaTile {
-    /// How the photo's file is coming along: fetching, or waiting for the device that has it.
     @ViewBuilder
     var arrival: some View {
         switch store.state(of: attachment) {

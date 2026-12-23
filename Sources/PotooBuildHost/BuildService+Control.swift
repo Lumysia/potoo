@@ -3,14 +3,11 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
-    /// Has the engine at hand and everything the host knows of its games read with it.
     public func getReady() async throws(Reason) {
         try await engine.prepare()
         try await describeControl()
     }
 
-    /// Reads the control data of every game source imported before the host kept it, once, and
-    /// offers every stored image through this host's transport.
     public func describeControl() async throws(Reason) {
         let missing = try database.reading { db in
             try String.fetchAll(db, sql: "SELECT digest FROM source WHERE title IS NOT NULL AND digest NOT IN (SELECT source FROM control)")
@@ -26,9 +23,6 @@ extension BuildService {
         }
     }
 
-    /// Asks the engine for the wide art of every game that has no answer yet, storing and
-    /// offering what it finds. An unknown answer (no network) ends the round; the rest are asked
-    /// again next time.
     public func findBanners() async throws(Reason) {
         let titles = try database.reading { db in
             try String.fetchAll(db, sql: "SELECT DISTINCT title FROM source WHERE kind = 'base' AND title NOT IN (SELECT title FROM banner) ORDER BY title")
@@ -54,7 +48,6 @@ extension BuildService {
         }
     }
 
-    /// What each source is, keeping its control data: every image is stored like a chunk and offered.
     func describe(_ sources: [Digest]) async throws(Reason) -> [SourceDescription?] {
         let control = layout.staged.appending(path: "control-\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? FileManager.default.removeItem(at: control) }
@@ -73,7 +66,6 @@ extension BuildService {
         return found
     }
 
-    /// Each source's covers under the ids this host's transport fetches them by.
     func covers() throws(Reason) -> [String: [String: CoverImage]] {
         let offered = try offeredImages()
         return try storedCovers().mapValues { covers in
@@ -81,7 +73,6 @@ extension BuildService {
         }
     }
 
-    /// Each game's wide art under the id this host's transport fetches it by.
     func banners() throws(Reason) -> [String: CoverImage] {
         let offered = try offeredImages()
         var banners: [String: CoverImage] = [:]
@@ -92,13 +83,11 @@ extension BuildService {
         return banners
     }
 
-    /// Each source's display version, for the sources whose control data says one.
     func displayVersions() throws(Reason) -> [String: String] {
         let rows = try database.reading { db in try ControlRow.filter(Column("displayVersion") != nil).fetchAll(db) }
         return Dictionary(rows.compactMap { row in row.displayVersion.map { (row.source, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// Each source's names, for the sources whose control data carries any.
     static func storedNames(_ db: Database) throws -> [String: LocalizedText] {
         Dictionary(try ControlRow.fetchAll(db).compactMap { row in
             let names = try Wire.decode([String: String].self, from: row.names)

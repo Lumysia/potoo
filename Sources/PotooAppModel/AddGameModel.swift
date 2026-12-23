@@ -5,14 +5,13 @@ import PotooInterface
 @Observable
 public final class AddGameModel {
     public struct Shelf: Identifiable, Hashable, Sendable {
-        public var id: PersonID { host.id }
+        public var id: PersonRef { host.id }
         public var host: BuildHost
         public var games: [HostGame]
         public var hasCatalog: Bool
     }
 
     public private(set) var shelves: [Shelf] = []
-    /// Games already in the library; they stay on every shelf that has them, marked as such.
     public private(set) var owned: Set<TitleID> = []
     public private(set) var isLoaded = false
     public var failure: Reason?
@@ -48,8 +47,7 @@ public final class AddGameModel {
         isLoaded = true
     }
 
-    /// Every host's copy of a game, the one on `host` first and the others newest first.
-    public func sources(of title: TitleID, first host: PersonID) -> [GameSource] {
+    public func sources(of title: TitleID, first host: PersonRef) -> [GameSource] {
         let all = shelves.compactMap { shelf in shelf.games.first { $0.title == title }.map { GameSource(host: shelf.host, game: $0) } }
         return all.filter { $0.id == host } + all.filter { $0.id != host }.newestFirst
     }

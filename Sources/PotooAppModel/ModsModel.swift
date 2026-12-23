@@ -2,14 +2,11 @@ import Foundation
 import Observation
 import PotooInterface
 
-/// A game's mods page: the mods on this device for the game and which of them it uses. Using a
-/// mod changes the game's play choice, so one that changes the game's code prepares it again.
 @Observable
 public final class ModsModel {
     public let title: TitleID
     public private(set) var items: [WorkshopItem] = []
     public private(set) var enabled: [WorkshopEntryID] = []
-    /// The installed build's id; nil while the game isn't on this device, when no mod can be used.
     public private(set) var build: GameBuildID?
     public private(set) var isAdding = false
     public private(set) var isSharing = false
@@ -23,7 +20,6 @@ public final class ModsModel {
         self.services = services
     }
 
-    /// Where this game's mods lie, for showing the folder.
     public var folder: URL { services.workshop.folder(of: title) }
 
     public func follow() async {
@@ -42,8 +38,6 @@ public final class ModsModel {
         }
     }
 
-    /// Reads the mods and the choice again; a mod the choice names that is no longer on the
-    /// device leaves the choice.
     public func reload() async {
         items = await services.workshop.items(for: title)
         build = await services.installer.state(of: title).current?.artifact.gameBuild
@@ -58,7 +52,6 @@ public final class ModsModel {
         enabled.contains(item.entry.id)
     }
 
-    /// Whether the mod is made for the installed version of the game.
     public func fits(_ item: WorkshopItem) -> Bool {
         guard let build else { return true }
         return item.entry.fits(title, build: build)
@@ -68,14 +61,11 @@ public final class ModsModel {
         item.entry.parts.compactMap { services.workshopKinds[$0.kind] }
     }
 
-    /// Whether using the mod sends its files to the build host and prepares the game again.
     public func needsRebuild(_ item: WorkshopItem) -> Bool {
         let platform = services.system.device.device.deviceClass.platform
         return kinds(of: item).contains { $0.effect[platform] == .build }
     }
 
-    /// Adds the mods in a folder or archive the player picked. One added again under its name
-    /// replaces the earlier copy, and stays in use if it was.
     public func add(from source: URL) async {
         isAdding = true
         defer { isAdding = false }
@@ -90,7 +80,6 @@ public final class ModsModel {
         await reload()
     }
 
-    /// Fetches a mod a friend shared, so it can be used.
     public func subscribe(_ item: WorkshopItem) async {
         fetching.insert(item.entry.id)
         failure = await attempt { try await self.services.workshop.subscribe(item.entry.id) }
@@ -102,12 +91,10 @@ public final class ModsModel {
         fetching.contains(item.entry.id)
     }
 
-    /// Whether mods can be sent to friends and one's own devices: the player is online.
     public var canShare: Bool {
         if case .ready = services.burrow { true } else { false }
     }
 
-    /// Sends a mod with its files; returns whether it went.
     public func share(_ item: WorkshopItem, with audience: Audience) async -> Bool {
         isSharing = true
         defer { isSharing = false }
@@ -115,7 +102,6 @@ public final class ModsModel {
         return failure == nil
     }
 
-    /// Deletes a mod from this device.
     public func remove(_ item: WorkshopItem) async {
         if isEnabled(item) { await setEnabled(false, item) }
         failure = await attempt { try await self.services.workshop.remove(item.entry.id) }

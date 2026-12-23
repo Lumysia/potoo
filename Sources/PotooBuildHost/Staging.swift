@@ -1,9 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Puts stored sources where an engine reads them, at paths and with dates that depend on their
-/// content alone: engines that key steps by file name, size and date then reuse a step exactly
-/// when its inputs are the same bytes, wherever the originals came from.
 struct Staging {
     static let fixedDate = Date(timeIntervalSince1970: 946_684_800)
 
@@ -20,8 +17,6 @@ struct Staging {
         return folder
     }
 
-    /// A code mod alone in a folder of its own, under the name it came with: an engine may read
-    /// from the name which build of the game a patch is for.
     func codeMod(_ digest: Digest, name: String) throws(Reason) -> URL {
         let folder = layout.staged.appending(path: "code-mods").appending(path: try ContentStore.fileName(of: digest))
         try stage([digest], into: folder, names: [digest: name])

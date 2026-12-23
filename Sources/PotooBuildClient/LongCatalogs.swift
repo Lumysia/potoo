@@ -3,15 +3,14 @@ import Foundation
 import PotooBurrow
 import PotooInterface
 
-/// A catalog whose file is on its way.
 struct ArrivingCatalog {
     let published: Date
     let task: Task<Void, Never>
 }
 
 extension BurrowBuildClient {
-    func take(_ catalog: HostCatalog, from friend: BurrowCore.PersonID) async {
-        let host = PotooInterface.PersonID(friend.description)
+    func take(_ catalog: HostCatalog, from friend: PersonID) async {
+        let host = PersonRef(friend)
         if names[host] == nil { await name(friend) }
         if let last = catalogs[host], last.published > catalog.published { return }
         let isNew = !known.contains(host)
@@ -20,10 +19,9 @@ extension BurrowBuildClient {
         hub.send(.catalog(host))
     }
 
-    /// Fetches the file of a catalog too long for a message, unless a newer one is here or on
-    /// its way. The host's last catalog stays until the new one is complete.
-    func fetch(_ catalog: LongHostCatalog, in file: FileRef?, from friend: BurrowCore.PersonID) {
-        let host = PotooInterface.PersonID(friend.description)
+    /// The host's last catalog stays until the new one is complete.
+    func fetch(_ catalog: LongHostCatalog, in file: FileRef?, from friend: PersonID) {
+        let host = PersonRef(friend)
         guard let file, file.size <= LongHostCatalog.largestFile else { return }
         if let last = catalogs[host], last.published >= catalog.published { return }
         if let arriving = arrivingCatalogs[host] {
@@ -40,8 +38,7 @@ extension BurrowBuildClient {
         })
     }
 
-    /// The catalog in a file a host sent, kept in the app's folder so it is fetched once.
-    private func read(_ catalog: LongHostCatalog, in file: FileRef, of host: PotooInterface.PersonID) async throws(Reason) -> HostCatalog {
+    private func read(_ catalog: LongHostCatalog, in file: FileRef, of host: PersonRef) async throws(Reason) -> HostCatalog {
         guard let folder = roots[AppFolder.catalogs.rawValue] else { throw Reason.notFound.with(["folder": AppFolder.catalogs.rawValue]) }
         let kept = folder.appending(path: Self.name(of: file, of: host))
         if !FileManager.default.fileExists(atPath: kept.path) {
@@ -64,13 +61,13 @@ extension BurrowBuildClient {
         }
     }
 
-    private func removeCatalogs(of host: PotooInterface.PersonID, in folder: URL, except kept: String) {
+    private func removeCatalogs(of host: PersonRef, in folder: URL, except kept: String) {
         for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] where name.hasPrefix(host.rawValue + "-") && name != kept {
             try? FileManager.default.removeItem(at: folder.appending(path: name))
         }
     }
 
-    static func name(of file: FileRef, of host: PotooInterface.PersonID) -> String {
+    static func name(of file: FileRef, of host: PersonRef) -> String {
         "\(host.rawValue)-\(file.id.description).json"
     }
 }

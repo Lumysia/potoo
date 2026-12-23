@@ -1,12 +1,7 @@
+import BurrowCore
 import Foundation
 import Observation
 import PotooInterface
-import struct BurrowCore.Attachment
-import class BurrowCore.Burrow
-import enum BurrowCore.BurrowError
-import struct BurrowCore.FileID
-import struct BurrowCore.FileLocation
-import struct BurrowCore.FileRef
 
 @MainActor
 @Observable

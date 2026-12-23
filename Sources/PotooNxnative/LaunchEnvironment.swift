@@ -5,8 +5,6 @@ import PotooInterface
 public struct NxnativePlaces: Sendable {
     public var root: URL
     public var caches: URL
-    /// The folder games write the screenshots they take into; nil leaves them where the engine
-    /// puts them by itself.
     public var screenshots: URL?
 
     public init(root: URL, caches: URL, screenshots: URL? = nil) {
@@ -28,7 +26,6 @@ public struct NxnativePlaces: Sendable {
     }
 
     var sessions: URL { root.appendingPathComponent("sessions", isDirectory: true) }
-    /// Where the engine reads the files of a player's own console from.
     public var system: URL { root.appendingPathComponent("system", isDirectory: true) }
 
     func title(_ title: TitleID) -> URL {
@@ -41,12 +38,10 @@ struct GameLayout: Sendable {
 
     var app: URL { folder.appendingPathComponent("Game.app", isDirectory: true) }
     var framework: URL { folder.appendingPathComponent("DmGame.framework", isDirectory: true) }
-    /// The game's own code with the engine in it.
     var code: URL {
         let framework = framework.appendingPathComponent("DmGame")
         return FileManager.default.fileExists(atPath: framework.path) ? framework : app.appendingPathComponent("Contents/MacOS/dmhost")
     }
-    /// What the game declares about itself.
     var control: URL {
         let framework = framework.appendingPathComponent("dm/control.nacp")
         return FileManager.default.fileExists(atPath: framework.path) ? framework : app.appendingPathComponent("Contents/Resources/control.nacp")
@@ -124,7 +119,6 @@ enum LaunchEnvironment {
     }
 
     static let owned = Set(Switch.allCases.map(\.rawValue))
-    /// Every engine switch starts with it.
     static let prefix = "DM_"
 
     static func make(_ plan: SessionPlan, layout: GameLayout, settings: LauncherSettings, places: NxnativePlaces, folder: SessionFolder, deviceUID: String, relay: UInt16? = nil, control: String? = nil) -> [String: String] {
@@ -160,16 +154,14 @@ enum LaunchEnvironment {
         parent.filter { !$0.key.hasPrefix(prefix) }.merging(launch) { $1 }
     }
 
-    static func networkAccount(of person: PersonID) -> String {
+    static func networkAccount(of person: PersonRef) -> String {
         SHA256.hash(data: Data("nxnative-network-account:\(person.rawValue)".utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// A player with an online identity, or anyone in a room, has a friend list the game reads.
     static func hasFriendList(_ plan: SessionPlan) -> Bool {
         plan.onlineIdentity != nil || plan.online != nil
     }
 
-    /// The playing user's picture, for the game's own user picture.
     static func picture(of plan: SessionPlan) -> Data? {
         plan.users[plan.userSlot]?.picture
     }

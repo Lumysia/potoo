@@ -13,7 +13,6 @@ struct LibraryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var width
 
-    /// Whether there is width for a grid: a Mac window, an iPad that isn't squeezed to a column.
     private var isWide: Bool { width == .regular }
 
     var body: some View {
@@ -146,7 +145,6 @@ struct LibraryView: View {
         }
     }
 
-    /// Space opens the selected game's page and Delete asks to remove it, as in the Finder.
     private func handleKey(_ press: KeyPress) -> KeyPress.Result {
         guard press.modifiers.isEmpty else { return .ignored }
         switch press.key {
@@ -172,7 +170,6 @@ struct LibraryView: View {
     }
 }
 
-/// The name of a part of the Library over how many games it has.
 private struct SectionHeading: View {
     let title: Text
     let count: Text
@@ -191,7 +188,6 @@ private struct SectionHeading: View {
     }
 }
 
-/// Games as a grid of tiles where there is width for one, else as a list of rows.
 private struct CoverLayout<Item: Identifiable, Tile: View, Row: View>: View {
     let items: [Item]
     let isWide: Bool
@@ -227,7 +223,6 @@ private struct CoverLayout<Item: Identifiable, Tile: View, Row: View>: View {
     }
 }
 
-/// What the Library says when the games on this device couldn’t be read.
 private struct UnreadableLibrary: View {
     let reason: Reason
     let model: LibraryModel
@@ -243,7 +238,6 @@ private struct UnreadableLibrary: View {
     }
 }
 
-/// What Home and the Library say before the device has any game.
 struct NoGamesYet: View {
     @Environment(AppModel.self) private var app
 
@@ -265,8 +259,6 @@ struct NoGamesYet: View {
     }
 }
 
-/// Which games the grid shows and in what order: the system's menu, and the same options as a
-/// controller's menu panel, reached from the toolbar above the grid.
 private struct LibraryViewOptions: View {
     @Bindable var model: LibraryModel
 

@@ -1,5 +1,4 @@
-import struct BurrowCore.AppData
-import struct BurrowCore.LatestRecords
+import BurrowCore
 import Foundation
 import GRDB
 import PotooBurrow
@@ -8,8 +7,6 @@ import PotooInterface
 extension GameInstaller {
     private static var intentRecords: LatestRecords<String, InstallIntent> { LatestRecords(InstallIntent.self) }
 
-    /// Syncs install intents through Burrow from now on: hands over what waited, and follows
-    /// intents other devices write for this one (install remotely, or withdraw).
     public func connect(_ data: AppData) {
         intents.connect(data)
         let changes = data.changes(in: Self.intentRecords)
@@ -37,9 +34,8 @@ extension GameInstaller {
         Task { await held.report() }
     }
 
-    /// Takes an intent from Burrow in the game's turn, if no local write is newer. Withdrawing
-    /// this device's intent removes the game in the same transaction, so the two never part, and
-    /// then its files and caches, as deleting it here does.
+    /// Withdrawing this device's intent removes the game in the same transaction, so the two never
+    /// part.
     private func adopt(_ intent: InstallIntent, since fence: RecordOutbox.Fence) async {
         let title = intent.title
         let mine = intent.device == device.id

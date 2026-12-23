@@ -1,0 +1,25 @@
+# Decisions
+
+Implementation choices and their reasons, one file per system. The design is in `docs/architecture.md`.
+
+- [Toolchain and language](toolchain.md)
+- [Concurrency and change signals](concurrency.md)
+- [Interface package](interface.md)
+- [Settings, play sessions and saves](play-and-saves.md)
+- [Converting the old app's data](old-app-data.md)
+- [Dependencies](dependencies.md)
+- [Modules and Burrow](burrow.md)
+- [Games' own online data (leaderboards)](leaderboards.md)
+- [Screenshots](screenshots.md)
+- [Library and install](library-and-install.md)
+- [Engine runtime (nxnative)](nxnative.md)
+- [Console files, amiibo and cheats](console.md)
+- [Mods](mods.md)
+- [Build service](build-service.md)
+- [App and interface](app.md)
+- [App: games, Home, Library and rooms](app-games.md)
+- [App: friends, chats and Activity](app-friends.md)
+- [App: identity, players and devices](app-devices.md)
+- [App: keyboard and controller](app-controller.md)
+- [Testing](testing.md)
+- [Repository](repository.md)

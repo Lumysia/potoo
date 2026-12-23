@@ -74,7 +74,6 @@ extension NxnativeRuntime {
         return try await offThePool { () throws(Reason) in try saves.separateCloud(title, kinds: kinds, from: folder, slot: slot, into: cloud) }
     }
 
-    /// Whether the cloud still holds what each start was decided against.
     func checkCloud(_ plan: SessionPlan) async throws(Reason) {
         guard let cloud = plan.saves.cloud else { return }
         for (part, start) in plan.saves.starts.sorted(by: { $0.key < $1.key }) where start.choice != .offline {

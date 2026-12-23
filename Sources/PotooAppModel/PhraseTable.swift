@@ -1,7 +1,6 @@
 import Foundation
 
-/// The rows of a string table that translate text an engine or a build host writes. Such text can
-/// carry a value ("extract 1.2.0"), so a row may hold `%@` in its place ("extract %@").
+/// A row may hold `%@` where the text carries a value ("extract %@" for "extract 1.2.0").
 public struct PhraseTable: Sendable {
     public struct Match: Equatable, Sendable {
         public var phrase: String
@@ -27,7 +26,6 @@ public struct PhraseTable: Sendable {
         self.patterns = patterns.sorted { ($1.phrase.count, $0.phrase) < ($0.phrase.count, $1.phrase) }
     }
 
-    /// The row for `text` and the values it carries; the most specific row wins.
     public func match(_ text: String) -> Match? {
         if fixed.contains(text) { return Match(phrase: text, values: []) }
         for pattern in patterns {

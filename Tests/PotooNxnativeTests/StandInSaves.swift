@@ -2,7 +2,6 @@ import Foundation
 import PotooInterface
 @testable import PotooNxnative
 
-/// Save calls for a runtime under test: nothing is saved anywhere until a type says otherwise.
 protocol StandInSaves: SaveCalls {}
 
 extension StandInSaves {

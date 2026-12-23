@@ -2,8 +2,6 @@ import BurrowCore
 import PotooAppModel
 import SwiftUI
 
-/// Adds a build host the way a friend is added: its friend code, typed or scanned. The host's owner
-/// has to allow the request, so once it is sent the page goes back to the list, where the request waits.
 struct AddBuildHostView: View {
     let model: BuildHostsModel
     @Environment(\.dismiss) private var dismiss

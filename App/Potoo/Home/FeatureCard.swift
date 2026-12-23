@@ -2,12 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// Home's lead: the player's games as a row of banners, the chosen one in the middle with its
-/// neighbours turned away at either side, and under it the game's name, what is new with it and
-/// what to do next. The page's height is the hero's: the name and the buttons take what they
-/// need and the banner the rest, as wide as the page lets it, so the lead fills the page
-/// whatever its size, with a peek of the shelves below when there are any. On a short screen (a
-/// phone on its side) the name and the buttons share one line to leave the banner the height.
 struct FeatureCarousel: View {
     let features: [Feature]
     let index: Int
@@ -52,9 +46,6 @@ private nonisolated enum FeatureMetrics {
     }
 }
 
-/// Lays out Home's lead in a height it is given: on a Mac the position line at the top, then the
-/// banners and the name and buttons as one group in the middle of what is left. A page too short for
-/// the group makes the lead taller than it was given, and the page scrolls.
 private struct FeatureLayout: Layout {
     let height: CGFloat
     let isInline: Bool
@@ -98,11 +89,6 @@ private struct FeatureLayout: Layout {
     }
 }
 
-/// The row of banners, each as wide as the room it was given allows and the chosen one centred.
-/// The chosen game alone places the row, with a spring that takes up each new choice from where
-/// the row already is, so quick presses glide on through several games and none is lost. A swipe
-/// (a finger, or two on a trackpad) moves the row while it lasts and then chooses the game it
-/// lands on; nothing about the row is ever read back into the choice.
 private struct FeatureBanners: View {
     let features: [Feature]
     let index: Int
@@ -166,8 +152,6 @@ private struct FeatureBanners: View {
         selection = features[position].id
     }
 
-    /// Ends a swipe: the row springs from where the finger left it to the game it lands on, or
-    /// back to the chosen one.
     private func land(translation: CGFloat, predicted: CGFloat, step: CGFloat) {
         let landing = CarouselSwipe.landing(from: index, translation: translation, predicted: predicted, pitch: step, count: features.count)
         withAnimation(reduceMotion ? nil : Self.glide) {
@@ -177,10 +161,6 @@ private struct FeatureBanners: View {
     }
 }
 
-/// Where a banner sits and how it turns, from how many places it is from the middle of the row:
-/// the chosen one faces the player, and its neighbours turn away, smaller and darker. The
-/// distance animates as one number, so a banner turns as it passes the middle however far the
-/// row glides.
 private nonisolated struct BannerPlacement: ViewModifier, Animatable {
     var distance: Double
     let step: CGFloat
@@ -202,7 +182,6 @@ private nonisolated struct BannerPlacement: ViewModifier, Animatable {
 }
 
 
-/// Which of the player's games Home leads with, as "Your Games" and its place among them.
 struct FeaturePosition: View {
     let index: Int
     let count: Int
@@ -226,9 +205,6 @@ struct FeaturePosition: View {
     }
 }
 
-/// A game's art blurred across the page behind it and washed with the page's own background,
-/// lightly behind the artwork and almost whole further down, so text keeps its usual colours
-/// over it in light and dark.
 struct GameAtmosphere: View {
     let game: Game
 
@@ -245,8 +221,6 @@ struct GameAtmosphere: View {
     }
 }
 
-/// The chosen game's name, what is new with it and its buttons, stacked under the banner or,
-/// where the screen is short, side by side on one line.
 private struct FeatureActions: View {
     let feature: Feature
     let actions: GameActions
@@ -334,8 +308,6 @@ private struct FeatureActions: View {
         }
     }
 
-    /// The update that waits or the bar of a preparation, in a line every game keeps, so nothing
-    /// moves from one game to the next.
     private var underReason: some View {
         let isUpdateShown = feature.game.hasUpdate && feature.game.install.preparation == nil
         return Label("Update Available", systemImage: "arrow.down.circle.fill")
@@ -370,16 +342,12 @@ private struct FeatureActions: View {
 }
 
 extension Feature {
-    /// Whether the lead's main button does anything now: stopping a game's preparation waits until
-    /// it can be stopped.
     var canPerform: Bool {
         if case .stop(let isStoppable) = action { isStoppable } else { true }
     }
 }
 
 extension GameActions {
-    /// What the lead's main button does, whether it is pressed or the keyboard's or the
-    /// controller's focus is on the lead.
     func perform(_ feature: Feature) {
         guard feature.canPerform else { return }
         switch feature.action {
@@ -392,8 +360,6 @@ extension GameActions {
     }
 }
 
-/// What the game this device runs is doing now, in place of when it was last played: how long
-/// it has been played, or the room it is in with the others' faces, which opens the room.
 private struct NowLine: View {
     let now: NowPlaying
     @Environment(AppModel.self) private var app
@@ -440,7 +406,6 @@ private struct NowLine: View {
     }
 }
 
-/// A game's wide art, always 16:9, or its cover over a blurred fill of itself while it has none.
 struct FeatureArt: View {
     let game: Game
     @State private var artwork = GameArtwork()

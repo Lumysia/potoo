@@ -155,7 +155,6 @@ private struct HomeView: View {
         }
     }
 
-    /// The game focus is on, for its menu.
     private var focusedGame: Game? {
         switch placedFocus {
         case .lead: (model.features.first { $0.id == app.featured } ?? model.features.first)?.game
@@ -187,8 +186,6 @@ private struct HomeView: View {
     }
 }
 
-/// A row that scrolls sideways, under its title when it has one, as each of Home's sections is.
-/// Whatever lies past the edge shows there, which is how the row says there is more.
 private struct Shelf<Content: View>: View {
     let title: LocalizedStringKey?
     let focused: TitleID?
@@ -236,7 +233,6 @@ private struct Shelf<Content: View>: View {
     }
 }
 
-/// The rows of Home a keyboard's or a controller's focus scrolls the page to.
 private enum HomeRow: Hashable {
     case lead
     case shelf
@@ -274,7 +270,6 @@ enum HomeMetrics {
     static let shelfPeek: CGFloat = 96
 }
 
-/// A recently played game, its cover alone as in Apple's Games: the player knows the game.
 private struct ContinuePlayingCover: View {
     let game: Game
     let actions: GameActions

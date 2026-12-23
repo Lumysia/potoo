@@ -4,7 +4,6 @@ import Synchronization
 import Testing
 @testable import PotooNxnative
 
-/// The lines a running game answers, scripted: each request must be the next one expected.
 private final class ScriptedGame: Sendable {
     private let script: Mutex<[(request: String, answer: String?)]>
 

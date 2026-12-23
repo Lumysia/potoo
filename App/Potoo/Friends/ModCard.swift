@@ -2,7 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// A mod sent in a chat: what it is for, and a way to get it.
 struct ModCard: View {
     let entry: WorkshopEntry
     let isMine: Bool

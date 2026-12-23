@@ -3,8 +3,6 @@ import PotooBuildClient
 import PotooBuildFolder
 import PotooInterface
 
-/// Burrow hosts and build folders side by side: a host is in exactly one of them, a request goes
-/// where its host is, and a chunk belongs to the side whose ids its digest has.
 struct BuildClients: BuildServiceClient {
     let burrow: BurrowBuildClient
     let folders: FolderBuildClient
@@ -13,12 +11,12 @@ struct BuildClients: BuildServiceClient {
         await burrow.hosts() + folders.hosts()
     }
 
-    func catalog(of host: PersonID) async -> HostCatalog? {
+    func catalog(of host: PersonRef) async -> HostCatalog? {
         if let catalog = await folders.catalog(of: host) { return catalog }
         return await burrow.catalog(of: host)
     }
 
-    func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
+    func submit(_ request: BuildRequest, to host: PersonRef, attachments: [URL]) async throws(Reason) {
         try await side(of: host).submit(request, to: host, attachments: attachments)
     }
 
@@ -47,7 +45,7 @@ struct BuildClients: BuildServiceClient {
         await burrow.allowRelay(for: request)
     }
 
-    func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {
+    func fetchCover(_ cover: CoverImage, from host: PersonRef, to destination: URL) async throws(Reason) {
         try await side(of: host).fetchCover(cover, from: host, to: destination)
     }
 
@@ -55,11 +53,11 @@ struct BuildClients: BuildServiceClient {
         try await side(of: chunk.digest).verify(chunk, at: file)
     }
 
-    func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason) {
+    func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {
         try await side(of: host).reportHeld(chunks, to: host)
     }
 
-    func removeBuildFolder(_ host: PersonID) async throws(Reason) {
+    func removeBuildFolder(_ host: PersonRef) async throws(Reason) {
         try await folders.removeBuildFolder(host)
     }
 
@@ -67,7 +65,7 @@ struct BuildClients: BuildServiceClient {
         Self.merged([burrow.changes(), folders.changes()])
     }
 
-    private func side(of host: PersonID) async -> any BuildServiceClient {
+    private func side(of host: PersonRef) async -> any BuildServiceClient {
         await folders.catalog(of: host) != nil ? folders : burrow
     }
 

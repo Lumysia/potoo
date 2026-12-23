@@ -1,11 +1,8 @@
-import enum BurrowCore.BurrowEvent
-import class BurrowCore.FriendDirectory
-import struct BurrowCore.Person
+import BurrowCore
 import Foundation
+import PotooBurrow
 import PotooInterface
 
-/// The playing identity's friends as games see them, read from Burrow's friend directory, and
-/// a nudge each time one is added, removed, renamed, or comes online or goes.
 struct PlayingFriends: Sendable {
     let directory: FriendDirectory
     let events: @Sendable () -> AsyncStream<BurrowEvent>
@@ -28,7 +25,7 @@ struct PlayingFriends: Sendable {
     }
 
     static func friend(_ person: Person) -> SessionFriend {
-        SessionFriend(person: PersonID(person.id.description), name: person.displayName, online: person.presence.isOnline)
+        SessionFriend(person: PersonRef(person.id), name: person.displayName, online: person.presence.isOnline)
     }
 
     static func changesFriends(_ event: BurrowEvent) -> Bool {

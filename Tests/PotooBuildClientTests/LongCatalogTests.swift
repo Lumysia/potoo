@@ -1,18 +1,18 @@
 import BurrowCore
 import BurrowFake
 import Foundation
-@testable import PotooBuildClient
 import PotooBurrow
 import PotooInterface
 import PotooTestSupport
 import Testing
+@testable import PotooBuildClient
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct LongCatalogTests {
     let fake = FakeBurrow(.fresh("Player"))
     let folder = FileManager.default.temporaryDirectory.appending(path: "catalogs-\(UUID().uuidString)")
-    let host: BurrowCore.PersonID
+    let host: PersonID
 
     init() async throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -22,7 +22,7 @@ struct LongCatalogTests {
         try await fake.burrow.friends.accept(host)
     }
 
-    var hostID: PotooInterface.PersonID { PotooInterface.PersonID(host.description) }
+    var hostID: PersonRef { PersonRef(host) }
 
     func client() async -> BurrowBuildClient {
         let client = BurrowBuildClient(roots: [AppFolder.catalogs.rawValue: folder])

@@ -11,12 +11,10 @@ public final class PlayModel {
         public var options: PlayOptions
         public var opening = Opening.choices
 
-        /// The page the panel shows first.
         public enum Opening: Hashable, Sendable {
             case choices
             case together
-            /// The room this device hosts, reached from outside the panel.
-            case room(RoomID)
+            case room(RoomRef)
         }
     }
 
@@ -28,22 +26,14 @@ public final class PlayModel {
             if panel == nil { invitee = nil }
         }
     }
-    /// The chat the panel's next new room invites as soon as it is open.
     public private(set) var invitee: InviteChat?
     public private(set) var launching: TitleID?
     public private(set) var friendRooms: [FriendRoomEntry] = []
-    /// The room this device hosts now. It stays open until its host closes it, so every place
-    /// that offers a new room shows this one instead.
     public private(set) var hostedRoom: RoomState?
-    /// The rooms this device tried to join and couldn't, with why, so their invitations stop
-    /// offering what isn't there. A join that works takes its room off again.
-    public private(set) var missedRooms: [RoomID: Reason] = [:]
-    /// The hosted room that kept a new one from opening, until the player has answered. The
-    /// answer names the room itself, since a dialog clears this as it closes.
+    public private(set) var missedRooms: [RoomRef: Reason] = [:]
+    /// The answer names the room itself, since a dialog clears this as it closes.
     public var roomInTheWay: RoomState?
-    /// The overlay over the running game, while the player has it open.
     public private(set) var overlay: InGameOverlayModel?
-    /// The game this device runs and the room it is in, or the room it hosts while none runs.
     public private(set) var now: NowPlaying?
     public var failure: Reason?
     public let prompts: LaunchPrompts
@@ -76,8 +66,6 @@ public final class PlayModel {
         }
     }
 
-    /// Opens the Play panel on Play Together; a game that can't play with others just starts.
-    /// With a chat, the room the panel opens next invites it.
     public func playTogether(_ title: TitleID, inviting chat: InviteChat? = nil) async {
         guard case .choose(let options) = await action(for: title) else {
             await play(title)
@@ -88,8 +76,6 @@ public final class PlayModel {
         invitee = chat
     }
 
-    /// The games of the list that open the Play panel, so that a room can be opened for them,
-    /// in the list's order.
     public func playableTogether(_ games: [Game]) async -> [Game] {
         var playable: [Game] = []
         for game in games {
@@ -98,14 +84,11 @@ public final class PlayModel {
         return playable
     }
 
-    /// The friend room this device hosts, which an invitation from a chat goes to.
     public var hostedFriendRoom: RoomState? {
         guard let hostedRoom, case .friends = hostedRoom.kind else { return nil }
         return hostedRoom
     }
 
-    /// Invites a chat to the friend room this device hosts; false when it hosts none, so the
-    /// player picks a game instead.
     public func inviteToHostedRoom(_ chat: InviteChat) async -> Bool {
         await refreshHostedRoom()
         guard let room = hostedFriendRoom else { return false }
@@ -132,8 +115,6 @@ public final class PlayModel {
         return await join(pass)
     }
 
-    /// Joins a friend's room. The pass of the room this device hosts (the player's own invitation
-    /// or link) shows that room instead, since nobody joins the room they host.
     public func join(_ pass: RoomPass) async -> Reason? {
         await refreshHostedRoom()
         if let hostedRoom, pass.room == hostedRoom.id {
@@ -149,21 +130,19 @@ public final class PlayModel {
         return reason
     }
 
-    /// Whether a failed join says something about the room itself, not about this device or
-    /// the game: a room that closed or can't be reached, an invitation that ran out.
     private static func endsInvitation(_ reason: Reason) -> Bool {
         [Reason.roomClosed.code, Reason.roomUnreachable.code, Reason.inviteExpired.code].contains(reason.code)
     }
 
-    public func openRoom(access: RoomAccess, capacity: Int) async -> RoomID? {
+    public func openRoom(access: RoomAccess, capacity: Int) async -> RoomRef? {
         await opened { () async throws(Reason) in try await self.services.rooms.open(try await self.spec(capacity: capacity, access: access), as: try await self.hostSeat()) }
     }
 
-    public func openPublicRoom(capacity: Int) async -> RoomID? {
+    public func openPublicRoom(capacity: Int) async -> RoomRef? {
         await opened { () async throws(Reason) in try await self.services.rooms.openPublic(try await self.spec(capacity: capacity), as: try await self.hostSeat(), consented: true) }
     }
 
-    private func opened(_ open: () async throws(Reason) -> RoomState) async -> RoomID? {
+    private func opened(_ open: () async throws(Reason) -> RoomState) async -> RoomRef? {
         do throws(Reason) {
             let room = try await open()
             hostedRoom = room
@@ -189,13 +168,11 @@ public final class PlayModel {
         }
     }
 
-    /// Brings `hostedRoom` up to date for a place outside the Play panel that shows it.
     public func refreshHostedRoom() async {
         hostedRoom = await services.rooms.hosted()
     }
 
-    /// Opens the Play panel on a room this device is in, hosted or joined.
-    public func showRoom(_ id: RoomID) async {
+    public func showRoom(_ id: RoomRef) async {
         guard let room = await services.rooms.state(of: id), !room.isClosed else {
             failure = .roomClosed
             return
@@ -207,7 +184,6 @@ public final class PlayModel {
         }
     }
 
-    /// Puts the running game in front of the app again.
     public func bringForward() async {
         do throws(Reason) {
             try await services.sessions.bringForward()
@@ -220,7 +196,6 @@ public final class PlayModel {
         await services.sessions.stop()
     }
 
-    /// Keeps `now` to the session and rooms of this device, from their changes.
     public func followNow() async {
         let sessions = services.sessions.changes()
         let rooms = services.rooms.changes()
@@ -249,8 +224,7 @@ public final class PlayModel {
         now = NowPlaying.make(session: session, room: room)
     }
 
-    /// Closes the hosted room that was in the way, so the player can create the one they wanted.
-    public func closeHostedRoom(_ room: RoomID) async {
+    public func closeHostedRoom(_ room: RoomRef) async {
         roomInTheWay = nil
         await services.rooms.close(room)
         await refreshHostedRoom()
@@ -300,7 +274,7 @@ public final class PlayModel {
         return try await services.sessions.hostSeat(for: panel.title)
     }
 
-    public func startHosting(_ room: RoomID) async {
+    public func startHosting(_ room: RoomRef) async {
         guard let title = await services.rooms.state(of: room)?.title else {
             failure = .roomClosed
             return
@@ -308,7 +282,7 @@ public final class PlayModel {
         await start(LaunchRequest(title: title, room: .hosting(room)))
     }
 
-    public func room(_ id: RoomID) -> RoomModel {
+    public func room(_ id: RoomRef) -> RoomModel {
         RoomModel(id: id, services: services)
     }
 
@@ -325,7 +299,6 @@ public final class PlayModel {
         }
     }
 
-    /// Opens the overlay over the game that is running, as the game's own menu button does.
     public func openOverlay() async {
         guard let session = await services.sessions.current() else { return }
         await openOverlay(over: session.id)
@@ -350,13 +323,11 @@ public final class PlayModel {
         await services.sessions.showOverlay(false)
     }
 
-    /// Holds an amiibo to the game's reader and goes back to the game, which reads it once it runs.
     private func scanAmiibo(_ file: URL) async throws(Reason) {
         try await services.sessions.scanAmiibo(file)
         await closeOverlay()
     }
 
-    /// Takes a picture of the game as it goes on, so the overlay closes first.
     public func takeScreenshot() async {
         guard let overlay, await overlay.takeScreenshot() else { return }
         await closeOverlay()

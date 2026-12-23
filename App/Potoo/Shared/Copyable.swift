@@ -7,10 +7,6 @@ import UIKit
 #endif
 
 extension View {
-    /// Lets a person copy `text` from this view with a long press or a secondary click, as in
-    /// Apple's own Settings, and share it when it is meant to travel. On a controller the view
-    /// is a stop whose A and Menu offer Copy. A sensitive value stays on this device, leaves the
-    /// clipboard soon and is never shared.
     func copyable(_ text: String, sharing: Bool = false, sensitive: Bool = false) -> some View {
         modifier(Copyable(text: text, sharing: sharing && !sensitive, sensitive: sensitive))
     }

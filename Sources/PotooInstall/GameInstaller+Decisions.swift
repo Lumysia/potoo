@@ -2,8 +2,6 @@ import Foundation
 import GRDB
 import PotooInterface
 
-/// What a decision leaves to do once its turn is over: work that waits on the network or the
-/// disk and must not hold up the next decision about the game.
 struct Effects: Sendable {
     var cancel: BuildRequestID?
     var collect = false
@@ -12,8 +10,8 @@ struct Effects: Sendable {
 }
 
 extension GameInstaller {
-    /// Runs `body` once every earlier decision about `title` has finished, so decisions about one
-    /// game never interleave. A body never waits for another turn of the same game.
+    /// Decisions about one game never interleave, so a body must never wait for another turn of the
+    /// same game.
     func turn<Value: Sendable>(_ title: TitleID, _ body: () async throws(Reason) -> Value) async throws(Reason) -> Value {
         try await turns.take(title, body)
     }
@@ -38,7 +36,6 @@ extension GameInstaller {
         }
     }
 
-    /// Stops the work under way for a game; called inside a turn that replaces or ends it.
     func stopWork(on title: TitleID) {
         preparations.removeValue(forKey: title)?.cancel()
         restores.removeValue(forKey: title)?.cancel()
@@ -46,8 +43,6 @@ extension GameInstaller {
         board.clear(title)
     }
 
-    /// Makes a new request from the library's current play choice, replacing any under way.
-    /// Runs inside a turn.
     func begin(_ title: TitleID) async -> Effects {
         preparations.removeValue(forKey: title)?.cancel()
         board.clear(title)
@@ -82,10 +77,6 @@ extension GameInstaller {
         }
     }
 
-    /// Brings one game in line with the latest play choice and the files at startup: a newer
-    /// choice than the one last acted on starts a new request, a request for the current choice
-    /// resumes (a failed one too when its reason passes by itself), a cancelled one or one failed
-    /// for a lasting reason stays as it is, and a build with missing files is repaired.
     func settle(_ title: TitleID) async {
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
             let key = self.ownIntentKey(title)
@@ -121,7 +112,6 @@ extension GameInstaller {
         await apply(effects ?? Effects(), to: title)
     }
 
-    /// The stored preparation with its failure dropped, while it is still the game's.
     private func clearFailure(of preparation: PreparationRecord) async throws(Reason) -> PreparationRecord? {
         try await transact { db in
             guard var stored = try InstallTables.preparation(preparation.title, db), stored.request.id == preparation.request.id else { return nil }
@@ -131,8 +121,6 @@ extension GameInstaller {
         }
     }
 
-    /// Starts a new request when the game's play choice or its host's catalog moved past what
-    /// this device last asked for.
     func recheck(_ title: TitleID) async {
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
             let key = self.ownIntentKey(title)
@@ -147,7 +135,7 @@ extension GameInstaller {
         await apply(effects ?? Effects(), to: title)
     }
 
-    func catalogChanged(_ host: PersonID) async {
+    func catalogChanged(_ host: PersonRef) async {
         if let catalog = await client.catalog(of: host) {
             do throws(Reason) {
                 try await library.update(from: catalog.games, on: host)
@@ -160,11 +148,6 @@ extension GameInstaller {
         }
     }
 
-    /// Whether a new request has to start by itself: the player's choice is newer than the
-    /// cursor, or the host's catalog now builds with another engine commit than a preparation
-    /// under way or than a request that installed nothing yet. A host that moved on from an
-    /// installed, playable build starts nothing: that is an update the player asks for
-    /// (`InstallState.update`).
     private func isBehind(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async -> Bool {
         guard let cursor, buildInputs(of: choice) == buildInputs(of: cursor) else { return true }
         guard record?.current == nil || preparation?.isRunning == true else { return false }
@@ -174,8 +157,6 @@ extension GameInstaller {
         return catalog.engineCommit != made
     }
 
-    /// What of a play choice a build is made from. A choice that differs only in mods laid over
-    /// the game at launch needs no new build.
     private func buildInputs(of choice: PlayChoice) -> PlayChoice {
         var inputs = choice
         inputs.mods = codeMods(of: choice)
@@ -184,7 +165,6 @@ extension GameInstaller {
         return inputs
     }
 
-    /// Every game this device has, prepares or is asked to have.
     func knownTitles() async -> [TitleID] {
         let stored = try? await transact { db in
             (try InstallTables.intents(db), try InstallTables.records(db), try InstallTables.preparations(db))
@@ -194,7 +174,6 @@ extension GameInstaller {
         return Set(titles).sorted()
     }
 
-    /// The record key of this device's intent for a game.
     nonisolated func ownIntentKey(_ title: TitleID) -> String {
         InstallIntent(device: device.id, title: title, wanted: true, at: .distantPast).recordKey
     }
@@ -203,9 +182,8 @@ extension GameInstaller {
         build.chunks(for: device).map(\.digest)
     }
 
-    /// What a build's laid-out folder takes beyond its chunks: the runtime clones the data chunks
-    /// (no extra space on APFS, and a clone's size can't be told from a copy's) and unpacks the
-    /// code chunk, so the folder is counted as the code chunk once more.
+    /// The runtime clones the data chunks and unpacks the code chunk, so the folder counts as the
+    /// code chunk once more.
     func layoutBytes(of artifact: ArtifactManifest) -> Int64 {
         artifact.uniqueChunks(for: device).filter { $0.role == .code }.reduce(0) { $0 + $1.size }
     }

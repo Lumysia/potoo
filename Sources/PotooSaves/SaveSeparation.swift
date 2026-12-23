@@ -1,32 +1,21 @@
 import Foundation
 import PotooInterface
 
-/// Where a joint save was found.
 enum JointPlace: String, Sendable {
     case here
     case cloud
 }
 
-/// Carries a game's history over from when one save held the first player's and the device's
-/// together. A game that keeps one kind of save goes on with the same entries. One that keeps
-/// both gets a history for each: the old entries, whose digests name the joint save, and on top
-/// of them one entry per part of every copy still held. Every id follows from what is carried
-/// over, so each device that does this writes the same history.
 struct SaveSeparation: Sendable {
-    /// The kinds of save the game keeps.
     var kinds: Set<SaveKind>
-    /// The copies still held: this device's, the cloud's.
     var held: [JointSave]
 
-    /// The kinds that take the old history: for a game that keeps both, the ones a held copy has,
-    /// so no history speaks of a save that never was.
     var carried: [SaveKind] {
         guard kinds.count > 1 else { return Array(kinds) }
         let found = Set(held.flatMap(\.parts.keys))
         return found.isEmpty ? [.player] : SaveKind.allCases.filter(found.contains)
     }
 
-    /// The old history of the save of the player in `slot`, as the entries of each part.
     func entries(_ old: [SaveLineageEntry], of slot: UserSlot) -> [SaveLineageEntry] {
         let history = SaveLineage(old)
         return carried.flatMap { kind in
@@ -34,12 +23,10 @@ struct SaveSeparation: Sendable {
         }
     }
 
-    /// The entry the save of `kind` goes on from when it was `entry` before.
     func id(_ entry: String, _ kind: SaveKind) -> String {
         kinds.count > 1 && kind == .device ? "\(entry)/device" : entry
     }
 
-    /// The entry of the part of `joint`, when the split gave it a digest of its own.
     func splitID(_ joint: JointSave, _ kind: SaveKind) -> String? {
         joint.parts[kind].flatMap { $0.digest == joint.digest ? nil : "separated/\(joint.digest.rawValue)/\(kind.rawValue)" }
     }
@@ -68,8 +55,6 @@ struct SaveSeparation: Sendable {
         return entries + joined(history, kind, of: slot)
     }
 
-    /// Of two held copies where one was made from the other, says so again for their parts, whose
-    /// own entries can't: each follows only its joint save.
     private func joined(_ history: SaveLineage, _ kind: SaveKind, of slot: UserSlot) -> [SaveLineageEntry] {
         held.flatMap { newer in
             held.compactMap { older -> SaveLineageEntry? in

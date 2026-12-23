@@ -3,13 +3,9 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The bar under a chat: a glass "+" for photos and videos, a glass text field and, once there is
-/// something to send, a prominent glass send button at the field's end. The button lies over the
-/// glass container, since the container draws its glass over anything inside it that isn't a glass
-/// view's own content. Only this bar reads the draft, so typing redraws it and never the
-/// messages, and the field keeps its size, so only the button animates. What comes and
-/// goes above the field (the message being answered or edited, the picked photos) flows out of the
-/// field's glass and back into it.
+/// The button lies over the glass container, since the container draws its glass over anything
+/// inside it that isn't a glass view's own content. Only this bar reads the draft, so typing never
+/// redraws the messages.
 struct Composer: View {
     let friends: FriendsModel
     @Bindable var model: ComposerModel
@@ -102,9 +98,6 @@ struct Composer: View {
     }
 }
 
-/// The "+" beside the field: photos and videos, files of any kind, and an invitation to play,
-/// into the room the player hosts or, without one, through a game picked here. Over a running
-/// game only the hosted room is offered, since picking a game would leave the one being played.
 private struct AttachMenu: View {
     let side: CGFloat
     let picker: MediaPicker
@@ -150,8 +143,6 @@ private struct AttachMenu: View {
         .task { await app.play.refreshHostedRoom() }
     }
 
-    /// What a controller's panel offers from the menu: the invitation, since it can't pick photos
-    /// or files.
     private var invitations: ChoiceList? {
         guard let chat else { return nil }
         if let room = app.play.hostedFriendRoom {
@@ -167,7 +158,6 @@ private struct AttachMenu: View {
     }
 }
 
-/// Above the field while answering or editing: what it is about and a button to drop it.
 private struct ModeBanner: View {
     @Binding var mode: ComposerMode
     let view: ConversationView

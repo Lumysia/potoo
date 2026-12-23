@@ -1,9 +1,9 @@
+import BurrowCore
+import BurrowFake
 import Foundation
 import PotooAppModel
 import PotooFakes
 import PotooInterface
-import BurrowFake
-import enum BurrowCore.Opened
 
 public enum TestWorld {
     public enum World: String, Sendable, CaseIterable {
@@ -49,6 +49,5 @@ public enum TestWorld {
         )
     }
 
-    /// The player a test world's device opens with.
     public static let player = Player(id: "player-1", name: "Player 1", avatar: PlayerAvatar(animal: "cat", color: "blue"), added: Date(timeIntervalSince1970: 0))
 }

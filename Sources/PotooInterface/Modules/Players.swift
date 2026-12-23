@@ -12,7 +12,7 @@ public protocol Players: Sendable {
     func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async throws(Reason)
     /// Gives a player an online identity, or with nil makes it local again. An identity belongs
     /// to at most one player on a device.
-    func setIdentity(_ person: PersonID?, of player: PlayerID) async throws(Reason)
+    func setIdentity(_ person: PersonRef?, of player: PlayerID) async throws(Reason)
     /// Removes a player; the last one can't be removed. Removing the active player makes the
     /// first remaining one active.
     func remove(_ player: PlayerID) async throws(Reason)

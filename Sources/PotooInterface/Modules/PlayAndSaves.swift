@@ -3,7 +3,7 @@ import Foundation
 /// Where a session joins a room.
 public enum RoomEntry: Hashable, Sendable {
     /// A room this device hosts and already opened.
-    case hosting(RoomID)
+    case hosting(RoomRef)
     /// A friend room, by a pass from an invite, a friend's status or a link.
     case pass(RoomPass)
     /// A public room from a listing. `consented` records that the player read and accepted
@@ -13,7 +13,7 @@ public enum RoomEntry: Hashable, Sendable {
     /// The identity a seat entered this way plays under: the person's own in a room with
     /// friends, and in a public room a new one each time, so strangers' games can't link the
     /// person to anything else.
-    public func playsUnder(_ person: PersonID?) -> PersonID {
+    public func playsUnder(_ person: PersonRef?) -> PersonRef {
         switch self {
         case .hosting, .pass: person ?? .random()
         case .publicRoom: .random()
@@ -48,7 +48,7 @@ public enum PlayAction: Hashable, Sendable {
     case choose(PlayOptions)
 
     /// The one place the decision is made.
-    public static func decide(_ title: TitleID, launch: Availability, capabilities: Set<Capability>, onlineIdentity: PersonID?) -> PlayAction {
+    public static func decide(_ title: TitleID, launch: Availability, capabilities: Set<Capability>, onlineIdentity: PersonRef?) -> PlayAction {
         if case .unavailable(let reason) = launch { return .unavailable(reason) }
         guard !capabilities.isDisjoint(with: [.onlineRooms, .localWireless]) else { return .start(LaunchRequest(title: title)) }
         let services = capabilities.contains(.onlineRooms) ? OnlineService.official : []
@@ -138,11 +138,11 @@ public struct ActiveSession: Hashable, Sendable {
     public var title: TitleID
     public var started: Date
     public var playable: Date?
-    public var room: RoomID?
+    public var room: RoomRef?
     /// What the running build can do on this device, so the in-game overlay offers only that.
     public var capabilities: Set<Capability>
 
-    public init(id: SessionID, title: TitleID, started: Date, playable: Date? = nil, room: RoomID? = nil, capabilities: Set<Capability> = []) {
+    public init(id: SessionID, title: TitleID, started: Date, playable: Date? = nil, room: RoomRef? = nil, capabilities: Set<Capability> = []) {
         self.id = id
         self.title = title
         self.started = started

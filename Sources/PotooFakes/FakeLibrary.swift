@@ -1,17 +1,14 @@
 import Foundation
 import PotooInterface
 
-/// The library on one device: its games and play choices kept here for every player of the
-/// device, and the person's collections kept as their records in the fake world, so each of
-/// their devices sees the same favourites.
 public actor FakeGameLibrary: GameLibrary {
     private let world: FakeWorld
-    private let person: PersonID
+    private let person: PersonRef
     private let hub = EventHub<LibraryChange>()
     private var entries: [TitleID: LibraryEntry] = [:]
     private var choices: [TitleID: PlayChoice] = [:]
 
-    public init(world: FakeWorld, person: PersonID) {
+    public init(world: FakeWorld, person: PersonRef) {
         self.world = world
         self.person = person
         let changes = world.changes()
@@ -38,12 +35,12 @@ public actor FakeGameLibrary: GameLibrary {
         await items().first { $0.entry.title == title }
     }
 
-    public func add(_ game: HostGame, from host: PersonID) async throws(Reason) {
+    public func add(_ game: HostGame, from host: PersonRef) async throws(Reason) {
         entries[game.title] = LibraryEntry(title: game.title, name: game.name, host: host, added: Date())
         hub.send(.items)
     }
 
-    public func update(from games: [HostGame], on host: PersonID) async throws(Reason) {
+    public func update(from games: [HostGame], on host: PersonRef) async throws(Reason) {
         var changed = false
         for game in games {
             guard var entry = entries[game.title], entry.host == host, entry.name != game.name else { continue }

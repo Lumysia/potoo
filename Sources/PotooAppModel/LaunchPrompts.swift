@@ -9,7 +9,6 @@ public final class LaunchPrompts: LaunchDecisions {
         case warning(Reason)
     }
 
-    /// Which device holds the newest save a waiting question is about, as the person knows it.
     public enum Holder: Hashable, Sendable {
         case thisDevice
         case device(String)
@@ -22,7 +21,6 @@ public final class LaunchPrompts: LaunchDecisions {
     private var pendingWarning: CheckedContinuation<Bool, Never>?
     private let holderOf: (String) -> Holder
 
-    /// `holderOf` names the device a lineage entry's `peer` stands for.
     public init(holderOf: @escaping (String) -> Holder = { _ in .unknown }) {
         self.holderOf = holderOf
     }

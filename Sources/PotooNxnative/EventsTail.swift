@@ -3,7 +3,6 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// Reads the lines an engine adds to its events file, each once, as they are written.
 final class EventsTail: Sendable {
     private let url: URL
     private let queue = DispatchQueue(label: "potoo.nxnative.events")

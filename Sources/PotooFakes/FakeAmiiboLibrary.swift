@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// An amiibo collection and catalog held in memory. `source` is what a fetch finds; a file
-/// named `*.bin` is an amiibo.
 public actor FakeAmiiboLibrary: AmiiboLibrary {
     public var source: [AmiiboFigure]
     public var uses: [TitleID: Set<AmiiboFigure.ID>]

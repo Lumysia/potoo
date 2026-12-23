@@ -1,6 +1,6 @@
 # Potoo
 
-Potoo is a game launcher with friends built in, in the spirit of Steam, for iPhone, iPad and Mac from one Swift code base. Games run natively through an engine behind a replaceable interface (nxnative first); a build service on any reachable host prepares each game and devices download the result. Friends, chat, rooms and all device-to-device traffic go through Burrow, a peer-to-peer Swift package with its own repository; saves sync through iCloud only. How the system is designed: `docs/architecture.md`. Why each implementation choice was made: `docs/decisions.md`.
+Potoo is a game launcher with friends built in, in the spirit of Steam, for iPhone, iPad and Mac from one Swift code base. Games run natively through an engine behind a replaceable interface (nxnative first); a build service on any reachable host prepares each game and devices download the result. Friends, chat, rooms and all device-to-device traffic go through Burrow, a peer-to-peer Swift package with its own repository; saves sync through iCloud only. How the system is designed: `docs/architecture.md`. Why each implementation choice was made: `docs/decisions/`.
 
 ## Layout
 
@@ -55,10 +55,10 @@ Each rule has its reason; break one only after changing the design in `docs/arch
 ## iOS, iPadOS and macOS
 
 - SwiftUI first, with Swift concurrency. UIKit or AppKit only where SwiftUI can't do the job, wrapped in one small representable.
-- System controls first. A hand-drawn control is kept only where the system has none that does the job, with what is missing written in `docs/decisions.md`; dead taps and stacking bugs have mostly come from hand-drawn ones.
+- System controls first. A hand-drawn control is kept only where the system has none that does the job, with what is missing written in `docs/decisions/`; dead taps and stacking bugs have mostly come from hand-drawn ones.
 - Keep the app targets thin. Models, logic, networking and storage live in package targets that build and test with `swift test`, no simulator needed.
 - Don't hand-edit `project.pbxproj`. Use folder-synchronized groups so adding a file never touches the project file.
-- Apple frameworks before third-party code. Dependencies come through Swift Package Manager only, pinned, each recorded in `docs/decisions.md` with its licence and why.
+- Apple frameworks before third-party code. Dependencies come through Swift Package Manager only, pinned, each recorded in `docs/decisions/` with its licence and why.
 - Unit tests use Swift Testing. UI tests (XCUITest) only for what needs the screen, and kept few.
 - Nothing about signing goes in the repo: no team ID, certificates, provisioning profiles or API secrets. Signing settings come from an untracked `Local.xcconfig` (a `Local.xcconfig.example` is committed).
 - Every permission has an honest usage string, and the privacy manifest lists every required-reason API the app and its packages use, updated in the same change that adds the API.
@@ -71,7 +71,7 @@ Each rule has its reason; break one only after changing the design in `docs/arch
 - Examples, fixtures, tests and docs use made-up data only: nothing from a real person's notes, messages, queries or life, and no summaries of private data sets.
 - Everything in the repo (code, docs, commits) is English, except translations and files deliberately in another language.
 - User-facing text is written in English and translated into every language of the catalogs, all complete, each in its own natural wording. Core terms come from `docs/glossary.md`.
-- Ordinary implementation choices are yours: decide, write the choice and its one-line reason under the right group of `docs/decisions.md` (replacing any line it supersedes, no dates), and mention it in your report. Product decisions (what players get, direction, scope, taste) belong to the maintainers; ask about those.
+- Ordinary implementation choices are yours: decide, write the choice and its one-line reason in the right file of `docs/decisions/` (replacing any line it supersedes, no dates), and mention it in your report. Product decisions (what players get, direction, scope, taste) belong to the maintainers; ask about those.
 - If a requested approach looks weaker than an alternative, say so with the reason before building it.
 - Report each state separately: implemented, tested (which checks, which real run), committed, pushed, CI. Say plainly what was not verified.
 - Commit on a branch as you go. Merge to `main`, tag, release or publish only when the task asks for it.
@@ -95,7 +95,7 @@ Do the work yourself, in your own session, by default: design, code, fixes and r
 
 ## Before building
 
-- Before writing any non-trivial component, search for maintained libraries and better approaches. Check the licence (MIT/Apache/BSD/CC0 to ship; GPL, non-commercial and unlicensed work only as ideas, reimplemented), upkeep, and that it runs on our versions. Adopt, adapt or write our own, and record why in `docs/decisions.md`.
+- Before writing any non-trivial component, search for maintained libraries and better approaches. Check the licence (MIT/Apache/BSD/CC0 to ship; GPL, non-commercial and unlicensed work only as ideas, reimplemented), upkeep, and that it runs on our versions. Adopt, adapt or write our own, and record why in `docs/decisions/`.
 - Take versions of languages, tools, frameworks and dependencies from current official sources, not memory.
 
 ## Code

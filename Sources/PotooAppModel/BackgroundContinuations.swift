@@ -1,14 +1,11 @@
 import Foundation
 import PotooInterface
 
-/// Which games the system is asked to keep Potoo running for while the player looks elsewhere.
-/// A game is asked for once, when its work is going on and Potoo is in front, and the ask ends
-/// with the work. When the system or the player ends it sooner, it isn't asked again until that
-/// work is over and another begins: the player said stop, or the system had no room.
+/// Ended early by the player or the system, a continuation isn't asked for again until that work is
+/// over and another begins.
 public struct BackgroundContinuations: Sendable {
     public enum Command: Hashable, Sendable {
         case submit(TitleID)
-        /// The work is over; `succeeded` is false when it stopped on a failure.
         case finish(TitleID, succeeded: Bool)
     }
 
@@ -20,7 +17,6 @@ public struct BackgroundContinuations: Sendable {
 
     public init() {}
 
-    /// What to tell the system so its continuations match `tasks`, given whether Potoo is in front.
     public mutating func reconcile(_ tasks: [DownloadsModel.Task], isInFront: Bool) -> [Command] {
         var commands: [Command] = []
         let working = Set(tasks.filter(\.isWorking).map(\.title))
@@ -39,15 +35,12 @@ public struct BackgroundContinuations: Sendable {
         return commands
     }
 
-    /// The system started the continuation; false when the work is already over and the
-    /// continuation has to end at once.
     public mutating func started(_ title: TitleID) -> Bool {
         guard standing[title] == .asked else { return false }
         standing[title] = .running
         return true
     }
 
-    /// The system ended a continuation, or never took it.
     public mutating func ended(_ title: TitleID) {
         guard standing[title] != nil else { return }
         standing[title] = .ended

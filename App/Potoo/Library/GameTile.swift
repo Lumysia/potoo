@@ -2,9 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// How the Library lays its games out where there is width for more than one column: a Mac
-/// window, an iPad. Tiles as wide as a cover reads well fill each row, so a bigger window shows
-/// more games, not a wider gap beside one list.
 enum LibraryGrid {
     private static let smallestTile: CGFloat = 150
     private static let largestTile: CGFloat = 210
@@ -16,8 +13,6 @@ enum LibraryGrid {
         max(1, Int((width + columnSpacing) / (smallestTile + columnSpacing)))
     }
 
-    /// The page's side margin: the large title's own on an iPhone or iPad, a little more in a Mac
-    /// window, whose title is part of the page.
     static var margin: CGFloat {
         #if os(macOS)
         28
@@ -27,8 +22,6 @@ enum LibraryGrid {
     }
 }
 
-/// A game in the Library's grid: its cover, with the next thing to do on it, then its name and
-/// where it stands. The cover opens the game's page, as it does in the list.
 struct GameTile: View {
     let game: Game
     let primary: GameActions
@@ -88,8 +81,6 @@ struct GameTile: View {
     }
 }
 
-/// The one thing to do with a tile, on glass in the corner of its picture. A Mac shows it under
-/// the pointer; where there may be no pointer, or VoiceOver reads the screen, it is always there.
 struct TileAction<Label: View>: View {
     let isShown: Bool
     let action: () -> Void

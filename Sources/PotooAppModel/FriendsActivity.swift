@@ -1,11 +1,8 @@
+import BurrowCore
 import Foundation
 import Observation
 import PotooBurrow
 import PotooInterface
-import class BurrowCore.Burrow
-import struct BurrowCore.GrowingSet
-import struct BurrowCore.Person
-import typealias BurrowCore.PersonID
 
 @Observable
 public final class FriendsActivity {
@@ -16,16 +13,16 @@ public final class FriendsActivity {
         public let title: TitleID
         public let gameName: String
         public let since: Date
-        public let room: FriendRoom?
+        public let room: PotooInterface.FriendRoom?
         public let canJoin: Bool
 
-        public var id: BurrowCore.PersonID { person.id }
+        public var id: PersonID { person.id }
     }
 
     public struct Weekly: Identifiable, Hashable, Sendable {
         public let title: TitleID
         public let gameName: String
-        public let friends: [BurrowCore.PersonID]
+        public let friends: [PersonID]
         public let last: Date
 
         public var id: TitleID { title }
@@ -33,7 +30,7 @@ public final class FriendsActivity {
 
     public let friends: FriendsModel
     public let library: LibraryModel
-    public private(set) var activity: [BurrowCore.PersonID: Set<FriendActivity>] = [:]
+    public private(set) var activity: [PersonID: Set<FriendActivity>] = [:]
 
     private static let kind = GrowingSet<FriendActivity>(FriendActivity.self)
 
@@ -59,7 +56,7 @@ public final class FriendsActivity {
 
     public func playedThisWeek(now: Date = .now) -> [Weekly] {
         let since = now.addingTimeInterval(-Self.week)
-        var byTitle: [TitleID: (name: String, friends: [BurrowCore.PersonID: Date])] = [:]
+        var byTitle: [TitleID: (name: String, friends: [PersonID: Date])] = [:]
         for (person, records) in activity {
             for record in records where record.kind == .startedPlaying && record.at > since && record.at <= now {
                 var entry = byTitle[record.title] ?? (record.gameName, [:])
@@ -84,7 +81,7 @@ public final class FriendsActivity {
         await rows
     }
 
-    private func load(_ person: BurrowCore.PersonID) async {
+    private func load(_ person: PersonID) async {
         let burrow = friends.burrow
         guard person != burrow.identity.me, let records = try? await burrow.data.of(person).elements(in: Self.kind) else { return }
         activity[person] = records

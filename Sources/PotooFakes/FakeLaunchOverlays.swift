@@ -1,7 +1,5 @@
 import PotooInterface
 
-/// Launch overlays fixed in advance; empty by default, for modules that need overlays before
-/// the workshop exists.
 public struct FakeLaunchOverlays: LaunchOverlays {
     public var overlays: [LaunchOverlay]
 

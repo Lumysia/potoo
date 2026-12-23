@@ -1,10 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// An engine runtime that plays pretend games. Tests drive each session through
-/// `FakeEngineSession`; saves live in memory and sync to a `FakeSaveCloud` the way the
-/// engine's own save sync would, under the runtime save rules (only the players the plan names,
-/// nothing offline, nothing before a first frame, saves from before it provisional).
 public actor FakeEngineRuntime: EngineRuntime {
     struct StoredSave {
         var version: SaveVersion
@@ -17,7 +13,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     }
 
     public nonisolated let engine: EngineID
-    let device: DeviceID
+    let device: DeviceRef
     let cloud: FakeSaveCloud?
     private(set) var capabilitySet: Set<Capability>
     private var settingDefinitions: [SettingDefinition]
@@ -30,7 +26,6 @@ public actor FakeEngineRuntime: EngineRuntime {
     var provisional: [String: Fallback] = [:]
     private var blockers: [Digest: Reason] = [:]
     private var copied: Set<BuildRequestID> = []
-    /// How many times each build was laid out.
     public private(set) var placements: [BuildRequestID: Int] = [:]
     var sessions: [SessionID: FakeEngineSession] = [:]
     public private(set) var adoptedIdentity: String?
@@ -41,7 +36,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private(set) var live: Set<SettingID> = []
     private var caches: [TitleID: Int64] = [:]
 
-    public init(engine: EngineID = "fake", device: DeviceID, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots, .amiibo], settings: [SettingDefinition] = FakeSamples.engineSettings) {
+    public init(engine: EngineID = "fake", device: DeviceRef, cloud: FakeSaveCloud? = nil, capabilities: Set<Capability> = [.onlineRooms, .cloudSaves, .resourceMods, .codeMods, .cheats, .inGameOverlay, .screenshots, .amiibo], settings: [SettingDefinition] = FakeSamples.engineSettings) {
         self.engine = engine
         self.device = device
         self.cloud = cloud
@@ -64,7 +59,6 @@ public actor FakeEngineRuntime: EngineRuntime {
         !copied.contains(build.request)
     }
 
-    /// Makes a build count as laid out in copies of the stored chunks, until it is placed again.
     public func layOutAsCopies(_ build: InstalledBuild) {
         copied.insert(build.request)
     }
@@ -73,7 +67,6 @@ public actor FakeEngineRuntime: EngineRuntime {
         blockers[build.artifact.buildKey]
     }
 
-    /// Makes a build unlaunchable, as an engine or interface change would.
     public func block(_ build: InstalledBuild, _ reason: Reason?) {
         blockers[build.artifact.buildKey] = reason
     }
@@ -86,7 +79,7 @@ public actor FakeEngineRuntime: EngineRuntime {
         settingDefinitions
     }
 
-    public func onlineAccount(for identity: PersonID) -> String {
+    public func onlineAccount(for identity: PersonRef) -> String {
         "account-\(identity.rawValue)"
     }
 
@@ -96,8 +89,6 @@ public actor FakeEngineRuntime: EngineRuntime {
         adoptedIdentity = identity
     }
 
-    /// Finds `source` itself when it holds a `save`, else each folder in it that does; a folder
-    /// named by a title id names the game.
     public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {
         let manager = FileManager.default
         let candidates = manager.fileExists(atPath: source.appendingPathComponent("save").path)
@@ -169,12 +160,10 @@ public actor FakeEngineRuntime: EngineRuntime {
         sessions[session] = nil
     }
 
-    /// The next launch fails before its first frame with `reason`.
     public func failNextLaunch(_ reason: Reason) {
         launchFailure = reason
     }
 
-    /// The next launch starts its game without a way into the room's network.
     public func failNextNetwork() {
         networkFails = true
     }
@@ -190,17 +179,14 @@ public actor FakeEngineRuntime: EngineRuntime {
         caches[title] = nil
     }
 
-    /// Sets how much the engine has cached for a game, as play would build it up.
     public func setCacheBytes(_ bytes: Int64, of title: TitleID) {
         caches[title] = bytes
     }
 
-    /// The settings sessions can change while they run, as the iOS framework allows.
     public func setLiveSettings(_ settings: Set<SettingID>) {
         live = settings
     }
 
-    /// Whether new sessions reach their first frame on their own.
     public func setStartsPlayable(_ playable: Bool) {
         startsPlayable = playable
     }
@@ -229,8 +215,6 @@ public actor FakeEngineRuntime: EngineRuntime {
     }
 }
 
-/// One pretend session. Tests make the game reach its first frame, commit saves, send packets,
-/// end, or be killed by the system without a word.
 public actor FakeEngineSession: EngineSession {
     public nonisolated let id: SessionID
     public nonisolated let plan: SessionPlan
@@ -240,7 +224,6 @@ public actor FakeEngineSession: EngineSession {
     private var playable = false
     private var running = true
     public private(set) var received: [EngineCommand] = []
-    /// The game's side of its room's virtual LAN, when it plays in a room.
     public nonisolated let port: FakeLANPort?
 
     init(plan: SessionPlan, runtime: FakeEngineRuntime, networked: Bool) {
@@ -262,7 +245,6 @@ public actor FakeEngineSession: EngineSession {
         overlayHub.subscribe()
     }
 
-    /// The player presses the game's menu button.
     public func requestOverlay() {
         guard running else { return }
         overlayHub.send(())
@@ -291,7 +273,6 @@ public actor FakeEngineSession: EngineSession {
         running ? await runtime.live : []
     }
 
-    /// The session's memory, the same one for as long as it runs.
     public let memory = FakeValueSearch()
 
     public func valueSearch() async -> (any ValueSearch)? {
@@ -309,8 +290,6 @@ public actor FakeEngineSession: EngineSession {
         await runtime.reachedFirstFrame(plan)
     }
 
-    /// Commits a save, the playing player's unless `part` says another; nil once the session
-    /// ended, as a game that is gone writes nothing.
     @discardableResult
     public func commitSave(_ data: Data, part: SavePart? = nil) async -> SaveCommit? {
         guard running else { return nil }
@@ -324,7 +303,6 @@ public actor FakeEngineSession: EngineSession {
         await runtime.end(plan, outcome, log: log)
     }
 
-    /// The system kills the game: no "ended", only the evidence left behind.
     public func kill() async {
         running = false
         await port?.end()

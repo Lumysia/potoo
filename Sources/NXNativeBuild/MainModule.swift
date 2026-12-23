@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// The build id of a game's main code module, as the code bundle's `Info.plist` carries it
-/// (`DMBuildID`): what cheats are chosen by.
 enum MainModule {
     static func buildID(infoPlist file: URL) throws(Reason) -> GameBuildID {
         guard let plist = plist(at: file) else { throw Reason.notFound.with(["file": "Info.plist"]) }
@@ -12,7 +10,6 @@ enum MainModule {
         return GameBuildID(id)
     }
 
-    /// The game a Mac app plays, as the engine writes it into every app it packs (`DMTitleID`).
     static func title(of application: URL) -> TitleID? {
         (plist(at: application.appending(path: "Contents/Info.plist"))?["DMTitleID"] as? String).map { TitleID($0) }
     }

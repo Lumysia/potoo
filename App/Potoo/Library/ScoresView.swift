@@ -2,7 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The best few on a game's boards, with the way to every board in full.
 struct ScoresCard: View {
     let model: ScoresModel
     private static let boardsShown = 2
@@ -40,7 +39,6 @@ struct ScoresCard: View {
     }
 }
 
-/// Every board of a game with everyone's best score, and where a board gets its name.
 struct ScoresPage: View {
     @State private var model: ScoresModel
     @State private var renaming: ScoreBoard?
@@ -87,7 +85,6 @@ struct ScoresPage: View {
     }
 }
 
-/// A board's name: what a person called it, else what the game does.
 private struct BoardName: View {
     let board: ScoreBoard
 
@@ -100,7 +97,6 @@ private struct BoardName: View {
     }
 }
 
-/// Which part of a board's heading a person set, and who, so nobody takes it for the game's.
 private struct BoardOrigin: View {
     let board: ScoreBoard
     @Environment(AppModel.self) private var app
@@ -119,7 +115,7 @@ private struct BoardOrigin: View {
         }
     }
 
-    private func name(of person: PersonID) -> String { PersonNameText.name(of: person, in: app) }
+    private func name(of person: PersonRef) -> String { PersonNameText.name(of: person, in: app) }
 }
 
 private struct ScoreRow: View {
@@ -146,7 +142,6 @@ private struct ScoreRow: View {
     }
 }
 
-/// A board's name and, where the game doesn't say, which end of it wins.
 struct BoardLabelEditor: View {
     let board: ScoreBoard
     let save: (String, ScoreOrder) async -> Void

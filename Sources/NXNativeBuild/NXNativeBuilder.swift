@@ -9,8 +9,6 @@ import System
 import SystemPackage
 #endif
 
-/// Builds games with nxnative through its documented front-end interface: the NSP script with
-/// `--work-dir`, `--platform ios-framework` and `--progress json` (nxnative docs/frontends.md).
 public struct NXNativeBuilder: EngineBuilder {
     public static let id: EngineID = "nxnative"
     public let packageExtensions: Set<String> = ["nsp", "nsz", "xci", "xcz"]
@@ -68,7 +66,6 @@ public struct NXNativeBuilder: EngineBuilder {
         return files.first { $0.lastPathComponent == "control.nacp" }.flatMap { try? Data(contentsOf: $0) }
     }
 
-    /// The display version in a package's `control.nacp`: a NUL-padded UTF-8 field of 16 bytes at 0x3060.
     static func displayVersion(in data: Data) -> String? {
         let field = 0x3060..<0x3070
         guard data.count >= field.upperBound else { return nil }
@@ -77,8 +74,6 @@ public struct NXNativeBuilder: EngineBuilder {
         return text.isEmpty ? nil : text
     }
 
-    /// The icons `nx_extract --control` wrote for one package (`<title id>/icon_<language>.jpg`),
-    /// by the BCP-47 tag of each language the engine names.
     static func covers(in folder: URL) -> [String: URL]? {
         guard FileManager.default.fileExists(atPath: folder.path) else { return nil }
         let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
@@ -89,8 +84,6 @@ public struct NXNativeBuilder: EngineBuilder {
         }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// Reads `nx_extract --contents`: a `package <n>` line per file, then a
-    /// `content <type> <title id> <version>` line per content meta in it.
     static func descriptions(fromContents listing: String, count: Int) -> [SourceDescription?] {
         var result = [SourceDescription?](repeating: nil, count: count)
         var current: Int?
@@ -106,7 +99,6 @@ public struct NXNativeBuilder: EngineBuilder {
         return result
     }
 
-    /// nx_extract --contents exits 5 when it lists every file but some hold no game package.
     static let someUnreadable: Set<Int32> = [0, 5]
 
     static let kinds: [String: SourceDescription.Kind] = ["Application": .base, "Patch": .update, "AddOnContent": .dlc]
@@ -176,9 +168,8 @@ public struct NXNativeBuilder: EngineBuilder {
         }).engineData()
     }
 
-    /// An iOS archive carries the pipelines of the game's prewarm lists only when the engine checkout
-    /// has the game's Mac host to capture them with; without it the device compiles them at its first
-    /// start. A game without a profile of its own has no such host, and goes on without them.
+    /// Only a game's Mac host can capture the pipelines of its prewarm lists; without one the
+    /// device compiles them at its first start.
     private func makePrewarmHost(for job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async {
         let started = ContinuousClock.now
         let game = job.manifest.title.rawValue
@@ -232,15 +223,12 @@ public struct NXNativeBuilder: EngineBuilder {
     }
 }
 
-/// What differs between building a game for iOS and for the Mac.
 struct PlatformBuild {
     var arguments: [String]
     var layout: BuildOutput.Layout
-    /// The name `--out` gives inside the output folder, when the output is a bundle there rather than the folder itself.
     var outputInside: String?
-    /// Whether the host signs the code with the team's certificate (iOS loads only code its app's team signed).
+    /// iOS loads only code its app's team signed.
     var teamSigned: Bool
-    /// Whether the archive needs the game's Mac host made first (a Mac app's build makes its own).
     var needsPrewarmHost: Bool
 
     init(_ platform: Platform) {

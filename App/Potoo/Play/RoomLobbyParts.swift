@@ -12,8 +12,6 @@ enum RoomLayout {
     #endif
 }
 
-/// A room page's frame: its boxes in a scrolling column no wider than reads well, and its main
-/// actions in a bar at the bottom that stays in view however far the column scrolls.
 struct RoomPage<Content: View, Actions: View>: View {
     @ViewBuilder let content: Content
     @ViewBuilder let actions: Actions
@@ -38,7 +36,6 @@ struct RoomPage<Content: View, Actions: View>: View {
     }
 }
 
-/// The game a room is for, its cover beside its name, and one line under the name.
 struct RoomHeader<Line: View>: View {
     let title: TitleID
     let gameName: String
@@ -62,8 +59,6 @@ struct RoomHeader<Line: View>: View {
     }
 }
 
-/// Where the room stands, in one line with a symbol that says whether it is waiting, settling,
-/// ready or playing.
 struct RoomStatusLine: View {
     let status: RoomLobby.Status
 
@@ -100,14 +95,12 @@ struct RoomStatusLine: View {
     }
 }
 
-/// The seats as a lobby draws them: each player's picture and name, then the open seats as
-/// dashed circles, which invite friends when the host can. The count and the limit sit above.
 struct RoomSeatsCard: View {
     let model: RoomModel
     let state: RoomState
     let lobby: RoomLobby
     let inGame: Bool
-    @Binding var profile: PotooInterface.PersonID?
+    @Binding var profile: PersonRef?
     @Binding var isInviting: Bool
     let ask: (ChoiceList) -> Void
     @Environment(AppModel.self) private var app
@@ -179,7 +172,6 @@ struct RoomSeatsCard: View {
         }
     }
 
-    /// What the host can do to a seat, each that removes someone asked first.
     private func seatChoices(_ seat: Seat, opensProfile: Bool) -> ChoiceList {
         var choices: [Choice] = []
         if opensProfile {
@@ -287,7 +279,6 @@ private struct OpenSeat: View {
     }
 }
 
-/// Strangers asking to enter a public room, each with Deny and Approve.
 struct JoinRequestsCard: View {
     let model: RoomModel
     let requests: [JoinRequest]
@@ -314,7 +305,6 @@ struct JoinRequestsCard: View {
     }
 }
 
-/// How this device reaches another seat: straight or through a relay, and how long a round takes.
 struct LinkRoute: View {
     let link: RoomDiagnostics.Link
 

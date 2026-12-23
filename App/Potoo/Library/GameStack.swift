@@ -2,8 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// A section's navigation stack of game pages. A cover tapped on iPhone and iPad zooms into the
-/// page it opens.
 struct GameStack<Root: View>: View {
     let section: AppSection
     @ViewBuilder let root: Root
@@ -44,7 +42,6 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Marks a game's cover as where its page zooms in from.
     func coverTransitionSource(_ title: TitleID, shape: RoundedRectangle = .init(cornerRadius: GameCover.defaultRadius, style: .continuous)) -> some View {
         modifier(CoverTransitionSource(title: title, shape: shape))
     }
@@ -71,8 +68,6 @@ private struct CoverTransitionSource: ViewModifier {
 }
 
 extension GameActions {
-    /// What a cover and a game's menu do anywhere in the app: play, ask before installing or
-    /// removing, or open the game's page in the section shown now.
     init(app: AppModel) {
         self.init(
             play: { title in Task { await app.play.play(title) } },

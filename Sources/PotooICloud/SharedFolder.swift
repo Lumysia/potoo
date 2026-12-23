@@ -4,9 +4,6 @@ import PotooInterface
 enum SharedFolder {
     private static let log = Log("shared-files")
 
-    /// Moves what only this device had into the shared folder and drops the rest: where both
-    /// have a file, the shared one is what every other device already uses. The local folder goes
-    /// only once everything in it is accounted for; what couldn't move stays for the next time.
     static func moveIn(_ local: URL, to shared: URL, move: (URL, URL) throws -> Void) {
         let manager = FileManager.default
         guard manager.fileExists(atPath: local.path) else { return }

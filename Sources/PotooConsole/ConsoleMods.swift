@@ -1,9 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A console game's mods as people share them: a folder per mod with the game files it replaces
-/// under `romfs` and its code under `exefs`, the layout the console's own loader and the
-/// emulators read. Code patches name the module build they were made for.
 public struct ConsoleMods: ModLayout {
     public init() {}
 

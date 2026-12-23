@@ -2,10 +2,6 @@ import BurrowCore
 import PotooAppModel
 import SwiftUI
 
-/// One row of the chat list, laid out as Messages lays its rows: the name with the time of the
-/// last message on its first line, what was said underneath with the unread count or a muted
-/// bell at its end, and the picture beside both. Every kind of chat is drawn by this one row, so
-/// they line up and a long name is cut, never wrapped.
 struct ChatListRow<Avatar: View, Subtitle: View, Accessory: View>: View {
     let title: String
     let chat: ChatListItem?
@@ -49,7 +45,6 @@ extension ChatListRow where Accessory == EmptyView {
     }
 }
 
-/// How many messages wait in a chat, grey while it is muted, or a bell when a muted chat has none.
 private struct UnreadMark: View {
     let chat: ChatListItem?
 
@@ -71,7 +66,6 @@ private struct UnreadMark: View {
     }
 }
 
-/// What the second line of a chat says: the last message, with who said it in a group.
 struct ChatPreview: View {
     let chat: ChatListItem
 

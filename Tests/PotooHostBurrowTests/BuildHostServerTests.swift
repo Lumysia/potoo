@@ -3,17 +3,17 @@ import BurrowFake
 import Foundation
 import PotooBuildHost
 import PotooBurrow
-@testable import PotooHostBurrow
 import PotooInterface
 import PotooTestSupport
 import Testing
+@testable import PotooHostBurrow
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct BuildHostServerTests {
     let root = FileManager.default.temporaryDirectory.appending(path: "host-server-\(UUID().uuidString)")
     let fake = FakeBurrow(.fresh("Studio Mac"))
-    let friend: BurrowCore.PersonID
+    let friend: PersonID
     let service: BuildService
     let server: BuildHostServer
 
@@ -132,7 +132,7 @@ struct BuildHostServerTests {
         let payload = AppPayload(kind: KindName(BuildRequest.descriptor.name), version: BuildRequest.descriptor.version, bytes: try slow.encoded())
         await server.handle(fake.receive(.app(payload), from: friend, attachments: [mod.attachment]))
         let arrival = try #require(await server.arrivals[slow.id])
-        await server.stopArrivals(from: PotooInterface.PersonID(friend.description))
+        await server.stopArrivals(from: PersonRef(friend))
         await arrival.task.value
         #expect(await server.arrivals.isEmpty)
         #expect(try await !service.knows(slow.id))

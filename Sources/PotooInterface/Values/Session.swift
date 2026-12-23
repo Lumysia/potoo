@@ -17,7 +17,7 @@ public struct SessionPlan: Hashable, Sendable {
     public var online: OnlineParameters?
     /// The person's Burrow identity, when they have one: the game then sees a linked network
     /// account and Burrow friends even offline. Nil for a local-only profile.
-    public var onlineIdentity: PersonID?
+    public var onlineIdentity: PersonRef?
     /// The online identity's friends as the game's friend list; empty for a local-only player.
     public var friends: [SessionFriend]
     /// Play Offline: the game gets no internet and no local wireless.
@@ -30,7 +30,7 @@ public struct SessionPlan: Hashable, Sendable {
     /// title's `SavePolicy`; nil lets `userIDPolicy` decide. The runtime ignores a malformed one.
     public var consoleUser: String?
 
-    public init(id: SessionID = .random(), build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: SessionUser] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, friends: [SessionFriend] = [], offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
+    public init(id: SessionID = .random(), build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: SessionUser] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonRef? = nil, friends: [SessionFriend] = [], offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
         self.id = id
         self.build = build
         self.userSlot = userSlot
@@ -61,11 +61,11 @@ public struct SessionUser: Hashable, Sendable {
 
 /// A friend of the playing identity as the game's friend list shows them.
 public struct SessionFriend: Hashable, Sendable {
-    public var person: PersonID
+    public var person: PersonRef
     public var name: String
     public var online: Bool
 
-    public init(person: PersonID, name: String, online: Bool) {
+    public init(person: PersonRef, name: String, online: Bool) {
         self.person = person
         self.name = name
         self.online = online
@@ -126,9 +126,9 @@ public struct SaveVersion: Codable, Hashable, Sendable {
     public var digest: Digest
     public var modified: Date
     /// The device that wrote it, when known.
-    public var device: DeviceID?
+    public var device: DeviceRef?
 
-    public init(digest: Digest, modified: Date, device: DeviceID? = nil) {
+    public init(digest: Digest, modified: Date, device: DeviceRef? = nil) {
         self.digest = digest
         self.modified = modified
         self.device = device
@@ -220,8 +220,8 @@ public struct Seat: Codable, Hashable, Sendable {
     public var number: Int
     /// The identity the seat plays under: the person in a friend room, a temporary one in a
     /// public room.
-    public var person: PersonID
-    public var device: DeviceID
+    public var person: PersonRef
+    public var device: DeviceRef
     public var userSlot: UserSlot
     /// The account the game signs in with on this seat (`EngineRuntime.onlineAccount`), which
     /// every other seat's game lists as a friend in the room.
@@ -229,7 +229,7 @@ public struct Seat: Codable, Hashable, Sendable {
     /// The name the other seats' games show for this seat.
     public var name: String
 
-    public init(number: Int, person: PersonID, device: DeviceID, userSlot: UserSlot, account: String, name: String) {
+    public init(number: Int, person: PersonRef, device: DeviceRef, userSlot: UserSlot, account: String, name: String) {
         self.number = number
         self.person = person
         self.device = device
@@ -241,17 +241,17 @@ public struct Seat: Codable, Hashable, Sendable {
 
 /// The host's versioned seat table; members only read it.
 public struct SeatTable: Codable, Hashable, Sendable {
-    public var room: RoomID
+    public var room: RoomRef
     public var version: Int
     public var seats: [Seat]
 
-    public init(room: RoomID, version: Int, seats: [Seat]) {
+    public init(room: RoomRef, version: Int, seats: [Seat]) {
         self.room = room
         self.version = version
         self.seats = seats
     }
 
-    public func seat(of device: DeviceID) -> Seat? {
+    public func seat(of device: DeviceRef) -> Seat? {
         seats.first { $0.device == device }
     }
 

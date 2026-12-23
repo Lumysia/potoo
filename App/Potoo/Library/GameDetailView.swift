@@ -51,10 +51,6 @@ struct GameDetailView: View {
         app.showGameSettings(model.title, pane: .storage)
     }
 
-    /// The game's page, the same on every screen: the game, then the rooms friends have open for
-    /// it while there are any, its details, its scores once anyone has one, and its play record
-    /// once it has been played, all scrolling over its art blurred across the whole window, which
-    /// stays put and shows through the boxes.
     private func page(_ game: Game) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: isWide ? 28 : 20) {
@@ -163,8 +159,6 @@ struct GameDetailView: View {
         }
     }
 
-    /// The game's buttons side by side, or one under another where the column beside the cover is
-    /// too narrow for two: squeezed together, a label wraps a letter to a line.
     private func actions(_ game: Game) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack { actionButtons(game) }
@@ -179,9 +173,6 @@ struct GameDetailView: View {
         app.confirmStop(model.title)
     }
 
-    /// The main button first, then what else the game offers. While a preparation runs the main
-    /// button is its control and Play waits until it ends, as in every place a game's main
-    /// button is shown.
     @ViewBuilder
     private func actionButtons(_ game: Game) -> some View {
         Group {

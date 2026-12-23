@@ -1,9 +1,7 @@
 import SwiftUI
 
 extension View {
-    /// A section's own search: the pull-down field under the bar on iPhone and iPad, and on the
-    /// Mac a field at the top of the section's content, since one in the toolbar pushes the
-    /// tabs out of the window's centre.
+    /// On the Mac a search field in the toolbar pushes the tabs out of the window's centre.
     func sectionSearch(text: Binding<String>) -> some View {
         #if os(iOS)
         searchable(text: text, placement: .navigationBarDrawer(displayMode: .automatic))
@@ -18,8 +16,6 @@ extension View {
     }
 
     #if os(macOS)
-    /// A section's search on the Mac with the page's own actions at the other end of its bar: in
-    /// the page, never in the window's toolbar, which a Settings window keeps for its tabs.
     func sectionSearch<Actions: View>(text: Binding<String>, @ViewBuilder actions: () -> Actions) -> some View {
         safeAreaBar(edge: .top) {
             HStack(spacing: 8) {
@@ -36,8 +32,7 @@ extension View {
 }
 
 #if os(macOS)
-/// AppKit's search field, which SwiftUI offers on the Mac only inside the toolbar. Command-F
-/// puts the cursor in it.
+/// SwiftUI offers a search field on the Mac only inside the toolbar.
 struct SectionSearchField: NSViewRepresentable {
     @Binding var text: String
 

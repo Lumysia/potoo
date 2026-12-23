@@ -6,5 +6,5 @@ public protocol ThisMacChunks: Sendable {
     /// The host's stored file for each chunk it holds whole, by digest; empty unless `host` is
     /// the host this Mac runs. The file is the host's own: it is only read or linked, never
     /// written.
-    func storedFiles(of chunks: [Chunk], from host: PersonID) async -> [Digest: URL]
+    func storedFiles(of chunks: [Chunk], from host: PersonRef) async -> [Digest: URL]
 }

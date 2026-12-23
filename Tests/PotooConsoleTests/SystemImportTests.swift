@@ -23,7 +23,6 @@ struct SystemImportTests {
         return fields + little(UInt32(bytes.count)) + bytes + [UInt8](repeating: 0, count: (4 - bytes.count % 4) % 4)
     }
 
-    /// A file system image with `file` at the root and `parts/Shape.dat` in a folder.
     static func image(root: [UInt8], nested: [UInt8], rootName: String = "file") -> [UInt8] {
         let none = little(UInt32.max)
         let rootDirectory = entry(little(UInt32(0)) + none + little(UInt32(0x18)) + little(UInt32(0)) + none, name: "")
@@ -37,7 +36,6 @@ struct SystemImportTests {
         return header + directories + files + root + nested
     }
 
-    /// A version 3 data archive holding `image` in one counter-mode section.
     static func archive(title: UInt64, image: [UInt8], generation: UInt8 = 0x16, contentType: UInt8 = 4) throws -> Data {
         let contentKey = [UInt8](repeating: 0xC3, count: 16)
         var header = [UInt8](repeating: 0, count: 0xC00)

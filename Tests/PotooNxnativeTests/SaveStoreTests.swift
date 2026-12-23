@@ -5,9 +5,8 @@ import PotooInterface
 import Testing
 @testable import PotooNxnative
 
-/// A made-up title's folders and cloud, with the engine's own code over them.
 private struct Shelf {
-    static let ana = PersonID("ana"), bo = PersonID("bo")
+    static let ana = PersonRef("ana"), bo = PersonRef("bo")
 
     let root: URL
     let store: SaveStore
@@ -27,7 +26,7 @@ private struct Shelf {
 
     func remove() { try? FileManager.default.removeItem(at: root) }
 
-    func cloud(_ people: [UserSlot: PersonID]) -> SaveCloudPlace { SaveCloudPlace(folder: oldCloud, people: people) }
+    func cloud(_ people: [UserSlot: PersonRef]) -> SaveCloudPlace { SaveCloudPlace(folder: oldCloud, people: people) }
 
     func place(_ text: String, in folder: String, size: String? = nil) throws {
         let folder = titleFolder.appendingPathComponent(folder, isDirectory: true)
@@ -40,13 +39,11 @@ private struct Shelf {
         try? String(contentsOf: titleFolder.appendingPathComponent("\(folder)/deep/main.dat"), encoding: .utf8)
     }
 
-    /// What an app from before the saves were apart sends: one file, by nobody's name.
     func sendTheOldWay() {
         save_sync_people(nil)
         #expect(save_sync_send_user(store.base(of: title).path, title.rawValue, oldCloud.path, 0) == 1)
     }
 
-    /// What a game killed in the middle of taking the cloud's save leaves.
     @discardableResult
     func leavePull(of theirs: String, over ours: String) throws -> URL {
         try place(ours, in: "save")
@@ -67,7 +64,6 @@ private struct Shelf {
         return folder
     }
 
-    /// Every file under a folder, with what it holds.
     func contents(of folder: URL, where keep: (String) -> Bool = { _ in true }) throws -> [String: Data] {
         let names = FileManager.default.enumerator(atPath: folder.path)?.allObjects as? [String] ?? []
         var contents: [String: Data] = [:]

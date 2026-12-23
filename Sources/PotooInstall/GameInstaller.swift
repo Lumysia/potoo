@@ -3,16 +3,8 @@ import GRDB
 import PotooBurrow
 import PotooInterface
 
-/// Games on this device, from "not prepared" to "playable". The play choice comes from the
-/// library, the per-device intent is a personal record, and each concrete request is fixed once
-/// made. Downloads land beside the chunk store and are verified before they join it; switching to
-/// a new build is one transaction, and the last build that reached a first frame stays until the
-/// new one does too.
-///
-/// Every decision about a game (prepare, cancel, delete, a withdrawal from another device, a
-/// reclaim, a first launch, a switch) runs alone for that game: it reads what it decides on and
-/// commits in the same turn, so nothing it acts on can change underneath it. Long work (a build,
-/// a download, a repair) runs outside that turn and commits only if the decision that started it
+/// Each decision about a game runs alone for that game: it reads what it decides on and commits in
+/// the same turn. Long work runs outside that turn and commits only if the decision that started it
 /// still stands, named by its request.
 public actor GameInstaller: Installer {
     let database: any DatabaseWriter
@@ -77,11 +69,7 @@ public actor GameInstaller: Installer {
         }
     }
 
-    /// Follows the library, settles every game against the latest play choice, resumes what was
-    /// under way and repairs builds whose files went missing. Call once at startup, before any
-    /// session runs; archives waiting to join their builds are laid out after it returns. While
-    /// the games' drive isn't connected only the records are followed; the rest waits for
-    /// `drivesChanged()`.
+    /// Call once at startup, before any session runs.
     public func start() async {
         let changes = library.changes()
         listeners.append(Task { [weak self] in
@@ -112,8 +100,6 @@ public actor GameInstaller: Installer {
         sendIntents()
     }
 
-    /// Call when a drive was connected or ejected; the startup work on the files runs once the
-    /// games' drive is there.
     public func drivesChanged() async {
         await openFolder()
         for title in await knownTitles() { board.changed(title) }
@@ -140,7 +126,6 @@ public actor GameInstaller: Installer {
         reportHeld()
     }
 
-    /// Stops every task this installer runs; for an app shutting down and for tests.
     public func stop() async {
         for task in Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners {
             task.cancel()
@@ -170,7 +155,7 @@ public actor GameInstaller: Installer {
         return states
     }
 
-    public func prepare(_ title: TitleID, on target: DeviceID?) async throws(Reason) {
+    public func prepare(_ title: TitleID, on target: DeviceRef?) async throws(Reason) {
         let intent = InstallIntent(device: target ?? device.id, title: title, wanted: true, at: now())
         let effects = try await turn(title) { () async throws(Reason) -> Effects in
             try await self.write { db in try InstallTables.writeIntent(intent, db) }
@@ -185,8 +170,6 @@ public actor GameInstaller: Installer {
         await client.allowRelay(for: request)
     }
 
-    /// Stops preparing. A game with nothing installed yet is no longer wanted on this device, so
-    /// it isn't prepared again at the next start; an update just stops, the installed build stays.
     public func cancel(_ title: TitleID) async {
         let withdrawn = InstallIntent(device: device.id, title: title, wanted: false, at: now())
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
@@ -222,8 +205,6 @@ public actor GameInstaller: Installer {
         try await restore(title, checkingStore: true)
     }
 
-    /// Goes back to the fallback, repairing it first if its files went missing; if it can't be
-    /// made whole, the current build stays and the reason is thrown.
     public func rollBack(_ title: TitleID) async throws(Reason) {
         let stored = try await transact { db in try InstallTables.record(title, db) }
         guard let fallback = stored?.fallback else { throw .noFallback }
@@ -243,9 +224,8 @@ public actor GameInstaller: Installer {
         await apply(effects, to: title)
     }
 
-    /// A playable first launch drops the fallback. A failed one rolls back to it at once when it
-    /// is whole; otherwise the failed build stays launchable while the fallback is repaired, and
-    /// the rollback happens once it is.
+    /// A failed first launch rolls back at once when the fallback is whole, otherwise once it is
+    /// repaired.
     public func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async {
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
             let stored = try await self.transact { db in try InstallTables.record(title, db) }
@@ -330,7 +310,6 @@ public actor GameInstaller: Installer {
         }
     }
 
-    /// Runs `change` in one write transaction and returns what it decided.
     func transact<Value: Sendable>(_ change: @escaping @Sendable (Database) throws -> Value) async throws(Reason) -> Value {
         do {
             return try await database.write(change)
@@ -347,8 +326,6 @@ public actor GameInstaller: Installer {
         folder.hasBuild(build.request) && build.chunks(for: device).allSatisfy { folder.has($0.digest) }
     }
 
-    /// Drops everything this device keeps about a game except the intent, and returns the
-    /// request that was still running, if any.
     static func forget(_ title: TitleID, _ db: Database) throws -> BuildRequestID? {
         let preparation = try InstallTables.preparation(title, db)
         try InstallTables.save(InstallRecord(title: title), db)

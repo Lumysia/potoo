@@ -3,8 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// One of the person's devices, as Apple's account pages show a device: what it is, how it
-/// looks in games, and the things that can be done to it.
 struct DevicePage: View {
     let model: DevicesModel
     let id: Device.ID
@@ -90,7 +88,6 @@ struct DevicePage: View {
     }
 }
 
-/// A change to one of the person's devices that is asked before it is made.
 enum DeviceChange {
     case remove(Device)
     case makeMain(Device)
@@ -114,7 +111,6 @@ extension View {
         question(change) { $0.question(model) }
     }
 
-    /// Asks for a device's new name. Typing takes a keyboard, so a controller only cancels it.
     func renameDeviceAlert(_ device: Binding<Device?>, draft: Binding<String>, model: DevicesModel) -> some View {
         alert("Rename Device", isPresented: Binding(get: { device.wrappedValue != nil }, set: { if !$0 { device.wrappedValue = nil } }), presenting: device.wrappedValue) { device in
             TextField("Name", text: draft)

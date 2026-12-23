@@ -93,7 +93,6 @@ struct AddFriendView: View {
     }
 }
 
-/// The person a friend code found, shown as themselves: their picture and name.
 private struct FoundPerson: View {
     let profile: Profile
 

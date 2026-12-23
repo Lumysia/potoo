@@ -2,14 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// How far a game's preparation is, the same in the Library, in Downloads and on the game's
-/// page. The bar is there for as long as something is being prepared, filled when there is a
-/// number and moving when there isn't, and the line under it always keeps its place, so a row
-/// never changes height while the host goes from one step to the next. The line says what is
-/// going on and how far: the step, what it has counted and how long it still needs while the
-/// host builds, how many builds come first while it waits for its turn, the bytes with the
-/// speed and the time left while the game downloads. Where the
-/// whole line doesn't fit, the time goes first, then the step's number or the speed.
 struct PreparationProgress: View {
     let preparation: InstallState.Preparation
 
@@ -27,8 +19,6 @@ struct PreparationProgress: View {
     }
 }
 
-/// A game's preparation as it moves, for a view that shows how far it is; only what is inside
-/// is drawn again with every step of it.
 struct LivePreparation<Content: View>: View {
     let game: Game
     @ViewBuilder let content: (InstallState.Preparation) -> Content
@@ -41,8 +31,6 @@ struct LivePreparation<Content: View>: View {
     }
 }
 
-/// What is going on with a game's preparation and how far it is in one line, for a place with no
-/// room for a line each; the place draws the bar where it has room for it.
 struct PreparationLine: View {
     let preparation: InstallState.Preparation
 
@@ -62,7 +50,6 @@ struct PreparationLine: View {
     }
 }
 
-/// How far a preparation is, in the longest line that fits.
 private struct PreparationDetail: View {
     let preparation: InstallState.Preparation
 
@@ -101,8 +88,6 @@ private struct PreparationDetail: View {
     }
 }
 
-/// The bar of a preparation: a share of the whole when the host says one, and a bar that only
-/// shows work is going on when it doesn't.
 struct PreparationBar: View {
     let fraction: Double?
 
@@ -117,7 +102,6 @@ struct PreparationBar: View {
 }
 
 extension InstallState.Preparation {
-    /// Whether work is going on now, on the host or on this device.
     var isUnderWay: Bool {
         switch self {
         case .building, .downloading, .placing: true
@@ -125,8 +109,6 @@ extension InstallState.Preparation {
         }
     }
 
-    /// How much of the work in hand is done: of the whole job while the host builds, and of the
-    /// bytes while the game downloads.
     var fraction: Double? {
         switch self {
         case .building(.running(let progress), let paused): progress.bar ?? (paused == nil ? nil : 0)
@@ -136,8 +118,6 @@ extension InstallState.Preparation {
         }
     }
 
-    /// The same as a number the system's progress display can always show: what is downloaded
-    /// is all there when the game is being laid out, and nothing is there before a number exists.
     var workFraction: Double {
         if case .placing = self { 1 } else { fraction ?? 0 }
     }

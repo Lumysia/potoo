@@ -1,9 +1,9 @@
 import Foundation
 import PotooAppModel
-import PotooTestWorld
 import PotooFakes
 import PotooInterface
 import PotooTestSupport
+import PotooTestWorld
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -259,7 +259,7 @@ struct InstallScreensTests {
         #expect(add.sources(of: lantern.title, first: other).map(\.id) == [other, FakeScenario.hostPerson])
     }
 
-    private func phoneWithOtherHost(versions: [HostGame.Version], dlc: [HostGame.Content], adding: Bool = true) async throws -> (FakeDevice, PersonID) {
+    private func phoneWithOtherHost(versions: [HostGame.Version], dlc: [HostGame.Content], adding: Bool = true) async throws -> (FakeDevice, PersonRef) {
         let world = FakeWorld()
         var narrow = lantern
         narrow.versions = versions

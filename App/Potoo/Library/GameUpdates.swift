@@ -2,9 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The one place that asks for newer builds: a button in the toolbar of Home and the Library,
-/// there only while a game on this device has a newer build waiting, as the App Store has its
-/// Update All at the top of its list.
 struct UpdatesToolbarItem: ToolbarContent {
     let library: LibraryModel
     @Binding var failure: Reason?
@@ -55,8 +52,6 @@ private extension UpdateAllButton {
     }
 }
 
-/// What a game's update means for the player, under its Update button: how much it downloads, and
-/// whether the game's shaders are made again, which is what makes one large and slow.
 struct UpdateNote: View {
     let estimate: GameUpdate.Estimate
 
@@ -75,8 +70,6 @@ struct UpdateNote: View {
     }
 }
 
-/// The mark on a game's picture that a newer build of it is waiting: the arrow the App Store
-/// draws on a download, on the accent colour.
 struct UpdateBadge: View {
     let size: CGFloat
 
@@ -93,7 +86,6 @@ struct UpdateBadge: View {
 }
 
 extension View {
-    /// Marks a game's picture in its top corner while the game has a newer build waiting.
     func updateBadge(for game: Game, size: CGFloat = 24) -> some View {
         overlay(alignment: .topTrailing) {
             if game.hasUpdate {

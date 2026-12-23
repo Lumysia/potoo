@@ -1,18 +1,18 @@
 import BurrowCore
 import BurrowFake
 import Foundation
-@testable import PotooBuildClient
 import PotooBurrow
 import PotooInterface
 import PotooTestSupport
 import Synchronization
 import Testing
+@testable import PotooBuildClient
 
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct BurrowBuildClientTests {
     let fake = FakeBurrow(.fresh("Player"))
-    let host: BurrowCore.PersonID
+    let host: PersonID
     let client = BurrowBuildClient(roots: [:])
 
     init() async throws {
@@ -21,17 +21,16 @@ struct BurrowBuildClientTests {
         try await fake.burrow.friends.accept(host)
     }
 
-    var hostID: PotooInterface.PersonID { PotooInterface.PersonID(host.description) }
+    var hostID: PersonRef { PersonRef(host) }
 
     func fromHost<Kind: PotooInterface.DataKind>(_ message: Kind) throws {
         try receive(message, from: host)
     }
 
-    func receive<Kind: PotooInterface.DataKind>(_ message: Kind, from friend: BurrowCore.PersonID) throws {
+    func receive<Kind: PotooInterface.DataKind>(_ message: Kind, from friend: PersonID) throws {
         fake.receive(.app(AppPayload(kind: KindName(Kind.descriptor.name), version: Kind.descriptor.version, bytes: try message.encoded())), from: friend)
     }
 
-    /// The player's own request in the host's conversation, as one of their other devices or an earlier run sent it.
     func asked(_ request: BuildRequest) throws {
         fake.receive(.app(AppPayload(kind: KindName(BuildRequest.descriptor.name), version: BuildRequest.descriptor.version, bytes: try request.encoded())), from: fake.burrow.identity.me, in: .pair(host))
     }
@@ -58,7 +57,7 @@ struct BurrowBuildClientTests {
     @Test func aHostNoLongerAFriendIsNoLongerAHost() async throws {
         await client.connect(fake.burrow)
         try fromHost(catalog())
-        let device = BurrowCore.DeviceID(host.description)
+        let device = DeviceID(host.description)
         let peer = PeerDevice(person: host, device: try #require(device))
         try fake.setStatus(HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queued: 0), in: StatusKind(HostStatus.self), from: peer)
         try await eventually {
@@ -85,7 +84,7 @@ struct BurrowBuildClientTests {
 
     @Test func aHostThatMakesWayForAGameSaysSoToEachRequest() async throws {
         await client.connect(fake.burrow)
-        let device = BurrowCore.DeviceID(host.description)
+        let device = DeviceID(host.description)
         let peer = PeerDevice(person: host, device: try #require(device))
         let progress = { (id: BuildRequestID) in BuildProgress(job: "job", requests: [id], step: BuildStep(name: "compile", reused: false), stepIndex: 0, stepCount: 1, elapsed: .seconds(1)) }
         var status = HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queued: 1, paused: .hostPlaying)
@@ -107,7 +106,7 @@ struct BurrowBuildClientTests {
 
     @Test func aRequestHearsItsPlaceInTheQueueAndThenItsProgress() async throws {
         await client.connect(fake.burrow)
-        let device = BurrowCore.DeviceID(host.description)
+        let device = DeviceID(host.description)
         let peer = PeerDevice(person: host, device: try #require(device))
         let request = request()
         var status = HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queued: 3, queue: [QueuedBuild(requests: ["other"], ahead: 1), QueuedBuild(requests: [request.id], ahead: 2)])
@@ -202,7 +201,7 @@ struct BurrowBuildClientTests {
 
     @Test func aRemovedHostLeavesNothingBehind() async throws {
         await client.connect(fake.burrow)
-        let device = BurrowCore.DeviceID(host.description)
+        let device = DeviceID(host.description)
         let peer = PeerDevice(person: host, device: try #require(device))
         try fromHost(catalog())
         try fake.setStatus(HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1), in: StatusKind(HostStatus.self), from: peer)

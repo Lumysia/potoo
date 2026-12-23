@@ -2,8 +2,6 @@ import Foundation
 import PotooInterface
 import ZIPFoundation
 
-/// What the player picked to add, opened as a folder to look for mods in: a folder as it is, an
-/// archive unpacked, a single file in a folder of its own.
 struct ModSource {
     let folder: URL
     private let scratch: URL?
@@ -39,7 +37,6 @@ struct ModSource {
         if let scratch { try? FileManager.default.removeItem(at: scratch) }
     }
 
-    /// Whether a file's first bytes are a zip archive's.
     private static func isArchive(_ file: URL) -> Bool {
         guard let handle = try? FileHandle(forReadingFrom: file) else { return false }
         defer { try? handle.close() }

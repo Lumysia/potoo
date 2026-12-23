@@ -1,7 +1,6 @@
 import PotooInterface
 import Synchronization
 
-/// Keeps every log line in memory, for tests that read what a run logged.
 public final class FakeLogSink: LogSink {
     public struct Line: Sendable, Equatable {
         public var area: String

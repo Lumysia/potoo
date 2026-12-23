@@ -1,16 +1,11 @@
 import Foundation
 import PotooInterface
 
-/// Where a keyboard's or a controller's focus is on Home: on the lead, whose games left and right
-/// go through; on the lead's settings button, under the banner beside its main button; or on a
-/// game of the Continue Playing shelf below.
 public enum HomeFocus: Hashable, Sendable {
     case lead
     case settings
     case shelf(TitleID)
 
-    /// Where focus is after a move, and which game the lead shows then. Moves stop at the ends
-    /// of a row rather than wrapping around, and a move with nowhere to go changes nothing.
     public func moved(_ direction: GridDirection, chosen: TitleID?, lead: [TitleID], shelf: [TitleID]) -> (focus: HomeFocus, chosen: TitleID?) {
         let focus = placed(lead: lead, shelf: shelf)
         switch (focus, direction) {
@@ -34,8 +29,6 @@ public enum HomeFocus: Hashable, Sendable {
         }
     }
 
-    /// The same place once Home's rows have changed: a game gone from the shelf hands focus to the
-    /// shelf's first game, and to the lead when the shelf is empty; with no lead, focus is on the shelf.
     public func placed(lead: [TitleID], shelf: [TitleID]) -> HomeFocus {
         switch self {
         case .lead, .settings:

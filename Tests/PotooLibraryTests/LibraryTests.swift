@@ -1,5 +1,4 @@
-import struct BurrowCore.AppData
-import struct BurrowCore.RecordSet
+import BurrowCore
 import BurrowFake
 import Foundation
 import GRDB
@@ -11,7 +10,7 @@ import Testing
 
 @MainActor
 struct LibraryTests {
-    let host: PersonID = "host-1"
+    let host: PersonRef = "host-1"
     let game = HostGame(title: "0100000000010000", name: "Mountain Trail", base: "sha256:base", versions: [HostGame.Version(update: "sha256:v2", number: 131_072, display: "1.2.0")])
 
     func choice(update: Digest? = "sha256:v2") -> PlayChoice {

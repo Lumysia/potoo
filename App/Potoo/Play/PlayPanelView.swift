@@ -128,7 +128,7 @@ struct PlayPanelView: View {
 enum PlayPanelPage: Hashable {
     case together
     case createRoom
-    case room(RoomID)
+    case room(RoomRef)
     case joinWithLink
     case friendRooms
     case publicRooms
@@ -136,15 +136,12 @@ enum PlayPanelPage: Hashable {
 }
 
 extension [PlayPanelPage] {
-    /// Shows a room in place of the form that opened it, so going back from the room never
-    /// lands on a form that can't open another one while this room is open.
-    mutating func show(_ room: RoomID) {
+    mutating func show(_ room: RoomRef) {
         removeAll { $0 == .createRoom || $0 == .publicConsent(.create) || $0 == .room(room) }
         append(.room(room))
     }
 }
 
-/// The room this device hosts, wherever a new one would be created.
 struct HostedRoomLink: View {
     let room: RoomState
     @Binding var path: [PlayPanelPage]

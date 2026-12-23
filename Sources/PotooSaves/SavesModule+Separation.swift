@@ -3,10 +3,7 @@ import GRDB
 import PotooInterface
 
 extension SavesModule {
-    /// Brings over what a game has here from before players had saves of their own, once for
-    /// each player: the saves get their own places, and the history and backups the player's part
-    /// kept go to the device's store. Everything is copied; an older version of the app finds all
-    /// it had. A game that isn't installed waits, since only its build says what it keeps.
+    /// Everything is copied, so an older version of the app finds all it had.
     func separate(_ title: TitleID, _ engine: GameEngine) async throws(Reason) {
         try await once(title, .here) { module async throws(Reason) in
             guard let build = engine.build, try await module.isWaiting(title, .here) else { return }
@@ -18,7 +15,6 @@ extension SavesModule {
         }
     }
 
-    /// The same for what the cloud holds, once it is found there with the history that explains it.
     func separateCloud(_ title: TitleID, _ engine: GameEngine, _ cloud: any SaveCloud, into place: SaveCloudPlace) async throws(Reason) {
         try await once(title, .cloud) { module async throws(Reason) in
             guard let build = engine.build, try await module.isWaiting(title, .cloud), let joint = try await cloud.jointSaves(of: title) else { return }
@@ -55,7 +51,6 @@ extension SavesModule {
         var backups: [OldBackup]
     }
 
-    /// Runs `work` for a game's place one at a time, so two callers never carry the same things over.
     private func once(_ title: TitleID, _ place: JointPlace, _ work: @escaping @Sendable (isolated SavesModule) async throws(Reason) -> Void) async throws(Reason) {
         let key = "\(title.rawValue)/\(place.rawValue)"
         let task = separating[key] ?? Task {
@@ -151,8 +146,8 @@ extension SavesModule {
         }
     }
 
-    /// Takes the cloud's history over. `played` is this device's own from before, which can hold
-    /// play the cloud never heard of and tells which of the two copies came from the other.
+    /// `played` can hold play the cloud never heard of, and tells which of the two copies came from
+    /// the other.
     private func adopt(_ history: [SaveLineageEntry], played: [SaveLineageEntry], separation: SaveSeparation, settled: Bool, of title: TitleID) async throws(Reason) {
         let player = player, slot = slot
         let known = Set(history.map(\.id))

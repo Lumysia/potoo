@@ -4,8 +4,6 @@ import PotooInterface
 import PotooTestSupport
 import Testing
 
-/// Room modes beyond the main flow: joining from a friend's status, links and new links,
-/// invite only, public rooms with approval, kicking and blocking.
 @Suite(.watchdog(.seconds(20)))
 struct RoomTests {
     let game = FakeSamples.lanternValley
@@ -41,7 +39,7 @@ struct RoomTests {
         await finish(scenario, room: room.id)
     }
 
-    func finish(_ scenario: FakeScenario, room: RoomID) async {
+    func finish(_ scenario: FakeScenario, room: RoomRef) async {
         if let session = await scenario.device.sessions.current() {
             await scenario.device.engine.session(session.id)?.end(.exited)
             await scenario.device.sessions.waitUntilSettled(session.id)

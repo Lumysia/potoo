@@ -1,8 +1,6 @@
 import PotooAppModel
 import SwiftUI
 
-/// The player's accent colour, a row of swatches as Reminders offers a list's colour. A choice
-/// shows at once in every window and follows the player to their other devices.
 struct AppearanceView: View {
     @Bindable var model: AppearanceModel
 

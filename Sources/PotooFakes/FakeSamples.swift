@@ -1,7 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Made-up games and settings for tests and previews.
 public enum FakeSamples {
     public static let lanternValley = HostGame(
         title: "0100f00d00010000",
@@ -64,7 +63,6 @@ public enum FakeSamples {
         versions: [HostGame.Version(update: FakeDigest.of("harbor-racers 2.0.1"), number: 196_608, display: "2.0.1")]
     )
 
-    /// A running game's memory: two places hold 100 (one of them the player's coins), one a decimal.
     public static let memory: [String: Double] = ["fixed+10": 100, "heap+2a0": 100, "heap+2a8": 3, "heap+300": 12.5]
 
     public static let engineSettings: [SettingDefinition] = [

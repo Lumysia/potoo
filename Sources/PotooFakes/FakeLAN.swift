@@ -2,7 +2,6 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// One end of an in-memory stream; `pair()` makes two ends joined to each other.
 public final class MemoryLANStream: LANStream {
     private let inbox = ChunkInbox()
     private let peer = Mutex<MemoryLANStream?>(nil)
@@ -39,8 +38,6 @@ public final class MemoryLANStream: LANStream {
     }
 }
 
-/// A pretend game's side of a room's virtual LAN. Tests make the game send datagrams and open
-/// streams, and read what reached it.
 public actor FakeLANPort: LANPort {
     public nonisolated let plan: LANPlan
     private let outgoing = EventHub<LANDatagram>()
@@ -67,17 +64,14 @@ public actor FakeLANPort: LANPort {
         return lan
     }
 
-    /// The game sends a datagram from one of its ports.
     public func send(_ payload: Data, from port: UInt16, to: LANEndpoint) {
         outgoing.send(LANDatagram(from: LANEndpoint(plan.address, port), to: to, payload: payload))
     }
 
-    /// The game listens for streams on a port.
     public func listen(on port: UInt16) {
         listening.insert(port)
     }
 
-    /// The game opens a stream and gets its end of it.
     public func open(from port: UInt16, to: LANEndpoint) -> any LANStream {
         let (game, lan) = MemoryLANStream.pair()
         opened.send(LANConnection(from: LANEndpoint(plan.address, port), to: to, stream: lan))

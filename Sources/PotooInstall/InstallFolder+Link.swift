@@ -2,14 +2,12 @@ import Foundation
 import PotooInterface
 
 extension InstallFolder {
-    /// Whether `file` is on the store's volume, so the store can hold a link to it.
     func canLink(_ file: URL) -> Bool {
         guard let volume = Self.volume(of: file), volume == Self.volume(of: chunks) else { return false }
         return true
     }
 
-    /// Fills the download of a chunk with a hard link to `file`, dropping what was downloaded
-    /// before. The file stays another folder's too: it is only linked, never written.
+    /// The file stays another folder's too: it is only linked, never written.
     func fillDownload(of digest: Digest, withLinkTo file: URL) throws(Reason) {
         removeDownload(digest)
         let destination = try startDownload(digest)
@@ -20,8 +18,6 @@ extension InstallFolder {
         }
     }
 
-    /// Makes the download of a chunk the stored chunk, replacing the file the store held, without
-    /// a moment in which the chunk is missing.
     func swapIn(_ digest: Digest) throws(Reason) {
         guard rename(download(digest).path, chunk(digest).path) == 0 else {
             let failure = errno
@@ -31,7 +27,6 @@ extension InstallFolder {
         removeDownload(digest)
     }
 
-    /// Whether the stored chunk and `file` are one file under two names.
     func isShared(_ digest: Digest, with file: URL) -> Bool {
         guard let stored = Self.identity(of: chunk(digest)) else { return false }
         return stored == Self.identity(of: file)

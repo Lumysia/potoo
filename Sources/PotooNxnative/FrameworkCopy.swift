@@ -7,8 +7,6 @@ import Darwin
 import Glibc
 #endif
 
-/// A game framework loads once per file and runs one game, so every session loads its own
-/// copy: an ended game's image stays behind dormant and the next one starts from fresh state.
 enum FrameworkCopy {
     static func fresh(of framework: URL, in copies: URL) throws(Reason) -> URL {
         let files = FileManager.default
@@ -23,8 +21,8 @@ enum FrameworkCopy {
         return copy
     }
 
-    /// The process environment is the game's: switches an earlier session left are dropped
-    /// before this session's are set.
+    /// The process environment is the game's: switches an earlier session left are dropped before
+    /// this session's are set.
     static func replaceEnvironment(with environment: [String: String]) {
         for key in ProcessInfo.processInfo.environment.keys where key.hasPrefix(LaunchEnvironment.prefix) { unsetenv(key) }
         for (key, value) in environment { setenv(key, value, 1) }

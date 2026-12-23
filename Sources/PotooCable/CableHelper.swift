@@ -2,13 +2,8 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// The lines the cable helper and its host trade over the helper's standard input and output:
-/// the helper sends a chunk's Burrow file id, and the host answers with the path of the file it
-/// stores for that chunk, or with an empty line when it holds none. Answers come in the order
-/// the questions were asked.
 enum CableLines {
-    /// Every line read from `handle` until it closes, read on a thread of its own so a quiet
-    /// pipe never holds a task.
+    /// On a thread of its own, so a quiet pipe never holds a task.
     static func lines(from handle: FileHandle) -> AsyncStream<String> {
         let (stream, continuation) = AsyncStream.makeStream(of: String.self)
         let thread = Thread {
@@ -29,8 +24,6 @@ enum CableLines {
         return stream
     }
 
-    /// Writes one line; false when the other side has closed the pipe or the text would not
-    /// stay one line.
     static func write(_ line: String, to handle: FileHandle) -> Bool {
         guard !line.contains("\n") else { return false }
         do {
@@ -41,15 +34,12 @@ enum CableLines {
         }
     }
 
-    /// Lets a write to a pipe whose reader is gone fail instead of ending the process.
+    /// A write to a pipe whose reader is gone fails instead of ending the process.
     static func survivePipes() {
         signal(SIGPIPE, SIG_IGN)
     }
 }
 
-/// The helper's side of the lines: which file the host stores for a chunk. When the host's end
-/// closes, every question still open is answered with nil and `closed` runs, so a helper
-/// whose host is gone doesn't linger.
 public final class HostFiles: Sendable {
     private let output: FileHandle
     private let state = Mutex<(open: Bool, waiting: [CheckedContinuation<URL?, Never>])>((true, []))
@@ -72,7 +62,6 @@ public final class HostFiles: Sendable {
         }
     }
 
-    /// The stored file behind `digest`, or nil when the host holds none or is gone.
     public func stored(_ digest: Digest) async -> URL? {
         await withCheckedContinuation { continuation in
             let asked = state.withLock { state in
@@ -85,10 +74,6 @@ public final class HostFiles: Sendable {
     }
 }
 
-/// Runs the cable work in a child process and answers its questions about stored files. The
-/// child goes through a private framework, and a fault there ends only the child: the host
-/// logs how it ended and starts it again after a wait that doubles from `first` up to
-/// `longest`, and starts again from `first` once a child has run for `steady`.
 public struct CableSupervisor: Sendable {
     public struct Pace: Sendable {
         let first: Duration
@@ -115,7 +100,6 @@ public struct CableSupervisor: Sendable {
         self.stored = stored
     }
 
-    /// Keeps a child running until the task is cancelled, which ends the child too.
     public func run() async {
         CableLines.survivePipes()
         var wait = pace.first
@@ -130,7 +114,6 @@ public struct CableSupervisor: Sendable {
         }
     }
 
-    /// Runs one child to its end and says how it ended.
     func runOnce() async -> String {
         let process = Process()
         process.executableURL = executable

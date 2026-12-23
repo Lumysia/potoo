@@ -2,7 +2,6 @@ import PotooAppModel
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The files of the player's own console: its keys, and the system data games read.
 struct ConsoleFilesView: View {
     @State private var model: SystemFilesModel
     @State private var kind = Kind.keys

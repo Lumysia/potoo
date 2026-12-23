@@ -3,8 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// One source of games, made like a friend's page: what it is and how it is doing, the games that
-/// come from it, the name a host has on this person's devices, and the way to remove it.
 struct BuildSourcePage: View {
     let model: BuildHostsModel
     let id: BuildSource.ID

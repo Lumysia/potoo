@@ -67,9 +67,8 @@ struct PotooApp: App {
         #endif
     }
 
-    /// The main window's name. With a name of its own the system keeps the window's size and
-    /// place under it from one version of the app to the next; without one it keeps them under
-    /// the name of the window's content type, which is a new name in every build.
+    /// Without a name the system keeps the window's size under the name of its content type, which
+    /// is new in every build.
     private static let mainWindow = "main"
 
     private func start() async {
@@ -88,7 +87,6 @@ struct PotooApp: App {
     }
 }
 
-/// The app of the player who plays now, or the question who plays.
 struct PlayersRoot: View {
     let players: PlayersModel
 
@@ -121,7 +119,6 @@ struct PlayersRoot: View {
     }
 }
 
-/// The spinner while a player's part opens; when it takes unusually long, it says so.
 private struct OpeningView: View {
     static let patience: Duration = .seconds(15)
     @State private var slow = false

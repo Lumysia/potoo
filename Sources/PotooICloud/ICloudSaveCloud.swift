@@ -7,13 +7,13 @@ public actor ICloudSaveCloud: SaveCloud {
     static let savesFolder = "Saves"
 
     private let container: String?
-    private let device: DeviceID
-    private let person: PersonID
+    private let device: DeviceRef
+    private let person: PersonRef
     private let hub = EventHub<TitleID>()
     private var watch: Task<Void, Never>?
     private var isWatchWanted = false
 
-    public init(container: String?, device: DeviceID, person: PersonID) {
+    public init(container: String?, device: DeviceRef, person: PersonRef) {
         self.container = container
         self.device = device
         self.person = person
@@ -85,8 +85,6 @@ public actor ICloudSaveCloud: SaveCloud {
         _ = try? await saves()
     }
 
-    /// Starts watching at the first time the saves folder can be reached: the account may sign in
-    /// long after someone asked for changes.
     private func watchIfWanted(_ saves: URL) async {
         guard isWatchWanted else { return }
         isWatchWanted = false

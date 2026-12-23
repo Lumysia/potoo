@@ -26,8 +26,6 @@ struct CheatTests {
         }
     }
 
-    /// The collections as a web server holds them: each file with its ETag, answering a request
-    /// that names the current one as unchanged.
     final class Server: @unchecked Sendable {
         private let lock = NSLock()
         private var held: [URL: (data: Data, mark: String)] = [:]

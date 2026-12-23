@@ -97,7 +97,7 @@ struct GroupInfoModelTests {
             pictures.burrow = fake.burrow
         }
 
-        func info(_ group: BurrowCore.GroupID) -> GroupInfoModel {
+        func info(_ group: GroupID) -> GroupInfoModel {
             GroupInfoModel(id: group, friends: friends, pictures: pictures)
         }
     }

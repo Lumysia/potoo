@@ -4,13 +4,13 @@ import Foundation
 /// person's build must match. It comes from an invite message, from a friend's room status
 /// (with the ticket Burrow adds to their presence for an all-friends room), or from a room link.
 public struct RoomPass: Codable, Hashable, Sendable {
-    public var room: RoomID
+    public var room: RoomRef
     public var ticket: Data
     public var title: TitleID
     public var gameName: String
     public var compatibility: RoomCompatibility
 
-    public init(room: RoomID, ticket: Data, title: TitleID, gameName: String, compatibility: RoomCompatibility) {
+    public init(room: RoomRef, ticket: Data, title: TitleID, gameName: String, compatibility: RoomCompatibility) {
         self.room = room
         self.ticket = ticket
         self.title = title
@@ -131,7 +131,7 @@ public struct RoomStatus: DataKind {
         case playing
     }
 
-    public var room: RoomID
+    public var room: RoomRef
     public var title: TitleID
     public var gameName: String
     public var compatibility: RoomCompatibility
@@ -141,7 +141,7 @@ public struct RoomStatus: DataKind {
     /// When the room opened.
     public var since: Date
 
-    public init(room: RoomID, title: TitleID, gameName: String, compatibility: RoomCompatibility, phase: Phase, players: Int, capacity: Int, since: Date) {
+    public init(room: RoomRef, title: TitleID, gameName: String, compatibility: RoomCompatibility, phase: Phase, players: Int, capacity: Int, since: Date) {
         self.room = room
         self.title = title
         self.gameName = gameName
@@ -159,10 +159,10 @@ public struct RoomStatus: DataKind {
 public struct RoomTicketStatus: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.room-ticket", version: 1, category: .status(.own, expiry: .seconds(60)))
 
-    public var room: RoomID
+    public var room: RoomRef
     public var ticket: Data
 
-    public init(room: RoomID, ticket: Data) {
+    public init(room: RoomRef, ticket: Data) {
         self.room = room
         self.ticket = ticket
     }
@@ -221,7 +221,7 @@ public struct WorkshopEntry: DataKind {
     /// for each, and is used or left out as a whole.
     public var parts: [WorkshopPart]
     /// Who shared it; nil for one the player added on this device.
-    public var author: PersonID?
+    public var author: PersonRef?
     public var name: LocalizedText
     public var summary: LocalizedText
     public var games: [TitleID]
@@ -229,7 +229,7 @@ public struct WorkshopEntry: DataKind {
     public var builds: [GameBuildID]
     public var published: Date
 
-    public init(id: WorkshopEntryID = .random(), version: Int = 1, parts: [WorkshopPart], author: PersonID? = nil, name: LocalizedText, summary: LocalizedText = "", games: [TitleID], builds: [GameBuildID] = [], published: Date) {
+    public init(id: WorkshopEntryID = .random(), version: Int = 1, parts: [WorkshopPart], author: PersonRef? = nil, name: LocalizedText, summary: LocalizedText = "", games: [TitleID], builds: [GameBuildID] = [], published: Date) {
         self.id = id
         self.version = version
         self.parts = parts
@@ -266,11 +266,11 @@ public struct MomentGame: DataKind {
 
     public var title: TitleID
     public var gameName: String
-    public var players: [PersonID]
+    public var players: [PersonRef]
     public var played: Duration
     public var ended: Date
 
-    public init(title: TitleID, gameName: String, players: [PersonID] = [], played: Duration = .zero, ended: Date) {
+    public init(title: TitleID, gameName: String, players: [PersonRef] = [], played: Duration = .zero, ended: Date) {
         self.title = title
         self.gameName = gameName
         self.players = players

@@ -21,7 +21,7 @@ struct RoomLobbyTests {
         RoomDiagnostics(room: "room-1", seatsVersion: 1, entered: entered, matched: matched, flows: flows, links: links)
     }
 
-    func session(in room: RoomID?) -> ActiveSession {
+    func session(in room: RoomRef?) -> ActiveSession {
         ActiveSession(id: "s1", title: "0100000000010000", started: .now, room: room)
     }
 

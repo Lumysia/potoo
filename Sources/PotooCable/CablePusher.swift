@@ -1,15 +1,7 @@
 import Foundation
 import PotooInterface
 
-/// Writes the chunks a cabled device still needs straight into their download folders on it,
-/// from the files this host stores, in the order the device fetches them. Each chunk is written
-/// from where the device already holds every byte, as `CableWantList.partName`, and renamed to
-/// `CableWantList.wholeName` at its end; the device's own install takes it from there and
-/// checks it. The list is read again every `recheck` bytes, and a chunk the device no longer
-/// wants is left where it stopped.
 public struct CablePusher: Sendable {
-    /// The stored file behind a chunk, by the Burrow file id devices fetch it with; nil when
-    /// this host doesn't hold it.
     let stored: @Sendable (Digest) async -> URL?
     let piece: Int
     let recheck: Int64
@@ -21,7 +13,6 @@ public struct CablePusher: Sendable {
         self.recheck = recheck
     }
 
-    /// Serves every device that comes onto the cable, each for as long as it stays there.
     public func serve(_ devices: any CableDevices) async {
         await withTaskGroup(of: Void.self) { group in
             for await device in devices.attached() {
@@ -30,7 +21,6 @@ public struct CablePusher: Sendable {
         }
     }
 
-    /// Writes what the device wants, then again each time its list changes, until it leaves.
     public func serve(_ device: any CableDevice) async {
         log.note("device=\(device.name) phase=attached")
         var changes = device.changes().makeAsyncIterator()
@@ -52,7 +42,6 @@ public struct CablePusher: Sendable {
         }
     }
 
-    /// The first chunk on the device's list this host holds and hasn't pushed yet this round.
     private func next(of device: any CableDevice, after done: Set<Digest>) async throws(Reason) -> (CableWantList.Want, URL)? {
         let wants = try await wants(of: device)
         for want in wants where !done.contains(want.digest) {

@@ -53,7 +53,7 @@ public protocol EngineRuntime: Sendable {
     /// The account the engine's games sign in with online under `identity`: the same for one
     /// identity on every device, so friends' games know each other from room to room. It goes into
     /// the seat table, so the game, the room server and the other seats all see this one.
-    func onlineAccount(for identity: PersonID) async -> String
+    func onlineAccount(for identity: PersonRef) async -> String
 
     /// Sends a save on this device to its copy in `cloud` when no session ends to do it:
     /// one a restore or a conversion put in place. It follows the rules of `start`: only the cloud

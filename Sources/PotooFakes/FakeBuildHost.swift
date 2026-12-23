@@ -1,16 +1,14 @@
 import Foundation
 import PotooInterface
 
-/// A build host in the fake world: a person that answers build requests with made-up chunks.
-/// Same manifests share one job and a finished manifest is answered at once, as a real host does.
 public actor FakeBuildHost {
     private struct Job {
         var id: BuildJobID
         var manifest: BuildManifest
-        var requesters: [BuildRequestID: PersonID]
+        var requesters: [BuildRequestID: PersonRef]
     }
 
-    public nonisolated let id: PersonID
+    public nonisolated let id: PersonRef
     public nonisolated let name: String
     public nonisolated let origin: BuildHost.Origin
     private let world: FakeWorld
@@ -28,7 +26,7 @@ public actor FakeBuildHost {
     private var waiting: [Digest] = []
     private var queuedBuilds = 0
 
-    public init(id: PersonID, name: String, world: FakeWorld, catalog: HostCatalog, origin: BuildHost.Origin = .person, steps: [String] = ["unpack", "rewrite", "shaders", "link", "sign"]) {
+    public init(id: PersonRef, name: String, world: FakeWorld, catalog: HostCatalog, origin: BuildHost.Origin = .person, steps: [String] = ["unpack", "rewrite", "shaders", "link", "sign"]) {
         self.id = id
         self.name = name
         self.origin = origin
@@ -37,12 +35,9 @@ public actor FakeBuildHost {
         self.steps = steps
     }
 
-    /// How many builds actually ran (a merged or cached request runs none).
     public var buildsRun: Int { queuedBuilds }
 
-    /// Sends the catalog to the people allowed to use the host and goes online. A game's images
-    /// are drawn from its name, so samples can name their digests.
-    public func publish(to people: [PersonID]) async throws(Reason) {
+    public func publish(to people: [PersonRef]) async throws(Reason) {
         for game in catalog.games {
             if !game.covers.isEmpty { _ = await world.put(FakeSamples.coverArt(of: game)) }
             if game.banner != nil { _ = await world.put(FakeSamples.bannerArt(of: game)) }
@@ -51,8 +46,6 @@ public actor FakeBuildHost {
         try await publishStatus()
     }
 
-    /// Builds with another engine commit from now on; `publish(to:)` tells the host's people, with
-    /// what the next builds make again when `remaking` says it.
     public func moveEngine(to commit: String, remaking remade: Set<ChunkRole>? = nil) {
         catalog.engineCommit = commit
         for index in catalog.games.indices {
@@ -64,13 +57,10 @@ public actor FakeBuildHost {
         }
     }
 
-    /// Holds new jobs until `release()`, to watch a build in progress.
     public func hold(_ holds: Bool) {
         holdsJobs = holds
     }
 
-    /// Makes the next build fail at `step`.
-    /// Says that the jobs held by `hold` wait for this reason; nil says they no longer do.
     public func pause(for reason: Reason?) async throws(Reason) {
         paused = reason
         try await publishStatus()
@@ -80,7 +70,6 @@ public actor FakeBuildHost {
         failure = (step, reason)
     }
 
-    /// Makes pipeline archives fail from now on (nil makes them again).
     public func failPipelines(_ reason: Reason?) {
         pipelineFailure = reason
     }
@@ -94,7 +83,7 @@ public actor FakeBuildHost {
         }
     }
 
-    func receive(_ request: BuildRequest, from person: PersonID) async throws(Reason) {
+    func receive(_ request: BuildRequest, from person: PersonRef) async throws(Reason) {
         let key = FakeDigest.of(try request.manifest.canonicalBytes())
         devices[request.id] = request.device
         if let artifact = built[key] {
@@ -155,7 +144,7 @@ public actor FakeBuildHost {
         }
     }
 
-    private func sendPipeline(for request: BuildRequestID, to person: PersonID, artifact: ArtifactManifest) async throws(Reason) {
+    private func sendPipeline(for request: BuildRequestID, to person: PersonRef, artifact: ArtifactManifest) async throws(Reason) {
         guard let architecture = devices[request]?.gpuArchitecture, let library = artifact.chunks.first(where: { $0.role == .shaderLibrary }) else { return }
         if let pipelineFailure {
             try await world.send(PipelineFailed(request: request, reason: pipelineFailure), from: id, to: [person])
@@ -193,6 +182,6 @@ public actor FakeBuildHost {
     private func publishStatus(jobs progress: [BuildProgress] = []) async throws(Reason) {
         let queue = waiting.enumerated().map { ahead, key in QueuedBuild(requests: Array(jobs[key]?.requesters.keys ?? [:].keys), ahead: ahead) }
         let status = HostStatus(engine: catalog.engine, engineCommit: catalog.engineCommit, targets: catalog.targets, freeBytes: 500_000_000_000, queued: waiting.count, jobs: progress, paused: paused, queue: queue)
-        try await world.setStatus(status, of: DeviceID(id.rawValue), person: id)
+        try await world.setStatus(status, of: DeviceRef(id.rawValue), person: id)
     }
 }

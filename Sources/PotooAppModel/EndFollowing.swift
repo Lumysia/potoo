@@ -1,8 +1,4 @@
-/// Whether a chat keeps its newest message in view: from the start and whenever its end is
-/// reached, until the reader scrolls up. A message that arrives or a keyboard that comes up
-/// moves the end away without the reader leaving it.
 public struct EndFollowing: Equatable, Sendable {
-    /// The part of the messages in view, in points from their top.
     public struct Viewport: Equatable, Sendable {
         public var top: Double
         public var height: Double
@@ -21,7 +17,6 @@ public struct EndFollowing: Equatable, Sendable {
 
     public init() {}
 
-    /// Takes in how the view moved, and says whether it has to scroll to keep the end in view.
     public mutating func moved(from old: Viewport, to new: Viewport) -> Bool {
         if new.reachesEnd {
             isFollowing = true
@@ -31,8 +26,6 @@ public struct EndFollowing: Equatable, Sendable {
         return isFollowing && !new.reachesEnd && new.height < old.height
     }
 
-    /// Whether the end moves into view for a change of the last row: the player's own new
-    /// message always does, anything else only while the reader is there.
     public func follows(from old: ConversationRow.ID?, in rows: [ConversationRow]) -> Bool {
         guard !isFollowing else { return true }
         guard case .bubble(let last) = rows.last, last.isMine else { return false }

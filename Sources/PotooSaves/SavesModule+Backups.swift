@@ -3,7 +3,6 @@ import GRDB
 import PotooInterface
 
 extension SavesModule {
-    /// Snapshots kept per save: the newest commits, and the newest of the other kinds.
     static let keptCommits = 30
     static let keptOthers = 10
     private static let anyGame = TitleID("0000000000000000")
@@ -44,8 +43,6 @@ extension SavesModule {
         return try await put(kept, origin: .converted, gameBuild: nil, source: nil, runtime: game.runtime, history: history)
     }
 
-    /// Puts a kept snapshot back in its place: the save it displaces is kept first, then the
-    /// lineage records the put on top of the current save.
     private func put(_ snapshot: SaveSnapshot, origin: SaveOrigin, gameBuild: GameBuildID?, source: String?, runtime: any EngineRuntime, history: SaveLineage) async throws(Reason) -> SaveVersion {
         let title = snapshot.title, part = snapshot.part
         let report = try await runtime.saveReport(of: title, part: part, cloud: nil)
@@ -97,8 +94,8 @@ extension SavesModule {
         for folder in folders { try? FileManager.default.removeItem(at: storage.folder(.snapshots).appendingPathComponent(folder, isDirectory: true)) }
     }
 
-    /// Whether what lies in the slot's place is the player's alone: the first slot's held a
-    /// device's save too before those had their own, and only the game's build tells which.
+    /// The first slot's place held a device's save too before those had their own, and only the
+    /// game's build tells which.
     private func isOwn(_ title: TitleID, _ slot: UserSlot, _ game: GameEngine) async throws(Reason) -> Bool {
         if slot != .primary { return true }
         if let build = game.build { return await game.runtime.saveKinds(of: build).contains(.player) }
@@ -147,8 +144,8 @@ extension SavesModule {
         }
     }
 
-    /// Drops the oldest kept snapshots past the limits. Runs once what kept them is done: until
-    /// then the oldest may be the very one being put back.
+    /// Runs once what kept the snapshots is done: until then the oldest may be the very one being
+    /// put back.
     func trim(_ title: TitleID, _ part: SavePart) async {
         let removed: [String]
         do throws(Reason) {

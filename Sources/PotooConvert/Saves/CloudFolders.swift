@@ -22,7 +22,6 @@ struct CloudFolders: Sendable {
         return Files.names(in: root).first { $0.uppercased() == title && Files.isDirectory(root.appendingPathComponent($0)) }.map { root.appendingPathComponent($0) }
     }
 
-    /// Every save file of a title in a cloud folder, downloaded or still an iCloud placeholder.
     func stems(in cloud: ManifestCloud, title: String) -> [String] {
         guard let folder = titleFolder(cloud, title) else { return [] }
         let names = Files.names(in: folder)

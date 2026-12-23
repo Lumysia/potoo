@@ -1,8 +1,8 @@
 import GRDB
 import PotooInterface
 
-/// Empties one outbox table, one item at a time however many callers ask at once, so an older
-/// value never lands after a newer one and nothing is handed over twice.
+/// One item at a time however many callers ask at once, so an older value never lands after a newer
+/// one.
 public final class OutboxSender<Item: OutboxItem>: Sendable {
     private let table: OutboxTable<Item>
     private let database: any DatabaseWriter
@@ -14,9 +14,7 @@ public final class OutboxSender<Item: OutboxItem>: Sendable {
         self.database = database
     }
 
-    /// Hands every waiting item to `deliver`, oldest first, and returns once each one queued
-    /// before the call went or has to wait. An item that fails stays, with the rest of its lane,
-    /// for the next call; one that can never go is dropped, so it holds back nothing.
+    /// An item that can never go is dropped, so it holds back nothing.
     public func send(_ deliver: (Item) async throws -> Void) async {
         await rounds.run {
             var held: Set<String> = []

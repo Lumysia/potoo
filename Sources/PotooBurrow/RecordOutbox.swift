@@ -4,26 +4,19 @@ import GRDB
 import PotooInterface
 import PotooOutbox
 
-/// A module's queue of personal-record writes waiting for Burrow. The module enqueues a write in
-/// the same transaction as its local fact, and its `RecordSync` hands them over.
-///
-/// Values coming back from Burrow are adopted through a `Fence`: take one, read Burrow's current
-/// values, then adopt a key only if `mayAdopt` says no local write was waiting at the fence or
-/// made since. Burrow's change streams are only nudges; a snapshot they carry can predate a local
-/// write Burrow has already taken.
+/// Burrow's change streams are only nudges: a snapshot they carry can predate a local write Burrow
+/// has already taken. So take a `Fence`, read Burrow's current values, then adopt a key only if
+/// `mayAdopt` allows it.
 public struct RecordOutbox: Sendable {
     public let table: String
     private var marks: String { "\(table)_marks" }
     private let kinds: [String: KindHandler]
 
-    /// `module` prefixes the table, so each module keeps to its own tables; `kinds` are the
-    /// record kinds the module writes.
     public init(module: String, kinds: [any RecordKind.Type]) {
         table = "\(module)_outbox"
         self.kinds = Dictionary(uniqueKeysWithValues: kinds.map { ($0.descriptor.name, KindHandler($0)) })
     }
 
-    /// Creates the table; call it from the module's own migration.
     public func create(in db: Database) throws {
         try db.create(table: table) { table in
             table.autoIncrementedPrimaryKey("id")
@@ -40,18 +33,15 @@ public struct RecordOutbox: Sendable {
         }
     }
 
-    /// Queues `record` as the latest value of its key, or as an element added to its set.
     public func write<Kind: RecordKind>(_ record: Kind, in db: Database) throws {
         try enqueue(record, .write, in: db)
     }
 
-    /// Queues the removal of `record` from an add-remove set.
     public func remove<Kind: RecordKind>(_ record: Kind, in db: Database) throws {
         guard case .record(.addRemoveSet, _) = Kind.descriptor.category else { throw Reason.unsupported }
         try enqueue(record, .remove, in: db)
     }
 
-    /// What had been written locally when the module started reading Burrow.
     public struct Fence: Sendable {
         fileprivate let marks: [String: Int64]
         fileprivate let pending: Set<String>
@@ -63,8 +53,6 @@ public struct RecordOutbox: Sendable {
         return Fence(marks: Dictionary(marks, uniquingKeysWith: max), pending: Set(pending))
     }
 
-    /// Whether a value for `key` read from Burrow after `fence` may replace the local one: no
-    /// local write was still waiting for Burrow at the fence, and none was made since.
     public func mayAdopt<Kind: RecordKind>(_ kind: Kind.Type, key: String, since fence: Fence, in db: Database) throws -> Bool {
         let slot = Self.slot(Kind.descriptor.name, key)
         guard !fence.pending.contains(slot) else { return false }

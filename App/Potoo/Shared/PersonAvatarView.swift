@@ -1,10 +1,9 @@
 import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
 
-/// A person's picture, the one their profile carries or the animal drawn from their key, with a
-/// green dot at its corner while they are online.
 struct PersonAvatarView: View {
     let person: Person
     var size: CGFloat = 40
@@ -26,8 +25,6 @@ struct PersonAvatarView: View {
     }
 }
 
-/// The picture of a chat: the person's own, the player's with a bookmark for Saved Messages, or
-/// the group's photo or colour.
 struct ChatAvatarView: View {
     let scope: Scope
     var size: CGFloat = 44
@@ -53,9 +50,8 @@ struct ChatAvatarView: View {
     }
 }
 
-/// A group's picture: the photo its admins chose, or two people on a colour of the group's own.
 struct GroupAvatarView: View {
-    let group: BurrowCore.GroupID
+    let group: GroupID
     let photo: FileRef?
     var size: CGFloat = 44
 
@@ -65,10 +61,8 @@ struct GroupAvatarView: View {
     }
 }
 
-/// The small picture beside a person in a room: their own when the directory knows them, a
-/// plain symbol for a stranger.
 struct PersonIconView: View {
-    let person: PotooInterface.PersonID
+    let person: PersonRef
     var size: CGFloat = 28
     @Environment(AppModel.self) private var app
 
@@ -82,16 +76,16 @@ struct PersonIconView: View {
         }
     }
 
-    static func known(_ person: PotooInterface.PersonID, in app: AppModel) -> Person? {
-        guard let id = BurrowCore.PersonID(person.rawValue) else { return nil }
+    static func known(_ person: PersonRef, in app: AppModel) -> Person? {
+        guard let id = PersonID(person) else { return nil }
         return app.identity.burrow?.friends.directory.person(id)
     }
 
-    static func isMe(_ person: PotooInterface.PersonID, in app: AppModel) -> Bool {
+    static func isMe(_ person: PersonRef, in app: AppModel) -> Bool {
         app.identity.burrow?.identity.me.description == person.rawValue
     }
 
-    static func isKnown(_ person: PotooInterface.PersonID, in app: AppModel) -> Bool {
+    static func isKnown(_ person: PersonRef, in app: AppModel) -> Bool {
         known(person, in: app) != nil
     }
 }

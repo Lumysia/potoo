@@ -3,13 +3,8 @@ import Foundation
 import PotooBurrow
 import PotooInterface
 
-/// The games' own online records (scores, board entries, stored documents) outlive a room: each
-/// player's device writes its player's into that person's Burrow records. Friends read them
-/// while the person shares scores for the game; otherwise they sit in a kind only the person's
-/// own devices read. This module is the one writer of both, and of what boards are called.
 public actor RecordsModule: GameRecords {
-    /// The account a game signs a person in with, which no one can take for somebody else.
-    public typealias Accounts = @Sendable (TitleID, PotooInterface.PersonID) async -> String?
+    public typealias Accounts = @Sendable (TitleID, PersonRef) async -> String?
 
     static let shared = LatestRecords<String, GameRecord>(GameRecord.self)
     static let unshared = LatestRecords<String, Unshared<GameRecord>>(Unshared<GameRecord>.self)
@@ -20,7 +15,7 @@ public actor RecordsModule: GameRecords {
     private struct Person {
         var data: AppData
         var directory: FriendDirectory
-        var me: BurrowCore.PersonID
+        var me: PersonID
     }
 
     private let server: any RoomServer
@@ -39,8 +34,7 @@ public actor RecordsModule: GameRecords {
         self.accounts = accounts
     }
 
-    /// Uses this person's records from now on, and keeps each where its game's sharing says.
-    public func connect(_ data: AppData, directory: FriendDirectory, as me: BurrowCore.PersonID) {
+    public func connect(_ data: AppData, directory: FriendDirectory, as me: PersonID) {
         following.forEach { $0.cancel() }
         person = Person(data: data, directory: directory, me: me)
         let set = settings.changes()
@@ -71,8 +65,8 @@ public actor RecordsModule: GameRecords {
 
     public func boards(of title: TitleID) async -> [ScoreBoard] {
         guard let person else { return [] }
-        let me = RoomsModule.person(person.me)
-        var scores: [(PotooInterface.PersonID, RecordedScore)] = []
+        let me = PersonRef(person.me)
+        var scores: [(PersonRef, RecordedScore)] = []
         if let account = await accounts(title, me) {
             scores += await own(of: title).filter { $0.account == account }.compactMap { record in server.score(in: record.kept).map { (me, $0) } }
         }
@@ -86,7 +80,7 @@ public actor RecordsModule: GameRecords {
             let label = labels[id]
             var board = ScoreBoard(id: id, gameName: found.first?.1.name ?? label?.label.gameName ?? id, gameOrder: found.lazy.compactMap(\.1.order).first, label: label?.label, labelledBy: label?.person, scores: [])
             let isBetter: (BoardScore, BoardScore) -> Bool = board.order == .highestFirst ? { $0.value > $1.value } : { $0.value < $1.value }
-            var best: [PotooInterface.PersonID: BoardScore] = [:]
+            var best: [PersonRef: BoardScore] = [:]
             for (person, score) in found {
                 let score = BoardScore(person: person, value: score.value, made: score.made)
                 if best[person].map({ isBetter(score, $0) }) ?? true { best[person] = score }
@@ -133,20 +127,16 @@ public actor RecordsModule: GameRecords {
         }
     }
 
-    /// What the game's server on this device should hold: the person's records and their
-    /// friends', each only under its own person's account.
     func known(of title: TitleID) async -> [KeptRecord] {
         await own(of: title).map(\.kept) + friendsRecords(of: title).flatMap { $0.1.map(\.kept) }
     }
 
-    /// The person's own records under one account, shared or not.
     func own(of title: TitleID, account: String) async -> [KeptRecord] {
         await own(of: title).filter { $0.account == account }.map(\.kept)
     }
 
-    /// Whether `account` is the one the game signs this person in with.
-    func isAccount(_ account: String, of person: BurrowCore.PersonID, in title: TitleID) async -> Bool {
-        await accounts(title, RoomsModule.person(person)) == account
+    func isAccount(_ account: String, of person: PersonID, in title: TitleID) async -> Bool {
+        await accounts(title, PersonRef(person)) == account
     }
 
     func store(_ record: KeptRecord, of title: TitleID, session: SessionID?) async {
@@ -164,7 +154,6 @@ public actor RecordsModule: GameRecords {
         }
     }
 
-    /// Whether the person sees scores in a game, now and each time that changes.
     nonisolated func showsScores(in title: TitleID) -> AsyncStream<Bool> {
         let (stream, shown) = AsyncStream.makeStream(of: Bool.self)
         let set = settings.changes()
@@ -191,7 +180,6 @@ public actor RecordsModule: GameRecords {
         await settings.isOn(GameRecordSettings.shareScores, for: title, otherwise: true)
     }
 
-    /// The person's records of a game. One may be in both kinds while it moves: the newer counts.
     private func own(of title: TitleID) async -> [GameRecord] {
         guard let data = person?.data else { return [] }
         let shared = await Self.read { try await data.values(in: Self.shared) }.values.filter { $0.title == title }
@@ -199,11 +187,11 @@ public actor RecordsModule: GameRecords {
         return Dictionary((shared + unshared).map { ($0.recordKey, $0) }) { Self.isNewer($1.made, than: $0.made) ? $1 : $0 }.values.sorted { $0.recordKey < $1.recordKey }
     }
 
-    private func friendsRecords(of title: TitleID) async -> [(PotooInterface.PersonID, [GameRecord])] {
+    private func friendsRecords(of title: TitleID) async -> [(PersonRef, [GameRecord])] {
         guard let person else { return [] }
-        var found: [(PotooInterface.PersonID, [GameRecord])] = []
+        var found: [(PersonRef, [GameRecord])] = []
         for friend in await friends(of: person) {
-            let id = RoomsModule.person(friend)
+            let id = PersonRef(friend)
             let records = await Self.read { try await person.data.of(friend).values(in: Self.shared) }.values.filter { $0.title == title }
             guard !records.isEmpty, let account = await accounts(title, id) else { continue }
             let own = records.filter { $0.account == account }
@@ -213,21 +201,20 @@ public actor RecordsModule: GameRecords {
         return found
     }
 
-    /// Each board's label: the person's own, else the newest a friend gave it.
-    private func labels(of title: TitleID) async -> [String: (label: BoardLabel, person: PotooInterface.PersonID)] {
+    private func labels(of title: TitleID) async -> [String: (label: BoardLabel, person: PersonRef)] {
         guard let person else { return [:] }
-        var labels: [String: (label: BoardLabel, person: PotooInterface.PersonID)] = [:]
-        func take(_ label: BoardLabel, from id: PotooInterface.PersonID) {
+        var labels: [String: (label: BoardLabel, person: PersonRef)] = [:]
+        func take(_ label: BoardLabel, from id: PersonRef) {
             if labels[label.board].map({ label.made > $0.label.made }) ?? true { labels[label.board] = (label, id) }
         }
         for friend in await friends(of: person) {
             let given = await Self.read { try await person.data.of(friend).values(in: Self.sharedLabels) }
-            for label in given.values where label.title == title { take(label, from: RoomsModule.person(friend)) }
+            for label in given.values where label.title == title { take(label, from: PersonRef(friend)) }
         }
         let shared = await Self.read { try await person.data.values(in: Self.sharedLabels) }.values
         let unshared = await Self.read { try await person.data.values(in: Self.unsharedLabels) }.values.map(\.record)
         let own = Dictionary((shared + unshared).filter { $0.title == title }.map { ($0.board, $0) }) { $1.made > $0.made ? $1 : $0 }
-        for (board, label) in own { labels[board] = (label, RoomsModule.person(person.me)) }
+        for (board, label) in own { labels[board] = (label, PersonRef(person.me)) }
         return labels
     }
 
@@ -235,12 +222,12 @@ public actor RecordsModule: GameRecords {
         await log.attempt("read", values) ?? [:]
     }
 
-    private func friends(of person: Person) async -> [BurrowCore.PersonID] {
+    private func friends(of person: Person) async -> [PersonID] {
         await MainActor.run { person.directory.friends.map(\.id) }
     }
 
-    /// Moves every record and label to the kind its game's sharing says. A record is written
-    /// where it goes before it leaves where it was, so a stop in between loses nothing.
+    /// A record is written where it goes before it leaves where it was, so a stop in between loses
+    /// nothing.
     private func placeAll() async {
         guard let data = person?.data else { return }
         await writing.take(.everything) {
@@ -280,7 +267,7 @@ public actor RecordsModule: GameRecords {
         titles.forEach(hub.send)
     }
 
-    private func friendChanged(_ friend: BurrowCore.PersonID) async {
+    private func friendChanged(_ friend: PersonID) async {
         guard let data = person?.data.of(friend) else { return }
         let records = await Self.read { try await data.values(in: Self.shared) }, labels = await Self.read { try await data.values(in: Self.sharedLabels) }
         changed(Set(records.values.map(\.title)).union(labels.values.map(\.title)))

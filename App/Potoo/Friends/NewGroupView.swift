@@ -1,13 +1,13 @@
+import BurrowCore
 import PotooAppModel
 import SwiftUI
-import BurrowCore
 
 struct NewGroupView: View {
     let model: FriendsModel
     let open: (Scope) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @State private var members: Set<BurrowCore.PersonID> = []
+    @State private var members: Set<PersonID> = []
 
     var body: some View {
         NavigationStack {
@@ -47,10 +47,9 @@ struct NewGroupView: View {
     }
 }
 
-/// Friends to pick from, each a row that a tap ticks or unticks.
 struct PeoplePicker: View {
     let people: [Person]
-    @Binding var picked: Set<BurrowCore.PersonID>
+    @Binding var picked: Set<PersonID>
 
     var body: some View {
         ForEach(people) { person in

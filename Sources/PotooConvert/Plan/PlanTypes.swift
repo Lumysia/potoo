@@ -186,7 +186,7 @@ public struct PlannedPlaySession: Codable, Hashable, Sendable {
     public var started: Date
     public var ended: Date
 
-    public func record(device: DeviceID, gameBuild: GameBuildID) -> PlayRecord {
+    public func record(device: DeviceRef, gameBuild: GameBuildID) -> PlayRecord {
         PlayRecord(session: session, title: title, device: device, gameBuild: gameBuild, started: started, playable: started, ended: ended, outcome: .exited)
     }
 }

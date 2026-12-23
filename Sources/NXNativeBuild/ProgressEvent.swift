@@ -1,6 +1,5 @@
 import Foundation
 
-/// One line of the NSP script's `--progress json` stream (nxnative docs/frontends.md).
 struct ProgressEvent: Decodable, Equatable {
     var ev: String
     var k: Int?

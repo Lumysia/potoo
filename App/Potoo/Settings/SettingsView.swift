@@ -8,9 +8,6 @@ struct SettingsView: View {
     @State private var showsMore = false
     private let showsTools: Bool
 
-    /// - Parameter showsTools: Whether the page links to the game's mods, cheats and amiibo and
-    ///   follows the running game for them. A place that has those beside the settings, as the
-    ///   Mac's sheet does, passes `false` and does that itself.
     init(model: SettingsModel, showsTools: Bool = true) {
         _model = State(initialValue: model)
         self.showsTools = showsTools

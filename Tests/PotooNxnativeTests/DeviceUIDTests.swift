@@ -8,7 +8,7 @@ import Testing
     private static let second = UserSlot(rawValue: 2)!
     private static let first = "78626c0000000001"
 
-    private func plan(slot: UserSlot = .primary, person: PersonID? = nil, policy: UserIDPolicy = .perDevice, consoleUser: String? = nil) -> SessionPlan {
+    private func plan(slot: UserSlot = .primary, person: PersonRef? = nil, policy: UserIDPolicy = .perDevice, consoleUser: String? = nil) -> SessionPlan {
         let build = InstalledBuild(request: "r", artifact: ArtifactManifest(engine: .nxnative, engineCommit: "c", title: "0100000000010000", gameBuild: "b", buildKey: "k", chunks: []), files: [:], folder: URL(fileURLWithPath: "/"))
         return SessionPlan(build: build, userSlot: slot, saves: .localOnly, onlineIdentity: person, userIDPolicy: policy, consoleUser: consoleUser)
     }

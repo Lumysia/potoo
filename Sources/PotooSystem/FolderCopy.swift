@@ -1,12 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// Copies a folder to another drive as it is. A file with several names (hard links) is copied
-/// once and its other names are linked to the copy, so a folder whose files share their bytes
-/// takes no more room after the copy than before; symbolic links are made again as they were;
-/// other files are copied with their permissions.
+/// A file with several hard links is copied once and linked again, so shared bytes take no more
+/// room after the copy than before.
 enum FolderCopy {
-    /// The bytes the folder's files take, each file counted once however many names it has.
     static func size(of folder: URL) throws(Reason) -> Int64 {
         var seen: Set<FileIdentity> = []
         var bytes: Int64 = 0
@@ -17,8 +14,7 @@ enum FolderCopy {
         return bytes
     }
 
-    /// Copies `source` to `destination`, which must not exist, reporting the bytes copied so far.
-    /// Stops with `cancelled` when its task is cancelled; what was copied stays for the caller to remove.
+    /// What was copied before a failure stays for the caller to remove.
     static func copy(_ source: URL, to destination: URL, progress: (Int64) -> Void) throws(Reason) {
         let manager = FileManager.default
         var copies: [FileIdentity: URL] = [:]
@@ -52,8 +48,6 @@ enum FolderCopy {
         }
     }
 
-    /// Visits a folder and everything in it, each folder before what it holds, without following
-    /// symbolic links.
     private static func walk(_ url: URL, _ visit: (URL, Attributes) throws(Reason) -> Void) throws(Reason) {
         let attributes = try Attributes(of: url)
         try visit(url, attributes)

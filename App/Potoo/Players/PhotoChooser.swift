@@ -1,13 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-/// "Choose Photo": the system's picker for photos, which needs no access to the library. On
-/// iPhone and iPad the picker is the one whose photo comes back moved and scaled into a square
-/// by the system's own cropping; the Mac has no such cropping, so its photo is cut to the middle
-/// square afterwards.
 struct PhotoChooser: View {
-    /// Takes the picked image's bytes in any format the system reads, or nil when the picked
-    /// photo couldn't be read.
     let choose: (Data?) async -> Void
 
     #if os(iOS)
@@ -43,8 +37,7 @@ struct PhotoChooser: View {
 }
 
 #if os(iOS)
-/// The system's photo library picker with its "Move and Scale" square crop, the one place the
-/// system offers cropping a picked photo. UIKit because SwiftUI's `PhotosPicker` has no crop.
+/// UIKit because SwiftUI's `PhotosPicker` has no crop.
 private struct CroppingLibraryPicker: UIViewControllerRepresentable {
     let done: (Data?) -> Void
 

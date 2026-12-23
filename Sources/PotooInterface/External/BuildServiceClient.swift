@@ -10,13 +10,13 @@ public struct BuildHost: Hashable, Sendable {
         case buildFolder(name: String, bytes: Int64)
     }
 
-    public var id: PersonID
+    public var id: PersonRef
     public var name: String
     /// The host's latest status; nil while it is offline.
     public var status: HostStatus?
     public var origin: Origin
 
-    public init(id: PersonID, name: String, status: HostStatus? = nil, origin: Origin = .person) {
+    public init(id: PersonRef, name: String, status: HostStatus? = nil, origin: Origin = .person) {
         self.id = id
         self.name = name
         self.status = status
@@ -45,7 +45,7 @@ public enum BuildClientChange: Hashable, Sendable {
     case hosts
     /// What a host says of itself now, or that it went offline.
     case status
-    case catalog(PersonID)
+    case catalog(PersonRef)
 }
 
 /// Talks to build hosts. Hosts are people in Burrow, so the real client speaks the build
@@ -56,11 +56,11 @@ public protocol BuildServiceClient: Sendable {
     func hosts() async -> [BuildHost]
 
     /// A host's latest catalog, nil until one arrived.
-    func catalog(of host: PersonID) async -> HostCatalog?
+    func catalog(of host: PersonRef) async -> HostCatalog?
 
     /// Sends a request; it waits in Burrow's outbox while either side is offline.
     /// `attachments` are the code mod files the manifest names.
-    func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason)
+    func submit(_ request: BuildRequest, to host: PersonRef, attachments: [URL]) async throws(Reason)
 
     /// Withdraws a request.
     func cancel(_ request: BuildRequestID) async throws(Reason)
@@ -83,18 +83,18 @@ public protocol BuildServiceClient: Sendable {
     func allowRelay(for request: BuildRequestID) async
 
     /// Fetches one of a game's cover images (`HostGame.covers`) from the host that offers it.
-    func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason)
+    func fetchCover(_ cover: CoverImage, from host: PersonRef, to destination: URL) async throws(Reason)
 
     /// Whether the file at `file` is intact `chunk`; chunk digests are Burrow file ids, which
     /// only Burrow can recompute.
     func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool
 
     /// Tells a host which chunks this device keeps, so it doesn't clean them up.
-    func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason)
+    func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason)
 
     /// Deletes a build folder this device holds, so it is a host no more. A host that is a person
     /// is no folder and throws `unknownHost`; it stops building for this one when unfriended.
-    func removeBuildFolder(_ host: PersonID) async throws(Reason)
+    func removeBuildFolder(_ host: PersonRef) async throws(Reason)
 
     func changes() -> AsyncStream<BuildClientChange>
 }

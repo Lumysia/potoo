@@ -1,15 +1,11 @@
 import Foundation
 import PotooInterface
 
-/// What an invitation in a chat still offers the person reading it. The message says how the
-/// room was when its host last wrote. A room lives only while its host's app runs, so a host who
-/// is no longer online has no room, whatever the message says; and what this device found when
-/// it tried the room counts for more than the message too.
+/// A room lives only while its host's app runs, so an offline host has no room, whatever the
+/// message says.
 public enum InviteStanding: Hashable, Sendable {
     case open(players: Int, capacity: Int)
-    /// Nothing to join anymore: the room closed or filled, or the invitation ran out.
     case over(Reason)
-    /// The room gave no answer when this device tried it. Trying again is all there is to do.
     case unreachable
 
     public init(_ invite: RoomInvite, hostIsOnline: Bool, tried: Reason? = nil, now: Date = .now) {

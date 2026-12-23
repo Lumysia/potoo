@@ -33,8 +33,6 @@ public final class DownloadsModel {
         }
     }
 
-    /// How far `known`, a preparation read earlier, is by now. Once the game went on to another
-    /// step it stays as it was read, until whoever read it hears of the change.
     public func current(_ known: InstallState.Preparation, of title: TitleID) -> InstallState.Preparation {
         guard let latest = latest[title], latest.isSameStep(as: known) else { return known }
         return latest

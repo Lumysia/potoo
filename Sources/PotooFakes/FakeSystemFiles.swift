@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// System files held in memory: a file named `*.keys` is a keys file, a folder imports as
-/// `version`.
 public actor FakeSystemFiles: SystemFiles {
     public private(set) var current: SystemFilesState
     private let version: String

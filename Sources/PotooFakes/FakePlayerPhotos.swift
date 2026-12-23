@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Photos in a folder of their own, the way the pictures folder holds them, so a fake Burrow
-/// can be given the same folder as its file root. An image is already as small as a photo gets.
 public struct FakePlayerPhotos: PlayerPhotos {
     public let folder: URL
 

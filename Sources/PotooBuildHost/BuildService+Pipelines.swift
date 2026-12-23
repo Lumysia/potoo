@@ -3,11 +3,7 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
-    /// Makes sure the device that asked for `artifact` gets a pipeline archive for its GPU: at
-    /// once when one exists for the same shader libraries and architecture, else from a job queued
-    /// behind every build, shared by everyone who needs the same archive. A host whose owner has
-    /// archives off answers none and queues nothing.
-    func planPipelines(for request: BuildRequestID, person: PersonID, device: DeviceInfo, artifact: ArtifactManifest, manifest: BuildManifest) async {
+    func planPipelines(for request: BuildRequestID, person: PersonRef, device: DeviceInfo, artifact: ArtifactManifest, manifest: BuildManifest) async {
         guard pipelineArchives, engine.makesPipelines(artifact) else { return }
         let queued: Bool
         do {
@@ -37,10 +33,8 @@ extension BuildService {
         await flush()
     }
 
-    /// What decides an archive: the shader libraries it is made from, the engine commit (whose rules
-    /// and tables say which pipelines the build's code asks for, and how it checks a bundled archive),
-    /// the GPU, the lowest OS and the toolchain. An engine update that changes none of what the archive
-    /// is compiled from costs a short run, since the build folder keeps the engine's own archive work.
+    /// The engine commit counts because its rules say which pipelines the build asks for and how it
+    /// checks a bundled archive.
     func pipelineKey(for artifact: ArtifactManifest, manifest: BuildManifest, architecture: String) async throws(Reason) -> Digest {
         let libraries = artifact.chunks.filter { $0.role == .shaderLibrary }.map(\.digest).sorted()
         let toolchain = try await engine.toolchain(for: manifest)
@@ -100,8 +94,8 @@ extension BuildService {
         await publishStatus(force: true)
     }
 
-    /// The archive job's folder is the build's folder plus the engine's archive work, so it replaces
-    /// the build's snapshot: later builds cloned from it, and their archive jobs, reuse that work.
+    /// Replaces the build's snapshot, so later builds cloned from it reuse the engine's archive
+    /// work.
     private func keepAsSnapshot(_ work: URL, of buildKey: Digest, in folder: URL) throws(Reason) {
         let snapshot = layout.snapshot(named: try ContentStore.fileName(of: buildKey))
         if FileManager.default.fileExists(atPath: snapshot.path) {
@@ -110,7 +104,6 @@ extension BuildService {
         try FileCloner.move(work, to: snapshot)
     }
 
-    /// The kept folder of a failed or cancelled archive job with the same key, whose finished batches the engine reuses.
     private func earlierAttempt(at key: String, excluding job: BuildJobID) throws(Reason) -> URL? {
         let attempts = try database.reading { db in
             try JobRow.filter(Column("kind") == JobKind.pipelines.rawValue && Column("manifestDigest") == key && Column("id") != job.rawValue && [JobState.failed.rawValue, JobState.cancelled.rawValue].contains(Column("state"))).order(Column("createdAt").desc).fetchAll(db)

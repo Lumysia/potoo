@@ -3,19 +3,13 @@ import Foundation
 import PotooBurrow
 import PotooInterface
 
-/// Rooms on Burrow's live rooms. Burrow decides who may enter and carries the traffic; this
-/// module keeps the seat table (the host writes it, members read it), each device's virtual LAN
-/// (`RoomNetwork`), and the room server on the host.
 public actor RoomsModule: Rooms {
-    /// What the module uses of the person's Burrow, once there is one.
     public struct Parts: Sendable {
         public var live: any Live
         public var conversations: any Conversations
         public var data: AppData
         public var directory: FriendDirectory
-        /// This device as Burrow knows it.
         public var me: PeerDevice
-        /// Burrow's events, one stream per call.
         public var events: @Sendable () -> AsyncStream<BurrowEvent>
 
         public init(live: any Live, conversations: any Conversations, data: AppData, directory: FriendDirectory, me: PeerDevice, events: @escaping @Sendable () -> AsyncStream<BurrowEvent>) {
@@ -41,7 +35,7 @@ public actor RoomsModule: Rooms {
         var role: Role
         var link: BurrowLink
         var network: RoomNetwork
-        var blocked: Set<BurrowCore.PersonID> = []
+        var blocked: Set<PersonID> = []
         var paths: [PeerDevice: BurrowCore.NetworkPath] = [:]
         var memberCount = 0
         var flows: [Int: [Int: Int]] = [:]
@@ -90,7 +84,7 @@ public actor RoomsModule: Rooms {
     private let serverLog: @Sendable (String) -> Void
     let sentInvites: SentInvites?
     var parts: Parts?
-    var rooms: [PotooInterface.RoomID: Entry] = [:]
+    var rooms: [RoomRef: Entry] = [:]
     var hidden: Set<String> = []
     var listings: [String: [PublicRoom]] = [:]
     var listingWatchers: [String: Task<Void, Never>] = [:]
@@ -100,15 +94,11 @@ public actor RoomsModule: Rooms {
     var ticketWatcher: Task<Void, Never>?
     var shownRoom: KeptStatus<RoomStatus>?
     var shownTicket: KeptStatus<RoomTicketStatus>?
-    var ownTickets: [PotooInterface.RoomID: Data] = [:]
+    var ownTickets: [RoomRef: Data] = [:]
     var ownTicketWatcher: Task<Void, Never>?
     private var opening = false
     let hub = EventHub<RoomChange>()
 
-    /// `sentInvites` is the file that remembers this device's open invitations between starts;
-    /// without one, an invitation whose room ended with the app stays as it was.
-    /// `serverLog` takes the lines the room server writes while this device hosts.
-    /// `records` keeps what the games' online play leaves behind.
     public init(server: any RoomServer, records: RecordsModule, sentInvites: URL? = nil, serverLog: @escaping @Sendable (String) -> Void = Log("room-server").note) {
         self.server = server
         self.records = records
@@ -116,7 +106,6 @@ public actor RoomsModule: Rooms {
         self.sentInvites = sentInvites.map(SentInvites.init(file:))
     }
 
-    /// Uses this Burrow from now on; until the first, rooms need an online identity.
     public func connect(_ parts: Parts) {
         disconnect()
         self.parts = parts
@@ -149,11 +138,11 @@ public actor RoomsModule: Rooms {
         hub.subscribe()
     }
 
-    public func joined() -> [PotooInterface.RoomID] {
+    public func joined() -> [RoomRef] {
         rooms.keys.sorted()
     }
 
-    public func state(of room: PotooInterface.RoomID) -> RoomState? {
+    public func state(of room: RoomRef) -> RoomState? {
         rooms[room]?.state
     }
 
@@ -175,7 +164,7 @@ public actor RoomsModule: Rooms {
         } catch {
             throw Reason(error)
         }
-        return try await run(room, spec: spec, kind: .friends, host: Self.seat(for: host, person: Self.person(parts.me.person), device: PotooInterface.DeviceID(parts.me.device.description)))
+        return try await run(room, spec: spec, kind: .friends, host: Self.seat(for: host, person: PersonRef(parts.me.person), device: DeviceRef(parts.me.device)))
     }
 
     public func openPublic(_ spec: RoomSpec, as host: SeatRequest, consented: Bool) async throws(Reason) -> RoomState {
@@ -194,7 +183,7 @@ public actor RoomsModule: Rooms {
     }
 
     private func run(_ room: any HostedRoom, spec: RoomSpec, kind: RoomState.Kind, host: Seat) async throws(Reason) -> RoomState {
-        let id = PotooInterface.RoomID(room.id.description)
+        let id = RoomRef(room.id)
         let serving = !spec.services.isEmpty
         if serving {
             do throws(Reason) {
@@ -241,7 +230,7 @@ public actor RoomsModule: Rooms {
         RoomPass(room: state.id, ticket: ticket.bytes, title: state.title, gameName: state.gameName, compatibility: state.compatibility)
     }
 
-    private func listen(to room: any BurrowCore.Room, in id: PotooInterface.RoomID) -> [Task<Void, Never>] {
+    private func listen(to room: any BurrowCore.Room, in id: RoomRef) -> [Task<Void, Never>] {
         [
             Task { [weak self] in
                 for await packet in room.messages { await self?.received(packet, in: id) }
@@ -283,14 +272,14 @@ public actor RoomsModule: Rooms {
         }
     }
 
-    private static func seat(for host: SeatRequest, person: PotooInterface.PersonID, device: PotooInterface.DeviceID) -> Seat {
+    private static func seat(for host: SeatRequest, person: PersonRef, device: DeviceRef) -> Seat {
         Seat(number: hostSeat, person: person, device: device, userSlot: host.userSlot, account: host.account, name: host.name)
     }
 
     private func take(_ joined: any JoinedRoom, title: TitleID, gameName: String, compatibility: RoomCompatibility, kind: RoomState.Kind, as request: SeatRequest) async throws(Reason) -> OnlineParameters {
-        let id = PotooInterface.RoomID(joined.id.description)
+        let id = RoomRef(joined.id)
         let link = BurrowLink(room: joined, host: joined.host, hostSeat: Self.hostSeat)
-        let state = RoomState(id: id, host: Self.person(joined.host.person), title: title, gameName: gameName, compatibility: compatibility, kind: kind, seats: SeatTable(room: id, version: 0, seats: []))
+        let state = RoomState(id: id, host: PersonRef(joined.host.person), title: title, gameName: gameName, compatibility: compatibility, kind: kind, seats: SeatTable(room: id, version: 0, seats: []))
         var entry = Entry(state: state, role: .guest(Guest(room: joined)), link: link, network: RoomNetwork(link: link, server: nil))
         entry.tasks = listen(to: joined, in: id) + [Task { [weak self] in
             let end = await joined.ended()
@@ -324,17 +313,17 @@ public actor RoomsModule: Rooms {
         }
     }
 
-    func answer(_ result: Result<Int, Reason>, in id: PotooInterface.RoomID) {
+    func answer(_ result: Result<Int, Reason>, in id: RoomRef) {
         if case .success(let seat) = result, rooms[id]?.state.seats.seat(seat) == nil { return }
         rooms[id]?.guest?.seatAnswer?.settle(result)
     }
 
-    private func parameters(in id: PotooInterface.RoomID) throws(Reason) -> OnlineParameters {
+    private func parameters(in id: RoomRef) throws(Reason) -> OnlineParameters {
         guard let entry = rooms[id], let seat = entry.state.seat else { throw .roomClosed }
         return OnlineParameters(seat: seat, seats: entry.state.seats, services: entry.state.services, lan: RoomAddresses.plan(seat: seat, server: !entry.state.services.isEmpty))
     }
 
-    public func attach(_ session: any EngineSession, to id: PotooInterface.RoomID) async throws(Reason) {
+    public func attach(_ session: any EngineSession, to id: RoomRef) async throws(Reason) {
         guard let entry = rooms[id], let seat = entry.state.seat else { throw .notFound }
         guard let port = await session.lan() else { throw .unsupported }
         let plan = RoomAddresses.plan(seat: seat, server: !entry.state.services.isEmpty)
@@ -349,7 +338,7 @@ public actor RoomsModule: Rooms {
         })
     }
 
-    private func sessionEnded(_ session: SessionID, in id: PotooInterface.RoomID) async {
+    private func sessionEnded(_ session: SessionID, in id: RoomRef) async {
         guard let entry = rooms[id], entry.sessions[session] != nil else { return }
         rooms[id]?.sessions[session] = nil
         await entry.network.detach()
@@ -357,7 +346,7 @@ public actor RoomsModule: Rooms {
         if !entry.state.isHost { await leave(id) }
     }
 
-    public func leave(_ id: PotooInterface.RoomID) async {
+    public func leave(_ id: RoomRef) async {
         switch rooms[id]?.role {
         case .host:
             await close(id)
@@ -369,7 +358,7 @@ public actor RoomsModule: Rooms {
         }
     }
 
-    public func close(_ id: PotooInterface.RoomID) async {
+    public func close(_ id: RoomRef) async {
         guard let host = rooms[id]?.host else { return }
         rooms[id]?.state.isClosed = true
         await drop(id)
@@ -382,7 +371,7 @@ public actor RoomsModule: Rooms {
         }
     }
 
-    func drop(_ id: PotooInterface.RoomID) async {
+    func drop(_ id: RoomRef) async {
         guard let entry = rooms.removeValue(forKey: id) else { return }
         Self.log.note("closed room=\(id.rawValue) host=\(entry.state.isHost)")
         entry.tasks.forEach { $0.cancel() }
@@ -393,7 +382,7 @@ public actor RoomsModule: Rooms {
         await showRoom()
     }
 
-    func afterward(_ step: String, room id: PotooInterface.RoomID, _ work: @escaping @Sendable () async -> Void) {
+    func afterward(_ step: String, room id: RoomRef, _ work: @escaping @Sendable () async -> Void) {
         Task {
             let started = ContinuousClock.now
             await work()
@@ -401,15 +390,11 @@ public actor RoomsModule: Rooms {
         }
     }
 
-    private func ended(_ id: PotooInterface.RoomID, by end: RoomEnd) async {
+    private func ended(_ id: RoomRef, by end: RoomEnd) async {
         guard rooms[id] != nil else { return }
         Self.log.note("ended room=\(id.rawValue) by=\(end)")
         answer(.failure(end == .removed ? .roomNotAllowed : end == .unreachable ? .roomUnreachable : .roomClosed), in: id)
         await drop(id)
-    }
-
-    static func person(_ id: BurrowCore.PersonID) -> PotooInterface.PersonID {
-        PotooInterface.PersonID(id.description)
     }
 
     static func topic(_ title: TitleID, _ build: GameBuildID) -> RoomTopic {

@@ -9,7 +9,6 @@ protocol SaveCalls: Sendable {
     func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason)
     func erase(_ title: TitleID, part: SavePart) throws(Reason)
-    /// The digest of one save folder, whatever lies beside it.
     func hash(of save: URL) throws(Reason) -> String?
     func separate(_ title: TitleID, kinds: Set<SaveKind>) throws(Reason) -> JointSave?
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave?

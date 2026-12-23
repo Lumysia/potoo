@@ -6,10 +6,6 @@ import PotooInterface
 import PotooSystem
 import Synchronization
 
-/// Keeps a serving host in step with its game folders and its owner: reads the folders at start
-/// and again whenever something in them changes, a drive comes or goes, or the app changes the
-/// list, sends the friends the new catalog, carries out the owner's answers about people, and
-/// writes the app what it found and who is asking.
 struct GameFolderFollower {
     let service: BuildService
     let server: BuildHostServer
@@ -62,7 +58,6 @@ struct GameFolderFollower {
         }
     }
 
-    /// Carries out every order the owner's app left, oldest first, and removes each once done.
     private func take(_ orders: URL) async {
         let files = (try? FileManager.default.contentsOfDirectory(at: orders, includingPropertiesForKeys: [.creationDateKey])) ?? []
         let dated = files.map { ($0, (try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) }
@@ -74,8 +69,6 @@ struct GameFolderFollower {
         }
     }
 
-    /// For a folder that isn't there, the nearest folder above it that is: where its drive or
-    /// the folder itself would appear.
     static func nearestFolder(above folder: URL) -> URL? {
         guard FolderPresence.of(folder) != .connected else { return nil }
         var parent = folder.standardizedFileURL.deletingLastPathComponent()
@@ -86,8 +79,8 @@ struct GameFolderFollower {
     }
 }
 
-/// The host's report file, rewritten only when what it says changes, so writing it never looks
-/// like news to whoever follows the folder it is in.
+/// Rewritten only when what it says changes, so writing it never looks like news to whoever follows
+/// the folder it is in.
 final class ReportFile: Sendable {
     private let url: URL
     private let written = Mutex(HostReport())
@@ -96,7 +89,6 @@ final class ReportFile: Sendable {
         self.url = url
     }
 
-    /// True when the report said something new.
     @discardableResult
     func write(_ folders: [GameFolderReport]) -> Bool {
         change { $0.folders = folders }
@@ -124,8 +116,7 @@ final class ReportFile: Sendable {
     }
 }
 
-/// Writes what the host is doing for the app beside it, into a folder of its own so that a
-/// build's progress, which changes every second, wakes nobody who follows the host's home.
+/// In a folder of its own, so a build's progress wakes nobody who follows the host's home.
 struct ActivityFile {
     let server: BuildHostServer
     let service: BuildService
@@ -157,9 +148,8 @@ struct ActivityFile {
 }
 
 extension HostPlaces {
-    /// Makes the builds folder, waiting first for its drive when it is on one that isn't
-    /// connected: a folder made under the mount point of an absent drive would land on the
-    /// Mac's own disk and hide the drive when it returns.
+    /// A folder made under the mount point of an absent drive would land on the Mac's own disk and
+    /// hide the drive when it returns.
     func waitForOutput() async throws {
         while FolderPresence.of(output) == .disconnected {
             BuildHostServer.log("the builds folder's drive isn't connected; waiting for it")

@@ -2,10 +2,8 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// The game's friend list (`DM_ONLINE_FRIENDS`), one line each of account, status (0 offline,
-/// 1 online, 2 in this room), favourite and the name the game shows: every other seat of the
-/// room, then the playing identity's friends who aren't seated. Each friend's account is the
-/// one their own game has, so a friend who joins the room is the same entry.
+/// `DM_ONLINE_FRIENDS`: one line each of account, status (0 offline, 1 online, 2 in this room),
+/// favourite and the name the game shows.
 enum FriendList {
     static let nicknameBytes = 32
 
@@ -29,8 +27,6 @@ enum FriendList {
         [account, String(status.rawValue), "0", nickname(name)].joined(separator: "\t") + "\n"
     }
 
-    /// A name as the engine takes it: no tabs or line breaks, at most 32 bytes of UTF-8, cut
-    /// between characters.
     static func nickname(_ name: String) -> String {
         var kept = ""
         for character in name where !character.isNewline && character != "\t" {
@@ -41,8 +37,7 @@ enum FriendList {
     }
 }
 
-/// A running session's friend list file, kept to the latest friends and seat table. The engine
-/// reads the file at every call, so a rewrite reaches the running game.
+/// The engine reads the file at every call, so a rewrite reaches the running game.
 final class SessionFriends: Sendable {
     private struct State {
         var friends: [SessionFriend]
@@ -65,7 +60,6 @@ final class SessionFriends: Sendable {
         }
     }
 
-    /// False when the session is in no room.
     func seats(_ table: SeatTable) throws(Reason) -> Bool {
         try update { state in
             guard state.online != nil else { return false }

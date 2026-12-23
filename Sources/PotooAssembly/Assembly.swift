@@ -15,8 +15,6 @@ import PotooPlayers
 import PotooSystem
 import PotooWorkshop
 
-/// What a device opens once and every player shares: the players themselves, the library and
-/// installed games, the engine and its caches, build folders and the system's services.
 struct DeviceParts: Sendable {
     let root: URL
     let deviceClass: DeviceClass
@@ -43,9 +41,6 @@ struct DeviceParts: Sendable {
 }
 
 public enum Assembly {
-    /// Opens the device; each player's part opens through the stacks it returns.
-    /// `firstPlayerName` names the player a new device starts with; `pictures` draws players'
-    /// pictures the way the app shows them.
     public static func live(root: URL, deviceClass: DeviceClass, iCloudContainer: String? = nil, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> any PlayerStacks {
         let log = LiveLog(folder: caches(root: root).appendingPathComponent("logs", isDirectory: true), subsystem: Bundle.main.bundleIdentifier ?? "potoo")
         Log.send(to: log)
@@ -56,7 +51,6 @@ public enum Assembly {
         return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
     }
 
-    /// The active player's stores without starting anything, for a tool run beside the app.
     public static func open(root: URL, deviceClass: DeviceClass, firstPlayerName: String) async throws(Reason) -> OpenedApp {
         let device = try device(root: root, deviceClass: deviceClass, iCloudContainer: nil, firstPlayerName: firstPlayerName, pictures: NoPlayerPictures())
         let app = try OpenedApp.open(try await device.players.active(), on: device)
@@ -96,8 +90,6 @@ public enum Assembly {
         )
     }
 
-    /// Where build folders a host exported are put for this app: the Files app's Potoo folder on
-    /// iPhone and iPad, beside the app's data on the Mac.
     public static func buildFolders(root: URL) -> URL {
         #if os(iOS)
         URL.documentsDirectory.appendingPathComponent("Builds", isDirectory: true)
@@ -106,8 +98,6 @@ public enum Assembly {
         #endif
     }
 
-    /// Where mods lie, a folder per game: in the Files app's Potoo folder on iPhone and iPad, so
-    /// a mod can be put there by hand, beside the app's data on the Mac.
     public static func mods(root: URL) -> URL {
         #if os(iOS)
         URL.documentsDirectory.appendingPathComponent("Mods", isDirectory: true)
@@ -116,8 +106,6 @@ public enum Assembly {
         #endif
     }
 
-    /// Where save files brought from elsewhere wait to be taken in: the Files app's Potoo folder
-    /// on iPhone and iPad, so a save can be put there by hand, beside the app's data on the Mac.
     public static func importFolder(root: URL) -> URL {
         #if os(iOS)
         URL.documentsDirectory.appendingPathComponent("Import", isDirectory: true)
@@ -126,13 +114,10 @@ public enum Assembly {
         #endif
     }
 
-    /// What the player brought from their own console and what was fetched for it, on this device.
     static func console(root: URL) -> URL {
         root.appendingPathComponent("Console", isDirectory: true)
     }
 
-    /// On a Mac, games save their screenshots as files in the Pictures folder; an iPhone or iPad
-    /// has no folder for them, and the engine adds them to Photos.
     static var screenshots: URL? {
         #if os(macOS)
         return URL.picturesDirectory.appendingPathComponent("Potoo", isDirectory: true)
@@ -159,7 +144,6 @@ public enum Assembly {
     }
 }
 
-/// The device's stacks: one player's part open at a time.
 struct LiveStacks: PlayerStacks {
     let device: DeviceParts
     nonisolated let players: any Players

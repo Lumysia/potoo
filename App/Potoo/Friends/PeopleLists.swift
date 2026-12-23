@@ -1,14 +1,15 @@
+import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
 struct BlockedView: View {
     let model: FriendsModel
 
     var body: some View {
         List(model.blocked) { person in
-            ProfileButton(person: PotooInterface.PersonID(person.id.description), ring: .rounded(10)) {
+            ProfileButton(person: PersonRef(person.id), ring: .rounded(10)) {
                 HStack(spacing: 12) {
                     PersonAvatarView(person: person, size: 40)
                     Text(person.displayName)

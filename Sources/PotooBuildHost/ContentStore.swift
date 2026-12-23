@@ -1,11 +1,8 @@
 import Foundation
 import PotooInterface
 
-/// A folder of immutable files named by the SHA-256 of their bytes. A file enters under a name
-/// of its own and is hashed there, so the digest always describes the stored file, and it is
-/// read-only from then on. A file somebody else owns is copied in (cloned where the volume can,
-/// which only saves space); a file the host made and deletes afterwards is linked in, as a second
-/// name of the same file, so nothing is written twice.
+/// A file is hashed after it entered under a name of its own, so the digest always describes the
+/// stored file.
 public struct ContentStore: Sendable {
     public let folder: URL
 
@@ -26,17 +23,13 @@ public struct ContentStore: Sendable {
         try Self.size(of: try url(of: digest))
     }
 
-    /// Copies `file` in and keeps the copy under its digest; an equal file already stored is kept
-    /// and the new copy dropped. The original is left as it is and may change afterwards.
     public func add(_ file: URL) throws(Reason) -> Digest {
         let incoming = incomingName()
         try FileCloner.clone(file, to: incoming)
         return try keep(incoming)
     }
 
-    /// Links `file` in, a file the host made that nothing writes again, and keeps it under its
-    /// digest, read-only for both names; where a link can't be made (another volume) it is copied.
-    /// An equal file already stored is kept and `file` is left as it is.
+    /// Linked, so nothing is written twice; copied where another volume makes a link impossible.
     public func adopt(_ file: URL) throws(Reason) -> Digest {
         let incoming = incomingName()
         do throws(Reason) {
@@ -79,7 +72,6 @@ public struct ContentStore: Sendable {
         return size.int64Value
     }
 
-    /// The hex part of a SHA-256 digest, the only kind this store holds.
     public static func fileName(of digest: Digest) throws(Reason) -> String {
         let prefix = "sha256:"
         let raw = digest.rawValue

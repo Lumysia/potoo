@@ -7,7 +7,7 @@ import Testing
 
 @Suite(.timeLimit(.minutes(1)))
 struct OwnDeviceTests {
-    let info = DeviceInfo(id: DeviceID("this"), deviceClass: .iPad, os: OSVersion(26, 2), gpuArchitecture: "applegpu_g16p")
+    let info = DeviceInfo(id: DeviceRef("this"), deviceClass: .iPad, os: OSVersion(26, 2), gpuArchitecture: "applegpu_g16p")
 
     @Test func aDeviceTellsItsKindAndKeepsTheDateItFirstJoined() async throws {
         let services = try await TestWorld.services(.standard, deviceClass: .iPad)

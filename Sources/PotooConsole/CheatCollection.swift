@@ -1,18 +1,12 @@
 import Foundation
 import PotooInterface
 
-/// A public cheat collection in the layout the common console tools read: for each game a
-/// `cheats/<title>.json` whose members are builds, each an object of cheat texts, and a
-/// `versions/<title>.json` naming the build of each version number. Collections state no
-/// licence, so they are only fetched at run time and the repository holds their addresses alone.
 struct CheatCollection: Sendable {
-    /// Names the collection's folder beside a game's cheats; never changes.
+    /// Names the collection's folder on disk; never changes.
     var id: String
     var source: CheatSource
     var root: URL
 
-    /// The collections every device looks a game up in. Their cheats are listed in this order,
-    /// and a cheat two of them carry keeps the first one's name.
     static let all = [
         CheatCollection(
             id: "switch-cheats-db",
@@ -34,10 +28,8 @@ struct CheatCollection: Sendable {
         root.appendingPathComponent(document.rawValue, isDirectory: true).appendingPathComponent("\(title).json")
     }
 
-    /// Each build's cheats in a game's cheats file, by the engine's name for the build. A build
-    /// written both under its whole id and under the engine's name is one build; a member that
-    /// names no build (credits, the title's own id) is left out. Nil when the file isn't a
-    /// collection's.
+    /// A build written both under its whole id and under the engine's name is one build; a member
+    /// that names no build is left out.
     static func builds(in data: Data, of title: TitleID) -> [String: CheatFile]? {
         guard let value = OrderedValue(json: data), case .object(let members) = value else { return nil }
         var builds: [String: [CheatFile]] = [:]
@@ -51,8 +43,6 @@ struct CheatCollection: Sendable {
         return builds.mapValues(CheatFile.merged)
     }
 
-    /// The version number of each build a game's versions file names, by the engine's name for
-    /// the build. Nil when the file isn't a collection's.
     static func versions(in data: Data) -> [String: Int64]? {
         guard let members = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
         var versions: [String: Int64] = [:]
@@ -64,8 +54,6 @@ struct CheatCollection: Sendable {
     }
 }
 
-/// The engine names a build by the first 16 digits of its build id, in capitals; collections
-/// write either that or the whole id.
 enum BuildName {
     static func of(_ build: GameBuildID) -> String {
         build.rawValue.prefix(16).uppercased()

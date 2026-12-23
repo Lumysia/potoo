@@ -1,16 +1,10 @@
 import SwiftUI
 
-/// How what a keyboard's or a controller's focus is on shows it. A card (a banner, a cover, a
-/// post) lifts: it grows a little, brightens and casts a deeper shadow, as focus does on Apple TV
-/// and in Games. A small control (a round button, a row of a menu) gets a ring in the label
-/// colour, never the accent, which on a card read as a stray coloured border.
 enum FocusLook {
     case lift
     case ring(FocusRingShape)
 }
 
-/// The outline a focus ring follows: a rounded rectangle with the corner radius of what it goes
-/// around, a capsule around a capsule button, or a circle around a round control.
 enum FocusRingShape {
     case rounded(CGFloat)
     case capsule
@@ -18,9 +12,6 @@ enum FocusRingShape {
 }
 
 extension View {
-    /// Shows that focus is on this view while the screen shows its focus (`showsInputFocus`):
-    /// only after the keys or a controller were used, and gone at the next click, scroll or touch.
-    /// While a controller's focus is in the page's toolbar, only the toolbar shows it.
     func inputFocus(_ isFocused: Bool, _ look: FocusLook) -> some View {
         modifier(InputFocus(isFocused: isFocused, look: look))
     }

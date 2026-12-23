@@ -3,9 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// A player's picture: their photo, or their animal on their colour, round in the app and
-/// square edge to edge where something else crops it, as a game does. A photo that isn't on
-/// this device yet is fetched, and the animal shows until it arrives.
 struct PlayerAvatarView: View {
     let avatar: PlayerAvatar
     var size: CGFloat = 32
@@ -57,7 +54,6 @@ struct PlayerAvatarView: View {
         Self.color(named: avatar.color)
     }
 
-    /// The colour a person chose, by name; one this version doesn't know is drawn neutral.
     static func color(named name: String) -> Color {
         colors[name] ?? Theme.placeholder
     }
@@ -68,8 +64,7 @@ struct PlayerAvatarView: View {
     ]
 }
 
-/// The decoded photos, so a list of avatars doesn't decode a JPEG for each row each time it
-/// draws. A photo's digest names its bytes for good, so an entry never goes stale.
+/// A photo's digest names its bytes for good, so an entry never goes stale.
 @MainActor
 enum PhotoImages {
     private static let decoded = NSCache<NSString, CGImage>()

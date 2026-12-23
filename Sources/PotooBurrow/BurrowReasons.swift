@@ -2,7 +2,6 @@ import BurrowCore
 import PotooInterface
 
 extension Reason {
-    /// The app's reason for a Burrow failure outside rooms, which name their own.
     public init(burrow error: BurrowError) {
         switch error {
         case .notFound: self = .notFound

@@ -1,9 +1,8 @@
 import BurrowCore
 import Foundation
 
-/// How a build host says what it is: a field of its own Burrow profile. The profile travels with
-/// a friend code lookup and with the host's friend request, so a device knows a host before the
-/// host has sent it anything.
+/// A profile travels with a friend code lookup, so a device knows a host before the host has sent
+/// it anything.
 public enum HostProfile {
     public static let field = "potoo.host"
 
@@ -17,7 +16,6 @@ public enum HostProfile {
         return profile
     }
 
-    /// Puts the mark on this person's own profile, once.
     public static func mark(_ burrow: Burrow) async throws(BurrowError) {
         let profile = await burrow.identity.myProfile()
         guard !isHost(profile) else { return }

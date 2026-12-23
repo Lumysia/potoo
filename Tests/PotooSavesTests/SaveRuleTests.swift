@@ -3,10 +3,10 @@ import PotooInterface
 import Testing
 @testable import PotooSaves
 
-private let phone: DeviceID = "phone"
-private let mac: DeviceID = "mac"
+private let phone: DeviceRef = "phone"
+private let mac: DeviceRef = "mac"
 
-private func entry(_ id: String, _ digest: String, after parents: [String] = [], on device: DeviceID = phone, origin: SaveOrigin = .played, source: String? = nil) -> SaveLineageEntry {
+private func entry(_ id: String, _ digest: String, after parents: [String] = [], on device: DeviceRef = phone, origin: SaveOrigin = .played, source: String? = nil) -> SaveLineageEntry {
     SaveLineageEntry(id: id, title: "0100f00d00010000", part: .player(.primary), digest: Digest(digest), parents: parents, device: device, gameBuild: "build", at: Date(timeIntervalSince1970: 1_800_000_000), origin: origin, source: source)
 }
 
@@ -18,7 +18,7 @@ private func fork(_ history: [SaveLineageEntry], local: String?, cloud: String?)
     .ask(.fork(heads: SaveLineage(history).heads, local: local.map { version($0) }, cloud: cloud.map { version($0) }))
 }
 
-private func version(_ digest: String, on device: DeviceID? = nil) -> SaveVersion {
+private func version(_ digest: String, on device: DeviceRef? = nil) -> SaveVersion {
     SaveVersion(digest: Digest(digest), modified: Date(timeIntervalSince1970: 0), device: device)
 }
 

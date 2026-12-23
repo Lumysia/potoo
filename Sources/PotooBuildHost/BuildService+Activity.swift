@@ -3,8 +3,6 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
-    /// The host's open jobs, its newest `recent` finished ones and the builds it stores. People
-    /// are named by their ids; whoever shows it puts names to them.
     public func activity(recent: Int = 40) throws(Reason) -> HostActivity {
         let running = progress
         let paused = paused
@@ -46,7 +44,6 @@ extension BuildService {
         }
     }
 
-    /// Carries out what the owner said about a job or a stored build.
     public func carryOut(_ order: HostOrder) async throws(Reason) {
         switch order {
         case .cancel(let job): try await cancel(job: BuildJobID(job))
@@ -96,9 +93,7 @@ extension BuildService {
         await takeUpWork()
     }
 
-    /// Forgets a stored build and removes its kept folder and every stored file nothing else
-    /// refers to: another build, a pipeline archive or a game's art may share a file with it. When a
-    /// record can't be read, what it refers to is unknown, so nothing is deleted.
+    /// When a record can't be read, what it refers to is unknown, so nothing is deleted.
     func delete(build key: Digest) throws(Reason) {
         let removed = try database.writing { db -> (snapshot: String?, files: [String]) in
             guard let row = try BuildRow.fetchOne(db, key: key.rawValue) else { return (nil, []) }

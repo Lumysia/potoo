@@ -1,11 +1,11 @@
+import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
-/// A chat. The page is one container from the start, with the messages arriving inside it, so
-/// what its bar shows comes with the page; set on the messages alone, the bar's contents would
-/// be rebuilt once they load and show only after the page has arrived.
+/// One container from the start: set on the messages alone, the bar's contents would be rebuilt
+/// once they load and show only after the page has arrived.
 struct ConversationScreen: View {
     let friends: FriendsModel
     let scope: Scope
@@ -115,32 +115,27 @@ struct ConversationScreen: View {
         .id(scope)
     }
 
-    /// What a tap on the header does: the friend's page or the group's info, grown out of the
-    /// header's picture; nothing for Saved Messages or a group the player has left.
     private var openHeader: (() -> Void)? {
         if let counterpart {
             if isInGameMenu { return nil }
             return {
                 profileOrigin?.wrappedValue = picture
-                app.open(.friend(PotooInterface.PersonID(counterpart.id.description)))
+                app.open(.friend(PersonRef(counterpart.id)))
             }
         }
         return activeGroup == nil ? nil : { showsGroupInfo = true }
     }
 
-    /// The group this chat is in, while the player is still a member.
-    private var activeGroup: BurrowCore.GroupID? {
+    private var activeGroup: GroupID? {
         guard case .group(let id) = scope, burrow.friends.directory.groups[id]?.myRole != nil else { return nil }
         return id
     }
 
-    /// Who an invitation to play from this chat goes to: a friend, or a group the player is in.
     private var inviteChat: InviteChat? {
-        if let counterpart, counterpart.relation == .friend { return .person(PotooInterface.PersonID(counterpart.id.description)) }
-        return activeGroup.map { .group(PotooInterface.GroupID($0.description)) }
+        if let counterpart, counterpart.relation == .friend { return .person(PersonRef(counterpart.id)) }
+        return activeGroup.map { .group(GroupRef($0)) }
     }
 
-    /// The room the friend is in, while it has a free seat.
     private var openRoom: PotooInterface.FriendRoom? {
         counterpart.flatMap { friends.room(of: $0) }.flatMap { $0.players < $0.capacity ? $0 : nil }
     }
@@ -150,13 +145,8 @@ struct ConversationScreen: View {
     }
 }
 
-/// Who a chat is with, the way Messages shows it on each platform: on iPhone and iPad the
-/// picture in the bar with the name on glass hanging under it, on the Mac the picture, name and
-/// presence in one line above the messages. Where height is short, as on an iPhone held
-/// sideways, picture and name share one line inside the bar and leave the height to the
-/// messages. A tap opens the friend's page or an active group's info, which the chat presents:
-/// a sheet declared here, inside the bar, never opens. The hanging name is below the bar, where
-/// the bar takes no touches, so the chat lays a tap target of its own under it.
+/// A sheet declared inside the bar never opens, so the chat presents it. The hanging name is below
+/// the bar, where the bar takes no touches, so the chat lays a tap target under it.
 private struct ChatHeader: View {
     let scope: Scope
     let title: ChatTitle
@@ -238,7 +228,6 @@ private struct ChatHeader: View {
     static let barHeight: CGFloat = 44
     static let nameReach: CGFloat = 220
 
-    /// How far the header hangs below the bar, which the messages keep clear.
     static func overhang(in height: UserInterfaceSizeClass?) -> CGFloat {
         height == .compact ? 0 : 26
     }
@@ -263,7 +252,7 @@ private struct MessagesList: View {
     let view: ConversationView
     let friends: FriendsModel
     @Binding var mode: ComposerMode
-    let me: BurrowCore.PersonID
+    let me: PersonID
     let isGroup: Bool
     let topMargin: CGFloat
     let open: (MediaViewing) -> Void

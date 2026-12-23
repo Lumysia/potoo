@@ -1,16 +1,8 @@
+import BurrowCore
 import Foundation
 import Observation
+import PotooBurrow
 import PotooInterface
-import class BurrowCore.Burrow
-import enum BurrowCore.BurrowError
-import struct BurrowCore.AppPayload
-import struct BurrowCore.KindName
-import struct BurrowCore.Moment
-import enum BurrowCore.MomentAudience
-import struct BurrowCore.MomentComment
-import struct BurrowCore.Person
-import typealias BurrowCore.PersonID
-import enum BurrowCore.PersonName
 
 public struct MomentLikers: Hashable, Sendable {
     public var named: [PersonID]
@@ -56,8 +48,8 @@ public final class MomentsModel: BurrowActing {
         return try? MomentGame.decoded(from: payload.bytes, version: payload.version)
     }
 
-    public func players(of game: MomentGame, postedBy author: BurrowCore.PersonID) -> [BurrowCore.PersonID] {
-        let others = game.players.compactMap { BurrowCore.PersonID($0.rawValue) }.filter { $0 != author }
+    public func players(of game: MomentGame, postedBy author: PersonID) -> [PersonID] {
+        let others = game.players.compactMap { PersonID($0) }.filter { $0 != author }
         return others.filter(isMine) + others.filter { !isMine($0) }
     }
 
@@ -100,7 +92,7 @@ public final class MomentsModel: BurrowActing {
         person == burrow.identity.me
     }
 
-    private var friendIDs: Set<BurrowCore.PersonID> {
+    private var friendIDs: Set<PersonID> {
         Set(burrow.friends.directory.friends.filter { !hosts.contains($0) }.map(\.id))
     }
 
@@ -131,7 +123,6 @@ public final class MomentsModel: BurrowActing {
         }
     }
 
-    /// The latest comments, which the feed shows under a moment; the moment's own page has them all.
     public func previewComments(of moment: Moment) -> [MomentComment] {
         Array(moment.comments.suffix(Self.commentPreview))
     }

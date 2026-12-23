@@ -7,7 +7,6 @@ public final class FakeSharedFiles: SharedFiles {
     private let isBehind = Mutex(false)
     private let failure: Reason?
 
-    /// `failure` is what every folder fails with, as when iCloud lets none be made.
     public init(root: URL = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-shared-\(UUID().uuidString)", isDirectory: true), failure: Reason? = nil) {
         self.root = root
         self.failure = failure

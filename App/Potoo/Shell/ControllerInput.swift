@@ -6,16 +6,11 @@ import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 #endif
 
-/// Reads the connected game controllers while there are any and the app is in front, and hands
-/// what they say, as commands, to the screens in front (`CommandTargets`). It reads the
-/// controllers' state rather than setting their handlers, since a game running in this process
-/// sets those for itself.
+/// Reads the controllers' state rather than setting their handlers, since a game running in this
+/// process sets those for itself.
 @MainActor @Observable final class ControllerInput {
     static let shared = ControllerInput()
 
-    /// What the player used last: the pointer or touch, the keys, or a controller. Focus shows
-    /// only while it is the keys or a controller, and goes as soon as the player clicks, scrolls
-    /// or touches the screen (or moves the pointer on an iPad), as a Mac's keyboard focus does.
     private(set) var source = InputSource.pointer
 
     var isControllerInUse: Bool { source == .controller }
@@ -26,15 +21,10 @@ import UIKit.UIGestureRecognizerSubclass
         self.source = source
     }
 
-    /// What opens the in-game menu over the game that covers the app's window, nil while none
-    /// does. While a game covers it only the in-game menu takes commands, and holding the
-    /// controller's `OverlayChord` opens the menu.
     @ObservationIgnored var openingGameMenu: (@MainActor () -> Void)? {
         didSet { follow() }
     }
 
-    /// The buttons of the overlay chord on the first controller that has one, as it draws and
-    /// names them, for the in-game menu to say how it opens. Nil without such a controller.
     private(set) var overlayChord: ChordButtons?
 
     @ObservationIgnored private var targets = CommandTargets<UUID>()
@@ -194,13 +184,11 @@ import UIKit.UIGestureRecognizerSubclass
     #endif
 }
 
-/// The two buttons of a controller's overlay chord.
 struct ChordButtons: Equatable {
     let first: ChordButton
     let second: ChordButton
 }
 
-/// A button of a controller as the system draws and names it.
 struct ChordButton: Equatable {
     let symbol: String
     let name: String
@@ -232,9 +220,6 @@ private extension InputCommand {
 }
 
 #if os(iOS)
-/// Sets up the window it is in for `ControllerInput`: gamepad events go to the Game Controller
-/// framework only, and a touch or a pointer over the window tells `ControllerInput` the player
-/// used it, without taking part in any touch (it fails at once and cancels nothing).
 struct WindowInput: UIViewRepresentable {
     func makeUIView(context: Context) -> WindowView {
         let view = WindowView()

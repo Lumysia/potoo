@@ -4,25 +4,20 @@ import PotooBuildHost
 import PotooBurrow
 import PotooInterface
 
-/// Runs a build host as a person in Burrow: it builds for its friends, reads their requests,
-/// cancels and kept-chunk reports from each pair conversation, keeps every friend's catalog
-/// current, and keeps its status fresh while it runs.
 public actor BuildHostServer {
-    /// The Burrow file root code mods a device attaches to its request are fetched into.
     public static let incomingRoot = "incoming"
 
     let service: BuildService
     let burrow: Burrow
     let incoming: URL
     let ownerFile: StoredFile<KnownOwner>
-    /// The `offer` of the catalog each friend was sent last.
-    var offers: [BurrowCore.PersonID: Digest] = [:]
+    var offers: [PersonID: Digest] = [:]
     var arrivals: [BuildRequestID: Arrival] = [:]
-    /// One element whenever who asks for or has the host's service may have changed.
     public nonisolated let peopleChanges: AsyncStream<Void>
     private let peopleChanged: AsyncStream<Void>.Continuation
 
-    /// `ownerFile` remembers who the owner turned out to be, so a used invite isn't looked up again.
+    /// `ownerFile` remembers who the owner turned out to be, so a used invite isn't looked up
+    /// again.
     public init(service: BuildService, burrow: Burrow, incoming: URL, ownerFile: URL) {
         self.service = service
         self.burrow = burrow
@@ -31,10 +26,6 @@ public actor BuildHostServer {
         (peopleChanges, peopleChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
     }
 
-    /// Serves until the task is cancelled. A request that arrived while the host was down is in
-    /// its conversation and is taken on start; the service drops one it already has.
-    /// `owner` is the owner's invite link or friend code; the host asks them to be friends until
-    /// they are.
     public func run(owner: String?) async throws(Reason) {
         let events = burrow.events()
         try await service.resume()
@@ -58,7 +49,7 @@ public actor BuildHostServer {
                 await catchUp(with: person)
                 peopleChanged.yield()
             case .friendRemoved(let person):
-                stopArrivals(from: PotooInterface.PersonID(person.description))
+                stopArrivals(from: PersonRef(person))
                 peopleChanged.yield()
             case .friendRequestReceived, .profileChanged:
                 peopleChanged.yield()
@@ -68,12 +59,11 @@ public actor BuildHostServer {
         }
     }
 
-    /// Sends the host's friend request to its owner once, trying again while the network can't
-    /// find them yet. An invite link carries the owner's addresses, so it works where the finding
-    /// boards can't be reached; a friend code needs them.
+    /// An invite link carries the owner's addresses, so it works where the finding boards can't be
+    /// reached; a friend code needs them.
     func befriend(_ owner: String) async {
         if let known = knownOwner(), known.owner == owner,
-           let person = BurrowCore.PersonID(known.person) {
+           let person = PersonID(known.person) {
             let relation = await relation(of: person)
             if relation == .friend || relation == .requestSent { return }
         }
@@ -110,19 +100,19 @@ public actor BuildHostServer {
         FileHandle.standardError.write(Data("\(Date().formatted(.iso8601)) \(line)\n".utf8))
     }
 
-    func relation(of person: BurrowCore.PersonID) async -> Relation? {
+    func relation(of person: PersonID) async -> Relation? {
         await MainActor.run { [burrow] in burrow.friends.directory.person(person)?.relation }
     }
 
-    func friends() async -> [BurrowCore.PersonID] {
+    func friends() async -> [PersonID] {
         await MainActor.run { [burrow] in burrow.friends.directory.friends.map(\.id) }
     }
 
-    func isFriend(_ person: BurrowCore.PersonID) async -> Bool {
+    func isFriend(_ person: PersonID) async -> Bool {
         await MainActor.run { [burrow] in burrow.friends.directory.person(person)?.relation == .friend }
     }
 
-    func catchUp(with friend: BurrowCore.PersonID) async {
+    func catchUp(with friend: PersonID) async {
         let orders: [Message], reports: [Message], catalogs: [Message]
         do {
             let conversations = burrow.conversations
@@ -139,7 +129,7 @@ public actor BuildHostServer {
     }
 
     static func newest(_ reports: [Message]) -> [Message] {
-        var newest: [PotooInterface.DeviceID: Message] = [:]
+        var newest: [DeviceRef: Message] = [:]
         for message in reports {
             guard case .app(let payload) = message.content, let held = try? HeldChunks.decoded(from: payload.bytes, version: payload.version) else { continue }
             newest[held.device] = message
@@ -147,8 +137,6 @@ public actor BuildHostServer {
         return Array(newest.values)
     }
 
-    /// Everyone besides the owner who asked to be the host's friend or is one. The host's friends
-    /// are the people it serves, so this list is who is allowed and who waits to be.
     public func people() async -> [HostPerson] {
         let owner = owner()
         return await MainActor.run { [burrow] in
@@ -159,7 +147,6 @@ public actor BuildHostServer {
         }
     }
 
-    /// Carries out an order of the owner's: one about a person here, the rest by the service.
     public func carryOut(_ order: HostOrder) async {
         if case .answer(let person, let allow) = order {
             await answer(person, allow: allow)
@@ -172,8 +159,6 @@ public actor BuildHostServer {
         }
     }
 
-    /// What the host is doing and holds, with the people who asked named as its friends list
-    /// names them.
     public func activity() async -> HostActivity {
         var activity: HostActivity
         do {
@@ -184,7 +169,7 @@ public actor BuildHostServer {
         }
         let ids = Set(activity.jobs.flatMap(\.askedBy))
         let names = await MainActor.run { [burrow] in
-            Dictionary(uniqueKeysWithValues: ids.map { id in (id, BurrowCore.PersonID(id).flatMap { burrow.friends.directory.person($0)?.profile.name } ?? String(id.prefix(8))) })
+            Dictionary(uniqueKeysWithValues: ids.map { id in (id, PersonID(id).flatMap { burrow.friends.directory.person($0)?.profile.name } ?? String(id.prefix(8))) })
         }
         for index in activity.jobs.indices {
             activity.jobs[index].askedBy = activity.jobs[index].askedBy.map { names[$0] ?? $0 }
@@ -192,10 +177,8 @@ public actor BuildHostServer {
         return activity
     }
 
-    /// A waiting request is taken or declined, and someone allowed before is removed. The owner
-    /// is never removed this way.
     func answer(_ asked: String, allow: Bool) async {
-        guard let person = BurrowCore.PersonID(asked), asked != owner() else { return }
+        guard let person = PersonID(asked), asked != owner() else { return }
         do throws(BurrowError) {
             switch (await relation(of: person), allow) {
             case (.requestReceived, true):
@@ -231,12 +214,11 @@ public actor BuildHostServer {
         }
     }
 
-    /// Sends every friend the catalog when what the host offers has changed.
     public func catalogChanged() async {
         for friend in await friends() { await sendCatalog(to: friend) }
     }
 
-    func sendCatalog(to friend: BurrowCore.PersonID) async {
+    func sendCatalog(to friend: PersonID) async {
         do {
             let catalog = try await service.catalog()
             let offer = try catalog.offer
@@ -249,8 +231,7 @@ public actor BuildHostServer {
         }
     }
 
-    /// Sends the catalog as a message, or as a file with one when it is longer than a message may be.
-    func send(_ catalog: HostCatalog, offering offer: Digest, to friend: BurrowCore.PersonID) async throws {
+    func send(_ catalog: HostCatalog, offering offer: Digest, to friend: PersonID) async throws {
         let bytes = try Wire.encode(catalog)
         guard bytes.count > HostCatalog.descriptor.maximumBytes else { return try await send(HostCatalog.self, bytes, to: friend) }
         let file = FileManager.default.temporaryDirectory.appending(path: "catalog-\(UUID().uuidString).json")
@@ -260,12 +241,11 @@ public actor BuildHostServer {
         try await send(LongHostCatalog.self, announcement.encoded(), with: [AttachmentDraft(source: .copy(file), name: "catalog.json", mediaType: "application/json")], to: friend)
     }
 
-    func send<Kind: PotooInterface.DataKind>(_ kind: Kind.Type, _ bytes: Data, with attachments: [AttachmentDraft] = [], to friend: BurrowCore.PersonID) async throws {
+    func send<Kind: PotooInterface.DataKind>(_ kind: Kind.Type, _ bytes: Data, with attachments: [AttachmentDraft] = [], to friend: PersonID) async throws {
         let content = MessageContent.app(AppPayload(kind: KindName(Kind.descriptor.name), version: Kind.descriptor.version, bytes: bytes))
         _ = try await burrow.conversations.send(Draft(content, attachments: attachments), to: .pair(friend))
     }
 
-    /// The offer of the catalog a message brings, nil for any other message.
     static func offer(in message: Message) -> Digest? {
         guard case .app(let payload) = message.content else { return nil }
         return switch payload.kind.rawValue {

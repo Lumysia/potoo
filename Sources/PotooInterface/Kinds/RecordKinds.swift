@@ -20,9 +20,9 @@ public struct CollectionMembership: RecordKind {
 public struct FavoriteFriend: RecordKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.favorite-friend", version: 1, category: .record(.addRemoveSet, .own))
 
-    public var person: PersonID
+    public var person: PersonRef
 
-    public init(person: PersonID) {
+    public init(person: PersonRef) {
         self.person = person
     }
 
@@ -81,12 +81,12 @@ public struct SavePolicy: RecordKind {
 public struct InstallIntent: RecordKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.install-intent", version: 1, category: .record(.latestPerKey, .own))
 
-    public var device: DeviceID
+    public var device: DeviceRef
     public var title: TitleID
     public var wanted: Bool
     public var at: Date
 
-    public init(device: DeviceID, title: TitleID, wanted: Bool, at: Date) {
+    public init(device: DeviceRef, title: TitleID, wanted: Bool, at: Date) {
         self.device = device
         self.title = title
         self.wanted = wanted
@@ -104,7 +104,7 @@ public struct PlayRecord: RecordKind {
 
     public var session: SessionID
     public var title: TitleID
-    public var device: DeviceID
+    public var device: DeviceRef
     public var gameBuild: GameBuildID
     public var started: Date
     public var playable: Date?
@@ -113,9 +113,9 @@ public struct PlayRecord: RecordKind {
     /// The last save the player or the device committed in the session, so another device can tell
     /// whether the cloud has caught up.
     public var lastSave: SaveCommit?
-    public var playedWith: Set<PersonID>?
+    public var playedWith: Set<PersonRef>?
 
-    public init(session: SessionID, title: TitleID, device: DeviceID, gameBuild: GameBuildID, started: Date, playable: Date?, ended: Date, outcome: SessionOutcome, lastSave: SaveCommit? = nil, playedWith: Set<PersonID>? = nil) {
+    public init(session: SessionID, title: TitleID, device: DeviceRef, gameBuild: GameBuildID, started: Date, playable: Date?, ended: Date, outcome: SessionOutcome, lastSave: SaveCommit? = nil, playedWith: Set<PersonRef>? = nil) {
         self.session = session
         self.title = title
         self.device = device
@@ -321,9 +321,9 @@ public struct DeviceDetails: RecordKind {
     public var linked: Date
     /// The id the device's play records carry (`PlayRecord.device`), so another device can tell
     /// whose they are; nil until the device has opened a version that says it.
-    public var recordsAs: DeviceID?
+    public var recordsAs: DeviceRef?
 
-    public init(deviceClass: DeviceClass, os: OSVersion, linked: Date, recordsAs: DeviceID? = nil) {
+    public init(deviceClass: DeviceClass, os: OSVersion, linked: Date, recordsAs: DeviceRef? = nil) {
         self.deviceClass = deviceClass
         self.os = os
         self.linked = linked

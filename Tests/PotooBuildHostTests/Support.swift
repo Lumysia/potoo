@@ -200,7 +200,7 @@ final class RecordingTransport: HostTransport {
         var kind: String
         var payload: Data
         var files: [URL]
-        var person: PersonID
+        var person: PersonRef
     }
 
     private let state = Mutex<[Delivery]>([])
@@ -209,11 +209,11 @@ final class RecordingTransport: HostTransport {
 
     var deliveries: [Delivery] { state.withLock { $0 } }
     func setFailing(_ fails: Bool) { failing.withLock { $0 = fails } }
-    private let unreachable = Mutex<Set<PersonID>>([])
-    func setUnreachable(_ people: Set<PersonID>) { unreachable.withLock { $0 = people } }
+    private let unreachable = Mutex<Set<PersonRef>>([])
+    func setUnreachable(_ people: Set<PersonRef>) { unreachable.withLock { $0 = people } }
     func setPrefix(_ text: String) { prefix.withLock { $0 = text } }
 
-    func deliver(kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason) {
+    func deliver(kind: String, payload: Data, files: [URL], to person: PersonRef) async throws(Reason) {
         if failing.withLock({ $0 }) || unreachable.withLock({ $0.contains(person) }) { throw Reason.offline }
         state.withLock { $0.append(Delivery(kind: kind, payload: payload, files: files, person: person)) }
     }
@@ -275,7 +275,7 @@ struct HostFixture {
     }
 
     func request(_ manifest: BuildManifest, device: String = "phone", architecture: String = "applegpu_g17p") -> BuildRequest {
-        BuildRequest(manifest: manifest, device: DeviceInfo(id: DeviceID(device), deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: architecture))
+        BuildRequest(manifest: manifest, device: DeviceInfo(id: DeviceRef(device), deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: architecture))
     }
 
     func cleanUp() {

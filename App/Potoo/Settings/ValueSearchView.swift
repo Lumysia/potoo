@@ -2,8 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// Find a Value: search the running game's memory for a number on screen, narrow the places
-/// down as the number changes, then open the one that is left to change it.
 struct ValueSearchView: View {
     @Bindable var model: ValueSearchModel
 
@@ -118,8 +116,6 @@ private struct PlaceRow: View {
     }
 }
 
-/// A field for a number that may be negative or have a decimal point, with its name beside it
-/// so an empty field does not read as one more button of the form.
 private struct NumberField: View {
     private let title: LocalizedStringKey
     @Binding private var text: String
@@ -147,7 +143,6 @@ private struct NumberField: View {
     }
 }
 
-/// One found place: set its value once, hold it there, or save that as a cheat.
 private struct FoundPlaceView: View {
     let model: ValueSearchModel
     let place: FoundPlace

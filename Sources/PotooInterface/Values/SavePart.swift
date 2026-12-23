@@ -2,7 +2,7 @@ import Foundation
 
 /// Whose a save is, the same on every device.
 public enum SaveOwner: Hashable, Sendable {
-    case person(PersonID)
+    case person(PersonRef)
     /// The console itself: every player on the device shares it.
     case device
 }
@@ -74,9 +74,9 @@ extension SavePart: Codable {
 /// device; the device's own is beside them. A slot without a person stays on this device.
 public struct SaveCloudPlace: Hashable, Sendable {
     public var folder: URL
-    public var people: [UserSlot: PersonID]
+    public var people: [UserSlot: PersonRef]
 
-    public init(folder: URL, people: [UserSlot: PersonID]) {
+    public init(folder: URL, people: [UserSlot: PersonRef]) {
         self.folder = folder
         self.people = people
     }

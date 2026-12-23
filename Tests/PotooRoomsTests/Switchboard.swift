@@ -3,14 +3,10 @@ import BurrowFake
 import Foundation
 import Synchronization
 
-/// Burrow's live rooms between several devices in memory: hosts admit by ticket (or by
-/// approval in a public room), messages and datagrams go to one member or everyone, and the
-/// host sees who is in. Paths and grace periods are Burrow's own business and not modelled.
 final class Switchboard: Sendable {
     let rooms = Mutex<[RoomID: TestHostedRoom]>([:])
     let listings = Mutex<[PublicRoom]>([])
 
-    /// The account each device's person plays under, which every other device can work out.
     let accounts = Mutex<[String: String]>([:])
 
     func live(for me: PeerDevice) -> TestLive {
@@ -18,7 +14,6 @@ final class Switchboard: Sendable {
     }
 }
 
-/// New Burrow ids, which only Burrow's own fake can make outside the package.
 @MainActor
 enum Fresh {
     static func peer() -> PeerDevice {

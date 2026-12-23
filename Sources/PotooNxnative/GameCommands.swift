@@ -1,12 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// The engine's value search, spoken in the text lines a running game answers. `ask` carries one
-/// request to the game and brings back its answer, nil when the game is gone.
 struct GameValueSearch: ValueSearch {
     let ask: @Sendable (String) async -> String?
 
-    /// Whether the running game answers these lines at all.
     static func isSpoken(by ask: @Sendable (String) async -> String?) async -> Bool {
         await ask("hello")?.hasPrefix("ok \(GameLines.interface) ") ?? false
     }
@@ -77,10 +74,8 @@ struct GameValueSearch: ValueSearch {
     }
 }
 
-/// The words of the engine's command lines, and what they stand for.
 enum GameLines {
     static let interface = 1
-    /// The engine's regions and the digit a cheat line names each by.
     static let regions = ["main": 0, "heap": 1]
     static let fixedRegion = "main"
 
@@ -118,13 +113,10 @@ enum GameLines {
         }
     }
 
-    /// A value the player typed, as the engine takes it.
     struct Typed {
         let kind: ValueKind
         let type: String
         let value: String
-        /// How far a decimal value may be from the typed one and still count as it: half of the
-        /// last digit typed, so 12.5 finds what the game shows as 12.5.
         let tolerance: String?
         let bits: UInt64
 
@@ -165,13 +157,11 @@ enum GameLines {
         }
     }
 
-    /// The request that puts the dump at `path` on the reader; the path is the rest of the line, so
-    /// only a line break can't be in it.
+    /// The path is the rest of the line, so only a line break can't be in it.
     static func amiiboScan(_ path: String) -> String? {
         path.contains(where: \.isNewline) ? nil : "amiibo scan \(path)"
     }
 
-    /// What the reader did with the dump; nil when the game doesn't take the request.
     static func amiiboScan(answer reply: String?) -> AmiiboScan? {
         switch reply?.prefix(while: { $0 != "\n" }) {
         case "ok": .placed
@@ -220,8 +210,6 @@ enum GameLines {
         return HeldPlace(id: "\(words[1])+\(words[2])", kind: kind, value: shown(words[3], kind: kind))
     }
 
-    /// The engine prints a decimal value with every digit it stores; the player reads the
-    /// shortest number that is the same value.
     static func shown(_ value: Substring, kind: ValueKind) -> String {
         switch kind {
         case .decimal32: Float(value).map { "\($0)" } ?? String(value)
@@ -241,8 +229,6 @@ enum GameLines {
         return "\(region) \(String(offset, radix: 16))"
     }
 
-    /// A cheat that stores the value at the place on every pass: the cheat format's first
-    /// instruction, which names the value's size, the region and a 40-bit offset.
     static func cheatCode(_ typed: Typed, at place: FoundPlace.ID) throws(Reason) -> String {
         let (region, offset) = try parts(of: place)
         guard let digit = regions[region], offset < UInt64(1) << 40 else { throw Reason.placeGone }

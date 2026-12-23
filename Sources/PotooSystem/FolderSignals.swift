@@ -3,9 +3,6 @@ import CoreServices
 import Foundation
 import PotooInterface
 
-/// One wake-up for whatever can change what a set of folders holds: a change anywhere below
-/// `trees`, or an entry coming or going directly in one of `directories` (a drive among the
-/// mounted ones, a settings file replaced in its folder).
 public final class FolderSignals: @unchecked Sendable {
     private let changes: AsyncStream<Void>
     private let continuation: AsyncStream<Void>.Continuation
@@ -29,7 +26,6 @@ public final class FolderSignals: @unchecked Sendable {
         events = stream
     }
 
-    /// Returns at the next change, or when the waiting task is cancelled.
     public func next() async {
         var iterator = changes.makeAsyncIterator()
         _ = await iterator.next()

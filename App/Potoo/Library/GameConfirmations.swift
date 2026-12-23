@@ -3,10 +3,6 @@ import PotooInterface
 import SwiftUI
 
 extension View {
-    /// Asks before installing a game, which can take a while and much space, before stopping
-    /// its preparation, before quitting it while it runs, before removing it from this device, and
-    /// before a link from outside the app starts it or takes the player into a room.
-    /// While a controller is in use it asks in a menu panel (`question`).
     func gameConfirmations(_ confirming: Binding<GameConfirmation?>) -> some View {
         modifier(GameConfirmations(confirming: confirming))
     }
@@ -17,7 +13,6 @@ private struct GameConfirmations: ViewModifier {
     @Environment(AppModel.self) private var app
     @State private var failure: Reason?
 
-    /// The game's name here. The link's own name for it is whatever its author wrote.
     private func name(_ title: TitleID) -> String? {
         app.library.games.first { $0.id == title }?.name
     }

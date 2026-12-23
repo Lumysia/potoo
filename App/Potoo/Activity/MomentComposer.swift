@@ -1,8 +1,8 @@
+import BurrowCore
 import PhotosUI
 import PotooAppModel
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
 struct MomentComposer: View {
     enum Start: String {
@@ -118,7 +118,6 @@ struct MomentComposer: View {
         dismiss()
     }
 
-    /// Closes the sheet, first asking whether to discard what was written.
     private func cancel() {
         guard hasContent else { return close() }
         isConfirmingDiscard = true
@@ -177,7 +176,7 @@ struct MomentComposer: View {
 }
 
 private struct ComposerContext: View {
-    let person: BurrowCore.PersonID
+    let person: PersonID
     let model: MomentsModel
     let line: LocalizedStringKey
     let excerpt: String

@@ -47,7 +47,6 @@ struct CreateRoomView: View {
     }
 }
 
-/// Who may enter a friend room, as a choice of two with what the chosen one means under it.
 struct RoomAccessPicker: View {
     private static let options: [RoomAccess] = [.allFriends, .inviteOnly]
 
@@ -83,15 +82,12 @@ struct RoomAccessPicker: View {
     }
 }
 
-/// A room's page as a game lobby: the game and where the room stands, the seats, how others get
-/// in, and the room's two actions in a bar that stays in view, Start Game first and the action
-/// that ends the room apart from it in red.
 struct RoomView: View {
     @State private var model: RoomModel
     let play: PlayModel
     let inGame: Bool
     @State private var isInviting = false
-    @State private var profile: PotooInterface.PersonID?
+    @State private var profile: PersonRef?
     @State private var asking: ChoiceList?
     @Environment(\.dismiss) private var dismiss
 
@@ -127,7 +123,6 @@ struct RoomView: View {
         model.state?.isHost == true ? Text("Close This Room?") : Text("Leave This Room?")
     }
 
-    /// Asks before the room ends, starting on Cancel so A never ends a room by default.
     private func askToEnd() {
         let isHost = model.state?.isHost == true
         let leave = Choice(id: "end", title: isHost ? Text("Close Room") : Text("Leave Room"), role: .destructive) {

@@ -3,8 +3,6 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
-    /// Every chunk id the host answers to whose stored file is in the store now, with that file's
-    /// path: what the app on the same Mac links from instead of fetching.
     public func storeIndex() throws(Reason) -> HostStoreIndex {
         let rows = try database.reading { db in try ChunkRow.fetchAll(db) }
         var files: [String: String] = [:]

@@ -16,14 +16,14 @@ public struct Player: Codable, Hashable, Identifiable, Sendable {
     public var avatar: PlayerAvatar
     /// The online identity this player plays as on this device; nil for a local player. For an
     /// online player, `name` and `avatar` follow the identity's profile.
-    public var person: PersonID?
+    public var person: PersonRef?
     /// The engine's user slot this player has on this device, kept for as long as they exist
     /// here: their saves are under it. Every player shares the device's saves of a game, as
     /// users of one console do.
     public var slot: UserSlot
     public var added: Date
 
-    public init(id: PlayerID = .random(), name: String, avatar: PlayerAvatar, person: PersonID? = nil, slot: UserSlot = .primary, added: Date = Date()) {
+    public init(id: PlayerID = .random(), name: String, avatar: PlayerAvatar, person: PersonRef? = nil, slot: UserSlot = .primary, added: Date = Date()) {
         self.id = id
         self.name = name
         self.avatar = avatar

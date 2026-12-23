@@ -1,7 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// The photos as files in the pictures folder, which Burrow also fetches friends' photos into.
 public struct LivePlayerPhotos: PlayerPhotos {
     private let storage: any AppStorage
 

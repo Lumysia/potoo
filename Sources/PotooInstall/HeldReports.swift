@@ -2,9 +2,6 @@ import Foundation
 import GRDB
 import PotooInterface
 
-/// Tells each host whose builds changed here which of its chunks this device keeps. A host's
-/// change is cleared only if no newer one came while it was sent, so one it didn't get is sent
-/// again with the next report.
 struct HeldReports: Sendable {
     let database: any DatabaseWriter
     let client: any BuildServiceClient

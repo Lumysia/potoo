@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A games folder in memory: a move takes the folder at once, or fails with a set reason, and
-/// reports its bytes in a few steps.
 public actor FakeGamesStorage: GamesStorage {
     public static let defaultFolder = URL(fileURLWithPath: "/Potoo/installs", isDirectory: true)
 
@@ -17,12 +15,10 @@ public actor FakeGamesStorage: GamesStorage {
         current = GamesLocation(folder: Self.defaultFolder, isDefault: true, presence: .connected, volumeName: "", availableBytes: availableBytes)
     }
 
-    /// Makes every plan and move fail with `reason` until it is cleared.
     public func refuse(with reason: Reason?) {
         refusal = reason
     }
 
-    /// Stands for a drive connected or ejected: the location's presence changes and readers hear of it.
     public func setPresence(_ presence: FolderPresence) {
         current.presence = presence
         hub.send(())

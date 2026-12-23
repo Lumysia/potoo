@@ -16,8 +16,6 @@ extension SaveQuestion {
         message(holder: .unknown)
     }
 
-    /// The question's message, which for a device's save also says whose it is: the answer
-    /// changes it for every player here.
     func message(holder: LaunchPrompts.Holder, about kind: SaveKind) -> LocalizedStringResource {
         switch kind {
         case .player: message(holder: holder)

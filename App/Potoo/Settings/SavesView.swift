@@ -3,8 +3,6 @@ import PotooInterface
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A game's saves: how this device's save and the cloud's stand, where the cloud keeps its copy,
-/// and the backups that can be put back.
 struct SavesView: View {
     @State private var model: SavesModel
     @State private var restoring: SaveSnapshot?
@@ -62,12 +60,10 @@ struct SavesView: View {
     #endif
 }
 
-/// One of a game's saves: how it stands, its copies and its backups. A game with a save for the
-/// player and one for the device names each.
 private struct SaveSections: View {
     let save: SavesModel.Save
     let isOnly: Bool
-    let thisDevice: DeviceID
+    let thisDevice: DeviceRef
     let restore: (SaveSnapshot) -> Void
 
     var body: some View {
@@ -134,7 +130,7 @@ private struct SaveStandingRow: View {
 private struct SaveCopyRow: View {
     let title: LocalizedStringKey
     let version: SaveVersion?
-    let thisDevice: DeviceID
+    let thisDevice: DeviceRef
 
     var body: some View {
         LabeledContent {

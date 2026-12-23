@@ -1,12 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// The engine's list of a game's users (`<DM_SAVE>.users`): which slots exist and their names,
-/// so the game's own user picker and local multiplayer offer the device's players. Written
-/// before each session from the players, so a slot never falls back to the first user because
-/// the engine hadn't heard of it.
+/// `<DM_SAVE>.users`, written before each session, so a slot never falls back to the first user
+/// because the engine hadn't heard of it.
 enum UsersRegistry {
-    /// The registry for `users`; nil leaves the engine's own.
     static func text(_ users: [UserSlot: String]) -> String? {
         guard !users.isEmpty else { return nil }
         let mask = users.keys.reduce(0) { $0 | 1 << ($1.rawValue - 1) }

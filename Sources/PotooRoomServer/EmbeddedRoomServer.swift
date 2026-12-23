@@ -4,10 +4,8 @@ import PotooInterface
 import PotooLoopback
 import RoomServerKit
 
-/// nxroomserver inside the app, through RoomServerKit: one per process, running on the host's
-/// device for one room at a time.
 public actor EmbeddedRoomServer: PotooInterface.RoomServer {
-    private var running: (room: RoomID, port: UInt16)?
+    private var running: (room: RoomRef, port: UInt16)?
     private let hub = EventHub<RoomServerLog>()
     private let changes = EventHub<PotooInterface.KeptRecord>(keepingNewest: 4096)
     private let queue = DispatchQueue(label: "potoo.room-server")

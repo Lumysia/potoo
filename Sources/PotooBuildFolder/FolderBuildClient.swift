@@ -1,13 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// The build client for builds a host exported into folders (`BuildFolder`): every folder inside
-/// `folder` is a host whose catalog is what it holds. A request is answered from the folder at
-/// once, chunks are cloned out of it, and its pipeline archive for this device's GPU arrives with
-/// the answer. Requests are kept in `state`, so an app that restarts resumes them by id.
 public actor FolderBuildClient: BuildServiceClient {
     struct Asked: Codable, Sendable {
-        var host: PersonID
+        var host: PersonRef
         var request: BuildRequest
     }
 
@@ -35,8 +31,7 @@ public actor FolderBuildClient: BuildServiceClient {
         }
     }
 
-    /// The requests kept in `state`. One that can't be read is set aside: what it held is only
-    /// asked again, and no reason to keep the app from opening.
+    /// A request that can't be read is set aside: what it held is only asked again.
     private static func requests(in state: URL) -> [BuildRequestID: Asked] {
         guard let data = FileManager.default.contents(atPath: state.path) else { return [:] }
         do throws(Reason) {
@@ -59,12 +54,12 @@ public actor FolderBuildClient: BuildServiceClient {
         }
     }
 
-    public func catalog(of host: PersonID) async -> HostCatalog? {
+    public func catalog(of host: PersonRef) async -> HostCatalog? {
         guard let buildFolder = Self.buildFolder(host, in: folder) else { return nil }
         return try? buildFolder.read().catalog
     }
 
-    public func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
+    public func submit(_ request: BuildRequest, to host: PersonRef, attachments: [URL]) async throws(Reason) {
         guard let buildFolder = Self.buildFolder(host, in: folder), buildFolder.exists else { throw .unknownHost }
         guard attachments.isEmpty else { throw Reason.unsupported.with(["attachments": "\(attachments.count)"]) }
         guard asked[request.id] == nil else { return }
@@ -115,7 +110,7 @@ public actor FolderBuildClient: BuildServiceClient {
 
     public func allowRelay(for request: BuildRequestID) async {}
 
-    public func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {
+    public func fetchCover(_ cover: CoverImage, from host: PersonRef, to destination: URL) async throws(Reason) {
         guard let buildFolder = Self.buildFolder(host, in: folder) else { throw .notFound }
         let source = try buildFolder.chunk(cover.digest)
         guard FileManager.default.fileExists(atPath: source.path) else { throw Reason.notFound.with(["cover": cover.digest.rawValue]) }
@@ -133,13 +128,13 @@ public actor FolderBuildClient: BuildServiceClient {
         return try Digest.sha256(ofFile: file) == chunk.digest
     }
 
-    public func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason) {}
+    public func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {}
 
     public nonisolated func changes() -> AsyncStream<BuildClientChange> {
         hub.subscribe()
     }
 
-    public func removeBuildFolder(_ host: PersonID) async throws(Reason) {
+    public func removeBuildFolder(_ host: PersonRef) async throws(Reason) {
         guard let buildFolder = Self.buildFolder(host, in: folder), FileManager.default.fileExists(atPath: buildFolder.url.path) else { throw .unknownHost }
         do {
             try FileManager.default.removeItem(at: buildFolder.url)
@@ -176,11 +171,11 @@ public actor FolderBuildClient: BuildServiceClient {
         }
     }
 
-    private static func host(of buildFolder: BuildFolder) -> PersonID {
-        PersonID(hostPrefix + buildFolder.url.lastPathComponent)
+    private static func host(of buildFolder: BuildFolder) -> PersonRef {
+        PersonRef(hostPrefix + buildFolder.url.lastPathComponent)
     }
 
-    private static func buildFolder(_ host: PersonID, in folder: URL) -> BuildFolder? {
+    private static func buildFolder(_ host: PersonRef, in folder: URL) -> BuildFolder? {
         guard host.rawValue.hasPrefix(hostPrefix) else { return nil }
         let name = String(host.rawValue.dropFirst(hostPrefix.count))
         guard !name.isEmpty, !name.contains("/"), name != "..", name != "." else { return nil }

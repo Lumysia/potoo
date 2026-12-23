@@ -89,8 +89,7 @@ struct Serve: AsyncParsableCommand {
 }
 
 extension Serve {
-    /// Writes the chunks a device on this Mac's cable still needs straight onto it, from a
-    /// helper process of its own, so a fault on the cable never takes the host down.
+    /// In a process of its own, so a fault on the cable never takes the host down.
     static func serveCable(for service: BuildService) async {
         #if os(macOS)
         guard let executable = Bundle.main.executableURL else { return }

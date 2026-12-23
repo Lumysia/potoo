@@ -4,18 +4,12 @@ import PotooInterface
 import FoundationNetworking
 #endif
 
-/// What a public source answered for one file.
 public enum WebAnswer: Sendable, Equatable {
-    /// The source still has the copy `mark` names.
     case unchanged
-    /// The source has no such file.
     case missing
-    /// The file, and the mark to ask with next time.
     case file(Data, mark: String?)
 }
 
-/// Asks a public source for a file, sending the mark of the copy already held so an unchanged
-/// file costs no download.
 public struct WebSource: Sendable {
     public var get: @Sendable (_ url: URL, _ mark: String?) async throws(Reason) -> WebAnswer
 
@@ -44,7 +38,6 @@ public struct WebSource: Sendable {
     }
 }
 
-/// When a stored copy was last compared with its source, and the mark the source gave it.
 struct SourceStamp: Codable, Equatable {
     static let fresh: TimeInterval = 24 * 3600
 

@@ -1,10 +1,6 @@
 import SwiftUI
 
 extension View {
-    /// Follows a sideways swipe across this view, with a finger or two on a trackpad: `moved`
-    /// with how far it has gone (positive towards the start of the row) while it lasts, `ended`
-    /// with that and where its speed would carry it once it lets go. An upward or downward swipe
-    /// stays the page's. On a Mac a mouse's sideways wheel steps one item at a time (`stepped`).
     func bannerSwipes(moved: @escaping (CGFloat) -> Void, ended: @escaping (CGFloat, CGFloat) -> Void, stepped: @escaping (Int) -> Void) -> some View {
         #if os(iOS)
         gesture(SwipeRecognizer(moved: moved, ended: ended))
@@ -14,12 +10,9 @@ extension View {
     }
 }
 
-/// How far ahead of a release a swipe's speed is projected, in seconds.
 private let carry: CGFloat = 0.2
 
 #if os(iOS)
-/// A pan that only starts sideways, ahead of the page's own scrolling, which waits to see whether
-/// it does. It takes a trackpad's two-finger swipes on an iPad as well as touches.
 private struct SwipeRecognizer: UIGestureRecognizerRepresentable {
     let moved: (CGFloat) -> Void
     let ended: (CGFloat, CGFloat) -> Void
@@ -62,9 +55,6 @@ private struct SwipeRecognizer: UIGestureRecognizerRepresentable {
     }
 }
 #else
-/// Two-finger swipes on a trackpad over the view, read from the window's scroll events: a
-/// sideways one moves the row and is kept from the page, with the momentum after it; any other
-/// goes on to the page as usual.
 private struct TrackpadSwipes: ViewModifier {
     let moved: (CGFloat) -> Void
     let ended: (CGFloat, CGFloat) -> Void
@@ -81,8 +71,6 @@ private struct TrackpadSwipes: ViewModifier {
     }
 }
 
-/// Keeps the reader of the window's scroll events for as long as the row is in the window, with
-/// the row's latest actions.
 private struct ScrollWheel: NSViewRepresentable {
     let isOver: Bool
     let moved: (CGFloat) -> Void
@@ -137,7 +125,6 @@ private final class ScrollWheelReader {
         isSideways = nil
     }
 
-    /// Whether the event moved the row, so the page doesn't scroll with it.
     private func takes(_ scroll: WheelScroll) -> Bool {
         if !scroll.momentum.isEmpty {
             defer {
@@ -175,7 +162,6 @@ private final class ScrollWheelReader {
         return isSideways == true
     }
 
-    /// A mouse's sideways wheel, a notch at a time, over the row.
     private func wheel(_ scroll: WheelScroll) -> Bool {
         guard isOver, abs(scroll.x) > abs(scroll.y) else { return false }
         if scroll.time - lastStep > Self.stepInterval {
@@ -186,7 +172,6 @@ private final class ScrollWheelReader {
     }
 }
 
-/// What the row needs of a scroll event, read where the event arrives.
 private nonisolated struct WheelScroll: Sendable {
     let x: CGFloat
     let y: CGFloat

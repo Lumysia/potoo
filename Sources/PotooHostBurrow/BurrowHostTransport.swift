@@ -4,11 +4,7 @@ import PotooBuildHost
 import PotooBurrow
 import PotooInterface
 
-/// A build host's messages, status and chunks through Burrow: each message goes to the person's
-/// pair conversation with the chunk files it names attached, status is the host's short-lived
-/// state, and chunks are offered in place from the host's chunk store.
 public struct BurrowHostTransport: HostTransport {
-    /// The Burrow file root the host's chunk store is registered under.
     public static let chunkRoot = "chunks"
 
     let burrow: Burrow
@@ -19,8 +15,8 @@ public struct BurrowHostTransport: HostTransport {
         self.chunks = chunks.standardizedFileURL
     }
 
-    public func deliver(kind: String, payload: Data, files: [URL], to person: PotooInterface.PersonID) async throws(Reason) {
-        guard let friend = BurrowCore.PersonID(person.rawValue), let type = DataKinds.kind(named: kind) else {
+    public func deliver(kind: String, payload: Data, files: [URL], to person: PersonRef) async throws(Reason) {
+        guard let friend = PersonID(person), let type = DataKinds.kind(named: kind) else {
             throw Reason.malformed.with(["kind": kind])
         }
         var attachments: [AttachmentDraft] = []

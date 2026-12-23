@@ -1,16 +1,14 @@
 import Foundation
 import PotooInterface
 
-/// The build client on one device: build messages and host status through the fake world,
-/// chunks from the world's files.
 public actor FakeBuildServiceClient: BuildServiceClient {
     private let world: FakeWorld
-    private let person: PersonID
-    private var hostActors: [PersonID: FakeBuildHost]
+    private let person: PersonRef
+    private var hostActors: [PersonRef: FakeBuildHost]
     private var logs: [BuildRequestID: ReplayLog<BuildUpdate>] = [:]
     private var seenMessages: Set<String> = []
     private var lastStanding: [BuildRequestID: BuildStanding] = [:]
-    private var hostOf: [BuildRequestID: PersonID] = [:]
+    private var hostOf: [BuildRequestID: PersonRef] = [:]
     private var lastPaused: [BuildRequestID: Reason] = [:]
     private var scanning = false
     private var rescan = false
@@ -19,7 +17,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     private var relayAllowed: Set<BuildRequestID> = []
     private let hub = EventHub<BuildClientChange>()
 
-    public init(world: FakeWorld, person: PersonID, hosts: [FakeBuildHost]) {
+    public init(world: FakeWorld, person: PersonRef, hosts: [FakeBuildHost]) {
         self.world = world
         self.person = person
         self.hostActors = Dictionary(uniqueKeysWithValues: hosts.map { ($0.id, $0) })
@@ -39,12 +37,12 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         }.sorted { $0.id < $1.id }
     }
 
-    public func catalog(of host: PersonID) async -> HostCatalog? {
+    public func catalog(of host: PersonRef) async -> HostCatalog? {
         guard hostActors[host] != nil else { return nil }
         return await world.messages(HostCatalog.self, for: person).last { $0.from == host }?.content
     }
 
-    public func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
+    public func submit(_ request: BuildRequest, to host: PersonRef, attachments: [URL]) async throws(Reason) {
         guard let hostActor = hostActors[host] else { throw .unknownHost }
         _ = log(of: request.id)
         hostOf[request.id] = host
@@ -104,7 +102,6 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         progress(TransferProgress(downloaded: chunk.size, toDownload: chunk.size))
     }
 
-    /// Makes hosts reachable only through a relay, so downloads wait until a request is allowed it.
     public func reachHostsOnlyByRelay(_ only: Bool) {
         onlyByRelay = only
     }
@@ -113,7 +110,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         relayAllowed.insert(request)
     }
 
-    public func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {
+    public func fetchCover(_ cover: CoverImage, from host: PersonRef, to destination: URL) async throws(Reason) {
         guard hostActors[host] != nil, let data = await world.file(cover.digest), FakeDigest.of(data) == cover.digest else { throw .notFound }
         do {
             try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -127,11 +124,11 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         FileManager.default.contents(atPath: file.path).map { FakeDigest.of($0) == chunk.digest } ?? false
     }
 
-    public func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason) {
+    public func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {
         try await world.send(chunks, from: person, to: [host])
     }
 
-    public func removeBuildFolder(_ host: PersonID) async throws(Reason) {
+    public func removeBuildFolder(_ host: PersonRef) async throws(Reason) {
         guard case .buildFolder = hostActors[host]?.origin else { throw .unknownHost }
         hostActors[host] = nil
         hub.send(.hosts)

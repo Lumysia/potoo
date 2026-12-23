@@ -1,7 +1,6 @@
 import BurrowCore
 import Foundation
 
-/// What the menu on a message offers, decided from the message alone: only what Burrow can do.
 public struct MessageActions: Equatable, Sendable {
     public let canReply: Bool
     public let copyText: String?
@@ -24,7 +23,6 @@ public struct MessageActions: Equatable, Sendable {
     }
 }
 
-/// What the bar under a chat is doing: writing a new message, answering one, or changing one sent.
 public enum ComposerMode: Equatable, Sendable {
     case message
     case reply(Message)

@@ -3,7 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The last weeks of a game as bars, with the way to every day it was played.
 struct PlayRecordCard: View {
     let model: GameDetailModel
     @Environment(AppModel.self) private var app
@@ -65,7 +64,6 @@ struct PlayRecordCard: View {
     }
 }
 
-/// Every day a game was played, by month, latest first.
 struct PlayRecordPage: View {
     @State private var model: GameDetailModel
 
@@ -112,7 +110,6 @@ struct PlayRecordPage: View {
     }
 }
 
-/// One device's part of a day: its colour, its name and how long.
 private struct DeviceShareLine: View {
     let share: PlayedDevices.Share
 
@@ -135,7 +132,6 @@ extension PlayedDevice {
 }
 
 extension Duration {
-    /// A length of play in hours and minutes.
     var playedText: String {
         formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }

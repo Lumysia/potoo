@@ -37,7 +37,6 @@ public struct NxnativeArtifact: Codable, Hashable, Sendable {
 }
 
 enum Placement {
-    /// A pipeline archive the host made after the build is the build's `pipelines` folder as one archive.
     static let joinedPipelines = "pipelines"
 
     static func place(_ build: InstalledBuild) throws(Reason) {

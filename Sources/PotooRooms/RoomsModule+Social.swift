@@ -4,7 +4,7 @@ import PotooBurrow
 import PotooInterface
 
 extension RoomsModule {
-    public func invite(_ chat: InviteChat, to id: PotooInterface.RoomID) async throws(Reason) -> RoomInvite {
+    public func invite(_ chat: InviteChat, to id: RoomRef) async throws(Reason) -> RoomInvite {
         guard let entry = rooms[id], let pass = entry.state.hosting?.pass else { throw .notHost }
         guard let scope = Self.scope(of: chat) else { throw .notFound }
         let invite = RoomInvite(pass: pass, expires: Date().addingTimeInterval(Self.inviteLife), state: Self.inviteState(of: entry.state))
@@ -28,9 +28,7 @@ extension RoomsModule {
         }
     }
 
-    /// Closes the invitations of rooms this device no longer hosts: those a room left open when
-    /// the app ended under it. One that can't be edited now waits for the next start; one past
-    /// its time needs no edit, its readers see that for themselves.
+    /// An invitation past its time needs no edit; its readers see that for themselves.
     func closeLeftInvites() async {
         guard let sentInvites, let parts else { return }
         do throws(Reason) {
@@ -53,9 +51,7 @@ extension RoomsModule {
         return done
     }
 
-    /// The host edits every invite it sent as the room fills or closes, so each copy shows the
-    /// room as it is.
-    func editInvites(of id: PotooInterface.RoomID) async {
+    func editInvites(of id: RoomRef) async {
         guard let entry = rooms[id], let host = entry.host else { return }
         for (message, var invite) in host.invites {
             let state = Self.inviteState(of: entry.state)
@@ -75,8 +71,8 @@ extension RoomsModule {
 
     static func scope(of chat: InviteChat) -> Scope? {
         switch chat {
-        case .person(let person): BurrowCore.PersonID(person.rawValue).map { .pair($0) }
-        case .group(let group): BurrowCore.GroupID(group.rawValue).map { .group($0) }
+        case .person(let person): PersonID(person).map { .pair($0) }
+        case .group(let group): GroupID(group).map { .group($0) }
         }
     }
 
@@ -101,9 +97,6 @@ extension RoomsModule {
         return .available
     }
 
-    /// The rooms friends host, and those this person's other devices host: a friend's ticket comes
-    /// with Burrow's presence for that friend, an own device's with the status that device publishes
-    /// for its person alone. Rooms this device hosts are not listed.
     public func friendRooms(title: TitleID?) async -> [PotooInterface.FriendRoom] {
         guard let directory = parts?.directory, let me = parts?.me else { return [] }
         watchStatuses()
@@ -114,15 +107,14 @@ extension RoomsModule {
             let own = entry.peer.person == me.person
             guard let ticket = own ? ownTickets[entry.value.room] : tickets[entry.peer.person] else { return nil }
             let room = entry.value
-            return PotooInterface.FriendRoom(host: Self.person(entry.peer.person), pass: RoomPass(status: room, ticket: ticket), phase: room.phase, players: room.players, capacity: room.capacity, since: room.since)
+            return PotooInterface.FriendRoom(host: PersonRef(entry.peer.person), pass: RoomPass(status: room, ticket: ticket), phase: room.phase, players: room.players, capacity: room.capacity, since: room.since)
         }
         .sorted { $0.since > $1.since }
     }
 
-    /// The room tickets Burrow puts into friends' presence, by friend.
     @MainActor
-    static func tickets(in directory: FriendDirectory) -> [BurrowCore.PersonID: Data] {
-        Dictionary(directory.friends.compactMap { person -> (BurrowCore.PersonID, Data)? in
+    static func tickets(in directory: FriendDirectory) -> [PersonID: Data] {
+        Dictionary(directory.friends.compactMap { person -> (PersonID, Data)? in
             guard case .online(let activity) = person.presence, let ticket = activity?.room else { return nil }
             return (person.id, ticket.bytes)
         }, uniquingKeysWith: { first, _ in first })
@@ -140,8 +132,8 @@ extension RoomsModule {
         }
     }
 
-    /// A friend's room shows once both its status and Burrow's ticket arrived, in either order,
-    /// so a change of a friend's presence, which carries the ticket, refreshes the list too.
+    /// A friend's status and Burrow's ticket arrive in either order, so a change of a friend's
+    /// presence refreshes the list too.
     private func watchTickets() {
         guard ticketWatcher == nil, let parts else { return }
         let events = parts.events()

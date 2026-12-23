@@ -3,8 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The actions of a chat as menu buttons, those that end something set apart at the bottom, as
-/// Messages lists them. The same list fills a row's context menu and a chat's own menu.
 struct ChatActionButtons: View {
     let scope: Scope
     let actions: [ChatAction]
@@ -67,7 +65,6 @@ extension ChatAction {
         }
     }
 
-    /// What asking before this action says under its question, when it says anything.
     var consequence: Text? {
         switch self {
         case .delete: Text("Its messages are deleted from all your devices.")
@@ -77,7 +74,6 @@ extension ChatAction {
         }
     }
 
-    /// The question asked before this action ends something in the chat titled `title`.
     func question(in scope: Scope, title: String) -> Text {
         switch self {
         case .removeFriend: Text("Remove \(title)?")
@@ -87,8 +83,6 @@ extension ChatAction {
     }
 }
 
-/// Runs a chat's actions wherever they are offered: the quick ones at once, Profile and Group
-/// Info through the caller, and those that end something after asking.
 @MainActor
 @Observable
 final class ChatActionRunner {
@@ -131,7 +125,6 @@ final class ChatActionRunner {
 }
 
 extension View {
-    /// Asks before the action the runner holds ends a chat, a friendship or a membership.
     func chatActionConfirmation(_ runner: ChatActionRunner, title: String) -> some View {
         confirmationDialog(
             (runner.asking ?? .delete).question(in: runner.scope, title: title),
@@ -151,9 +144,6 @@ extension View {
 }
 
 extension ChatActionRunner {
-    /// The chat's actions as a controller's menu panel, those that end something last. Those ask
-    /// first in a panel of their own that starts on Cancel, since a controller can't answer the
-    /// system's dialog.
     func panel(title: String, show: @escaping (ChoiceList) -> Void) -> ChoiceList {
         let actions = model.actions(for: scope)
         let ordered = actions.filter { !$0.isDestructive } + actions.filter(\.isDestructive)
@@ -176,9 +166,6 @@ extension ChatActionRunner {
     }
 }
 
-/// A row of the chat list with its actions: the whole set in its context menu, and as swipes the
-/// ones Messages puts there, Mark as Read and Favorite from the leading edge, Delete and Mute from
-/// the trailing.
 private struct ChatRowActions: ViewModifier {
     let scope: Scope
     let title: String
@@ -218,8 +205,6 @@ extension View {
     }
 }
 
-/// A chat's own menu behind "⋯" in its bar, with the same actions as its row in the list. In the
-/// Mac's bar, which is the page's own and no toolbar, it is a round glass button of its own.
 struct ChatMenu: View {
     #if os(macOS)
     private static let side: CGFloat = 32
@@ -255,8 +240,6 @@ struct ChatMenu: View {
 }
 
 extension AppModel {
-    /// Leaves the chat on screen once it is gone from the list: a group left, or a chat deleted
-    /// with someone who isn't a friend.
     func chatEnded(_ scope: Scope, by action: ChatAction, in model: FriendsModel) {
         guard friendsDestination == .chat(scope), action != .removeFriend else { return }
         if action == .leaveGroup || model.person(in: scope)?.relation != .friend { friendsDestination = nil }

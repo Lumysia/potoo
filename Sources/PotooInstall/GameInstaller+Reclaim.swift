@@ -30,9 +30,8 @@ extension GameInstaller {
         return items.sorted { ($0.bytes, $1.title) > ($1.bytes, $0.title) }
     }
 
-    /// An offer for chunks and the layouts of builds. `bytes` is what giving them up frees, so a
-    /// chunk the host on this Mac holds as the same file is left out of it and counted in
-    /// `shared`, which keeps every offer's size on disk the same whoever else holds the files.
+    /// A chunk the host on this Mac holds as the same file is counted in `shared`, since giving it
+    /// up frees nothing.
     private func offer(_ kind: Reclaimable.Kind, of title: TitleID, digests: Set<Digest>, layouts: [InstallRecord.Build], shared: Set<Digest>, builds: Set<BuildRequestID>) -> Reclaimable {
         Reclaimable(
             title: title,
@@ -43,9 +42,8 @@ extension GameInstaller {
         )
     }
 
-    /// Frees what an offer named, only if the game still has exactly those builds. Removing the
-    /// installed build with no update on its way is a deletion: the game is no longer wanted
-    /// here, so the next start doesn't download it again.
+    /// Removing the installed build with no update on its way is a deletion, so the next start
+    /// doesn't download it again.
     public func reclaim(_ item: Reclaimable) async throws(Reason) {
         if item.kind == .cache {
             try await clearCache(of: item.title)

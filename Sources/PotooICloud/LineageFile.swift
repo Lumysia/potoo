@@ -1,10 +1,8 @@
 import Foundation
 import PotooInterface
 
-/// One device's save lineage file in a game's cloud folder: a header line, then one entry per
-/// line with whose save it is about, appended only by that device. A file from a newer format is
-/// skipped whole, so its entries count as unknown history and the saves module asks instead of
-/// guessing.
+/// Appended only by its own device. A file from a newer format is skipped whole, so its entries
+/// count as unknown history and the saves module asks instead of guessing.
 public enum LineageFile {
     public static let folderName = "lineage"
     public static let fileExtension = "lineage"
@@ -23,7 +21,6 @@ public enum LineageFile {
         var entry: SaveLineageEntry
     }
 
-    /// The name an owner has in the files, the same on every device.
     public static func name(of owner: SaveOwner) -> String {
         switch owner {
         case .device: "device"
@@ -31,28 +28,24 @@ public enum LineageFile {
         }
     }
 
-    /// A digest of a person's id, so no file names anyone.
-    static func space(of person: PersonID) -> String {
+    /// A digest, so no file names anyone.
+    static func space(of person: PersonRef) -> String {
         let digest = Digest.sha256(of: Data("potoo-saves:\(person.rawValue)".utf8)).rawValue
         return "p_" + digest.drop { $0 != ":" }.dropFirst().prefix(16)
     }
 
-    public static func name(for device: DeviceID) -> String {
+    public static func name(for device: DeviceRef) -> String {
         "\(device.rawValue).\(fileExtension)"
     }
 
-    /// The bytes that start a new file.
     public static func header() throws(Reason) -> Data {
         try Wire.encode(Header(format: format, version: version)) + Data("\n".utf8)
     }
 
-    /// The bytes appended for one entry.
     public static func line(_ entry: SaveLineageEntry, owner: SaveOwner) throws(Reason) -> Data {
         try Wire.encode(Line(owner: name(of: owner), entry: entry)) + Data("\n".utf8)
     }
 
-    /// Adds one entry at the end of `file`, starting the file with its header. An entry an earlier
-    /// append left cut short keeps its line to itself.
     public static func append(_ entry: SaveLineageEntry, owner: SaveOwner, to file: URL) throws(Reason) {
         let line = try line(entry, owner: owner), header = try header()
         do {
@@ -71,8 +64,6 @@ public enum LineageFile {
         }
     }
 
-    /// The entries of one file about `owner`'s save, as `part` of this device; empty for a file of
-    /// another format or version. A line cut short by an interrupted append is skipped.
     public static func entries(in data: Data, owner: SaveOwner, as part: SavePart) -> [SaveLineageEntry] {
         let name = name(of: owner)
         return lines(in: data, version: version).compactMap { line in
@@ -83,7 +74,6 @@ public enum LineageFile {
         }
     }
 
-    /// The entries of a file from before saves were separate.
     static func jointEntries(in data: Data) -> [SaveLineageEntry] {
         lines(in: data, version: jointVersion).compactMap { try? Wire.decode(SaveLineageEntry.self, from: $0) }
     }

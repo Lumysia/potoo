@@ -24,7 +24,6 @@ extension TransferProgress {
 }
 
 extension InstallState.Preparation {
-    /// What is going on, in the words the library, Downloads and the system's progress display share.
     var summary: String {
         switch self {
         case .building(_, paused: .some): String(localized: "Build Host Paused for a Game")
@@ -44,8 +43,6 @@ extension InstallState.Preparation {
         }
     }
 
-    /// The line the system's progress display carries: the summary, and how fast and how long
-    /// while a download moves, how long the host's step needs, or how many builds come first.
     var systemLine: String {
         let more: [String?] = switch self {
         case .building(.running(let progress), paused: nil): [progress.timeLeftLine]

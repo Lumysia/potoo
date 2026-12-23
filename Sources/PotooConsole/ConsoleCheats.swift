@@ -1,11 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Cheats in the form the engine reads: per game one folder with a `<build>.txt` cheat file for
-/// each build and the player's choices beside it in `<build>.enabled`. The engine's file is
-/// joined from others of the same format: each collection's copy in `collections/<id>/`, merged
-/// in the collections' order, and `own/<build>.txt`, what the player wrote. Each collection's
-/// folder also keeps its versions map and a stamp for each file fetched.
 public actor ConsoleCheats: CheatLibrary {
     static let folderName = "Cheats"
     private static let ownFolder = "own"
@@ -161,7 +156,6 @@ public actor ConsoleCheats: CheatLibrary {
         reason == .cancelled ? reason : Reason.cheatsUnreadable.with(["cause": reason.code])
     }
 
-    /// When every collection's files were last compared; nil while one never was.
     private func checked(in folder: URL) -> Date? {
         var oldest: Date?
         for collection in CheatCollection.all {
@@ -192,7 +186,6 @@ public actor ConsoleCheats: CheatLibrary {
         }
     }
 
-    /// Keeps what a collection answered for one of its files, with a stamp of when and which copy.
     private static func store(_ answer: WebAnswer, _ document: CheatCollection.Document, of collection: CheatCollection, title: TitleID, stamp: SourceStamp?, checked: Date, in folder: URL) throws(Reason) {
         let place = place(of: collection, in: folder)
         var mark = stamp?.mark
@@ -219,7 +212,6 @@ public actor ConsoleCheats: CheatLibrary {
         case versions([String: Int64])
     }
 
-    /// Writes a collection's copy of one file whole, leaving nothing of the copy before it.
     private static func replace(_ document: CheatCollection.Document, with content: Content?, in place: URL) throws {
         try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true)
         switch document {
@@ -281,7 +273,6 @@ public actor ConsoleCheats: CheatLibrary {
         try Data(cheats.text.utf8).write(to: file(name, in: place), options: .atomic)
     }
 
-    /// Writes the file the engine reads for a build, or takes it away when the build has no cheat left.
     private static func join(_ name: String, in folder: URL) throws {
         let joined = joined(name, in: folder)
         let file = engineFile(name, "txt", in: folder)
@@ -292,13 +283,11 @@ public actor ConsoleCheats: CheatLibrary {
         }
     }
 
-    /// The player's choices that still name a cheat of the build, in the file's order, written whole.
     private static func write(_ chosen: Set<String>, of name: String, in folder: URL) throws {
         let keys = joined(name, in: folder).choices.map(\.key).filter(chosen.contains)
         try Data(keys.map { $0 + "\n" }.joined().utf8).write(to: engineFile(name, "enabled", in: folder), options: .atomic)
     }
 
-    /// Every build with a file anywhere in the game's folder: the engine's, the player's or a collection's.
     private static func builds(in folder: URL) -> Set<String> {
         var names = names(in: folder).union(names(in: ownFolder(folder)))
         for collection in CheatCollection.all { names.formUnion(self.names(in: place(of: collection, in: folder))) }

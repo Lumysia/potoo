@@ -7,8 +7,6 @@ struct AddGameView: View {
     @State private var hosts: BuildHostsModel?
     @Environment(\.dismiss) private var dismiss
 
-    /// `hosts` is how a person adds and manages the build hosts the games come from; without an
-    /// online identity there is none.
     init(model: AddGameModel, hosts: BuildHostsModel?) {
         _model = State(initialValue: model)
         _hosts = State(initialValue: hosts)
@@ -146,7 +144,7 @@ struct InstallPlanView: View {
         }
     }
 
-    private var host: Binding<PersonID> {
+    private var host: Binding<PersonRef> {
         Binding {
             plan.host
         } set: { id in
