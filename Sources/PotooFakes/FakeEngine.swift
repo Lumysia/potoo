@@ -37,6 +37,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     var evidence: [SessionID: SessionEvidence] = [:]
     private var launchFailure: Reason?
     private var startsPlayable = true
+    private var networkFails = false
     private(set) var live: Set<SettingID> = []
     private var caches: [TitleID: Int64] = [:]
 
@@ -132,7 +133,8 @@ public actor FakeEngineRuntime: EngineRuntime {
 
     public func start(_ plan: SessionPlan) async throws(Reason) -> any EngineSession {
         try await beginSaves(plan)
-        let session = FakeEngineSession(plan: plan, runtime: self)
+        let session = FakeEngineSession(plan: plan, runtime: self, networked: !networkFails)
+        networkFails = false
         sessions[plan.id] = session
         let now = Date()
         evidence[plan.id] = SessionEvidence(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, started: now, lastEvidence: now)
@@ -170,6 +172,11 @@ public actor FakeEngineRuntime: EngineRuntime {
     /// The next launch fails before its first frame with `reason`.
     public func failNextLaunch(_ reason: Reason) {
         launchFailure = reason
+    }
+
+    /// The next launch starts its game without a way into the room's network.
+    public func failNextNetwork() {
+        networkFails = true
     }
 
     public func cacheBytes(of title: TitleID) async -> Int64 {
@@ -236,11 +243,11 @@ public actor FakeEngineSession: EngineSession {
     /// The game's side of its room's virtual LAN, when it plays in a room.
     public nonisolated let port: FakeLANPort?
 
-    init(plan: SessionPlan, runtime: FakeEngineRuntime) {
+    init(plan: SessionPlan, runtime: FakeEngineRuntime, networked: Bool) {
         self.id = plan.id
         self.plan = plan
         self.runtime = runtime
-        port = plan.online.map { FakeLANPort(plan: $0.lan) }
+        port = networked ? plan.online.map { FakeLANPort(plan: $0.lan) } : nil
     }
 
     public func lan() -> (any LANPort)? {

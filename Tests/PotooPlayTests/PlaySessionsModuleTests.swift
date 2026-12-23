@@ -115,6 +115,23 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         await device.rooms.close(room.id)
     }
 
+    @Test(arguments: [true, false])
+    func aGameThatCantReachItsRoomIsStoppedAndTheNextOneStarts(real: Bool) async throws {
+        let scenario = try await FakeScenario.standard()
+        let device = scenario.device
+        let sessions: any PlaySessions = real ? try module(on: device, database: try DatabaseQueue()) : device.sessions
+        let build = try #require(await device.installer.state(of: lantern).current)
+        let room = try await device.rooms.open(RoomSpec(title: lantern, gameName: "Lantern Valley", compatibility: build.compatibility(gameplayMods: nil), capacity: 4, access: .allFriends), as: try await device.sessions.hostSeat(for: lantern))
+        await device.engine.failNextNetwork()
+        await #expect(throws: Reason.unsupported) { try await sessions.start(LaunchRequest(title: lantern, room: .hosting(room.id)), decisions: FakeLaunchDecisions()) }
+        #expect(await device.engine.runningSessions().isEmpty)
+        #expect(await sessions.current() == nil)
+        #expect(await device.rooms.hosted() == nil)
+        let next = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        #expect(await sessions.current()?.id == next)
+        await sessions.stop()
+    }
+
     @Test func aPlayerWithAPhotoShowsItToTheGameAndOneWhosePhotoIsMissingShowsTheirAnimal() async throws {
         let scenario = try await FakeScenario.standard()
         let device = scenario.device
