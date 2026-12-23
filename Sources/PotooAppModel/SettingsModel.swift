@@ -96,24 +96,24 @@ public final class SettingsModel {
 
     public func set(_ row: SettingsPage.Row, to value: SettingValue) async {
         guard let layer = Self.layer(toChange: row) else { return }
-        failure = await attempt { try await self.services.settings.set(row.definition.id, to: value, layer: layer, for: self.title) }
-        await applied(row)
+        await change(row, to: value, layer: layer)
     }
 
     public func reset(_ row: SettingsPage.Row) async {
-        failure = await attempt { try await self.services.settings.set(row.definition.id, to: nil, layer: row.resolved.layer, for: self.title) }
-        await applied(row)
+        await change(row, to: nil, layer: row.resolved.layer)
     }
 
-    private func applied(_ row: SettingsPage.Row) async {
-        noteEffect(of: row)
+    private func change(_ row: SettingsPage.Row, to value: SettingValue?, layer: SettingLayer) async {
+        failure = await attempt { try await self.services.settings.set(row.definition.id, to: value, layer: layer, for: self.title) }
+        let isSaved = failure == nil
+        if isSaved { noteEffect(of: row) }
         await reload()
-        guard failure == nil, live != nil, let value = await services.settings.value(of: row.definition.id, for: title)?.value else { return }
+        guard isSaved, live != nil, let value = await services.settings.value(of: row.definition.id, for: title)?.value else { return }
         failure = await attempt { try await self.services.sessions.applyLive(value, to: row.definition.id) }
     }
 
     private func noteEffect(of row: SettingsPage.Row) {
-        guard failure == nil, live == nil else { return }
+        guard live == nil else { return }
         switch (pendingEffect, row.definition.effect) {
         case (_, .immediately), (.rebuild, _): break
         default: pendingEffect = row.definition.effect

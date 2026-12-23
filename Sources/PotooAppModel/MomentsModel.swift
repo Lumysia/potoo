@@ -167,22 +167,22 @@ public final class MomentsModel {
 
     public func comment(_ text: String, media selection: MediaSelection, on moment: Moment, replyingTo reply: MomentComment? = nil) async -> Bool {
         guard canSend(text: text, media: selection) else { return false }
-        failure = nil
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let drafts = selection.attachmentDrafts
-        await run { () async throws(BurrowError) in try await self.burrow.moments.comment(text, attachments: drafts, replyTo: reply?.id, on: moment.id) }
-        return finished(selection)
+        let sent = await run { () async throws(BurrowError) in try await self.burrow.moments.comment(text, attachments: drafts, replyTo: reply?.id, on: moment.id) }
+        if sent { selection.discardFiles() }
+        return sent
     }
 
     public func post(_ text: String, media selection: MediaSelection, game: MomentGame? = nil) async -> Bool {
         guard canSend(text: text, media: selection, game: game) else { return false }
-        failure = nil
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let everyone = MomentAudience.friends(friendIDs)
         let drafts = selection.attachmentDrafts
         let payload = game.flatMap { game in (try? game.encoded()).map { AppPayload(kind: KindName(MomentGame.descriptor.name), version: MomentGame.descriptor.version, bytes: $0) } }
-        await run { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, payload: payload, to: everyone) }
-        return finished(selection)
+        let sent = await run { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, payload: payload, to: everyone) }
+        if sent { selection.discardFiles() }
+        return sent
     }
 
     public func loadOlder() async {
@@ -199,13 +199,10 @@ public final class MomentsModel {
         }
     }
 
-    private func finished(_ selection: MediaSelection) -> Bool {
-        guard failure == nil else { return false }
-        selection.discardFiles()
-        return true
-    }
-
-    private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async {
-        if case .failure(let error) = await outcome(function: function, action) { failure = error }
+    @discardableResult
+    private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async -> Bool {
+        guard case .failure(let error) = await outcome(function: function, action) else { return true }
+        failure = error
+        return false
     }
 }

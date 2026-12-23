@@ -105,7 +105,7 @@ private extension SaveImportModel.Outcome {
         case .skipped(let item):
             String(localized: "\(item) was not imported.")
         case .failed(let item, let reason):
-            String(localized: "\(item) could not be imported: \(reason.description)")
+            String(localized: "\(item) could not be imported: \(String(localized: reason.message))")
         }
     }
 }

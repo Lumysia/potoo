@@ -192,11 +192,12 @@ struct ThisMacHostPage: View {
 private struct HostPersonRow: View {
     let person: HostPerson
     let answer: (Bool) async -> Void
+    @ScaledMetric(relativeTo: .body) private var icon: CGFloat = 34
 
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "person.crop.circle.fill")
-                .font(.system(size: 34))
+                .font(.system(size: icon))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {

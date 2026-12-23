@@ -235,9 +235,10 @@ public final class FriendsModel {
 
     /// Deletes a chat's messages from all the player's devices and takes it off the list until
     /// someone writes again; Saved Messages and friends keep their row, empty.
-    public func delete(_ scope: Scope) async {
-        guard await perform({ () async throws(BurrowError) in try await self.burrow.conversations.clear(scope) }) != nil, scope != .own else { return }
-        _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.hide(scope) }
+    @discardableResult
+    public func delete(_ scope: Scope) async -> Bool {
+        guard await perform({ () async throws(BurrowError) in try await self.burrow.conversations.clear(scope) }) != nil else { return false }
+        return scope == .own ? true : await perform { () async throws(BurrowError) in try await self.burrow.conversations.hide(scope) } != nil
     }
 
     public func removeFriend(_ person: BurrowCore.PersonID) async -> Bool {

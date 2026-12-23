@@ -136,18 +136,20 @@ public final class PlayersModel {
 
     /// Renames a player or changes their picture. An online player's name and picture are also
     /// their identity's profile, which friends see, so the change goes there too.
-    public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async {
+    @discardableResult
+    public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async -> Bool {
         let previous = players.first { $0.id == player }?.avatar.photo
         if active?.id == player, let app, case .ready(let burrow) = app.services.burrow {
             do {
                 try await burrow.identity.updateProfile(Profile(name: name, avatar: try await offer(avatar.photo, on: burrow), appFields: [PlayerAvatar.profileField: avatar.profileValue]))
             } catch {
                 failure = Reason.unexpected.with(["burrow": String(describing: error)])
-                return
+                return false
             }
         }
-        guard await attempt({ () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: name, avatar: avatar); return true }) != nil else { return }
+        guard await attempt({ () async throws(Reason) -> Bool in try await stacks.players.edit(player, name: name, avatar: avatar); return true }) != nil else { return false }
         if let previous { pictures.release(previous, usedBy: players) }
+        return true
     }
 
     /// Makes a photo of a picked image for the player being edited, or nil when it can't be read.

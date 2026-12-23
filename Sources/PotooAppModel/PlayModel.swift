@@ -144,9 +144,9 @@ public final class PlayModel {
             missedRooms[pass.room] = Self.endsInvitation(reason) ? reason : nil
             return reason
         }
-        await start(LaunchRequest(title: pass.title, room: .pass(pass)))
-        missedRooms[pass.room] = failure.flatMap { Self.endsInvitation($0) ? $0 : nil }
-        return nil
+        let reason = await launch(LaunchRequest(title: pass.title, room: .pass(pass)))
+        missedRooms[pass.room] = reason.flatMap { Self.endsInvitation($0) ? $0 : nil }
+        return reason
     }
 
     /// Whether a failed join says something about the room itself, not about this device or
@@ -362,14 +362,20 @@ public final class PlayModel {
 
     public func start(_ request: LaunchRequest) async {
         guard launchTask == nil else { return }
+        failure = await launch(request)
+    }
+
+    private func launch(_ request: LaunchRequest) async -> Reason? {
+        guard launchTask == nil else { return .busy }
         launching = request.title
         let task = Task { await attempt { _ = try await self.services.sessions.start(request, decisions: self.prompts) } }
         launchTask = task
-        failure = await task.value
-        if failure == nil { panel = nil }
+        let reason = await task.value
+        if reason == nil { panel = nil }
         launchTask = nil
         launching = nil
         prompts.dismiss()
+        return reason
     }
 
     public func cancelLaunch() {

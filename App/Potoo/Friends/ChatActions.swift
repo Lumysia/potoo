@@ -121,9 +121,7 @@ final class ChatActionRunner {
     func confirm(_ action: ChatAction) async {
         let done: Bool
         switch (action, scope) {
-        case (.delete, _):
-            await model.delete(scope)
-            done = model.failure == nil
+        case (.delete, _): done = await model.delete(scope)
         case (.removeFriend, .pair(let person)): done = await model.removeFriend(person)
         case (.leaveGroup, .group(let group)): done = await model.leave(group)
         default: done = false

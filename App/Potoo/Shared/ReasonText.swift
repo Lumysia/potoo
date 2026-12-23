@@ -79,11 +79,20 @@ extension Reason {
         case Reason.roomUnreachable.code: "The room’s host can’t be reached."
         case Reason.inviteExpired.code: "This invitation has expired."
         case Reason.buildMismatch.code: (RoomCompatibility.Part(rawValue: details["part"] ?? "") ?? .gameVersion).message
-        case Reason.needsNewerApp.code: "This needs a newer version of Potoo."
+        case Reason.needsNewerApp.code, Reason.unknownEngine.code, Reason.unknownWorkshopKind.code: "This needs a newer version of Potoo."
         case Reason.unsupported.code, Reason.missingCapability.code: "This device can’t do that."
         case Reason.malformed.code: "That doesn’t look like a valid link."
         case Reason.hostingRoom.code: "You already have a room open. Close it before you create another one."
+        case Reason.notHost.code: "Only the room’s host can do that."
+        case Reason.notFound.code: "It isn’t there anymore."
+        case Reason.tooLarge.code: "That’s too large to send."
+        case Reason.invalidName.code: "Enter a name that isn’t empty or too long."
+        case Reason.cloudChanged.code: "The save in iCloud just changed. Try again."
+        case Reason.settingValueInvalid.code: "This setting can’t take that value."
+        case Reason.hostPlaying.code: "Someone is playing a game on the build host’s Mac. Your game goes on by itself when they finish."
         case Reason.busy.code: "Something else is still in progress. Try again in a moment."
+        case Reason.cancelled.code, Reason.unexpected.code, Reason.encodingFailed.code, Reason.alreadyRegistered.code, Reason.publicConsentRequired.code,
+             Reason.roomServerNotRunning.code, Reason.settingLayerNotAllowed.code, Reason.settingGlobalOnly.code: "Something went wrong."
         default: "Something went wrong."
         }
     }

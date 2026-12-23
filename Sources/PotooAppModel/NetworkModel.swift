@@ -32,9 +32,9 @@ public final class NetworkModel {
 
     public func add(_ url: URL, to list: ServerList) async -> Bool {
         guard case .reachable = probe else { return false }
-        await run { () async throws(BurrowError) in try await self.burrow.network.add(url, to: list, token: nil) }
+        let isAdded = await run { () async throws(BurrowError) in try await self.burrow.network.add(url, to: list, token: nil) }
         probe = nil
-        return failure == nil
+        return isAdded
     }
 
     public func remove(_ server: Server, from list: ServerList) async {
@@ -46,8 +46,11 @@ public final class NetworkModel {
         await run { () async throws(BurrowError) in try await self.burrow.network.restoreDefaults(list) }
     }
 
-    private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async {
-        if case .failure(let error) = await outcome(function: function, action) { failure = error }
+    @discardableResult
+    private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async -> Bool {
+        let outcome = await outcome(function: function, action)
+        if case .failure(let error) = outcome { failure = error }
         await reload()
+        return if case .success = outcome { true } else { false }
     }
 }

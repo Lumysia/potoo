@@ -1,32 +1,26 @@
 import LinkPresentation
 import SwiftUI
 
-/// Link metadata fetched once per address while the app runs; a failed address isn't tried again.
+/// Link metadata, fetched once per address while the app runs. Every view that shows an address
+/// shares one fetch, and one that failed is tried again the next time the address shows.
 @MainActor
 final class LinkPreviewCache {
     static let shared = LinkPreviewCache()
 
     private var metadata: [URL: LPLinkMetadata] = [:]
-    private var failed: Set<URL> = []
-    private var loading: Set<URL> = []
+    private var loading: [URL: Task<Void, Never>] = [:]
 
     func load(_ url: URL) async -> LPLinkMetadata? {
         if let known = metadata[url] { return known }
-        if failed.contains(url) { return nil }
-        if loading.contains(url) {
-            while loading.contains(url) { try? await Task.sleep(for: .milliseconds(200)) }
-            return metadata[url]
+        let task = loading[url] ?? Task {
+            let provider = LPMetadataProvider()
+            provider.timeout = 8
+            metadata[url] = try? await provider.startFetchingMetadata(for: url)
+            loading[url] = nil
         }
-        loading.insert(url)
-        defer { loading.remove(url) }
-        let provider = LPMetadataProvider()
-        provider.timeout = 8
-        guard let result = try? await provider.startFetchingMetadata(for: url) else {
-            failed.insert(url)
-            return nil
-        }
-        metadata[url] = result
-        return result
+        loading[url] = task
+        await task.value
+        return metadata[url]
     }
 }
 
