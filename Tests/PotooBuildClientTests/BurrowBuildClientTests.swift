@@ -45,6 +45,21 @@ struct BurrowBuildClientTests {
         #expect(await client.catalog(of: hostID)?.games.first?.name == "Puzzle Game")
     }
 
+    @Test func aHostNoLongerAFriendIsNoLongerAHost() async throws {
+        await client.connect(fake.burrow)
+        try fromHost(catalog())
+        let device = BurrowCore.DeviceID(host.description)
+        let peer = PeerDevice(person: host, device: try #require(device))
+        try fake.setStatus(HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queued: 0), in: StatusKind(HostStatus.self), from: peer)
+        try await eventually {
+            let catalog = await client.catalog(of: hostID)
+            return await client.hosts().first?.status != nil && catalog != nil
+        }
+        await client.absorb(.friendRemoved(host))
+        #expect(await client.hosts().isEmpty)
+        #expect(await client.catalog(of: hostID) == nil)
+    }
+
     @Test func aHostRenamedOnThisDeviceIsListedUnderTheNewNameAtOnce() async throws {
         await client.connect(fake.burrow)
         try fromHost(catalog())

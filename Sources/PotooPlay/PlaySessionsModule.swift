@@ -91,7 +91,6 @@ public actor PlaySessionsModule: PlaySessions {
         let connection: any EngineSession
         do throws(Reason) {
             connection = try await followed.runtime.start(plan)
-            if let room = followed.room, let rooms = parts.rooms { try await rooms.attach(connection, to: room) }
         } catch {
             LaunchPreparation.log.problem("start session=\(plan.id.rawValue) reason=\(error.code)")
             if let room = followed.room { await parts.rooms?.leave(room) }
@@ -100,6 +99,17 @@ public actor PlaySessionsModule: PlaySessions {
         LaunchPreparation.log.note("start session=\(plan.id.rawValue) phase=engine-started")
         let capabilities = await followed.runtime.capabilities(of: plan.build, on: device)
         follow(connection, followed, summary: ActiveSession(id: plan.id, title: request.title, started: Date(), room: followed.room, capabilities: capabilities))
+        if let room = followed.room, let rooms = parts.rooms {
+            do throws(Reason) {
+                try await rooms.attach(connection, to: room)
+            } catch {
+                LaunchPreparation.log.problem("start session=\(plan.id.rawValue) phase=attach reason=\(error.code)")
+                startedSignals[plan.id] = nil
+                await rooms.leave(room)
+                await end(connection)
+                throw error
+            }
+        }
         if let started = startedSignals.removeValue(forKey: plan.id) {
             for await _ in started { break }
         }
@@ -162,6 +172,18 @@ public actor PlaySessionsModule: PlaySessions {
 
     public func stop() async {
         try? await running?.connection.send(.stop)
+    }
+
+    /// Stops a game whose launch failed after its engine started, and waits until it is gone
+    /// and recorded. One that can't be told to stop stays the running session.
+    private func end(_ connection: any EngineSession) async {
+        do throws(Reason) {
+            try await connection.send(.stop)
+        } catch {
+            LaunchPreparation.log.problem("stop session=\(connection.id.rawValue) reason=\(error.code)")
+            return
+        }
+        await waitUntilSettled(connection.id)
     }
 
     public func current() async -> ActiveSession? {

@@ -72,7 +72,6 @@ public actor FakePlaySessions: PlaySessions {
         let session: any EngineSession
         do throws(Reason) {
             session = try await runtime.start(plan)
-            if let room, let rooms { try await rooms.attach(session, to: room) }
         } catch {
             if let room { await rooms?.leave(room) }
             throw error
@@ -83,6 +82,16 @@ public actor FakePlaySessions: PlaySessions {
         let started = AsyncStream<Void>.makeStream()
         watchers[plan.id] = Task {
             await self.watch(session, plan: plan, name: name, firstLaunch: firstLaunch, started: started.continuation)
+        }
+        if let room, let rooms {
+            do throws(Reason) {
+                try await rooms.attach(session, to: room)
+            } catch {
+                await rooms.leave(room)
+                try await session.send(.stop)
+                await waitUntilSettled(plan.id)
+                throw error
+            }
         }
         for await _ in started.stream { break }
         return plan.id

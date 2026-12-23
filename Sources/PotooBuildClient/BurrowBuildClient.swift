@@ -399,7 +399,9 @@ extension BurrowBuildClient {
     }
 
     func forget(_ host: PotooInterface.PersonID) {
-        guard catalogs.removeValue(forKey: host) != nil || statuses.removeValue(forKey: host) != nil else { return }
+        let catalog = catalogs.removeValue(forKey: host)
+        let status = statuses.removeValue(forKey: host)
+        guard catalog != nil || status != nil else { return }
         hub.send(.hosts)
     }
 }
