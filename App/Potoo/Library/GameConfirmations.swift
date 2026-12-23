@@ -55,7 +55,7 @@ private struct GameConfirmations: ViewModifier {
                 Choice(id: "quit", title: Text("Quit Game"), role: .destructive) { Task { await app.play.quit() } },
             ], startsOnCancel: true)
         case .remove(let game):
-            ChoiceList(id: "remove-\(game.id)", title: Text("Remove \(game.name) from This Device?"), message: Text("Your saves stay in iCloud. If a build host still has the game, you can add it again from the Library."), choices: [
+            ChoiceList(id: "remove-\(game.id)", title: Text("Remove \(game.name) from This Device?"), message: Text("Your saves are kept. If a build host still has the game, you can add it again from the Library."), choices: [
                 Choice(id: "remove", title: Text("Remove"), role: .destructive) { Task { failure = await app.remove(game.id) } },
             ], startsOnCancel: true)
         }
@@ -97,7 +97,7 @@ private struct GameConfirmations: ViewModifier {
             ) { game in
                 AsyncButton("Remove", role: .destructive) { failure = await app.remove(game.id) }
             } message: { _ in
-                Text("Your saves stay in iCloud. If a build host still has the game, you can add it again from the Library.")
+                Text("Your saves are kept. If a build host still has the game, you can add it again from the Library.")
             }
             .choicePanel(panel)
             .controllerCommands(layer: InputLayer.alert, isEnabled: confirming != nil && !usesPanel) { command in

@@ -89,11 +89,12 @@ struct GameTile: View {
 }
 
 /// The one thing to do with a tile, on glass in the corner of its picture. A Mac shows it under
-/// the pointer; where there may be no pointer it is always there.
+/// the pointer; where there may be no pointer, or VoiceOver reads the screen, it is always there.
 struct TileAction<Label: View>: View {
     let isShown: Bool
     let action: () -> Void
     @ViewBuilder let label: Label
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
         Button(action: action) {
@@ -105,7 +106,7 @@ struct TileAction<Label: View>: View {
         .buttonBorderShape(.capsule)
         .controlSize(.small)
         .padding(8)
-        .opacity(isShown ? 1 : 0)
-        .allowsHitTesting(isShown)
+        .opacity(isShown || voiceOver ? 1 : 0)
+        .allowsHitTesting(isShown || voiceOver)
     }
 }

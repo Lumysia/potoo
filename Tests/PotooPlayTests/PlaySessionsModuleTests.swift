@@ -25,6 +25,13 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
     PlayRecord(session: SessionID(session), title: lantern, device: device, gameBuild: "build", started: start, playable: start, ended: start.addingTimeInterval(minutes * 60), outcome: .exited)
 }
 
+@MainActor private func activity(of sessions: PlaySessionsModule) async throws -> Set<FriendActivity> {
+    let burrow = FakeBurrow(.fresh("Mira"))
+    try await burrow.burrow.data.register(DataKinds.all)
+    await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+    return try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self))
+}
+
 @Suite struct PlaySessionsModuleTests {
     @Test func aPlayerPlaysInTheirOwnSlotAndTheGameSeesEveryPlayer() async throws {
         let scenario = try await FakeScenario.standard()
@@ -192,6 +199,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         #expect(records.map(\.session) == [id])
         #expect(records.first?.outcome == .killed)
         #expect(await scenario.device.engine.unsettledSessions().isEmpty)
+        #expect(try await activity(of: restarted).map(\.title) == [lantern])
     }
 
     @Test func aLaunchThatFailsBeforeItsFirstFrameCountsNoTime() async throws {
@@ -351,6 +359,7 @@ func eventually(_ condition: () async throws -> Bool, sourceLocation: SourceLoca
         let activity = try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self))
         #expect(activity.map(\.kind) == [.startedPlaying])
     }
+
 
     @Test func importedHistoryIsStoredOnceAndSyncedWithoutFriendActivity() async throws {
         let scenario = try await FakeScenario.standard()

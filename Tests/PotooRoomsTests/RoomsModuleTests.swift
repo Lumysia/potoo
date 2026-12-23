@@ -155,6 +155,7 @@ import Testing
 
         let listing = try #require(await guest.rooms.publicRooms(title: Self.spec.title, gameBuild: Self.build.gameBuild).first)
         #expect(listing.details.gameName == "Lantern")
+        #expect(listing.details.openSeats == Self.spec.capacity - 1)
         let joining = Task { try await guest.rooms.enter(.publicRoom(listing, consented: true), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", compatibility: Self.build)) }
         try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
         let request = try #require(await host.rooms.state(of: room.id)?.requests.first)
@@ -171,6 +172,7 @@ import Testing
         #expect(hostOnline.seats.seats.first?.person == room.host)
 
         let lateListing = try #require(await late.rooms.publicRooms(title: Self.spec.title, gameBuild: Self.build.gameBuild).first)
+        #expect(lateListing.details.openSeats == Self.spec.capacity - 2)
         let refused = Task { try await late.rooms.enter(.publicRoom(lateListing, consented: true), as: SeatRequest(userSlot: .primary, account: "c3", compatibility: Self.build)) }
         try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
         try await host.rooms.deny(try #require(await host.rooms.state(of: room.id)?.requests.first), in: room.id)

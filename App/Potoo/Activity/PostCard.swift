@@ -184,7 +184,7 @@ struct PostCard: View {
 
     private var actions: some View {
         let liked = model.isLiked(moment)
-        return HStack(spacing: 8) {
+        return ActivityChips {
             Button(action: like) {
                 Label("Like", systemImage: liked ? "heart.fill" : "heart")
                     .foregroundStyle(liked ? AnyShapeStyle(Theme.like) : AnyShapeStyle(.primary))
@@ -205,7 +205,6 @@ struct PostCard: View {
             .accessibilityValue(Text(moment.comments.count, format: .number))
             .controllerFocus(shape: .capsule) { compose(.comment(moment)) }
         }
-        .activityChips()
     }
 
     private func like() {

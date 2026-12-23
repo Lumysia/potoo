@@ -178,7 +178,8 @@ extension RoomsModule {
             try? await Task.sleep(for: .milliseconds(100))
         }
         return (listings[topic] ?? []).compactMap { room in
-            guard !hidden.contains(room.id.description), let details = try? Wire.decode(PublicRoomDetails.self, from: room.details) else { return nil }
+            guard !hidden.contains(room.id.description), var details = try? Wire.decode(PublicRoomDetails.self, from: room.details) else { return nil }
+            if let limit = room.guestLimit { details.openSeats = max(0, limit - room.guests) }
             return PublicRoomListing(id: room.id.description, details: details)
         }
     }
