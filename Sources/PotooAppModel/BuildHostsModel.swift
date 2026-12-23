@@ -221,7 +221,7 @@ public final class BuildHostsModel {
 
     private func source(_ host: BuildHost, kind: BuildSource.Kind) -> BuildSource {
         let games = items.filter { ($0.choice?.host ?? $0.entry.host) == host.id }.map(\.entry)
-        return BuildSource(id: host.id, name: host.name, kind: kind, games: games.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
+        return BuildSource(id: host.id, name: host.name, kind: kind, games: games.sorted { $0.name.resolved().localizedStandardCompare($1.name.resolved()) == .orderedAscending })
     }
 
     private func burrowPerson(_ host: PotooInterface.PersonID) -> BurrowCore.PersonID? {

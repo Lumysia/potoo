@@ -57,7 +57,7 @@ struct BuildSourcePage: View {
             if !source.games.isEmpty {
                 Section {
                     ForEach(source.games, id: \.title) { game in
-                        Text(verbatim: game.name)
+                        Text(verbatim: game.name.resolved())
                     }
                 } header: {
                     Text("\(source.games.count) Games")
