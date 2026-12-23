@@ -25,6 +25,7 @@ struct SaveStore: Sendable {
 
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport {
         let local = try folder(of: title, part: part)
+        if UnfinishedPull.isLeft(beside: local) { try? locked(title, part) { live throws(Reason) in try settlePull(of: live, part) } }
         let line = try line(of: local, title: title.rawValue, part: part, cloud: cloud, saveNamed: "local")
         return try line.report(pending: PendingSave.read(beside: local))
     }
@@ -47,6 +48,7 @@ struct SaveStore: Sendable {
 
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {
         try locked(title, part) { live throws(Reason) in
+            try settlePull(of: live, part)
             if let pending = PendingSave.read(beside: live) {
                 guard let start = try startCopy(pending, of: live) else { throw Reason.notFound.with(["save": "local"]) }
                 try SaveCopy.clone(start, into: target)
@@ -66,10 +68,12 @@ struct SaveStore: Sendable {
     func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion {
         try locked(title, part) { live throws(Reason) in
             let copy = SaveCopy.save(in: source)
+            guard FileManager.default.fileExists(atPath: copy.path) else { throw Reason.notFound.with(["save": "backup"]) }
+            try? settlePull(of: live, part)
             for suffix in SaveCopy.pieces {
                 try replace(SaveCopy.piece(suffix, of: live), with: SaveCopy.piece(suffix, of: copy))
             }
-            try? FileManager.default.removeItem(at: SaveCopy.piece(".pending", of: live))
+            for record in [".pending", ".pull"] { try? FileManager.default.removeItem(at: SaveCopy.piece(record, of: live)) }
             guard let restored = try version(of: live) else { throw Reason.notFound.with(["save": "restored"]) }
             return restored
         }
@@ -89,6 +93,10 @@ struct SaveStore: Sendable {
                 }
             }
         }
+    }
+
+    private func settlePull(of live: URL, _ part: SavePart) throws(Reason) {
+        guard Self.naming([:], { save_sync_settle_pull(live.path, part.engineNumber) }) == 0 else { throw UnfinishedPull.unreadable }
     }
 
     func hash(of save: URL) throws(Reason) -> String? {

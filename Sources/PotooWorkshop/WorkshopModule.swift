@@ -140,7 +140,8 @@ public actor WorkshopModule: Workshop {
 
     /// Copies a found mod into a game's folder. One of the same name is replaced and keeps its
     /// id, so a newer copy of a mod stays the mod the game uses; a mod a friend shared arrives
-    /// with the id it has everywhere and replaces the copy of that id.
+    /// with the id it has everywhere and replaces the copy of that id once its files are the ones
+    /// the friend's entry names.
     func place(_ found: FoundMod, of title: TitleID, as shared: WorkshopEntry? = nil) throws(Reason) -> StoredMod {
         let games = folder(of: title)
         let earlier = shared.flatMap { entry in mods(of: title).first { $0.identity.id == entry.id } }
@@ -158,15 +159,29 @@ public actor WorkshopModule: Workshop {
             } else if let kept {
                 try ModIdentity(id: kept.id, added: kept.added, author: kept.author).write(in: incoming)
             }
-            if kept != nil || FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.removeItem(at: destination)
+            if let shared, try StoredMod.read(incoming, of: title, layout: layout).entry.parts != shared.parts {
+                throw Reason.damagedFile.with(["entry": shared.id.rawValue])
             }
-            try FileManager.default.moveItem(at: incoming, to: destination)
+            try Self.swap(incoming, into: destination)
         } catch {
             try? FileManager.default.removeItem(at: incoming)
             throw Reason(error)
         }
         return try StoredMod.read(destination, of: title, layout: layout)
+    }
+
+    private static func swap(_ new: URL, into place: URL) throws {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: place.path) else { return try manager.moveItem(at: new, to: place) }
+        let old = place.deletingLastPathComponent().appendingPathComponent(".replaced-\(UUID().uuidString)", isDirectory: true)
+        try manager.moveItem(at: place, to: old)
+        do {
+            try manager.moveItem(at: new, to: place)
+        } catch {
+            try manager.moveItem(at: old, to: place)
+            throw error
+        }
+        try? manager.removeItem(at: old)
     }
 
     private static func sharedFile(_ one: StoredMod, _ other: StoredMod) -> String? {

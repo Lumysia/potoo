@@ -19,4 +19,10 @@ static char *app_environment(const char *name) {
 
 #define getenv app_environment
 #include "vendor/save_sync.c"
+
+int save_sync_settle_pull(const char *save, int part) {
+    pull_journal journal;
+    int found = journal_read(save, &journal);
+    return found > 0 ? recover_n(save, part_folders(part), &journal) : found;
+}
 #endif

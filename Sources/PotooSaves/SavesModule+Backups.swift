@@ -39,7 +39,7 @@ extension SavesModule {
         let part = SavePart(kinds.count == 1 ? kinds.first! : save.kind, of: slot)
         let history = try await lineage(of: title, part: part)
         guard history.version(of: save.digest) == nil else { return nil }
-        try await keepOutsideSave(save.folder, of: title, part: part, digest: save.digest, taken: save.saved)
+        try await copyOutsideSave(save.folder, of: title, part: part, digest: save.digest, taken: save.saved)
         guard let kept = await snapshots(of: title, part: part).first(where: { $0.digest == save.digest }) else { throw Reason.notFound.with(["save": "outside"]) }
         return try await put(kept, origin: .converted, gameBuild: nil, source: nil, runtime: game.runtime, history: history)
     }
@@ -61,12 +61,18 @@ extension SavesModule {
             try SavesTables.insert(SaveLineageEntry(title: title, part: part, digest: put.digest, parents: parent.map { [$0] } ?? [], device: device, peer: peer, gameBuild: gameBuild, at: Date(), origin: origin, source: source), in: db)
         }
         await appendWaiting()
+        await trim(title, part)
         await send(title, part)
         hub.send(.changed(title))
         return put
     }
 
     public func keepOutsideSave(_ folder: URL, of title: TitleID, part: SavePart, digest: Digest, taken: Date) async throws(Reason) {
+        try await copyOutsideSave(folder, of: title, part: part, digest: digest, taken: taken)
+        await trim(title, part)
+    }
+
+    private func copyOutsideSave(_ folder: URL, of title: TitleID, part: SavePart, digest: Digest, taken: Date) async throws(Reason) {
         try await keep(.outside, of: title, part: part, digest: digest, gameBuild: nil, at: taken, entry: nil) { target throws(Reason) in
             do {
                 for item in try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) {
@@ -133,22 +139,32 @@ extension SavesModule {
             try? FileManager.default.removeItem(at: target)
             throw error
         }
-        let removed = try await writing(store) { db in
+        try await writing(store) { db in
             try db.execute(
                 sql: "INSERT OR IGNORE INTO \(SavesTables.snapshot) (title, slot, kind, commitNumber, gameBuild, digest, taken, entry, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 arguments: [title.rawValue, part.rawValue, kind.rawValue, number, gameBuild?.rawValue ?? "", digest.rawValue, at, entry, relative]
             )
-            return try Self.expired(of: title, part: part, kind: kind, in: db)
+        }
+    }
+
+    /// Drops the oldest kept snapshots past the limits. Runs once what kept them is done: until
+    /// then the oldest may be the very one being put back.
+    func trim(_ title: TitleID, _ part: SavePart) async {
+        let removed: [String]
+        do throws(Reason) {
+            removed = try await writing(store) { db in
+                try Self.expired(of: title, part: part, "kind = 'commit'", keeping: Self.keptCommits, in: db) + Self.expired(of: title, part: part, "kind != 'commit'", keeping: Self.keptOthers, in: db)
+            }
+        } catch {
+            return Self.log.problem("trim title=\(title.rawValue) reason=\(error.code)")
         }
         for folder in removed {
             try? FileManager.default.removeItem(at: storage.folder(.snapshots).appendingPathComponent(folder, isDirectory: true))
         }
     }
 
-    private static func expired(of title: TitleID, part: SavePart, kind: SnapshotKind, in db: Database) throws -> [String] {
-        let keep = kind == .commit ? keptCommits : keptOthers
-        let kindFilter = kind == .commit ? "kind = 'commit'" : "kind != 'commit'"
-        let old = try Row.fetchAll(db, sql: "SELECT id, folder FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ? AND \(kindFilter) ORDER BY taken DESC, id DESC LIMIT -1 OFFSET ?", arguments: [title.rawValue, part.rawValue, keep])
+    private static func expired(of title: TitleID, part: SavePart, _ kinds: String, keeping: Int, in db: Database) throws -> [String] {
+        let old = try Row.fetchAll(db, sql: "SELECT id, folder FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ? AND \(kinds) ORDER BY id DESC LIMIT -1 OFFSET ?", arguments: [title.rawValue, part.rawValue, keeping])
         for row in old { try db.execute(sql: "DELETE FROM \(SavesTables.snapshot) WHERE id = ?", arguments: [row["id"] as Int64]) }
         return old.map { $0["folder"] }
     }

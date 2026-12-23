@@ -11,6 +11,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var lineages: [String: [DeviceID: [SaveLineageEntry]]] = [:]
     private var joint: [TitleID: (save: FakeJointSave, history: [SaveLineageEntry])] = [:]
     private var heldDevices: Set<DeviceID> = []
+    private var refusedHistory: Set<TitleID> = []
     private let hub = EventHub<TitleID>()
     /// The games whose folder was brought down, as the real cloud does before anything reads it.
     public private(set) var downloaded: [TitleID] = []
@@ -45,7 +46,13 @@ public actor FakeSaveCloud: SaveCloud {
         })
     }
 
+    /// Refuses a game's history, as a file the cloud can't bring down does.
+    public func refuseHistory(of title: TitleID, _ refused: Bool) {
+        if refused { refusedHistory.insert(title) } else { refusedHistory.remove(title) }
+    }
+
     public func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) {
+        guard !refusedHistory.contains(entry.title) else { throw .cloudUnavailable }
         lineages[Self.key(entry.title, owner), default: [:]][entry.device, default: []].append(entry)
         hub.send(entry.title)
     }

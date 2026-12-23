@@ -17,6 +17,10 @@ struct UnfinishedPull {
     private var folder: Original?
     private var size: Original?
 
+    static func isLeft(beside save: URL) -> Bool {
+        FileManager.default.fileExists(atPath: save.path + ".pull")
+    }
+
     static func read(beside save: URL) -> UnfinishedPull? {
         guard let text = try? String(contentsOfFile: save.path + ".pull", encoding: .utf8) else { return nil }
         var pull = UnfinishedPull()
@@ -40,7 +44,7 @@ struct UnfinishedPull {
         return ["": found, ".size": record]
     }
 
-    private static let unreadable = Reason.damagedFile.with(["save": "pull"])
+    static let unreadable = Reason.damagedFile.with(["save": "pull"])
 
     private func find(_ original: Original, _ suffix: String, of save: URL) -> URL? {
         let places = [SaveCopy.piece(suffix, of: save)] + (kept.map { [SaveCopy.piece(suffix, of: SaveCopy.save(in: $0))] } ?? [])

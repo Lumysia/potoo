@@ -117,6 +117,21 @@ struct FolderBuildClientTests {
         }
     }
 
+    @Test func requestsThatCantBeReadAreSetAsideAndNewOnesWork() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (build, _) = try export(manifest(), code: "framework")
+        let state = root.appending(path: "requests.json"), folder = root.appending(path: "Builds")
+        try Data("{\"cut sh".utf8).write(to: state)
+        let client = try FolderBuildClient(folder: folder, state: state)
+        #expect(try Data(contentsOf: state.appendingPathExtension("unreadable")) == Data("{\"cut sh".utf8))
+        let host = try #require(await client.hosts().first)
+        let request = BuildRequest(manifest: manifest(), device: device)
+        try await client.submit(request, to: host.id, attachments: [])
+        var answers: [BuildUpdate] = []
+        for await update in try FolderBuildClient(folder: folder, state: state).updates(of: request.id) { answers.append(update) }
+        #expect(answers == [.finished(.built(build.artifact))])
+    }
+
     @Test func removingABuildFolderDeletesItAndItIsAHostNoMore() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let (_, folder) = try export(manifest(update: "sha256:v2"), code: "framework")

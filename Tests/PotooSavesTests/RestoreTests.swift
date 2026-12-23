@@ -85,6 +85,40 @@ import Testing
         #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.version.digest == FakeDigest.of(old))
     }
 
+    @Test func theOldestKeptSaveCanBeRestoredWhenTheListIsFull() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        let mac = try await Station.mac(beside: scenario)
+        try await mac.play(saving: "harvest on the Mac")
+        let folder = try OutsideSaves()
+        defer { folder.remove() }
+        for day in 0..<SavesModule.keptOthers { try await folder.keep("outside \(day)", taken: Date(timeIntervalSince1970: 1_700_000_000 + Double(day)), in: phone) }
+        try await phone.play()
+        let current = Data("harvest on the Mac".utf8)
+        #expect(await phone.fake.engine.localSaveData(of: game.title) == current)
+        #expect(await !phone.snapshots().contains { $0.digest == FakeDigest.of(current) })
+
+        let oldest = try #require(await phone.snapshots().first { $0.digest == FakeDigest.of(Data("outside 0".utf8)) })
+        try await phone.saves.restore(oldest)
+        #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("outside 0".utf8))
+        let kept = await phone.snapshots()
+        #expect(kept.contains { $0.digest == FakeDigest.of(current) })
+        #expect(kept.count == SavesModule.keptOthers)
+    }
+
+    @Test func anOldSaveCanBeImportedWhenTheListIsFull() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        let folder = try OutsideSaves()
+        defer { folder.remove() }
+        for day in 0..<SavesModule.keptOthers { try await folder.keep("outside \(day)", taken: Date(), in: phone) }
+        let old = Data("from years ago".utf8)
+        let found = FoundSave(title: game.title, source: .files, player: nil, kind: .player, digest: FakeDigest.of(old), saved: Date(timeIntervalSince1970: 1_500_000_000), bytes: Int64(old.count), folder: try folder.write(old))
+        #expect(try await phone.saves.importSave(found, of: game.title, slot: .primary)?.digest == found.digest)
+        #expect(await phone.fake.engine.localSaveData(of: game.title) == old)
+        #expect(await phone.snapshots().contains { $0.digest == found.digest })
+    }
+
     @Test func aRestoredSaveWaitsForTheCloudAndGoesWhenItIsBack() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = try Station(scenario.device, cloud: scenario.cloud)
@@ -115,5 +149,25 @@ import Testing
         try await phone.saves.restore(older)
         await phone.saves.sendWaiting()
         #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.version.digest == newer.digest)
+    }
+}
+
+private struct OutsideSaves {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent("outside-\(UUID().uuidString)", isDirectory: true)
+
+    init() throws { try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true) }
+
+    func remove() { try? FileManager.default.removeItem(at: root) }
+
+    func write(_ data: Data) throws -> URL {
+        let folder = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try data.write(to: folder.appendingPathComponent("save"))
+        return folder
+    }
+
+    func keep(_ text: String, taken: Date, in station: Station) async throws {
+        let data = Data(text.utf8)
+        try await station.saves.keepOutsideSave(write(data), of: game.title, part: .player(.primary), digest: FakeDigest.of(data), taken: taken)
     }
 }

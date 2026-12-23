@@ -124,6 +124,51 @@ struct GamesStorageTests {
         #expect(FileManager.default.fileExists(atPath: storage.folder(.installs).appendingPathComponent("chunks/c1").path))
     }
 
+    @Test(.enabled(if: getuid() != 0, "root writes into any folder")) func aFolderThatCantBeWrittenIsRefusedAndTheGamesStay() async throws {
+        let place = try Place()
+        let closed = place.base.appendingPathComponent("closed", isDirectory: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: closed.path)
+            place.remove()
+        }
+        let storage = try place.storage()
+        let old = storage.folder(.installs)
+        try fillGames(old)
+        try FileManager.default.createDirectory(at: closed, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o555])
+        await #expect(throws: Reason.self) { try await LiveGamesStorage(storage: storage).move(to: closed) { _ in } }
+        #expect(storage.folder(.installs) == old)
+        #expect(FileManager.default.fileExists(atPath: old.appendingPathComponent("chunks/c1").path))
+    }
+
+    @Test(.enabled(if: getuid() != 0, "root writes into any folder")) func aRenameThatFailsLeavesTheGamesFolderWhereItWas() async throws {
+        let place = try Place()
+        let source = place.base.appendingPathComponent("source", isDirectory: true), games = source.appendingPathComponent("Potoo Games", isDirectory: true)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: source.path)
+            place.remove()
+        }
+        try fillGames(games)
+        let stored = GamesFolderRecord.Stored(folder: games.path)
+        try stored.write(to: place.root)
+        let storage = try place.storage()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: source.path)
+        let chosen = place.base.appendingPathComponent("open", isDirectory: true)
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        await #expect(throws: Reason.self) { try await LiveGamesStorage(storage: storage).move(to: chosen) { _ in } }
+        #expect(storage.folder(.installs) == games)
+        #expect(try GamesFolderRecord.Stored.read(from: place.root) == stored)
+    }
+
+    @Test func theFolderLeftBehindIsNeverDeletedWhileTheNewOneIsMissing() throws {
+        let place = try Place()
+        defer { place.remove() }
+        let old = place.root.appendingPathComponent("installs", isDirectory: true)
+        try fillGames(old)
+        try GamesFolderRecord.Stored(folder: place.base.appendingPathComponent("removed/since/Potoo Games").path, leaving: old.path).write(to: place.root)
+        let folder = try place.storage().folder(.installs)
+        #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent("chunks/c1").path))
+    }
+
     @Test func gamesOnADriveThatIsAwayCantMoveAndNothingIsMadeThere() async throws {
         let place = try Place()
         defer { place.remove() }
