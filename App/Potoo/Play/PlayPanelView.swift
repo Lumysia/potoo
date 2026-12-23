@@ -101,7 +101,6 @@ struct PlayPanelView: View {
             play.cancelLaunch()
             return true
         }
-        .launchFeedback(play, inFront: true)
         .alert(
             "You Already Have a Room Open",
             isPresented: Binding(get: { play.roomInTheWay != nil }, set: { if !$0 { play.roomInTheWay = nil } }),

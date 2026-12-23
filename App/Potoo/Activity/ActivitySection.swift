@@ -58,7 +58,6 @@ private struct ActivityFeed: View {
     private var isSearching: Bool { !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
-        @Bindable var app = app
         let shown = model.shown
         return ScrollViewReader { reader in
             ScrollView {
@@ -112,11 +111,6 @@ private struct ActivityFeed: View {
             .sheetOrigin(.newMoment, in: origins)
         }
         .controllerBar()
-        .sheet(isPresented: $app.isComposingMoment) {
-            MomentComposer(model: model, mode: .post(.text))
-                .sheetSize()
-                .growsFrom(.newMoment, in: origins)
-        }
         .sheet(item: $composing) { mode in
             MomentComposer(model: model, mode: mode)
                 .sheetSize()
@@ -125,11 +119,11 @@ private struct ActivityFeed: View {
         .momentDeletion($deleting, by: model)
         .navigationDestination(item: $opened) { MomentPage(id: $0, model: model).controllerBack() }
         .navigationDestination(isPresented: $isShowingPlayingNow) { PlayingNowPage(activity: activity, model: model).controllerBack() }
-        .failureAlert(model.failure, covered: composing != nil || opened != nil || app.isComposingMoment) { model.failure = nil }
+        .failureAlert(model.failure, covered: composing != nil || opened != nil || app.presented != nil) { model.failure = nil }
     }
 
     private func compose() {
-        app.isComposingMoment = true
+        app.open(.newMoment)
     }
 
     private func posts(_ shown: [Moment]) -> some View {

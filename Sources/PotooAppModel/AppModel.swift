@@ -5,16 +5,6 @@ import class BurrowCore.Burrow
 import enum BurrowCore.Scope
 import typealias BurrowCore.PersonID
 
-/// What the window asks the player to confirm before it happens: what a game's menu starts, or
-/// what a link from outside the app wants.
-nonisolated public enum GameConfirmation: Hashable, Sendable {
-    case install(Game)
-    case remove(Game)
-    case stop(Game)
-    case quit(Game)
-    case linked(AppRoute)
-}
-
 /// A page of Friends: a chat, or the people asking to be friends, or those blocked.
 nonisolated public enum FriendsDestination: Hashable, Sendable {
     case chat(Scope)
@@ -27,21 +17,11 @@ public final class AppModel {
     public var section = AppSection.home
     /// Each section's own stack of game pages, so a game opened from Home stays in Home.
     public var paths: [AppSection: [LibraryDestination]] = [:]
-    public var isShowingMe = false
-    /// The section whose Downloads button has its list open. Home and the Library each have one and
-    /// both stay loaded, and a window presents only one thing at a time.
-    public var downloadsSection: AppSection?
-    public var isAddingGame = false
-    public var isAddingFriend = false
-    public var isComposingMoment = false
     /// The game Home leads with, which its banners follow and the Game menu acts on.
     public var featured: TitleID?
-    /// What the window asks before installing a game or taking it off this device.
-    public var confirming: GameConfirmation?
-    /// The game whose settings are open over the window, on a system that shows them as a sheet.
-    public var gameSettings: GameSettingsRequest?
-    /// The person whose page is open over the app, if any.
-    public var friendProfile: PotooInterface.PersonID?
+    /// What the player opened over the window. The Play panel and an identity's setup go over
+    /// it, and it is back once they close.
+    private var opened: AppPresentation?
     /// What Friends shows beside or over its list, if anything.
     public var friendsDestination: FriendsDestination?
     public let library: LibraryModel
@@ -55,7 +35,6 @@ public final class AppModel {
     /// Opens this player's part of the app again and then goes to the route; set by whoever
     /// opened it, so an identity set up here takes effect everywhere.
     public var reopen: ((AppRoute?) -> Void)?
-    @ObservationIgnored private var waitingForProfile: (TitleID, InviteChat)?
     @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
     @ObservationIgnored private var playingFriends: [ObjectIdentifier: FriendsPlaying] = [:]
     private let followingDownloads: Task<Void, Never>
@@ -74,6 +53,42 @@ public final class AppModel {
         identity.onFinish { [weak self] route in
             guard let self else { return }
             if let reopen { reopen(route) } else if let route { open(route) }
+        }
+    }
+
+    /// What the window shows over its sections now. Me shows an identity's setup itself.
+    public var presented: AppPresentation? {
+        if let panel = play.panel { return .play(panel) }
+        if identity.step != nil, opened != .me { return .identity }
+        return opened
+    }
+
+    /// Shows this over the window, in place of what the player had open.
+    public func present(_ presentation: AppPresentation) {
+        opened = presentation
+    }
+
+    /// Closes this if it is what the window shows; what has taken its place stays.
+    public func dismiss(_ presentation: AppPresentation) {
+        guard presentation == presented else { return }
+        switch presentation {
+        case .play: play.closePanel()
+        case .identity: identity.cancel()
+        default: opened = nil
+        }
+    }
+
+    /// The question the window asks, if that is what it shows.
+    public var confirming: GameConfirmation? {
+        get {
+            if case .confirmation(let question) = presented { question } else { nil }
+        }
+        set {
+            if let newValue {
+                present(.confirmation(newValue))
+            } else if case .confirmation = opened {
+                opened = nil
+            }
         }
     }
 
@@ -108,54 +123,43 @@ public final class AppModel {
         case .section(let section):
             self.section = section
         case .me:
-            isShowingMe = true
+            present(.me)
         case .game(let title):
             section = .library
             paths[.library] = [.game(title)]
         case .downloads:
             section = .library
             paths[.library] = []
-            downloadsSection = .library
+            present(.downloads(.library))
         case .addGame:
             section = .library
-            isAddingGame = true
+            present(.addGame)
         case .addFriend:
             section = .friends
-            isAddingFriend = true
+            present(.addFriend)
         case .newMoment:
             section = .activity
-            isComposingMoment = true
+            present(.newMoment)
         case .play(let title):
             Task { await play.play(title) }
         case .join(let pass):
             Task { play.failure = await play.join(pass) }
         case .friend(let person):
-            friendProfile = person
+            present(.profile(person))
         case .chat(let person):
             guard let id = BurrowCore.PersonID(person.rawValue) else { return }
-            friendProfile = nil
+            if case .profile = opened { opened = nil }
             section = .friends
             friendsDestination = .chat(.pair(id))
         }
     }
 
-    /// Opens the Play panel on Play Together for a game, its next room inviting the chat. A
-    /// person's page in the way closes first and the panel follows once it is gone, since both
-    /// are presented by the window and only one at a time can be.
-    public func playTogether(_ title: TitleID, inviting chat: InviteChat) {
-        guard friendProfile != nil else {
-            Task { await play.playTogether(title, inviting: chat) }
-            return
-        }
-        waitingForProfile = (title, chat)
-        friendProfile = nil
-    }
-
-    /// The window calls this once a person's page has gone.
-    public func profileClosed() {
-        guard let (title, chat) = waitingForProfile else { return }
-        waitingForProfile = nil
-        Task { await play.playTogether(title, inviting: chat) }
+    /// Opens the Play panel on Play Together for a game, its next room inviting the chat. The
+    /// person's page it was asked from doesn't come back after it.
+    public func playTogether(_ title: TitleID, inviting chat: InviteChat) async {
+        let page = opened
+        await play.playTogether(title, inviting: chat)
+        if opened == page, play.failure == nil { opened = nil }
     }
 
     public func confirmInstall(_ title: TitleID) {
@@ -196,7 +200,7 @@ public final class AppModel {
         let failure = await library.remove(title)
         if failure == nil {
             for section in paths.keys { paths[section]?.removeAll { $0.title == title } }
-            if gameSettings?.title == title { gameSettings = nil }
+            if case .gameSettings(let request) = opened, request.title == title { opened = nil }
         }
         return failure
     }

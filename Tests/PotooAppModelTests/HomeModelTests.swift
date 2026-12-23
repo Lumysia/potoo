@@ -153,7 +153,7 @@ struct GameMainActionTests {
         #expect(before.mainAction == .stop(isStoppable: true))
 
         app.confirmStop(racers)
-        #expect(app.confirming == .stop(before))
+        #expect(app.presented == .confirmation(.stop(before)))
         await app.library.stopPreparing(racers)
         await app.library.reload()
         #expect(try #require(app.library.games.first { $0.id == racers }).mainAction == .install)

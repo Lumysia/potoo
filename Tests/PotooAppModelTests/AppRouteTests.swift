@@ -29,7 +29,7 @@ struct AppRouteTests {
         #expect(model.section == .home)
         model.open(.section(.activity))
         model.open(try #require(URL(string: "potoo://me")))
-        #expect(model.isShowingMe)
+        #expect(model.presented == .me)
         #expect(model.section == .activity)
     }
 
@@ -38,7 +38,7 @@ struct AppRouteTests {
         model.open(.game("0100f00d00010000"))
         model.open(.downloads)
         #expect(model.section == .library)
-        #expect(model.downloadsSection == .library)
+        #expect(model.presented == .downloads(.library))
         #expect(model.paths[.library] == [])
     }
 

@@ -294,10 +294,9 @@ enum DeviceName {
 }
 
 extension View {
-    /// Setting up, linking or recovering an online identity, shown by the presentation in front:
-    /// a sheet asked for from under another sheet waits unseen.
-    func identitySheet(_ model: IdentityModel, isInFront: Bool = true) -> some View {
-        sheet(isPresented: Binding(get: { isInFront && model.step != nil }, set: { if !$0 { model.cancel() } })) {
+    /// Setting up, linking or recovering an online identity over this page.
+    func identitySheet(_ model: IdentityModel) -> some View {
+        sheet(isPresented: Binding(get: { model.step != nil }, set: { if !$0 { model.cancel() } })) {
             IdentitySheet(model: model)
                 .sheetSize()
         }

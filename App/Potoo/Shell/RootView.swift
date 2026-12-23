@@ -4,11 +4,13 @@ import SwiftUI
 struct RootView: View {
     @Bindable var model: AppModel
     @Environment(PlayersModel.self) private var players
+    @Environment(\.horizontalSizeClass) private var width
     @Namespace private var sheetOrigins
     @State private var profileOrigin: Namespace.ID?
+    @State private var onScreen: PresentationStyle?
 
     var body: some View {
-        @Bindable var play = model.play
+        let play = model.play
         TabView(selection: $model.section) {
             Tab(AppSection.home.title, systemImage: AppSection.home.systemImage, value: AppSection.home) {
                 GameStack(section: .home) {
@@ -44,31 +46,17 @@ struct RootView: View {
             ControllerInput.shared.isGameInFront = running
         }
         #endif
-        .gameConfirmations($model.confirming)
+        .gameConfirmations(onScreen == .popover ? .constant(nil) : $model.confirming)
         .choicePanelHost()
         .environment(\.sheetOrigins, sheetOrigins)
         .environment(\.profileOrigin, $profileOrigin)
-        .sheet(isPresented: $model.isShowingMe) {
-            MeSheet(identity: model.identity)
-                .sheetSize()
-                .growsFrom(.me(model.section), in: sheetOrigins)
-        }
-        .identitySheet(model.identity, isInFront: !model.isShowingMe)
-        .friendProfile($model.friendProfile, from: $profileOrigin, closed: model.profileClosed)
-        .sheet(item: Binding(get: { play.panel }, set: { if $0 == nil { play.closePanel() } })) { panel in
-            PlayPanelView(panel: panel, play: play)
-                .sheetSize()
-        }
-        #if os(macOS)
-        .sheet(item: $model.gameSettings) { request in
-            GameSettingsSheet(request: request, app: model)
-                .inputLayer()
-        }
-        #endif
+        .environment(\.hasRoomForPopovers, width == .regular)
+        .environment(\.presentationOnScreen, $onScreen)
+        .presentedSheet(of: model, hasRoomForPopovers: width == .regular, onScreen: $onScreen, profileOrigin: $profileOrigin)
         #if os(iOS)
         .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, app: model, players: players) }
         #endif
-        .launchFeedback(play, inFront: play.panel == nil)
+        .launchFeedback(play, inFront: model.presented == nil)
     }
 
     private func switchSection(_ command: InputCommand) -> Bool {

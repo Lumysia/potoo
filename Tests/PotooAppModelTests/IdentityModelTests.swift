@@ -12,7 +12,7 @@ struct IdentityModelTests {
         #expect(!app.identity.isOnline)
         app.open(.addGame)
         #expect(app.identity.step == .choose)
-        #expect(!app.isAddingGame)
+        #expect(app.presented != .addGame)
 
         await app.identity.create(name: "Robin", deviceName: "Test Phone")
         guard case .saveRecoveryPhrase(let words) = app.identity.step else {
@@ -25,7 +25,7 @@ struct IdentityModelTests {
         #expect(!app.identity.canCancel)
         app.identity.confirmRecoveryPhraseSaved()
         #expect(app.identity.step == nil)
-        #expect(app.isAddingGame)
+        #expect(app.presented == .addGame)
     }
 
     @Test func wordsThatAreNoRecoveryPhraseAreSaidToBeWrong() async throws {
@@ -41,13 +41,13 @@ struct IdentityModelTests {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         app.open(.newMoment)
         #expect(app.identity.step == .choose)
-        #expect(!app.isComposingMoment)
+        #expect(app.presented != .newMoment)
         await app.identity.create(name: "Robin", deviceName: "Test Phone")
         app.identity.confirmRecoveryPhraseSaved()
-        #expect(app.isComposingMoment)
+        #expect(app.presented == .newMoment)
         #expect(app.section == .activity)
         app.open(.addFriend)
-        #expect(app.isAddingFriend)
+        #expect(app.presented == .addFriend)
         #expect(app.section == .friends)
     }
 
@@ -56,7 +56,7 @@ struct IdentityModelTests {
         app.open(.addGame)
         app.identity.cancel()
         #expect(app.identity.step == nil)
-        #expect(!app.isAddingGame)
+        #expect(app.presented != .addGame)
         #expect(!app.identity.isOnline)
     }
 
@@ -115,6 +115,6 @@ struct IdentityModelTests {
         let app = AppModel(services: try await TestWorld.services(.standard, deviceClass: .mac))
         app.open(.addGame)
         #expect(app.identity.step == nil)
-        #expect(app.isAddingGame)
+        #expect(app.presented == .addGame)
     }
 }

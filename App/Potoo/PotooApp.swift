@@ -106,7 +106,7 @@ struct PlayersRoot: View {
                 .task { await app.run() }
                 .saveImports(app.saveImport)
                 .appModels(app, players: players)
-                .playerSwitching(players, isInFront: !app.isShowingMe)
+                .playerSwitching(players, isInFront: app.presented != .me)
         case .movingGames(let moving):
             GamesMovingView(moving: moving)
         case .failed(let reason):

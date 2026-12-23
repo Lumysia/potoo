@@ -7,7 +7,7 @@ extension AppModel {
     /// an iPhone or iPad.
     func showGameSettings(_ title: TitleID, pane: GameSettingsRequest.Pane = .settings) {
         #if os(macOS)
-        gameSettings = GameSettingsRequest(title: title, pane: pane)
+        present(.gameSettings(GameSettingsRequest(title: title, pane: pane)))
         #else
         push(pane == .storage ? .installOptions(title) : .gameSettings(title))
         #endif

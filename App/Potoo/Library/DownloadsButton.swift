@@ -3,13 +3,13 @@ import SwiftUI
 
 /// Where downloads show: a button in the toolbar of Home and the Library while any game is being
 /// prepared or its list is open, drawing the progress as a ring around its arrow as Safari's downloads button does.
-/// It opens the list as a popover where there is room for one and as a sheet where there is not.
+/// It opens the list as a popover where there is room for one; the window shows it as a sheet where there is not.
 struct DownloadsToolbarItem: ToolbarContent {
     let app: AppModel
     let section: AppSection
 
     var body: some ToolbarContent {
-        if !app.downloads.tasks.isEmpty || app.downloadsSection == section {
+        if !app.downloads.tasks.isEmpty || app.presented == .downloads(section) {
             ToolbarItem {
                 DownloadsButton(section: section)
             }
@@ -20,19 +20,14 @@ struct DownloadsToolbarItem: ToolbarContent {
 private struct DownloadsButton: View {
     let section: AppSection
     @Environment(AppModel.self) private var app
-    @Environment(\.horizontalSizeClass) private var width
-
-    private var isRegular: Bool { width == .regular }
+    @Environment(\.hasRoomForPopovers) private var hasRoomForPopovers
+    @Environment(\.presentationOnScreen) private var onScreen
 
     private var isShown: Binding<Bool> {
         Binding {
-            app.downloadsSection == section
+            hasRoomForPopovers && onScreen.wrappedValue != .sheet && app.presented == .downloads(section)
         } set: { shows in
-            if shows {
-                app.downloadsSection = section
-            } else if app.downloadsSection == section {
-                app.downloadsSection = nil
-            }
+            if !shows { app.dismiss(.downloads(section)) }
         }
     }
 
@@ -42,17 +37,17 @@ private struct DownloadsButton: View {
         }
         .help("Downloads")
         .accessibilityLabel("Downloads")
-        .popover(isPresented: isRegular ? isShown : .constant(false), arrowEdge: .bottom) {
-            DownloadsView(model: app.downloads, showsDone: false).popoverSize()
-        }
-        .sheet(isPresented: isRegular ? .constant(false) : isShown) {
-            DownloadsView(model: app.downloads, showsDone: true).sheetSize()
+        .popover(isPresented: isShown, arrowEdge: .bottom) {
+            DownloadsView(model: app.downloads, showsDone: false)
+                .popoverSize()
+                .onAppear { onScreen.wrappedValue = .popover }
+                .onDisappear { onScreen.wrappedValue = nil }
         }
         .controllerFocus(isInBar: true, shape: .circle, action: open)
     }
 
     private func open() {
-        app.downloadsSection = section
+        app.present(.downloads(section))
     }
 }
 

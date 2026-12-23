@@ -23,7 +23,7 @@ struct MomentComposer: View {
         }
     }
 
-    let model: MomentsModel
+    @State private var model: MomentsModel
     let mode: Mode
     @Environment(\.dismiss) private var dismiss
     @Environment(PlayersModel.self) private var players
@@ -36,7 +36,7 @@ struct MomentComposer: View {
     @FocusState private var isFocused: Bool
 
     init(model: MomentsModel, mode: Mode) {
-        self.model = model
+        _model = State(initialValue: model)
         self.mode = mode
         if case .post = mode {
             _picker = State(initialValue: MediaPicker(limit: MediaLimits.momentItems))
