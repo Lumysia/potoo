@@ -1,6 +1,8 @@
 import Foundation
 #if canImport(Darwin)
 import Darwin
+#elseif canImport(Glibc)
+import Glibc
 #endif
 
 /// Puts a finished file or folder in the place of another on the same volume.
@@ -32,9 +34,18 @@ public enum FolderSwap {
 
     private static func exchange(_ one: URL, _ other: URL) -> Bool {
         #if canImport(Darwin)
-        renamex_np(one.path, other.path, UInt32(RENAME_SWAP)) == 0
+        return renamex_np(one.path, other.path, UInt32(RENAME_SWAP)) == 0
+        #elseif canImport(Glibc)
+        let exchangeNames: UInt32 = 2
+        return renameat2?(AT_FDCWD, one.path, AT_FDCWD, other.path, exchangeNames) == 0
         #else
-        false
+        return false
         #endif
     }
+
+    #if canImport(Glibc)
+    private typealias RenameAt2 = @convention(c) (Int32, UnsafePointer<CChar>, Int32, UnsafePointer<CChar>, UInt32) -> Int32
+
+    private static let renameat2 = dlsym(dlopen(nil, RTLD_NOW), "renameat2").map { unsafeBitCast($0, to: RenameAt2.self) }
+    #endif
 }
