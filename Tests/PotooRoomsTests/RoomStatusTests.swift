@@ -2,6 +2,7 @@ import BurrowCore
 import BurrowFake
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Synchronization
 import Testing
 @testable import PotooRooms

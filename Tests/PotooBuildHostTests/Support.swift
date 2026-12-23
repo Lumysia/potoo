@@ -282,11 +282,3 @@ struct HostFixture {
         try? FileManager.default.removeItem(at: root)
     }
 }
-
-func eventually(_ condition: @Sendable () async -> Bool) async throws {
-    for _ in 0..<500 {
-        if await condition() { return }
-        try await Task.sleep(for: .milliseconds(10))
-    }
-    Issue.record("condition never held")
-}

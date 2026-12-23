@@ -4,6 +4,7 @@ import Foundation
 @testable import PotooBuildClient
 import PotooBurrow
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @MainActor

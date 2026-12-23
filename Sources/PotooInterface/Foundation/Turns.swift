@@ -17,6 +17,11 @@ public final class Turns<Key: Hashable & Sendable>: Sendable {
         return try await work()
     }
 
+    /// How many wait for `key` now, besides the one whose turn it is.
+    public func waiting(for key: Key) -> Int {
+        waiting.withLock { $0[key]?.count ?? 0 }
+    }
+
     private func enter(_ key: Key) async {
         await withCheckedContinuation { turn in
             let isFree = waiting.withLock { waiting in

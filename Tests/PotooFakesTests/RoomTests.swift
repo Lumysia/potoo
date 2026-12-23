@@ -1,6 +1,7 @@
 import Foundation
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 /// Room modes beyond the main flow: joining from a friend's status, links and new links,

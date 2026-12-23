@@ -1,6 +1,7 @@
 import Dispatch
 import Foundation
 import PotooInterface
+import PotooTestSupport
 import Testing
 @testable import PotooNxnative
 
@@ -61,7 +62,7 @@ private actor Done {
         await saves.untilHeld()
         let plan = game.plan("start wait-term")
         async let started = runtime.start(plan)
-        try await Task.sleep(for: .milliseconds(300))
+        try await eventually { runtime.saveWork.waiting(for: build.title) == 1 }
         let startedEarly = await runtime.running[plan.id] != nil
         saves.release.signal()
         #expect(!startedEarly)
@@ -87,7 +88,7 @@ private actor Done {
             _ = try await runtime.sendSave(of: title, part: .player(.primary), cloud: SaveCloudPlace(folder: folder, people: [:]))
             await done.add("sent")
         }()
-        try await Task.sleep(for: .milliseconds(300))
+        try await eventually { runtime.saveWork.waiting(for: title) == 1 }
         let early = await done.names
         saves.release.signal()
         _ = try await (restored, sent)

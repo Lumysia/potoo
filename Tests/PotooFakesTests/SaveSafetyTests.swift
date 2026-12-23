@@ -1,6 +1,7 @@
 import Foundation
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 /// Paths where a save could be lost or wrongly trusted: forks, a cloud that changes under a

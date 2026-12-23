@@ -5,6 +5,7 @@ import PotooBurrow
 import PotooConsole
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import PotooWorkshop
 import Testing
 import ZIPFoundation
@@ -35,9 +36,7 @@ struct ModSharingTests {
         try await mac.publish(added.id, to: .ownDevices)
 
         await phone.connect(burrow, incoming: "temporary", at: incoming)
-        for _ in 0..<1000 where await phone.items(for: Self.title).isEmpty {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await eventually { await !phone.items(for: Self.title).isEmpty }
         let offered = await phone.items(for: Self.title)
         var failure: Reason?
         do throws(Reason) { try await phone.subscribe(added.id) } catch { failure = error }
@@ -85,9 +84,7 @@ struct ModSharingTests {
             _ = try await burrow.conversations.send(Draft(content, attachments: [AttachmentDraft(source: .copy(archive), name: "mod.zip", mediaType: "application/zip")]), to: .own)
         }
         await phone.connect(burrow, incoming: "temporary", at: incoming)
-        for _ in 0..<1000 where await phone.items(for: Self.title).isEmpty {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await eventually { await !phone.items(for: Self.title).isEmpty }
         #expect(await phone.items(for: nil).map(\.entry.id) == [named.id])
         await #expect(throws: Reason.self) { try await phone.subscribe(named.id) }
         await phone.disconnect()
@@ -117,11 +114,10 @@ struct ModSharingTests {
         _ = try await burrow.conversations.send(Draft(content, attachments: [AttachmentDraft(source: .copy(archive), name: "mod.zip", mediaType: "application/zip")]), to: .own)
         await phone.connect(burrow, incoming: "temporary", at: incoming)
         var failure: Reason?
-        for _ in 0..<1000 where failure?.code != Reason.damagedFile.code {
+        try await eventually {
             do throws(Reason) { try await phone.subscribe(added.id) } catch { failure = error }
-            try await Task.sleep(for: .milliseconds(10))
+            return failure?.code == Reason.damagedFile.code
         }
-        #expect(failure?.code == Reason.damagedFile.code)
         let kept = await phone.items(for: Self.title).filter(\.onDevice)
         await phone.disconnect()
         #expect(kept.map(\.entry.parts) == [added.parts])

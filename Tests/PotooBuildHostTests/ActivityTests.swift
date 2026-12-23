@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import PotooBuildHost
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))

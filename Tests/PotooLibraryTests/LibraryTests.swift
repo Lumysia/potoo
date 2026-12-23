@@ -6,6 +6,7 @@ import GRDB
 import PotooBurrow
 import PotooInterface
 import PotooLibrary
+import PotooTestSupport
 import Testing
 
 @MainActor
@@ -104,13 +105,4 @@ struct LibraryTests {
         try await data.remove(CollectionMembership(collection: "racing", title: game.title), from: RecordSet<CollectionMembership>(CollectionMembership.self))
         try await eventually { await library.item(game.title)?.collections.isEmpty == true }
     }
-}
-
-func eventually(_ condition: () async throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
-    let deadline = ContinuousClock.now + .seconds(5)
-    while ContinuousClock.now < deadline {
-        if try await condition() { return }
-        try await Task.sleep(for: .milliseconds(10))
-    }
-    Issue.record("condition never held", sourceLocation: sourceLocation)
 }

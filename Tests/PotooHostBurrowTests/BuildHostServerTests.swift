@@ -5,6 +5,7 @@ import PotooBuildHost
 import PotooBurrow
 @testable import PotooHostBurrow
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @MainActor
@@ -59,9 +60,7 @@ struct BuildHostServerTests {
     }
 
     func isAnswered(_ request: BuildRequest) async throws {
-        while try await !answers(BuildFinished.self).contains(where: { $0.request == request.id }) {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await eventually { try await answers(BuildFinished.self).contains { $0.request == request.id } }
     }
 
     @Test func aCatalogLongerThanAMessageGoesOutAsAFileAndOnlyOnce() async throws {
