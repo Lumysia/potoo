@@ -77,19 +77,18 @@ private struct PlayerSwitching: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog(
-                "Leave the Room?",
-                isPresented: Binding(get: { isInFront && players.awaitingRoomExit != nil }, set: { if !$0 { players.awaitingRoomExit = nil } }),
-                titleVisibility: .visible,
-                presenting: players.awaitingRoomExit
-            ) { player in
-                Button("Leave and Switch to \(player.name)", role: .destructive) {
-                    Task { await players.leaveRoomsAndSwitch(to: player.id) }
-                }
-            } message: { _ in
-                Text("A room you host closes for everyone.")
-            }
+            .question(isInFront ? players.awaitingRoomExit.map { leaving(to: $0) } : nil) { players.awaitingRoomExit = nil }
             .failureAlert(Binding(get: { isInFront ? players.failure : nil }, set: { players.failure = $0 }))
+    }
+}
+
+private extension PlayerSwitching {
+    func leaving(to player: Player) -> ChoiceList {
+        ChoiceList(id: "leave-\(player.id)", title: Text("Leave the Room?"), message: Text("A room you host closes for everyone."), choices: [
+            Choice(id: "leave", title: Text("Leave and Switch to \(player.name)"), role: .destructive) {
+                Task { await players.leaveRoomsAndSwitch(to: player.id) }
+            },
+        ], startsOnCancel: true)
     }
 }
 
