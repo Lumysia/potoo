@@ -11,7 +11,7 @@ Potoo is at an early stage. There is no release to download yet, but the app and
 
 ## Building it
 
-You need a Mac with Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You need a Mac with Xcode 26 or later (27.3 or later if it is 27) and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 1. To run it on an iPhone or iPad, copy `App/Config/Local.xcconfig.example` to `App/Config/Local.xcconfig` and fill in your signing team.
 2. Run `cd App && xcodegen generate`, open `Potoo.xcodeproj` and build the `Potoo` scheme.

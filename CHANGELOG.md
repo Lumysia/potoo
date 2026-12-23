@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A Mac that builds games goes on doing so when Potoo closed unexpectedly right after an update. Its build host stayed off.
 - Potoo opens again. The last build closed itself right after starting.
 - A Mac that builds games checks what friends ask of it: mods that are too large are turned down before they're fetched, and a request that mixes up two games isn't built.
 - When a game's cheats or your amiibo can't be read, Potoo says so and asks whether to play without them. The game started without them and nobody was told.
