@@ -33,19 +33,19 @@ struct SettingsView: View {
                 if showsTools, model.mods != nil || model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
                     Section {
                         if let saves = model.saves {
-                            NavigationLink("Saves") { SavesView(model: saves) }
+                            PageLink("Saves") { SavesView(model: saves) }
                         }
                         if let mods = model.mods {
-                            NavigationLink("Mods") { ModsView(model: mods) }
+                            PageLink("Mods") { ModsView(model: mods) }
                         }
                         if let cheats = model.cheats {
-                            NavigationLink("Cheats") { CheatsView(model: cheats) }
+                            PageLink("Cheats") { CheatsView(model: cheats) }
                         }
                         if let search = model.valueSearch {
-                            NavigationLink("Find a Value") { ValueSearchView(model: search) }
+                            PageLink("Find a Value") { ValueSearchView(model: search) }
                         }
                         if let amiibo = model.amiibo {
-                            NavigationLink("amiibo") { AmiiboView(model: amiibo) }
+                            PageLink("amiibo") { AmiiboView(model: amiibo) }
                         }
                     }
                 }
@@ -65,9 +65,7 @@ private struct MoreSettingsRow: View {
 
     var body: some View {
         Section {
-            Button {
-                withAnimation { isExpanded.toggle() }
-            } label: {
+            Button(action: toggle) {
                 HStack {
                     Text("More Settings")
                     Spacer()
@@ -79,8 +77,13 @@ private struct MoreSettingsRow: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .controllerFocus(action: toggle)
             .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
         }
+    }
+
+    private func toggle() {
+        withAnimation { isExpanded.toggle() }
     }
 }
 
@@ -118,14 +121,15 @@ private struct SettingRow: View {
 
     var body: some View {
         editor
-            .rowActions {
-                if row.resettable {
-                    AsyncButton("Reset", systemImage: "arrow.uturn.backward") { await model.reset(row) }
-                }
-            }
+            .rowActions(title: Text(title), actions)
     }
 
     private var title: String { row.definition.title.shown }
+
+    private var actions: [Choice] {
+        guard row.resettable else { return [] }
+        return [Choice(id: "reset", title: Text("Reset"), systemImage: "arrow.uturn.backward") { Task { await model.reset(row) } }]
+    }
 
     @ViewBuilder
     private var editor: some View {
@@ -133,20 +137,27 @@ private struct SettingRow: View {
         case .toggle:
             Toggle(title, isOn: Binding(get: { row.resolved.value == .bool(true) }, set: { set(.bool($0)) }))
         case .choice(let options):
-            Picker(title, selection: Binding(get: { row.resolved.value }, set: { set($0) })) {
+            let selection = Binding(get: { row.resolved.value }, set: { set($0) })
+            Picker(title, selection: selection) {
                 ForEach(options, id: \.value) { option in
                     Text(option.title.shown).tag(option.value)
                 }
             }
+            .controllerPicker(selection, options: options.map(\.value), title: Text(title)) { value in
+                Text(options.first { $0.value == value }?.title.shown ?? "")
+            }
         case .range(let lower, let upper, let step):
+            let value = Binding(get: { row.resolved.value.number ?? lower }, set: { set(row.resolved.value.replacingNumber(with: $0)) })
             LabeledContent(title) {
-                Stepper(value: Binding(get: { row.resolved.value.number ?? lower }, set: { set(row.resolved.value.replacingNumber(with: $0)) }), in: lower...upper, step: step) {
-                    Text((row.resolved.value.number ?? lower).formatted())
+                Stepper(value: value, in: lower...upper, step: step) {
+                    Text(value.wrappedValue.formatted())
                         .monospacedDigit()
                 }
             }
+            .controllerStepper(value, in: lower...upper, step: step)
         case .text:
             TextField(title, text: Binding(get: { row.resolved.value.string ?? "" }, set: { set(.string($0)) }))
+                .controllerField()
         case .folder, .custom:
             LabeledContent(title, value: row.resolved.value.string ?? "")
         case .readOnly(let reason):

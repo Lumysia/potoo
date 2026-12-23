@@ -30,7 +30,7 @@ struct PlayPanelView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.borderedProminent)
-                        .controllerFocus(PlayPanelFocus.together, isDefault: true, shape: .capsule) { path.append(.together) }
+                        .controllerFocus(isDefault: true, shape: .capsule) { path.append(.together) }
                         AsyncButton {
                             await play.playOffline()
                         } label: {
@@ -38,7 +38,7 @@ struct PlayPanelView: View {
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
-                        .controllerFocus(PlayPanelFocus.offline, shape: .capsule)
+                        .controllerFocus(shape: .capsule)
                     }
                     .labelStyle(.titleAndIcon)
                     .controlSize(.large)
@@ -62,10 +62,9 @@ struct PlayPanelView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { play.closePanel() }
-                        .controllerFocus(PlayPanelFocus.cancel, isInBar: true, shape: .capsule) { play.closePanel() }
+                        .controllerFocus(isInBar: true, shape: .capsule) { play.closePanel() }
                 }
             }
-            .controllerFocusGroup()
             .navigationDestination(for: PlayPanelPage.self) { page in
                 Group {
                     switch page {
@@ -119,15 +118,6 @@ struct PlayPanelView: View {
     }
 }
 
-/// The Play panel's own stops for a controller, beside its pages' links.
-private enum PlayPanelFocus: Hashable {
-    case together
-    case offline
-    case hosted
-    case identity
-    case cancel
-}
-
 enum PlayPanelPage: Hashable {
     case together
     case createRoom
@@ -169,7 +159,7 @@ struct HostedRoomLink: View {
                 Image(systemName: room.kind == .public ? "globe" : "door.left.hand.open")
             }
         }
-        .controllerFocus(PlayPanelFocus.hosted) { path.append(.room(room.id)) }
+        .controllerFocus { path.append(.room(room.id)) }
     }
 }
 
@@ -186,7 +176,7 @@ private struct PlayTogetherView: View {
                     Text(reason.message)
                     if reason.code == Reason.noOnlineIdentity.code {
                         Button("Set Up Online Identity", action: setUpIdentity)
-                            .controllerFocus(PlayPanelFocus.identity, action: setUpIdentity)
+                            .controllerFocus(action: setUpIdentity)
                     }
                 }
             } else {
@@ -204,13 +194,12 @@ private struct PlayTogetherView: View {
                 }
             }
         }
-        .controllerFocusGroup()
         .navigationTitle("Play Together")
     }
 
     private func link(_ page: PlayPanelPage, @ViewBuilder label: () -> some View) -> some View {
         NavigationLink(value: page, label: label)
-            .controllerFocus(page) { path.append(page) }
+            .controllerFocus { path.append(page) }
     }
 
     private func setUpIdentity() {
@@ -236,6 +225,7 @@ private struct JoinWithLinkView: View {
                     #endif
                     .onSubmit { Task { await join() } }
                     .disabledWhileBusy()
+                    .controllerField()
                 PasteButton(payloadType: URL.self) { urls in
                     if let url = urls.first { text = url.absoluteString }
                 }

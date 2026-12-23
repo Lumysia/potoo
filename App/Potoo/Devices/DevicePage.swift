@@ -11,6 +11,7 @@ struct DevicePage: View {
     @Environment(\.dismiss) private var dismiss
     @State private var renaming: Device?
     @State private var draftName = ""
+    @State private var change: DeviceChange?
 
     private var entry: DeviceEntry? { model.entries.first { $0.id == id } }
 
@@ -24,6 +25,7 @@ struct DevicePage: View {
         }
         .navigationTitle(entry?.device.name ?? "")
         .renameDeviceAlert($renaming, draft: $draftName, model: model)
+        .deviceChangeQuestion($change, model: model)
     }
 
     private func content(_ entry: DeviceEntry) -> some View {
@@ -60,17 +62,17 @@ struct DevicePage: View {
                 }
             }
             Section {
-                Button("Rename", systemImage: "pencil") {
-                    draftName = device.name
-                    renaming = device
-                }
+                Button("Rename", systemImage: "pencil") { rename(device) }
+                    .controllerFocus { rename(device) }
                 if model.canManage(device) {
-                    AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(device) }
+                    Button("Make Main Device", systemImage: "star") { change = .makeMain(device) }
+                        .controllerFocus { change = .makeMain(device) }
                 }
             }
             if model.canManage(device) {
                 Section {
-                    AsyncButton("Remove Device", systemImage: "trash", role: .destructive) { await model.remove(device) }
+                    Button("Remove Device", systemImage: "trash", role: .destructive) { change = .remove(device) }
+                        .controllerFocus { change = .remove(device) }
                 } footer: {
                     Text("It stops syncing with your other devices. You can add it again as a new device.")
                 }
@@ -81,14 +83,44 @@ struct DevicePage: View {
             }
         }
     }
+
+    private func rename(_ device: Device) {
+        draftName = device.name
+        renaming = device
+    }
+}
+
+/// A change to one of the person's devices that is asked before it is made.
+enum DeviceChange {
+    case remove(Device)
+    case makeMain(Device)
+
+    func question(_ model: DevicesModel) -> ChoiceList {
+        switch self {
+        case .remove(let device):
+            ChoiceList(id: "remove-\(device.id)", title: Text("Remove \(device.name) from Your Devices?"), message: Text("It stops syncing with your other devices. You can add it again as a new device."), choices: [
+                Choice(id: "remove", title: Text("Remove Device"), role: .destructive) { Task { await model.remove(device) } },
+            ], startsOnCancel: true)
+        case .makeMain(let device):
+            ChoiceList(id: "main-\(device.id)", title: Text("Make \(device.name) Your Main Device?"), message: Text("Your main device approves and removes your other devices."), choices: [
+                Choice(id: "main", title: Text("Make Main Device")) { Task { await model.makeMain(device) } },
+            ])
+        }
+    }
 }
 
 extension View {
+    func deviceChangeQuestion(_ change: Binding<DeviceChange?>, model: DevicesModel) -> some View {
+        question(change) { $0.question(model) }
+    }
+
+    /// Asks for a device's new name. Typing takes a keyboard, so a controller only cancels it.
     func renameDeviceAlert(_ device: Binding<Device?>, draft: Binding<String>, model: DevicesModel) -> some View {
         alert("Rename Device", isPresented: Binding(get: { device.wrappedValue != nil }, set: { if !$0 { device.wrappedValue = nil } }), presenting: device.wrappedValue) { device in
             TextField("Name", text: draft)
             Button("Cancel", role: .cancel) {}
             Button("Save") { Task { await model.rename(device, to: draft.wrappedValue) } }
         }
+        .controllerCancels(while: device.wrappedValue != nil) { device.wrappedValue = nil }
     }
 }

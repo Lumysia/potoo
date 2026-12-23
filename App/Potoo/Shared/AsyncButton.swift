@@ -1,3 +1,4 @@
+import PotooAppModel
 import SwiftUI
 
 /// A button whose action takes a while. From the tap until the action returns, it shows a
@@ -12,8 +13,7 @@ struct AsyncButton<Content: View>: View {
     @Environment(BusyScope.self) private var scope: BusyScope?
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.isDefaultButton) private var isDefault
-    @Environment(\.controllerFocus) private var focusGroup
-    @Environment(\.controllerFocusItem) private var focusItem
+    @Environment(\.hasControllerFocus) private var hasFocus
     @State private var isRunning = false
 
     init(role: ButtonRole? = nil, action: @escaping () async -> Void, @ViewBuilder label: () -> Content) {
@@ -23,16 +23,18 @@ struct AsyncButton<Content: View>: View {
     }
 
     var body: some View {
-        if let focusItem { focusGroup?.setAction(focusItem, press) }
-        return Button(role: role, action: press) {
+        Button(role: role, action: press) {
             ProgressLabel(isRunning: isRunning) { content }
         }
         .disabled(isRunning || (scope?.isBusy ?? false))
-        .controllerCommands(isEnabled: isDefault && isEnabled && !isRunning, isFallback: true) { command in
-            guard command == .activate else { return false }
-            press()
-            return true
-        }
+        .controllerCommands(isEnabled: hasFocus && isEnabled && !isRunning) { pressOnA($0) }
+        .controllerCommands(isEnabled: isDefault && isEnabled && !isRunning, isFallback: true) { pressOnA($0) }
+    }
+
+    private func pressOnA(_ command: InputCommand) -> Bool {
+        guard command == .activate else { return false }
+        press()
+        return true
     }
 
     private func press() {

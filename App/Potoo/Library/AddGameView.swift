@@ -30,7 +30,7 @@ struct AddGameView: View {
                         }
                     } actions: {
                         if let hosts {
-                            NavigationLink("Add Build Host") { AddBuildHostView(model: hosts) }
+                            PageLink("Add Build Host") { AddBuildHostView(model: hosts) }
                                 .buttonStyle(.borderedProminent)
                         }
                     }
@@ -49,7 +49,11 @@ struct AddGameView: View {
                                     if model.owned.contains(game.title) {
                                         LabeledContent(game.name.resolved()) { Text("In Library") }
                                     } else {
-                                        NavigationLink(game.name.resolved(), value: InstallPlan(game: game, host: shelf.host.id))
+                                        PageLink {
+                                            installPage(InstallPlan(game: game, host: shelf.host.id))
+                                        } label: {
+                                            Text(game.name.resolved())
+                                        }
                                     }
                                 }
                             } header: {
@@ -61,21 +65,13 @@ struct AddGameView: View {
             }
             .navigationTitle("Add Game")
             .toolbarTitleDisplayMode(.inline)
-            .navigationDestination(for: InstallPlan.self) { plan in
-                let sources = model.sources(of: plan.game.title, first: plan.host)
-                if !sources.isEmpty {
-                    InstallPlanView(sources: sources) { plan in
-                        if await model.add(plan) { dismiss() }
-                    }
-                }
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
                 if let hosts {
                     ToolbarItem(placement: .primaryAction) {
-                        NavigationLink {
+                        PageLink(isInBar: true) {
                             BuildHostsView(model: hosts)
                         } label: {
                             Label("Build Hosts", systemImage: "desktopcomputer")
@@ -83,8 +79,19 @@ struct AddGameView: View {
                     }
                 }
             }
+            .pageLinks()
             .task { await model.follow() }
             .failureAlert($model.failure)
+        }
+    }
+
+    @ViewBuilder
+    private func installPage(_ plan: InstallPlan) -> some View {
+        let sources = model.sources(of: plan.game.title, first: plan.host)
+        if !sources.isEmpty {
+            InstallPlanView(sources: sources) { plan in
+                if await model.add(plan) { dismiss() }
+            }
         }
     }
 }

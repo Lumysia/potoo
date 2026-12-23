@@ -8,7 +8,7 @@ struct PersonActivityLink: View {
     let model: MomentsModel
 
     var body: some View {
-        NavigationLink {
+        PageLink {
             PersonActivityPage(person: person)
         } label: {
             PersonActivityPreview(posts: model.posts(by: person), model: model)

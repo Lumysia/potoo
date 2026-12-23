@@ -19,6 +19,7 @@ struct CreateRoomView: View {
                 Stepper(value: $capacity, in: RoomModel.capacities) {
                     Text("Up to \(capacity) players")
                 }
+                .controllerStepper($capacity, in: RoomModel.capacities, step: 1)
                 .padding(DividedRowMetrics.inset)
             }
             RoomAccessPicker(access: $access)
@@ -48,17 +49,19 @@ struct CreateRoomView: View {
 
 /// Who may enter a friend room, as a choice of two with what the chosen one means under it.
 struct RoomAccessPicker: View {
+    private static let options: [RoomAccess] = [.allFriends, .inviteOnly]
+
     @Binding var access: RoomAccess
 
     var body: some View {
         GameInfoCard(title: "Who Can Join") {
             VStack(alignment: .leading, spacing: 10) {
                 Picker("Who Can Join", selection: $access) {
-                    Text("All Friends").tag(RoomAccess.allFriends)
-                    Text("Invite Only").tag(RoomAccess.inviteOnly)
+                    ForEach(Self.options, id: \.self) { Self.name(of: $0).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                .controllerPicker($access, options: Self.options, title: Text("Who Can Join"), label: Self.name(of:))
                 Group {
                     switch access {
                     case .allFriends: Text("All your friends can see and join this room.")
@@ -71,6 +74,13 @@ struct RoomAccessPicker: View {
             .padding(DividedRowMetrics.inset)
         }
     }
+
+    private static func name(of access: RoomAccess) -> Text {
+        switch access {
+        case .allFriends: Text("All Friends")
+        case .inviteOnly: Text("Invite Only")
+        }
+    }
 }
 
 /// A room's page as a game lobby: the game and where the room stands, the seats, how others get
@@ -80,11 +90,9 @@ struct RoomView: View {
     @State private var model: RoomModel
     let play: PlayModel
     let inGame: Bool
-    @State private var isConfirmingNewLink = false
-    @State private var isConfirmingEnd = false
     @State private var isInviting = false
     @State private var profile: PotooInterface.PersonID?
-    @State private var choices: ChoiceList?
+    @State private var asking: ChoiceList?
     @Environment(\.dismiss) private var dismiss
 
     init(model: RoomModel, play: PlayModel, inGame: Bool = false) {
@@ -107,26 +115,11 @@ struct RoomView: View {
         .navigationTitle(model.state?.isHost == true ? String(localized: "Your Room") : String(localized: "Room"))
         .task { await model.follow() }
         .failureAlert($model.failure)
-        .choicePanel($choices)
+        .question(asking) { asking = nil }
         .friendProfile($profile)
         .navigationDestination(isPresented: $isInviting) {
             RoomInviteView(model: model)
-        }
-        .confirmationDialog("Get a New Room Link?", isPresented: $isConfirmingNewLink, titleVisibility: .visible) {
-            AsyncButton("Get New Link") { await model.renewLink() }
-        } message: {
-            Text("The old link and every invitation sent so far stop working. People already in the room stay.")
-        }
-        .confirmationDialog(endTitle, isPresented: $isConfirmingEnd, titleVisibility: .visible) {
-            if model.state?.isHost == true {
-                AsyncButton("Close Room", role: .destructive) { await model.leave(); dismiss() }
-            } else {
-                AsyncButton("Leave Room", role: .destructive) { await model.leave(); dismiss() }
-            }
-        } message: {
-            if model.state?.isHost == true {
-                Text("Everyone leaves the room, and its link and invitations stop working.")
-            }
+                .controllerBack()
         }
     }
 
@@ -134,13 +127,8 @@ struct RoomView: View {
         model.state?.isHost == true ? Text("Close This Room?") : Text("Leave This Room?")
     }
 
-    /// Asks before the room ends, in the controller's panel while one is in use, starting on
-    /// Cancel so A never ends a room by default.
+    /// Asks before the room ends, starting on Cancel so A never ends a room by default.
     private func askToEnd() {
-        guard ControllerInput.shared.isControllerInUse else {
-            isConfirmingEnd = true
-            return
-        }
         let isHost = model.state?.isHost == true
         let leave = Choice(id: "end", title: isHost ? Text("Close Room") : Text("Leave Room"), role: .destructive) {
             Task {
@@ -148,16 +136,12 @@ struct RoomView: View {
                 dismiss()
             }
         }
-        choices = ChoiceList(id: "end", title: endTitle, message: isHost ? Text("Everyone leaves the room, and its link and invitations stop working.") : nil, choices: [leave], startsOnCancel: true)
+        asking = ChoiceList(id: "end", title: endTitle, message: isHost ? Text("Everyone leaves the room, and its link and invitations stop working.") : nil, choices: [leave], startsOnCancel: true)
     }
 
     private func askForNewLink() {
-        guard ControllerInput.shared.isControllerInUse else {
-            isConfirmingNewLink = true
-            return
-        }
         let renew = Choice(id: "renew", title: Text("Get New Link")) { Task { await model.renewLink() } }
-        choices = ChoiceList(id: "renew", title: Text("Get a New Room Link?"), message: Text("The old link and every invitation sent so far stop working. People already in the room stay."), choices: [renew], startsOnCancel: true)
+        asking = ChoiceList(id: "renew", title: Text("Get a New Room Link?"), message: Text("The old link and every invitation sent so far stop working. People already in the room stay."), choices: [renew], startsOnCancel: true)
     }
 
     private func lobbyPage(_ state: RoomState, _ lobby: RoomLobby) -> some View {
@@ -168,7 +152,7 @@ struct RoomView: View {
             if state.isHost, !state.requests.isEmpty {
                 JoinRequestsCard(model: model, requests: state.requests)
             }
-            RoomSeatsCard(model: model, state: state, lobby: lobby, inGame: inGame, profile: $profile, isInviting: $isInviting)
+            RoomSeatsCard(model: model, state: state, lobby: lobby, inGame: inGame, profile: $profile, isInviting: $isInviting) { asking = $0 }
             if let link = model.link {
                 RoomInviteCard(link: link, invite: { isInviting = true }, renew: askForNewLink)
             }
@@ -185,6 +169,5 @@ struct RoomView: View {
                 askToEnd()
             }
         }
-        .controllerFocusGroup()
     }
 }

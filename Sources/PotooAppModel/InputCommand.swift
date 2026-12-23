@@ -63,8 +63,6 @@ public struct CommandTargets<ID: Hashable & Sendable>: Sendable {
 extension AppSection {
     /// The tab `step` places along from this one, staying at the first or last at the ends.
     public func neighbour(_ step: Int) -> AppSection {
-        let all = Self.allCases
-        let index = all.firstIndex(of: self) ?? 0
-        return all[min(all.count - 1, max(0, index + step))]
+        ControllerAdjust.neighbour(of: self, in: Array(Self.allCases), step)
     }
 }

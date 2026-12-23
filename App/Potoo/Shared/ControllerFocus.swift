@@ -5,10 +5,13 @@ extension EnvironmentValues {
     /// Whether the buttons here are the default of their sheet or page: Return presses them, and
     /// so does A on a game controller when nothing else there takes A.
     @Entry var isDefaultButton = false
-    /// The group of buttons and rows a game controller moves through that the views here are in.
+    /// The group of stops a game controller moves through that the views here are in.
     @Entry var controllerFocus: ControllerFocusGroup?
-    /// The item of that group the views here make up, for a button inside it to say what A does.
-    @Entry var controllerFocusItem: AnyHashable?
+    /// Whether the stop the views here make up has the controller's focus, so an `AsyncButton`
+    /// inside it answers A.
+    @Entry var hasControllerFocus = false
+    /// What a controller's Menu button opens on the stops here: the choices of their context menu.
+    @Entry var controllerMenu: ChoiceList?
 }
 
 extension View {
@@ -25,65 +28,66 @@ extension View {
         modifier(DefaultPress(press: press))
     }
 
-    /// Makes the buttons and rows marked with `controllerFocus` inside this view a group a game
-    /// controller moves through: the d-pad or the stick goes to the nearest one that way, A
-    /// presses it, and the page scrolls to keep it in view. A keyboard keeps the platform's own
-    /// focus and default buttons. Focus starts on the default item, else the first.
+    /// Makes the stops marked with `controllerFocus` inside this view a group a game controller
+    /// moves through: the d-pad or the stick goes to the nearest one that way, the stop in focus
+    /// answers the controller first, and the page scrolls to keep it in view. Every toggle inside
+    /// is a stop that A turns on or off. A keyboard keeps the platform's own focus and default
+    /// buttons. Every sheet (`inputLayer`) and every page pushed onto a stack (`controllerBack`)
+    /// is a group already.
     func controllerFocusGroup() -> some View {
         modifier(FocusGroupOwner())
     }
 
-    /// One stop of the controller focus group around it, ringed while focus is on it. A presses
-    /// it by running `action`, or an `AsyncButton` inside it presses itself. A button in a bar
-    /// (a sheet's Cancel or Done) is reached by moving to it, and focus never starts there.
-    func controllerFocus(_ id: some Hashable, isDefault: Bool = false, isInBar: Bool = false, shape: FocusRingShape = .rounded(12), action: (() -> Void)? = nil) -> some View {
-        modifier(FocusItem(id: AnyHashable(id), isDefault: isDefault, isInBar: isInBar, shape: shape, action: action))
+    /// One stop of the controller focus group around it, ringed while focus is on it. While it
+    /// has focus, `answer` gets the controller's commands first and says whether it did
+    /// something with one; a move it leaves goes to the next stop that way, and Menu opens the
+    /// stop's `controllerMenu`, even while the stop is off. An `AsyncButton` inside presses itself
+    /// with A. A button in a bar (a sheet's Cancel or Done) is reached by moving to it, and
+    /// focus never starts there.
+    func controllerFocus(isDefault: Bool = false, isInBar: Bool = false, shape: FocusRingShape = .rounded(12), answer: @escaping (InputCommand) -> Bool = { _ in false }) -> some View {
+        modifier(FocusStop(isDefault: isDefault, isInBar: isInBar, shape: shape, answer: answer))
+    }
+
+    /// A stop that A presses by running `action`.
+    func controllerFocus(isDefault: Bool = false, isInBar: Bool = false, shape: FocusRingShape = .rounded(12), action: @escaping () -> Void) -> some View {
+        controllerFocus(isDefault: isDefault, isInBar: isInBar, shape: shape) { command in
+            guard command == .activate else { return false }
+            action()
+            return true
+        }
     }
 }
 
-/// The controller focus of a page (`FocusLayout`), with what A does on each of its items.
+/// The controller focus of a page (`FocusLayout`): which of its stops has focus.
 @MainActor @Observable final class ControllerFocusGroup {
-    private(set) var focused: AnyHashable?
+    private(set) var focused: UUID?
 
-    @ObservationIgnored private var layout = FocusLayout<AnyHashable>()
-    @ObservationIgnored private var actions: [AnyHashable: () -> Void] = [:]
+    @ObservationIgnored private var layout = FocusLayout<UUID>()
 
-    func add(_ id: AnyHashable, isDefault: Bool, isInBar: Bool, isEnabled: Bool) {
+    func add(_ id: UUID, isDefault: Bool, isInBar: Bool, isEnabled: Bool) {
         change { $0.add(id, isDefault: isDefault, isInBar: isInBar, isEnabled: isEnabled) }
     }
 
-    func setAction(_ id: AnyHashable, _ action: @escaping () -> Void) {
-        actions[id] = action
-    }
-
-    func setEnabled(_ id: AnyHashable, _ isEnabled: Bool) {
+    func setEnabled(_ id: UUID, _ isEnabled: Bool) {
         change { $0.setEnabled(id, isEnabled) }
     }
 
-    func setFrame(_ id: AnyHashable, _ frame: CGRect) {
+    func setFrame(_ id: UUID, _ frame: CGRect) {
         change { $0.setFrame(id, frame) }
     }
 
-    func remove(_ id: AnyHashable) {
+    func remove(_ id: UUID) {
         change { $0.remove(id) }
     }
 
     func handle(_ command: InputCommand) -> Bool {
-        switch command {
-        case .move(let direction):
-            var moved = false
-            change { moved = $0.move(direction) }
-            return moved
-        case .activate:
-            guard let pressable = layout.pressable, let action = actions[pressable] else { return false }
-            action()
-            return true
-        default:
-            return false
-        }
+        guard case .move(let direction) = command else { return false }
+        var moved = false
+        change { moved = $0.move(direction) }
+        return moved
     }
 
-    private func change(_ update: (inout FocusLayout<AnyHashable>) -> Void) {
+    private func change(_ update: (inout FocusLayout<UUID>) -> Void) {
         update(&layout)
         if focused != layout.focused { focused = layout.focused }
     }
@@ -111,6 +115,7 @@ private struct FocusGroupOwner: ViewModifier {
     func body(content: Content) -> some View {
         ScrollViewReader { reader in
             content
+                .toggleStyle(ControllerToggleStyle())
                 .environment(\.controllerFocus, group)
                 .environment(\.showsInputFocus, ControllerInput.shared.isControllerInUse)
                 .controllerCommands { group.handle($0) }
@@ -122,34 +127,49 @@ private struct FocusGroupOwner: ViewModifier {
     }
 }
 
-private struct FocusItem: ViewModifier {
-    let id: AnyHashable
+private struct FocusStop: ViewModifier {
     let isDefault: Bool
     let isInBar: Bool
     let shape: FocusRingShape
-    let action: (() -> Void)?
+    let answer: (InputCommand) -> Bool
+    @State private var id = UUID()
     @Environment(\.controllerFocus) private var group
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.controllerMenu) private var menu
+    @Environment(\.showChoices) private var showChoices
 
     func body(content: Content) -> some View {
-        if let action { group?.setAction(id, action) }
-        return Group {
-            if let group {
-                item(content, in: group)
-            } else {
-                content
-            }
+        if let group {
+            let isFocused = group.focused == id
+            content
+                .environment(\.hasControllerFocus, isFocused)
+                .inputFocus(isFocused, .ring(shape))
+                .id(id)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { group.setFrame(id, $0) }
+                .onAppear { group.add(id, isDefault: isDefault, isInBar: isInBar, isEnabled: isReachable) }
+                .onChange(of: isReachable) { group.setEnabled(id, isReachable) }
+                .onDisappear { group.remove(id) }
+                .controllerCommands(isEnabled: isFocused && isReachable) { command in
+                    if isEnabled, answer(command) { return true }
+                    guard command == .menu, let menu else { return false }
+                    showChoices(menu)
+                    return true
+                }
+        } else {
+            content
         }
     }
 
-    private func item(_ content: Content, in group: ControllerFocusGroup) -> some View {
-        content
-            .environment(\.controllerFocusItem, id)
-            .inputFocus(group.focused == id, .ring(shape))
-            .id(id)
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { group.setFrame(id, $0) }
-            .onAppear { group.add(id, isDefault: isDefault, isInBar: isInBar, isEnabled: isEnabled) }
-            .onChange(of: isEnabled) { group.setEnabled(id, isEnabled) }
-            .onDisappear { group.remove(id) }
+    /// A stop that is off stays reachable while it has a menu, so its actions (a mod's Delete)
+    /// still are.
+    private var isReachable: Bool { isEnabled || menu != nil }
+}
+
+/// A toggle as it is drawn anyway, made a stop that A turns on or off.
+private struct ControllerToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        let isOn = configuration.$isOn
+        Toggle(configuration)
+            .controllerFocus { isOn.wrappedValue.toggle() }
     }
 }

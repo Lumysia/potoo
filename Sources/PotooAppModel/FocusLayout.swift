@@ -43,12 +43,6 @@ public struct FocusLayout<ID: Hashable> {
         place()
     }
 
-    /// The item focus is on, while it can be pressed.
-    public var pressable: ID? {
-        guard let focused, reachable[focused] != nil else { return nil }
-        return focused
-    }
-
     /// Moves focus to the nearest item `direction`, saying whether there was one.
     public mutating func move(_ direction: GridDirection) -> Bool {
         guard let focused, let from = items[focused]?.frame, let next = nearest(to: from, direction) else { return false }

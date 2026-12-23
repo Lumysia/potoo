@@ -9,10 +9,11 @@ import SwiftUI
 /// takes the size of the pane in front.
 struct MacSettings: View {
     let players: PlayersModel
+    @State private var shown = Pane.games
 
     var body: some View {
-        TabView {
-            Tab("Games", systemImage: "gamecontroller") {
+        TabView(selection: $shown) {
+            Tab("Games", systemImage: "gamecontroller", value: Pane.games) {
                 pane {
                     if let app = players.app {
                         SettingsView(model: app.settings(for: nil))
@@ -22,7 +23,7 @@ struct MacSettings: View {
                     }
                 }
             }
-            Tab("Appearance", systemImage: "paintpalette") {
+            Tab("Appearance", systemImage: "paintpalette", value: Pane.appearance) {
                 pane {
                     if let app = players.app {
                         AppearanceView(model: app.appearance)
@@ -31,35 +32,52 @@ struct MacSettings: View {
                     }
                 }
             }
-            Tab("Storage", systemImage: "internaldrive") {
+            Tab("Storage", systemImage: "internaldrive", value: Pane.storage) {
                 pane { GamesLocationSettings(model: players.gamesLocation, moving: players.moving) }
             }
             if let app = players.app {
                 if let console = app.systemFiles() {
-                    Tab("Console", systemImage: "externaldrive") {
+                    Tab("Console", systemImage: "externaldrive", value: Pane.console) {
                         pane { ConsoleFilesView(model: console).environment(app) }
                     }
                 }
                 if let amiibo = app.amiibo() {
-                    Tab("amiibo", systemImage: "dot.radiowaves.left.and.right") {
+                    Tab("amiibo", systemImage: "dot.radiowaves.left.and.right", value: Pane.amiibo) {
                         pane { AmiiboView(model: amiibo).environment(app).fillsPresentationHeight() }
                     }
                 }
                 if let burrow = app.identity.burrow {
-                    Tab("Network", systemImage: "network") {
+                    Tab("Network", systemImage: "network", value: Pane.network) {
                         pane { NetworkView(model: app.network(on: burrow)).environment(app) }
                     }
                 }
             }
         }
+        .controllerPanes($shown, in: panes)
+        .choicePanelHost()
         .environment(players)
         .environment(players.pictures)
         .chosenAccent(players.app?.appearance)
     }
 
+    private var panes: [Pane] {
+        guard let app = players.app else { return [.games, .appearance, .storage] }
+        var panes: [Pane] = [.games, .appearance, .storage]
+        if app.systemFiles() != nil { panes.append(.console) }
+        if app.amiibo() != nil { panes.append(.amiibo) }
+        if app.identity.burrow != nil { panes.append(.network) }
+        return panes
+    }
+
     private func pane<Page: View>(@ViewBuilder _ page: () -> Page) -> some View {
-        NavigationStack(root: page)
-            .settingsPaneSize()
+        NavigationStack {
+            page().controllerFocusGroup()
+        }
+        .settingsPaneSize()
+    }
+
+    private enum Pane: Hashable {
+        case games, appearance, storage, console, amiibo, network
     }
 }
 

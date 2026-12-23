@@ -58,10 +58,12 @@ struct AmiiboView: View {
     private var actions: some View {
         Button("Add from File…", systemImage: "doc.badge.plus") { isChoosingFile = true }
         AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
+            .controllerFocus(isInBar: true)
             .disabled(model.isFetching)
         #if os(macOS)
         if let folder = model.collection.first?.file.deletingLastPathComponent() {
             Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.open(folder) }
+                .controllerFocus(isInBar: true) { NSWorkspace.shared.open(folder) }
         }
         #endif
     }
@@ -69,8 +71,9 @@ struct AmiiboView: View {
     @ViewBuilder
     private var sections: some View {
         if model.title == nil, !model.catalog.games.isEmpty {
+            let picked = Binding(get: { model.picked }, set: { game in Task { await model.pick(game) } })
             Section {
-                Picker("Game", selection: Binding(get: { model.picked }, set: { game in Task { await model.pick(game) } })) {
+                Picker("Game", selection: picked) {
                     Text("All Games").tag(TitleID?.none)
                     if !model.games.mine.isEmpty {
                         Section("Your Games") {
@@ -84,6 +87,10 @@ struct AmiiboView: View {
                 #if os(iOS)
                 .pickerStyle(.navigationLink)
                 #endif
+                .controllerPicker(picked, options: [TitleID?.none] + (model.games.mine + model.games.others).map { TitleID?.some($0.id) }, title: Text("Game")) { id in
+                    let game = (model.games.mine + model.games.others).first { $0.id == id }
+                    return game.map { Text(verbatim: $0.name) } ?? Text("All Games")
+                }
             }
         }
         if model.canScan, let scanned = model.scanned {
@@ -99,6 +106,7 @@ struct AmiiboView: View {
                     }
                 } else if !model.missingForGame.isEmpty {
                     AsyncButton("Generate \(model.missingForGame.count) Missing", systemImage: "sparkles") { await model.generateMissing() }
+                        .controllerFocus()
                 }
                 ForEach(model.forGame) { entry in
                     if let amiibo = entry.owned {
@@ -175,9 +183,10 @@ struct AmiiboView: View {
                     .accessibilityLabel(Text("In My amiibo"))
             }
         }
-        .rowActions {
-            AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(amiibo) }
-        }
+        .controllerFocus()
+        .rowActions(title: Text(verbatim: amiibo.name), [
+            Choice(id: "remove", title: Text("Remove"), systemImage: "trash", role: .destructive) { Task { await model.remove(amiibo) } },
+        ])
     }
 
     /// A figure the collection doesn't hold yet: Generate makes its amiibo on this device, and
@@ -191,6 +200,7 @@ struct AmiiboView: View {
                 .controlSize(.small)
                 .accessibilityLabel(Text("Generate \(figure.name)"))
         }
+        .controllerFocus()
     }
 }
 

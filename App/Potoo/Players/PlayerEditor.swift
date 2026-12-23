@@ -39,12 +39,14 @@ struct PlayerEditor: View {
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)
                             .submitLabel(.done)
+                            .controllerField()
                     }
                 }
                 Section {
                     PhotoChooser { image in await choosePhoto(image) }
                     if avatar.photo != nil {
                         Button("Remove Photo", role: .destructive) { avatar.photo = nil }
+                            .controllerFocus { avatar.photo = nil }
                     }
                 }
                 Section("Animal") {
@@ -56,6 +58,7 @@ struct PlayerEditor: View {
                 if editing != nil, players.players.count > 1 {
                     Section {
                         Button("Remove Player", role: .destructive) { isConfirmingRemoval = true }
+                            .controllerFocus { isConfirmingRemoval = true }
                     }
                 }
             }
@@ -70,22 +73,17 @@ struct PlayerEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton(editing == nil ? "Add" : "Done") { await save() }
                         .defaultButton()
+                        .controllerFocus(isInBar: true)
                         .disabled(keptName == nil)
                 }
             }
-            .alert("Couldn’t Use This Photo", isPresented: $isPhotoRejected) {
-                Button("OK") {}
-            } message: {
-                Text("Choose another photo.")
+            .question(isPresented: $isPhotoRejected, style: .alert) {
+                ChoiceList(id: "photo-rejected", title: Text("Couldn’t Use This Photo"), message: Text("Choose another photo."), choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
             }
-            .confirmationDialog("Remove \(editing?.name ?? "")?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
-                AsyncButton("Remove Player", role: .destructive) {
-                    guard let editing else { return }
-                    await players.remove(editing.id)
-                    dismiss()
-                }
-            } message: {
-                Text("Their saves, games and settings on this device are deleted.")
+            .question(isPresented: $isConfirmingRemoval) {
+                ChoiceList(id: "remove-player", title: Text("Remove \(editing?.name ?? "")?"), message: Text("Their saves, games and settings on this device are deleted."), choices: [
+                    Choice(id: "remove", title: Text("Remove Player"), role: .destructive) { Task { await remove() } },
+                ], startsOnCancel: true)
             }
         }
         .busyScope()
@@ -102,6 +100,12 @@ struct PlayerEditor: View {
         }
         chosenPhotos.append(photo)
         avatar.photo = photo
+    }
+
+    private func remove() async {
+        guard let editing else { return }
+        await players.remove(editing.id)
+        dismiss()
     }
 
     private func save() async {
@@ -166,6 +170,7 @@ struct ChoiceGrid<Choice: Hashable, Label: View>: View {
                         .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
+                .controllerFocus(shape: .circle) { chosen = choice }
                 .accessibilityLabel(Text(name(choice)))
                 .accessibilityAddTraits(isChosen ? .isSelected : [])
             }

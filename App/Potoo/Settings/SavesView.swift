@@ -23,10 +23,8 @@ struct SavesView: View {
             Section {
                 Button("Import Save…", systemImage: "square.and.arrow.down") { isChoosingImport = true }
                 #if os(macOS)
-                Button("Show Import Folder", systemImage: "folder") {
-                    try? FileManager.default.createDirectory(at: app.saveImport.folder, withIntermediateDirectories: true)
-                    NSWorkspace.shared.activateFileViewerSelecting([app.saveImport.folder])
-                }
+                Button("Show Import Folder", systemImage: "folder", action: showImportFolder)
+                    .controllerFocus(action: showImportFolder)
                 #endif
             } header: {
                 Text("Import")
@@ -49,12 +47,19 @@ struct SavesView: View {
         }
         .task { await model.follow() }
         .failureAlert($model.failure)
-        .confirmationDialog("Put Back This Save?", isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), titleVisibility: .visible, presenting: restoring) { backup in
-            Button("Restore") { Task { await model.restore(backup) } }
-        } message: { _ in
-            Text("The save on this device is kept as a backup first.")
+        .question($restoring) { backup in
+            ChoiceList(id: "restore-\(backup.location)", title: Text("Put Back This Save?"), message: Text("The save on this device is kept as a backup first."), choices: [
+                Choice(id: "restore", title: Text("Restore")) { Task { await model.restore(backup) } },
+            ])
         }
     }
+
+    #if os(macOS)
+    private func showImportFolder() {
+        try? FileManager.default.createDirectory(at: app.saveImport.folder, withIntermediateDirectories: true)
+        NSWorkspace.shared.activateFileViewerSelecting([app.saveImport.folder])
+    }
+    #endif
 }
 
 /// One of a game's saves: how it stands, its copies and its backups. A game with a save for the
@@ -88,6 +93,7 @@ private struct SaveSections: View {
                             .help(Text(verbatim: folder.path))
                     }
                     Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+                        .controllerFocus { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
                 }
                 #endif
             }
@@ -158,6 +164,7 @@ private struct BackupRow: View {
         LabeledContent {
             Button("Restore", action: restore)
                 .buttonStyle(.borderless)
+                .controllerFocus(action: restore)
         } label: {
             VStack(alignment: .leading, spacing: 2) {
                 Text(backup.taken, format: .dateTime.month().day().hour().minute())

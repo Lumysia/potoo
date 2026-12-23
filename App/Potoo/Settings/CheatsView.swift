@@ -23,15 +23,7 @@ struct CheatsView: View {
                                 Text("Custom")
                             }
                         }
-                        .rowActions {
-                            Button("Edit", systemImage: "pencil") { editing = CheatEditing(replacing: cheat, draft: CheatDraft(name: cheat.name, code: cheat.code)) }
-                            Button("Duplicate", systemImage: "plus.square.on.square") {
-                                editing = CheatEditing(replacing: nil, draft: CheatDraft(name: String(localized: "\(cheat.name) Copy"), code: cheat.code))
-                            }
-                            if cheat.isOwn {
-                                AsyncButton("Delete", systemImage: "trash", role: .destructive) { await model.delete(cheat) }
-                            }
-                        }
+                        .rowActions(title: Text(verbatim: cheat.name), actions(for: cheat))
                     }
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
@@ -62,20 +54,38 @@ struct CheatsView: View {
         .navigationTitle("Cheats")
         .toolbar {
             ToolbarItemGroup {
-                Button("New Cheat", systemImage: "plus") { editing = CheatEditing(replacing: nil, draft: CheatDraft()) }
+                Button("New Cheat", systemImage: "plus", action: newCheat)
+                    .controllerFocus(isInBar: true, action: newCheat)
                     .disabled(model.list == nil)
                 AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
+                    .controllerFocus(isInBar: true)
                     .disabled(model.isFetching)
             }
         }
         .sheet(item: $editing) { editing in
             CheatEditor(model: model, editing: editing)
-                .inputLayer()
         }
         .refreshable { await model.refresh() }
         .task { await model.load() }
         .followsGlass()
         .failureAlert($model.failure)
+    }
+
+    private func newCheat() {
+        editing = CheatEditing(replacing: nil, draft: CheatDraft())
+    }
+
+    private func actions(for cheat: Cheat) -> [Choice] {
+        var actions = [
+            Choice(id: "edit", title: Text("Edit"), systemImage: "pencil") { editing = CheatEditing(replacing: cheat, draft: CheatDraft(name: cheat.name, code: cheat.code)) },
+            Choice(id: "duplicate", title: Text("Duplicate"), systemImage: "plus.square.on.square") {
+                editing = CheatEditing(replacing: nil, draft: CheatDraft(name: String(localized: "\(cheat.name) Copy"), code: cheat.code))
+            },
+        ]
+        if cheat.isOwn {
+            actions.append(Choice(id: "delete", title: Text("Delete"), systemImage: "trash", role: .destructive) { Task { await model.delete(cheat) } })
+        }
+        return actions
     }
 
     private var missing: String {

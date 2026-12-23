@@ -60,10 +60,8 @@ struct ModsView: View {
                 Button("Add Mod…", systemImage: "plus") { isChoosing = true }
                     .disabled(model.isAdding)
                 #if os(macOS)
-                Button("Show in Finder", systemImage: "folder") {
-                    try? FileManager.default.createDirectory(at: model.folder, withIntermediateDirectories: true)
-                    NSWorkspace.shared.open(model.folder)
-                }
+                Button("Show in Finder", systemImage: "folder", action: showFolder)
+                    .controllerFocus(isInBar: true, action: showFolder)
                 #endif
             }
         }
@@ -75,25 +73,26 @@ struct ModsView: View {
                 if opened { source.stopAccessingSecurityScopedResource() }
             }
         }
-        .confirmationDialog(
-            "Prepare the Game Again with This Mod?",
-            isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
-            titleVisibility: .visible,
-            presenting: confirming
-        ) { item in
-            AsyncButton("Send to Build Host and Prepare") { await model.setEnabled(true, item) }
-        } message: { _ in
-            Text("This mod changes the game’s code, so its patch files go to your build host and the game is prepared again. Only use mods from people you trust.")
+        .question($confirming) { item in
+            ChoiceList(id: "rebuild-\(item.entry.id)", title: Text("Prepare the Game Again with This Mod?"), message: Text("This mod changes the game’s code, so its patch files go to your build host and the game is prepared again. Only use mods from people you trust."), choices: [
+                Choice(id: "prepare", title: Text("Send to Build Host and Prepare")) { Task { await model.setEnabled(true, item) } },
+            ])
         }
         .sheet(item: $sharing) { item in
             ModShareSheet(model: model, item: item)
-                .inputLayer()
         }
         .refreshable { await model.reload() }
         .task { await model.follow() }
         .followsGlass()
         .failureAlert($model.failure)
     }
+
+    #if os(macOS)
+    private func showFolder() {
+        try? FileManager.default.createDirectory(at: model.folder, withIntermediateDirectories: true)
+        NSWorkspace.shared.open(model.folder)
+    }
+    #endif
 
     private static let pickable: [UTType] = [.folder, .zip] + ["ips", "pchtxt"].compactMap { UTType(filenameExtension: $0) }
 
@@ -115,12 +114,13 @@ struct ModsView: View {
             }
         }
         .disabled(model.build == nil || item.problem != nil || (!model.fits(item) && !model.isEnabled(item)))
-        .rowActions {
-            if model.canShare {
-                Button("Share…", systemImage: "square.and.arrow.up") { sharing = item }
-            }
-            AsyncButton("Delete", systemImage: "trash", role: .destructive) { await model.remove(item) }
-        }
+        .rowActions(title: Text(verbatim: item.entry.name.resolved(for: Locale.preferredLanguages)), actions(for: item))
+    }
+
+    private func actions(for item: WorkshopItem) -> [Choice] {
+        let delete = Choice(id: "delete", title: Text("Delete"), systemImage: "trash", role: .destructive) { Task { await model.remove(item) } }
+        guard model.canShare else { return [delete] }
+        return [Choice(id: "share", title: Text("Share…"), systemImage: "square.and.arrow.up") { sharing = item }, delete]
     }
 
     private var onDevice: [WorkshopItem] { model.items.filter(\.onDevice) }
@@ -148,6 +148,7 @@ struct ModsView: View {
                     .buttonStyle(.bordered)
             }
         }
+        .controllerFocus()
     }
 
     /// The friend who shared a mod, or nil when it came from the player's own devices.

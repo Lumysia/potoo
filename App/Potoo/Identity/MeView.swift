@@ -37,12 +37,10 @@ struct MeView: View {
         .toolbar {
             ToolbarItem {
                 #if os(macOS)
-                Button("Settings", systemImage: "gearshape") {
-                    dismiss()
-                    openSettings()
-                }
+                Button("Settings", systemImage: "gearshape", action: showSettings)
+                    .controllerFocus(isInBar: true, action: showSettings)
                 #else
-                NavigationLink {
+                PageLink(isInBar: true) {
                     SettingsHome(app: app)
                 } label: {
                     Label("Settings", systemImage: "gearshape")
@@ -50,36 +48,46 @@ struct MeView: View {
                 #endif
             }
         }
+        .pageLinks()
         .sheet(item: $editing) { player in
-            if let players { PlayerEditor(players: players, editing: player).inputLayer() }
+            if let players { PlayerEditor(players: players, editing: player) }
         }
         .sheet(isPresented: $isAdding) {
-            if let players { PlayerEditor(players: players, editing: nil).inputLayer() }
+            if let players { PlayerEditor(players: players, editing: nil) }
+        }
+        .question(isPresented: $isConfirmingSignOut) {
+            ChoiceList(id: "sign-out", title: Text("Sign Out on This Device?"), message: Text("\(player.name) stays here as a local player, and saves on this device stop syncing."), choices: [
+                Choice(id: "sign-out", title: Text("Sign Out"), role: .destructive) { Task { await players?.signOut() } },
+            ], startsOnCancel: true)
         }
     }
+
+    #if os(macOS)
+    private func showSettings() {
+        dismiss()
+        openSettings()
+    }
+    #endif
 
     @ViewBuilder
     private var onlineIdentity: some View {
         if let burrow = identity.burrow {
             Section("Online Identity") {
                 FriendCodeRow(title: "Friend Code", friends: burrow.friends)
-                NavigationLink {
+                PageLink {
                     DevicesView(model: app.devices(on: burrow))
                 } label: {
                     LabeledContent("Devices and Hosts", value: burrow.identity.devices.all.count.formatted())
                 }
-                if let players {
+                if players != nil {
                     Button("Sign Out on This Device", role: .destructive) { isConfirmingSignOut = true }
-                        .confirmationDialog("Sign Out on This Device?", isPresented: $isConfirmingSignOut, titleVisibility: .visible) {
-                            AsyncButton("Sign Out", role: .destructive) { await players.signOut() }
-                        } message: {
-                            Text("\(player.name) stays here as a local player, and saves on this device stop syncing.")
-                        }
+                        .controllerFocus { isConfirmingSignOut = true }
                 }
             }
         } else {
             Section {
                 Button("Set Up Online Identity") { identity.begin() }
+                    .controllerFocus { identity.begin() }
             } header: {
                 Text("Online Identity")
             } footer: {
@@ -108,6 +116,7 @@ private struct PlayerHeader: View {
                         }
                 }
                 .buttonStyle(.plain)
+                .controllerFocus(shape: .circle, action: edit)
                 .accessibilityLabel(Text("Edit Picture and Name"))
                 Text(verbatim: player.name)
                     .font(.title2.bold())
@@ -151,12 +160,14 @@ private struct PlayersSection: View {
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .rowActions {
-                    Button("Edit Player…", systemImage: "pencil") { editing = player }
-                }
+                .controllerFocus()
+                .rowActions(title: Text(verbatim: player.name), [
+                    Choice(id: "edit", title: Text("Edit Player…"), systemImage: "pencil") { editing = player },
+                ])
                 .accessibilityAction(named: Text("Edit Player")) { editing = player }
             }
             Button("Add Player…", systemImage: "person.badge.plus") { isAdding = true }
+                .controllerFocus { isAdding = true }
                 .disabled(players.players.count >= Player.limit)
             Toggle("Ask Who’s Playing When Potoo Opens", isOn: Binding(get: { players.asksAtLaunch }, set: { asks in Task { await players.setAsksAtLaunch(asks) } }))
         } header: {
@@ -212,18 +223,19 @@ struct SettingsHome: View {
 
     var body: some View {
         List {
-            NavigationLink("Game Defaults") { SettingsView(model: app.settings(for: nil)) }
-            NavigationLink("Appearance") { AppearanceView(model: app.appearance) }
+            PageLink("Game Defaults") { SettingsView(model: app.settings(for: nil)) }
+            PageLink("Appearance") { AppearanceView(model: app.appearance) }
             if let amiibo = app.amiibo() {
-                NavigationLink("amiibo") { AmiiboView(model: amiibo) }
+                PageLink("amiibo") { AmiiboView(model: amiibo) }
             }
             if let console = app.systemFiles() {
-                NavigationLink("Console Files") { ConsoleFilesView(model: console) }
+                PageLink("Console Files") { ConsoleFilesView(model: console) }
             }
             if let burrow = app.identity.burrow {
-                NavigationLink("Network") { NetworkView(model: app.network(on: burrow)) }
+                PageLink("Network") { NetworkView(model: app.network(on: burrow)) }
             }
         }
+        .pageLinks()
         .navigationTitle("Settings")
     }
 }

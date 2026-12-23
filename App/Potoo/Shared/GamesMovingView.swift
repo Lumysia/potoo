@@ -64,6 +64,7 @@ struct GamesMoveCancelButton: View {
 
     var body: some View {
         Button("Cancel", role: .cancel) { moving.cancel() }
+            .controllerFocus { moving.cancel() }
             .disabled(moving.isCancelling)
     }
 }

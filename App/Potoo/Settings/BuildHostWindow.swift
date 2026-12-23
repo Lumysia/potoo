@@ -41,11 +41,14 @@ struct BuildHostWindow: View {
         .frame(minWidth: 520, minHeight: 360)
         .task { await model.follow() }
         .failureAlert($model.failure)
-        .confirmationDialog("Delete This Build?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { build in
-            Button("Delete", role: .destructive) { Task { await model.delete(build) } }
-        } message: { _ in
-            Text("A device that asks for it again waits for a new build.")
+        .question($deleting) { build in
+            ChoiceList(id: "delete-\(build.id)", title: Text("Delete This Build?"), message: Text("A device that asks for it again waits for a new build."), choices: [
+                Choice(id: "delete", title: Text("Delete"), role: .destructive) { Task { await model.delete(build) } },
+            ])
         }
+        .controllerPanes($pane, in: [.activity, .stored])
+        .controllerFocusGroup()
+        .choicePanelHost()
     }
 
     private var activity: some View {
@@ -60,6 +63,7 @@ struct BuildHostWindow: View {
                 ForEach(model.open) { job in
                     HostJobRow(job: job) {
                         Button("Cancel") { Task { await model.cancel(job) } }
+                            .controllerFocus { Task { await model.cancel(job) } }
                     }
                 }
             }
@@ -71,6 +75,7 @@ struct BuildHostWindow: View {
                     HostJobRow(job: job) {
                         if job.kind == .game, job.state != .built {
                             Button("Build Again") { Task { await model.buildAgain(job) } }
+                                .controllerFocus { Task { await model.buildAgain(job) } }
                         }
                     }
                 }
@@ -89,6 +94,7 @@ struct BuildHostWindow: View {
                         HStack(spacing: 12) {
                             Text(build.bytes, format: .byteCount(style: .file)).foregroundStyle(.secondary)
                             Button("Delete", role: .destructive) { deleting = build }
+                                .controllerFocus { deleting = build }
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
@@ -151,6 +157,7 @@ private struct HostJobRow<Actions: View>: View {
             if job.state == .failed, !job.logTail.isEmpty {
                 Button(showsLog ? "Hide Log" : "Show Log") { showsLog.toggle() }
                     .buttonStyle(.link)
+                    .controllerFocus { showsLog.toggle() }
                     .font(.caption)
                     .padding(.leading, 28)
                 if showsLog {
