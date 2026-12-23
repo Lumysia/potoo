@@ -24,37 +24,41 @@ extension GameInstaller {
     /// session runs it; otherwise at the next cleanup point. An archive for a request that is
     /// neither installed nor being prepared is dropped, and one that can't be fetched waits.
     func joinArchives() async {
-        guard !joining else {
-            joinAgain = true
-            return
-        }
-        joining = true
-        repeat {
-            joinAgain = false
-            guard let (archives, records, preparations) = try? await transact({ db in
-                (try InstallTables.archives(db), try InstallTables.records(db), try InstallTables.preparations(db))
-            }) else { break }
-            let inUse = await buildsInUse()
-            for (request, chunk) in archives {
-                guard let record = records.first(where: { $0.requests.contains(request) }) else {
-                    if !preparations.contains(where: { $0.request.id == request }) {
-                        try? await write { db in try InstallTables.deleteArchive(request, db) }
-                    }
-                    continue
+        await joining.run { await joinWaitingArchives() }
+    }
+
+    private func joinWaitingArchives() async {
+        guard let (archives, records, preparations) = try? await transact({ db in
+            (try InstallTables.archives(db), try InstallTables.records(db), try InstallTables.preparations(db))
+        }) else { return }
+        let inUse = await engines.buildsInUse()
+        for (request, chunk) in archives {
+            guard let record = records.first(where: { $0.requests.contains(request) }) else {
+                if !preparations.contains(where: { $0.request.id == request }) {
+                    try? await write { db in try InstallTables.deleteArchive(request, db) }
                 }
-                guard !inUse.contains(request), let host = record.builds.first(where: { $0.request == request })?.host else { continue }
-                try? await join(chunk, to: request, of: record.title, from: host)
+                continue
             }
-        } while joinAgain
-        joining = false
+            guard !inUse.contains(request), let host = record.builds.first(where: { $0.request == request })?.host else { continue }
+            try? await join(chunk, to: request, of: record.title, from: host)
+        }
     }
 
     private func join(_ chunk: Chunk, to request: BuildRequestID, of title: TitleID, from host: PersonID) async throws(Reason) {
         let key = "archive/" + request.rawValue
-        try await admit(key, missing: folder.has(chunk.digest) ? [] : [chunk], from: host, layout: 0)
-        defer { release(key) }
-        try await obtain(chunk, from: host, for: request)
-        let build = try await turn(title) { () async throws(Reason) -> InstallRecord.Build? in
+        try await chunks.holding(key, missing: folder.has(chunk.digest) ? [] : [chunk], from: host, layout: 0) { () async throws(Reason) in
+            try await chunks.obtain(chunk, from: host, for: request)
+            guard let build = try await record(chunk, with: request, of: title) else { return }
+            try await chunks.place(build)
+            try await write { db in try InstallTables.deleteArchive(request, db) }
+            board.changed(title)
+            reportHeld()
+        }
+    }
+
+    /// Adds a chunk to the build made for `request`, if the game still has it, and returns the build.
+    private func record(_ chunk: Chunk, with request: BuildRequestID, of title: TitleID) async throws(Reason) -> InstallRecord.Build? {
+        try await turn(title) { () async throws(Reason) -> InstallRecord.Build? in
             try await self.transact { db -> InstallRecord.Build? in
                 var record = try InstallTables.recordOrEmpty(title, db)
                 let joined = { (build: inout InstallRecord.Build?) -> InstallRecord.Build? in
@@ -68,11 +72,6 @@ extension GameInstaller {
                 return build
             }
         }
-        guard let build else { return }
-        try await place(build)
-        try await write { db in try InstallTables.deleteArchive(request, db) }
-        board.changed(title)
-        pumpHeld()
     }
 
     func cacheBytes(of title: TitleID, build: InstalledBuild) async -> Int64 {
