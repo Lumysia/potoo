@@ -9,7 +9,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     private var hostActors: [PersonID: FakeBuildHost]
     private var logs: [BuildRequestID: ReplayLog<BuildUpdate>] = [:]
     private var seenMessages: Set<String> = []
-    private var lastProgress: [BuildRequestID: BuildProgress] = [:]
+    private var lastStanding: [BuildRequestID: BuildStanding] = [:]
     private var hostOf: [BuildRequestID: PersonID] = [:]
     private var lastPaused: [BuildRequestID: Reason] = [:]
     private var scanning = false
@@ -160,7 +160,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         if let log = logs[request] { return log }
         let log = ReplayLog<BuildUpdate>(supersedes: { new, old in
             switch (new, old) {
-            case (.progress, .progress), (.paused, .paused): true
+            case (.standing, .standing), (.paused, .paused): true
             default: false
             }
         })
@@ -201,14 +201,14 @@ public actor FakeBuildServiceClient: BuildServiceClient {
             log(of: message.content.request).append(.chunkReady(message.content.chunk))
         }
         for status in await world.statuses(HostStatus.self) where hostActors[status.person] != nil {
-            for request in logs.keys where hostOf[request] == status.person && lastPaused[request] != status.status.paused {
-                lastPaused[request] = status.status.paused
-                log(of: request).append(.paused(status.status.paused))
-            }
-            for progress in status.status.jobs {
-                for request in progress.requests where logs[request] != nil && lastProgress[request] != progress {
-                    lastProgress[request] = progress
-                    log(of: request).append(.progress(progress))
+            for request in logs.keys where hostOf[request] == status.person {
+                if lastPaused[request] != status.status.paused {
+                    lastPaused[request] = status.status.paused
+                    log(of: request).append(.paused(status.status.paused))
+                }
+                if let standing = status.status.standing(of: request, after: lastStanding[request]), lastStanding[request] != standing {
+                    lastStanding[request] = standing
+                    log(of: request).append(.standing(standing))
                 }
             }
         }

@@ -81,7 +81,9 @@ private struct DownloadDetail: View {
                     LabeledContent("Build Host", value: hostName)
                 }
                 switch task.preparation {
-                case .building(let progress?, paused: nil):
+                case .building(.queued(let ahead), _) where ahead > 0:
+                    LabeledContent("Builds Ahead", value: ahead, format: .number)
+                case .building(.running(let progress), paused: nil):
                     LabeledContent("Step") {
                         Text("\(progress.stepIndex + 1) of \(progress.stepCount): \(Text(buildStep: progress.step.name))")
                     }

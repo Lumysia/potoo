@@ -27,7 +27,7 @@ public struct BuildHost: Hashable, Sendable {
 /// What happens to one build request, in order.
 public enum BuildUpdate: Hashable, Sendable {
     case accepted(BuildAccepted)
-    case progress(BuildProgress)
+    case standing(BuildStanding)
     /// The host holds its work back for this reason; nil once it goes on.
     case paused(Reason?)
     case chunkReady(Chunk)
@@ -64,7 +64,7 @@ public protocol BuildServiceClient: Sendable {
     func cancel(_ request: BuildRequestID) async throws(Reason)
 
     /// A new stream of a request's updates. It first replays what is already known (accepted,
-    /// ready chunks, the latest progress, the result), so a device that reconnects resumes by
+    /// ready chunks, where it stands, the result), so a device that reconnects resumes by
     /// request id. The stream finishes after `finished`.
     func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate>
 

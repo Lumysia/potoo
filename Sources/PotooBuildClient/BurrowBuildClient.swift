@@ -23,7 +23,7 @@ public actor BurrowBuildClient: BuildServiceClient {
     var names: [PotooInterface.PersonID: String] = [:]
     var hostOf: [BuildRequestID: PotooInterface.PersonID] = [:]
     var logs: [BuildRequestID: ReplayLog<BuildUpdate>] = [:]
-    var lastProgress: [BuildRequestID: BuildProgress] = [:]
+    var lastStanding: [BuildRequestID: BuildStanding] = [:]
     var lastPaused: [BuildRequestID: Reason] = [:]
     var seen: Set<MessageID> = []
     var followers: [Task<Void, Never>] = []
@@ -286,7 +286,7 @@ extension BurrowBuildClient {
         if let log = logs[request] { return log }
         let log = ReplayLog<BuildUpdate>(supersedes: { new, old in
             switch (new, old) {
-            case (.progress, .progress), (.paused, .paused): true
+            case (.standing, .standing), (.paused, .paused): true
             default: false
             }
         })
@@ -328,25 +328,23 @@ extension BurrowBuildClient {
             if let id = BurrowCore.PersonID(person.rawValue) { await name(id) }
         }
         statuses = fresh
-        for request in logs.keys { tellPaused(request) }
-        for status in fresh.values {
-            for progress in status.jobs {
-                for request in progress.requests where logs[request] != nil && lastProgress[request] != progress {
-                    lastProgress[request] = progress
-                    log(of: request).append(.progress(progress))
-                }
-            }
-        }
+        for request in logs.keys { tellStatus(request) }
         hub.send(.hosts)
     }
 
-    /// Adds to a request's updates why its host holds it back, when that changed.
-    func tellPaused(_ request: BuildRequestID) {
+    /// Adds to a request's updates why its host holds it back and where it stands there, when
+    /// that changed.
+    func tellStatus(_ request: BuildRequestID) {
         guard let host = hostOf[request] else { return }
         let reason = statuses[host]?.paused
-        guard lastPaused[request] != reason else { return }
-        lastPaused[request] = reason
-        log(of: request).append(.paused(reason))
+        if lastPaused[request] != reason {
+            lastPaused[request] = reason
+            log(of: request).append(.paused(reason))
+        }
+        if let standing = statuses[host]?.standing(of: request, after: lastStanding[request]), lastStanding[request] != standing {
+            lastStanding[request] = standing
+            log(of: request).append(.standing(standing))
+        }
     }
 
     func absorb(_ message: Message, in friend: BurrowCore.PersonID) async {
@@ -368,7 +366,7 @@ extension BurrowBuildClient {
                 let accepted = try BuildAccepted.decoded(from: payload.bytes, version: payload.version)
                 hostOf[accepted.request] = host
                 log(of: accepted.request).append(.accepted(accepted))
-                tellPaused(accepted.request)
+                tellStatus(accepted.request)
             case BuildChunkReady.descriptor.name where fromHost:
                 let ready = try BuildChunkReady.decoded(from: payload.bytes, version: payload.version)
                 log(of: ready.request).append(.chunkReady(ready.chunk))

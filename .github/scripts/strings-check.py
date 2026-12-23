@@ -141,7 +141,7 @@ def main():
         for (table, key), place in sorted(extracted.items()):
             if has_words(key) and key not in CATALOGS.get(table, {"strings": {}})["strings"]:
                 problems.append(f"{table}: {key!r} has no row ({place})")
-        sources = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "App").rglob("*.swift"))
+        sources = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "App/Potoo").rglob("*.swift"))
         for key, row in CATALOGS["Localizable"]["strings"].items():
             literal = '"' + key.replace("\\", "\\\\").replace('"', '\\"') + '"'
             if row.get("extractionState") != "manual" and ("Localizable", key) not in extracted and literal not in sources:

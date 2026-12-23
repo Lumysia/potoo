@@ -388,6 +388,31 @@ struct BuildServiceTests {
         #expect(try await fixture.host.activity().paused == nil)
     }
 
+    @Test func everyRequestIsToldItsPlaceBehindTheRunningBuild() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.hold()
+        let first = fixture.request(fixture.manifest(base: try await fixture.source("first.nsp", "first")))
+        try await fixture.host.receive(first, from: "alice")
+        try await eventually { fixture.engine.isHeld }
+        let manifests = [fixture.manifest(base: try await fixture.source("second.nsp", "second")), fixture.manifest(base: try await fixture.source("third.nsp", "third"))]
+        let second = fixture.request(manifests[0]), third = fixture.request(manifests[1]), joined = fixture.request(manifests[1])
+        try await fixture.host.receive(second, from: "bob")
+        try await fixture.host.receive(third, from: "alice")
+        try await fixture.host.receive(joined, from: "bob")
+        let places = { (id: BuildRequestID) in fixture.transport.statuses.last?.standing(of: id, after: nil) }
+        #expect(places(second.id) == .queued(ahead: 1))
+        #expect(places(third.id) == .queued(ahead: 2))
+        #expect(places(joined.id) == .queued(ahead: 2))
+
+        try await fixture.host.cancel(second.id, from: "bob")
+        #expect(places(second.id) == nil)
+        #expect(places(third.id) == .queued(ahead: 1))
+        try await fixture.host.cancel(first.id, from: "alice")
+        await fixture.host.waitUntilIdle()
+        #expect(fixture.transport.statuses.last?.queue?.isEmpty == true)
+    }
+
     @Test func aPausedHostWithNothingToBuildSaysNothing() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

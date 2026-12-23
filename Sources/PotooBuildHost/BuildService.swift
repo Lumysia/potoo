@@ -93,6 +93,7 @@ public actor BuildService {
                     try Self.queue(BuildChunkReady(request: request.id, chunk: chunk), to: person, in: db)
                 }
             }
+            await publishStatus(force: true)
         } else if let artifact = try await finishedArtifact(for: request.manifest, manifestDigest: manifestDigest) {
             try database.writing { db in
                 try RequestRow(id: request.id.rawValue, person: person.rawValue, job: nil, device: try Wire.encode(request.device), receivedAt: Date(), state: .answered).insert(db)
@@ -129,6 +130,7 @@ public actor BuildService {
             return jobID
         }
         if let stopped { abandon(BuildJobID(stopped)) }
+        await publishStatus(force: true)
     }
 
     /// Waits until every queued job has run.
@@ -246,11 +248,10 @@ public actor BuildService {
         await pause(for: applications.contains(where: engine.isGame) ? .hostPlaying : nil)
     }
 
-    /// Runs the queued jobs, or, while the host is paused, tells whoever waits for them why they don't run.
+    /// Runs the queued jobs unless the host is paused, and tells whoever waits for them where they stand.
     func takeUpWork() async {
-        guard paused == nil else { return await publishStatus(force: true) }
-        guard worker == nil else { return }
-        worker = Task { await self.drain() }
+        if paused == nil, worker == nil { worker = Task { await self.drain() } }
+        await publishStatus(force: true)
     }
 
     /// Ends the running job so that it runs again later, going on from its folder.
