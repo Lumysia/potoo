@@ -39,6 +39,7 @@ struct PostCard: View {
             if !moment.attachments.isEmpty {
                 MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true, showsWhole: open == nil) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
                     .clipShape(.rect(cornerRadius: ActivityStyle.mediaRadius))
+                    .controllerFocus(shape: .rounded(ActivityStyle.mediaRadius)) { view(MediaViewing(attachments: moment.attachments, index: 0)) }
                     .padding(.horizontal, 10)
                     .padding(.top, 12)
             }
@@ -58,8 +59,12 @@ struct PostCard: View {
         .commentDeletion($deletingComment, in: moment, by: model)
     }
 
+    private var menu: ChoiceList {
+        Self.actions(for: moment, model: model, compose: compose, delete: delete)
+    }
+
     @ViewBuilder private var momentActions: some View {
-        let choices = Self.choices(for: moment, model: model, compose: compose, delete: delete)
+        let choices = menu.choices
         ForEach(choices.filter { !$0.isDestructive }) { ChoiceButton(choice: $0) }
         if !moment.text.isEmpty {
             ShareLink(item: moment.text)
@@ -69,7 +74,7 @@ struct PostCard: View {
 
     /// What can be done with a post, for its context menu and a controller's menu panel; the
     /// context menu adds Share, which a panel can't offer.
-    static func choices(for moment: Moment, model: MomentsModel, compose: @escaping (MomentComposer.Mode) -> Void, delete: @escaping (Moment) -> Void) -> [Choice] {
+    static func actions(for moment: Moment, model: MomentsModel, compose: @escaping (MomentComposer.Mode) -> Void, delete: @escaping (Moment) -> Void) -> ChoiceList {
         var choices = [Choice(id: "comment", title: Text("Comment"), systemImage: "bubble.right") { compose(.comment(moment)) }]
         if !moment.text.isEmpty {
             choices.append(Choice(id: "copy", title: Text("Copy"), systemImage: "doc.on.doc") { Pasteboard.copy(moment.text, sensitive: false) })
@@ -77,7 +82,7 @@ struct PostCard: View {
         if model.isMine(moment.author) {
             choices.append(Choice(id: "delete", title: Text("Delete Post"), systemImage: "trash", role: .destructive) { delete(moment) })
         }
-        return choices
+        return ChoiceList(id: "post-\(moment.id)", title: moment.text.isEmpty ? Text("Post") : Text(verbatim: moment.text), choices: choices)
     }
 
     private var header: some View {
@@ -113,6 +118,7 @@ struct PostCard: View {
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
             .fixedSize()
+            .controllerOpens(menu, shape: .circle)
             .padding([.top, .trailing], -7)
         }
     }
@@ -148,6 +154,7 @@ struct PostCard: View {
                     if let open {
                         Button(action: open) { commentCount }
                             .buttonStyle(.plain)
+                            .controllerFocus(action: open)
                     } else {
                         commentCount
                     }
@@ -178,9 +185,7 @@ struct PostCard: View {
     private var actions: some View {
         let liked = model.isLiked(moment)
         return HStack(spacing: 8) {
-            Button {
-                Task { await model.toggleLike(moment) }
-            } label: {
+            Button(action: like) {
                 Label("Like", systemImage: liked ? "heart.fill" : "heart")
                     .foregroundStyle(liked ? AnyShapeStyle(Theme.like) : AnyShapeStyle(.primary))
                     .symbolEffect(.bounce, value: liked)
@@ -190,6 +195,7 @@ struct PostCard: View {
             .sensoryFeedback(.impact(weight: .light), trigger: liked)
             .accessibilityLabel(liked ? Text("Unlike") : Text("Like"))
             .accessibilityValue(Text(moment.likes.count, format: .number))
+            .controllerFocus(shape: .capsule, action: like)
             Button {
                 compose(.comment(moment))
             } label: {
@@ -197,8 +203,13 @@ struct PostCard: View {
                     .frame(maxWidth: .infinity)
             }
             .accessibilityValue(Text(moment.comments.count, format: .number))
+            .controllerFocus(shape: .capsule) { compose(.comment(moment)) }
         }
         .activityChips()
+    }
+
+    private func like() {
+        Task { await model.toggleLike(moment) }
     }
 
     private func comments(open: @escaping () -> Void) -> some View {
@@ -206,6 +217,7 @@ struct PostCard: View {
             if model.hiddenCommentCount(of: moment) > 0 {
                 Button("View all \(moment.comments.count) comments", action: open)
                     .buttonStyle(.plain)
+                    .controllerFocus(action: open)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -225,24 +237,45 @@ struct PostCard: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .controllerFocus { compose(.comment(moment)) }
         }
     }
 }
 
 extension View {
-    /// Asks before a post is deleted: in the system's dialog, or in a menu panel while a
-    /// controller is in use, since a controller can't answer the dialog.
+    /// Asks before the post `moment` holds is deleted.
     func momentDeletion(_ moment: Binding<Moment?>, by model: MomentsModel) -> some View {
-        modifier(MomentDeletion(moment: moment, model: model))
+        question(moment) { moment in
+            ChoiceList(id: "delete-\(moment.id)", title: Text("Delete this post?"), message: Text("It disappears for your friends too."), choices: [
+                Choice(id: "delete", title: Text("Delete Post"), role: .destructive) { Task { await model.delete(moment) } },
+            ], startsOnCancel: true)
+        }
     }
 
+    /// Asks before the comment `comment` holds is deleted from `moment`.
     func commentDeletion(_ comment: Binding<MomentComment?>, in moment: Moment?, by model: MomentsModel) -> some View {
-        confirmationDialog("Delete this comment?", isPresented: Binding(get: { comment.wrappedValue != nil }, set: { if !$0 { comment.wrappedValue = nil } }), titleVisibility: .visible, presenting: comment.wrappedValue) { comment in
-            Button("Delete Comment", role: .destructive) {
-                guard let moment else { return }
-                Task { await model.delete(comment, in: moment) }
-            }
+        question(comment) { comment in
+            ChoiceList(id: "delete-\(comment.id)", title: Text("Delete this comment?"), choices: [
+                Choice(id: "delete", title: Text("Delete Comment"), role: .destructive) {
+                    guard let moment else { return }
+                    Task { await model.delete(comment, in: moment) }
+                },
+            ], startsOnCancel: true)
         }
+    }
+}
+
+private extension MomentsModel {
+    /// What can be done with a comment, for its context menu and a controller's menu panel.
+    func actions(for comment: MomentComment, in moment: Moment, reply: @escaping () -> Void, delete: @escaping () -> Void) -> ChoiceList {
+        var choices = [Choice(id: "reply", title: Text("Reply"), systemImage: "arrowshape.turn.up.left", perform: reply)]
+        if !comment.text.isEmpty {
+            choices.append(Choice(id: "copy", title: Text("Copy"), systemImage: "doc.on.doc") { Pasteboard.copy(comment.text, sensitive: false) })
+        }
+        if canDelete(comment, in: moment) {
+            choices.append(Choice(id: "delete", title: Text("Delete Comment"), systemImage: "trash", role: .destructive, perform: delete))
+        }
+        return ChoiceList(id: "comment-\(comment.id)", title: comment.text.isEmpty ? Text("Comment") : Text(verbatim: comment.text), choices: choices)
     }
 }
 
@@ -304,15 +337,8 @@ private struct CommentLine: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(Text("Replies to this comment"))
-        .contextMenu {
-            Button("Reply", systemImage: "arrowshape.turn.up.left", action: reply)
-            if !comment.text.isEmpty {
-                Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(comment.text, sensitive: false) }
-            }
-            if model.canDelete(comment, in: moment) {
-                Button("Delete Comment", systemImage: "trash", role: .destructive, action: delete)
-            }
-        }
+        .controllerFocus(action: reply)
+        .contextChoices(model.actions(for: comment, in: moment, reply: reply, delete: delete))
     }
 }
 
@@ -359,46 +385,12 @@ struct CommentRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Replies to this comment"))
-                .contextMenu {
-                    Button("Reply", systemImage: "arrowshape.turn.up.left", action: reply)
-                    if !comment.text.isEmpty {
-                        Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(comment.text, sensitive: false) }
-                    }
-                    if model.canDelete(comment, in: moment) {
-                        Button("Delete Comment", systemImage: "trash", role: .destructive, action: delete)
-                    }
-                }
+                .controllerFocus(action: reply)
+                .contextChoices(model.actions(for: comment, in: moment, reply: reply, delete: delete))
                 if !comment.attachments.isEmpty {
                     MediaGrid(attachments: comment.attachments, store: model.media, compact: true) { view(MediaViewing(attachments: comment.attachments, index: $0)) }
                 }
             }
         }
-    }
-}
-
-private struct MomentDeletion: ViewModifier {
-    @Binding var moment: Moment?
-    let model: MomentsModel
-    @State private var presentation = QuestionPresentation<String>()
-
-    private var question: String? {
-        moment.map { "delete-\($0.id)" }
-    }
-
-    func body(content: Content) -> some View {
-        let usesPanel = presentation.usesPanel(for: question)
-        return content
-            .confirmationDialog("Delete this post?", isPresented: Binding(get: { moment != nil && !usesPanel }, set: { if !$0 { moment = nil } }), titleVisibility: .visible, presenting: moment) { moment in
-                Button("Delete Post", role: .destructive) { Task { await model.delete(moment) } }
-            } message: { _ in
-                Text("It disappears for your friends too.")
-            }
-            .choicePanel(Binding(get: {
-                guard usesPanel, let shown = moment, let question else { return nil }
-                return ChoiceList(id: question, title: Text("Delete this post?"), message: Text("It disappears for your friends too."), choices: [
-                    Choice(id: "delete", title: Text("Delete Post"), role: .destructive) { Task { await model.delete(shown) } },
-                ], startsOnCancel: true)
-            }, set: { if $0 == nil { moment = nil } }))
-            .asking(question, in: $presentation)
     }
 }

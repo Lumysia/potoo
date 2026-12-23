@@ -60,13 +60,17 @@ private struct ActivityFeed: View {
                     HStack(alignment: .top, spacing: 0) {
                         posts(shown)
                         ActivitySidebar(activity: activity, model: model)
+                            .inputFocus(focus == .playingNow, .lift)
+                            .id(FeedItem.playingNow)
                             .frame(width: ActivityStyle.sidebarWidth)
                             .padding(.vertical, ActivityStyle.gap)
                             .padding(.trailing, 20)
                     }
                 } else {
-                    if !isSearching, !activity.playingNow.isEmpty || app.play.now != nil {
+                    if showsPlayingNow {
                         PlayingNowStrip(activity: activity, model: model) { isShowingPlayingNow = true }
+                            .inputFocus(focus == .playingNow, .lift)
+                            .id(FeedItem.playingNow)
                             .frame(maxWidth: ActivityStyle.feedWidth + 32, alignment: .leading)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 8)
@@ -141,6 +145,8 @@ private struct ActivityFeed: View {
                 Group {
                     if model.loadingFailed {
                         AsyncButton("Try Again") { await model.loadOlder() }
+                            .inputFocus(focus == .retry, .ring(.capsule))
+                            .id(FeedItem.retry)
                     } else {
                         ProgressView()
                             .task(id: model.page) { await model.loadOlder() }
@@ -153,9 +159,18 @@ private struct ActivityFeed: View {
         .padding(.vertical, ActivityStyle.gap / 2)
     }
 
+    /// Whether friends playing show beside the feed or above it, which opens the whole list.
+    private var showsPlayingNow: Bool {
+        if hasSidebar { return !activity.playingNow.isEmpty || !activity.playedThisWeek().isEmpty }
+        return !isSearching && (!activity.playingNow.isEmpty || app.play.now != nil)
+    }
+
     /// The feed's cards in the order a keyboard or a controller moves through them.
     private var items: [FeedItem] {
-        (isSearching ? [] : [.composer]) + model.shown.map { .post($0.id) }
+        (showsPlayingNow ? [.playingNow] : [])
+            + (isSearching ? [] : [.composer])
+            + model.shown.map { .post($0.id) }
+            + (feed.hasOlder && model.loadingFailed ? [.retry] : [])
     }
 
     private func handle(_ command: InputCommand) -> Bool {
@@ -168,15 +183,16 @@ private struct ActivityFeed: View {
             return true
         case .activate:
             switch focus {
+            case .playingNow: isShowingPlayingNow = true
             case .composer: composing = .post(.text)
             case .post(let id): opened = id
+            case .retry: Task { await model.loadOlder() }
             case nil: return false
             }
             return true
         case .menu:
             guard case .post(let id) = focus, let moment = model.shown.first(where: { $0.id == id }) else { return false }
-            let choices = PostCard.choices(for: moment, model: model, compose: { composing = $0 }, delete: { deleting = $0 })
-            showChoices(ChoiceList(id: "post-\(id)", title: moment.text.isEmpty ? Text("Post") : Text(verbatim: moment.text), choices: choices))
+            showChoices(PostCard.actions(for: moment, model: model, compose: { composing = $0 }, delete: { deleting = $0 }))
             return true
         default:
             return false
@@ -206,8 +222,10 @@ private struct ActivityFeed: View {
 
 /// A card of the feed a keyboard's or a controller's focus can be on.
 private enum FeedItem: Hashable {
+    case playingNow
     case composer
     case post(Moment.ID)
+    case retry
 }
 
 private struct ComposerCard: View {

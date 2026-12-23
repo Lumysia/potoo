@@ -82,9 +82,10 @@ private struct CommentBar: View {
                 HStack(spacing: 6) {
                     Text("Replying to \(model.displayName(of: answering.author, ownName: players.active?.name))")
                         .lineLimit(1)
-                    Button("Cancel", systemImage: "xmark.circle.fill") { self.answering = nil }
+                    Button("Cancel", systemImage: "xmark.circle.fill", action: stopAnswering)
                         .labelStyle(.iconOnly)
                         .buttonStyle(.plain)
+                        .controllerFocus(shape: .circle, action: stopAnswering)
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -95,6 +96,7 @@ private struct CommentBar: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
+                    .controllerFocus(shape: .circle, action: addMedia)
                 TextField("Add a comment", text: $draft, axis: .vertical)
                     .focused($isFocused)
                     .lineLimit(1...4)
@@ -104,6 +106,7 @@ private struct CommentBar: View {
                     .frame(minHeight: 40)
                     .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
                     .onSubmit(send)
+                    .controllerField($isFocused)
                 Button("Send", systemImage: "arrow.up", action: send)
                     .labelStyle(.iconOnly)
                     .fontWeight(.bold)
@@ -111,6 +114,7 @@ private struct CommentBar: View {
                     .buttonBorderShape(.circle)
                     .disabled(text.isEmpty)
                     .keyboardShortcut(.return, modifiers: .command)
+                    .controllerFocus(shape: .circle, action: send)
             }
             .controlSize(.large)
         }
@@ -119,6 +123,10 @@ private struct CommentBar: View {
         .onChange(of: answering) { _, comment in
             if comment != nil { isFocused = true }
         }
+    }
+
+    private func stopAnswering() {
+        answering = nil
     }
 
     private func send() {

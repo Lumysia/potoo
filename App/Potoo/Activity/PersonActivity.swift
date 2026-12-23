@@ -137,6 +137,7 @@ private struct PersonActivityFeed: View {
                     Group {
                         if model.loadingFailed {
                             AsyncButton("Try Again") { await model.loadOlder() }
+                                .controllerFocus()
                         } else {
                             ProgressView()
                                 .task(id: model.page) { await model.loadOlder() }
@@ -213,6 +214,7 @@ private struct PersonActivityHeader: View {
                         Button("Join") { app.open(.join(room.pass)) }
                             .buttonStyle(.borderedProminent)
                             .buttonBorderShape(.capsule)
+                            .controllerFocus(shape: .capsule) { app.open(.join(room.pass)) }
                     }
                 }
                 .padding(12)

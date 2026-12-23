@@ -30,7 +30,6 @@ struct MomentComposer: View {
     @State private var text = ""
     @State private var picker: MediaPicker
     @State private var isConfirmingDiscard = false
-    @State private var discardChoices: ChoiceList?
     @State private var isPickingMedia = false
     @State private var game: MomentGame?
     @State private var recentGames: [MomentGame] = []
@@ -62,6 +61,7 @@ struct MomentComposer: View {
                     ProseField(title: prompt, text: $text)
                         .lineLimit(4...12)
                         .focused($isFocused)
+                        .controllerField($isFocused)
                 } footer: {
                     footer
                 }
@@ -81,15 +81,19 @@ struct MomentComposer: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: cancel)
+                        .controllerFocus(isInBar: true, action: cancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton(sendTitle) { if await send() { dismiss() } }
                         .defaultButton()
+                        .controllerFocus(isInBar: true)
                         .disabled(!model.canSend(text: text, media: picker.selection, game: game) || picker.isImporting)
                 }
             }
-            .confirmationDialog("Discard what you wrote?", isPresented: $isConfirmingDiscard, titleVisibility: .visible) {
-                Button("Discard", role: .destructive) { close() }
+            .question(isPresented: $isConfirmingDiscard) {
+                ChoiceList(id: "discard", title: Text("Discard what you wrote?"), choices: [
+                    Choice(id: "discard", title: Text("Discard"), role: .destructive) { close() },
+                ], startsOnCancel: true)
             }
             .interactiveDismissDisabled(hasContent)
             .busyScope()
@@ -98,7 +102,6 @@ struct MomentComposer: View {
                 cancel()
                 return true
             }
-            .choicePanel($discardChoices)
         }
         .defaultFocus($isFocused, start == .text || start == nil)
         .task {
@@ -122,16 +125,10 @@ struct MomentComposer: View {
         dismiss()
     }
 
-    /// Closes the sheet, first asking whether to discard what was written, in the controller's
-    /// panel while one is in use, starting on Cancel.
+    /// Closes the sheet, first asking whether to discard what was written.
     private func cancel() {
         guard hasContent else { return close() }
-        guard ControllerInput.shared.isControllerInUse else {
-            isConfirmingDiscard = true
-            return
-        }
-        let discard = Choice(id: "discard", title: Text("Discard"), role: .destructive) { close() }
-        discardChoices = ChoiceList(id: "discard", title: Text("Discard what you wrote?"), choices: [discard], startsOnCancel: true)
+        isConfirmingDiscard = true
     }
 
     private func send() async -> Bool {
@@ -269,10 +266,11 @@ private struct GameAttachment: View {
                 gameMenu {
                     Text("Change")
                 }
-                Button("Remove Game", systemImage: "xmark.circle.fill") { self.game = nil }
+                Button("Remove Game", systemImage: "xmark.circle.fill", action: remove)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
+                    .controllerFocus(shape: .circle, action: remove)
             }
             .accessibilityElement(children: .contain)
         } else {
@@ -297,6 +295,13 @@ private struct GameAttachment: View {
             label()
         }
         .menuIndicator(.hidden)
+        .controllerOpens(ChoiceList(id: "game", title: Text("Add a Game You Played"), choices: games.enumerated().map { index, candidate in
+            Choice(id: "\(index)", title: Text(candidate.gameName), isChecked: candidate == game) { game = candidate }
+        }))
+    }
+
+    private func remove() {
+        game = nil
     }
 
     private func detail(of game: MomentGame) -> String {
