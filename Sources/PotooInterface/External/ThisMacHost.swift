@@ -64,6 +64,8 @@ public protocol ThisMacHost: Sendable {
     /// The people besides the owner who asked to use the host or were allowed to; empty while
     /// the host is off.
     func people() async -> [HostPerson]
+    /// Why the host is on and can't build, as it last said; nil while it can or is off.
+    func problem() async -> Reason?
     /// Tells the host what its owner decided: about a person, a job or a stored build. The host
     /// carries it out when it next runs.
     func order(_ order: HostOrder) async throws(Reason)

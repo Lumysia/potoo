@@ -13,6 +13,7 @@ import ServiceManagement
 actor LocalBuildHost: ThisMacHost {
     static let agentPlist = "io.github.lumysia.potoo.build-host.plist"
     static let engineSetup = "nxnative.json"
+    private static let log = Log("build-host")
 
     var burrow: Burrow?
     var follower: Task<Void, Never>?
@@ -26,7 +27,6 @@ actor LocalBuildHost: ThisMacHost {
                 await self?.welcome(introduction.person)
             }
         }
-        await Self.registerUpdatedProgram()
         if let card = Self.card(), let host = BurrowCore.PersonID(card.person) {
             let relation = await MainActor.run { burrow.friends.directory.person(host)?.relation }
             if relation == .requestReceived { await welcome(host) }
@@ -114,6 +114,11 @@ actor LocalBuildHost: ThisMacHost {
         return Self.report()?.people ?? []
     }
 
+    func problem() async -> Reason? {
+        guard case .on = await state() else { return nil }
+        return Self.report()?.problem
+    }
+
     func order(_ order: HostOrder) async throws(Reason) {
         let folder = LocalHostSettings.home.appending(path: HostOrder.folderName, directoryHint: .isDirectory)
         do {
@@ -199,12 +204,21 @@ actor LocalBuildHost: ThisMacHost {
         return "\(size.int64Value)-\(modified.timeIntervalSince1970)"
     }
 
-    private static func registerUpdatedProgram() async {
-        guard var settings = settings(), agent.status == .enabled, let program, settings.program != program else { return }
-        settings.program = program
-        try? await agent.unregister()
-        try? agent.register()
-        try? save(settings)
+    /// Has the system run this app's own host in place of an earlier version's. It needs no
+    /// player and no network, so whatever keeps the rest of the app from opening doesn't keep
+    /// an old host running.
+    static func registerUpdatedProgram() async {
+        guard let settings = settings(), agent.status == .enabled, let program, settings.program != program else { return }
+        do {
+            try? await agent.unregister()
+            try agent.register()
+            guard var settings = Self.settings() else { return }
+            settings.program = program
+            try save(settings)
+            log.note("the updated app's host registered")
+        } catch {
+            log.problem("the updated app's host not registered: \(error)")
+        }
     }
 
     private static func save(_ settings: LocalHostSettings) throws {

@@ -36,6 +36,7 @@ final class TestEngine: EngineBuilder {
     func setBannersOffline(_ offline: Bool) { state.withLock { $0.bannersOffline = offline } }
 
     func setToolchain(_ version: String) { state.withLock { $0.toolchainVersion = version } }
+    func prepare() async throws(Reason) {}
     func hold() { state.withLock { $0.holding = true } }
     func failNext(at step: String) { state.withLock { $0.failAt = step } }
     func noteNext(_ text: String) { state.withLock { $0.note = text } }

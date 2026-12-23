@@ -14,10 +14,10 @@ struct GameFolderFollower {
     let service: BuildService
     let server: BuildHostServer
     let places: HostPlaces
+    let report: ReportFile
 
     func run(_ games: [String]) async {
         var games = games
-        let report = ReportFile(url: places.home.appending(path: HostReport.fileName))
         let orders = places.home.appending(path: HostOrder.folderName, directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: orders, withIntermediateDirectories: true)
         let people = Task {
@@ -101,6 +101,11 @@ final class ReportFile: Sendable {
     @discardableResult
     func write(_ people: [HostPerson]) -> Bool {
         change { $0.people = people }
+    }
+
+    @discardableResult
+    func write(problem: Reason?) -> Bool {
+        change { $0.problem = problem }
     }
 
     private func change(_ edit: (inout HostReport) -> Void) -> Bool {

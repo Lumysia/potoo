@@ -131,16 +131,20 @@ public struct HostPerson: Codable, Hashable, Sendable, Identifiable {
 }
 
 /// The host's report to the app beside it, written into its home whenever what it says changes:
-/// what its game folders hold, and who asks for or has its service besides the owner.
+/// what its game folders hold, who asks for or has its service besides the owner, and what
+/// keeps it from building.
 public struct HostReport: Codable, Hashable, Sendable {
     public static let fileName = "host-report.json"
 
     public var folders: [GameFolderReport]
     public var people: [HostPerson]
+    /// Why the host can't build now; it goes on serving what it has and keeps trying.
+    public var problem: Reason?
 
-    public init(folders: [GameFolderReport] = [], people: [HostPerson] = []) {
+    public init(folders: [GameFolderReport] = [], people: [HostPerson] = [], problem: Reason? = nil) {
         self.folders = folders
         self.people = people
+        self.problem = problem
     }
 }
 

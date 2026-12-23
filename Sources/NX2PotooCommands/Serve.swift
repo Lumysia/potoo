@@ -56,16 +56,18 @@ struct Serve: AsyncParsableCommand {
         try await HostProfile.mark(burrow)
         try await burrow.data.register(DataKinds.all)
         let service = try places.host(transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder), pipelineArchives: pipelineArchives)
-        try await service.describeControl()
         let card = HostCard(person: burrow.identity.me.description, friendCode: try await burrow.friends.friendCode().description, name: name)
         try JSONEncoder().encode(card).write(to: places.home.appending(path: HostCard.fileName), options: .atomic)
         FileHandle.standardError.write(Data("serving as \(card.name), friend code \(card.friendCode)\n".utf8))
         let server = BuildHostServer(service: service, burrow: burrow, incoming: incoming, ownerFile: places.home.appending(path: "burrow/owner.json"))
-        let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places).run(games) }
+        let report = ReportFile(url: places.home.appending(path: HostReport.fileName))
+        let follower = Task { [games] in await GameFolderFollower(service: service, server: server, places: places, report: report).run(games) }
+        let readiness = Task { await EngineReadiness(service: service, server: server, report: report).run() }
         let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }
         let cable = Task { [service] in await Self.serveCable(for: service) }
         defer {
             follower.cancel()
+            readiness.cancel()
             activity.cancel()
             cable.cancel()
         }

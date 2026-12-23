@@ -33,6 +33,10 @@ struct ThisMacHostSections: View {
                 if let entry {
                     LabeledContent("Status") { Text(verbatim: entry.text) }
                 }
+                if let problem = model.problem {
+                    Label { Text(problem.message) } icon: { Image(systemName: "exclamationmark.triangle") }
+                        .foregroundStyle(.secondary)
+                }
                 if let card {
                     LabeledContent("Friend Code") {
                         Text(verbatim: card.friendCode).font(.body.monospaced())

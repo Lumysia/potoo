@@ -48,6 +48,9 @@ public enum Assembly {
         let log = LiveLog(folder: caches(root: root).appendingPathComponent("logs", isDirectory: true), subsystem: Bundle.main.bundleIdentifier ?? "potoo")
         Log.send(to: log)
         BurrowLog.send(to: BurrowLines(log: log))
+        #if os(macOS)
+        Task { await LocalBuildHost.registerUpdatedProgram() }
+        #endif
         return LiveStacks(device: try device(root: root, deviceClass: deviceClass, iCloudContainer: iCloudContainer, firstPlayerName: firstPlayerName, pictures: pictures))
     }
 

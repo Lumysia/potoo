@@ -165,6 +165,9 @@ public protocol EngineBuilder: Sendable {
     /// looks for these in its game folders.
     var packageExtensions: Set<String> { get }
 
+    /// Fetches and lays out what the host offers to build with, so the first build doesn't have to.
+    func prepare() async throws(Reason)
+
     /// The toolchain a build of `manifest` would use if it started now.
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain
 

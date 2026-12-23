@@ -76,6 +76,18 @@ public actor FakeThisMacHost: ThisMacHost {
         if case .on = current { asking } else { [] }
     }
 
+    private var trouble: Reason?
+
+    /// Plays the host saying why it can't build, or that it can again.
+    public func report(problem: Reason?) {
+        trouble = problem
+        changed()
+    }
+
+    public func problem() async -> Reason? {
+        if case .on = current { trouble } else { nil }
+    }
+
     private var shown = HostActivity()
 
     /// Plays the host reporting what it does and holds.

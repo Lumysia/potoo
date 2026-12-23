@@ -7083,6 +7083,16 @@
         }
       }
     },
+    "This Mac can’t get version %@ of the game engine, so it can’t build games for now. It keeps trying.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 拿不到游戏引擎的 %@ 版本，暂时不能构建游戏，会继续重试。"
+          }
+        }
+      }
+    },
     "This folder’s drive isn’t connected. Building waits until it is.": {
       "localizations": {
         "zh-Hans": {
