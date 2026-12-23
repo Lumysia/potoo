@@ -67,8 +67,8 @@ struct LibraryMergeTests {
         try LibraryMerge.run(device: device, players: [player("a"), player("b")])
 
         let deviceDatabase = try DatabaseQueue(path: device.path)
-        let first = try Library(device: deviceDatabase, player: try DatabaseQueue(path: player("a").path))
-        let second = try Library(device: deviceDatabase, player: try DatabaseQueue(path: player("b").path))
+        let first = try Library(games: try HomeMenu(deviceDatabase), player: try DatabaseQueue(path: player("a").path))
+        let second = try Library(games: try HomeMenu(deviceDatabase), player: try DatabaseQueue(path: player("b").path))
         #expect(try await first.items().map(\.entry.title) == [shared, onlySecond])
         #expect(await second.choice(for: shared)?.update == "sha256:new")
         #expect(await second.choice(for: onlySecond)?.update == "sha256:b")
@@ -85,13 +85,13 @@ struct LibraryMergeTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: player("a").deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: device.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let library = try Library(device: try DatabaseQueue(path: device.path), player: try DatabaseQueue(path: player("a").path))
+        let library = try Library(games: try HomeMenu(try DatabaseQueue(path: device.path)), player: try DatabaseQueue(path: player("a").path))
         try await library.add(HostGame(title: "0100000000010000", name: "Mountain Trail", base: "sha256:base", versions: []), from: host)
         try await library.setMember("0100000000010000", of: CollectionMembership.favorites, true)
 
         try LibraryMerge.run(device: device, players: [player("a")])
 
-        let reopened = try Library(device: try DatabaseQueue(path: device.path), player: try DatabaseQueue(path: player("a").path))
+        let reopened = try Library(games: try HomeMenu(try DatabaseQueue(path: device.path)), player: try DatabaseQueue(path: player("a").path))
         #expect(try await reopened.items().map(\.isFavorite) == [true])
     }
 }

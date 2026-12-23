@@ -77,9 +77,9 @@ struct FolderBuildClientTests {
         let chunk = build.artifact.chunks[0]
         let destination = root.appending(path: "installs/partial/chunk")
         try await client.fetch(chunk, of: request.id, to: destination) { _ in }
-        #expect(try await client.verify(chunk, at: destination))
+        #expect(try await client.verify(chunk, of: request.id, at: destination))
         try Data("damaged".utf8).write(to: destination)
-        #expect(try await client.verify(chunk, at: destination) == false)
+        #expect(try await client.verify(chunk, of: request.id, at: destination) == false)
 
         let restarted = try FolderBuildClient(folder: root.appending(path: "Builds"), state: state)
         var pipelines: [PipelineUpdate] = []

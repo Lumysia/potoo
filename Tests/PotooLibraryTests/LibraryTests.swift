@@ -25,12 +25,12 @@ struct LibraryTests {
 
     @Test func everyPlayerSeesTheDevicesGamesAndKeepsTheirOwnCollections() async throws {
         let device = try DatabaseQueue()
-        let first = try Library(device: device, player: try DatabaseQueue())
+        let first = try Library(games: try HomeMenu(device), player: try DatabaseQueue())
         try await first.add(game, from: host)
         try await first.choose(choice())
         try await first.setMember(game.title, of: CollectionMembership.favorites, true)
 
-        let second = try Library(device: device, player: try DatabaseQueue())
+        let second = try Library(games: try HomeMenu(device), player: try DatabaseQueue())
         let item = try #require(await second.item(game.title))
         #expect(item.choice == choice())
         #expect(!item.isFavorite)
@@ -38,7 +38,7 @@ struct LibraryTests {
     }
 
     @Test func aGameTakesItsHostsNewerNamesAndNoOtherHosts() async throws {
-        let library = try Library(device: try DatabaseQueue(), player: try DatabaseQueue())
+        let library = try Library(games: try HomeMenu(try DatabaseQueue()), player: try DatabaseQueue())
         try await library.add(game, from: host)
         let added = try #require(await library.item(game.title)).entry.added
         var renamed = game
@@ -53,18 +53,18 @@ struct LibraryTests {
 
     @Test func anEntryStoredWithAPlainNameIsKept() async throws {
         let device = try DatabaseQueue()
-        _ = try Library(device: device, player: try DatabaseQueue())
+        _ = try Library(games: try HomeMenu(device), player: try DatabaseQueue())
         try await device.write { db in
             try db.execute(sql: "DELETE FROM grdb_migrations WHERE identifier = 'library.localized-names'")
             try db.execute(sql: "INSERT INTO library_entries (title, payload) VALUES (?, ?)", arguments: [game.title.rawValue, Data(#"{"added":0,"host":"host-1","name":"Mountain Trail","title":"0100000000010000"}"#.utf8)])
         }
-        let library = try Library(device: device, player: try DatabaseQueue())
+        let library = try Library(games: try HomeMenu(device), player: try DatabaseQueue())
         #expect(await library.item(game.title)?.entry.name == "Mountain Trail")
     }
 
     @Test func collectionsWorkWithoutBurrowAndAreHandedOverLater() async throws {
         let player = try DatabaseQueue()
-        let library = try Library(device: try DatabaseQueue(), player: player)
+        let library = try Library(games: try HomeMenu(try DatabaseQueue()), player: player)
         try await library.add(game, from: host)
         try await library.setMember(game.title, of: CollectionMembership.favorites, true)
 
@@ -76,14 +76,14 @@ struct LibraryTests {
 
     @Test func aLibraryThatCantBeReadIsAnErrorAndNotEmpty() async throws {
         let device = try DatabaseQueue()
-        let library = try Library(device: device, player: try DatabaseQueue())
+        let library = try Library(games: try HomeMenu(device), player: try DatabaseQueue())
         try await library.add(game, from: host)
         try await device.write { db in try db.execute(sql: "ALTER TABLE library_entries RENAME TO moved") }
         await #expect(throws: Reason.self) { try await library.items() }
     }
 
     @Test func removedGamesLeaveTheListAndRefuseChoices() async throws {
-        let library = try Library(device: try DatabaseQueue(), player: try DatabaseQueue())
+        let library = try Library(games: try HomeMenu(try DatabaseQueue()), player: try DatabaseQueue())
         try await library.add(game, from: host)
         try await library.choose(choice())
         try await library.remove(game.title)
@@ -95,7 +95,7 @@ struct LibraryTests {
     }
 
     @Test func membershipRemovalSyncs() async throws {
-        let library = try Library(device: try DatabaseQueue(), player: try DatabaseQueue())
+        let library = try Library(games: try HomeMenu(try DatabaseQueue()), player: try DatabaseQueue())
         let data = try await burrowData()
         await library.connect(data)
         try await library.add(game, from: host)

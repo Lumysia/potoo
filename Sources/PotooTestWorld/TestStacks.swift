@@ -16,6 +16,8 @@ public actor TestStacks: PlayerStacks {
     private var devices: [PlayerID: FakeDevice] = [:]
     public private(set) var openCount = 0
     public private(set) var closeCount = 0
+    public private(set) var closesKeepingDownloads = 0
+    public private(set) var restCount = 0
     public private(set) var erased: [PlayerID] = []
     public private(set) var forgotten: [PlayerID] = []
     public private(set) var erasedSaves: [UserSlot] = []
@@ -46,7 +48,7 @@ public actor TestStacks: PlayerStacks {
     public func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
         openCount += 1
         if let make {
-            return OpenedPlayer(services: try await make(player)) { [weak self] in await self?.closed() }
+            return OpenedPlayer(services: try await make(player)) { [weak self] keeping in await self?.closed(keepingDownloads: keeping) }
         }
         let device: FakeDevice
         if let existing = devices[player.id] {
@@ -58,10 +60,14 @@ public actor TestStacks: PlayerStacks {
             devices[player.id] = device
         }
         let services = await TestWorld.services(on: device, burrow: await burrow(for: player), player: player, players: players)
-        return OpenedPlayer(services: services) { [weak self] in
+        return OpenedPlayer(services: services) { [weak self] keeping in
             for room in await services.rooms.joined() { await services.rooms.leave(room) }
-            await self?.closed()
+            await self?.closed(keepingDownloads: keeping)
         }
+    }
+
+    public func rest() {
+        restCount += 1
     }
 
     public func setForgetting(_ result: Result<Bool, Reason>, of player: PlayerID) {
@@ -84,7 +90,8 @@ public actor TestStacks: PlayerStacks {
         devices[player] = nil
     }
 
-    private func closed() {
+    private func closed(keepingDownloads: Bool) {
         closeCount += 1
+        if keepingDownloads { closesKeepingDownloads += 1 }
     }
 }

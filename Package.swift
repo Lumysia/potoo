@@ -151,7 +151,7 @@ let package = Package(
         .testTarget(name: "PotooSettingsTests", dependencies: ["PotooBurrow", "PotooTestSupport", "PotooSettings", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")], swiftSettings: concurrency),
         .target(name: "NxnativeVlanEngine", path: "Tests/NxnativeVlanEngine", exclude: ["vendor"]),
         .testTarget(name: "PotooNxnativeTests", dependencies: ["PotooTestSupport", "PotooNxnative", "PotooLoopback", "NxnativeVlanEngine", .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
-        .testTarget(name: "PotooAssemblyTests", dependencies: ["PotooAssembly", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
+        .testTarget(name: "PotooAssemblyTests", dependencies: ["PotooTestSupport", "PotooAssembly", "PotooFakes", "PotooInterface", "PotooBurrow", "PotooBuildClient", "PotooBuildFolder", "PotooInstall", "PotooLibrary", .product(name: "GRDB", package: "GRDB.swift"), .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooAppModelTests", dependencies: ["PotooTestSupport", "PotooAppModel", "PotooSettings", "PotooBurrow", "PotooTestWorld", "PotooFakes", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: appLayer),
     ]
 )

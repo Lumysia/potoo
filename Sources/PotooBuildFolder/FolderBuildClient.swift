@@ -71,6 +71,10 @@ public actor FolderBuildClient: BuildServiceClient {
         }
     }
 
+    public func hasAsked(_ request: BuildRequestID) -> Bool {
+        asked[request] != nil
+    }
+
     public func cancel(_ request: BuildRequestID) async throws(Reason) {
         guard asked.removeValue(forKey: request) != nil else { return }
         try save()
@@ -123,7 +127,7 @@ public actor FolderBuildClient: BuildServiceClient {
         }
     }
 
-    public func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {
+    public func verify(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async throws(Reason) -> Bool {
         guard FileManager.default.fileExists(atPath: file.path) else { return false }
         return try Digest.sha256(ofFile: file) == chunk.digest
     }

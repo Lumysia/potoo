@@ -24,6 +24,7 @@ struct GamesLocationModelTests {
         #expect(location.location?.folder == Self.drive.appendingPathComponent("Potoo Games", isDirectory: true))
         #expect(location.location?.volumeName == "Big Drive")
         #expect(await stacks.closeCount == 1)
+        #expect(await stacks.restCount == 1)
         #expect(await stacks.openCount == 2)
         #expect(model.active?.id == Self.noor.id)
         #expect(model.app?.section == .activity)

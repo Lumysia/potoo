@@ -69,6 +69,15 @@ struct BurrowBuildClientTests {
         #expect(await client.catalog(of: hostID) == nil)
     }
 
+    @Test func aRequestToAHostWhoIsNoFriendWaitsForOneWhoKnowsThem() async throws {
+        await client.connect(fake.burrow)
+        let request = request(), stranger = PersonRef(fake.requestFriendship(from: Profile(name: "Other Mac")))
+        let reason = await #expect(throws: Reason.self) { try await client.submit(request, to: stranger, attachments: []) }
+        #expect(reason == .unknownHost)
+        #expect(reason?.passes == true)
+        #expect(await !client.hasAsked(request.id))
+    }
+
     @Test func aHostRenamedOnThisDeviceIsListedUnderTheNewNameAtOnce() async throws {
         await client.connect(fake.burrow)
         try fromHost(catalog())

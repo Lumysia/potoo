@@ -55,15 +55,39 @@ struct ArchiveAndCacheTests {
         try await eventually { await rig.client.gate.isHolding(.fetch) }
         let session = try await rig.engine.start(SessionPlan(build: build, saves: .localOnly))
         await rig.client.gate.release(.fetch)
-        await rig.installer.joinArchives()
+        await rig.joinArchives()
         #expect(await rig.state().current?.files.count == build.files.count)
         #expect(FileManager.default.fileExists(atPath: build.folder.appending(path: "placed").path))
         #expect(!FileManager.default.fileExists(atPath: folder.placing(build.request).path))
 
         await (session as? FakeEngineSession)?.end(.exited)
-        await rig.installer.joinArchives()
+        await rig.joinArchives()
         #expect(await rig.state().current?.files.count == build.files.count + 1)
         #expect(await rig.engine.placements[build.request] != placements)
+        await rig.finish()
+    }
+
+    @Test("stopping waits for the archive that joins, and it joins at the next start")
+    func stoppingEndsTheJoin() async throws {
+        let rig = try await Rig.make()
+        await rig.client.gate.trap(.pipeline)
+        let build = try await rig.install()
+        await rig.client.gate.trap(.fetch)
+        await rig.client.gate.release(.pipeline)
+        try await eventually { await rig.client.gate.isHolding(.fetch) }
+        #expect(await rig.installer.requestsUnderWay() == [build.request])
+        let stopping = Task {
+            await rig.installer.stop()
+            return await rig.installer.requestsUnderWay()
+        }
+        let store = await rig.installer.chunks
+        try await eventually { await store.transfers.values.allSatisfy(\.isCancelled) }
+        await rig.client.gate.release(.fetch)
+        #expect(await stopping.value.isEmpty)
+        #expect(await rig.state().current?.files.count == build.files.count)
+
+        let reopened = try await rig.reopened(client: rig.client)
+        try await eventually { await reopened.state(of: rig.title).current?.files.count == build.files.count + 1 }
         await rig.finish()
     }
 
@@ -113,6 +137,11 @@ struct ArchiveAndCacheTests {
 extension Rig {
     func archive(of build: InstalledBuild) async -> Chunk? {
         await world.messages(PipelineReady.self, for: Rig.person).first { $0.content.request == build.request }?.content.chunk
+    }
+
+    func joinArchives() async {
+        await installer.joinArchives()
+        for join in await installer.joins.values { await join.value }
     }
 
     func joined(_ build: InstalledBuild) async throws -> InstalledBuild {

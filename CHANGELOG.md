@@ -4,6 +4,7 @@
 
 - A Mac that builds games goes on doing so when Potoo closed unexpectedly right after an update. Its build host stayed off.
 - Potoo opens again. The last build closed itself right after starting.
+- Downloads go on when another player takes over. Switching players stopped them, and a game from a build host that only the first player knows waited until they came back.
 - A Mac that builds games checks what friends ask of it: mods that are too large are turned down before they're fetched, and a request that mixes up two games isn't built.
 - When a game's cheats or your amiibo can't be read, Potoo says so and asks whether to play without them. The game started without them and nobody was told.
 - Your recovery phrase is shown again the next time you open Potoo until you say you saved it. Closing Potoo at the wrong moment lost it for good.

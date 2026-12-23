@@ -10,7 +10,7 @@ public actor GameInstaller: Installer {
     let database: any DatabaseWriter
     let folder: InstallFolder
     let device: DeviceInfo
-    let library: any GameLibrary
+    let library: any DeviceGames
     let client: any BuildServiceClient
     let engines: EngineRegistry
     let workshopKinds: Registry<WorkshopKind>
@@ -24,12 +24,16 @@ public actor GameInstaller: Installer {
     let log = Log("install")
 
     let turns = Turns<TitleID>()
-    let joining = Rounds()
-    var preparations: [TitleID: Task<Void, Never>] = [:]
+    var preparations: [TitleID: Preparing] = [:]
+    var withdrawn: [TitleID: BuildRequestID] = [:]
     var restores: [TitleID: Task<Void, Never>] = [:]
     var rollbacks: [TitleID: Task<Void, Never>] = [:]
+    var joins: [BuildRequestID: Task<Void, Never>] = [:]
     var listeners: [Task<Void, Never>] = []
+    var following: Task<Void, Never>?
     var folderOpen = false
+    public nonisolated let workEnded: AsyncStream<Void>
+    let ended: AsyncStream<Void>.Continuation
 
     /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
     public static let signatureMargin: TimeInterval = 3 * 86_400
@@ -37,7 +41,7 @@ public actor GameInstaller: Installer {
     public init(
         database: any DatabaseWriter,
         device: DeviceInfo,
-        library: any GameLibrary,
+        library: any DeviceGames,
         client: any BuildServiceClient,
         engines: EngineRegistry,
         storage: any AppStorage,
@@ -59,7 +63,8 @@ public actor GameInstaller: Installer {
         self.workshop = workshop
         self.minimumOS = minimumOS
         self.now = now
-        self.chunks = ChunkStore(folder: folder, device: device, storage: storage, client: client, engines: engines, thisMacChunks: thisMacChunks, board: board, now: now, announceCableWants: announceCableWants)
+        (workEnded, ended) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
+        self.chunks = ChunkStore(folder: folder, device: device, storage: storage, client: client, engines: engines, thisMacChunks: thisMacChunks, board: board, now: now, announceCableWants: announceCableWants, ended: ended)
         self.held = HeldReports(database: database, client: client, folder: folder, device: device, log: log)
         self.intents = RecordSync(InstallTables.outbox, in: database)
         do {
@@ -127,14 +132,13 @@ public actor GameInstaller: Installer {
     }
 
     public func stop() async {
-        let running = Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners
-        preparations = [:]
-        restores = [:]
-        rollbacks = [:]
+        disconnect()
+        let listening = listeners
         listeners = []
-        for task in running { task.cancel() }
-        await chunks.stop()
-        for task in running { await task.value }
+        for task in listening { task.cancel() }
+        await pause(except: [])
+        for task in listening { await task.value }
+        ended.finish()
         board.finish()
     }
 

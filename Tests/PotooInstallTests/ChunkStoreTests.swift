@@ -21,7 +21,7 @@ struct ChunkStoreTests {
         let first = chunk("first", megabytes: 8)
         let second = chunk("second", megabytes: 5)
         rig.storage.setAvailableBytes(FreeSpace.reserve + 8 * Self.megabyte)
-        try await store.holding("first", missing: [first], from: rig.host.id, layout: 0) { () async throws(Reason) in
+        try await store.holding(Errand(.prepare, title: rig.title, request: "first"), missing: [first], from: rig.host.id, layout: 0) { () async throws(Reason) in
             do {
                 let partial = try folder.startDownload(first.digest)
                 try Data(repeating: 1, count: 6 << 20).write(to: partial)
@@ -30,10 +30,10 @@ struct ChunkStoreTests {
             }
             rig.storage.setAvailableBytes(FreeSpace.reserve + 6 * Self.megabyte)
             await #expect(throws: Reason.self) {
-                try await store.holding("second", missing: [second], from: rig.host.id, layout: 0) { () async throws(Reason) in }
+                try await store.holding(Errand(.prepare, title: rig.title, request: "second"), missing: [second], from: rig.host.id, layout: 0) { () async throws(Reason) in }
             }
             rig.storage.setAvailableBytes(FreeSpace.reserve + 7 * Self.megabyte + 65_536)
-            try await store.holding("second", missing: [second], from: rig.host.id, layout: 0) { () async throws(Reason) in }
+            try await store.holding(Errand(.prepare, title: rig.title, request: "second"), missing: [second], from: rig.host.id, layout: 0) { () async throws(Reason) in }
         }
         await rig.finish()
     }

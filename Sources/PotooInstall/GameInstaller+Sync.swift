@@ -10,10 +10,17 @@ extension GameInstaller {
     public func connect(_ data: AppData) {
         intents.connect(data)
         let changes = data.changes(in: Self.intentRecords)
-        listeners.append(Task { [weak self] in
+        following?.cancel()
+        following = Task { [weak self] in
             for await _ in changes { await self?.receiveIntents() }
-        })
+        }
         sendIntents()
+    }
+
+    public func disconnect() {
+        following?.cancel()
+        following = nil
+        intents.disconnect()
     }
 
     func sendIntents() {

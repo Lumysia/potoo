@@ -5,21 +5,18 @@ import PotooBurrow
 import PotooInterface
 
 public actor Library: GameLibrary {
-    private let device: any DatabaseWriter
+    private let games: HomeMenu
     private let player: any DatabaseWriter
-    private let hub = EventHub<LibraryChange>()
     private let records: RecordSync
     private var listener: Task<Void, Never>?
 
-    private static let log = Log("library")
     static let outbox = RecordOutbox(module: "library", kinds: [CollectionMembership.self])
 
-    public init(device: any DatabaseWriter, player: any DatabaseWriter) throws(Reason) {
-        self.device = device
+    public init(games: HomeMenu, player: any DatabaseWriter) throws(Reason) {
+        self.games = games
         self.player = player
         records = RecordSync(Self.outbox, in: player)
         do {
-            try Self.deviceMigrator.migrate(device)
             try Self.playerMigrator.migrate(player)
         } catch {
             throw Reason(error)
@@ -45,9 +42,9 @@ public actor Library: GameLibrary {
     }
 
     public func items() async throws(Reason) -> [LibraryItem] {
-        let entries: [LibraryEntry], choices: [TitleID: PlayChoice], memberships: Set<CollectionMembership>
+        let (entries, choices) = try await games.games()
+        let memberships: Set<CollectionMembership>
         do {
-            (entries, choices) = try await device.read { db in (try Self.entries(db), try Self.choices(db)) }
             memberships = try await player.read { db in try Self.memberships(db) }
         } catch {
             throw Reason(error)
@@ -61,89 +58,52 @@ public actor Library: GameLibrary {
         }
     }
 
-    public func item(_ title: TitleID) async -> LibraryItem? {
-        await Self.log.attempt("read-item") { try await items() }?.first { $0.entry.title == title }
-    }
-
     public func add(_ game: HostGame, from host: PersonRef) async throws(Reason) {
-        let entry = LibraryEntry(title: game.title, name: game.name, host: host, added: Date())
-        try await write(device) { db in try Self.store(entry, in: db) }
-        changed(.items)
+        try await games.add(game, from: host)
     }
 
-    public func update(from games: [HostGame], on host: PersonRef) async throws(Reason) {
-        let names = Dictionary(games.map { ($0.title, $0.name) }, uniquingKeysWith: { first, _ in first })
-        let renamed: Bool
-        do {
-            renamed = try await device.write { db in
-                var renamed = false
-                for var entry in try Self.entries(db) where entry.host == host {
-                    guard let name = names[entry.title], name != entry.name else { continue }
-                    entry.name = name
-                    try Self.store(entry, in: db)
-                    renamed = true
-                }
-                return renamed
-            }
-        } catch {
-            throw Reason(error)
-        }
-        if renamed { changed(.items) }
+    public func update(from offered: [HostGame], on host: PersonRef) async throws(Reason) {
+        try await games.update(from: offered, on: host)
     }
 
     public func remove(_ title: TitleID) async throws(Reason) {
-        try await write(device) { db in
-            guard try Self.entry(title, in: db) != nil else { throw Reason.notFound }
-            try db.execute(sql: "DELETE FROM library_entries WHERE title = ?", arguments: [title.rawValue])
-            try db.execute(sql: "DELETE FROM library_choices WHERE title = ?", arguments: [title.rawValue])
-        }
-        changed(.items)
-    }
-
-    public func setMember(_ title: TitleID, of collection: String, _ isMember: Bool) async throws(Reason) {
-        guard await item(title) != nil else { throw Reason.notFound }
-        let membership = CollectionMembership(collection: collection, title: title)
-        try await write(player) { db in
-            if isMember {
-                try db.execute(sql: "INSERT OR IGNORE INTO library_memberships (collection, title) VALUES (?, ?)", arguments: [collection, title.rawValue])
-                try Self.outbox.write(membership, in: db)
-            } else {
-                try db.execute(sql: "DELETE FROM library_memberships WHERE collection = ? AND title = ?", arguments: [collection, title.rawValue])
-                try Self.outbox.remove(membership, in: db)
-            }
-        }
-        changed(.items)
+        try await games.remove(title)
     }
 
     public func choice(for title: TitleID) async -> PlayChoice? {
-        await Self.log.attempt("read-choice") { try await device.read { db in try Self.choices(db)[title] } } ?? nil
+        await games.choice(for: title)
     }
 
     public func choose(_ choice: PlayChoice) async throws(Reason) {
-        try await write(device) { db in
-            guard try Self.entry(choice.title, in: db) != nil else { throw Reason.notFound }
-            try Self.store(choice, in: db)
-        }
-        changed(.choice(choice.title))
+        try await games.choose(choice)
     }
 
-    public nonisolated func changes() -> AsyncStream<LibraryChange> {
-        hub.subscribe()
+    public func item(_ title: TitleID) async -> LibraryItem? {
+        await HomeMenu.log.attempt("read-item") { try await items() }?.first { $0.entry.title == title }
     }
 
-    private func write(_ database: any DatabaseWriter, _ change: @escaping @Sendable (Database) throws -> Void) async throws(Reason) {
+    public func setMember(_ title: TitleID, of collection: String, _ isMember: Bool) async throws(Reason) {
+        guard try await games.has(title) else { throw Reason.notFound }
+        let membership = CollectionMembership(collection: collection, title: title)
         do {
-            try await database.write(change)
-        } catch let reason as Reason {
-            throw reason
+            try await player.write { db in
+                if isMember {
+                    try db.execute(sql: "INSERT OR IGNORE INTO library_memberships (collection, title) VALUES (?, ?)", arguments: [collection, title.rawValue])
+                    try Self.outbox.write(membership, in: db)
+                } else {
+                    try db.execute(sql: "DELETE FROM library_memberships WHERE collection = ? AND title = ?", arguments: [collection, title.rawValue])
+                    try Self.outbox.remove(membership, in: db)
+                }
+            }
         } catch {
             throw Reason(error)
         }
+        games.hub.send(.items)
+        Task { await records.send() }
     }
 
-    private func changed(_ change: LibraryChange) {
-        hub.send(change)
-        Task { await records.send() }
+    public nonisolated func changes() -> AsyncStream<LibraryChange> {
+        games.changes()
     }
 
     private func refresh() async {
@@ -164,36 +124,8 @@ public actor Library: GameLibrary {
                 }
                 return changed
             }
-            if changed { hub.send(.items) }
+            if changed { games.hub.send(.items) }
         }
-    }
-
-    static var deviceMigrator: DatabaseMigrator {
-        var migrator = DatabaseMigrator()
-        migrator.registerMigration("library.v1") { db in
-            try db.create(table: "library_entries") { table in
-                table.primaryKey("title", .text)
-                table.column("payload", .blob).notNull()
-            }
-            try db.create(table: "library_choices") { table in
-                table.primaryKey("title", .text)
-                table.column("payload", .blob).notNull()
-            }
-        }
-        migrator.registerMigration("library.localized-names") { db in
-            for row in try Row.fetchAll(db, sql: "SELECT title, payload FROM library_entries") {
-                let title: String = row["title"]
-                let entry = try Self.localizingName(in: row["payload"])
-                try db.execute(sql: "UPDATE library_entries SET payload = ? WHERE title = ?", arguments: [entry, title])
-            }
-        }
-        return migrator
-    }
-
-    static func localizingName(in payload: Data) throws -> Data {
-        guard var entry = try JSONSerialization.jsonObject(with: payload) as? [String: Any], let name = entry["name"] as? String else { return payload }
-        entry["name"] = ["values": ["en": name]]
-        return try JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys, .withoutEscapingSlashes])
     }
 
     static var playerMigrator: DatabaseMigrator {
@@ -209,30 +141,9 @@ public actor Library: GameLibrary {
         return migrator
     }
 
-    static func entries(_ db: Database) throws -> [LibraryEntry] {
-        try Data.fetchAll(db, sql: "SELECT payload FROM library_entries ORDER BY title").map { try Wire.decode(LibraryEntry.self, from: $0) }
-    }
-
-    static func choices(_ db: Database) throws -> [TitleID: PlayChoice] {
-        let choices = try Data.fetchAll(db, sql: "SELECT payload FROM library_choices").map { try Wire.decode(PlayChoice.self, from: $0) }
-        return Dictionary(choices.map { ($0.title, $0) }) { first, _ in first }
-    }
-
     private static func memberships(_ db: Database) throws -> Set<CollectionMembership> {
         Set(try Row.fetchAll(db, sql: "SELECT collection, title FROM library_memberships").map { row in
             CollectionMembership(collection: row["collection"], title: TitleID(row["title"] as String))
         })
-    }
-
-    private static func entry(_ title: TitleID, in db: Database) throws -> LibraryEntry? {
-        try Data.fetchOne(db, sql: "SELECT payload FROM library_entries WHERE title = ?", arguments: [title.rawValue]).map { try Wire.decode(LibraryEntry.self, from: $0) }
-    }
-
-    static func store(_ entry: LibraryEntry, in db: Database) throws {
-        try db.execute(sql: "INSERT OR REPLACE INTO library_entries (title, payload) VALUES (?, ?)", arguments: [entry.title.rawValue, try Wire.encode(entry)])
-    }
-
-    static func store(_ choice: PlayChoice, in db: Database) throws {
-        try db.execute(sql: "INSERT OR REPLACE INTO library_choices (title, payload) VALUES (?, ?)", arguments: [choice.title.rawValue, try Wire.encode(choice)])
     }
 }

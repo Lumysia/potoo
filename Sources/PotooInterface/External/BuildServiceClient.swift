@@ -85,9 +85,9 @@ public protocol BuildServiceClient: Sendable {
     /// Fetches one of a game's cover images (`HostGame.covers`) from the host that offers it.
     func fetchCover(_ cover: CoverImage, from host: PersonRef, to destination: URL) async throws(Reason)
 
-    /// Whether the file at `file` is intact `chunk`; chunk digests are Burrow file ids, which
+    /// Whether the file at `file` is intact `chunk` of the request's build; chunk digests are Burrow file ids, which
     /// only Burrow can recompute.
-    func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool
+    func verify(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async throws(Reason) -> Bool
 
     /// Tells a host which chunks this device keeps, so it doesn't clean them up.
     func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason)

@@ -62,6 +62,8 @@ struct PlayersModelTests {
         #expect(model.app?.identity.isOnline == true)
         #expect(model.app?.section == .activity)
         #expect(await stacks.closeCount == 1)
+        #expect(await stacks.closesKeepingDownloads == 1)
+        #expect(await stacks.restCount == 0)
         #expect(try await stacks.players.active().id == Self.noor.id)
     }
 
@@ -231,6 +233,7 @@ struct PlayersModelTests {
         #expect(model.failure == nil)
         #expect(model.players.first?.person == nil)
         #expect(model.app?.identity.isOnline == false)
+        #expect(await stacks.closesKeepingDownloads == 0, "a forgotten identity brings nothing any more")
     }
 
     @Test func editingAnOnlinePlayerKeepsTheChange() async throws {

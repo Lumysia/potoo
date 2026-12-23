@@ -35,7 +35,7 @@ struct Rig {
         let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)])
         let client = Switchboard(FakeBuildServiceClient(world: world, person: person, hosts: [host] + otherHosts))
         let libraryDatabase = try DatabaseQueue()
-        let library = try Library(device: libraryDatabase, player: try DatabaseQueue())
+        let library = try Library(games: try HomeMenu(libraryDatabase), player: try DatabaseQueue())
         try await library.add(game, from: host.id)
         try await library.choose(choice())
         let storage = FakeStorage(availableBytes: availableBytes)
@@ -263,9 +263,9 @@ actor Switchboard: BuildServiceClient {
         try await base.fetch(chunk, of: request, to: destination, progress: progress)
     }
 
-    func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {
+    func verify(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async throws(Reason) -> Bool {
         verified.append(file)
-        return try await base.verify(chunk, at: file)
+        return try await base.verify(chunk, of: request, at: file)
     }
 
     func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {

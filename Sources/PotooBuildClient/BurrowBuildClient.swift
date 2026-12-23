@@ -67,6 +67,8 @@ public actor BurrowBuildClient: BuildServiceClient {
         followers = []
         arrivingCatalogs.values.forEach { $0.task.cancel() }
         arrivingCatalogs = [:]
+        awaitingConnection.values.forEach { $0.resume(throwing: CancellationError()) }
+        awaitingConnection = [:]
         connection = nil
     }
 
@@ -85,9 +87,16 @@ public actor BurrowBuildClient: BuildServiceClient {
         try BuildRequest.checkAttachments(attachments.map { file in
             UInt64((try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
         })
+        let burrow = try await connected()
+        guard let friend = PersonID(host), await MainActor.run(body: { burrow.friends.directory.person(friend)?.relation == .friend }) else { throw .unknownHost }
         _ = log(of: request.id)
         hostOf[request.id] = host
         try await send(request, to: host, attachments: attachments.map { AttachmentDraft(source: .copy($0), name: $0.lastPathComponent, mediaType: "application/octet-stream") })
+    }
+
+    /// Whether this Burrow's person asked for it, so its answers and chunks come to this Burrow.
+    public func hasAsked(_ request: BuildRequestID) -> Bool {
+        connection != nil && hostOf[request] != nil
     }
 
     public func cancel(_ request: BuildRequestID) async throws(Reason) {
@@ -189,7 +198,7 @@ public actor BurrowBuildClient: BuildServiceClient {
         _ = try await Self.follow(job) { _ in }
     }
 
-    public func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {
+    public func verify(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async throws(Reason) -> Bool {
         let burrow = try await connected()
         let location = try location(of: file)
         do {

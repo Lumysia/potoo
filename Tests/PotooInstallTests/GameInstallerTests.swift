@@ -275,13 +275,13 @@ struct GameInstallerTests {
     @Test("verify fetches a damaged chunk again")
     func verifyRepairs() async throws {
         let rig = try await Rig.make()
-        let build = try await rig.install()
+        let build = try await rig.joined(try await rig.install())
         let chunk = try #require(build.artifact.chunks(for: rig.device).first { $0.role == .code })
         let stored = try #require(build.files[chunk.digest])
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: stored.path)
         try Data("damaged".utf8).write(to: stored)
         try await rig.installer.verify(rig.title)
-        #expect(try await rig.client.verify(chunk, at: build.files[chunk.digest]!))
+        #expect(try await rig.client.verify(chunk, of: build.request, at: build.files[chunk.digest]!))
         await rig.finish()
     }
 

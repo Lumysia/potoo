@@ -10,7 +10,7 @@ public enum LibraryMerge {
             try FileManager.default.createDirectory(at: device.deletingLastPathComponent(), withIntermediateDirectories: true)
             let deviceDatabase = try DatabaseQueue(path: device.path)
             try deviceDatabase.write { db in try trimOldDevice(db) }
-            try Library.deviceMigrator.migrate(deviceDatabase)
+            try HomeMenu.migrator.migrate(deviceDatabase)
             for file in players where FileManager.default.fileExists(atPath: file.path) {
                 let playerDatabase = try DatabaseQueue(path: file.path)
                 guard let (entries, choices) = try playerDatabase.read({ db in try oldGames(db) }) else { continue }
@@ -43,19 +43,19 @@ public enum LibraryMerge {
     private static func oldGames(_ db: Database) throws -> ([LibraryEntry], [TitleID: PlayChoice])? {
         guard try db.tableExists("library_entries") else { return nil }
         let payloads = try Data.fetchAll(db, sql: "SELECT payload FROM library_entries")
-        let entries = try payloads.filter { try Wire.decode(Removal.self, from: $0).removed != true }.map { try Wire.decode(LibraryEntry.self, from: Library.localizingName(in: $0)) }
+        let entries = try payloads.filter { try Wire.decode(Removal.self, from: $0).removed != true }.map { try Wire.decode(LibraryEntry.self, from: HomeMenu.localizingName(in: $0)) }
         let kept = Set(entries.map(\.title))
-        return (entries, try Library.choices(db).filter { kept.contains($0.key) })
+        return (entries, try HomeMenu.choices(db).filter { kept.contains($0.key) })
     }
 
     private static func adopt(_ entries: [LibraryEntry], _ choices: [TitleID: PlayChoice], _ db: Database) throws {
-        let present = Set(try Library.entries(db).map(\.title))
-        let chosen = try Library.choices(db)
+        let present = Set(try HomeMenu.entries(db).map(\.title))
+        let chosen = try HomeMenu.choices(db)
         for entry in entries where !present.contains(entry.title) {
-            try Library.store(entry, in: db)
+            try HomeMenu.store(entry, in: db)
         }
         for choice in choices.values where chosen[choice.title].map({ $0.chosen < choice.chosen }) ?? true {
-            try Library.store(choice, in: db)
+            try HomeMenu.store(choice, in: db)
         }
     }
 

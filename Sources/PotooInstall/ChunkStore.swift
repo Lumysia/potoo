@@ -9,6 +9,27 @@ struct Reservation: Sendable {
     var digests: Set<Digest> { Set(chunks.map(\.digest)) }
 }
 
+/// What a reservation is for.
+struct Errand: Hashable, Comparable, Sendable {
+    enum Kind: Int, Sendable {
+        case archive, prepare, restore
+    }
+
+    let kind: Kind
+    let title: TitleID
+    let request: BuildRequestID
+
+    init(_ kind: Kind, title: TitleID, request: BuildRequestID) {
+        self.kind = kind
+        self.title = title
+        self.request = request
+    }
+
+    static func < (one: Errand, other: Errand) -> Bool {
+        (one.kind.rawValue, one.request) < (other.kind.rawValue, other.request)
+    }
+}
+
 actor ChunkStore {
     let folder: InstallFolder
     let device: DeviceInfo
@@ -21,8 +42,9 @@ actor ChunkStore {
     let announceCableWants: (@Sendable () -> Void)?
     let log = Log("install")
 
-    private(set) var reservations: [String: Reservation] = [:]
+    private(set) var reservations: [Errand: Reservation] = [:]
     private(set) var transfers: [Digest: Task<Void, any Error>] = [:]
+    private var requests: [Digest: BuildRequestID] = [:]
     private var waiters: [Digest: Set<UUID>] = [:]
     var cableFrom: [Digest: Int64] = [:]
     let placements = Turns<BuildRequestID>()
@@ -33,8 +55,9 @@ actor ChunkStore {
     var owesCleanup = false
     nonisolated let cleanupsDue: AsyncStream<Void>
     private let cleanupDue: AsyncStream<Void>.Continuation
+    private let ended: AsyncStream<Void>.Continuation
 
-    init(folder: InstallFolder, device: DeviceInfo, storage: any AppStorage, client: any BuildServiceClient, engines: EngineRegistry, thisMacChunks: (any ThisMacChunks)?, board: PreparationBoard, now: @escaping @Sendable () -> Date, announceCableWants: (@Sendable () -> Void)?) {
+    init(folder: InstallFolder, device: DeviceInfo, storage: any AppStorage, client: any BuildServiceClient, engines: EngineRegistry, thisMacChunks: (any ThisMacChunks)?, board: PreparationBoard, now: @escaping @Sendable () -> Date, announceCableWants: (@Sendable () -> Void)?, ended: AsyncStream<Void>.Continuation) {
         self.folder = folder
         self.device = device
         self.storage = storage
@@ -44,20 +67,23 @@ actor ChunkStore {
         self.board = board
         self.now = now
         self.announceCableWants = announceCableWants
+        self.ended = ended
         (cleanupsDue, cleanupDue) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
     }
 
-    func stop() async {
-        let running = Array(transfers.values)
+    var errands: Set<Errand> { Set(reservations.keys) }
+
+    func stop(except staying: Set<BuildRequestID>) async {
+        let running = transfers.filter { !(requests[$0.key].map(staying.contains) ?? false) }.map(\.value)
         for transfer in running { transfer.cancel() }
         for transfer in running { _ = await transfer.result }
     }
 
     /// What a partial download already holds is no longer free, so only the rest of a chunk counts.
-    private func admit(_ key: String, missing: [Chunk], from host: PersonRef, layout: Int64) async throws(Reason) {
+    private func admit(_ errand: Errand, missing: [Chunk], from host: PersonRef, layout: Int64) async throws(Reason) {
         let free = try await storage.availableBytes(in: .installs)
         let linked = await linkable(missing, from: host)
-        let others = reservations.filter { $0.key != key }.values
+        let others = reservations.filter { $0.key != errand }.values
         let claimed = others.reduce(into: Set<Digest>()) { $0.formUnion($1.digests) }
         let own = Reservation(layout: layout, own: missing.filter { !claimed.contains($0.digest) && linked[$0.digest] == nil }, chunks: missing)
         let needed = remaining(own) + FreeSpace.reserve
@@ -65,7 +91,7 @@ actor ChunkStore {
         guard needed <= available else {
             throw Reason.notEnoughSpace(needed: needed, available: available, volume: folder.volumeName)
         }
-        reservations[key] = own
+        reservations[errand] = own
         wantsChanged()
     }
 
@@ -73,21 +99,22 @@ actor ChunkStore {
         reservation.own.reduce(reservation.layout) { $0 + folder.missingBytes(of: $1) }
     }
 
-    private func release(_ key: String) {
-        reservations[key] = nil
+    private func release(_ errand: Errand) {
+        reservations[errand] = nil
         wantsChanged()
         workEnded()
+        ended.yield()
     }
 
-    nonisolated func holding(_ key: String, missing: [Chunk], from host: PersonRef, layout: Int64, _ work: () async throws(Reason) -> Void) async throws(Reason) {
-        try await admit(key, missing: missing, from: host, layout: layout)
+    nonisolated func holding(_ errand: Errand, missing: [Chunk], from host: PersonRef, layout: Int64, _ work: () async throws(Reason) -> Void) async throws(Reason) {
+        try await admit(errand, missing: missing, from: host, layout: layout)
         do throws(Reason) {
             try await work()
         } catch {
-            await release(key)
+            await release(errand)
             throw error
         }
-        await release(key)
+        await release(errand)
     }
 
     /// One transfer runs per digest: a second caller waits for the first, and it stops only when
@@ -117,10 +144,10 @@ actor ChunkStore {
         let digest = chunk.digest
         let task = Task<Void, any Error> {
             defer { self.endTransfer(digest) }
-            if await !self.handOver(chunk, from: host) {
+            if await !self.handOver(chunk, from: host, for: request) {
                 let destination = try self.folder.startDownload(digest)
                 try await self.fetch(chunk, of: request, to: destination)
-                guard try await self.client.verify(chunk, at: destination) else {
+                guard try await self.client.verify(chunk, of: request, at: destination) else {
                     self.folder.removeDownload(digest)
                     throw Reason.damagedFile
                 }
@@ -129,6 +156,7 @@ actor ChunkStore {
             self.epoch += 1
         }
         transfers[digest] = task
+        requests[digest] = request
         return task
     }
 
@@ -150,6 +178,7 @@ actor ChunkStore {
 
     private func endTransfer(_ digest: Digest) {
         transfers[digest] = nil
+        requests[digest] = nil
         waiters[digest] = nil
         cableFrom[digest] = nil
         wantsChanged()

@@ -66,6 +66,7 @@ extension GameInstaller {
     private func restoreEnded(_ title: TitleID) {
         restores[title] = nil
         board.changed(title)
+        ended.yield()
     }
 
     func startRollback(_ title: TitleID) {
@@ -101,6 +102,7 @@ extension GameInstaller {
     private func rollbackEnded(_ title: TitleID) {
         rollbacks[title] = nil
         board.changed(title)
+        ended.yield()
     }
 
     private func retrying(_ title: TitleID, _ work: String, _ attempt: () async throws(Reason) -> Void) async {
@@ -112,6 +114,7 @@ extension GameInstaller {
                 log.note("title=\(title.rawValue) phase=\(work)-done")
                 return
             } catch {
+                guard !Task.isCancelled else { return }
                 log.problem("title=\(title.rawValue) phase=\(work)-failed reason=\(error.logged) retry-s=\(delay.components.seconds)")
                 board.fail(title, error)
             }
@@ -138,13 +141,12 @@ extension GameInstaller {
         let needed = build.chunks(for: device)
         if checkingStore {
             for chunk in needed where folder.has(chunk.digest) {
-                guard try await !client.verify(chunk, at: folder.chunk(chunk.digest)) else { continue }
+                guard try await !client.verify(chunk, of: build.request, at: folder.chunk(chunk.digest)) else { continue }
                 folder.remove(chunk.digest)
             }
         }
-        let key = "restore/" + build.request.rawValue
         let missing = needed.filter { !folder.has($0.digest) }
-        try await chunks.holding(key, missing: missing, from: build.host, layout: layoutBytes(of: build.artifact)) { () async throws(Reason) in
+        try await chunks.holding(Errand(.restore, title: build.artifact.title, request: build.request), missing: missing, from: build.host, layout: layoutBytes(of: build.artifact)) { () async throws(Reason) in
             for chunk in missing {
                 try await chunks.obtain(chunk, from: build.host, for: build.request)
             }
