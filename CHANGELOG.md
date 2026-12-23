@@ -4,6 +4,7 @@
 
 - Devices find each other at once after an app update restarts them together, and messages left while you were offline arrive sooner when a public server doesn't answer. Both devices need this version for the faster start.
 - Game settings, their headings and options, and the steps of a build that name a file or a chip are translated into Chinese now. They were in English before. Chinese wording is also more even across the app.
+- A game's play record shows which device you played on: each bar and each day is split by device, in the colour and under the name it has in your Devices list. Play from before this version counts too, once each device has opened it.
 - An update says how much it downloads before you take it, in the Library and on the game's page. The page also says when an update is a large one that prepares all of the game's shaders again. This needs the build host's Mac on this version too.
 - A Mac that builds games stops building while a game plays on it, so the game runs at full speed. It goes on from where it was when you quit, and a device waiting for a build says why it waits.
 - Every online player's saves follow them to their other devices, not only the first player's. A save that a whole device shares, such as an Animal Crossing island, is now kept apart from the players' own: it has its own history and backups, and its own question when two devices played on. Saves you have are carried over when you next start each game, and the old copies stay where they were. A game copy too old for this asks to be updated first.

@@ -319,11 +319,15 @@ public struct DeviceDetails: RecordKind {
     public var deviceClass: DeviceClass
     public var os: OSVersion
     public var linked: Date
+    /// The id the device's play records carry (`PlayRecord.device`), so another device can tell
+    /// whose they are; nil until the device has opened a version that says it.
+    public var recordsAs: DeviceID?
 
-    public init(deviceClass: DeviceClass, os: OSVersion, linked: Date) {
+    public init(deviceClass: DeviceClass, os: OSVersion, linked: Date, recordsAs: DeviceID? = nil) {
         self.deviceClass = deviceClass
         self.os = os
         self.linked = linked
+        self.recordsAs = recordsAs
     }
 
     public var recordKey: String { "" }

@@ -79,7 +79,8 @@ public typealias TitleID = Identifier<TitleTag>
 public typealias GameBuildID = Identifier<GameBuildTag>
 /// A person in Burrow, in Burrow's string form. Build hosts are people too.
 public typealias PersonID = Identifier<PersonTag>
-/// A device in Burrow, in Burrow's string form.
+/// A device: in rooms its Burrow id in string form, in play records and everything else kept per
+/// device the id Potoo made for it (`DeviceInfo.id`).
 public typealias DeviceID = Identifier<DeviceTag>
 /// One play session, from launch to settlement.
 public typealias SessionID = Identifier<SessionTag>

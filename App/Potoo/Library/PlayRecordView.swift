@@ -28,12 +28,26 @@ struct PlayRecordCard: View {
     }
 
     private func chart(_ shown: (bars: [PlayedPeriod], range: ClosedRange<Date>)) -> some View {
-        Chart(shown.bars) { week in
-            BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Hours Played", week.played / .seconds(3600)))
-                .cornerRadius(4)
-                .accessibilityLabel(Text(week.start, format: .dateTime.month().day()))
-                .accessibilityValue(week.played.playedText)
+        let played = model.playedDevices
+        let devices = played.devices(in: shown.bars)
+        let isShared = devices.count > 1
+        return Chart(shown.bars) { week in
+            if isShared {
+                ForEach(played.shares(of: week), id: \.device) { share in
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Hours Played", share.played / .seconds(3600)))
+                        .foregroundStyle(by: .value("Device", share.device.label))
+                        .accessibilityLabel(Text("\(week.start, format: .dateTime.month().day()), \(share.device.label)"))
+                        .accessibilityValue(share.played.playedText)
+                }
+            } else {
+                BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Hours Played", week.played / .seconds(3600)))
+                    .cornerRadius(4)
+                    .accessibilityLabel(Text(week.start, format: .dateTime.month().day()))
+                    .accessibilityValue(week.played.playedText)
+            }
         }
+        .chartForegroundStyleScale(domain: devices.map(\.label), range: devices.map(\.shownColor))
+        .chartLegend(isShared ? .visible : .hidden)
         .chartXScale(domain: shown.range)
         .chartYAxis {
             AxisMarks(values: .automatic(desiredCount: 3)) { mark in
@@ -45,7 +59,7 @@ struct PlayRecordCard: View {
                 }
             }
         }
-        .frame(height: 140)
+        .frame(height: isShared ? 170 : 140)
     }
 }
 
@@ -58,6 +72,8 @@ struct PlayRecordPage: View {
     }
 
     var body: some View {
+        let played = model.playedDevices
+        let isShared = played.devices(in: model.daysPlayed).count > 1
         List {
             ForEach(months, id: \.start) { month in
                 Section {
@@ -65,7 +81,12 @@ struct PlayRecordPage: View {
                         LabeledContent {
                             Text(day.played.playedText).monospacedDigit()
                         } label: {
-                            Text(day.start, format: .dateTime.weekday(.wide).month().day())
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(day.start, format: .dateTime.weekday(.wide).month().day())
+                                if isShared {
+                                    ForEach(played.shares(of: day).filter { $0.played >= .seconds(60) }, id: \.device) { DeviceShareLine(share: $0) }
+                                }
+                            }
                         }
                     }
                 } header: {
@@ -87,6 +108,28 @@ struct PlayRecordPage: View {
             .map { ($0.key, $0.value) }
             .sorted { $0.start > $1.start }
     }
+}
+
+/// One device's part of a day: its colour, its name and how long.
+private struct DeviceShareLine: View {
+    let share: PlayedDevices.Share
+
+    var body: some View {
+        Label {
+            Text("\(share.device.label) · \(share.played.playedText)")
+        } icon: {
+            Image(systemName: "circle.fill").foregroundStyle(share.device.shownColor)
+        }
+        .labelStyle(.titleAndIcon)
+        .imageScale(.small)
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+}
+
+extension PlayedDevice {
+    var label: String { name ?? String(localized: "Other Devices") }
+    var shownColor: Color { PlayerAvatarView.colors[color ?? ""] ?? .gray }
 }
 
 extension Duration {

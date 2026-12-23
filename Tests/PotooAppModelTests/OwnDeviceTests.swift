@@ -16,11 +16,11 @@ struct OwnDeviceTests {
         let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
         let first = Date(timeIntervalSince1970: 1_800_000_000)
         try await OwnDevice.announce(info, to: burrow, now: first)
-        #expect(try await burrow.data.values(in: kind)[burrow.identity.thisDevice] == DeviceDetails(deviceClass: .iPad, os: OSVersion(26, 2), linked: first))
+        #expect(try await burrow.data.values(in: kind)[burrow.identity.thisDevice] == DeviceDetails(deviceClass: .iPad, os: OSVersion(26, 2), linked: first, recordsAs: "this"))
         var updated = info
         updated.os = OSVersion(26, 3)
         try await OwnDevice.announce(updated, to: burrow, now: first.addingTimeInterval(86_400))
-        #expect(try await burrow.data.values(in: kind)[burrow.identity.thisDevice] == DeviceDetails(deviceClass: .iPad, os: OSVersion(26, 3), linked: first))
+        #expect(try await burrow.data.values(in: kind)[burrow.identity.thisDevice] == DeviceDetails(deviceClass: .iPad, os: OSVersion(26, 3), linked: first, recordsAs: "this"))
     }
 
     @Test func aDeviceWithoutARingTakesOneNoOtherDeviceWears() async throws {
