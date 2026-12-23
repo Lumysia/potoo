@@ -1,27 +1,36 @@
 import struct BurrowCore.AppData
+import struct BurrowCore.LatestRecords
 import Foundation
 import GRDB
 import PotooBurrow
 import PotooInterface
 
 extension GameInstaller {
+    private static var intentRecords: LatestRecords<String, InstallIntent> { LatestRecords(InstallIntent.self) }
+
     /// Syncs install intents through Burrow from now on: hands over what waited, and follows
     /// intents other devices write for this one (install remotely, or withdraw).
     public func connect(_ data: AppData) {
-        let sync = IntentSync(database: database, burrow: data)
-        intents = sync
-        let changes = sync.changes()
+        intents.connect(data)
+        let changes = data.changes(in: Self.intentRecords)
         listeners.append(Task { [weak self] in
-            for await _ in changes {
-                await sync.receive { intent, fence in await self?.adopt(intent, since: fence) }
-            }
+            for await _ in changes { await self?.receiveIntents() }
         })
         sendIntents()
     }
 
     func sendIntents() {
-        guard let intents else { return }
         Task { await intents.send() }
+    }
+
+    private func receiveIntents() async {
+        await intents.receive { data in
+            try await data.values(in: Self.intentRecords)
+        } adopt: { values, fence in
+            for (key, intent) in values.sorted(by: { $0.key < $1.key }) where key == intent.recordKey {
+                await adopt(intent, since: fence)
+            }
+        }
     }
 
     func reportHeld() {

@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import PotooBurrow
 import PotooInterface
 
 /// Games on this device, from "not prepared" to "playable". The play choice comes from the
@@ -27,6 +28,7 @@ public actor GameInstaller: Installer {
     let board = PreparationBoard()
     let chunks: ChunkStore
     let held: HeldReports
+    let intents: RecordSync
     let log = Log("install")
 
     let turns = Turns<TitleID>()
@@ -35,7 +37,6 @@ public actor GameInstaller: Installer {
     var restores: [TitleID: Task<Void, Never>] = [:]
     var rollbacks: [TitleID: Task<Void, Never>] = [:]
     var listeners: [Task<Void, Never>] = []
-    var intents: IntentSync?
     var folderOpen = false
 
     /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
@@ -68,6 +69,7 @@ public actor GameInstaller: Installer {
         self.now = now
         self.chunks = ChunkStore(folder: folder, device: device, storage: storage, client: client, engines: engines, thisMacChunks: thisMacChunks, board: board, now: now, announceCableWants: announceCableWants)
         self.held = HeldReports(database: database, client: client, folder: folder, device: device, log: log)
+        self.intents = RecordSync(InstallTables.outbox, in: database)
         do {
             try InstallTables.migrator.migrate(database)
         } catch {
