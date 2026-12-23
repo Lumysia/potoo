@@ -85,7 +85,7 @@ import Testing
         let asked = Mutex<[String]>([])
         func game(answering answer: String) -> NxnativeSession {
             let session = NxnativeSession(id: SessionID.random(), base: 0)
-            session.attach(AdoptedGame(pid: nil) { line in
+            session.attach(AdoptedGame(pid: nil) { line, _ in
                 asked.withLock { $0.append(line) }
                 return answer
             })

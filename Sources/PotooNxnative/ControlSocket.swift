@@ -24,12 +24,13 @@ struct ControlSocket: Sendable {
         path = folder.appendingPathComponent("potoo-\(name).sock").path
     }
 
-    /// Sends one request and returns the game's answer; nil when no game listens there.
-    func ask(_ request: String) async -> String? {
+    /// Sends one request and returns the game's answer; nil when no game listens there, or one does
+    /// and stays silent for `patience`, as a hung game would.
+    func ask(_ request: String, patience: Duration = ControlLine.patience) async -> String? {
         let path = path
         return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(returning: Self.exchange(request, at: path))
+                continuation.resume(returning: Self.exchange(request, at: path, patience: patience))
             }
         }
     }
@@ -38,7 +39,7 @@ struct ControlSocket: Sendable {
         unlink(path)
     }
 
-    private static func exchange(_ request: String, at path: String) -> String? {
+    private static func exchange(_ request: String, at path: String, patience: Duration) -> String? {
         var address = sockaddr_un()
         address.sun_family = sa_family_t(AF_UNIX)
         let capacity = MemoryLayout.size(ofValue: address.sun_path)
@@ -58,6 +59,10 @@ struct ControlSocket: Sendable {
         #else
         let flags = Int32(MSG_NOSIGNAL)
         #endif
+        var limit = timeval(tv_sec: .init(patience.components.seconds), tv_usec: .init(patience.components.attoseconds / 1_000_000_000_000))
+        for direction in [SO_RCVTIMEO, SO_SNDTIMEO] {
+            setsockopt(descriptor, SOL_SOCKET, direction, &limit, socklen_t(MemoryLayout<timeval>.size))
+        }
         let connected = withUnsafePointer(to: &address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(descriptor, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
         }

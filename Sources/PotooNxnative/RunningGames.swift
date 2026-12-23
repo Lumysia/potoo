@@ -41,10 +41,10 @@ extension NxnativeRuntime {
 
 struct AdoptedGame: GameControl {
     let pid: Int32?
-    var control: (@Sendable (String) async -> String?)?
+    var control: (@Sendable (String, Duration) async -> String?)?
 
-    func command(_ line: String) async -> String? {
-        await control?(line)
+    func command(_ line: String, patience: Duration) async -> String? {
+        await control?(line, patience)
     }
 
     var processID: Int32? { pid }

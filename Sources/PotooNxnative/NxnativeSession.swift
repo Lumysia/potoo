@@ -13,8 +13,9 @@ protocol GameControl: Sendable {
     func screenshot() async -> Bool
     /// Puts the amiibo dump at `path` on the game's reader; nil when the game can't.
     func scanAmiibo(_ path: String) async -> AmiiboScan?
-    /// Carries one command line to the game and brings back its answer; nil when the game takes none.
-    func command(_ line: String) async -> String?
+    /// Carries one command line to the game and brings back its answer; nil when the game takes none
+    /// or says nothing for `patience`.
+    func command(_ line: String, patience: Duration) async -> String?
     /// Puts the game's window in front of the app's; false when it can't.
     func bringForward() async -> Bool
 }
@@ -33,12 +34,20 @@ extension GameControl {
         guard let request = GameLines.amiiboScan(path) else { return .notADump }
         return GameLines.amiiboScan(answer: await command(request))
     }
-    func command(_ line: String) async -> String? { nil }
+    func command(_ line: String, patience: Duration) async -> String? { nil }
+    func command(_ line: String) async -> String? { await command(line, patience: ControlLine.patience) }
     func bringForward() async -> Bool { await GameProcess.bringForward(processID) }
 }
 
+enum ControlLine {
+    static let patience: Duration = .seconds(5)
+    /// A search answers only once it has read all of the game's memory.
+    static let searchPatience: Duration = .seconds(120)
+}
+
 protocol GameStarter: Sendable {
-    var endsWithEndLine: Bool { get }
+    /// Whether the game runs inside the app, so only its end line says it ended; else its process does.
+    var runsInThisProcess: Bool { get }
     /// Starts the game; `overlayRequested` runs each time the player asks for the app's overlay from inside it.
     func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl
 }
@@ -140,8 +149,8 @@ final class NxnativeSession: EngineSession {
     func valueSearch() async -> (any ValueSearch)? {
         let control = state.withLock { $0.control }
         guard let control, !log.isFinished else { return nil }
-        let ask: @Sendable (String) async -> String? = { [log] line in log.isFinished ? nil : await control.command(line) }
-        return await GameValueSearch.isSpoken(by: ask) ? GameValueSearch(ask: ask) : nil
+        guard await GameValueSearch.isSpoken(by: { await control.command($0) }) else { return nil }
+        return GameValueSearch { [log] line in log.isFinished ? nil : await control.command(line, patience: ControlLine.searchPatience) }
     }
 
     func liveSettings() async -> Set<SettingID> {
