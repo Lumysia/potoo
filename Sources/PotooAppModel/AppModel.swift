@@ -45,6 +45,7 @@ public final class AppModel {
             guard let self else { return }
             if let reopen { reopen(route) } else if let route { open(route) }
         }
+        Task { [identity] in await identity.showUnsavedRecoveryPhrase() }
     }
 
     public var presented: AppPresentation? {

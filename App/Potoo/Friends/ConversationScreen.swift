@@ -78,10 +78,14 @@ struct ConversationScreen: View {
         .toolbarVisibility(isTyping && height == .compact ? .hidden : .automatic, for: .navigationBar)
         #endif
         .safeAreaBar(edge: .bottom) {
-            Composer(friends: friends, model: composer, picker: picker, chat: inviteChat, view: view, isFocused: $isTyping) { outgoing, media in
-                let sent = await friends.send(outgoing.text, media: media, to: scope, replying: outgoing.mode.replyTarget)
-                if sent, !media.isEmpty { ServingWindow.open() }
-                return sent
+            if let outdated = friends.outdatedGroup(in: scope) {
+                OutdatedGroupBar(group: outdated, friends: friends)
+            } else {
+                Composer(friends: friends, model: composer, picker: picker, chat: inviteChat, view: view, isFocused: $isTyping) { outgoing, media in
+                    let sent = await friends.send(outgoing.text, media: media, to: scope, replying: outgoing.mode.replyTarget)
+                    if sent, !media.isEmpty { ServingWindow.open() }
+                    return sent
+                }
             }
         }
         .mediaViewer(item: $viewing, store: friends.attachments)

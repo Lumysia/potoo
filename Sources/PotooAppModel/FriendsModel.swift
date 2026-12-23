@@ -156,10 +156,15 @@ public final class FriendsModel: BurrowActing {
             actions.append(favorites.contains(person.id) ? .unfavorite : .favorite)
         }
         if hasInfo(scope) { actions.append(.showInfo) }
-        if burrow.conversations.list.summaries[scope]?.last != nil { actions.append(.delete) }
+        if burrow.conversations.list.summaries[scope]?.last != nil || outdatedGroup(in: scope) != nil { actions.append(.delete) }
         if let person = person(in: scope), person.relation == .friend, !hosts.contains(person) { actions.append(.removeFriend) }
         if case .group(let group) = scope, burrow.friends.directory.groups[group]?.myRole != nil { actions.append(.leaveGroup) }
         return actions
+    }
+
+    public func outdatedGroup(in scope: Scope) -> ChatGroup? {
+        guard case .group(let id) = scope else { return nil }
+        return burrow.friends.directory.groups[id].flatMap { $0.isOutdated ? $0 : nil }
     }
 
     private func isMuted(_ scope: Scope) -> Bool? {

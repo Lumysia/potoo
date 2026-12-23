@@ -17,8 +17,8 @@ struct GroupInfoModelTests {
         #expect(info.members.first?.isMe == true && info.members.first?.role == .admin)
         #expect(info.members.last?.role == .reader)
         #expect(info.permissions.canEdit && info.permissions.canAdd)
-        #expect(!info.permissions.canManage(try #require(info.members.first)))
-        #expect(info.members.dropFirst().allSatisfy(info.permissions.canManage))
+        #expect(info.members.first?.isManageable == false)
+        #expect(info.members.dropFirst().allSatisfy { $0.isManageable })
         #expect(info.candidates.map(\.displayName) == ["Juno"])
 
         #expect(await info.add(Set(info.candidates.map(\.id))))
@@ -51,10 +51,11 @@ struct GroupInfoModelTests {
         scenario.groups[0].myRole = .inviter
         scenario.groups[0].members[0].role = .inviter
         scenario.groups[0].members[1].role = .admin
+        scenario.groups[0].manageable = []
         let rig = try await Rig(scenario)
         let info = rig.info(scenario.groups[0].id)
         #expect(info.permissions.canAdd && !info.permissions.canEdit)
-        #expect(!info.members.contains(where: info.permissions.canManage))
+        #expect(!info.members.contains { $0.isManageable })
         #expect(!info.isOnlyAdmin)
         #expect(await info.add(Set(info.candidates.map(\.id))))
         #expect(info.members.contains { $0.name == .friend("Juno") && $0.role == .member })
@@ -70,6 +71,29 @@ struct GroupInfoModelTests {
         #expect(!GroupPermissions(myRole: nil, memberCount: 3).canAdd)
         #expect(!GroupPermissions(myRole: .admin, memberCount: Limits.groupMembers).canAdd)
         #expect(GroupPermissions(myRole: .admin, memberCount: Limits.groupMembers - 1).canAdd)
+    }
+
+    @Test func anAdminCannotManageOneWhoHasBeenAdminLonger() async throws {
+        var scenario = BurrowFake.FakeScenario.sample
+        let older = scenario.groups[0].members[1].person
+        scenario.groups[0].members[1].role = .admin
+        scenario.groups[0].manageable.remove(older)
+        let info = try await Rig(scenario).info(scenario.groups[0].id)
+        #expect(info.members.first { $0.person == older }?.isManageable == false)
+        #expect(info.members.filter { $0.person != older && !$0.isMe }.allSatisfy { $0.isManageable })
+    }
+
+    @Test func aGroupFromAnOlderVersionSaysSoAndCanBeDeleted() async throws {
+        var scenario = BurrowFake.FakeScenario.sample
+        let id = scenario.groups[0].id
+        scenario.groups[0].myRole = nil
+        scenario.groups[0].isOutdated = true
+        let rig = try await Rig(scenario)
+        #expect(rig.friends.outdatedGroup(in: .group(id))?.name == scenario.groups[0].name)
+        #expect(rig.fake.burrow.conversations.list.items.contains { $0.id == .group(id) })
+        #expect(rig.friends.actions(for: .group(id)).contains(.delete))
+        #expect(!rig.friends.actions(for: .group(id)).contains(.leaveGroup))
+        #expect(rig.info(id).group == nil)
     }
 
     @Test func aGroupThePlayerLeftHasNoPage() async throws {

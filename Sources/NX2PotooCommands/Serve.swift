@@ -49,7 +49,9 @@ struct Serve: AsyncParsableCommand {
         let burrow: Burrow
         switch try await Burrow.open(configuration) {
         case .ready(let opened): burrow = opened
-        case .needsSetup(let setup): burrow = try await setup.create(Profile(name: name), deviceName: ProcessInfo.processInfo.hostName).burrow
+        case .needsSetup(let setup):
+            burrow = try await setup.create(Profile(name: name), deviceName: ProcessInfo.processInfo.hostName).burrow
+            try await burrow.identity.confirmRecoveryPhraseSaved()
         }
         var network = await burrow.network.settings().options
         if network.proxy != configuration.network.proxy {

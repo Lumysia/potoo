@@ -177,7 +177,7 @@ private struct MemberRow: View {
     static let pictureSide: CGFloat = 36
 
     var body: some View {
-        if permissions.canManage(member) {
+        if member.isManageable {
             managed
                 .controllerOpens(choices)
                 .contextMenu { menu }
@@ -253,8 +253,8 @@ private struct MemberRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
-            if permissions.canManage(member) || (member.known != nil && !member.isMe) {
-                Image(systemName: permissions.canManage(member) ? "ellipsis" : "chevron.forward")
+            if member.isManageable || (member.known != nil && !member.isMe) {
+                Image(systemName: member.isManageable ? "ellipsis" : "chevron.forward")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }

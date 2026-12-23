@@ -31,7 +31,7 @@ public final class GroupInfoModel {
         guard let group else { return [] }
         let directory = burrow.friends.directory
         return group.members.map { member in
-            GroupMemberRow(person: member.person, name: directory.name(of: member.person), role: member.role, isMe: member.person == directory.me, known: directory.person(member.person))
+            GroupMemberRow(person: member.person, name: directory.name(of: member.person), role: member.role, isMe: member.person == directory.me, isManageable: group.manageable.contains(member.person), known: directory.person(member.person))
         }
         .sorted(by: GroupMemberRow.listOrder)
     }
@@ -98,10 +98,6 @@ public struct GroupPermissions: Hashable, Sendable {
 
     public var canEdit: Bool { myRole == .admin }
     public var canAdd: Bool { (myRole ?? .reader) >= .inviter && memberCount < Limits.groupMembers }
-
-    public func canManage(_ member: GroupMemberRow) -> Bool {
-        myRole == .admin && !member.isMe
-    }
 }
 
 public struct GroupMemberRow: Identifiable, Hashable, Sendable {
@@ -109,6 +105,7 @@ public struct GroupMemberRow: Identifiable, Hashable, Sendable {
     public let name: PersonName
     public let role: GroupRole
     public let isMe: Bool
+    public let isManageable: Bool
     public let known: Person?
 
     public var id: PersonID { person }
