@@ -7,7 +7,7 @@ extension RoomsModule {
         guard let entry = rooms[id], let frame = RoomFrame(packet.bytes) else { return }
         let sender = entry.state.isHost ? entry.link.seat(of: packet.from) : (packet.from == (entry.room as? any JoinedRoom)?.host ? Self.hostSeat : entry.link.seat(of: packet.from))
         guard case .notice(let notice) = frame else {
-            if let sender, !entry.blockedSeats.contains(sender) { await entry.network.received(frame, from: sender) }
+            if let sender, !entry.blocked.contains(packet.from.person) { await entry.network.received(frame, from: sender) }
             return
         }
         switch notice {
@@ -47,7 +47,7 @@ extension RoomsModule {
     func receivedDatagram(_ packet: RoomPacket, in id: PotooInterface.RoomID) async {
         guard let entry = rooms[id], let datagram = RoomDatagram(packet.bytes) else { return }
         let sender = packet.from == (entry.room as? any JoinedRoom)?.host ? Self.hostSeat : entry.link.seat(of: packet.from)
-        guard let sender, !entry.blockedSeats.contains(sender) else { return }
+        guard let sender, !entry.blocked.contains(packet.from.person) else { return }
         await entry.network.received(datagram, from: sender)
     }
 
@@ -208,14 +208,13 @@ extension RoomsModule {
     }
 
     public func block(seat number: Int, in id: PotooInterface.RoomID) async throws(Reason) {
-        guard let entry = rooms[id], number != entry.mySeat, let seat = entry.state.seats.seat(number) else { throw .notFound }
+        guard let entry = rooms[id], number != entry.mySeat, let seat = entry.state.seats.seat(number), let peer = BurrowLink.peer(of: seat) else { throw .notFound }
+        rooms[id]?.blocked.insert(peer.person)
         if entry.state.isHost {
-            if let peer = BurrowLink.peer(of: seat) { rooms[id]?.blocked.insert(peer.person) }
             try await remove(seat: number, from: id)
             return
         }
-        rooms[id]?.blockedSeats.insert(number)
-        if let peer = BurrowLink.peer(of: seat) { await entry.room.block(peer) }
+        await entry.room.block(peer)
         hub.send(.state(id))
     }
 

@@ -45,7 +45,6 @@ public actor RoomsModule: Rooms {
         var requests: [UUID: BurrowCore.JoinRequest] = [:]
         var invites: [MessageID: RoomInvite] = [:]
         var blocked: Set<BurrowCore.PersonID> = []
-        var blockedSeats: Set<Int> = []
         var present: Set<PeerDevice> = []
         var paths: [PeerDevice: BurrowCore.NetworkPath] = [:]
         var memberCount = 0

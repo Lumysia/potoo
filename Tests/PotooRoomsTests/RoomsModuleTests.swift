@@ -143,6 +143,40 @@ import Testing
         #expect(await host.rooms.availability(of: renewed) == .available)
     }
 
+    @Test func aGuestsBlockFollowsThePersonNotTheSeat() async throws {
+        let board = Switchboard()
+        var spec = Self.spec
+        spec.services = []
+        spec.capacity = 4
+        let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines"), blocked = await Device(board, name: "Kai"), next = await Device(board, name: "Noor")
+        let room = try await host.rooms.open(spec, as: Self.mira)
+        let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", compatibility: Self.build))
+        let pass = try #require(room.pass)
+        func enter(_ device: Device, _ name: String) async throws -> TestSession {
+            let session = TestSession(try await device.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: try #require(Device.accounts[name]), compatibility: Self.build)))
+            try await device.rooms.attach(session, to: room.id)
+            return session
+        }
+        let guestGame = try await enter(guest, "Ines")
+        let blockedGame = try await enter(blocked, "Kai")
+        try await eventually { await guest.rooms.state(of: room.id)?.seats.seats.count == 3 }
+        try await guest.rooms.block(seat: 3, in: room.id)
+        blockedGame.end()
+        try await eventually { await guest.rooms.state(of: room.id)?.seats.seats.count == 2 }
+
+        let nextGame = try await enter(next, "Noor")
+        try await eventually { await guest.rooms.state(of: room.id)?.seats.seat(3)?.person.rawValue == next.me.person.description }
+        await nextGame.port.send(Data("hello".utf8), from: 9000, to: LANEndpoint(hostOnline.lan.broadcast, 9000))
+        try await eventually { await guestGame.port.received.map(\.payload) == [Data("hello".utf8)] }
+
+        let backGame = try await enter(blocked, "Kai")
+        try await eventually { await guest.rooms.state(of: room.id)?.seats.seat(4) != nil }
+        await backGame.port.send(Data("me again".utf8), from: 9000, to: LANEndpoint(hostOnline.lan.broadcast, 9000))
+        await nextGame.port.send(Data("bye".utf8), from: 9000, to: LANEndpoint(hostOnline.lan.broadcast, 9000))
+        try await eventually { await guestGame.port.received.map(\.payload) == [Data("hello".utf8), Data("bye".utf8)] }
+        await host.rooms.close(room.id)
+    }
+
     @Test func strangersMeetInAPublicRoomUnderTemporaryIdentitiesOnlyAfterTheHostSaysYes() async throws {
         let board = Switchboard()
         let host = await Device(board, name: "Mira")
@@ -326,7 +360,7 @@ struct Device {
     let records: RecordsModule
     let rooms: RoomsModule
 
-    static let accounts = ["Mira": "00000000000000a1", "Ines": "00000000000000b2"]
+    static let accounts = ["Mira": "00000000000000a1", "Ines": "00000000000000b2", "Kai": "00000000000000c3", "Noor": "00000000000000d4"]
 
     @MainActor init(_ board: Switchboard, name: String, scenario: BurrowFake.FakeScenario? = nil, sentInvites: URL? = nil) async {
         burrow = FakeBurrow(scenario ?? .fresh(name))
