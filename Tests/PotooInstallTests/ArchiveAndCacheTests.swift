@@ -67,6 +67,30 @@ struct ArchiveAndCacheTests {
         await rig.finish()
     }
 
+    @Test("stopping waits for the archive that joins, and it joins at the next start")
+    func stoppingEndsTheJoin() async throws {
+        let rig = try await Rig.make()
+        await rig.client.gate.trap(.pipeline)
+        let build = try await rig.install()
+        await rig.client.gate.trap(.fetch)
+        await rig.client.gate.release(.pipeline)
+        try await eventually { await rig.client.gate.isHolding(.fetch) }
+        #expect(await rig.installer.requestsUnderWay() == [build.request])
+        let stopping = Task {
+            await rig.installer.stop()
+            return await rig.installer.requestsUnderWay()
+        }
+        let store = await rig.installer.chunks
+        try await eventually { await store.transfers.values.allSatisfy(\.isCancelled) }
+        await rig.client.gate.release(.fetch)
+        #expect(await stopping.value.isEmpty)
+        #expect(await rig.state().current?.files.count == build.files.count)
+
+        let reopened = try await rig.reopened(client: rig.client)
+        try await eventually { await reopened.state(of: rig.title).current?.files.count == build.files.count + 1 }
+        await rig.finish()
+    }
+
     @Test("an archive replayed after a restart doesn't lay out again the build it already joined")
     func replayedArchiveKeepsTheBuild() async throws {
         let rig = try await Rig.make()

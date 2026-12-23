@@ -33,7 +33,7 @@ struct RepairTests {
     @Test("a repair that wouldn't fit is refused before fetching anything")
     func repairChecksSpace() async throws {
         let rig = try await Rig.make()
-        let build = try await rig.install()
+        let build = try await rig.joined(try await rig.install())
         for url in build.files.values {
             try FileManager.default.removeItem(at: url)
         }
