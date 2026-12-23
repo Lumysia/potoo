@@ -83,9 +83,9 @@ public final class BuildHostsModel {
     public private(set) var hosts: [BuildHost] = []
     /// Builds copied onto this device as folders, each a host of what it holds.
     public private(set) var folders: [BuildHost] = []
+    public private(set) var items: [LibraryItem] = []
     public var failure: BurrowError?
-    /// Why a build folder couldn't be removed.
-    public var folderFailure: Reason?
+    public var problem: Reason?
 
     private let services: AppServices
 
@@ -100,12 +100,20 @@ public final class BuildHostsModel {
         return hosts.map { HostEntry(host: $0, thisMac: local) }
     }
 
-    /// The hosts of other people that build for this person, which the page lets them rename and remove.
-    public var used: [HostEntry] {
-        entries.filter { !$0.isThisMac && person($0.id)?.relation == .friend }
-    }
-
     public var thisMacEntry: HostEntry? { entries.first(where: \.isThisMac) }
+
+    public var sources: [BuildSource] {
+        let entries = entries
+        let own = entries.filter(\.isThisMac).map { source($0.host, kind: .thisMac($0)) }
+        let used = entries.filter { !$0.isThisMac && person($0.id)?.relation == .friend }.map { source($0.host, kind: .host($0)) }
+        let listed = Set(entries.map(\.id))
+        let asked = waiting.map { BuildSource(id: PotooInterface.PersonID($0.id.description), name: $0.displayName, kind: .asked, games: []) }.filter { !listed.contains($0.id) }
+        let copied = folders.compactMap { folder -> BuildSource? in
+            guard case .buildFolder(let name, let bytes) = folder.origin else { return nil }
+            return source(folder, kind: .folder(name: name, bytes: bytes))
+        }
+        return own + [used, asked, copied].flatMap { $0.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending } }
+    }
 
     /// Hosts this person asked to use that their owners have not allowed yet.
     public var waiting: [Person] {
@@ -120,11 +128,15 @@ public final class BuildHostsModel {
         }
     }
 
-    /// Keeps the hosts current alone, for a page about one of them.
+    /// Keeps the hosts and the games that come from them current alone, for a page about one of them.
     public func followHosts() async {
-        let changes = services.buildClient.changes()
+        let hostChanges = services.buildClient.changes()
+        let libraryChanges = services.library.changes()
         await reload()
-        for await _ in changes { await reload() }
+        await withTaskGroup { group in
+            group.addTask { for await _ in hostChanges { await self.reload() } }
+            group.addTask { for await _ in libraryChanges { await self.reload() } }
+        }
     }
 
     public func lookUp(code text: String) async -> Found? {
@@ -150,24 +162,46 @@ public final class BuildHostsModel {
         await perform { () async throws(BurrowError) in try await self.burrow.friends.setNickname(nickname, for: person.id) }
     }
 
-    /// Stops the host building for this person: they stop being its friend, and its chat leaves the lists.
-    public func remove(_ host: PotooInterface.PersonID) async {
-        guard let person = burrowPerson(host) else { return }
-        guard await perform({ () async throws(BurrowError) in try await self.burrow.friends.remove(person) }) != nil else { return }
-        await perform { () async throws(BurrowError) in try await self.burrow.conversations.hide(.pair(person)) }
+    /// What removing `source` would do to its games: each one another source offers at its
+    /// version or newer, with all its add-ons, can move to the first such source that is online.
+    public func removal(of source: BuildSource) async -> SourceRemoval {
+        let usable = Set(sources.filter { $0.kind != .asked && $0.id != source.id }.map(\.id))
+        let hosts = await services.buildClient.hosts().filter { usable.contains($0.id) }
+        var moves: [PlayChoice] = []
+        for game in source.games {
+            let choice = items.first { $0.entry.title == game.title }?.choice
+            let offers = await InstallOptionsModel.sources(of: game.title, offering: choice, among: hosts, in: services.buildClient).filter { $0.blocker == nil }
+            if let offer = offers.first(where: { $0.host.status != nil }) ?? offers.first {
+                moves.append(offer.plan.choice())
+            }
+        }
+        return SourceRemoval(source: source, moves: moves)
+    }
+
+    /// Removes a source, first moving the games that can move when `moving`. A host stops building
+    /// for this person and its chat leaves the lists, a request is withdrawn, a build folder's files
+    /// are deleted, and this Mac's own host is turned off. Games that stay keep playing.
+    public func remove(_ removal: SourceRemoval, moving: Bool) async {
+        if moving {
+            for choice in removal.moves {
+                problem = await attempt { try await self.services.library.choose(choice) }
+                if problem != nil { return }
+            }
+        }
+        switch removal.source.kind {
+        case .host, .asked:
+            await unfriend(removal.source.id)
+        case .folder:
+            problem = await attempt { try await self.services.buildClient.removeBuildFolder(removal.source.id) }
+        case .thisMac:
+            await thisMac?.turnOff()
+        }
         await reload()
     }
 
     /// The host as a friend in Burrow, with the name it gives itself and the one this person gave it.
     public func person(_ host: PotooInterface.PersonID) -> Person? {
         burrowPerson(host).flatMap { burrow.friends.directory.person($0) }
-    }
-
-    /// Deletes a build folder from this device. Games got from it stay installed; another host
-    /// that has the same game can become their source.
-    public func removeFolder(_ host: PotooInterface.PersonID) async {
-        folderFailure = await attempt { try await self.services.buildClient.removeBuildFolder(host) }
-        await reload()
     }
 
     private func standing(of introduction: Introduction) -> Standing {
@@ -179,6 +213,17 @@ public final class BuildHostsModel {
         }
     }
 
+    private func unfriend(_ host: PotooInterface.PersonID) async {
+        guard let person = burrowPerson(host) else { return }
+        guard await perform({ () async throws(BurrowError) in try await self.burrow.friends.remove(person) }) != nil else { return }
+        await perform { () async throws(BurrowError) in try await self.burrow.conversations.hide(.pair(person)) }
+    }
+
+    private func source(_ host: BuildHost, kind: BuildSource.Kind) -> BuildSource {
+        let games = items.filter { ($0.choice?.host ?? $0.entry.host) == host.id }.map(\.entry)
+        return BuildSource(id: host.id, name: host.name, kind: kind, games: games.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
+    }
+
     private func burrowPerson(_ host: PotooInterface.PersonID) -> BurrowCore.PersonID? {
         BurrowCore.PersonID(host.rawValue)
     }
@@ -187,6 +232,7 @@ public final class BuildHostsModel {
         let all = await services.buildClient.hosts()
         hosts = all.filter { $0.origin == .person }
         folders = all.filter { if case .buildFolder = $0.origin { true } else { false } }
+        items = await services.library.items()
     }
 
     @discardableResult

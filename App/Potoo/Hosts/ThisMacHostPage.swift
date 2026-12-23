@@ -4,21 +4,30 @@ import PotooInterface
 import ServiceManagement
 import SwiftUI
 
-/// What belongs to the host this Mac can run for others: the switch, its name and friend code to
-/// share, who may use it, the folders it reads and keeps, and what it makes. They are sections of
-/// the Build Hosts page, so a Mac keeps its own host beside the hosts it uses.
-struct ThisMacHostSections: View {
+/// The host this Mac can run for its owner's devices and the people they allow: the switch, its
+/// name and friend code to share, who may use it, the folders it reads and keeps, and what it makes.
+struct ThisMacHostPage: View {
     private enum Choice {
         case games, builds
     }
 
+    let hosts: BuildHostsModel
     let model: ThisMacHostModel
-    let entry: HostEntry?
     @State private var choosing = false
     @State private var choice = Choice.games
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        SettingsForm {
+            sections
+        }
+        .busyScope()
+        .navigationTitle("This Mac")
+        .task { await hosts.follow() }
+        .failureAlert(Binding(get: { model.failure }, set: { model.failure = $0 }))
+    }
+
+    @ViewBuilder private var sections: some View {
         Section {
             Toggle("Use This Mac to Build Games", isOn: Binding(get: { model.isOn }, set: { on in
                 Task { if on { await model.turnOn() } else { await model.turnOff() } }
@@ -30,38 +39,34 @@ struct ThisMacHostSections: View {
                 LabeledContent("Name") {
                     if let card { Text(verbatim: card.name) } else { Text("Starting…") }
                 }
-                if let entry {
+                if let entry = hosts.thisMacEntry {
                     LabeledContent("Status") { Text(verbatim: entry.text) }
                 }
                 if let problem = model.problem {
                     Label { Text(problem.message) } icon: { Image(systemName: "exclamationmark.triangle") }
                         .foregroundStyle(.secondary)
                 }
-                if let card {
-                    LabeledContent("Friend Code") {
-                        Text(verbatim: card.friendCode).font(.body.monospaced())
-                    }
-                    .copyable(card.friendCode, sharing: true)
-                }
                 Button("Show Jobs and Builds…") { openWindow(id: BuildHostWindow.id) }
             case .needsApproval:
                 Text("Allow Potoo in System Settings › General › Login Items & Extensions so it can build in the background.")
                 Button("Open System Settings") { SMAppService.openSystemSettingsLoginItems() }
             }
-        } header: {
-            Text("This Mac")
         } footer: {
-            Text("Keeps building while Potoo is closed. To let someone use this Mac, give them its friend code: they add it with Add Build Host, and you allow them below.")
+            Text("Keeps building while Potoo is closed.")
         }
         if case .on(let card?) = model.state {
             Section {
-                VStack(spacing: 16) {
+                LabeledContent("Friend Code") {
+                    Text(verbatim: card.friendCode).font(.body.monospaced())
+                }
+                .copyable(card.friendCode, sharing: true)
+                VStack(spacing: 12) {
                     if let image = QRCode.image(for: Data(card.friendCode.utf8)) {
                         image
                             .interpolation(.none)
                             .resizable()
                             .scaledToFit()
-                            .frame(maxWidth: 180)
+                            .frame(maxWidth: 120)
                             .accessibilityLabel(Text("Code to scan"))
                     }
                     ShareLink(item: card.friendCode) {
@@ -69,7 +74,9 @@ struct ThisMacHostSections: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+                .padding(.vertical, 4)
+            } header: {
+                Text("Share This Mac")
             } footer: {
                 Text("Show this code to the person who wants to use this Mac, or send it to them.")
             }

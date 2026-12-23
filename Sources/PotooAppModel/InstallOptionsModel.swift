@@ -52,7 +52,7 @@ public final class InstallOptionsModel {
         await reloadInstall()
         let hosts = await services.buildClient.hosts()
         source = item.choice.flatMap { choice in hosts.first { $0.id == choice.host } }
-        otherSources = await sources(offering: item.choice, among: hosts)
+        otherSources = await Self.sources(of: title, offering: item.choice, among: hosts, in: services.buildClient)
         guard let choice = item.choice, let hostGame = await services.buildClient.catalog(of: choice.host)?.games.first(where: { $0.title == title }) else {
             chosen = nil
             plan = nil
@@ -104,11 +104,11 @@ public final class InstallOptionsModel {
         failure = await attempt { try await self.services.installer.verify(self.title) }
     }
 
-    private func sources(offering choice: PlayChoice?, among hosts: [BuildHost]) async -> [Source] {
+    static func sources(of title: TitleID, offering choice: PlayChoice?, among hosts: [BuildHost], in client: any BuildServiceClient) async -> [Source] {
         guard let choice else { return [] }
         var games: [(BuildHost, HostGame)] = []
         for host in hosts {
-            guard let game = await services.buildClient.catalog(of: host.id)?.games.first(where: { $0.title == title && $0.base == choice.base }) else { continue }
+            guard let game = await client.catalog(of: host.id)?.games.first(where: { $0.title == title && $0.base == choice.base }) else { continue }
             games.append((host, game))
         }
         let installed = choice.versionNumber ?? games.lazy.compactMap { $0.1.versions.first { $0.update == choice.update }?.number }.first
@@ -120,7 +120,7 @@ public final class InstallOptionsModel {
         return found.sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
     }
 
-    private func blocker(_ plan: InstallPlan, game: HostGame, choice: PlayChoice, installed: Int64?) -> Blocker? {
+    private static func blocker(_ plan: InstallPlan, game: HostGame, choice: PlayChoice, installed: Int64?) -> Blocker? {
         if !Set(choice.dlc).isSubset(of: Set(game.dlc.map(\.digest))) { return .missingAddOns }
         if plan.version?.update == choice.update { return nil }
         guard let installed, let number = plan.version?.number else { return .unknownVersion }

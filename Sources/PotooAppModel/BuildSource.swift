@@ -1,0 +1,35 @@
+import Foundation
+import PotooInterface
+
+public struct BuildSource: Identifiable, Hashable, Sendable {
+    public enum Kind: Hashable, Sendable {
+        case host(HostEntry)
+        case thisMac(HostEntry)
+        case asked
+        case folder(name: String, bytes: Int64)
+    }
+
+    public var id: PersonID
+    public var name: String
+    public var kind: Kind
+    public var games: [LibraryEntry]
+
+    public init(id: PersonID, name: String, kind: Kind, games: [LibraryEntry]) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.games = games
+    }
+}
+
+public struct SourceRemoval: Identifiable, Hashable, Sendable {
+    public var source: BuildSource
+    public var moves: [PlayChoice]
+
+    public var id: PersonID { source.id }
+
+    public init(source: BuildSource, moves: [PlayChoice]) {
+        self.source = source
+        self.moves = moves
+    }
+}
