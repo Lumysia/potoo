@@ -3,6 +3,8 @@ import PotooFakes
 import PotooInterface
 import Testing
 
+@testable import PotooInstall
+
 @Suite struct RelinkTests {
     @Test("a build laid out as copies is laid out again from the stored chunks at the next start")
     func copiesAreLinkedAgain() async throws {
@@ -20,12 +22,10 @@ import Testing
     @Test("a build that already shares the store is not laid out again")
     func linkedBuildIsLeftAlone() async throws {
         let rig = try await Rig.make()
-        let build = try await rig.install()
-        try await Task.sleep(for: .milliseconds(300))
+        let build = try await rig.joined(try await rig.install())
         let before = await rig.engine.placements[build.request]
 
-        _ = try await rig.reopened()
-        try await Task.sleep(for: .milliseconds(300))
+        await (try await rig.reopened()).shareChunks()
         #expect(await rig.engine.placements[build.request] == before)
         await rig.finish()
     }

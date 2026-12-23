@@ -29,8 +29,8 @@ struct ArchiveAndCacheTests {
         let marker = build.folder.appending(path: "placed")
         let placedAt = try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date
         await rig.client.gate.release(.pipeline)
-        try await eventually { await rig.archive(of: build) != nil }
-        try await Task.sleep(for: .milliseconds(100))
+        let archive = try #require(await rig.archive(of: build))
+        await rig.installer.archiveArrived(archive, for: build.request)
         #expect(await rig.state().current?.files.count == build.files.count)
         #expect(try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date == placedAt)
 
@@ -70,10 +70,11 @@ struct ArchiveAndCacheTests {
     func replayedArchiveKeepsTheBuild() async throws {
         let rig = try await Rig.make()
         let build = try await rig.joined(try await rig.install())
+        let archive = try #require(await rig.archive(of: build))
         let marker = build.folder.appending(path: "placed")
         let placedAt = try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date
         let reopened = try await rig.reopened(client: rig.client)
-        try await Task.sleep(for: .milliseconds(300))
+        await reopened.archiveArrived(archive, for: build.request)
         #expect(await reopened.state(of: rig.title).current?.files.count == build.files.count)
         #expect(try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date == placedAt)
         await rig.finish()

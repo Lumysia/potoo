@@ -38,8 +38,12 @@ struct DecisionIdentityTests {
         let newer = try #require(await rig.state().current)
         await rig.installer.firstLaunchEnded(rig.title, request: newer.request, playable: true)
 
+        var decisions = rig.installer.changes().makeAsyncIterator()
+        let next: TitleID = "0100f00d0000ffff"
+        let marker = InstallIntent(device: rig.device.id, title: next, wanted: false, at: Date())
+        try await data.set(marker, for: marker.recordKey, in: intents)
         await rig.client.gate.release(.cancel)
-        try await Task.sleep(for: .milliseconds(200))
+        while let title = await decisions.next(), title != next {}
         #expect(await rig.state().current?.request == newer.request)
         #expect(FileManager.default.fileExists(atPath: newer.folder.path))
         #expect(await rig.installer.launchAvailability(of: rig.title) == .available)
@@ -129,7 +133,6 @@ struct DecisionIdentityTests {
         await rig.installer.stop()
 
         let reopened = try await rig.reopened()
-        try await Task.sleep(for: .milliseconds(100))
         guard case .failed(let reason) = await reopened.state(of: rig.title).preparation else {
             Issue.record("the failure was dropped")
             return
