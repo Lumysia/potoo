@@ -24,6 +24,7 @@ public actor FakeInstaller: Installer {
     private var archives: [BuildRequestID: Chunk] = [:]
     private var prepared: [TitleID: PlayChoice] = [:]
     private let hub = EventHub<TitleID>()
+    private let moves = EventHub<InstallProgress>()
 
     public init(world: FakeWorld, person: PersonID, device: DeviceInfo, library: any GameLibrary, client: any BuildServiceClient, engines: EngineRegistry, storage: any AppStorage, kinds: Registry<WorkshopKind>, workshop: (any Workshop)? = nil, minimumOS: OSVersion = OSVersion(26)) {
         self.world = world
@@ -215,6 +216,10 @@ public actor FakeInstaller: Installer {
         hub.subscribe()
     }
 
+    public nonisolated func progress() -> AsyncStream<InstallProgress> {
+        moves.subscribe()
+    }
+
     private func isNewChoice(_ title: TitleID) async -> Bool {
         await library.choice(for: title) != prepared[title]
     }
@@ -341,9 +346,14 @@ public actor FakeInstaller: Installer {
 
     private func set(_ title: TitleID, _ preparation: InstallState.Preparation?) {
         var state = installs[title] ?? InstallState(title: title)
+        let last = state.preparation
         state.preparation = preparation
         installs[title] = state
-        if let preparation { history[title, default: []].append(preparation) }
+        if let preparation {
+            history[title, default: []].append(preparation)
+            moves.send(InstallProgress(title: title, preparation: preparation))
+            if last?.isSameStep(as: preparation) == true { return }
+        }
         hub.send(title)
     }
 }

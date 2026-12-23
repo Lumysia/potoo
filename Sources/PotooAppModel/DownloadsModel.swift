@@ -14,7 +14,8 @@ public final class DownloadsModel {
         public var isWorking: Bool { preparation.isWorking }
     }
 
-    public private(set) var tasks: [Task] = []
+    private var stored: [Task] = []
+    private var latest: [TitleID: InstallState.Preparation] = [:]
     public private(set) var isLoaded = false
     public var failure: Reason?
 
@@ -24,20 +25,41 @@ public final class DownloadsModel {
         self.services = services
     }
 
+    public var tasks: [Task] {
+        stored.map { task in
+            var task = task
+            task.preparation = current(task.preparation, of: task.title)
+            return task
+        }
+    }
+
+    /// How far `known`, a preparation read earlier, is by now. Once the game went on to another
+    /// step it stays as it was read, until whoever read it hears of the change.
+    public func current(_ known: InstallState.Preparation, of title: TitleID) -> InstallState.Preparation {
+        guard let latest = latest[title], latest.isSameStep(as: known) else { return known }
+        return latest
+    }
+
     public var isActive: Bool {
         tasks.contains(where: \.isWorking)
     }
 
     public func follow() async {
         let installer = services.installer.changes()
+        let progress = services.installer.progress()
         let library = services.library.changes()
         let client = services.buildClient.changes()
         await reload()
         await withTaskGroup { group in
             group.addTask { for await _ in installer { await self.reload() } }
             group.addTask { for await _ in library { await self.reload() } }
-            group.addTask { for await _ in client { await self.reload() } }
+            group.addTask { for await change in client where change == .hosts { await self.reload() } }
+            group.addTask { for await report in progress { await self.take(report) } }
         }
+    }
+
+    private func take(_ report: InstallProgress) {
+        latest[report.title] = report.preparation
     }
 
     public func reload() async {
@@ -47,7 +69,7 @@ public final class DownloadsModel {
         async let hosts = services.buildClient.hosts()
         let byTitle = Dictionary(items.map { ($0.entry.title, $0) }, uniquingKeysWith: { first, _ in first })
         let hostNames = Dictionary(await hosts.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        tasks = await states.compactMap { state in
+        stored = await states.compactMap { state in
             guard let preparation = state.preparation else { return nil }
             let item = byTitle[state.title]
             return Task(title: state.title, name: item?.entry.name.resolved() ?? state.title.rawValue, hostName: item?.choice.flatMap { hostNames[$0.host] }, preparation: preparation)

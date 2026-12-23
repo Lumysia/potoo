@@ -156,7 +156,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     private func absorb(_ change: FakeWorld.Change) async {
         switch change {
         case .status(kind: HostStatus.descriptor.name):
-            hub.send(.hosts)
+            hub.send(.status)
         case .message(to: person, kind: HostCatalog.descriptor.name):
             for host in hostActors.keys { hub.send(.catalog(host)) }
         default:

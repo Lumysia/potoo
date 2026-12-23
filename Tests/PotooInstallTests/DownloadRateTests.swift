@@ -50,11 +50,17 @@ struct DownloadRateTests {
         #expect(download.total(at: start.addingTimeInterval(6)).bytesPerSecond == nil)
     }
 
-    @Test func aReportOlderThanWhatIsKnownChangesNothing() {
+    @Test func aTransferThatStartsOverCountsFromThereAndIsNotSpeed() {
         var download = download()
-        let accepted = download.update(first, progress(500), at: start)
-        let refused = download.update(first, progress(400), at: start.addingTimeInterval(1))
-        #expect(accepted && !refused)
-        #expect(download.total(at: start.addingTimeInterval(1)).downloaded == 500)
+        _ = download.update(first, progress(0), at: start)
+        _ = download.update(first, progress(4_000), at: start.addingTimeInterval(1))
+        let known = download.update(first, progress(4_000), at: start.addingTimeInterval(1))
+        let startedOver = download.update(first, progress(0), at: start.addingTimeInterval(2))
+        #expect(!known && startedOver)
+        #expect(download.total(at: start.addingTimeInterval(2)).downloaded == 0)
+        _ = download.update(first, progress(4_000), at: start.addingTimeInterval(3))
+        let total = download.total(at: start.addingTimeInterval(4))
+        #expect(total.downloaded == 4_000)
+        #expect(total.bytesPerSecond == 1_000)
     }
 }

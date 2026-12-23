@@ -366,8 +366,8 @@ struct GameStatus: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Group {
-                if let preparation = game.install.preparation {
-                    PreparationSummary(preparation: preparation)
+                if game.install.preparation != nil {
+                    LivePreparation(game: game) { PreparationSummary(preparation: $0) }
                 } else if !game.isInstalled {
                     Text("Not on This Device")
                 } else if game.install.blocked != nil {
@@ -387,9 +387,7 @@ struct GameStatus: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .lineLimit(2)
-            if let preparation = game.install.preparation {
-                PreparationProgress(preparation: preparation)
-            }
+            LivePreparation(game: game) { PreparationProgress(preparation: $0) }
         }
     }
 }

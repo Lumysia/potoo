@@ -325,7 +325,7 @@ private struct FeatureActions: View {
         case .added:
             Text("New on This Device")
         case .preparing:
-            if let preparation = feature.game.install.preparation {
+            LivePreparation(game: feature.game) { preparation in
                 PreparationLine(preparation: preparation)
                     .frame(maxWidth: isInline ? 320 : 380, alignment: isInline ? .leading : .center)
             }
@@ -345,9 +345,13 @@ private struct FeatureActions: View {
             .opacity(isUpdateShown ? 1 : 0)
             .accessibilityHidden(!isUpdateShown)
             .overlay(alignment: isInline ? .leading : .center) {
-                if feature.reason == .preparing, let preparation = feature.game.install.preparation, preparation.isUnderWay {
-                    PreparationBar(fraction: preparation.fraction)
-                        .frame(width: Self.barWidth)
+                if feature.reason == .preparing {
+                    LivePreparation(game: feature.game) { preparation in
+                        if preparation.isUnderWay {
+                            PreparationBar(fraction: preparation.fraction)
+                                .frame(width: Self.barWidth)
+                        }
+                    }
                 }
             }
     }

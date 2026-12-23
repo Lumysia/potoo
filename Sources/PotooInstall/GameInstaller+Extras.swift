@@ -71,7 +71,7 @@ extension GameInstaller {
         guard let build else { return }
         try await place(build)
         try await write { db in try InstallTables.deleteArchive(request, db) }
-        hub.send(title)
+        board.changed(title)
         pumpHeld()
     }
 

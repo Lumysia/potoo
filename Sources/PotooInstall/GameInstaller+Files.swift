@@ -1,7 +1,6 @@
 import Foundation
 import GRDB
 import PotooInterface
-import Synchronization
 
 /// Space promised to one piece of work until it ends, and the chunks it will fetch, in order.
 struct Reservation: Sendable {
@@ -62,14 +61,7 @@ extension GameInstaller {
             defer { self.endTransfer(digest) }
             if await !self.handOver(chunk, from: host) {
                 let destination = try self.folder.startDownload(digest)
-                let latest = LatestProgress()
-                try await self.client.fetch(chunk, of: request, to: destination) { progress in
-                    latest.set(progress)
-                    Task { await self.progressed(digest, progress) }
-                }
-                if let final = latest.value {
-                    self.progressed(digest, final)
-                }
+                try await self.fetch(chunk, of: request, to: destination)
                 guard try await self.client.verify(chunk, at: destination) else {
                     self.folder.removeDownload(digest)
                     throw Reason.damagedFile
@@ -80,6 +72,23 @@ extension GameInstaller {
         }
         transfers[digest] = task
         return task
+    }
+
+    /// Fetches a chunk and returns once every progress it reported, in order, was taken in.
+    private func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL) async throws(Reason) {
+        let (reports, report) = AsyncStream.makeStream(of: TransferProgress.self)
+        let following = Task {
+            for await progress in reports { progressed(chunk.digest, progress) }
+        }
+        var failure: Reason?
+        do throws(Reason) {
+            try await client.fetch(chunk, of: request, to: destination) { report.yield($0) }
+        } catch {
+            failure = error
+        }
+        report.finish()
+        await following.value
+        if let failure { throw failure }
     }
 
     private func endTransfer(_ digest: Digest) {
@@ -100,10 +109,7 @@ extension GameInstaller {
 
     func progressed(_ digest: Digest, _ progress: TransferProgress) {
         heldFromStart(digest, progress)
-        let moment = now()
-        for title in downloads.keys where downloads[title]?.update(digest, progress, at: moment) == true {
-            publishProgress(title)
-        }
+        board.moved(digest, progress, at: now())
     }
 
     /// Has the engine runtime lay a build out in a staging folder, then moves it into place over
@@ -196,9 +202,7 @@ extension GameInstaller {
 
     func startRestore(_ title: TitleID) {
         guard restores[title] == nil else { return }
-        if phases[title]?.owner == nil {
-            phases[title] = nil
-        }
+        board.dropFailure(of: title)
         restores[title] = Task { [weak self] in
             await self?.retrying(title, "restore") { () async throws(Reason) in
                 guard let self else { return }
@@ -210,7 +214,7 @@ extension GameInstaller {
 
     private func restoreEnded(_ title: TitleID) {
         restores[title] = nil
-        hub.send(title)
+        board.changed(title)
     }
 
     /// Finishes a rollback that waits for its fallback: repairs the fallback, then rolls back in
@@ -247,7 +251,7 @@ extension GameInstaller {
 
     private func rollbackEnded(_ title: TitleID) {
         rollbacks[title] = nil
-        hub.send(title)
+        board.changed(title)
     }
 
     /// Runs `attempt` until it succeeds or the task is cancelled, waiting longer after each
@@ -257,17 +261,12 @@ extension GameInstaller {
         while !Task.isCancelled {
             do throws(Reason) {
                 try await attempt()
-                if phases[title]?.owner == nil {
-                    phases[title] = nil
-                }
+                board.dropFailure(of: title)
                 log.note("title=\(title.rawValue) phase=\(work)-done")
                 return
             } catch {
                 log.problem("title=\(title.rawValue) phase=\(work)-failed reason=\(error.logged) retry-s=\(delay.components.seconds)")
-                if phases[title] == nil || phases[title]?.owner == nil {
-                    phases[title] = Phase(owner: nil, preparation: .failed(error))
-                    hub.send(title)
-                }
+                board.fail(title, error)
             }
             try? await Task.sleep(for: delay)
             delay = min(delay * 2, .seconds(600))
@@ -286,7 +285,7 @@ extension GameInstaller {
         for build in record.builds where !inUse.contains(build.request) {
             try await restoreBuild(build, checkingStore: checkingStore)
         }
-        hub.send(title)
+        board.changed(title)
     }
 
     /// Fetches a build's missing (or, when `checkingStore`, failing) chunks again under its own
@@ -308,19 +307,5 @@ extension GameInstaller {
             try await obtain(chunk, from: build.host, for: build.request)
         }
         try await place(build)
-    }
-}
-
-/// The newest progress a fetch reported, read once the fetch returns so the last report is
-/// never lost to a late task.
-final class LatestProgress: Sendable {
-    private let latest = Mutex<TransferProgress?>(nil)
-
-    func set(_ progress: TransferProgress) {
-        latest.withLock { $0 = progress }
-    }
-
-    var value: TransferProgress? {
-        latest.withLock { $0 }
     }
 }

@@ -113,12 +113,7 @@ public final class LibraryModel {
             group.addTask { for await _ in installer { await self.reload() } }
             group.addTask { for await _ in covers { await self.reload() } }
             group.addTask {
-                for await change in catalogs {
-                    switch change {
-                    case .catalog, .hosts: await self.reload()
-                    default: break
-                    }
-                }
+                for await change in catalogs where change != .status { await self.reload() }
             }
             group.addTask {
                 for await change in sessions {

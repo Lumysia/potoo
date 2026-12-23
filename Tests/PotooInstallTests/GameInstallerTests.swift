@@ -366,15 +366,13 @@ actor Watched {
     private var task: Task<Void, Never>?
 
     init(_ installer: GameInstaller, _ title: TitleID) {
-        let changes = installer.changes()
-        Task { await self.watch(changes, installer, title) }
+        let progress = installer.progress()
+        Task { await self.watch(progress, title) }
     }
 
-    private func watch(_ changes: AsyncStream<TitleID>, _ installer: GameInstaller, _ title: TitleID) {
+    private func watch(_ progress: AsyncStream<InstallProgress>, _ title: TitleID) {
         task = Task {
-            for await changed in changes where changed == title {
-                if let phase = await installer.state(of: title).preparation { seen.append(phase) }
-            }
+            for await report in progress where report.title == title { seen.append(report.preparation) }
         }
     }
 
