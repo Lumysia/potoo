@@ -131,7 +131,7 @@ struct BurrowBuildClientTests {
         await client.connect(fake.burrow)
         let request = request()
         try await client.submit(request, to: hostID, attachments: [])
-        let sent = try await fake.burrow.conversations.appMessages(in: .pair(host)).compactMap { message -> AppPayload? in
+        let sent = try await fake.burrow.conversations.messages(of: Set(DataKinds.all.map { KindName($0.descriptor.name) }), in: .pair(host)).compactMap { message -> AppPayload? in
             guard case .app(let payload) = message.content else { return nil }
             return payload
         }
@@ -216,10 +216,19 @@ struct BurrowBuildClientTests {
     }
 
     func sentKinds() async throws -> [String] {
-        try await fake.burrow.conversations.appMessages(in: .pair(host)).compactMap { message -> String? in
+        try await fake.burrow.conversations.messages(of: Set(DataKinds.all.map { KindName($0.descriptor.name) }), in: .pair(host)).compactMap { message -> String? in
             guard case .app(let payload) = message.content else { return nil }
             return payload.kind.rawValue
         }
+    }
+
+    @Test func aDisconnectedClientHearsNothingMoreAndCanConnectAgain() async throws {
+        await client.connect(fake.burrow)
+        await client.disconnect()
+        try fromHost(catalog())
+        #expect(await client.hosts().isEmpty)
+        await client.connect(fake.burrow)
+        #expect(await client.hosts().map(\.id) == [hostID])
     }
 
     @Test func aRequestMadeBeforeBurrowOpensGoesOutOnceItDoes() async throws {

@@ -46,7 +46,7 @@ struct BuildHostServerTests {
     }
 
     func answers<Kind: PotooInterface.DataKind>(_ kind: Kind.Type) async throws -> [Kind] {
-        try await fake.burrow.conversations.appMessages(in: .pair(friend)).compactMap { message in
+        try await fake.burrow.conversations.messages(of: [KindName(Kind.descriptor.name)], in: .pair(friend)).compactMap { message in
             guard message.sender != friend, case .app(let payload) = message.content, payload.kind.rawValue == Kind.descriptor.name else { return nil }
             return try Kind.decoded(from: payload.bytes, version: payload.version)
         }
@@ -68,7 +68,7 @@ struct BuildHostServerTests {
         try Data("game \(String(repeating: "a", count: HostCatalog.descriptor.maximumBytes))".utf8).write(to: game)
         _ = try await service.importSource(game)
         await server.catchUp(with: friend)
-        let sent = try await fake.burrow.conversations.appMessages(in: .pair(friend))
+        let sent = try await fake.burrow.conversations.messages(of: [KindName(HostCatalog.descriptor.name), KindName(LongHostCatalog.descriptor.name)], in: .pair(friend))
         #expect(sent.count == 1)
         let attachment = try #require(sent.first?.attachments.first)
         let incoming = root.appending(path: BuildHostServer.incomingRoot)
@@ -77,7 +77,7 @@ struct BuildHostServerTests {
         #expect(try await HostCatalog.decoded(from: Data(contentsOf: incoming.appending(path: "copy")), version: HostCatalog.descriptor.version).offer == service.catalog().offer)
 
         await BuildHostServer(service: service, burrow: fake.burrow, incoming: incoming, ownerFile: root.appending(path: "owner.json")).catchUp(with: friend)
-        #expect(try await fake.burrow.conversations.appMessages(in: .pair(friend)).count == 1)
+        #expect(try await fake.burrow.conversations.messages(of: [KindName(HostCatalog.descriptor.name), KindName(LongHostCatalog.descriptor.name)], in: .pair(friend)).count == 1)
     }
 
     @Test func aRequestWhoseFilesAreStillComingHoldsUpNobodyElse() async throws {
@@ -104,6 +104,13 @@ struct BuildHostServerTests {
         }
         let refusals = try await answers(BuildFinished.self).filter { $0.request == lost.id }
         #expect(refusals.map(\.result) == [.failed(step: "receive", logTail: [], reason: .notFound)])
+    }
+
+    @Test func aFriendWhoHasTheCatalogIsNotSentItAgainAfterARestart() async throws {
+        await server.catchUp(with: friend)
+        let restarted = BuildHostServer(service: service, burrow: fake.burrow, incoming: root, ownerFile: root.appending(path: "owner.json"))
+        await restarted.catchUp(with: friend)
+        #expect(try await answers(HostCatalog.self).count == 1)
     }
 
     @Test func aRequestTakenBackWhileItsFilesComeIsNeverBuilt() async throws {

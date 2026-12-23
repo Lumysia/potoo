@@ -6,6 +6,7 @@ import PotooBurrow
 import PotooFakes
 import PotooTestWorld
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -14,7 +15,7 @@ struct FriendsModelTests {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let burrow = try #require(app.identity.burrow)
         let model = app.friends(on: burrow)
-        try await waitUntil { !model.sections.isEmpty }
+        try await eventually { !model.sections.isEmpty }
         #expect(model.sections.map(\.status) == [.online, .offline])
         let names = model.sections.flatMap(\.rows).map(\.person.displayName)
         #expect(Set(names) == ["Juno", "Mira", "Tom"])
@@ -51,7 +52,7 @@ struct FriendsModelTests {
         #expect(model.showsSavedMessages(titled: "Saved Messages"))
 
         _ = try await burrow.conversations.send(Draft(.text("Gate code is 4821")), to: .own)
-        try await waitUntil { model.savedMessages?.last?.content == .text("Gate code is 4821") }
+        try await eventually { model.savedMessages?.last?.content == .text("Gate code is 4821") }
         #expect(model.savedMessages?.id == .own && model.savedMessages?.title == .saved)
         #expect(!model.otherChats.contains { $0.id == .own })
 
@@ -73,7 +74,7 @@ struct FriendsModelTests {
         #expect(model.canSend(text: " ", media: selection))
 
         #expect(await model.send("  ", media: selection, to: .own))
-        try await waitUntil { model.savedMessages?.last?.attachments.count == 1 }
+        try await eventually { model.savedMessages?.last?.attachments.count == 1 }
         let saved = try #require(model.savedMessages?.last)
         #expect(saved.attachments.first?.name == "lake.jpg" && saved.content == .text(""))
         #expect(!FileManager.default.fileExists(atPath: photo.url.path))
@@ -83,14 +84,14 @@ struct FriendsModelTests {
         var withText = MediaSelection(limit: 1)
         _ = withText.add([clip])
         #expect(await model.send("Look at this", media: withText, to: .pair(friend)))
-        try await waitUntil { model.sections.flatMap(\.rows).contains { $0.chat?.last?.attachments.first?.name == "run.mov" } }
+        try await eventually { model.sections.flatMap(\.rows).contains { $0.chat?.last?.attachments.first?.name == "run.mov" } }
         #expect(!(await model.send("", media: MediaSelection(limit: 1), to: .own)))
     }
 
     @Test func searchNarrowsFriendsAndOtherChatsByName() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.friends(on: try #require(app.identity.burrow))
-        try await waitUntil { !model.sections.isEmpty }
+        try await eventually { !model.sections.isEmpty }
         model.searchText = "mir"
         #expect(model.sections.flatMap(\.rows).map(\.person.displayName) == ["Mira"])
         #expect(model.otherChats.allSatisfy { FriendsModel.name(in: $0.title)?.localizedStandardContains("mir") == true })
@@ -107,9 +108,9 @@ struct FriendsModelTests {
         let following = Task { await model.follow() }
         defer { following.cancel() }
         device.setOnline(false)
-        try await waitUntil { model.isOffline }
+        try await eventually { model.isOffline }
         device.setOnline(true)
-        try await waitUntil { !model.isOffline }
+        try await eventually { !model.isOffline }
     }
 
     @Test func aChatOpensWithItsMessagesAndMarksWhatOthersSaidRead() async throws {
@@ -154,12 +155,12 @@ struct FriendsModelTests {
         let shown = await model.open(row.scope)
         let keeping = Task { await model.keepRead(row.scope, isShown: true) }
         defer { keeping.cancel() }
-        try await waitUntil { shown.messages.first { $0.id == waiting.id }?.isRead == true }
+        try await eventually { shown.messages.first { $0.id == waiting.id }?.isRead == true }
         #expect(model.unread(in: row.scope) == 0)
 
         for text in ["Now?", "Hello?"] {
             let arriving = fake.receive(.text(text), from: friend)
-            try await waitUntil { shown.messages.first { $0.id == arriving.id }?.isRead == true }
+            try await eventually { shown.messages.first { $0.id == arriving.id }?.isRead == true }
             #expect(model.unread(in: row.scope) == 0)
         }
         #expect(model.failure == nil)
@@ -179,7 +180,7 @@ struct FriendsModelTests {
 
         let keeping = Task { await model.keepRead(scope, isShown: true) }
         defer { keeping.cancel() }
-        try await waitUntil { model.unread(in: scope) == 0 }
+        try await eventually { model.unread(in: scope) == 0 }
     }
 
     @Test func aGroupOnScreenIsKeptReadWhateverPartOfItIsLoaded() async throws {
@@ -195,9 +196,9 @@ struct FriendsModelTests {
         let shown = await model.open(group)
         let keeping = Task { await model.keepRead(group, isShown: true) }
         defer { keeping.cancel() }
-        try await waitUntil { model.unread(in: group) == 0 }
+        try await eventually { model.unread(in: group) == 0 }
         let arriving = fake.receive(.text("One more"), from: friend, in: group)
-        try await waitUntil { shown.messages.first { $0.id == arriving.id }?.isRead == true }
+        try await eventually { shown.messages.first { $0.id == arriving.id }?.isRead == true }
         #expect(model.unread(in: group) == 0)
     }
 
@@ -209,7 +210,7 @@ struct FriendsModelTests {
         let keeping = Task { await model.keepRead(.own, isShown: true) }
         defer { keeping.cancel() }
         _ = try await model.burrow.conversations.send(Draft(.text("A note")), to: .own)
-        try await waitUntil { shown.messages.contains { $0.content == .text("A note") } }
+        try await eventually { shown.messages.contains { $0.content == .text("A note") } }
         #expect(model.unread(in: .own) == 0)
         #expect(model.failure == nil)
     }
@@ -320,7 +321,7 @@ extension FriendsModelTests {
         let badge = app.friendsBadge
         #expect(model.people.contains { $0.id == person })
         _ = fake.receive(.app(AppPayload(kind: KindName(HostCatalog.descriptor.name), version: HostCatalog.descriptor.version, bytes: Data())), from: person)
-        for _ in 0..<200 where !app.hostPeople.ids.contains(person) { try await Task.sleep(for: .milliseconds(10)) }
+        try await eventually { app.hostPeople.ids.contains(person) }
 
         #expect(app.hostPeople.ids.contains(person))
         #expect(!model.people.contains { $0.id == person })
@@ -360,7 +361,7 @@ extension FriendsModelTests {
         let model = app.friends(on: burrow)
         let following = Task { await model.follow() }
         defer { following.cancel() }
-        try await waitUntil { !model.sections.isEmpty }
+        try await eventually { !model.sections.isEmpty }
         let tom = try #require(model.people.first { $0.displayName == "Tom" }).id
 
         await model.setFavorite(true, tom)
@@ -375,9 +376,9 @@ extension FriendsModelTests {
         let page = app.profile(of: PotooInterface.PersonID(tom.description), on: burrow)
         let followingPage = Task { await page.follow() }
         defer { followingPage.cancel() }
-        try await waitUntil { page.isFavorite }
+        try await eventually { page.isFavorite }
         await page.setFavorite(false)
-        try await waitUntil { model.favorites.isEmpty }
+        try await eventually { model.favorites.isEmpty }
         #expect(try await burrow.data.elements(in: kind).isEmpty)
         #expect(!model.sections.contains { $0.status == .favorites })
         #expect(model.actions(for: .pair(tom)).contains(.favorite))

@@ -38,6 +38,12 @@ extension SavesModule {
         await absorbPolicies()
     }
 
+    public func disconnect() {
+        listener?.cancel()
+        listener = nil
+        records.disconnect()
+    }
+
     private func absorbPolicies() async {
         await records.receive { data in
             try await data.values(in: LatestRecords<String, SavePolicy>(SavePolicy.self))

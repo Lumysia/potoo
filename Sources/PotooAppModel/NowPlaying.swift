@@ -33,13 +33,13 @@ public struct NowPlaying: Hashable, Sendable {
             return NowPlaying(title: session.title, since: session.started, room: joined.map(Room.init))
         }
         guard let open, open.isHost else { return nil }
-        return NowPlaying(title: open.spec.title, since: nil, room: Room(open))
+        return NowPlaying(title: open.title, since: nil, room: Room(open))
     }
 }
 
 extension NowPlaying.Room {
     init(_ state: RoomState) {
         let seats = state.seats.seats.sorted { $0.number < $1.number }
-        self.init(id: state.id, isHost: state.isHost, capacity: state.spec.capacity > 0 ? state.spec.capacity : nil, others: seats.filter { $0.number != state.seat })
+        self.init(id: state.id, isHost: state.isHost, capacity: state.capacity, others: seats.filter { $0.number != state.seat })
     }
 }

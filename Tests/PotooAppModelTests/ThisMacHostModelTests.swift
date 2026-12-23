@@ -2,6 +2,7 @@ import Foundation
 import PotooAppModel
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -56,9 +57,7 @@ struct ThisMacHostModelTests {
         let following = Task { await model.follow() }
         defer { following.cancel() }
         await host.find(GameFolderReport(path: games.path, files: 5, games: 2))
-        for _ in 0..<500 where model.folders?.games.first?.found?.games != 2 {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        try await eventually { model.folders?.games.first?.found?.games == 2 }
         #expect(model.folders?.games.first?.found == GameFolderReport(path: games.path, files: 5, games: 2))
     }
 }

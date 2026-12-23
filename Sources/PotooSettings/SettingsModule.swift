@@ -122,7 +122,7 @@ public actor SettingsModule: SettingsStore {
 
     /// Starts syncing the person and device-class layers through Burrow: hands over what waited
     /// and takes in the other devices' choices from then on.
-    public func attach(_ data: AppData) async {
+    public func connect(_ data: AppData) async {
         records.connect(data)
         inbound?.cancel()
         inbound = Task { [weak self] in
@@ -132,6 +132,12 @@ public actor SettingsModule: SettingsStore {
         }
         await records.send()
         await absorb()
+    }
+
+    public func disconnect() {
+        inbound?.cancel()
+        inbound = nil
+        records.disconnect()
     }
 
     /// Takes in the other devices' choices.

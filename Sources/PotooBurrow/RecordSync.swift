@@ -25,6 +25,10 @@ public final class RecordSync: Sendable {
         self.data.withLock { $0 = data }
     }
 
+    public func disconnect() {
+        data.withLock { $0 = nil }
+    }
+
     /// Hands Burrow what waits, and returns once everything queued before the call was offered.
     public func send() async {
         guard let data = data.withLock({ $0 }) else { return }

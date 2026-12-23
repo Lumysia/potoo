@@ -3,6 +3,7 @@ import PotooAppModel
 import PotooTestWorld
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -112,7 +113,7 @@ struct LibraryModelTests {
         let following = Task { await model.follow() }
         defer { following.cancel() }
         try await world.device.library.add(FakeSamples.harborRacers, from: FakeScenario.hostPerson)
-        try await waitUntil { model.games.contains { $0.id == FakeSamples.harborRacers.title } }
+        try await eventually { model.games.contains { $0.id == FakeSamples.harborRacers.title } }
     }
 
     @Test func aGameGetsItsHostsCoverOnceFetched() async throws {
@@ -120,7 +121,7 @@ struct LibraryModelTests {
         let model = LibraryModel(services: TestWorld.services(on: world.device))
         let following = Task { await model.follow() }
         defer { following.cancel() }
-        try await waitUntil { model.games.first { $0.id == FakeSamples.lanternValley.title }?.cover != nil }
+        try await eventually { model.games.first { $0.id == FakeSamples.lanternValley.title }?.cover != nil }
         let cover = try #require(model.games.first { $0.id == FakeSamples.lanternValley.title }?.cover)
         #expect(try Data(contentsOf: cover) == FakeSamples.coverArt(of: FakeSamples.lanternValley))
         #expect(model.games.first { $0.id == FakeSamples.harborRacers.title }?.cover == nil)
@@ -131,7 +132,7 @@ struct LibraryModelTests {
         let model = LibraryModel(services: TestWorld.services(on: world.device))
         let following = Task { await model.follow() }
         defer { following.cancel() }
-        try await waitUntil { model.games.first { $0.id == FakeSamples.lanternValley.title }?.banner != nil }
+        try await eventually { model.games.first { $0.id == FakeSamples.lanternValley.title }?.banner != nil }
         let banner = try #require(model.games.first { $0.id == FakeSamples.lanternValley.title }?.banner)
         #expect(try Data(contentsOf: banner) == FakeSamples.bannerArt(of: FakeSamples.lanternValley))
         #expect(model.games.first { $0.id == FakeSamples.harborRacers.title }?.banner == nil)
@@ -154,23 +155,10 @@ struct LibraryModelTests {
         await scenario.host.hold(false)
         #expect(await model.updateAll() == nil)
         let updated = { model.games.filter { installed.contains($0.id) }.allSatisfy { $0.install.current?.artifact.engineCommit == "engine-2" && $0.install.preparation == nil } }
-        for _ in 0..<300 where !updated() {
-            try await Task.sleep(for: .milliseconds(20))
+        try await eventually {
             await model.reload()
+            return updated()
         }
-        #expect(updated())
         #expect(model.updates.isEmpty)
-    }
-}
-
-func waitUntil(_ condition: @MainActor () -> Bool) async throws {
-    let clock = ContinuousClock()
-    let deadline = clock.now + .seconds(30)
-    while !condition() {
-        guard clock.now < deadline else {
-            Issue.record("Timed out waiting")
-            return
-        }
-        try await Task.sleep(for: .milliseconds(10))
     }
 }

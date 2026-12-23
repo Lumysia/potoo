@@ -6,6 +6,7 @@ import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -13,14 +14,14 @@ struct MomentsModelTests {
     @Test func likingAndPostingShowInTheFeed() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
-        try await waitUntil { !model.moments.isEmpty }
+        try await eventually { !model.moments.isEmpty }
         let first = try #require(model.moments.first)
         #expect(!model.isLiked(first))
         await model.toggleLike(first)
-        try await waitUntil { model.moments.first.map(model.isLiked) == true }
+        try await eventually { model.moments.first.map(model.isLiked) == true }
 
         #expect(await model.post("  Anyone up for a race tonight?  ", media: MediaSelection(limit: MediaLimits.momentItems)))
-        try await waitUntil { model.moments.contains { $0.text == "Anyone up for a race tonight?" } }
+        try await eventually { model.moments.contains { $0.text == "Anyone up for a race tonight?" } }
         #expect(!(await model.post("   ", media: MediaSelection(limit: MediaLimits.momentItems))))
     }
 
@@ -33,7 +34,7 @@ struct MomentsModelTests {
         let game = MomentGame(title: "0100aaaa00010000", gameName: "Lantern Valley", players: [me, PotooInterface.PersonID(friend.description)], played: .seconds(5400), ended: Date(timeIntervalSince1970: 1_800_000_000))
         #expect(model.canSend(text: "", media: MediaSelection(limit: MediaLimits.momentItems), game: game))
         #expect(await model.post("", media: MediaSelection(limit: MediaLimits.momentItems), game: game))
-        try await waitUntil { model.moments.contains { model.game(of: $0) != nil } }
+        try await eventually { model.moments.contains { model.game(of: $0) != nil } }
         let posted = try #require(model.moments.first { model.game(of: $0) != nil })
         #expect(model.game(of: posted) == game)
         #expect(model.players(of: game, postedBy: burrow.identity.me) == [friend])
@@ -69,7 +70,7 @@ struct MomentsModelTests {
     @Test func searchMatchesTextAndAuthorInFeedOrder() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
-        try await waitUntil { !model.moments.isEmpty }
+        try await eventually { !model.moments.isEmpty }
         let first = try #require(model.moments.first)
         let author = try #require(model.person(first.author))
         model.searchText = "  \(author.displayName.uppercased()) "
@@ -77,7 +78,7 @@ struct MomentsModelTests {
         model.searchText = "  sundial "
         #expect(model.shown.isEmpty)
         #expect(await model.post("New Sundial", media: MediaSelection(limit: MediaLimits.momentItems)))
-        try await waitUntil { model.shown.map(\.text) == ["New Sundial"] }
+        try await eventually { model.shown.map(\.text) == ["New Sundial"] }
         model.searchText = " \n"
         #expect(model.shown.map(\.id) == model.moments.map(\.id))
     }
@@ -85,7 +86,7 @@ struct MomentsModelTests {
     @Test func aPersonsPostsAreTheirsAloneInFeedOrder() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
-        try await waitUntil { !model.moments.isEmpty }
+        try await eventually { !model.moments.isEmpty }
         let author = try #require(model.moments.first { !model.isMine($0.author) }?.author)
         let theirs = model.posts(by: author)
         #expect(!theirs.isEmpty)
@@ -93,7 +94,7 @@ struct MomentsModelTests {
         #expect(theirs.map(\.id) == model.moments.filter { $0.author == author }.map(\.id))
         #expect(await model.post("Lantern run", media: MediaSelection(limit: MediaLimits.momentItems)))
         let me = model.burrow.identity.me
-        try await waitUntil { model.posts(by: me).first?.text == "Lantern run" }
+        try await eventually { model.posts(by: me).first?.text == "Lantern run" }
         #expect(model.posts(by: author).map(\.id) == theirs.map(\.id))
     }
 
@@ -107,7 +108,7 @@ struct MomentsModelTests {
         #expect(model.canSend(text: "  ", media: selection))
 
         #expect(await model.post("", media: selection))
-        try await waitUntil { model.moments.contains { $0.text.isEmpty && $0.attachments.count == 2 } }
+        try await eventually { model.moments.contains { $0.text.isEmpty && $0.attachments.count == 2 } }
         let posted = try #require(model.moments.first { $0.text.isEmpty })
         #expect(posted.attachments.map(\.mediaType) == ["image/jpeg", "video/quicktime"])
         #expect(posted.attachments.first?.thumbnail == first.preview)
@@ -117,18 +118,18 @@ struct MomentsModelTests {
     @Test func aCommentWithAPhotoAndAReplyShowWhoAnsweredWhom() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
-        try await waitUntil { !model.moments.isEmpty }
+        try await eventually { !model.moments.isEmpty }
         let moment = try #require(model.moments.first)
 
         var photo = MediaSelection(limit: MediaLimits.commentItems)
         _ = photo.add([try Self.draft("view.jpg", "image/jpeg")])
         #expect(await model.comment("", media: photo, on: moment))
-        try await waitUntil { model.moments.first { $0.id == moment.id }?.comments.count == 1 }
+        try await eventually { model.moments.first { $0.id == moment.id }?.comments.count == 1 }
         let question = try #require(model.moments.first { $0.id == moment.id }?.comments.first)
         #expect(question.text.isEmpty && question.attachments.map(\.name) == ["view.jpg"] && question.replyTo == nil)
 
         #expect(await model.comment("Gorgeous", media: MediaSelection(limit: MediaLimits.commentItems), on: moment, replyingTo: question))
-        try await waitUntil { model.moments.first { $0.id == moment.id }?.comments.count == 2 }
+        try await eventually { model.moments.first { $0.id == moment.id }?.comments.count == 2 }
         let current = try #require(model.moments.first { $0.id == moment.id })
         let answer = try #require(current.comments.last)
         #expect(answer.replyTo == question.id && model.repliedTo(answer, in: current) == question.author)
@@ -138,24 +139,24 @@ struct MomentsModelTests {
     @Test func aCommentCanBeWithdrawnByItsAuthorAndTheMomentsAuthor() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
-        try await waitUntil { !model.moments.isEmpty }
+        try await eventually { !model.moments.isEmpty }
         let moment = try #require(model.moments.first)
         #expect(await model.comment("Oops", media: MediaSelection(limit: MediaLimits.commentItems), on: moment))
-        try await waitUntil { model.moments.first { $0.id == moment.id }?.comments.contains { $0.text == "Oops" } == true }
+        try await eventually { model.moments.first { $0.id == moment.id }?.comments.contains { $0.text == "Oops" } == true }
         let current = try #require(model.moments.first { $0.id == moment.id })
         let comment = try #require(current.comments.first { $0.text == "Oops" })
         #expect(model.canDelete(comment, in: current))
         await model.delete(comment, in: current)
-        try await waitUntil { model.moments.first { $0.id == moment.id }?.comments.contains { $0.text == "Oops" } == false }
+        try await eventually { model.moments.first { $0.id == moment.id }?.comments.contains { $0.text == "Oops" } == false }
     }
 
     @Test func aMomentShowsItsNewestCommentsUntilExpanded() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
-        try await waitUntil { !model.moments.isEmpty }
+        try await eventually { !model.moments.isEmpty }
         let moment = try #require(model.moments.first)
         for number in 1...5 { #expect(await model.comment("Comment \(number)", media: MediaSelection(limit: 1), on: moment)) }
-        try await waitUntil { model.moments.first { $0.id == moment.id }?.comments.count == 5 }
+        try await eventually { model.moments.first { $0.id == moment.id }?.comments.count == 5 }
         let current = try #require(model.moments.first { $0.id == moment.id })
         #expect(model.previewComments(of: current).map(\.text) == ["Comment 4", "Comment 5"])
         #expect(model.hiddenCommentCount(of: current) == 3)
@@ -164,7 +165,7 @@ struct MomentsModelTests {
     @Test func likesNameYouFirstThenFriendsByNameAndCountTheRest() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
-        try await waitUntil { !model.moments.isEmpty }
+        try await eventually { !model.moments.isEmpty }
         let friends = model.burrow.friends.directory.friends.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
         try #require(friends.count >= 3)
         let me = model.burrow.identity.me
@@ -178,10 +179,10 @@ struct MomentsModelTests {
     @Test func theOwnerSeesWhoCanSeeAMomentAndOthersSeeNothing() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let model = app.moments(on: try #require(app.identity.burrow))
-        try await waitUntil { !model.moments.isEmpty }
+        try await eventually { !model.moments.isEmpty }
         #expect(model.moments.allSatisfy { model.share(of: $0) == nil })
         #expect(await model.post("Hello everyone", media: MediaSelection(limit: 1)))
-        try await waitUntil { model.moments.contains { $0.text == "Hello everyone" } }
+        try await eventually { model.moments.contains { $0.text == "Hello everyone" } }
         #expect(model.share(of: try #require(model.moments.first { $0.text == "Hello everyone" })) == .allFriends)
     }
 
@@ -192,7 +193,7 @@ struct MomentsModelTests {
         try await fake.burrow.friends.accept(host)
         let model = app.moments(on: fake.burrow)
         #expect(await model.post("Hello hosts", media: MediaSelection(limit: 1)))
-        try await waitUntil { model.moments.contains { $0.text == "Hello hosts" } }
+        try await eventually { model.moments.contains { $0.text == "Hello hosts" } }
         let moment = try #require(model.moments.first { $0.text == "Hello hosts" })
         guard case .friends(let audience)? = moment.audience else {
             Issue.record("Expected a moment for friends, got \(String(describing: moment.audience))")
@@ -228,7 +229,7 @@ struct MomentsModelTests {
         let store = AttachmentStore(burrow: fake.burrow, folder: folder)
         #expect(store.state(of: attachment) == .idle)
         store.load(attachment)
-        try await waitUntil { if case .ready = store.state(of: attachment) { true } else { false } }
+        try await eventually { if case .ready = store.state(of: attachment) { true } else { false } }
         let url = store.location(of: attachment)
         #expect(url.pathExtension == "png" && FileManager.default.fileExists(atPath: url.path))
         #expect(store.state(of: attachment) == .ready(url))
@@ -272,11 +273,11 @@ struct MomentsModelTests {
         let store = AttachmentStore(burrow: fake.burrow, folder: folder)
         #expect(store.originalState(of: plain) == nil)
         store.load(attachment)
-        try await waitUntil { if case .ready = store.state(of: attachment) { true } else { false } }
+        try await eventually { if case .ready = store.state(of: attachment) { true } else { false } }
         #expect(store.originalState(of: attachment) == .idle)
         #expect(store.bestFile(of: attachment) == store.location(of: attachment))
         store.loadOriginal(attachment)
-        try await waitUntil { if case .ready = store.originalState(of: attachment) { true } else { false } }
+        try await eventually { if case .ready = store.originalState(of: attachment) { true } else { false } }
         guard case .ready(let original) = store.originalState(of: attachment) else { return }
         #expect(store.bestFile(of: attachment) == original)
         #expect(original.pathExtension == "png" && original != store.location(of: attachment))

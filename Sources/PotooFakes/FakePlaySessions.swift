@@ -62,7 +62,7 @@ public actor FakePlaySessions: PlaySessions {
         var online: OnlineParameters?
         var room: RoomID?
         if let entry = request.room, let rooms {
-            let seat = SeatRequest(userSlot: slot, account: await runtime.onlineAccount(for: entry.playsUnder(person)), compatibility: compatibility)
+            let seat = SeatRequest(userSlot: slot, account: await runtime.onlineAccount(for: entry.playsUnder(person)), name: person.rawValue, compatibility: compatibility)
             online = try await rooms.enter(entry, as: seat)
             room = online?.seats.room
         }
@@ -100,7 +100,7 @@ public actor FakePlaySessions: PlaySessions {
     public func hostSeat(for title: TitleID) async throws(Reason) -> SeatRequest {
         guard let build = await installer.state(of: title).current else { throw .notInstalled }
         let mods = await library.choice(for: title)?.mods ?? []
-        return SeatRequest(userSlot: slot, account: await (try engines.runtime(for: build)).onlineAccount(for: person), compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()))
+        return SeatRequest(userSlot: slot, account: await (try engines.runtime(for: build)).onlineAccount(for: person), name: person.rawValue, compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()))
     }
 
     private func planSaves(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {

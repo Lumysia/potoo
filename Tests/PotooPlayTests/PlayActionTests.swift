@@ -33,7 +33,7 @@ private func module(on device: FakeDevice, engines: EngineRegistry? = nil) throw
 
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await sessions.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         #expect(await sessions.play(lantern) == .choose(PlayOptions(offline: LaunchRequest(title: lantern, offline: true), together: .available, services: OnlineService.official)))
     }
 

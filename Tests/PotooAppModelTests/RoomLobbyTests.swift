@@ -12,9 +12,8 @@ struct RoomLobbyTests {
 
     func room(_ seats: [Seat], isHost: Bool = true) -> RoomState {
         RoomState(
-            id: "room-1", host: "host",
-            spec: RoomSpec(title: "0100000000010000", gameName: "Lantern Valley", compatibility: RoomCompatibility(gameBuild: "b1"), capacity: isHost ? 4 : 0),
-            kind: .friends(.allFriends), seats: SeatTable(room: "room-1", version: 1, seats: seats), isHost: isHost, seat: isHost ? 1 : 2
+            id: "room-1", host: "host", title: "0100000000010000", gameName: "Lantern Valley", compatibility: RoomCompatibility(gameBuild: "b1"), capacity: isHost ? 4 : nil,
+            kind: .friends, seats: SeatTable(room: "room-1", version: 1, seats: seats), seat: isHost ? 1 : 2, hosting: isHost ? RoomState.Hosting(access: .allFriends) : nil
         )
     }
 

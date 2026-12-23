@@ -6,6 +6,7 @@ import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Synchronization
 import Testing
 
@@ -153,8 +154,8 @@ struct PlayersModelTests {
         app.open(.section(.friends))
         await app.identity.create(name: "Ines", deviceName: "Test Phone")
         app.identity.confirmRecoveryPhraseSaved()
-        try await waitUntilAsync { await stacks.openCount == 2 }
-        try await waitUntil { model.active?.person != nil }
+        try await eventually { await stacks.openCount == 2 }
+        try await eventually { model.active?.person != nil }
         #expect(model.players.first?.person != nil)
         #expect(model.app?.section == .friends)
     }
@@ -167,7 +168,7 @@ struct PlayersModelTests {
         guard case .ready(let burrow) = app.services.burrow else { Issue.record("not online"); return }
         let picture = PlayerAvatar(animal: "tortoise", color: "mint")
         try await burrow.identity.updateProfile(Profile(name: "Noor from Elsewhere", appFields: [PlayerAvatar.profileField: picture.profileValue]))
-        try await waitUntil { model.players.first?.name == "Noor from Elsewhere" }
+        try await eventually { model.players.first?.name == "Noor from Elsewhere" }
         #expect(model.players.first?.avatar == picture)
         #expect(model.active?.name == "Noor from Elsewhere")
     }
@@ -211,8 +212,8 @@ struct PlayersModelTests {
         let file = try await burrow.files.add(.inPlace(FileLocation(root: AppFolder.pictures.rawValue, path: "elsewhere.jpg")), readers: .messageReaders)
         try await burrow.identity.updateProfile(Profile(name: "Noor", avatar: file, appFields: [PlayerAvatar.profileField: Self.noor.avatar.profileValue]))
         let photo = PlayerPhoto(file)
-        try await waitUntil { model.players.first?.avatar.photo == photo }
-        try await waitUntil { model.pictures.jpeg(of: photo) == bytes }
+        try await eventually { model.players.first?.avatar.photo == photo }
+        try await eventually { model.pictures.jpeg(of: photo) == bytes }
     }
 
     @Test func aPhotoThatCantBeReadIsNotKept() async throws {
@@ -260,4 +261,3 @@ struct PlayersModelTests {
         #expect(await app.services.rooms.joined().contains(room) == false)
     }
 }
-

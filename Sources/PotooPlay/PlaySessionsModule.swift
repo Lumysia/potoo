@@ -243,7 +243,7 @@ public actor PlaySessionsModule: PlaySessions {
         ring = provider
     }
 
-    public func attach(_ data: AppData, as me: PeerDevice, directory: FriendDirectory, events: @escaping @Sendable () -> AsyncStream<BurrowEvent>) async {
+    public func connect(_ data: AppData, as me: PeerDevice, directory: FriendDirectory, events: @escaping @Sendable () -> AsyncStream<BurrowEvent>) async {
         recordSync.connect(data)
         identity = PersonID(me.person.description)
         let friends = PlayingFriends(directory: directory, events: events)
@@ -255,7 +255,7 @@ public actor PlaySessionsModule: PlaySessions {
                 await self?.sendFriends()
             }
         }
-        await presence.attach(data, as: me)
+        await presence.connect(data, as: me)
         inbound?.cancel()
         let kind = GrowingSet<PlayRecord>(PlayRecord.self)
         inbound = Task { [weak self] in
@@ -267,6 +267,16 @@ public actor PlaySessionsModule: PlaySessions {
         if let current = await LaunchPreparation.log.attempt("read-records", { try await data.elements(in: kind) }) {
             await receive(current)
         }
+    }
+
+    public func disconnect() async {
+        friendWatcher?.cancel()
+        friendWatcher = nil
+        friends = nil
+        inbound?.cancel()
+        inbound = nil
+        recordSync.disconnect()
+        await presence.disconnect()
     }
 
     private func currentFriends() async -> [SessionFriend] {

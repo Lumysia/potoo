@@ -7,7 +7,7 @@ import Testing
 @MainActor @Suite(.timeLimit(.minutes(1))) struct HostSeatTests {
     static let ines = SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: RoomsModuleTests.build)
 
-    @Test(arguments: [RoomState.Kind.friends(.allFriends), .public])
+    @Test(arguments: [RoomState.Kind.friends, .public])
     func theHostIsInItsRoomAndCanStartFromTheMomentItOpens(_ kind: RoomState.Kind) async throws {
         let host = await Device(Switchboard(), name: "Mira")
         let room = kind == .public
@@ -30,7 +30,7 @@ import Testing
         let host = await Device(board, name: "Mira")
         let guest = await Device(board, name: "Ines")
         let room = try await host.rooms.open(RoomsModuleTests.spec, as: RoomsModuleTests.mira)
-        let guestOnline = try await guest.rooms.enter(.pass(try #require(room.pass)), as: Self.ines)
+        let guestOnline = try await guest.rooms.enter(.pass(try #require(room.hosting?.pass)), as: Self.ines)
         #expect(guestOnline.seats.seats.map(\.number) == [1, 2])
         let guestGame = TestSession(guestOnline)
         try await guest.rooms.attach(guestGame, to: room.id)
@@ -56,7 +56,7 @@ import Testing
         await host.rooms.close(room.id)
     }
 
-    @Test(arguments: [RoomState.Kind.friends(.allFriends), .public])
+    @Test(arguments: [RoomState.Kind.friends, .public])
     func aHostWhoStartsAsAnotherUserKeepsItsOneSeat(_ kind: RoomState.Kind) async throws {
         let host = await Device(Switchboard(), name: "Mira")
         let room = kind == .public

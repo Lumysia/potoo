@@ -6,6 +6,7 @@ import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -25,7 +26,7 @@ struct FriendsPlayingTests {
         try fake.setStatus(older, in: kind, from: phone)
         try fake.setStatus(newer, key: "tablet", in: kind, from: phone)
         try fake.setStatus(older, in: kind, from: PeerDevice(person: fake.burrow.identity.me, device: try #require(DeviceID(fake.burrow.identity.me.description))))
-        try await waitUntil { friends.sections.first?.status == .playing }
+        try await eventually { friends.sections.first?.status == .playing }
         let row = try #require(friends.sections.first?.rows.first)
         #expect(row.playing?.gameName == "Harbor Racers")
         #expect(profile.playing?.gameName == "Harbor Racers")
@@ -33,7 +34,7 @@ struct FriendsPlayingTests {
 
         try fake.setStatus(nil, in: kind, from: phone)
         try fake.setStatus(nil, key: "tablet", in: kind, from: phone)
-        try await waitUntil { friends.sections.first?.status != .playing }
+        try await eventually { friends.sections.first?.status != .playing }
         #expect(profile.playing == nil)
     }
 }

@@ -48,6 +48,12 @@ public actor Library: GameLibrary {
         Task { await records.send() }
     }
 
+    public func disconnect() {
+        listener?.cancel()
+        listener = nil
+        records.disconnect()
+    }
+
     public func items() async throws(Reason) -> [LibraryItem] {
         let entries: [LibraryEntry], choices: [TitleID: PlayChoice], memberships: Set<CollectionMembership>
         do {

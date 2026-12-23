@@ -3,6 +3,7 @@ import PotooAppModel
 import PotooTestWorld
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -41,7 +42,7 @@ struct InstallScreensTests {
         #expect(model.shelves.first?.games.map(\.name) == ["Harbor Racers", "Lantern Valley"])
         #expect(model.owned == [lantern.title])
         let installer = services.installer
-        try await waitUntilAsync { await installer.state(of: lantern.title).current != nil }
+        try await eventually { await installer.state(of: lantern.title).current != nil }
     }
 
     @Test func theDetailNamesTheVersionTheGameComesFrom() async throws {
@@ -57,7 +58,7 @@ struct InstallScreensTests {
         let model = GameDetailModel(title: lantern.title, services: TestWorld.services(on: world.device))
         let following = Task { await model.follow() }
         defer { following.cancel() }
-        try await waitUntil { model.game?.banner != nil }
+        try await eventually { model.game?.banner != nil }
         let banner = try #require(model.game?.banner)
         #expect(try Data(contentsOf: banner) == FakeSamples.bannerArt(of: lantern))
     }
@@ -67,7 +68,7 @@ struct InstallScreensTests {
         let model = GameDetailModel(title: lantern.title, services: TestWorld.services(on: world.device))
         let following = Task { await model.follow() }
         defer { following.cancel() }
-        try await waitUntil { !model.friendRooms.isEmpty }
+        try await eventually { !model.friendRooms.isEmpty }
         #expect(model.playsTogether)
         let entry = try #require(model.friendRooms.first)
         #expect(entry.room.host == FakeScenario.friend)
@@ -151,7 +152,7 @@ struct InstallScreensTests {
         await model.use(other)
         #expect(model.failure == nil)
         #expect(await phone.library.choice(for: lantern.title)?.host == studio.id)
-        try await waitUntilAsync { await phone.installer.state(of: lantern.title).current?.artifact.engineCommit == "0123abcd" }
+        try await eventually { await phone.installer.state(of: lantern.title).current?.artifact.engineCommit == "0123abcd" }
         await model.load()
         #expect(model.source?.name == "Studio Mac")
         #expect(model.otherSources.map(\.host.name) == ["shelf"])
@@ -302,7 +303,7 @@ struct InstallScreensTests {
         choice.dlc = [lantern.dlc[0].digest]
         choice.chosen = Date()
         try await phone.library.choose(choice)
-        try await waitUntilAsync { await phone.installer.state(of: lantern.title).current?.request != old }
+        try await eventually { await phone.installer.state(of: lantern.title).current?.request != old }
         await model.load()
         let updated = try #require(model.storage)
         let previous = try #require(updated.previousVersion)
@@ -332,17 +333,5 @@ struct InstallScreensTests {
         await model.clearCaches()
         #expect(model.failure == nil)
         #expect(model.storage?.caches == nil)
-    }
-}
-
-func waitUntilAsync(_ condition: () async -> Bool) async throws {
-    let clock = ContinuousClock()
-    let deadline = clock.now + .seconds(30)
-    while !(await condition()) {
-        guard clock.now < deadline else {
-            Issue.record("Timed out waiting")
-            return
-        }
-        try await Task.sleep(for: .milliseconds(10))
     }
 }

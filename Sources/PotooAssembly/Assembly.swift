@@ -36,6 +36,10 @@ struct DeviceParts: Sendable {
     let systemFiles: ConsoleSystemFiles
     let cheats: ConsoleCheats
     let amiibo: ConsoleAmiibo
+
+    var installed: InstalledBuilds {
+        InstalledBuilds(database: installs, storage: storage, device: device)
+    }
 }
 
 public enum Assembly {
@@ -224,7 +228,7 @@ struct LiveStacks: PlayerStacks {
     }
 
     func eraseSaves(of player: Player) async throws(Reason) {
-        try await OpenedApp.open(player, on: device).saves.eraseSaves(of: player.slot)
+        try await OpenedApp.eraseSaves(of: player, on: device)
     }
 
     func erase(_ player: PlayerID) async throws(Reason) {

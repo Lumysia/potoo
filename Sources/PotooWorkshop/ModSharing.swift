@@ -92,8 +92,10 @@ extension WorkshopModule {
         guard let burrow = sharing?.burrow else { return }
         let scopes = await MainActor.run { Array(burrow.conversations.list.summaries.keys) }
         for scope in Set(scopes + [.own]) {
-            for message in await burrow.conversations.open(scope).everything() {
-                absorb(message)
+            do {
+                for message in try await burrow.conversations.messages(of: [KindName(WorkshopEntry.descriptor.name)], in: scope) { absorb(message) }
+            } catch {
+                Log("workshop").problem("phase=read-shared-mods reason=\(Reason(burrow: error).logged)")
             }
         }
         hub.send(.items)

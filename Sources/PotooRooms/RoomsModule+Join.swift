@@ -35,12 +35,12 @@ extension RoomsModule {
     }
 }
 
-extension RoomState.Kind {
+extension RoomState {
     var logName: String {
-        switch self {
-        case .friends(.allFriends): "friends"
-        case .friends(.inviteOnly): "invite-only"
-        case .public: "public"
+        switch hosting?.access {
+        case .allFriends: "friends"
+        case .inviteOnly: "invite-only"
+        case nil: "public"
         }
     }
 }

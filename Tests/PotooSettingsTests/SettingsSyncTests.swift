@@ -33,7 +33,7 @@ private func settled(_ settings: SettingsModule, _ setting: SettingID, for title
         try await settings.set(renderScale, to: .double(2), layer: .device, for: game)
 
         let burrow = try await registeredBurrow()
-        await settings.attach(burrow.burrow.data)
+        await settings.connect(burrow.burrow.data)
         let synced = try await burrow.burrow.data.values(in: choices)
         #expect(Set(synced.values) == [
             SettingChoice(setting: renderScale, layer: .person, value: .double(1.5)),
@@ -45,7 +45,7 @@ private func settled(_ settings: SettingsModule, _ setting: SettingID, for title
         let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .iPad)
         await settings.register(FakeSamples.engineSettings, from: "engine.fake", for: game)
         let burrow = try await registeredBurrow()
-        await settings.attach(burrow.burrow.data)
+        await settings.connect(burrow.burrow.data)
 
         let fromPhone = SettingChoice(setting: renderScale, title: game, layer: .person, value: .double(1.25))
         try await burrow.burrow.data.set(fromPhone, for: fromPhone.recordKey, in: choices)
@@ -66,7 +66,7 @@ private func settled(_ settings: SettingsModule, _ setting: SettingID, for title
         let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .iPad)
         await settings.register(FakeSamples.engineSettings, from: "engine.fake", for: game)
         let burrow = try await registeredBurrow()
-        await settings.attach(burrow.burrow.data)
+        await settings.connect(burrow.burrow.data)
         let shared = SettingChoice(setting: renderScale, layer: .person, value: .double(1.5))
         try await burrow.burrow.data.set(shared, for: shared.recordKey, in: choices)
         #expect(await settled(settings, renderScale, for: nil, until: .double(1.5))?.value == .double(1.5))
@@ -85,7 +85,7 @@ private func settled(_ settings: SettingsModule, _ setting: SettingID, for title
         let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac)
         await settings.register(FakeSamples.engineSettings, from: "engine.fake", for: game)
         let burrow = try await registeredBurrow()
-        await settings.attach(burrow.burrow.data)
+        await settings.connect(burrow.burrow.data)
         try await settings.set(renderScale, to: .double(2), layer: .person, for: game)
         try await settings.set(renderScale, to: .double(1), layer: .person, for: game)
         let synced = try await burrow.burrow.data.values(in: choices)

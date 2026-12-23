@@ -122,19 +122,29 @@ public actor BuildHostServer {
         await MainActor.run { [burrow] in burrow.friends.directory.person(person)?.relation == .friend }
     }
 
-    /// Takes every request, cancel and report a friend sent, and sends the catalog when the last
-    /// one this host sent them differs from what it offers now.
     func catchUp(with friend: BurrowCore.PersonID) async {
-        let messages: [Message]
+        let orders: [Message], reports: [Message], catalogs: [Message]
         do {
-            messages = try await burrow.conversations.appMessages(in: .pair(friend))
+            let conversations = burrow.conversations
+            orders = try await conversations.messages(of: [KindName(BuildRequest.descriptor.name), KindName(BuildCancel.descriptor.name)], in: .pair(friend))
+            reports = try await conversations.messages(of: [KindName(HeldChunks.descriptor.name)], in: .pair(friend))
+            catalogs = try await conversations.messages(of: [KindName(HostCatalog.descriptor.name), KindName(LongHostCatalog.descriptor.name)], in: .pair(friend), newest: 1)
         } catch {
             Self.log("messages of \(friend.shortCode) not read: \(error)")
             return
         }
-        for message in messages where message.sender == friend { await handle(message) }
-        offers[friend] = messages.reversed().lazy.filter { $0.sender != friend }.compactMap(Self.offer(in:)).first
+        for message in orders + Self.newest(reports) where message.sender == friend { await handle(message) }
+        offers[friend] = catalogs.last { $0.sender != friend }.flatMap(Self.offer(in:))
         await sendCatalog(to: friend)
+    }
+
+    static func newest(_ reports: [Message]) -> [Message] {
+        var newest: [PotooInterface.DeviceID: Message] = [:]
+        for message in reports {
+            guard case .app(let payload) = message.content, let held = try? HeldChunks.decoded(from: payload.bytes, version: payload.version) else { continue }
+            newest[held.device] = message
+        }
+        return Array(newest.values)
     }
 
     /// Everyone besides the owner who asked to be the host's friend or is one. The host's friends

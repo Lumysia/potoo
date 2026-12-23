@@ -3,6 +3,7 @@ import PotooAppModel
 import PotooTestWorld
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -31,7 +32,7 @@ struct PlayModelTests {
         let model = PlayModel(services: services)
         await model.play(lantern.title)
         let room = try #require(await model.openRoom(access: .inviteOnly, capacity: 4))
-        let pass = try #require(await services.rooms.state(of: room)?.pass)
+        let pass = try #require(await services.rooms.state(of: room)?.hosting?.pass)
         model.closePanel()
 
         #expect(await model.join(pass) == nil)
@@ -54,7 +55,7 @@ struct PlayModelTests {
             #expect(await app.services.sessions.current() == nil)
         }
         app.open(.play(lantern.title))
-        try await waitUntil { app.play.panel != nil }
+        try await eventually { app.play.panel != nil }
     }
 
     @Test func aGameNotOnThisDeviceSaysWhyInsteadOfStarting() async throws {
@@ -69,7 +70,7 @@ struct PlayModelTests {
         let local = SaveVersion(digest: "fake:1", modified: Date(), device: "phone")
         let question = SaveQuestion.fork(heads: [], local: local, cloud: SaveVersion(digest: "fake:2", modified: Date(), device: "mac"))
         let answer = Task { await prompts.answer(question, about: .player) }
-        try await waitUntil { prompts.current == .save(question, .player) }
+        try await eventually { prompts.current == .save(question, .player) }
         prompts.choose(.cloud)
         #expect(await answer.value == .cloud)
         #expect(prompts.current == nil)
@@ -78,7 +79,7 @@ struct PlayModelTests {
     @Test func dismissingAWarningStopsTheLaunch() async throws {
         let prompts = LaunchPrompts()
         let answer = Task { await prompts.proceed(despite: .playingElsewhere) }
-        try await waitUntil { prompts.current == .warning(.playingElsewhere) }
+        try await eventually { prompts.current == .warning(.playingElsewhere) }
         prompts.dismiss()
         #expect(await answer.value == false)
     }

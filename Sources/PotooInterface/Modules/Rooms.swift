@@ -68,11 +68,11 @@ public struct SeatRequest: Hashable, Sendable {
     /// From the engine runtime (`EngineRuntime.onlineAccount`), so every seat lists the account
     /// the game really signs in with.
     public var account: String
-    /// The name other players' games show; nil lets the host name the seat.
-    public var name: String?
+    /// The name other players' games show.
+    public var name: String
     public var compatibility: RoomCompatibility
 
-    public init(userSlot: UserSlot, account: String, name: String? = nil, compatibility: RoomCompatibility) {
+    public init(userSlot: UserSlot, account: String, name: String, compatibility: RoomCompatibility) {
         self.userSlot = userSlot
         self.account = account
         self.name = name
@@ -82,36 +82,58 @@ public struct SeatRequest: Hashable, Sendable {
 
 public struct RoomState: Hashable, Sendable {
     public enum Kind: Hashable, Sendable {
-        case friends(RoomAccess)
+        case friends
         /// Run under a temporary identity from the start; cannot become a friend room.
         case `public`
     }
 
+    /// What only the host of a room knows and decides.
+    public struct Hosting: Hashable, Sendable {
+        /// Who may enter; nil in a public room, whose host lets in each guest.
+        public var access: RoomAccess?
+        /// The current pass, for invites and links; nil in a public room.
+        public var pass: RoomPass?
+        /// Join requests waiting for the host of a public room.
+        public var requests: [JoinRequest]
+
+        public init(access: RoomAccess?, pass: RoomPass? = nil, requests: [JoinRequest] = []) {
+            self.access = access
+            self.pass = pass
+            self.requests = requests
+        }
+    }
+
     public var id: RoomID
     public var host: PersonID
-    public var spec: RoomSpec
+    public var title: TitleID
+    public var gameName: String
+    public var compatibility: RoomCompatibility
+    public var services: Set<OnlineService>
+    /// Nil for a guest until the host said it.
+    public var capacity: Int?
     public var kind: Kind
     public var seats: SeatTable
-    public var isHost: Bool
-    public var isClosed: Bool
-    /// The host's current pass, for invites and links; nil for members and public rooms.
-    public var pass: RoomPass?
-    /// Join requests waiting for the host of a public room.
-    public var requests: [JoinRequest]
     /// This device's seat in `seats`, once it has one.
     public var seat: Int?
+    public var isClosed: Bool
+    /// Nil for a guest.
+    public var hosting: Hosting?
 
-    public init(id: RoomID, host: PersonID, spec: RoomSpec, kind: Kind, seats: SeatTable, isHost: Bool, isClosed: Bool = false, pass: RoomPass? = nil, requests: [JoinRequest] = [], seat: Int? = nil) {
+    public var isHost: Bool { hosting != nil }
+
+    public init(id: RoomID, host: PersonID, title: TitleID, gameName: String, compatibility: RoomCompatibility, services: Set<OnlineService> = [], capacity: Int? = nil, kind: Kind, seats: SeatTable, seat: Int? = nil, isClosed: Bool = false, hosting: Hosting? = nil) {
         self.id = id
         self.host = host
-        self.spec = spec
+        self.title = title
+        self.gameName = gameName
+        self.compatibility = compatibility
+        self.services = services
+        self.capacity = capacity
         self.kind = kind
         self.seats = seats
-        self.isHost = isHost
-        self.isClosed = isClosed
-        self.pass = pass
-        self.requests = requests
         self.seat = seat
+        self.isClosed = isClosed
+        self.hosting = hosting
     }
 }
 

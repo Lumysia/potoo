@@ -18,7 +18,7 @@ actor PlayingPresence {
     private var shown: KeptStatus<PlayingStatus>?
     private var current: PlayingStatus?
 
-    func attach(_ data: AppData, as me: PeerDevice) async {
+    func connect(_ data: AppData, as me: PeerDevice) async {
         self.me = me
         watcher?.cancel()
         let kind = kind
@@ -29,6 +29,13 @@ actor PlayingPresence {
         }
         shown = KeptStatus(kind, in: data)
         await publish(current)
+    }
+
+    func disconnect() {
+        watcher?.cancel()
+        watcher = nil
+        shown = nil
+        others = []
     }
 
     /// Publishes `status`, or withdraws it with nil, and keeps it fresh until changed.

@@ -5,6 +5,7 @@ import PotooAppModel
 import PotooFakes
 import PotooTestWorld
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -54,23 +55,23 @@ struct MessageActionsTests {
         let message = try await sent("Frist draft", in: scope, by: model)
         #expect(await model.edit(message, to: "First draft"))
         let view = await model.open(scope)
-        try await waitUntil { view.messages.contains { $0.id == message.id && $0.content == .text("First draft") && $0.isEdited } }
+        try await eventually { view.messages.contains { $0.id == message.id && $0.content == .text("First draft") && $0.isEdited } }
         #expect(!(await model.edit(message, to: "  ")))
 
         await model.unsend(message)
-        try await waitUntil { view.messages.contains { $0.id == message.id && $0.content == .retracted } }
+        try await eventually { view.messages.contains { $0.id == message.id && $0.content == .retracted } }
         let gone = try #require(view.messages.first { $0.id == message.id })
         let actions = MessageActions(gone, me: burrow.identity.me)
         #expect(!actions.canReply && !actions.canUnsend && !actions.canEdit && !actions.canSave && actions.copyText == nil)
 
         await model.deleteForMe(gone)
-        try await waitUntil { !view.messages.contains { $0.id == message.id } }
+        try await eventually { !view.messages.contains { $0.id == message.id } }
     }
 
     @Test func savingPutsACopyInSavedMessages() async throws {
         let (model, _, scope) = try await world()
         let message = try await sent("Worth keeping", in: scope, by: model)
         await model.saveToSavedMessages(message)
-        try await waitUntil { model.savedMessages?.last?.content == .text("Worth keeping") }
+        try await eventually { model.savedMessages?.last?.content == .text("Worth keeping") }
     }
 }

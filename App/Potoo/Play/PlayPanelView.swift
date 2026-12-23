@@ -55,7 +55,7 @@ struct PlayPanelView: View {
     }
 
     private func roomInTheWay(_ room: RoomState) -> ChoiceList {
-        ChoiceList(id: "room-in-the-way-\(room.id)", title: Text("You Already Have a Room Open"), message: Text("Your room for \(room.spec.gameName) is still open. Close it before you create another one."), choices: [
+        ChoiceList(id: "room-in-the-way-\(room.id)", title: Text("You Already Have a Room Open"), message: Text("Your room for \(room.gameName) is still open. Close it before you create another one."), choices: [
             Choice(id: "show", title: Text("Show Room")) { path.show(room.id) },
             Choice(id: "close", title: Text("Close Room"), role: .destructive) { Task { await play.closeHostedRoom(room.id) } },
         ])
@@ -158,7 +158,7 @@ struct HostedRoomLink: View {
                     } else {
                         Text("Your Room")
                     }
-                    Text(verbatim: room.spec.gameName)
+                    Text(verbatim: room.gameName)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

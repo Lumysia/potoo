@@ -4,6 +4,7 @@ import PotooAppModel
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -14,14 +15,14 @@ struct DevicesModelTests {
         let before = model.devices.count
         let payload = LinkPayload.text(qr: Data([1, 2, 3, 4]), shortCode: "K7Q2-9F3M")
         let adding = Task { await model.add(link: payload) }
-        try await waitUntil {
+        try await eventually {
             if case .compare = model.adding { true } else { false }
         }
         await model.confirmWords(match: true)
         await adding.value
         #expect(model.failure == nil)
         if case .added = model.adding {} else { Issue.record("Expected the device to be added, got \(String(describing: model.adding))") }
-        try await waitUntil { model.devices.count == before + 1 }
+        try await eventually { model.devices.count == before + 1 }
     }
 
     @Test func theWordsStayOnScreenWhileWaitingForTheNewDevice() async throws {
@@ -35,7 +36,7 @@ struct DevicesModelTests {
             }
         }
         let adding = Task { await model.add(link: payload) }
-        try await waitUntil { seen.values == [false] }
+        try await eventually { seen.values == [false] }
         await model.confirmWords(match: true)
         await adding.value
         watching.cancel()
@@ -55,7 +56,7 @@ struct DevicesModelTests {
         let model = app.devices(on: try #require(app.identity.burrow))
         let payload = LinkPayload.text(qr: Data([5, 6, 7]), shortCode: "K7Q2-9F3M")
         let adding = Task { await model.add(link: "\n " + payload + "  \n") }
-        try await waitUntil {
+        try await eventually {
             if case .compare = model.adding { true } else { false }
         }
         await model.confirmWords(match: true)
@@ -70,7 +71,7 @@ struct DevicesModelTests {
         let device = try #require(model.devices.first { !$0.isThisDevice } ?? model.devices.first)
         await model.rename(device, to: "  Living Room iPad ")
         #expect(model.failure == nil)
-        try await waitUntil { model.devices.contains { $0.id == device.id && $0.name == "Living Room iPad" } }
+        try await eventually { model.devices.contains { $0.id == device.id && $0.name == "Living Room iPad" } }
         await model.rename(device, to: "   ")
         #expect(model.devices.first { $0.id == device.id }?.name == "Living Room iPad")
     }
@@ -85,14 +86,14 @@ struct DevicesModelTests {
         #expect(!model.canManage(other) && !model.canManage(this))
 
         await model.makeMain(this)
-        try await waitUntil { model.isMainDevice }
+        try await eventually { model.isMainDevice }
         #expect(model.mainDevice?.id == this.id)
         #expect(model.canManage(other))
         #expect(!model.canManage(this))
 
         await model.remove(other)
         #expect(model.failure == nil)
-        try await waitUntil { !model.devices.contains { $0.id == other.id } }
+        try await eventually { !model.devices.contains { $0.id == other.id } }
         #expect(model.devices.map(\.id) == [this.id])
     }
 
@@ -113,7 +114,7 @@ struct DevicesModelTests {
         let device = try #require(model.entries.first?.device)
         await model.setRing("mint", of: device)
         #expect(model.failure == nil)
-        try await waitUntil { model.entries.first?.device.color == "mint" }
+        try await eventually { model.entries.first?.device.color == "mint" }
     }
 }
 
