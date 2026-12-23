@@ -4,7 +4,8 @@ import PotooInterface
 extension ChunkStore {
     /// Has the engine runtime lay a build out in a staging folder, then moves it into place over
     /// any older layout of the same build. The runtime links stored chunks into the layout, so
-    /// they are made read-only first.
+    /// they are made read-only first. A session that began meanwhile keeps the layout it runs
+    /// from: placing throws `busy` and leaves it as it is.
     func place(_ build: InstallRecord.Build) async throws(Reason) {
         let request = build.request
         let staged = InstalledBuild(
@@ -20,6 +21,10 @@ extension ChunkStore {
             try? FileManager.default.removeItem(at: staged.folder)
             try folder.seal(staged.files.values)
             try await engines.runtime(for: staged).place(staged)
+            guard await !engines.buildsInUse().contains(request) else {
+                try? FileManager.default.removeItem(at: staged.folder)
+                throw .busy
+            }
             try folder.keepBuild(request)
             epoch += 1
         }

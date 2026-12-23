@@ -29,7 +29,8 @@ extension GameInstaller {
     }
 
     /// Takes an intent from Burrow in the game's turn, if no local write is newer. Withdrawing
-    /// this device's intent removes the game in the same transaction, so the two never part.
+    /// this device's intent removes the game in the same transaction, so the two never part, and
+    /// then its files and caches, as deleting it here does.
     private func adopt(_ intent: InstallIntent, since fence: RecordOutbox.Fence) async {
         let title = intent.title
         let mine = intent.device == device.id
@@ -48,10 +49,11 @@ extension GameInstaller {
             guard adopted, mine else { return Effects() }
             if !intent.wanted {
                 self.stopWork(on: title)
-                return Effects(cancel: stopped)
+                return Effects(cancel: stopped, collect: true)
             }
             return present ? Effects() : await self.begin(title)
         }
         await apply(effects ?? Effects(), to: title)
+        if mine, !intent.wanted, effects?.collect == true { await dropCache(of: title) }
     }
 }

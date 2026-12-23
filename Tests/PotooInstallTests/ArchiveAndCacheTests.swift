@@ -1,6 +1,6 @@
 import Foundation
 import PotooFakes
-import PotooInstall
+@testable import PotooInstall
 import PotooInterface
 import Testing
 
@@ -39,6 +39,30 @@ struct ArchiveAndCacheTests {
         try await eventually { await reopened.state(of: rig.title).current?.files.count == build.files.count + 1 }
         #expect(await reopened.launchAvailability(of: rig.title) == .available)
         #expect(try FileManager.default.attributesOfItem(atPath: marker.path)[.creationDate] as? Date != placedAt)
+        await rig.finish()
+    }
+
+    @Test("a session that starts while its build's archive downloads keeps the layout it runs from")
+    func archiveFetchedMeanwhileWaits() async throws {
+        let rig = try await Rig.make()
+        await rig.client.gate.trap(.pipeline)
+        let build = try await rig.install()
+        let placements = await rig.engine.placements[build.request]
+        let folder = await rig.installer.folder
+        await rig.client.gate.trap(.fetch)
+        await rig.client.gate.release(.pipeline)
+        try await eventually { await rig.client.gate.isHolding(.fetch) }
+        let session = try await rig.engine.start(SessionPlan(build: build, saves: .localOnly))
+        await rig.client.gate.release(.fetch)
+        await rig.installer.joinArchives()
+        #expect(await rig.state().current?.files.count == build.files.count)
+        #expect(FileManager.default.fileExists(atPath: build.folder.appending(path: "placed").path))
+        #expect(!FileManager.default.fileExists(atPath: folder.placing(build.request).path))
+
+        await (session as? FakeEngineSession)?.end(.exited)
+        await rig.installer.joinArchives()
+        #expect(await rig.state().current?.files.count == build.files.count + 1)
+        #expect(await rig.engine.placements[build.request] != placements)
         await rig.finish()
     }
 

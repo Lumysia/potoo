@@ -209,11 +209,7 @@ public actor GameInstaller: Installer {
             return Effects(cancel: stopped, collect: true)
         }
         await apply(effects, to: title)
-        do {
-            try await clearCache(of: title)
-        } catch {
-            try? await write { db in try InstallTables.setCacheClear(title, true, db) }
-        }
+        await dropCache(of: title)
     }
 
     public func verify(_ title: TitleID) async throws(Reason) {

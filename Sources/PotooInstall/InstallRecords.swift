@@ -12,6 +12,10 @@ struct InstallRecord: Codable, Hashable, Sendable {
         /// Chunks that joined the build after it was installed: its pipeline archive.
         var extras: [Chunk] = []
 
+        mutating func add(_ chunk: Chunk) {
+            if !extras.contains(chunk) { extras.append(chunk) }
+        }
+
         /// The chunks that joined the build later, those this device keeps.
         func joined(for device: DeviceInfo) -> [Chunk] {
             extras.filter { $0.variant == nil || $0.variant == device.gpuArchitecture }
