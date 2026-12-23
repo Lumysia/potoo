@@ -65,6 +65,7 @@
 - Players in a room reach only the game you are playing, never anything else that runs on your device. A game built by an older version asks to be updated before it can go into a room.
 - Only the Mac you asked for a game can say how that went. Another friend could answer in its place.
 - A link from a web page or a message asks before it starts a game or joins a room, and one opened while Potoo starts is no longer lost.
+- Blocking someone in a room blocks that person, wherever they sit. Whoever took the seat next was blocked instead.
 
 - The Play panel, rooms and the in-game menu work with a game controller. After A on a game, the d-pad goes through Play Together, Play Offline and the rooms, A opens or presses what you're on and B goes back a page. In a room, focus starts on Start Game, and Close Room only asks, starting on Cancel. In the in-game menu, B or Menu returns to the game, and Quit Game asks first. Every sheet's Done, Add, Save or Send is pressed by A, and by Return on an iPad too. B in a sheet goes back a page before it closes the sheet, and a post you've started writing asks before it's discarded. A game's save question at launch appears in the controller panel as well.
 - Home's games keep up when you go quickly. Every press of an arrow key, the d-pad or a hover arrow moves on a game straight away, even while the row is still moving, and holding a key glides through several games without stopping at each one. A swipe with a finger or two on a trackpad moves the row as you go and lands on the game you swipe to.
