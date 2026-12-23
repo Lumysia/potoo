@@ -58,6 +58,7 @@ private struct MediaViewer: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
+                        .controllerFocus(isInBar: true) { dismiss() }
                 }
                 if viewing.attachments.count > 1 {
                     ToolbarItem(placement: .principal) {
@@ -81,6 +82,14 @@ private struct MediaViewer: View {
         .onAppear { position = viewing.index }
         .onKeyPress(.leftArrow) { step(-1) }
         .onKeyPress(.rightArrow) { step(1) }
+        .controllerCommands(isFallback: true) { command in
+            switch command {
+            case .move(.left): step(-1) == .handled
+            case .move(.right): step(1) == .handled
+            default: false
+            }
+        }
+        .inputLayer()
         .preferredColorScheme(.dark)
     }
 
@@ -119,6 +128,7 @@ private struct OriginalButton: View {
     private func button(_ title: Text) -> some View {
         Button { store.loadOriginal(attachment) } label: { title }
             .buttonStyle(.glass)
+            .controllerFocus(shape: .capsule) { store.loadOriginal(attachment) }
     }
 
     private func size(of original: AttachmentOriginal) -> String {

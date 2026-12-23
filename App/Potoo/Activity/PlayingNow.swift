@@ -38,8 +38,9 @@ struct JoinableAction<Label: View>: View {
             Button { app.open(.join(room.pass)) } label: { label }
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Joins \(now.person.displayName)’s room"))
+                .controllerFocus { app.open(.join(room.pass)) }
         } else {
-            ProfileButton(person: PotooInterface.PersonID(now.person.id.description)) { label }
+            ProfileButton(person: PotooInterface.PersonID(now.person.id.description), ring: .rounded(12)) { label }
                 .buttonStyle(.plain)
         }
     }
@@ -266,6 +267,7 @@ struct PlayingNowRows: View {
                         .buttonBorderShape(.capsule)
                         .fontWeight(.semibold)
                         .accessibilityLabel(Text("Join \(now.person.displayName)"))
+                        .controllerFocus(shape: .capsule) { app.open(.join(room.pass)) }
                 }
             }
             .padding(.leading, 16)
@@ -306,6 +308,7 @@ struct FriendsPlayingRows: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
+            .controllerFocus { app.open(.game(game.title)) }
             .disabled(!app.library.games.contains { $0.id == game.title })
         }
     }

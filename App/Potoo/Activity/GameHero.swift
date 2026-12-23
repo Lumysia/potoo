@@ -44,7 +44,7 @@ struct GameHero: View {
             Spacer(minLength: 0)
             if let owned {
                 Button {
-                    app.open(.play(owned.id))
+                    play(owned)
                 } label: {
                     Label("Play", systemImage: "play.fill")
                         .font(.subheadline.weight(.semibold))
@@ -54,10 +54,15 @@ struct GameHero: View {
                 .buttonBorderShape(.capsule)
                 .environment(\.colorScheme, .dark)
                 .accessibilityLabel(Text("Play \(owned.name)"))
+                .controllerFocus(shape: .capsule) { play(owned) }
             }
         }
         .padding(.leading, 14)
         .padding([.trailing, .bottom], 12)
+    }
+
+    private func play(_ game: Game) {
+        app.open(.play(game.id))
     }
 
     private var kicker: LocalizedStringKey {

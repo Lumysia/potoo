@@ -24,9 +24,11 @@ private struct ShownProfile: Identifiable {
 
 /// A button that opens a person's page. On iPhone and iPad the page grows out of the person's
 /// picture in the label and returns into it. Inside the in-game menu it is only its label: the
-/// page belongs to the app's window, which lies under the game.
+/// page belongs to the app's window, which lies under the game. A controller's focus rings it
+/// in `ring`.
 struct ProfileButton<Label: View>: View {
     let person: PotooInterface.PersonID
+    var ring = FocusRingShape.circle
     @ViewBuilder let label: Label
     @Environment(AppModel.self) private var app
     @Environment(\.profileOrigin) private var shownFrom
@@ -37,13 +39,16 @@ struct ProfileButton<Label: View>: View {
         if isInGameMenu {
             label
         } else {
-            Button {
-                shownFrom?.wrappedValue = picture
-                app.open(.friend(person))
-            } label: {
+            Button(action: open) {
                 label.environment(\.pictureOrigin, picture)
             }
+            .controllerFocus(shape: ring, action: open)
         }
+    }
+
+    private func open() {
+        shownFrom?.wrappedValue = picture
+        app.open(.friend(person))
     }
 }
 
