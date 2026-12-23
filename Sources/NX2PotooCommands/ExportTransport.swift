@@ -9,7 +9,7 @@ actor ExportTransport: HostTransport {
     private var messages: [(kind: String, payload: Data)] = []
     private var waiters: [(arrived: () -> Bool, continuation: CheckedContinuation<Void, Never>)] = []
 
-    func deliver(id: String, kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason) {
+    func deliver(kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason) {
         messages.append((kind, payload))
         let ready = waiters.filter { $0.arrived() }
         waiters.removeAll { $0.arrived() }

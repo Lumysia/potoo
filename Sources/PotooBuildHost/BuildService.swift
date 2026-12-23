@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import PotooInterface
+import PotooOutbox
 
 /// A build host: takes build requests, merges equal ones, answers what it built before at once,
 /// and runs the rest one at a time through its engine, each in a clone of the nearest earlier
@@ -12,6 +13,8 @@ public actor BuildService {
     let offer: HostOffer
     let pipelineArchives: Bool
     let database: DatabaseQueue
+    let outbox: OutboxSender<HostMessage>
+    let log = Log("host")
     var running: (job: BuildJobID, kind: JobKind, task: Task<Void, Never>)?
     var interrupted: BuildJobID?
     var stopping = false
@@ -38,6 +41,7 @@ public actor BuildService {
         self.pipelineArchives = pipelineArchives
         (activityChanges, activityChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
         self.database = try HostDatabase.open(at: layout.database)
+        self.outbox = OutboxSender(HostMessage.table, in: database)
     }
 
     /// Adds a game file to the host, frozen as it is now. Returns its digest, the source's identity everywhere.
@@ -89,8 +93,7 @@ public actor BuildService {
 
     public func receive(_ request: BuildRequest, from person: PersonID) async throws(Reason) {
         let manifestDigest = try BuildKeys.manifestDigest(request.manifest)
-        let known = try database.reading { db in try RequestRow.fetchOne(db, key: request.id.rawValue) }
-        guard known == nil else { return }
+        guard try !knows(request.id) else { return }
         if let job = try openJob(for: manifestDigest) {
             try database.writing { db in
                 try RequestRow(id: request.id.rawValue, person: person.rawValue, job: job.id, device: try Wire.encode(request.device), receivedAt: Date(), state: .waiting).insert(db)
@@ -114,6 +117,29 @@ public actor BuildService {
             await takeUpWork()
         }
         await flush()
+    }
+
+    /// Whether a request was taken, refused or withdrawn before, so that a repeat needs nothing.
+    public func knows(_ request: BuildRequestID) throws(Reason) -> Bool {
+        try database.reading { db in try RequestRow.exists(db, key: request.rawValue) }
+    }
+
+    /// Answers a request that can't be taken, once: a repeat is dropped like any other.
+    public func refuse(_ request: BuildRequest, from person: PersonID, because reason: Reason) async throws(Reason) {
+        guard try !knows(request.id) else { return }
+        try database.writing { db in
+            try RequestRow(id: request.id.rawValue, person: person.rawValue, job: nil, device: try Wire.encode(request.device), receivedAt: Date(), state: .answered).insert(db)
+            try Self.queue(BuildFinished(request: request.id, result: .failed(step: "receive", logTail: [], reason: reason)), to: person, in: db)
+        }
+        await flush()
+    }
+
+    /// Records a request whose sender took it back before the host had taken it.
+    public func withdraw(_ request: BuildRequest, from person: PersonID) throws(Reason) {
+        guard try !knows(request.id) else { return }
+        try database.writing { db in
+            try RequestRow(id: request.id.rawValue, person: person.rawValue, job: nil, device: try Wire.encode(request.device), receivedAt: Date(), state: .cancelled).insert(db)
+        }
     }
 
     /// Withdraws a request; its job stops only when nobody else waits for it.
@@ -175,30 +201,6 @@ public actor BuildService {
         await takeUpWork()
     }
 
-    /// Hands every queued message to the transport, oldest first for each person; when one
-    /// fails, that person's later messages wait with it and everyone else's still go.
-    public func flush() async {
-        guard let pending = try? database.reading({ db in try OutboxRow.filter(Column("handedOver") == false).order(Column("createdAt"), Column("id")).fetchAll(db) }) else { return }
-        var waiting: Set<String> = []
-        for row in pending where !waiting.contains(row.person) {
-            do {
-                try await transport.deliver(id: row.id, kind: row.kind, payload: row.payload, files: try files(named: row), to: PersonID(row.person))
-                try database.writing { db in try OutboxRow.filter(key: row.id).updateAll(db, Column("handedOver").set(to: true)) }
-            } catch {
-                waiting.insert(row.person)
-            }
-        }
-    }
-
-    func files(named row: OutboxRow) throws(Reason) -> [URL] {
-        guard let kind = DataKinds.kind(named: row.kind) as? any FileCarrying.Type else { return [] }
-        var urls: [URL] = []
-        for file in try kind.decoded(from: row.payload, version: kind.descriptor.version).files {
-            if let url = try storedFile(of: file) { urls.append(url) }
-        }
-        return urls
-    }
-
     public func steps(of job: BuildJobID) throws(Reason) -> [StepOutcome] {
         try database.reading { db in
             try StepRow.filter(Column("job") == job.rawValue).order(Column("idx")).fetchAll(db).map {
@@ -238,10 +240,6 @@ public actor BuildService {
         return artifact
     }
 
-    static func queue<Kind: DataKind>(_ message: Kind, to person: PersonID, in db: Database) throws {
-        try OutboxRow(id: UUID().uuidString.lowercased(), person: person.rawValue, kind: Kind.descriptor.name, payload: try message.encoded(), createdAt: Date(), handedOver: false).insert(db)
-    }
-
     /// Pauses while one of `applications`, the apps open on this machine, is a game.
     public func makeWay(for applications: [URL]) async {
         await pause(for: applications.contains(where: engine.isGame) ? .hostPlaying : nil)
@@ -272,17 +270,12 @@ public actor BuildService {
     /// Puts `job` back in the queue when it ended because it was interrupted.
     func requeued(_ job: BuildJobID) -> Bool {
         guard interrupted == job else { return false }
-        try? update(job) { if $0.state.isOpen { $0.state = .queued } }
+        log.attempt("requeue") { try update(job) { if $0.state.isOpen { $0.state = .queued } } }
         return true
     }
 
     private func drain() async {
-        while !stopping, paused == nil, let job = try? database.reading({ db -> JobRow? in
-            for kind in JobKind.allCases {
-                if let row = try JobRow.filter(Column("state") == JobState.queued.rawValue && Column("kind") == kind.rawValue).order(Column("createdAt")).fetchOne(db) { return row }
-            }
-            return nil
-        }) {
+        while !stopping, paused == nil, let job = nextJob() {
             let task = Task { job.kind == .build ? await self.run(job) : await self.runPipelines(job) }
             running = (BuildJobID(job.id), job.kind, task)
             await task.value
@@ -291,6 +284,17 @@ public actor BuildService {
             activityChanged.yield()
         }
         worker = nil
+    }
+
+    private func nextJob() -> JobRow? {
+        log.attempt("next-job") {
+            try database.reading { db -> JobRow? in
+                for kind in JobKind.allCases {
+                    if let row = try JobRow.filter(Column("state") == JobState.queued.rawValue && Column("kind") == kind.rawValue).order(Column("createdAt")).fetchOne(db) { return row }
+                }
+                return nil
+            }
+        } ?? nil
     }
 }
 

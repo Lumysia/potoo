@@ -3,9 +3,10 @@ import PotooInterface
 
 /// How a host's messages and status leave it. The real one is Burrow; the command line prints them.
 public protocol HostTransport: Sendable {
-    /// Hands over one message; `id` is stable, so a receiver drops a repeat. `files` are the
-    /// stored chunk files the message names, which travel with it.
-    func deliver(id: String, kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason)
+    /// Hands over one message. A host stopped right after it hands the message over again, so
+    /// receivers go by the request the message names. `files` are the stored chunk files it names,
+    /// which travel with it.
+    func deliver(kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason)
 
     func publish(_ status: HostStatus) async throws(Reason)
 

@@ -103,6 +103,7 @@ let package = Package(
             dependencies: ["PotooBuildClient", "PotooBurrow", "PotooInterface", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")],
             swiftSettings: concurrency
         ),
+        .testTarget(name: "PotooHostBurrowTests", dependencies: ["PotooHostBurrow", "PotooBuildHost", "PotooBurrow", "PotooInterface", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow")], swiftSettings: concurrency),
         .testTarget(name: "PotooBuildHostTests", dependencies: ["PotooBuildHost", "PotooInterface", .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
         .target(name: "PotooCable", dependencies: ["PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooCableTests", dependencies: ["PotooCable", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),

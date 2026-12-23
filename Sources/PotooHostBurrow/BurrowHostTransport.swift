@@ -19,7 +19,7 @@ public struct BurrowHostTransport: HostTransport {
         self.chunks = chunks.standardizedFileURL
     }
 
-    public func deliver(id: String, kind: String, payload: Data, files: [URL], to person: PotooInterface.PersonID) async throws(Reason) {
+    public func deliver(kind: String, payload: Data, files: [URL], to person: PotooInterface.PersonID) async throws(Reason) {
         guard let friend = BurrowCore.PersonID(person.rawValue), let type = DataKinds.kind(named: kind) else {
             throw Reason.malformed.with(["kind": kind])
         }

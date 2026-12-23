@@ -7,10 +7,10 @@ import PotooInterface
 struct PrintTransport: HostTransport {
     let started = ContinuousClock.now
 
-    func deliver(id: String, kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason) {
+    func deliver(kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason) {
         let message = String(decoding: payload, as: UTF8.self)
         FileHandle.standardError.write(Data("\(kind) after \(Int((ContinuousClock.now - started).seconds)) s\n".utf8))
-        print("{\"id\":\"\(id)\",\"kind\":\"\(kind)\",\"to\":\"\(person.rawValue)\",\"message\":\(message)}")
+        print("{\"kind\":\"\(kind)\",\"to\":\"\(person.rawValue)\",\"message\":\(message)}")
     }
 
     func offer(_ file: URL, sha256: Digest) async throws(Reason) -> Digest {

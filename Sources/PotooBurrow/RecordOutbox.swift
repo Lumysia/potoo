@@ -148,7 +148,7 @@ private struct KindHandler: Sendable {
                     throw Reason.unsupported
                 }
             } catch let error as BurrowError {
-                throw Reason(error)
+                throw Reason(burrow: error)
             } catch let error as Reason {
                 throw error
             } catch {

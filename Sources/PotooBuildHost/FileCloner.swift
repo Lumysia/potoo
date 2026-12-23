@@ -63,7 +63,7 @@ public enum FileCloner {
 }
 
 extension FileManager {
-    func createDirectory(at url: URL, withIntermediateDirectories: Bool, reason operation: String) throws(Reason) {
+    package func createDirectory(at url: URL, withIntermediateDirectories: Bool, reason operation: String) throws(Reason) {
         do {
             try createDirectory(at: url, withIntermediateDirectories: withIntermediateDirectories)
         } catch {

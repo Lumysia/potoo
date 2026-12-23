@@ -197,7 +197,6 @@ final class TestEngine: EngineBuilder {
 
 final class RecordingTransport: HostTransport {
     struct Delivery: Sendable {
-        var id: String
         var kind: String
         var payload: Data
         var files: [URL]
@@ -214,9 +213,9 @@ final class RecordingTransport: HostTransport {
     func setUnreachable(_ people: Set<PersonID>) { unreachable.withLock { $0 = people } }
     func setPrefix(_ text: String) { prefix.withLock { $0 = text } }
 
-    func deliver(id: String, kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason) {
+    func deliver(kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason) {
         if failing.withLock({ $0 }) || unreachable.withLock({ $0.contains(person) }) { throw Reason.offline }
-        state.withLock { $0.append(Delivery(id: id, kind: kind, payload: payload, files: files, person: person)) }
+        state.withLock { $0.append(Delivery(kind: kind, payload: payload, files: files, person: person)) }
     }
 
     private let published = Mutex<[HostStatus]>([])

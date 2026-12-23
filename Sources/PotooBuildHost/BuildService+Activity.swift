@@ -65,16 +65,8 @@ extension BuildService {
             row.state = .cancelled
             row.finishedAt = Date()
             try row.update(db)
-            for var request in try RequestRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) {
-                try Self.queue(BuildFinished(request: BuildRequestID(request.id), result: .failed(step: "queue", logTail: [], reason: .cancelled)), to: PersonID(request.person), in: db)
-                request.state = .answered
-                try request.update(db)
-            }
-            for var waiter in try PipelineWaiterRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) {
-                try Self.queue(PipelineFailed(request: BuildRequestID(waiter.request), reason: .cancelled), to: PersonID(waiter.person), in: db)
-                waiter.state = .answered
-                try waiter.update(db)
-            }
+            try Self.answerRequests(of: job, .failed(step: "queue", logTail: [], reason: .cancelled), in: db)
+            try Self.answerPipelineWaiters(of: job, in: db) { PipelineFailed(request: $0, reason: .cancelled) }
         }
         await flush()
         await publishStatus(force: true)

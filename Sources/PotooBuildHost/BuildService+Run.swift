@@ -5,8 +5,7 @@ import PotooInterface
 extension BuildService {
     func run(_ row: JobRow) async {
         let job = BuildJobID(row.id)
-        let started = ContinuousClock.now
-        let usageBefore = ChildUsage.now()
+        let cost = JobCost()
         do {
             let manifest = try Wire.decode(BuildManifest.self, from: row.manifest)
             let toolchain = try await timed("read the toolchain", job: job) { () async throws(Reason) in try await engine.toolchain(for: manifest) }
@@ -23,7 +22,7 @@ extension BuildService {
                 }
                 artifact = try await timed("store the chunks", job: job) { () async throws(Reason) in try await store(output, of: engineJob, job: job) }
             }
-            let answered = try conclude(job, state: .built, result: .built(artifact), started: started, usageBefore: usageBefore)
+            let answered = try conclude(job, .built, .built(artifact), cost)
             try FileCloner.remove(layout.job(job))
             for request in answered {
                 await planPipelines(for: request.id, person: request.person, device: request.device, artifact: artifact, manifest: manifest)
@@ -31,10 +30,9 @@ extension BuildService {
         } catch where requeued(job) {
         } catch let failure as EngineFailure {
             let state: JobState = failure.reason == .cancelled ? .cancelled : .failed
-            try? conclude(job, state: state, result: .failed(step: failure.step, logTail: failure.logTail, reason: failure.reason), started: started, usageBefore: usageBefore)
+            log.attempt("end-job") { try conclude(job, state, .failed(step: failure.step, logTail: failure.logTail, reason: failure.reason), cost) }
         } catch {
-            let reason = (error as? Reason) ?? Reason(error)
-            try? conclude(job, state: .failed, result: .failed(step: "prepare", logTail: [], reason: reason), started: started, usageBefore: usageBefore)
+            log.attempt("end-job") { try conclude(job, .failed, .failed(step: "prepare", logTail: [], reason: Reason(error)), cost) }
         }
         if interrupted == job { interrupted = nil }
         progress = nil
@@ -148,7 +146,7 @@ extension BuildService {
     func build<Output: Sendable>(_ engineJob: EngineJob, job: BuildJobID, _ body: (@escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> Output) async throws(EngineFailure) -> Output {
         let (events, continuation) = AsyncStream.makeStream(of: EngineBuildEvent.self)
         cursor = StepCursor()
-        cursor.index = (try? database.reading { db in try StepRow.filter(Column("job") == job.rawValue).fetchCount(db) }) ?? 0
+        cursor.index = log.attempt("count-steps") { try database.reading { db in try StepRow.filter(Column("job") == job.rawValue).fetchCount(db) } } ?? 0
         let consumer = Task {
             for await event in events { await self.handle(event, job: job) }
         }
@@ -185,7 +183,7 @@ extension BuildService {
             await publishStatus(force: stepChanged)
         case let .stepEnded(outcome):
             let row = StepRow(job: job.rawValue, idx: cursor.index, name: outcome.name, startedAt: cursor.startedAt, elapsedSeconds: outcome.elapsed.seconds, ok: outcome.ok, warning: outcome.warning, reused: outcome.reused, summary: cursor.summary(outcome.summary))
-            try? database.writing { db in try row.insert(db) }
+            log.attempt("keep-step") { try database.writing { db in try row.insert(db) } }
             cursor.end()
         case let .note(text):
             cursor.keep(text)
@@ -216,34 +214,23 @@ extension BuildService {
         return Chunk(role: part.role, digest: fileID, size: try layout.chunks.size(of: stored), variant: part.variant)
     }
 
+    /// Ends a build job and tells everyone who waits for it, all or nothing: a host that stops in
+    /// between never has an ended job somebody still waits for.
     @discardableResult
-    private func conclude(_ job: BuildJobID, state: JobState, result: BuildFinished.Result, started: ContinuousClock.Instant, usageBefore: ChildUsage) throws(Reason) -> [AnsweredRequest] {
-        let failure: Data? = if case .failed = result { try Wire.encode(result) } else { nil }
-        try finish(job, state: state, failure: failure, started: started, usageBefore: usageBefore)
-        return try database.writing { db in
-            var answered: [AnsweredRequest] = []
-            for var request in try RequestRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) {
-                try Self.queue(BuildFinished(request: BuildRequestID(request.id), result: result), to: PersonID(request.person), in: db)
-                request.state = .answered
-                try request.update(db)
-                answered.append(AnsweredRequest(id: BuildRequestID(request.id), person: PersonID(request.person), device: try Wire.decode(DeviceInfo.self, from: request.device)))
-            }
-            return answered
+    private func conclude(_ job: BuildJobID, _ state: JobState, _ result: BuildFinished.Result, _ cost: JobCost) throws(Reason) -> [AnsweredRequest] {
+        try database.writing { db in
+            try Self.end(job, state, result, cost, in: db)
+            return try Self.answerRequests(of: job, result, in: db)
         }
     }
 
-    func finish(_ job: BuildJobID, state: JobState, failure: Data?, started: ContinuousClock.Instant, usageBefore: ChildUsage) throws(Reason) {
-        let usage = ChildUsage.now()
-        try database.writing { db in
-            guard var row = try JobRow.fetchOne(db, key: job.rawValue) else { return }
-            row.state = state
-            row.finishedAt = Date()
-            row.wallSeconds = (ContinuousClock.now - started).seconds
-            row.cpuSeconds = usage.cpuSeconds - usageBefore.cpuSeconds
-            row.peakMemory = usage.peakMemory
-            row.failure = failure
-            try row.update(db)
-        }
+    static func end(_ job: BuildJobID, _ state: JobState, _ result: BuildFinished.Result?, _ cost: JobCost, in db: Database) throws {
+        guard var row = try JobRow.fetchOne(db, key: job.rawValue) else { return }
+        row.state = state
+        row.finishedAt = Date()
+        (row.wallSeconds, row.cpuSeconds, row.peakMemory) = cost.soFar()
+        if let result, case .failed = result { row.failure = try Wire.encode(result) } else { row.failure = nil }
+        try row.update(db)
     }
 
     func update(_ job: BuildJobID, _ change: (inout JobRow) -> Void) throws(Reason) {
@@ -255,15 +242,17 @@ extension BuildService {
     }
 
     private func waitingRequests(of job: BuildJobID) -> [RequestRow] {
-        (try? database.reading { db in try RequestRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) }) ?? []
+        log.attempt("waiting-requests") { try database.reading { db in try RequestRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) } } ?? []
     }
 
     /// The builds someone waits for in the order the host makes them, `shown` left out because
     /// its progress is told instead.
     private func queue(without shown: BuildJobID?) -> [QueuedBuild] {
-        let open = (try? database.reading { db in
-            try JobRow.filter(Column("kind") == JobKind.build.rawValue && [JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("createdAt")).fetchAll(db)
-        }) ?? []
+        let open = log.attempt("open-jobs") {
+            try database.reading { db in
+                try JobRow.filter(Column("kind") == JobKind.build.rawValue && [JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("createdAt")).fetchAll(db)
+            }
+        } ?? []
         let inOrder = open.filter { $0.state == .running } + open.filter { $0.state != .running }
         return inOrder.enumerated().compactMap { ahead, job in
             let requests = waitingRequests(of: BuildJobID(job.id)).map { BuildRequestID($0.id) }
@@ -278,10 +267,10 @@ extension BuildService {
         if let running = progress { progress?.requests = waitingRequests(of: running.job).map { BuildRequestID($0.id) } }
         let shown = paused == nil ? progress : nil
         let waitingStates: [JobState] = paused == nil ? [.queued] : [.queued, .running]
-        let queued = (try? database.reading { db in try JobRow.filter(waitingStates.map(\.rawValue).contains(Column("state"))).fetchCount(db) }) ?? 0
+        let queued = log.attempt("count-jobs") { try database.reading { db in try JobRow.filter(waitingStates.map(\.rawValue).contains(Column("state"))).fetchCount(db) } } ?? 0
         let free = (try? FileManager.default.attributesOfFileSystem(forPath: layout.root.path)[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
         let status = HostStatus(engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, freeBytes: free, queued: queued, jobs: shown.map { [$0] } ?? [], paused: queued > 0 ? paused : nil, queue: queue(without: shown?.job))
-        try? await transport.publish(status)
+        await log.attempt("publish-status") { try await transport.publish(status) }
     }
 }
 
@@ -292,18 +281,26 @@ extension BuildService {
         let started = ContinuousClock.now
         let result = try await body()
         let elapsed = (ContinuousClock.now - started).seconds
-        try? database.writing { db in
-            let index = try StepRow.filter(Column("job") == job.rawValue).fetchCount(db)
-            try StepRow(job: job.rawValue, idx: index, name: name, startedAt: startedAt, elapsedSeconds: elapsed, ok: true, warning: false, reused: nil, summary: summary(result)).insert(db)
+        let told = summary(result)
+        log.attempt("keep-step") {
+            try database.writing { db in
+                let index = try StepRow.filter(Column("job") == job.rawValue).fetchCount(db)
+                try StepRow(job: job.rawValue, idx: index, name: name, startedAt: startedAt, elapsedSeconds: elapsed, ok: true, warning: false, reused: nil, summary: told).insert(db)
+            }
         }
         return result
     }
 }
 
-struct AnsweredRequest {
-    var id: BuildRequestID
-    var person: PersonID
-    var device: DeviceInfo
+/// What a job has cost the machine since it began.
+struct JobCost {
+    private let started = ContinuousClock.now
+    private let before = ChildUsage.now()
+
+    func soFar() -> (wall: Double?, cpu: Double?, peakMemory: Int64?) {
+        let now = ChildUsage.now()
+        return ((ContinuousClock.now - started).seconds, now.cpuSeconds - before.cpuSeconds, now.peakMemory)
+    }
 }
 
 /// How far a whole job is, each of its planned steps weighing the same. It only ever grows

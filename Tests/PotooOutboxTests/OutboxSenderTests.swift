@@ -81,4 +81,28 @@ private final class Delivered: Sendable {
         await post.sender.send { letter in post.delivered.add(letter.text) }
         #expect(post.delivered.texts == ["b1", "b2", "a1", "a2"])
     }
+
+    @Test(arguments: [Reason.malformed, .tooLarge, .unsupported])
+    func whatCanNeverGoIsDroppedAndTheRestGoes(_ reason: Reason) async throws {
+        let post = try Post()
+        try await post.queue("broken", to: "ada")
+        try await post.queue("fine", to: "ada")
+        await post.sender.send { letter in
+            guard letter.text != "broken" else { throw reason }
+            post.delivered.add(letter.text)
+        }
+        #expect(post.delivered.texts == ["fine"])
+        #expect(try await post.waiting.isEmpty)
+    }
+
+    @Test func aCancelledCallerStillRemovesWhatItHandedOver() async throws {
+        let post = try Post()
+        try await post.queue("a1", to: "ada")
+        await Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            await post.sender.send { letter in post.delivered.add(letter.text) }
+        }.value
+        await post.sender.send { letter in post.delivered.add(letter.text) }
+        #expect(post.delivered.texts == ["a1"])
+    }
 }

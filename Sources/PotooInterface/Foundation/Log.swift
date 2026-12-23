@@ -20,6 +20,28 @@ public struct Log: Sendable {
         Self.sink.withLock { $0 }?.write(area: area, line: line, problem: true)
     }
 
+    /// Runs one step the caller goes on without, and logs why when it fails.
+    @discardableResult
+    public func attempt<Value>(_ step: String, _ work: () throws -> Value) -> Value? {
+        do {
+            return try work()
+        } catch {
+            problem("step=\(step) reason=\(Reason(error).logged)")
+            return nil
+        }
+    }
+
+    /// Runs one step the caller goes on without, and logs why when it fails.
+    @discardableResult
+    public func attempt<Value>(_ step: String, _ work: () async throws -> Value) async -> Value? {
+        do {
+            return try await work()
+        } catch {
+            problem("step=\(step) reason=\(Reason(error).logged)")
+            return nil
+        }
+    }
+
     /// Where every line goes from now on; until the app sets one, lines are dropped.
     public static func send(to sink: (any LogSink)?) {
         self.sink.withLock { $0 = sink }
