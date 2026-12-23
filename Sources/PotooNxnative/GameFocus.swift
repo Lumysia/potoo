@@ -17,6 +17,7 @@ struct GameFocus: Sendable, Equatable {
 
     private(set) var scene = Level.active
     private(set) var suspended = false
+    private(set) var ended = false
 
     var level: Level { suspended ? .background : scene }
 
@@ -30,10 +31,15 @@ struct GameFocus: Sendable, Equatable {
         change { $0.suspended = on }
     }
 
+    /// An ending game gets no more events, so nothing wakes it while it goes.
+    mutating func end() {
+        ended = true
+    }
+
     private mutating func change(_ apply: (inout GameFocus) -> Void) -> [Event] {
         let before = level
         apply(&self)
-        return Self.events(from: before, to: level)
+        return ended ? [] : Self.events(from: before, to: level)
     }
 
     static func level(after event: Event) -> Level? {

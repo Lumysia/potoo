@@ -5,6 +5,10 @@ import os
 import PotooInterface
 import UIKit
 
+extension FrameworkImages {
+    static let shared = FrameworkImages(screen: GameWindow.shared)
+}
+
 struct FrameworkStarter: GameStarter {
     let endsWithEndLine = true
     /// Where each session's own copy of the game's framework goes.
@@ -30,49 +34,17 @@ struct FrameworkStarter: GameStarter {
     }
 }
 
-/// Ends games on the main thread, one at a time: a start waits until the image of the game
-/// before it is dormant, since that image puts its environment back as it goes.
-@MainActor final class FrameworkImages {
-    static let shared = FrameworkImages()
-
-    private var ending = false
-    private(set) var hasEnded = false
-    private var waiting: [CheckedContinuation<Void, Never>] = []
-
-    func end(_ game: GameFramework) {
-        guard game.canEnd else {
-            game.stop()
-            return
-        }
-        ending = true
-        game.end { [self] in
-            GameWindow.shared.close()
-            ending = false
-            hasEnded = true
-            let resumed = waiting
-            waiting = []
-            resumed.forEach { $0.resume() }
-        }
-    }
-
-    func idle() async {
-        guard ending else { return }
-        await withCheckedContinuation { waiting.append($0) }
-    }
-}
-
 @MainActor final class FrameworkFocus: Sendable {
     private let game: GameFramework
     private var state = GameFocus()
-    private var ended = false
 
     init(game: GameFramework) {
         self.game = game
     }
 
     func end() {
-        guard !ended else { return }
-        ended = true
+        guard !state.ended else { return }
+        state.end()
         FrameworkImages.shared.end(game)
     }
 
@@ -131,7 +103,7 @@ struct FrameworkControl: GameControl {
     }
 }
 
-struct GameFramework: @unchecked Sendable {
+struct GameFramework: @unchecked Sendable, EndableGame {
     private typealias Api = @convention(c) () -> Int32
     private typealias Start = @convention(c) () -> UnsafePointer<CChar>?
     private typealias View = @convention(c) () -> UnsafeMutableRawPointer?
@@ -206,12 +178,10 @@ struct GameFramework: @unchecked Sendable {
         holdCall(hold ? 1 : 0)
     }
 
-    /// Ends the game and the process with it.
     func stop() {
         stopCall()
     }
 
-    /// Whether the game can end and leave the process running; an older framework can't.
     var canEnd: Bool { endCall != nil }
 
     /// Ends the game as a quit does and leaves its image dormant; `done` runs on the main
@@ -275,15 +245,18 @@ private final class MenuOpened: Sendable {
     }
 }
 
-@MainActor final class GameWindow {
+@MainActor final class GameWindow: GameScreen {
     static let shared = GameWindow()
 
     private var window: UIWindow?
+    private var left: UIWindow?
+    private weak var app: UIWindow?
     private var observers: [NSObjectProtocol] = []
 
     func show(_ controller: UIViewController, focus: @escaping @MainActor (GameFocus.Event) -> Void) {
         let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first else { return }
+        app = scene.keyWindow
         let window = UIWindow(windowScene: scene)
         window.rootViewController = controller
         window.makeKeyAndVisible()
@@ -306,13 +279,18 @@ private final class MenuOpened: Sendable {
         return true
     }
 
-    /// Takes the ended game's window away; the app's own windows are what remains.
-    func close() {
+    func leave() {
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers = []
         window?.isHidden = true
-        window?.rootViewController = nil
+        left = window
         window = nil
+        app?.makeKey()
+    }
+
+    func close() {
+        left?.rootViewController = nil
+        left = nil
     }
 }
 #endif
