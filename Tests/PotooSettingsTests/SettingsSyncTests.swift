@@ -63,6 +63,25 @@ private func settled(_ settings: SettingsModule, _ setting: SettingID, for title
         #expect(await settled(settings, renderScale, for: game, until: .double(1)) == ResolvedSetting(value: .double(1), layer: .registered))
     }
 
+    @Test func onlyTheChoiceThatChangedIsAnnounced() async throws {
+        let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .iPad)
+        await settings.register(FakeSamples.engineSettings, from: "engine.fake", for: game)
+        let burrow = try await registeredBurrow()
+        await settings.attach(burrow.burrow.data)
+        let shared = SettingChoice(setting: renderScale, layer: .person, value: .double(1.5))
+        try await burrow.burrow.data.set(shared, for: shared.recordKey, in: choices)
+        #expect(await settled(settings, renderScale, for: nil, until: .double(1.5))?.value == .double(1.5))
+
+        var changes = settings.changes().makeAsyncIterator()
+        let other = try #require(FakeSamples.engineSettings.first { $0.id != renderScale && $0.layers.contains(.person) })
+        let chosen = SettingChoice(setting: other.id, layer: .person, value: other.defaultValue[.iPad])
+        try await burrow.burrow.data.set(chosen, for: chosen.recordKey, in: choices)
+        #expect(await changes.next() == other.id)
+        let last = SettingChoice(setting: "engine.fake.last", layer: .person, value: .bool(true))
+        try await burrow.burrow.data.set(last, for: last.recordKey, in: choices)
+        #expect(await changes.next() == last.setting, "what was known already says nothing")
+    }
+
     @Test func aClearedChoiceIsSyncedAsAClear() async throws {
         let settings = try SettingsModule(database: try DatabaseQueue(), deviceClass: .mac)
         await settings.register(FakeSamples.engineSettings, from: "engine.fake", for: game)

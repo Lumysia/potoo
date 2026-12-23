@@ -67,6 +67,24 @@ struct IdentityModelTests {
         #expect(app.identity.step == nil)
     }
 
+    @Test func linkingAgainRightAfterCancellingWorks() async throws {
+        let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPad))
+        func comparing() -> Bool { if case .compareWords = app.identity.step { true } else { false } }
+        app.identity.begin()
+        let first = Task { await app.identity.link(deviceName: "Test iPad") }
+        try await waitUntil { comparing() }
+        app.identity.cancel()
+        #expect(app.identity.working == nil && app.identity.step == nil)
+        app.identity.begin()
+        let second = Task { await app.identity.link(deviceName: "Test iPad") }
+        await first.value
+        try await waitUntil { comparing() }
+        #expect(app.identity.failure == nil, "giving up isn't a failure")
+        await app.identity.confirmWords(match: true)
+        try await waitUntil { app.identity.isOnline }
+        await second.value
+    }
+
     @Test func confirmingTheWordsShowsThatTheOtherDeviceIsAwaited() async throws {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPad))
         app.identity.begin()
