@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(Glibc)
+import Glibc
+#endif
 import PotooInterface
 
 /// Everything installed lives under one root, kept out of backups because every byte of it can
@@ -120,9 +123,9 @@ struct InstallFolder: Sendable {
         removeDownload(digest)
     }
 
-    /// Moves a build laid out in `placing` to its final folder.
+    /// Moves a build laid out in `placing` to its final folder, in place of an older layout there.
     func keepBuild(_ request: BuildRequestID) throws(Reason) {
-        try Self.replace(build(request), with: placing(request))
+        try FolderSwap.put(placing(request), at: build(request))
     }
 
     func installed(_ build: InstallRecord.Build, on device: DeviceInfo) -> InstalledBuild {
@@ -138,6 +141,12 @@ struct InstallFolder: Sendable {
     /// The disk space chunks take, counting each digest once.
     func size(of digests: Set<Digest>) -> Int64 {
         digests.reduce(0) { $0 + Self.size(of: chunk($1)) }
+    }
+
+    /// The disk space a chunk still takes to download: none once it is stored, else its size
+    /// without what its download already has on the disk.
+    func missingBytes(of chunk: Chunk) -> Int64 {
+        has(chunk.digest) ? 0 : max(0, chunk.size - Self.diskSize(of: downloadFolder(chunk.digest)))
     }
 
     /// Makes stored chunks read-only. A build's files are links to them, so nothing writing into a
@@ -216,15 +225,14 @@ struct InstallFolder: Sendable {
         return names(in: url).reduce(0) { $0 + size(of: url.appending(path: $1)) }
     }
 
-    private static func replace(_ destination: URL, with source: URL) throws(Reason) {
-        do {
-            if FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.removeItem(at: destination)
-            }
-            try FileManager.default.moveItem(at: source, to: destination)
-        } catch {
-            throw Reason(error)
-        }
+    /// What the files under `url` take on the disk, which is less than their size where one has
+    /// holes a transport hasn't filled yet.
+    private static func diskSize(of url: URL) -> Int64 {
+        var info = stat()
+        guard lstat(url.path, &info) == 0 else { return 0 }
+        let own = Int64(info.st_blocks) * 512
+        guard info.st_mode & S_IFMT == S_IFDIR else { return own }
+        return names(in: url).reduce(0) { $0 + diskSize(of: url.appending(path: $1)) }
     }
 
     private static func excludeFromBackup(_ folder: URL) throws {

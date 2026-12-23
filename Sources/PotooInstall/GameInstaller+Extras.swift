@@ -20,7 +20,7 @@ extension GameInstaller {
     }
 
     /// Adds each waiting archive to its installed build without a switch: fetched within the
-    /// space check, recorded with the build, then the build is laid out again, but only while no
+    /// space check, then the build is laid out again with it and recorded so, but only while no
     /// session runs it; otherwise at the next cleanup point. An archive for a request that is
     /// neither installed nor being prepared is dropped, and one that can't be fetched waits.
     func joinArchives() async {
@@ -48,28 +48,25 @@ extension GameInstaller {
         let key = "archive/" + request.rawValue
         try await chunks.holding(key, missing: folder.has(chunk.digest) ? [] : [chunk], from: host, layout: 0) { () async throws(Reason) in
             try await chunks.obtain(chunk, from: host, for: request)
-            guard let build = try await record(chunk, with: request, of: title) else { return }
+            let kept = try await transact { db in try InstallTables.record(title, db) }
+            guard var build = kept?.builds.first(where: { $0.request == request }) else { return }
+            build.add(chunk)
             try await chunks.place(build)
+            try await record(chunk, with: request, of: title)
             try await write { db in try InstallTables.deleteArchive(request, db) }
             board.changed(title)
             reportHeld()
         }
     }
 
-    /// Adds a chunk to the build made for `request`, if the game still has it, and returns the build.
-    private func record(_ chunk: Chunk, with request: BuildRequestID, of title: TitleID) async throws(Reason) -> InstallRecord.Build? {
-        try await turn(title) { () async throws(Reason) -> InstallRecord.Build? in
-            try await self.transact { db -> InstallRecord.Build? in
-                var record = try InstallTables.recordOrEmpty(title, db)
-                let joined = { (build: inout InstallRecord.Build?) -> InstallRecord.Build? in
-                    guard var found = build, found.request == request else { return nil }
-                    if !found.extras.contains(chunk) { found.extras.append(chunk) }
-                    build = found
-                    return found
-                }
-                guard let build = joined(&record.current) ?? joined(&record.fallback) else { return nil }
+    /// Adds a chunk to the build made for `request`, if the game still has it.
+    private func record(_ chunk: Chunk, with request: BuildRequestID, of title: TitleID) async throws(Reason) {
+        try await turn(title) { () async throws(Reason) in
+            try await self.write { db in
+                guard var record = try InstallTables.record(title, db) else { return }
+                if record.current?.request == request { record.current?.add(chunk) }
+                if record.fallback?.request == request { record.fallback?.add(chunk) }
                 try InstallTables.save(record, db)
-                return build
             }
         }
     }
@@ -85,6 +82,15 @@ extension GameInstaller {
             try await engine.runtime.clearCache(of: title)
         }
         try await write { db in try InstallTables.setCacheClear(title, false, db) }
+    }
+
+    /// Clears a deleted game's caches, or, while a session still runs it, at a cleanup after it.
+    func dropCache(of title: TitleID) async {
+        do throws(Reason) {
+            try await clearCache(of: title)
+        } catch {
+            try? await write { db in try InstallTables.setCacheClear(title, true, db) }
+        }
     }
 
     /// Clears the caches of deleted games whose sessions have ended since.

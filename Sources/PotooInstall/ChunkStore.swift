@@ -2,8 +2,10 @@ import Foundation
 import PotooInterface
 
 /// Space promised to one piece of work until it ends, and the chunks it will fetch, in order.
+/// What it takes shrinks as the chunks counted as its own arrive.
 struct Reservation: Sendable {
-    var bytes: Int64
+    var layout: Int64
+    var own: [Chunk]
     var chunks: [Chunk]
 
     var digests: Set<Digest> { Set(chunks.map(\.digest)) }
@@ -51,21 +53,27 @@ actor ChunkStore {
     }
 
     /// Refuses work that wouldn't fit next to everything already promised, saying how much it
-    /// needs and how much there is; otherwise promises it the space. Missing chunks count whole,
-    /// since a partial download may have to start over; one another piece of work already fetches
-    /// is counted once, by that work; one the host on this Mac holds is linked and takes nothing.
+    /// needs and how much there is; otherwise promises it the space. What a
+    /// partial download already holds is no longer free, so only the rest of a chunk counts; one
+    /// another piece of work already fetches is counted once, by that work; one the host on this Mac holds is linked and takes nothing.
     private func admit(_ key: String, missing: [Chunk], from host: PersonID, layout: Int64) async throws(Reason) {
         let free = try await storage.availableBytes(in: .installs)
         let linked = await linkable(missing, from: host)
         let others = reservations.filter { $0.key != key }.values
         let claimed = others.reduce(into: Set<Digest>()) { $0.formUnion($1.digests) }
-        let own = missing.filter { !claimed.contains($0.digest) && linked[$0.digest] == nil }.reduce(Int64(0)) { $0 + $1.size } + layout
-        let available = free - others.reduce(0) { $0 + $1.bytes }
-        guard own + FreeSpace.reserve <= available else {
-            throw Reason.notEnoughSpace(needed: own + FreeSpace.reserve, available: available, volume: folder.volumeName)
+        let own = Reservation(layout: layout, own: missing.filter { !claimed.contains($0.digest) && linked[$0.digest] == nil }, chunks: missing)
+        let needed = remaining(own) + FreeSpace.reserve
+        let available = free - others.reduce(0) { $0 + remaining($1) }
+        guard needed <= available else {
+            throw Reason.notEnoughSpace(needed: needed, available: available, volume: folder.volumeName)
         }
-        reservations[key] = Reservation(bytes: own, chunks: missing)
+        reservations[key] = own
         wantsChanged()
+    }
+
+    /// What a promise still takes from the free space.
+    private func remaining(_ reservation: Reservation) -> Int64 {
+        reservation.own.reduce(reservation.layout) { $0 + folder.missingBytes(of: $1) }
     }
 
     /// Ends the promise `admit` made to a piece of work.
@@ -88,9 +96,13 @@ actor ChunkStore {
 
     /// Makes sure a chunk is in the store. One transfer runs per digest: a second caller waits for
     /// the first instead of writing the same download, and a transfer stops only when nobody
-    /// waits for it any more.
+    /// waits for it any more. A caller who finds one being stopped waits for its end, since it
+    /// still writes the same download, and starts anew.
     func obtain(_ chunk: Chunk, from host: PersonID, for request: BuildRequestID) async throws(Reason) {
         let digest = chunk.digest
+        while let stopping = transfers[digest], stopping.isCancelled {
+            _ = await stopping.result
+        }
         guard !folder.has(digest) else { return }
         let transfer = transfers[digest] ?? startTransfer(chunk, from: host, for: request)
         let waiter = UUID()

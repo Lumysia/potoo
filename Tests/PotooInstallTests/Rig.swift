@@ -262,6 +262,7 @@ actor Switchboard: BuildServiceClient {
         fetched.append(chunk.digest)
         await gate.pass(.fetch)
         try? await Task.sleep(for: fetchDelay)
+        guard !Task.isCancelled else { throw .cancelled }
         try await base.fetch(chunk, of: request, to: destination, progress: progress)
     }
 

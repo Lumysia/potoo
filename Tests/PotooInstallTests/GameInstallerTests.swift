@@ -337,12 +337,12 @@ struct GameInstallerTests {
         let wanted = InstallIntent(device: rig.device.id, title: rig.title, wanted: true, at: Date())
         try await data.set(wanted, for: wanted.recordKey, in: intents)
         try await eventually { await rig.state().current != nil }
+        await rig.engine.setCacheBytes(9_000, of: rig.title)
 
         let withdrawn = InstallIntent(device: rig.device.id, title: rig.title, wanted: false, at: Date())
         try await data.set(withdrawn, for: withdrawn.recordKey, in: intents)
         try await eventually { await rig.state().current == nil }
-        _ = try await rig.reopened()
-        #expect(rig.chunkFiles().isEmpty, "files go at the next cleanup point, never under a running session")
+        try await eventually { await rig.engine.cacheBytes(of: rig.title) == 0 && rig.chunkFiles().isEmpty }
         await rig.finish()
     }
 
