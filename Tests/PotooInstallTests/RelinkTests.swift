@@ -1,6 +1,7 @@
 import Foundation
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @testable import PotooInstall

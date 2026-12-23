@@ -109,6 +109,10 @@ Do the work yourself, in your own session, by default: design, code, fixes and r
 - Keep CI time low. CI runs on pull requests and `main`, only for the parts a change can affect; docs-only changes start no run. Push docs together with the next code batch. Don't sit watching a run: keep working and check its result between steps.
 - Tests and scripts that start long-lived processes end them on every exit path, a kill or an interrupt included.
 - If a test can't pass, explain why in the progress file. Never loosen or move an assertion to make it green.
+- When a test times out now and then, look first for something the product forgets (a cleanup, a wake-up); a longer wait only hides it.
+- Linux CI runs as root, so a failure made with file permissions never happens there; make it another way, such as a file where a folder should be.
+- A test compares a `Reason` with all its details, or only its `.code`.
+- Modules on one `FakeBurrow` count as the same device, and attaching one clears the status another published: attach them all before one publishes, or give each its own.
 - Split a file by responsibility before it grows past about 500 lines (generated code and static data excepted).
 - No dead code, commented-out code or bare `TODO`; unfinished work is in `docs/queue.md`.
 - No comments in code. Names and structure explain it; keep one only when the code cannot be understood without it, or a tool reads it (licence header, `// swift-tools-version`). Public API in `PotooInterface` carries doc comments (`///`), since every other package programs against it.

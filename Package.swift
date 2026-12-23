@@ -112,7 +112,7 @@ let package = Package(
         .testTarget(name: "NXNativeBuildTests", dependencies: ["NXNativeBuild", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
         .testTarget(
             name: "PotooInstallTests",
-            dependencies: ["PotooInstall", "PotooLibrary", "PotooFakes", .product(name: "BurrowFake", package: "burrow")],
+            dependencies: ["PotooTestSupport", "PotooInstall", "PotooLibrary", "PotooFakes", .product(name: "BurrowFake", package: "burrow")],
             swiftSettings: concurrency
         ),
         .testTarget(

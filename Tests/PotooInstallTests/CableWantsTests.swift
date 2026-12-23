@@ -1,6 +1,7 @@
 import Foundation
 import PotooInstall
 import PotooInterface
+import PotooTestSupport
 import Synchronization
 import Testing
 

@@ -2,6 +2,7 @@ import Foundation
 import PotooFakes
 import PotooInstall
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 /// A game the player can launch never goes away on an ordinary path: not by a rollback to a

@@ -6,6 +6,7 @@ import PotooFakes
 import PotooInstall
 import PotooInterface
 import PotooLibrary
+import PotooTestSupport
 import Testing
 
 /// Interleavings where a step resumes after something newer happened: each must act only for

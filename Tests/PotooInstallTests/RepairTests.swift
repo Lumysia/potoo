@@ -2,6 +2,7 @@ import Foundation
 import PotooFakes
 @testable import PotooInstall
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 struct RepairTests {
