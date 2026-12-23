@@ -1,4 +1,3 @@
-import struct BurrowCore.AppData
 import Foundation
 import GRDB
 import PotooInterface
@@ -21,37 +20,22 @@ public actor GameInstaller: Installer {
     let library: any GameLibrary
     let client: any BuildServiceClient
     let engines: EngineRegistry
-    let storage: any AppStorage
     let workshopKinds: Registry<WorkshopKind>
     let workshop: (any Workshop)?
-    let thisMacChunks: (any ThisMacChunks)?
     let minimumOS: OSVersion
     let now: @Sendable () -> Date
-    let announceCableWants: (@Sendable () -> Void)?
     let board = PreparationBoard()
+    let chunks: ChunkStore
+    let held: HeldReports
     let log = Log("install")
 
-    var turns = SerialChains<TitleID>()
-    var placements = SerialChains<BuildRequestID>()
+    let turns = Turns<TitleID>()
+    let joining = Rounds()
     var preparations: [TitleID: Task<Void, Never>] = [:]
     var restores: [TitleID: Task<Void, Never>] = [:]
     var rollbacks: [TitleID: Task<Void, Never>] = [:]
-    var transfers: [Digest: Task<Void, any Error>] = [:]
-    var transferWaiters: [Digest: Set<UUID>] = [:]
-    var reservations: [String: Reservation] = [:]
-    var cableFrom: [Digest: Int64] = [:]
-    var placing: Set<BuildRequestID> = []
-    var filesEpoch = 0
     var listeners: [Task<Void, Never>] = []
-    var burrow: AppData?
-    var pumping = false
-    var pumpAgain = false
-    var reporting = false
-    var reportAgain = false
-    var absorbing = false
-    var absorbAgain = false
-    var joining = false
-    var joinAgain = false
+    var intents: IntentSync?
     var folderOpen = false
 
     /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
@@ -78,13 +62,12 @@ public actor GameInstaller: Installer {
         self.library = library
         self.client = client
         self.engines = engines
-        self.storage = storage
         self.workshopKinds = workshopKinds
         self.workshop = workshop
-        self.thisMacChunks = thisMacChunks
         self.minimumOS = minimumOS
         self.now = now
-        self.announceCableWants = announceCableWants
+        self.chunks = ChunkStore(folder: folder, device: device, storage: storage, client: client, engines: engines, thisMacChunks: thisMacChunks, board: board, now: now, announceCableWants: announceCableWants)
+        self.held = HeldReports(database: database, client: client, folder: folder, device: device, log: log)
         do {
             try InstallTables.migrator.migrate(database)
         } catch {
@@ -120,7 +103,7 @@ public actor GameInstaller: Installer {
             }
         })
         await openFolder()
-        pumpRecords()
+        sendIntents()
     }
 
     /// Call when a drive was connected or ejected; the startup work on the files runs once the
@@ -146,20 +129,17 @@ public actor GameInstaller: Installer {
         await clearPendingCaches()
         listeners.append(Task { [weak self] in await self?.joinArchives() })
         listeners.append(Task(priority: .utility) { [weak self] in
-            await self?.shareWithThisMac()
-            await self?.relink()
+            await self?.shareChunks()
         })
-        pumpHeld()
+        reportHeld()
     }
 
     /// Stops every task this installer runs; for an app shutting down and for tests.
-    public func stop() {
+    public func stop() async {
         for task in Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners {
             task.cancel()
         }
-        for transfer in transfers.values {
-            transfer.cancel()
-        }
+        await chunks.stop()
         preparations = [:]
         restores = [:]
         rollbacks = [:]

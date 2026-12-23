@@ -107,16 +107,30 @@ extension GameInstaller {
         if let expires = artifact.signatureExpires, expires < now().addingTimeInterval(Self.signatureMargin) {
             throw Reason.signatureExpired.with(["expires": ISO8601DateFormatter().string(from: expires)])
         }
-        let chunks = artifact.uniqueChunks(for: device)
-        let missing = chunks.filter { !folder.has($0.digest) }
+        let needed = artifact.uniqueChunks(for: device)
+        let missing = needed.filter { !folder.has($0.digest) }
         let key = request.rawValue
         let line = "title=\(title.rawValue) request=\(request.rawValue)"
-        try await admit(key, missing: missing, from: preparation.host, layout: layoutBytes(of: artifact))
-        defer { release(key) }
-        log.note("\(line) phase=downloading chunks=\(missing.count) bytes=\(missing.reduce(0) { $0 + $1.size }) held=\(chunks.count - missing.count)")
+        try await chunks.holding(key, missing: missing, from: preparation.host, layout: layoutBytes(of: artifact)) { () async throws(Reason) in
+            try await download(missing, of: needed, for: preparation)
+            board.show(.placing, of: title, for: request)
+            let placing = ContinuousClock.now
+            let build = InstallRecord.Build(request: request, host: preparation.host, artifact: artifact)
+            try await chunks.place(build)
+            log.note("\(line) phase=placed ms=\((ContinuousClock.now - placing).milliseconds)")
+            try Task.checkCancellation(or: .cancelled)
+            try await switchTo(build)
+            log.note("\(line) phase=switched")
+        }
+    }
+
+    private func download(_ missing: [Chunk], of needed: [Chunk], for preparation: PreparationRecord) async throws(Reason) {
+        let title = preparation.title
+        let request = preparation.request.id
+        log.note("title=\(title.rawValue) request=\(request.rawValue) phase=downloading chunks=\(missing.count) bytes=\(missing.reduce(0) { $0 + $1.size }) held=\(needed.count - missing.count)")
         let started = now()
         let download = DownloadProgress(
-            reusedLocally: chunks.filter { folder.has($0.digest) }.reduce(0) { $0 + $1.size },
+            reusedLocally: needed.filter { folder.has($0.digest) }.reduce(0) { $0 + $1.size },
             chunks: Dictionary(uniqueKeysWithValues: missing.map { ($0.digest, TransferProgress(toDownload: $0.size)) }),
             startedAt: started
         )
@@ -129,17 +143,9 @@ extension GameInstaller {
         }
         defer { rates.cancel() }
         for chunk in missing {
-            try await obtain(chunk, from: preparation.host, for: request)
+            try await chunks.obtain(chunk, from: preparation.host, for: request)
             try Task.checkCancellation(or: .cancelled)
         }
-        board.show(.placing, of: title, for: request)
-        let placing = ContinuousClock.now
-        let build = InstallRecord.Build(request: request, host: preparation.host, artifact: artifact)
-        try await place(build)
-        log.note("\(line) phase=placed ms=\((ContinuousClock.now - placing).milliseconds)")
-        try Task.checkCancellation(or: .cancelled)
-        try await switchTo(build)
-        log.note("\(line) phase=switched")
     }
 
     private func switchTo(_ build: InstallRecord.Build) async throws(Reason) {
@@ -163,7 +169,7 @@ extension GameInstaller {
             self.board.end(title, for: build.request)
         }
         board.changed(title)
-        pumpHeld()
+        reportHeld()
         await joinArchives()
     }
 

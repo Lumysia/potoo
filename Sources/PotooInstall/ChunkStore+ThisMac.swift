@@ -1,7 +1,7 @@
 import Foundation
 import PotooInterface
 
-extension GameInstaller {
+extension ChunkStore {
     /// The files of the host this Mac runs that this device's store can link in place of fetching
     /// the chunks: the host holds them whole and they are on the store's volume.
     func linkable(_ chunks: [Chunk], from host: PersonID) async -> [Digest: URL] {
@@ -26,7 +26,7 @@ extension GameInstaller {
             log.problem("chunk=\(digest.rawValue) phase=handover-failed reason=\(error.logged)")
             return false
         }
-        progressed(digest, TransferProgress(reused: chunk.size, toDownload: 0))
+        take(digest, TransferProgress(reused: chunk.size, toDownload: 0))
         return true
     }
 
@@ -35,9 +35,9 @@ extension GameInstaller {
     /// fetched. Each is checked as a download is, one at a time, and swapped in whole, so an app
     /// that quits halfway leaves every chunk either as it was or linked; the next start goes on.
     /// Builds laid out from the replaced files are laid out again by `relink`.
-    func shareWithThisMac() async {
-        guard thisMacChunks != nil, let records = try? await transact({ db in try InstallTables.records(db) }) else { return }
-        for build in records.flatMap(\.builds) {
+    func shareWithThisMac(_ builds: [InstallRecord.Build]) async {
+        guard thisMacChunks != nil else { return }
+        for build in builds {
             let chunks = build.chunks(for: device).filter { folder.has($0.digest) }
             let files = await linkable(chunks, from: build.host)
             for chunk in chunks {
@@ -51,7 +51,7 @@ extension GameInstaller {
                         continue
                     }
                     try folder.swapIn(chunk.digest)
-                    filesEpoch += 1
+                    epoch += 1
                     log.note("chunk=\(chunk.digest.rawValue) phase=shared-with-host")
                 } catch {
                     folder.removeDownload(chunk.digest)
@@ -62,7 +62,7 @@ extension GameInstaller {
     }
 
     private func waitForNoSession() async -> Bool {
-        while !(await buildsInUse()).isEmpty {
+        while !(await engines.buildsInUse()).isEmpty {
             do { try await Task.sleep(for: .seconds(30)) } catch { return false }
         }
         return !Task.isCancelled

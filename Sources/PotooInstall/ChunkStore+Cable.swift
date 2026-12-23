@@ -1,8 +1,8 @@
 import Foundation
 import PotooInterface
 
-extension GameInstaller {
-    /// Rewrites the list of chunks a Mac on the cable may write, when the installer was made to
+extension ChunkStore {
+    /// Rewrites the list of chunks a Mac on the cable may write, when the store was made to
     /// keep one: every chunk the running work still needs, in the order it fetches them, each
     /// with where the download already holds every byte from the start.
     func wantsChanged() {
@@ -21,11 +21,11 @@ extension GameInstaller {
     }
 
     /// Notes how far a download holds every byte from the start, and rewrites the list once that
-    /// moved by a hundredth of the chunk.
+    /// moved by a hundredth of the chunk, or fell because the transfer started over.
     func heldFromStart(_ digest: Digest, _ progress: TransferProgress) {
         guard announceCableWants != nil, transfers[digest] != nil else { return }
         let written = cableFrom[digest] ?? 0
-        guard progress.heldFromStart - written >= max(progress.toDownload / 100, 1) else { return }
+        guard progress.heldFromStart < written || progress.heldFromStart - written >= max(progress.toDownload / 100, 1) else { return }
         cableFrom[digest] = progress.heldFromStart
         wantsChanged()
     }
