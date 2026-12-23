@@ -277,8 +277,11 @@ struct BurrowBuildClientTests {
         older.engineCommit = "old"
         try fromHost(newer)
         try await eventually { await client.catalog(of: hostID) != nil }
+        let next = request()
+        try await client.submit(next, to: hostID, attachments: [])
         try fromHost(older)
-        try await Task.sleep(for: .milliseconds(50))
+        try fromHost(BuildFinished(request: next.id, result: .failed(step: "pack", logTail: [], reason: .notEnoughSpace)))
+        for await _ in client.updates(of: next.id) {}
         #expect(await client.catalog(of: hostID)?.engineCommit == "abc1234")
     }
 }
