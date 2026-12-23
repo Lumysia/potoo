@@ -15,7 +15,7 @@ struct NextBuildTests {
         let base = try await fixture.source("Puzzle Game.nsp", "0100000000010000 base 0")
         #expect(try await fixture.host.catalog().games[0].next == nil)
 
-        let mod = try await fixture.source("speed.ips", "a code patch")
+        let mod = try await fixture.codeMod("speed.ips", "a code patch")
         try await fixture.host.receive(fixture.request(fixture.manifest(base: base, codeMods: [mod], engineCommit: "0ld0001")), from: "friend")
         await fixture.host.waitUntilIdle()
 

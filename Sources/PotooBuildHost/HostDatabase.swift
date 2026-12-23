@@ -33,6 +33,14 @@ struct SourceRow: Codable, FetchableRecord, PersistableRecord {
 
 extension SourceDescription.Kind: DatabaseValueConvertible {}
 
+/// A code mod somebody attached to a request. It is kept apart from the game sources, so nothing
+/// a friend sends is ever read as a game, offered to anyone, or built as one.
+struct CodeModRow: Codable, FetchableRecord, PersistableRecord {
+    static let databaseTableName = "codeMod"
+    var digest: String
+    var name: String
+}
+
 /// A game file in one of the host's game folders, read where it is: `digest` is what its bytes
 /// were when it had this size and date.
 struct SourceFileRow: Codable, FetchableRecord, PersistableRecord {
@@ -291,6 +299,13 @@ enum HostDatabase {
             }
             try db.execute(sql: "INSERT INTO outbox (person, kind, payload) SELECT person, kind, payload FROM delivered WHERE handedOver = 0 ORDER BY createdAt, rowid")
             try db.drop(table: "delivered")
+        }
+        migrator.registerMigration("buildhost.code-mods") { db in
+            try db.create(table: "codeMod") { t in
+                t.primaryKey("digest", .text)
+                t.column("name", .text).notNull()
+            }
+            try db.execute(sql: "INSERT INTO codeMod (digest, name) SELECT digest, name FROM source WHERE title IS NULL")
         }
         return migrator
     }

@@ -40,22 +40,22 @@ extension BuildService {
     }
 
     func stagedInputs(for manifest: BuildManifest) throws(Reason) -> (packages: URL, codeMods: [URL]) {
-        try freeze(BuildKeys.sources(of: manifest))
-        let names = try database.reading { db in
-            try SourceRow.filter(BuildKeys.sources(of: manifest).map(\.rawValue).contains(Column("digest"))).fetchAll(db)
+        let packages = BuildKeys.packages(of: manifest)
+        try freeze(packages)
+        let (extensions, modNames) = try database.reading { db in
+            let sources = try SourceRow.filter(packages.map(\.rawValue).contains(Column("digest"))).fetchAll(db)
+            let mods = try CodeModRow.filter(manifest.codeMods.map(\.rawValue).contains(Column("digest"))).fetchAll(db)
+            return (Dictionary(uniqueKeysWithValues: sources.map { (Digest($0.digest), URL(filePath: $0.name).pathExtension.lowercased()) }), Dictionary(uniqueKeysWithValues: mods.map { (Digest($0.digest), $0.name) }))
         }
-        let extensions = Dictionary(uniqueKeysWithValues: names.map { (Digest($0.digest), URL(filePath: $0.name).pathExtension.lowercased()) })
-        let fileNames = Dictionary(uniqueKeysWithValues: names.map { (Digest($0.digest), URL(filePath: $0.name).lastPathComponent) })
-        for digest in BuildKeys.sources(of: manifest) where extensions[digest] == nil || !layout.sources.contains(digest) {
-            throw Reason.notFound.with(["source": digest.rawValue])
+        for package in packages where extensions[package] == nil || !layout.sources.contains(package) {
+            throw Reason.notFound.with(["source": package.rawValue])
         }
         let staging = Staging(layout: layout)
-        var packages = [manifest.base] + manifest.dlc
-        if let update = manifest.update { packages.append(update) }
-        let packageFolder = try staging.packages(packages, extensions: extensions)
+        let packageFolder = try staging.packages(Array(packages), extensions: extensions)
         var codeMods: [URL] = []
         for mod in manifest.codeMods {
-            codeMods.append(try staging.codeMod(mod, name: fileNames[mod] ?? ""))
+            guard let name = modNames[mod], layout.sources.contains(mod) else { throw Reason.notFound.with(["source": mod.rawValue]) }
+            codeMods.append(try staging.codeMod(mod, name: name))
         }
         return (packageFolder, codeMods)
     }
