@@ -2,46 +2,64 @@
 import Foundation
 import PotooInterface
 
-/// Reading and writing inside the app's iCloud container: what is there, whether it is on this
-/// device yet, and file coordination with the system's sync.
 enum CloudFiles {
-    /// The Documents folder of the container, nil when the account has no iCloud. `container` is
-    /// the container's identifier; nil takes the app's first one.
     static func documents(in container: String?) async -> URL? {
         guard FileManager.default.ubiquityIdentityToken != nil else { return nil }
         let root = await Task.detached { FileManager.default.url(forUbiquityContainerIdentifier: container) }.value
         return root?.appendingPathComponent("Documents", isDirectory: true)
     }
 
-    /// Makes sure every one of `files` is on this device (the cloud may keep only placeholders, and
-    /// with Optimise Mac Storage the system evicts files by itself at any time), waiting up to
-    /// `patience` for the download and failing at once when the system says it failed.
     static func bringDown(_ files: [URL], patience: Duration = .seconds(60)) async throws(Reason) {
-        var waiting = files.filter { !isCurrent($0) }
+        let waiting = files.filter { !isCurrent($0) }
         guard !waiting.isEmpty else { return }
-        for file in waiting {
-            do {
-                try FileManager.default.startDownloadingUbiquitousItem(at: file)
-            } catch {
-                throw Reason.cloudUnavailable.with(["step": "download", "code": String((error as NSError).code)])
-            }
-        }
-        let deadline = ContinuousClock.now + patience
-        while true {
-            waiting = waiting.filter { !isCurrent($0) }
-            if waiting.isEmpty { break }
-            if let failed = waiting.compactMap({ downloadError(of: $0) }).first {
-                throw Reason.cloudUnavailable.with(["step": "download", "code": String(failed.code)])
-            }
-            guard ContinuousClock.now < deadline else { throw Reason.cloudUnavailable.with(["step": "download", "why": "timeout"]) }
-            do {
-                try await Task.sleep(for: .milliseconds(200))
-            } catch {
-                throw Reason(error)
-            }
+        for file in waiting { try startDownload(of: file) }
+        guard try await downloaded(waiting, patience: patience, when: isCurrent) else {
+            throw Reason.cloudUnavailable.with(["step": "download", "why": "timeout"])
         }
         for file in files {
             try coordinated(reading: file) { _ in }
+        }
+    }
+
+    static func bringHere(_ files: [URL], patience: Duration) async -> Bool {
+        for file in files where !isCurrent(file) { try? startDownload(of: file) }
+        return (try? await downloaded(files.filter { !isHere($0) }, patience: patience, when: isHere)) ?? false
+    }
+
+    private static func startDownload(of file: URL) throws(Reason) {
+        do {
+            try FileManager.default.startDownloadingUbiquitousItem(at: file)
+        } catch {
+            throw Reason.cloudUnavailable.with(["step": "download", "code": String((error as NSError).code)])
+        }
+    }
+
+    private static func downloaded(_ files: [URL], patience: Duration, when isReady: (URL) -> Bool) async throws(Reason) -> Bool {
+        guard !files.isEmpty else { return true }
+        do {
+            return try await Arrival.wait(for: arrivals(of: files), patience: patience) {
+                let waiting = files.filter { !isReady($0) }
+                if let failed = waiting.compactMap({ downloadError(of: $0) }).first {
+                    throw Reason.cloudUnavailable.with(["step": "download", "code": String(failed.code)])
+                }
+                return waiting.isEmpty
+            }
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    private static func arrivals(of files: [URL]) -> AsyncStream<Void> {
+        AsyncStream { continuation in
+            let watch = Task {
+                for await _ in CloudWatch.changes() { continuation.yield() }
+            }
+            nonisolated(unsafe) let coordinator = NSFileCoordinator()
+            coordinator.coordinate(with: files.map { .readingIntent(with: $0) }, queue: OperationQueue()) { _ in continuation.yield() }
+            continuation.onTermination = { _ in
+                watch.cancel()
+                coordinator.cancel()
+            }
         }
     }
 
@@ -57,6 +75,13 @@ enum CloudFiles {
             return status == .current
         }
         return !isDataless(file)
+    }
+
+    static func isHere(_ file: URL) -> Bool {
+        var file = file
+        file.removeAllCachedResourceValues()
+        let status = (try? file.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]))?.ubiquitousItemDownloadingStatus
+        return status != .notDownloaded && !isDataless(file)
     }
 
     static func isDataless(_ file: URL) -> Bool {

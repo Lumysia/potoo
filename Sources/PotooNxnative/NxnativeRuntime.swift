@@ -12,6 +12,8 @@ public actor NxnativeRuntime: EngineRuntime {
         var tail: EventsTail
         var heartbeat: Task<Void, Never>
         var title: TitleID
+        /// The session's lock, kept here for a game in this process; a child process holds its own.
+        var alive: FileHandle?
     }
 
     static let minimumOS = OSVersion(26)
@@ -64,55 +66,40 @@ public actor NxnativeRuntime: EngineRuntime {
             throw Reason(error)
         }
         let folder = try SessionFolder.create(facts, in: places.sessions)
-        let settings: LauncherSettings
+        var relay: VlanRelay?
+        var tail: EventsTail?
+        var alive: FileHandle?
         do throws(Reason) {
-            settings = try LauncherSettings(contentsOf: layout.launcherList)
-        } catch {
-            try? FileManager.default.removeItem(at: folder.url)
-            throw error
-        }
-        let friends: SessionFriends?
-        let relay: VlanRelay?
-        do throws(Reason) {
-            friends = LaunchEnvironment.hasFriendList(plan) ? try SessionFriends(file: folder.friends, friends: plan.friends, online: plan.online) : nil
+            let settings = try LauncherSettings(contentsOf: layout.launcherList)
+            let friends = LaunchEnvironment.hasFriendList(plan) ? try SessionFriends(file: folder.friends, friends: plan.friends, online: plan.online) : nil
             relay = try plan.online.map { online throws(Reason) in try VlanRelay.start(online.lan) }
-        } catch {
-            try? FileManager.default.removeItem(at: folder.url)
-            throw error
-        }
-        let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.device(places), relay: relay?.port, control: Self.controlPath(of: plan.id))
-        let alive: FileHandle
-        do throws(Reason) {
+            let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.device(places), relay: relay?.port, control: Self.controlPath(of: plan.id))
             try prepareFolders(environment)
             if let save = environment[LaunchEnvironment.Switch.save.rawValue] {
                 try UsersRegistry.write(plan.users.mapValues(\.name), save: URL(fileURLWithPath: save, isDirectory: true))
             }
             try folder.write(picture: LaunchEnvironment.picture(of: plan))
             pruneLogs(of: plan.build.title)
-            alive = try folder.holdAlive()
-        } catch {
-            relay?.stop()
-            try? FileManager.default.removeItem(at: folder.url)
-            throw error
-        }
-        defer { try? alive.close() }
-        let session = NxnativeSession(id: plan.id, base: facts.commitBase, relay: relay, friends: friends)
-        let tail = follow(session, in: folder, endsWithEndLine: starter.endsWithEndLine)
-        let control: any GameControl
-        do throws(Reason) {
-            control = try await starter.start(layout, environment: environment, alive: alive, overlayRequested: { session.requestOverlay() }) { [weak self] exit in
+            let held = try folder.holdAlive()
+            alive = held
+            let session = NxnativeSession(id: plan.id, base: facts.commitBase, relay: relay, friends: friends)
+            let following = follow(session, in: folder, endsWithEndLine: starter.runsInThisProcess)
+            tail = following
+            let control = try await starter.start(layout, environment: environment, alive: held, overlayRequested: { session.requestOverlay() }) { [weak self] exit in
                 Task { await self?.finish(plan.id, exit: exit) }
             }
+            if !starter.runsInThisProcess { try? held.close() }
+            if let pid = control.processID { folder.write(processID: pid) }
+            session.attach(control, settings: settings)
+            running[plan.id] = Running(session: session, folder: folder, tail: following, heartbeat: heartbeat(folder), title: plan.build.title, alive: starter.runsInThisProcess ? held : nil)
+            return session
         } catch {
-            tail.stop()
+            tail?.stop()
             relay?.stop()
+            try? alive?.close()
             try? FileManager.default.removeItem(at: folder.url)
             throw error
         }
-        if let pid = control.processID { folder.write(processID: pid) }
-        session.attach(control, settings: settings)
-        running[plan.id] = Running(session: session, folder: folder, tail: tail, heartbeat: heartbeat(folder), title: plan.build.title)
-        return session
     }
 
     func follow(_ session: NxnativeSession, in folder: SessionFolder, endsWithEndLine: Bool) -> EventsTail {
@@ -254,6 +241,7 @@ public actor NxnativeRuntime: EngineRuntime {
         entry.tail.stop()
         entry.session.finish(exit: exit, at: exit?.at ?? Date(), recovering: entry.folder.snapshots, hash: saveHash)
         entry.session.leaveRoom()
+        try? entry.alive?.close()
     }
 
     func heartbeat(_ folder: SessionFolder) -> Task<Void, Never> {

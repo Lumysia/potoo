@@ -1,9 +1,10 @@
 import Foundation
 import PotooInterface
+import Synchronization
 
-/// Shared files in a folder of this device.
-public struct FakeSharedFiles: SharedFiles {
+public final class FakeSharedFiles: SharedFiles {
     public let root: URL
+    private let isBehind = Mutex(false)
 
     public init(root: URL = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-shared-\(UUID().uuidString)", isDirectory: true)) {
         self.root = root
@@ -17,5 +18,14 @@ public struct FakeSharedFiles: SharedFiles {
             throw Reason(error)
         }
         return folder
+    }
+
+    public func folderToChange(_ name: String) async throws(Reason) -> URL {
+        guard !isBehind.withLock({ $0 }) else { throw .cloudUnavailable }
+        return try await folder(name)
+    }
+
+    public func fallBehind() {
+        isBehind.withLock { $0 = true }
     }
 }

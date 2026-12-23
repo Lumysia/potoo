@@ -152,6 +152,14 @@ struct GameValueSearchTests {
         defer { listener.stop() }
         #expect(await socket.ask("holds") == "ok 2\nu8 main 10 1\nu8 main 11 2\n")
         #expect(await socket.ask("frobnicate") == "err unknown\n")
+        let hung = try LineServer(path: socket.path + "-hung") { _ in
+            Thread.sleep(forTimeInterval: 3)
+            return "ok\n"
+        }
+        defer { hung.stop() }
+        let asked = ContinuousClock.now
+        #expect(await ControlSocket(path: socket.path + "-hung").ask("holds", patience: .milliseconds(200)) == nil)
+        #expect(ContinuousClock.now - asked < .seconds(2))
         socket.remove()
         #expect(await socket.ask("holds") == nil)
     }

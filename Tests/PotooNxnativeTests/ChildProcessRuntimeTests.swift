@@ -71,7 +71,7 @@ struct FakeGame {
     }
 
     func go() {
-        FileManager.default.createFile(atPath: GameLayout(folder: build.folder).launcher.deletingLastPathComponent().appendingPathComponent("go").path, contents: nil)
+        _ = FileManager.default.createFile(atPath: GameLayout(folder: build.folder).launcher.deletingLastPathComponent().appendingPathComponent("go").path, contents: nil)
     }
 
     func launchEnvironment(_ session: SessionID) throws -> String {
@@ -244,9 +244,9 @@ extension EngineEvent {
 
     @Test func inProcessGamesEndAtTheirEndLine() async throws {
         struct InProcess: GameStarter {
-            let endsWithEndLine = true
+            let runsInThisProcess = true
             func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl {
-                try await ChildProcessStarter().start(layout, environment: environment, alive: alive, overlayRequested: overlayRequested) { _ in }
+                try await ChildProcessStarter().start(layout, environment: environment, alive: .nullDevice, overlayRequested: overlayRequested) { _ in }
             }
         }
         let game = try FakeGame()
@@ -258,6 +258,7 @@ extension EngineEvent {
         for await event in session.events() { events.append(event) }
         #expect(events.last?.outcome == .gpuReclaimed)
         #expect(ContinuousClock.now - began < .seconds(2))
+        #expect(await runtime.unsettledSessions().map(\.session) == [session.id], "a finished game leaves no lock behind in this process")
         try await session.send(.stop)
     }
 

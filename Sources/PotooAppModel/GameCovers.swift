@@ -67,7 +67,7 @@ public actor GameCovers {
     }
 
     public func shopBanner(of title: TitleID) async -> URL? {
-        let file = folder.appendingPathComponent("shop-\(title.rawValue.lowercased()).jpg")
+        let file = folder.appendingPathComponent("shop-\(title.rawValue).jpg")
         if FileManager.default.fileExists(atPath: file.path) { return file }
         let task = shopBanners[title] ?? Task { [shop, folder] in
             let partial = file.appendingPathExtension("partial")

@@ -10,7 +10,7 @@ extension FrameworkImages {
 }
 
 struct FrameworkStarter: GameStarter {
-    let endsWithEndLine = true
+    let runsInThisProcess = true
     /// Where each session's own copy of the game's framework goes.
     let copies: URL
 
@@ -20,7 +20,6 @@ struct FrameworkStarter: GameStarter {
             await MemorySettle().wait(reading: { os_proc_available_memory() })
         }
         let game = try GameFramework(try FrameworkCopy.fresh(of: layout.framework, in: copies))
-        let held = FileHandle(fileDescriptor: dup(alive.fileDescriptor), closeOnDealloc: false)
         FrameworkCopy.replaceEnvironment(with: environment)
         let started: Result<FrameworkFocus, Reason> = await MainActor.run {
             game.onMenu(overlayRequested)
@@ -30,7 +29,7 @@ struct FrameworkStarter: GameStarter {
             GameWindow.shared.show(controller) { event in focus.scene(event) }
             return .success(focus)
         }
-        return FrameworkControl(game: game, focus: try started.get(), held: held)
+        return FrameworkControl(game: game, focus: try started.get())
     }
 }
 
@@ -67,7 +66,6 @@ struct FrameworkStarter: GameStarter {
 struct FrameworkControl: GameControl {
     let game: GameFramework
     let focus: FrameworkFocus
-    let held: FileHandle
     let processID: Int32? = nil
 
     func stop() {
@@ -95,7 +93,7 @@ struct FrameworkControl: GameControl {
         game.scanAmiibo(path)
     }
 
-    func command(_ line: String) async -> String? {
+    func command(_ line: String, patience: Duration) async -> String? {
         let game = game
         return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async { continuation.resume(returning: game.command(line)) }

@@ -182,10 +182,10 @@ public final class AmiiboModel {
     private func reload() async {
         collection = await library.collection()
         catalog = await library.catalog(for: game)
-        let inLibrary = Set(((try? await gameLibrary?.items()) ?? []).map { $0.entry.title.rawValue.uppercased() })
-        games = (catalog.games.filter { inLibrary.contains($0.id.rawValue.uppercased()) }, catalog.games.filter { !inLibrary.contains($0.id.rawValue.uppercased()) })
+        let inLibrary = Set(((try? await gameLibrary?.items()) ?? []).map(\.entry.title))
+        games = (catalog.games.filter { inLibrary.contains($0.id) }, catalog.games.filter { !inLibrary.contains($0.id) })
         if let game {
-            gameName = await gameLibrary?.item(game)?.entry.name.resolved() ?? catalog.games.first { $0.id.rawValue.uppercased() == game.rawValue.uppercased() }?.name
+            gameName = await gameLibrary?.item(game)?.entry.name.resolved() ?? catalog.games.first { $0.id == game }?.name
         } else {
             gameName = nil
         }

@@ -55,7 +55,7 @@ public actor WorkshopModule: Workshop {
         defer { opened.discard() }
         let found = layout.mods(in: opened.folder)
         guard !found.isEmpty else { throw Reason.noModFound }
-        if let other = found.first(where: { $0.title != nil && $0.title?.rawValue.lowercased() != title.rawValue.lowercased() }) {
+        if let other = found.first(where: { $0.title != nil && $0.title != title }) {
             throw Reason.modForAnotherGame.with(["mod": other.name])
         }
         var entries: [WorkshopEntry] = []

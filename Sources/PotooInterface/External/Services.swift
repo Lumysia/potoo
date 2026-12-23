@@ -138,8 +138,13 @@ public struct JointCloudSaves: Hashable, Sendable {
 /// Files every device of the person's cloud account shares, the way saves travel: in the cloud
 /// when it is available, on this device alone otherwise.
 public protocol SharedFiles: Sendable {
-    /// The folder called `name`, made if needed, with every file in it on this device.
+    /// The folder called `name`, made if needed, to read what this device has of it: a file may be
+    /// an older version, or missing when it couldn't come down in a few seconds.
     func folder(_ name: String) async throws(Reason) -> URL
+
+    /// The folder called `name` with the newest version of every file on this device, so a change
+    /// builds on what the other devices wrote; throws when that can't be had.
+    func folderToChange(_ name: String) async throws(Reason) -> URL
 }
 
 /// Content laid over a game at launch: resource mods and cheats, in order.

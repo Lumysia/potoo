@@ -52,7 +52,7 @@ enum AmiiboSource {
             for list in ["gamesSwitch", "gamesSwitch2"] {
                 for game in entry[list] as? [[String: Any]] ?? [] {
                     for title in game["gameID"] as? [String] ?? [] {
-                        let title = TitleID(title.uppercased())
+                        let title = TitleID(title)
                         uses.figures[title, default: []].insert(id)
                         if let name = game["gameName"] as? String, uses.names[title] == nil { uses.names[title] = name }
                     }

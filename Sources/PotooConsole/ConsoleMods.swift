@@ -105,7 +105,7 @@ public struct ConsoleMods: ModLayout {
     }
 
     private static func title(of folder: URL, under root: URL) -> TitleID? {
-        ancestors(of: folder, under: root).last(where: isTitle).map { TitleID($0.uppercased()) }
+        ancestors(of: folder, under: root).last(where: isTitle).map { TitleID($0) }
     }
 
     private static func build(of patch: URL) -> GameBuildID? {
