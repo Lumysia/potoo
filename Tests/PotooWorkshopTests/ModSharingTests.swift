@@ -156,7 +156,7 @@ struct ModSharingTests {
         try await share("lantern", "Fake Lantern", by: other)
         try await share("lantern", "Lantern 2", by: author)
         try await share("last", "Last", by: author)
-        for _ in 0..<1000 where await !offered().contains("Last") { try await Task.sleep(for: .milliseconds(10)) }
+        try await eventually { await offered().contains("Last") }
         #expect(await offered() == ["Lantern 2", "Last"])
         await phone.disconnect()
     }
