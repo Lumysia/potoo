@@ -34,7 +34,7 @@ struct AmiiboModelTests {
     }
 
     @Test
-    func anotherGameStillListsAndGeneratesWhatItReadsFromTheSharedCollection() async {
+    func anotherGameStillListsAndGeneratesWhatItReadsFromTheSharedCollection() async throws {
         let third = AmiiboFigure(id: "0555000000010002", name: "Third", series: "Other Series")
         let library = FakeAmiiboLibrary(source: [Self.hero, Self.rival, third], uses: ["0100000000001234": [Self.rival.id, third.id], "0100000000005678": [Self.rival.id, Self.hero.id]])
         let first = AmiiboModel(title: "0100000000001234", library: library)
@@ -52,7 +52,7 @@ struct AmiiboModelTests {
         await second.generateMissing()
         second.search = ""
         #expect(second.missingForGame.isEmpty && second.forGame.allSatisfy { $0.owned != nil })
-        #expect(Set(await library.collection().map(\.name)) == ["Made-Up Hero", "Rival", "Third"])
+        #expect(Set(try await library.collection().map(\.name)) == ["Made-Up Hero", "Rival", "Third"])
     }
 
     @Test
@@ -89,11 +89,11 @@ struct AmiiboModelTests {
         answer = .busy
         await model.scan(rival)
         #expect(model.failure == .busy && model.scanned?.name == "Made-Up Hero")
-        #expect(await library.collection().first?.name == "Made-Up Hero")
+        #expect(try await library.collection().first?.name == "Made-Up Hero")
         answer = nil
         await model.scan(rival)
         #expect(held == ["Rival.bin", "Made-Up Hero.bin", "Rival.bin"] && model.scanned?.name == "Rival")
-        #expect(await library.collection().first?.name == "Rival")
+        #expect(try await library.collection().first?.name == "Rival")
     }
 
     @Test

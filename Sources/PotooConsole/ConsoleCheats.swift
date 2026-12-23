@@ -22,8 +22,8 @@ public actor ConsoleCheats: CheatLibrary {
         self.now = now
     }
 
-    public func cheats(of title: TitleID, build: GameBuildID) async -> CheatList {
-        guard let folder = try? await folder(of: title) else { return CheatList() }
+    public func cheats(of title: TitleID, build: GameBuildID) async throws(Reason) -> CheatList {
+        let folder = try await folder(of: title)
         let name = BuildName.of(build)
         let fromCollections = CheatCollection.all.map { ($0, Self.read(name, of: $0, in: folder)) }
         let own = Self.read(name, in: Self.ownFolder(folder))
@@ -140,16 +140,25 @@ public actor ConsoleCheats: CheatLibrary {
     }
 
     public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
-        guard let folder = try? await folder(of: title), FileManager.default.fileExists(atPath: Self.engineFile(BuildName.of(build), "txt", in: folder).path) else { return [] }
+        let folder = try await folder(of: title)
+        guard FileManager.default.fileExists(atPath: Self.engineFile(BuildName.of(build), "txt", in: folder).path) else { return [] }
         return [LaunchOverlay(entry: "cheats", role: .cheats, location: folder)]
     }
 
     private func folder(of title: TitleID) async throws(Reason) -> URL {
-        try await files.folder("\(Self.folderName)/\(title)")
+        do throws(Reason) {
+            return try await files.folder("\(Self.folderName)/\(title)")
+        } catch {
+            throw Self.unreadable(error)
+        }
     }
 
     private func folderToChange(of title: TitleID) async throws(Reason) -> URL {
         try await files.folderToChange("\(Self.folderName)/\(title)")
+    }
+
+    private static func unreadable(_ reason: Reason) -> Reason {
+        reason == .cancelled ? reason : Reason.cheatsUnreadable.with(["cause": reason.code])
     }
 
     /// When every collection's files were last compared; nil while one never was.

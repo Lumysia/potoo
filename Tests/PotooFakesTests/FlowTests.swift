@@ -177,7 +177,7 @@ struct FlowTests {
         #expect(records.count == 1)
         #expect(records.first?.outcome == .exited)
         #expect(records.first?.lastSave?.number == 1)
-        #expect(await phone.saves.snapshots(of: game.title, part: .player(.primary)).map(\.commit) == [1])
+        #expect(try await phone.saves.snapshots(of: game.title, part: .player(.primary)).map(\.commit) == [1])
         #expect(await scenario.world.statuses(PlayingStatus.self).isEmpty)
         #expect(await phone.sessions.current() == nil)
     }
@@ -278,7 +278,7 @@ struct FlowTests {
         try await play(phone) { session in
             for number in 1...50 { await session.commitSave(Data("\(number)".utf8)) }
         }
-        let snapshots = await phone.saves.snapshots(of: game.title, part: .player(.primary))
+        let snapshots = try await phone.saves.snapshots(of: game.title, part: .player(.primary))
         #expect(snapshots.count == 50)
         for snapshot in snapshots {
             let bytes = try Data(contentsOf: snapshot.location.appendingPathComponent("save"))
@@ -405,7 +405,7 @@ struct FlowTests {
         let phone = scenario.device
         try await play(phone) { await $0.commitSave(Data("x".utf8)) }
         try await play(phone) { await $0.commitSave(Data("y".utf8)) }
-        let old = try #require(await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == FakeDigest.of(Data("x".utf8)) })
+        let old = try #require(try await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == FakeDigest.of(Data("x".utf8)) })
         try await phone.saves.restore(old)
         let lineage = try await scenario.cloud.lineage(of: game.title, owner: .person(FakeScenario.player), as: .player(.primary))
         #expect(lineage.heads.count == 1)

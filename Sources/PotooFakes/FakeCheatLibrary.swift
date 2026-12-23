@@ -11,6 +11,7 @@ public actor FakeCheatLibrary: CheatLibrary {
     public var versions: [GameBuildID: Int64]
     public var isOffline = false
     public private(set) var fetches = 0
+    private var unreadable: Reason?
     private var stored: [TitleID: [GameBuildID: [String]]] = [:]
     private var own: [TitleID: [GameBuildID: [CheatDraft]]] = [:]
     private var on: [TitleID: [GameBuildID: Set<String>]] = [:]
@@ -27,7 +28,13 @@ public actor FakeCheatLibrary: CheatLibrary {
         isOffline = offline
     }
 
-    public func cheats(of title: TitleID, build: GameBuildID) async -> CheatList {
+    /// While set, no list can be read and a launch can't take the cheats along.
+    public func setUnreadable(_ reason: Reason?) {
+        unreadable = reason
+    }
+
+    public func cheats(of title: TitleID, build: GameBuildID) async throws(Reason) -> CheatList {
+        if let unreadable { throw unreadable }
         let chosen = on[title]?[build] ?? []
         let mine = own[title]?[build] ?? []
         let fromSource = (stored[title]?[build] ?? []).map { name in
@@ -49,14 +56,14 @@ public actor FakeCheatLibrary: CheatLibrary {
     }
 
     public func turn(_ cheat: Cheat.ID, on isOn: Bool, of title: TitleID, build: GameBuildID) async throws(Reason) {
-        guard await cheats(of: title, build: build).cheats.contains(where: { $0.id == cheat }) else { throw .notFound }
+        guard try await cheats(of: title, build: build).cheats.contains(where: { $0.id == cheat }) else { throw .notFound }
         if isOn { on[title, default: [:]][build, default: []].insert(cheat) } else { on[title]?[build]?.remove(cheat) }
     }
 
     public func save(_ draft: CheatDraft, replacing: Cheat.ID?, of title: TitleID, build: GameBuildID) async throws(Reason) {
         guard !draft.name.isEmpty else { throw .cheatNameInvalid }
         guard !draft.code.isEmpty else { throw Reason.cheatCodeInvalid.with(["line": "0"]) }
-        let known = await cheats(of: title, build: build).cheats
+        let known = try await cheats(of: title, build: build).cheats
         if let replacing, !known.contains(where: { $0.id == replacing }) { throw .notFound }
         guard !known.contains(where: { $0.id == draft.name && $0.id != replacing }) else { throw .cheatNameTaken }
         var mine = own[title]?[build] ?? []
@@ -71,6 +78,6 @@ public actor FakeCheatLibrary: CheatLibrary {
     }
 
     public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
-        await cheats(of: title, build: build).cheats.isEmpty ? [] : [LaunchOverlay(entry: "cheats", role: .cheats, location: folder.appendingPathComponent(title.rawValue, isDirectory: true))]
+        try await cheats(of: title, build: build).cheats.isEmpty ? [] : [LaunchOverlay(entry: "cheats", role: .cheats, location: folder.appendingPathComponent(title.rawValue, isDirectory: true))]
     }
 }

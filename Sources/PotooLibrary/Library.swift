@@ -17,6 +17,7 @@ public actor Library: GameLibrary {
     private let records: RecordSync
     private var listener: Task<Void, Never>?
 
+    private static let log = Log("library")
     static let outbox = RecordOutbox(module: "library", kinds: [CollectionMembership.self])
 
     /// `device` holds the games on the device, `player` the open player's collections.
@@ -65,7 +66,7 @@ public actor Library: GameLibrary {
     }
 
     public func item(_ title: TitleID) async -> LibraryItem? {
-        try? await items().first { $0.entry.title == title }
+        await Self.log.attempt("read-item") { try await items() }?.first { $0.entry.title == title }
     }
 
     public func add(_ game: HostGame, from host: PersonID) async throws(Reason) {
@@ -119,7 +120,7 @@ public actor Library: GameLibrary {
     }
 
     public func choice(for title: TitleID) async -> PlayChoice? {
-        try? await device.read { db in try Self.choices(db)[title] }
+        await Self.log.attempt("read-choice") { try await device.read { db in try Self.choices(db)[title] } } ?? nil
     }
 
     public func choose(_ choice: PlayChoice) async throws(Reason) {

@@ -36,7 +36,7 @@ private actor ChangingCloudSaves: Saves {
         try await inner.committed(title, commit, session: session, gameBuild: gameBuild)
     }
 
-    func snapshots(of title: TitleID, part: SavePart) async -> [SaveSnapshot] { await inner.snapshots(of: title, part: part) }
+    func snapshots(of title: TitleID, part: SavePart) async throws(Reason) -> [SaveSnapshot] { try await inner.snapshots(of: title, part: part) }
     func parts(of title: TitleID, for slot: UserSlot) async -> [SavePart] { await inner.parts(of: title, for: slot) }
     func eraseSaves(of slot: UserSlot) async throws(Reason) { try await inner.eraseSaves(of: slot) }
     func sendWaiting() async { await inner.sendWaiting() }
@@ -59,7 +59,7 @@ private actor ChangingCloudSaves: Saves {
 private func module(on device: FakeDevice, saves: any Saves) throws -> PlaySessionsModule {
     try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
         library: device.library, installer: device.installer, saves: saves, settings: device.settings,
-        overlays: device.workshop, engines: device.engines, rooms: device.rooms
+        overlays: [device.workshop], engines: device.engines, rooms: device.rooms
     ))
 }
 

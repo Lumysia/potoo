@@ -180,7 +180,11 @@ public final class AmiiboModel {
     }
 
     private func reload() async {
-        collection = await library.collection()
+        do throws(Reason) {
+            collection = try await library.collection()
+        } catch {
+            failure = error
+        }
         catalog = await library.catalog(for: game)
         let inLibrary = Set(((try? await gameLibrary?.items()) ?? []).map(\.entry.title))
         games = (catalog.games.filter { inLibrary.contains($0.id) }, catalog.games.filter { !inLibrary.contains($0.id) })

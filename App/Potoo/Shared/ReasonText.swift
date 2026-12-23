@@ -57,6 +57,8 @@ extension Reason {
         case Reason.consoleKeysNeeded.code: "Import your console keys first."
         case Reason.consoleKeysTooOld.code: "This system software is newer than your console keys. Import newer keys, then try again."
         case Reason.notSystemSoftware.code: "That folder doesn’t hold system software these keys can read."
+        case Reason.amiiboUnreadable.code: "Potoo can’t read your amiibo right now. If they’re in iCloud, check that this device is online."
+        case Reason.cheatsUnreadable.code: "Potoo can’t read this game’s cheats right now. If they’re in iCloud, check that this device is online."
         case Reason.notAmiibo.code: "That file isn’t an amiibo."
         case Reason.cheatNameInvalid.code: "Give the cheat a name without brackets."
         case Reason.cheatNameTaken.code: "Another cheat of this game already has this name."

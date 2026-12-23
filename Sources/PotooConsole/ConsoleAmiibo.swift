@@ -21,10 +21,15 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         self.now = now
     }
 
-    public func collection() async -> [StoredAmiibo] {
-        guard let folder = try? await files.folder(Self.folderName) else { return [] }
+    public func collection() async throws(Reason) -> [StoredAmiibo] {
+        let folder = try await folder()
         let known = Dictionary(catalog().figures.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let found = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let found: [URL]
+        do {
+            found = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])
+        } catch {
+            throw Self.unreadable(Reason(error))
+        }
         let amiibo = found.compactMap { file -> (StoredAmiibo, Date)? in
             guard file.pathExtension.lowercased() == Self.fileExtension, let image = try? Data(contentsOf: file), let figure = AmiiboDump.figure(of: image) else { return nil }
             let used = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
@@ -66,7 +71,7 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     }
 
     public func add(_ figure: AmiiboFigure.ID) async throws(Reason) -> StoredAmiibo {
-        if let known = await collection().first(where: { $0.figure?.id == figure }) { return known }
+        if let known = try await collection().first(where: { $0.figure?.id == figure }) { return known }
         guard let found = catalog().figures.first(where: { $0.id == figure }), let image = AmiiboDump.make(figure: figure) else { throw .notFound }
         let details = [found.series, figure].filter { !$0.isEmpty }
         let names = [found.name] + details.map { "\(found.name) (\($0))" }
@@ -82,7 +87,7 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     }
 
     public func remove(_ amiibo: StoredAmiibo.ID) async throws(Reason) {
-        let file = try await files.folder(Self.folderName).appendingPathComponent(amiibo)
+        let file = try await folder().appendingPathComponent(amiibo)
         do {
             try FileManager.default.removeItem(at: file)
         } catch {
@@ -91,12 +96,11 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     }
 
     public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
-        guard let folder = try? await files.folder(Self.folderName) else { return [] }
-        return [LaunchOverlay(entry: "amiibo", role: .amiibo, location: folder)]
+        [LaunchOverlay(entry: "amiibo", role: .amiibo, location: try await folder())]
     }
 
     public func used(_ amiibo: StoredAmiibo.ID) async {
-        guard let folder = try? await files.folder(Self.folderName) else { return }
+        guard let folder = try? await folder() else { return }
         try? FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: folder.appendingPathComponent(amiibo).path)
     }
 
@@ -104,7 +108,7 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     /// is named as players know it, and only a clash with another file adds what tells them apart,
     /// at last a number. The name is picked and written in one step, so no file is ever replaced.
     private func store(_ image: Data, named stems: [String], figure: AmiiboFigure?, shown: String) async throws(Reason) -> StoredAmiibo {
-        let folder = try await files.folder(Self.folderName)
+        let folder = try await folder()
         let name: String
         do {
             let taken = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).map { $0.lowercased() })
@@ -115,6 +119,18 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         }
         await used(name)
         return StoredAmiibo(id: name, name: shown, file: folder.appendingPathComponent(name), figure: figure)
+    }
+
+    private func folder() async throws(Reason) -> URL {
+        do throws(Reason) {
+            return try await files.folder(Self.folderName)
+        } catch {
+            throw Self.unreadable(error)
+        }
+    }
+
+    private static func unreadable(_ reason: Reason) -> Reason {
+        reason == .cancelled ? reason : Reason.amiiboUnreadable.with(["cause": reason.code])
     }
 
     private static func freeName(_ stems: [String], taken: Set<String>) -> String {

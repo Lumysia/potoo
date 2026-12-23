@@ -14,7 +14,7 @@ public actor BuildHostServer {
     let service: BuildService
     let burrow: Burrow
     let incoming: URL
-    let ownerFile: URL
+    let ownerFile: StoredFile<KnownOwner>
     /// The `offer` of the catalog each friend was sent last.
     var offers: [BurrowCore.PersonID: Digest] = [:]
     var arrivals: [BuildRequestID: Arrival] = [:]
@@ -27,7 +27,7 @@ public actor BuildHostServer {
         self.service = service
         self.burrow = burrow
         self.incoming = incoming
-        self.ownerFile = ownerFile
+        self.ownerFile = StoredFile(ownerFile)
         (peopleChanges, peopleChanged) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
     }
 
@@ -72,7 +72,7 @@ public actor BuildHostServer {
     /// find them yet. An invite link carries the owner's addresses, so it works where the finding
     /// boards can't be reached; a friend code needs them.
     func befriend(_ owner: String) async {
-        if let known = try? JSONDecoder().decode(KnownOwner.self, from: Data(contentsOf: ownerFile)), known.owner == owner,
+        if let known = knownOwner(), known.owner == owner,
            let person = BurrowCore.PersonID(known.person) {
             let relation = await relation(of: person)
             if relation == .friend || relation == .requestSent { return }
@@ -91,7 +91,11 @@ public actor BuildHostServer {
                 }
                 let relation = await MainActor.run { [burrow] in burrow.friends.directory.person(introduction.person)?.relation }
                 if relation != .friend, relation != .requestSent { try await burrow.friends.sendRequest(to: introduction) }
-                try? JSONEncoder().encode(KnownOwner(owner: owner, person: introduction.person.description)).write(to: ownerFile, options: .atomic)
+                do throws(Reason) {
+                    try ownerFile.write(KnownOwner(owner: owner, person: introduction.person.description))
+                } catch {
+                    Self.log("the owner couldn't be kept: \(error)")
+                }
                 Self.log("owner \(introduction.person.shortCode): \(relation.map { "\($0)" } ?? "request sent")")
                 return
             } catch {
@@ -161,7 +165,13 @@ public actor BuildHostServer {
     /// What the host is doing and holds, with the people who asked named as its friends list
     /// names them.
     public func activity() async -> HostActivity {
-        guard var activity = try? await service.activity() else { return HostActivity() }
+        var activity: HostActivity
+        do {
+            activity = try await service.activity()
+        } catch {
+            Self.log("the activity couldn't be read: \(error)")
+            return HostActivity()
+        }
         let ids = Set(activity.jobs.flatMap(\.askedBy))
         let names = await MainActor.run { [burrow] in
             Dictionary(uniqueKeysWithValues: ids.map { id in (id, BurrowCore.PersonID(id).flatMap { burrow.friends.directory.person($0)?.profile.name } ?? String(id.prefix(8))) })
@@ -199,7 +209,16 @@ public actor BuildHostServer {
     }
 
     func owner() -> String? {
-        (try? JSONDecoder().decode(KnownOwner.self, from: Data(contentsOf: ownerFile)))?.person
+        knownOwner()?.person
+    }
+
+    private func knownOwner() -> KnownOwner? {
+        do throws(Reason) {
+            return try ownerFile.read()
+        } catch {
+            Self.log("the owner couldn't be read: \(error)")
+            return nil
+        }
     }
 
     /// Sends every friend the catalog when what the host offers has changed.

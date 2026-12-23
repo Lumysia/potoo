@@ -67,7 +67,7 @@ struct SaveSafetyTests {
         try await play(phone) { await $0.commitSave(Data("a".utf8)) }
         await phone.engine.setLocalSave(Data("mine".utf8), of: game.title)
         _ = try await phone.saves.plan(game.title, playing: .primary, decisions: [.player(.primary): SaveDecision(choice: .cloud, against: FakeDigest.of("a"))])
-        let kept = try #require(await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == FakeDigest.of("mine") })
+        let kept = try #require(try await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == FakeDigest.of("mine") })
         #expect(try Data(contentsOf: kept.location.appendingPathComponent("save")) == Data("mine".utf8))
     }
 

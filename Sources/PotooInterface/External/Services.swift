@@ -151,20 +151,3 @@ public protocol SharedFiles: Sendable {
 public protocol LaunchOverlays: Sendable {
     func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay]
 }
-
-/// Several sources of launch overlays as one, each source's overlays after the one before.
-public struct JoinedOverlays: LaunchOverlays {
-    private let sources: [any LaunchOverlays]
-
-    public init(_ sources: [any LaunchOverlays]) {
-        self.sources = sources
-    }
-
-    public func overlays(for title: TitleID, build: GameBuildID) async throws(Reason) -> [LaunchOverlay] {
-        var overlays: [LaunchOverlay] = []
-        for source in sources {
-            overlays += try await source.overlays(for: title, build: build)
-        }
-        return overlays
-    }
-}

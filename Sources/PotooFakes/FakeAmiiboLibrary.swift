@@ -22,7 +22,7 @@ public actor FakeAmiiboLibrary: AmiiboLibrary {
         isOffline = offline
     }
 
-    public func collection() async -> [StoredAmiibo] {
+    public func collection() async throws(Reason) -> [StoredAmiibo] {
         stored
     }
 

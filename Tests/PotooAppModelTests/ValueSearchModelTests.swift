@@ -48,7 +48,7 @@ struct ValueSearchModelTests {
         #expect(await model.saveCheat(named: "Coins", holding: "500", at: place) == nil)
         #expect(!model.isHeld(place))
         let cheats = try #require(services.cheats)
-        let saved = try #require(await cheats.cheats(of: installed.title, build: build).cheats.first { $0.name == "Coins" })
+        let saved = try #require(try await cheats.cheats(of: installed.title, build: build).cheats.first { $0.name == "Coins" })
         #expect(saved.isOn && saved.isOwn && saved.code == "04000000 00000100 000001F4")
 
         await model.startOver()

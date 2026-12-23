@@ -10,6 +10,8 @@ import PotooInterface
 /// replaces them. The person and device-class layers sync to the person's devices once Burrow
 /// is attached; until then their writes wait in the outbox.
 public actor SettingsModule: SettingsStore {
+    private static let log = Log("settings")
+
     private let database: any DatabaseWriter
     private let deviceClass: DeviceClass
     private let hub = EventHub<SettingID>()
@@ -29,7 +31,7 @@ public actor SettingsModule: SettingsStore {
 
     public func register(_ definitions: [SettingDefinition], from source: String, for title: TitleID?) async {
         let titleKey = SettingsTables.titleKey(title)
-        do {
+        let written: Void? = await Self.log.attempt("register source=\(source)") {
             try await database.write { db in
                 if definitions.isEmpty {
                     try db.execute(sql: "DELETE FROM \(SettingsTables.registration) WHERE source = ? AND title = ?", arguments: [source, titleKey])
@@ -37,15 +39,14 @@ public actor SettingsModule: SettingsStore {
                     try Self.write(definitions, source: source, titleKey: titleKey, in: db)
                 }
             }
-        } catch {
-            return
         }
+        guard written != nil else { return }
         definitions.forEach { hub.send($0.id) }
     }
 
     public func register(_ definitions: [TitleID?: [SettingDefinition]], from source: String) async {
         let wanted = Dictionary(uniqueKeysWithValues: definitions.filter { !$0.value.isEmpty }.map { (SettingsTables.titleKey($0.key), $0.value) })
-        let changed = (try? await database.write { db -> Set<SettingID> in
+        let changed = await Self.log.attempt("register source=\(source)") { try await database.write { db -> Set<SettingID> in
             let rows = try Row.fetchAll(db, sql: "SELECT title, definitions FROM \(SettingsTables.registration) WHERE source = ?", arguments: [source])
             let before = Dictionary(uniqueKeysWithValues: rows.map { row in
                 (row["title"] as String, (try? Wire.decode([SettingDefinition].self, from: row["definitions"] as Data)) ?? [])
@@ -59,7 +60,7 @@ public actor SettingsModule: SettingsStore {
                 changed.formUnion([before[title], wanted[title]].compactMap { $0 }.joined().map(\.id))
             }
             return changed
-        }) ?? []
+        } } ?? []
         changed.forEach { hub.send($0) }
     }
 
@@ -71,7 +72,7 @@ public actor SettingsModule: SettingsStore {
     }
 
     public func definitions(for title: TitleID?) async -> [SettingDefinition] {
-        let registered = (try? await registrations(for: title)) ?? []
+        let registered = await Self.log.attempt("read-registrations") { try await registrations(for: title) } ?? []
         var chosen: [SettingID: SettingDefinition] = [:]
         var order: [SettingID] = []
         for (definitionTitle, definitions) in registered {
@@ -187,7 +188,7 @@ public actor SettingsModule: SettingsStore {
     }
 
     private func everyRegistration(of setting: SettingID) async -> [SettingDefinition] {
-        ((try? await registrations(for: nil, everyTitle: true)) ?? []).flatMap(\.1).filter { $0.id == setting && $0.scope != .game }
+        (await Self.log.attempt("read-registrations") { try await registrations(for: nil, everyTitle: true) } ?? []).flatMap(\.1).filter { $0.id == setting && $0.scope != .game }
     }
 
     private func registrations(for title: TitleID?, everyTitle: Bool = false) async throws -> [(TitleID?, [SettingDefinition])] {
@@ -204,9 +205,13 @@ public actor SettingsModule: SettingsStore {
     }
 
     private func stored(_ setting: SettingID) async -> [StoredValue] {
-        (try? await database.read { db in
-            try Row.fetchAll(db, sql: "SELECT * FROM \(SettingsTables.value) WHERE setting = ?", arguments: [setting.rawValue]).compactMap { try? StoredValue(row: $0) }
-        }) ?? []
+        await Self.log.attempt("read-value") {
+            try await database.read { db in
+                try Row.fetchAll(db, sql: "SELECT * FROM \(SettingsTables.value) WHERE setting = ?", arguments: [setting.rawValue]).compactMap { row in
+                    Self.log.attempt("decode setting=\(setting.rawValue)") { try StoredValue(row: row) }
+                }
+            }
+        } ?? []
     }
 
     private func layers(of setting: SettingID, for title: TitleID?) async -> [SettingLayer: SettingValue] {

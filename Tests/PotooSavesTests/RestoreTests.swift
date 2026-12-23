@@ -16,10 +16,10 @@ import Testing
         try await phone.play()
         #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("harvest B".utf8))
 
-        let older = try #require(await phone.snapshots().first { $0.digest == a.digest })
+        let older = try #require(try await phone.snapshots().first { $0.digest == a.digest })
         try await phone.saves.restore(older)
         #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("harvest A".utf8))
-        let kept = try #require(await phone.snapshots().first { $0.digest == b.digest })
+        let kept = try #require(try await phone.snapshots().first { $0.digest == b.digest })
         try await phone.saves.restore(kept)
         #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("harvest B".utf8))
     }
@@ -37,13 +37,13 @@ import Testing
 
         try await phone.saves.keepOutsideSave(outside, of: game.title, part: .player(.primary), digest: FakeDigest.of(old), taken: taken)
         try await phone.saves.keepOutsideSave(outside, of: game.title, part: .player(.primary), digest: FakeDigest.of(old), taken: taken)
-        let kept = await phone.snapshots().filter { $0.digest == FakeDigest.of(old) }
+        let kept = try await phone.snapshots().filter { $0.digest == FakeDigest.of(old) }
         #expect(kept.count == 1)
         #expect(kept.first?.taken == taken)
 
         try await phone.saves.restore(try #require(kept.first))
         #expect(await phone.fake.engine.localSaveData(of: game.title) == old)
-        #expect(await phone.snapshots().contains { $0.digest == current.digest })
+        #expect(try await phone.snapshots().contains { $0.digest == current.digest })
     }
 
     @Test func anImportedSaveFromOutsideGoesToTheCloudWithoutAPlayAndAnotherDeviceAsksNothing() async throws {
@@ -61,7 +61,7 @@ import Testing
         let adopted = try #require(try await phone.saves.importSave(found, of: game.title, slot: .primary))
         #expect(adopted.digest == FakeDigest.of(old))
         #expect(await phone.fake.engine.localSaveData(of: game.title) == old)
-        #expect(await phone.snapshots().contains { $0.digest == short.digest })
+        #expect(try await phone.snapshots().contains { $0.digest == short.digest })
         let lineage = try await phone.lineage()
         let converted = try #require(lineage.entries.first { $0.origin == .converted })
         #expect(converted.digest == FakeDigest.of(old))
@@ -96,12 +96,12 @@ import Testing
         try await phone.play()
         let current = Data("harvest on the Mac".utf8)
         #expect(await phone.fake.engine.localSaveData(of: game.title) == current)
-        #expect(await !phone.snapshots().contains { $0.digest == FakeDigest.of(current) })
+        #expect(try await !phone.snapshots().contains { $0.digest == FakeDigest.of(current) })
 
-        let oldest = try #require(await phone.snapshots().first { $0.digest == FakeDigest.of(Data("outside 0".utf8)) })
+        let oldest = try #require(try await phone.snapshots().first { $0.digest == FakeDigest.of(Data("outside 0".utf8)) })
         try await phone.saves.restore(oldest)
         #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("outside 0".utf8))
-        let kept = await phone.snapshots()
+        let kept = try await phone.snapshots()
         #expect(kept.contains { $0.digest == FakeDigest.of(current) })
         #expect(kept.count == SavesModule.keptOthers)
     }
@@ -116,7 +116,7 @@ import Testing
         let found = FoundSave(title: game.title, source: .files, player: nil, kind: .player, digest: FakeDigest.of(old), saved: Date(timeIntervalSince1970: 1_500_000_000), bytes: Int64(old.count), folder: try folder.write(old))
         #expect(try await phone.saves.importSave(found, of: game.title, slot: .primary)?.digest == found.digest)
         #expect(await phone.fake.engine.localSaveData(of: game.title) == old)
-        #expect(await phone.snapshots().contains { $0.digest == found.digest })
+        #expect(try await phone.snapshots().contains { $0.digest == found.digest })
     }
 
     @Test func aRestoredSaveWaitsForTheCloudAndGoesWhenItIsBack() async throws {
@@ -124,7 +124,7 @@ import Testing
         let phone = try Station(scenario.device, cloud: scenario.cloud)
         let a = try #require(try await phone.play(saving: "harvest A"))
         try await phone.play(saving: "harvest B")
-        let older = try #require(await phone.snapshots().first { $0.digest == a.digest })
+        let older = try #require(try await phone.snapshots().first { $0.digest == a.digest })
 
         await scenario.cloud.setStatus(.unavailable(.cloudUnavailable))
         try await phone.saves.restore(older)
@@ -144,7 +144,7 @@ import Testing
         try await phone.play(saving: "first launch")
         try await mac.play()
         let newer = try #require(try await mac.play(saving: "harvest on the Mac"))
-        let older = try #require(await phone.snapshots().first)
+        let older = try #require(try await phone.snapshots().first)
 
         try await phone.saves.restore(older)
         await phone.saves.sendWaiting()

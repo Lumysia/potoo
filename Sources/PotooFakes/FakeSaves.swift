@@ -169,7 +169,7 @@ public actor FakeSaves: Saves {
         hub.send(.committed(title, commit))
     }
 
-    public func snapshots(of title: TitleID, part: SavePart) async -> [SaveSnapshot] {
+    public func snapshots(of title: TitleID, part: SavePart) async throws(Reason) -> [SaveSnapshot] {
         (kept[Self.key(title, part)] ?? []).map(\.snapshot).sorted { $0.commit < $1.commit }
     }
 

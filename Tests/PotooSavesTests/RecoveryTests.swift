@@ -19,8 +19,21 @@ import Testing
 
         await phone.sessions.settleUnfinished()
         #expect(try await phone.lineage().heads.map(\.digest) == [b.digest])
-        #expect(await phone.snapshots().contains { $0.digest == b.digest })
+        #expect(try await phone.snapshots().contains { $0.digest == b.digest })
         #expect(await phone.fake.engine.unsettledSessions().isEmpty)
+    }
+
+    @Test func aCloudHistoryThatCantBeReadIsAskedAboutAndNotTakenForNone() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        try await phone.play(saving: "harvest A")
+        await scenario.cloud.refuseHistory(of: game.title, true)
+        await #expect(throws: Reason.cloudUnavailable) { try await phone.lineage() }
+        let decisions = RecordedDecisions(choosing: .offline)
+        let b = try #require(try await phone.play(decisions, saving: "harvest B"))
+        #expect(await decisions.questions == [.cloudUnavailable(.cloudUnavailable)])
+        await scenario.cloud.refuseHistory(of: game.title, false)
+        #expect(try await phone.lineage().heads.map(\.digest) == [b.digest])
     }
 
     @Test func aLaunchWaitsForTheSavesAnEarlierSessionCouldNotRecord() async throws {
@@ -55,7 +68,7 @@ import Testing
         }
         await session.kill()
         await phone.sessions.waitUntilSettled(id)
-        #expect(await phone.snapshots().count == SavesModule.keptCommits)
+        #expect(try await phone.snapshots().count == SavesModule.keptCommits)
 
         let restarted = try phone.restarted()
         await restarted.sessions.settleUnfinished()
