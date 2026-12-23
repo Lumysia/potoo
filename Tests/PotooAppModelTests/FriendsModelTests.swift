@@ -37,7 +37,7 @@ struct FriendsModelTests {
         app.friendsDestination = page
         app.open(.friend(id))
         app.open(.chat(id))
-        #expect(app.friendProfile == nil)
+        #expect(app.presented == nil)
         #expect(app.section == .friends)
         #expect(app.friendsDestination == .chat(.pair(friend.id)))
     }

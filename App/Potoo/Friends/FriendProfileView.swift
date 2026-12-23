@@ -4,16 +4,11 @@ import SwiftUI
 import BurrowCore
 
 extension View {
-    /// Shows a person's page over this view while `person` is set, growing out of `picture` when
-    /// a tap on one opened it; `closed` runs once the page has gone.
-    func friendProfile(_ person: Binding<PotooInterface.PersonID?>, from picture: Binding<Namespace.ID?> = .constant(nil), closed: @escaping () -> Void = {}) -> some View {
-        sheet(item: Binding(get: { person.wrappedValue.map(ShownProfile.init) }, set: { person.wrappedValue = $0?.id })) {
-            picture.wrappedValue = nil
-            closed()
-        } content: { shown in
+    /// Shows a person's page over this view while `person` is set.
+    func friendProfile(_ person: Binding<PotooInterface.PersonID?>) -> some View {
+        sheet(item: Binding(get: { person.wrappedValue.map(ShownProfile.init) }, set: { person.wrappedValue = $0?.id })) { shown in
             FriendProfileSheet(person: shown.id)
                 .sheetSize()
-                .growsFrom(.picture, in: picture.wrappedValue)
         }
     }
 }
@@ -52,7 +47,7 @@ struct ProfileButton<Label: View>: View {
     }
 }
 
-private struct FriendProfileSheet: View {
+struct FriendProfileSheet: View {
     let person: PotooInterface.PersonID
     @Environment(\.dismiss) private var dismiss
 

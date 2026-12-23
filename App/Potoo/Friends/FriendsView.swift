@@ -169,15 +169,9 @@ private struct FriendsView: View {
     #endif
 
     var body: some View {
-        @Bindable var app = app
         columns
             .controllerBar()
             .task { await model.follow() }
-            .sheet(isPresented: $app.isAddingFriend) {
-                AddFriendView(model: model)
-                    .sheetSize()
-                    .growsFrom(.addFriend, in: origins)
-            }
             .sheet(isPresented: $isAddingGroup) {
                 NewGroupView(model: model) { app.friendsDestination = .chat($0) }
                     .sheetSize()
@@ -187,7 +181,7 @@ private struct FriendsView: View {
                 GroupInfoView(id: target.id, friends: model, pictures: players.pictures)
                     .sheetSize()
             }
-            .failureAlert(model.failure, covered: app.isAddingFriend || isAddingGroup || groupInfo != nil) { model.failure = nil }
+            .failureAlert(model.failure, covered: app.presented != nil || isAddingGroup || groupInfo != nil) { model.failure = nil }
     }
 
     @ViewBuilder
@@ -339,7 +333,7 @@ private struct FriendsView: View {
     }
 
     private func addFriend() {
-        app.isAddingFriend = true
+        app.open(.addFriend)
     }
 }
 

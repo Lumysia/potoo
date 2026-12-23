@@ -16,16 +16,13 @@ struct LibraryView: View {
     /// Whether there is width for a grid: a Mac window, an iPad that isn't squeezed to a column.
     private var isWide: Bool { width == .regular }
 
-    private var isEmpty: Bool { model.games.isEmpty && model.offers.isEmpty }
-
     var body: some View {
-        @Bindable var app = app
         Group {
             if !model.isLoaded {
                 ProgressView()
-            } else if isEmpty, let reason = model.unreadable {
+            } else if model.isEmpty, let reason = model.unreadable {
                 UnreadableLibrary(reason: reason, model: model)
-            } else if isEmpty {
+            } else if model.isEmpty {
                 NoGamesYet()
             } else {
                 library
@@ -36,7 +33,7 @@ struct LibraryView: View {
         .toolbarWithMeButton {
             DownloadsToolbarItem(app: app, section: .library)
             UpdatesToolbarItem(library: model, failure: $updateFailure)
-            if !isEmpty {
+            if !model.isEmpty {
                 ToolbarItem {
                     Button("Add Game", systemImage: "plus", action: addGame)
                         .controllerFocus(isInBar: true, shape: .circle, action: addGame)
@@ -48,11 +45,6 @@ struct LibraryView: View {
         .failureAlert($updateFailure)
         .sheet(item: $getting) { offer in
             GetGameSheet(offer: offer, model: model).sheetSize()
-        }
-        .sheet(isPresented: $app.isAddingGame) {
-            AddGameView(model: app.addGame(), hosts: app.identity.burrow.map { app.buildHosts(on: $0) })
-                .sheetSize()
-                .growsFrom(isEmpty ? nil : .addGame, in: origins)
         }
     }
 

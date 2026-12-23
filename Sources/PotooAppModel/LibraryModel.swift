@@ -39,6 +39,8 @@ public final class LibraryModel {
     public private(set) var isLoaded = false
     /// Why the games couldn't be read the last time; the ones read before stay shown.
     public private(set) var unreadable: Reason?
+    /// Whether there is nothing to show yet: no game here and none a host offers.
+    public var isEmpty: Bool { games.isEmpty && offers.isEmpty }
     public var searchText = ""
     public var filter = Filter.all
     public var order = Order.recent

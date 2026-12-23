@@ -4,11 +4,15 @@ import SwiftUI
 import BurrowCore
 
 struct AddFriendView: View {
-    let model: FriendsModel
+    @State private var model: FriendsModel
     @Environment(\.dismiss) private var dismiss
     @State private var code = ""
     @State private var found: Introduction?
     @State private var invite: Invite?
+
+    init(model: FriendsModel) {
+        _model = State(initialValue: model)
+    }
 
     var body: some View {
         NavigationStack {

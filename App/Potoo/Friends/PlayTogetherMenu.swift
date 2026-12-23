@@ -18,7 +18,7 @@ struct PlayTogetherGames: View {
     static func choices(_ games: [Game], inviting chat: InviteChat, app: AppModel) -> ChoiceList {
         let choices = games.isEmpty
             ? [Choice(id: "none", title: Text("No Games to Play Together"), isEnabled: false) {}]
-            : games.map { game in Choice(id: "\(game.id)", title: Text(verbatim: game.name)) { app.playTogether(game.id, inviting: chat) } }
+            : games.map { game in Choice(id: "\(game.id)", title: Text(verbatim: game.name)) { Task { await app.playTogether(game.id, inviting: chat) } } }
         return ChoiceList(id: "play-together", title: Text("Play Together"), choices: choices)
     }
 }

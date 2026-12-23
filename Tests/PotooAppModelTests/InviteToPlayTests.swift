@@ -15,8 +15,8 @@ struct InviteToPlayTests {
         let play = app.play
         #expect(!(await play.inviteToHostedRoom(.person(FakeScenario.friend))))
 
-        app.playTogether(lantern.title, inviting: .person(FakeScenario.friend))
-        try await waitUntil { play.panel?.opening == .together }
+        await app.playTogether(lantern.title, inviting: .person(FakeScenario.friend))
+        #expect(play.panel?.opening == .together)
         #expect(play.invitee == .person(FakeScenario.friend))
         let room = try #require(await play.openRoom(access: .allFriends, capacity: 4))
         #expect(play.invitee == nil && play.failure == nil)
@@ -38,19 +38,6 @@ struct InviteToPlayTests {
         await play.playTogether(lantern.title)
         _ = try #require(await play.openRoom(access: .allFriends, capacity: 4))
         #expect(await scenario.world.messages(RoomInvite.self, for: FakeScenario.friend).isEmpty)
-    }
-
-    @Test func aPersonsPageClosesBeforeThePanelOpens() async throws {
-        let scenario = try await FakeScenario.standard()
-        let app = AppModel(services: TestWorld.services(on: scenario.device))
-        app.friendProfile = FakeScenario.friend
-        app.playTogether(lantern.title, inviting: .person(FakeScenario.friend))
-        #expect(app.friendProfile == nil)
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(app.play.panel == nil)
-        app.profileClosed()
-        try await waitUntil { app.play.panel != nil }
-        #expect(app.play.invitee == .person(FakeScenario.friend))
     }
 
     @Test func onlyGamesThatOpenThePanelArePlayableTogether() async throws {

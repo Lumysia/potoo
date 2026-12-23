@@ -62,12 +62,12 @@ struct GameRemovalTests {
         let app = AppModel(services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         app.paths[.library] = [.game(lantern.title), .installOptions(lantern.title)]
         app.paths[.home] = [.game(racers.title), .gameSettings(lantern.title)]
-        app.gameSettings = GameSettingsRequest(title: lantern.title, pane: .storage)
+        app.present(.gameSettings(GameSettingsRequest(title: lantern.title, pane: .storage)))
 
         #expect(await app.remove(lantern.title) == nil)
         #expect(app.paths[.library] == [])
         #expect(app.paths[.home] == [.game(racers.title)])
-        #expect(app.gameSettings == nil)
+        #expect(app.presented == nil)
     }
 
     @Test func aRefusedRemovalLeavesItsPagesOpen() async throws {
