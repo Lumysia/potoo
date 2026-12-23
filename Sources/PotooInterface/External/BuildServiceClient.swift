@@ -28,6 +28,8 @@ public struct BuildHost: Hashable, Sendable {
 public enum BuildUpdate: Hashable, Sendable {
     case accepted(BuildAccepted)
     case progress(BuildProgress)
+    /// The host holds its work back for this reason; nil once it goes on.
+    case paused(Reason?)
     case chunkReady(Chunk)
     case finished(BuildFinished.Result)
 }

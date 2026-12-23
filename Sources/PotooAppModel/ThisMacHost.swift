@@ -83,6 +83,8 @@ public final class BuildHostActivityModel {
     public private(set) var builds: [StoredBuild] = []
     public private(set) var storedBytes: Int64 = 0
     public private(set) var engineCommit = ""
+    /// What the open jobs wait for; nil while the host works on them or has none.
+    public private(set) var paused: Reason?
     public private(set) var availableBytes: Int64?
     public var failure: Reason?
     private let host: any ThisMacHost
@@ -108,6 +110,7 @@ public final class BuildHostActivityModel {
         builds = activity.builds
         storedBytes = activity.storedBytes
         engineCommit = activity.engineCommit
+        paused = open.isEmpty ? nil : activity.paused
         availableBytes = await host.folders().outputAvailableBytes
     }
 

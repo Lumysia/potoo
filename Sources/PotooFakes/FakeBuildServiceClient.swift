@@ -10,6 +10,8 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     private var logs: [BuildRequestID: ReplayLog<BuildUpdate>] = [:]
     private var seenMessages: Set<String> = []
     private var lastProgress: [BuildRequestID: BuildProgress] = [:]
+    private var hostOf: [BuildRequestID: PersonID] = [:]
+    private var lastPaused: [BuildRequestID: Reason] = [:]
     private var scanning = false
     private var rescan = false
     private let captureLog = ReplayLog<CaptureRequest>()
@@ -46,6 +48,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     public func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
         guard let hostActor = hostActors[host] else { throw .unknownHost }
         _ = log(of: request.id)
+        hostOf[request.id] = host
         var files: [Digest] = []
         for url in attachments {
             guard let data = FileManager.default.contents(atPath: url.path) else { throw .notFound }
@@ -156,7 +159,10 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     private func log(of request: BuildRequestID) -> ReplayLog<BuildUpdate> {
         if let log = logs[request] { return log }
         let log = ReplayLog<BuildUpdate>(supersedes: { new, old in
-            if case .progress = new, case .progress = old { true } else { false }
+            switch (new, old) {
+            case (.progress, .progress), (.paused, .paused): true
+            default: false
+            }
         })
         logs[request] = log
         return log
@@ -195,6 +201,10 @@ public actor FakeBuildServiceClient: BuildServiceClient {
             log(of: message.content.request).append(.chunkReady(message.content.chunk))
         }
         for status in await world.statuses(HostStatus.self) where hostActors[status.person] != nil {
+            for request in logs.keys where hostOf[request] == status.person && lastPaused[request] != status.status.paused {
+                lastPaused[request] = status.status.paused
+                log(of: request).append(.paused(status.status.paused))
+            }
             for progress in status.status.jobs {
                 for request in progress.requests where logs[request] != nil && lastProgress[request] != progress {
                     lastProgress[request] = progress

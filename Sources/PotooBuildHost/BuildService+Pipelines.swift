@@ -33,7 +33,7 @@ extension BuildService {
             }
             queued = false
         }
-        if queued { startWorker() }
+        if queued { await takeUpWork() }
         await flush()
     }
 
@@ -82,8 +82,7 @@ extension BuildService {
             try finish(job, state: .built, failure: nil, started: started, usageBefore: usageBefore)
             try keepAsSnapshot(work, of: buildKey, in: folder)
             try FileCloner.remove(folder)
-        } catch let failure as EngineFailure where failure.reason == .cancelled && interrupted == job {
-            try? update(job) { $0.state = .queued }
+        } catch where requeued(job) {
         } catch {
             let failure = error as? EngineFailure
             let reason = failure?.reason ?? (error as? Reason) ?? Reason(error)

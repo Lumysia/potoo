@@ -39,6 +39,7 @@ extension GameInstaller {
                 try await install(artifact, preparation)
                 return
             }
+            var reached: BuildProgress?
             for await update in client.updates(of: request) {
                 try Task.checkCancellation(or: .cancelled)
                 switch update {
@@ -46,7 +47,11 @@ extension GameInstaller {
                     log.note("\(line) phase=accepted")
                     setPhase(title, request, .building(nil))
                 case .progress(let progress):
+                    reached = progress
                     setPhase(title, request, .building(progress))
+                case .paused(let reason):
+                    log.note("\(line) phase=\(reason.map { "paused reason=\($0.logged)" } ?? "unpaused")")
+                    setPhase(title, request, .building(reached, paused: reason))
                 case .chunkReady:
                     break
                 case .finished(.failed(let step, _, let reason)):

@@ -106,12 +106,15 @@ public struct HostActivity: Codable, Hashable, Sendable {
     public var engineCommit: String
     /// What the stored builds take together, a file several of them share counted once.
     public var storedBytes: Int64
+    /// What the host's work waits for; nil while it may work.
+    public var paused: Reason?
 
-    public init(jobs: [HostJob] = [], builds: [StoredBuild] = [], engineCommit: String = "", storedBytes: Int64 = 0) {
+    public init(jobs: [HostJob] = [], builds: [StoredBuild] = [], engineCommit: String = "", storedBytes: Int64 = 0, paused: Reason? = nil) {
         self.jobs = jobs
         self.builds = builds
         self.engineCommit = engineCommit
         self.storedBytes = storedBytes
+        self.paused = paused
     }
 }
 

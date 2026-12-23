@@ -13,6 +13,8 @@ import typealias BurrowCore.PersonID
 public struct HostEntry: Identifiable, Hashable, Sendable {
     public enum State: Hashable, Sendable {
         case working(running: Int, waiting: Int)
+        /// A game plays on the host's machine, and what is asked of the host waits for it to end.
+        case paused(waiting: Int)
         case ready
         /// This Mac's own host is on, but no status from it has arrived yet.
         case connecting
@@ -40,7 +42,13 @@ public struct HostEntry: Identifiable, Hashable, Sendable {
         }
         self.isThisMac = isThisMac
         if let status = host.status {
-            state = status.jobs.isEmpty && status.queued == 0 ? .ready : .working(running: status.jobs.count, waiting: status.queued)
+            state = if status.paused != nil {
+                .paused(waiting: status.queued)
+            } else if status.jobs.isEmpty && status.queued == 0 {
+                .ready
+            } else {
+                .working(running: status.jobs.count, waiting: status.queued)
+            }
         } else {
             state = isThisMac && isOn ? .connecting : .offline
         }

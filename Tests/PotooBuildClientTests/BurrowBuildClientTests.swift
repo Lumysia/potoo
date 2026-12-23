@@ -58,6 +58,28 @@ struct BurrowBuildClientTests {
         try await eventually { await client.hosts().first?.name == "Studio Mac" }
     }
 
+    @Test func aHostThatMakesWayForAGameSaysSoToEachRequest() async throws {
+        await client.connect(fake.burrow)
+        let device = BurrowCore.DeviceID(host.description)
+        let peer = PeerDevice(person: host, device: try #require(device))
+        let progress = { (id: BuildRequestID) in BuildProgress(job: "job", requests: [id], step: BuildStep(name: "compile", reused: false), stepIndex: 0, stepCount: 1, elapsed: .seconds(1)) }
+        var status = HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queued: 1, paused: .hostPlaying)
+        try fake.setStatus(status, in: StatusKind(HostStatus.self), from: peer)
+        try await eventually { await client.hosts().first?.status?.paused == .hostPlaying }
+        let request = request()
+        try await client.submit(request, to: hostID, attachments: [])
+        try fromHost(BuildAccepted(request: request.id, job: "job", steps: []))
+        var updates = client.updates(of: request.id).makeAsyncIterator()
+        guard case .accepted = await updates.next() else { Issue.record("not accepted"); return }
+        guard case .paused(.hostPlaying) = await updates.next() else { Issue.record("not paused"); return }
+
+        status.paused = nil
+        status.jobs = [progress(request.id)]
+        try fake.setStatus(status, in: StatusKind(HostStatus.self), from: peer)
+        guard case .paused(nil) = await updates.next() else { Issue.record("still paused"); return }
+        guard case .progress = await updates.next() else { Issue.record("no progress"); return }
+    }
+
     @Test func aRequestGoesToTheHostsConversationAndItsAnswersReplay() async throws {
         await client.connect(fake.burrow)
         let request = request()

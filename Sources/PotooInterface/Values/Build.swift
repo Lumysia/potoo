@@ -253,7 +253,8 @@ public struct TransferWait: Codable, Hashable, Sendable {
 public struct InstallState: Hashable, Sendable {
     /// A new build on its way, from request to the atomic switch.
     public enum Preparation: Hashable, Sendable {
-        case building(BuildProgress?)
+        /// `paused` is why the host holds the build back; nil while it works on it or hasn't said.
+        case building(BuildProgress?, paused: Reason? = nil)
         case downloadable
         case downloading(TransferProgress)
         /// Verifying the chunks and laying them out for the engine; the host already signed the code.

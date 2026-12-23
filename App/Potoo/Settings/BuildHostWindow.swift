@@ -54,6 +54,9 @@ struct BuildHostWindow: View {
                 if model.open.isEmpty {
                     Text("Nothing is building.").foregroundStyle(.secondary)
                 }
+                if model.paused != nil {
+                    Text("Paused while a game plays on this Mac.").foregroundStyle(.secondary)
+                }
                 ForEach(model.open) { job in
                     HostJobRow(job: job) {
                         Button("Cancel") { Task { await model.cancel(job) } }

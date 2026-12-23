@@ -165,6 +165,10 @@ public protocol EngineBuilder: Sendable {
     /// looks for these in its game folders.
     var packageExtensions: Set<String> { get }
 
+    /// Whether the app at `application` is a game made with this engine, whoever started it. The
+    /// host's work waits while one runs on its Mac.
+    func isGame(_ application: URL) -> Bool
+
     /// Fetches and lays out what the host offers to build with, so the first build doesn't have to.
     func prepare() async throws(Reason)
 

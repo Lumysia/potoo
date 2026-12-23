@@ -81,7 +81,7 @@ private struct DownloadDetail: View {
                     LabeledContent("Build Host", value: hostName)
                 }
                 switch task.preparation {
-                case .building(let progress?):
+                case .building(let progress?, paused: nil):
                     LabeledContent("Step") {
                         Text("\(progress.stepIndex + 1) of \(progress.stepCount): \(Text(buildStep: progress.step.name))")
                     }
@@ -111,7 +111,9 @@ private struct DownloadDetail: View {
                     EmptyView()
                 }
             } footer: {
-                if case .downloading(let transfer) = task.preparation, transfer.waiting?.kind == .source {
+                if case .building(_, paused: .some) = task.preparation {
+                    Text("Someone is playing a game on the build host’s Mac. Your game goes on by itself when they finish.")
+                } else if case .downloading(let transfer) = task.preparation, transfer.waiting?.kind == .source {
                     Text("The build host is offline or doesn’t offer this download right now. It goes on by itself once the host is back.")
                 }
             }

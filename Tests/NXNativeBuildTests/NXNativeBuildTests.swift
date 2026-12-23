@@ -32,6 +32,19 @@ struct NXNativeBuildTests {
         #expect(reader.tail == ["extract v65536: 2.1 GB, reused (inputs unchanged)", "[RED] something failed"])
     }
 
+    @Test func aMacAppIsAGameWhenTheEnginePackedIt() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "games-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for (name, info) in [("Game", ["DMTitleID": "0100F2C0115B6000"]), ("Notes", ["CFBundleName": "Notes"])] {
+            let contents = folder.appending(path: "\(name).app/Contents")
+            try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0).write(to: contents.appending(path: "Info.plist"))
+        }
+        #expect(MainModule.title(of: folder.appending(path: "Game.app")) == TitleID("0100F2C0115B6000"))
+        #expect(MainModule.title(of: folder.appending(path: "Notes.app")) == nil)
+        #expect(MainModule.title(of: folder.appending(path: "Gone.app")) == nil)
+    }
+
     @Test func theMainModuleBuildIdComesFromTheFrameworkInfoPlist() throws {
         let framework = FileManager.default.temporaryDirectory.appending(path: "framework-\(UUID().uuidString)/DmGame.framework")
         defer { try? FileManager.default.removeItem(at: framework.deletingLastPathComponent()) }

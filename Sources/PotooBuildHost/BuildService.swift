@@ -15,6 +15,8 @@ public actor BuildService {
     var running: (job: BuildJobID, kind: JobKind, task: Task<Void, Never>)?
     var interrupted: BuildJobID?
     var stopping = false
+    /// What the host's work waits for; nil while it may work.
+    var paused: Reason?
     var readyChunks: [BuildJobID: [Chunk]] = [:]
     var progress: BuildProgress?
     var cursor = StepCursor()
@@ -104,11 +106,8 @@ public actor BuildService {
                 try RequestRow(id: request.id.rawValue, person: person.rawValue, job: job.rawValue, device: try Wire.encode(request.device), receivedAt: Date(), state: .waiting).insert(db)
                 try Self.queue(BuildAccepted(request: request.id, job: job, steps: plannedSteps(for: request.manifest)), to: person, in: db)
             }
-            if let running, running.kind == .pipelines {
-                interrupted = running.job
-                running.task.cancel()
-            }
-            startWorker()
+            if running?.kind == .pipelines { interrupt() }
+            await takeUpWork()
         }
         await flush()
     }
@@ -129,9 +128,7 @@ public actor BuildService {
             }
             return jobID
         }
-        if let stopped, let running, running.job.rawValue == stopped {
-            running.task.cancel()
-        }
+        if let stopped { abandon(BuildJobID(stopped)) }
     }
 
     /// Waits until every queued job has run.
@@ -145,11 +142,18 @@ public actor BuildService {
     /// Stops the running job so that it runs again on the next start, and takes no new one.
     public func stop() async {
         stopping = true
-        if let running {
-            interrupted = running.job
-            running.task.cancel()
-        }
+        interrupt()
         await waitUntilIdle()
+    }
+
+    /// Leaves the machine to something more important for as long as `reason` holds: the running
+    /// job ends as in `stop()` and is queued again, and no job runs until this is called with nil.
+    /// Requests are still taken, and answered at once when the host has what they ask for.
+    public func pause(for reason: Reason?) async {
+        guard paused != reason else { return }
+        paused = reason
+        if reason != nil { interrupt() }
+        await takeUpWork()
     }
 
     /// Restarts jobs a stopped host left open: they run again from their manifests, and the
@@ -163,7 +167,7 @@ public actor BuildService {
             let archives = try database.reading { db in try JobRow.filter(Column("kind") == JobKind.pipelines.rawValue && Column("state") == JobState.queued.rawValue).fetchAll(db) }
             for archive in archives { try await cancel(job: BuildJobID(archive.id)) }
         }
-        startWorker()
+        await takeUpWork()
     }
 
     /// Hands every queued message to the transport, oldest first for each person; when one
@@ -237,13 +241,43 @@ public actor BuildService {
         try OutboxRow(id: UUID().uuidString.lowercased(), person: person.rawValue, kind: Kind.descriptor.name, payload: try message.encoded(), createdAt: Date(), handedOver: false).insert(db)
     }
 
-    func startWorker() {
+    /// Pauses while one of `applications`, the apps open on this machine, is a game.
+    public func makeWay(for applications: [URL]) async {
+        await pause(for: applications.contains(where: engine.isGame) ? .hostPlaying : nil)
+    }
+
+    /// Runs the queued jobs, or, while the host is paused, tells whoever waits for them why they don't run.
+    func takeUpWork() async {
+        guard paused == nil else { return await publishStatus(force: true) }
         guard worker == nil else { return }
         worker = Task { await self.drain() }
     }
 
+    /// Ends the running job so that it runs again later, going on from its folder.
+    private func interrupt() {
+        guard let running else { return }
+        interrupted = running.job
+        running.task.cancel()
+    }
+
+    /// Ends `job` for good if it is the running one.
+    @discardableResult
+    func abandon(_ job: BuildJobID) -> Bool {
+        guard let running, running.job == job else { return false }
+        interrupted = nil
+        running.task.cancel()
+        return true
+    }
+
+    /// Puts `job` back in the queue when it ended because it was interrupted.
+    func requeued(_ job: BuildJobID) -> Bool {
+        guard interrupted == job else { return false }
+        try? update(job) { if $0.state.isOpen { $0.state = .queued } }
+        return true
+    }
+
     private func drain() async {
-        while !stopping, let job = try? database.reading({ db -> JobRow? in
+        while !stopping, paused == nil, let job = try? database.reading({ db -> JobRow? in
             for kind in JobKind.allCases {
                 if let row = try JobRow.filter(Column("state") == JobState.queued.rawValue && Column("kind") == kind.rawValue).order(Column("createdAt")).fetchOne(db) { return row }
             }

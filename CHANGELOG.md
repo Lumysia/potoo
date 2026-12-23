@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A Mac that builds games stops building while a game plays on it, so the game runs at full speed. It goes on from where it was when you quit, and a device waiting for a build says why it waits.
 - Every online player's saves follow them to their other devices, not only the first player's. A save that a whole device shares, such as an Animal Crossing island, is now kept apart from the players' own: it has its own history and backups, and its own question when two devices played on. Saves you have are carried over when you next start each game, and the old copies stay where they were. A game copy too old for this asks to be updated first.
 - Removing an online player who isn't playing no longer switches to them first, and removing any player now deletes their saves on this device, as the question says.
 - Pressing Play while a save is still being restored or sent to iCloud waits for that to finish, so on iPhone and iPad a game can't open a save that is only half in place.

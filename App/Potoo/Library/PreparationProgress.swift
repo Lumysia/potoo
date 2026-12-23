@@ -27,7 +27,7 @@ struct PreparationProgress: View {
     @ViewBuilder
     private var detail: some View {
         switch preparation {
-        case .building(let progress?):
+        case .building(let progress?, paused: nil):
             ViewThatFits(in: .horizontal) {
                 Self.joined([progress.line, progress.timeLeft])
                 progress.line
@@ -84,7 +84,7 @@ extension InstallState.Preparation {
     /// bytes while the game downloads.
     var fraction: Double? {
         switch self {
-        case .building(let progress): progress?.bar
+        case .building(let progress, let paused): progress?.bar ?? (paused == nil ? nil : 0)
         case .downloading(let transfer): transfer.fraction
         default: nil
         }

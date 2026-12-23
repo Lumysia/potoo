@@ -253,6 +253,7 @@ public actor FakeInstaller: Installer {
                 switch update {
                 case .accepted: set(title, .building(nil))
                 case .progress(let progress): set(title, .building(progress))
+                case .paused(let reason): set(title, .building(nil, paused: reason))
                 case .chunkReady: break
                 case .finished(.failed(let step, _, let reason)):
                     set(title, .failed(reason.with(["step": step])))

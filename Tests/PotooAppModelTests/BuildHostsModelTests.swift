@@ -59,6 +59,8 @@ struct BuildHostsModelTests {
         busy.queued = 2
         #expect(HostEntry(host: BuildHost(id: PotooInterface.PersonID("h"), name: "H", status: ready), thisMac: nil).state == .ready)
         #expect(HostEntry(host: BuildHost(id: PotooInterface.PersonID("h"), name: "H", status: busy), thisMac: nil).state == .working(running: 0, waiting: 2))
+        busy.paused = .hostPlaying
+        #expect(HostEntry(host: BuildHost(id: PotooInterface.PersonID("h"), name: "H", status: busy), thisMac: nil).state == .paused(waiting: 2))
     }
 
     @Test func exportedBuildFoldersAreListedApartAndCanBeRemoved() async throws {
