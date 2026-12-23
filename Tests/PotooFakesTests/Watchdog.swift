@@ -2,7 +2,7 @@ import Dispatch
 import Foundation
 import Testing
 
-/// Ends the test process when one test runs past `limit`, after naming it. It runs on its own
+/// Ends the test process when one test runs past `limit`, after recording an issue that names it. It runs on its own
 /// thread, so it fires even when no task can run any more, and the abort makes the Swift runtime
 /// print every thread's backtrace. A time limit can't do either: it only cancels, and needs a
 /// running executor to notice.
@@ -19,7 +19,7 @@ struct Watchdog: TestTrait, SuiteTrait, TestScoping {
         let deadline = DispatchTime.now() + .milliseconds(Int(limit.components.seconds * 1000))
         let watcher = Thread {
             guard finished.wait(timeout: deadline) == .timedOut else { return }
-            FileHandle.standardError.write(Data("Watchdog: \"\(name)\" (\(location.fileID):\(location.line)) ran past \(limit); aborting for a backtrace of every thread.\n".utf8))
+            Issue.record("Watchdog: \"\(name)\" ran past \(limit); aborting for a backtrace of every thread.", sourceLocation: location)
             abort()
         }
         watcher.start()
