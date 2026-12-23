@@ -14,6 +14,7 @@ import struct BurrowCore.Profile
 @Observable
 public final class PlayersModel {
     private static let events = Log("burrow.events")
+    private static let startup = Log("startup")
     public enum Phase {
         case opening
         /// The app asks who plays before opening anyone's part.
@@ -315,6 +316,7 @@ public final class PlayersModel {
             }
             if let route { app.open(route) }
         } catch {
+            Self.startup.problem("player's part not opened: \(error)")
             phase = .failed(error)
             await refresh()
         }
