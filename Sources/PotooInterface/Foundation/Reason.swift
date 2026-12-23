@@ -90,6 +90,9 @@ extension Reason {
     /// This machine has no engine set up to build with, so it can't be a build host yet.
     public static let engineNotSetUp = declare("engine-not-set-up")
 
+    /// The build host can't get the engine version it is set to build with, `commit`.
+    public static let engineVersionMissing = declare("engine-version-missing")
+
     public static let sessionEnded = declare("session-ended")
     public static let launchFailed = declare("launch-failed")
     public static let playingElsewhere = declare("playing-elsewhere")

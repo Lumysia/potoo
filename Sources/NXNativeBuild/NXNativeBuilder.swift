@@ -17,11 +17,15 @@ public struct NXNativeBuilder: EngineBuilder {
 
     public var engine: EngineID { Self.id }
     let config: NXNativeConfig
-    let checkouts: URL
+    private let checkouts: EngineCheckouts
 
     public init(config: NXNativeConfig, root: URL) {
         self.config = config
-        self.checkouts = root.appending(path: "engines")
+        checkouts = EngineCheckouts(repository: config.repository, folder: root.appending(path: "engines"), environment: config.environment)
+    }
+
+    public func prepare() async throws(Reason) {
+        _ = try await checkout(config.engineCommit)
     }
 
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
@@ -207,14 +211,8 @@ public struct NXNativeBuilder: EngineBuilder {
         return arguments
     }
 
-    /// A worktree of the engine repository at `commit`, made once and never changed.
-    func checkout(_ commit: String) async throws(Reason) -> URL {
-        guard commit.count >= 7, commit.allSatisfy(\.isHexDigit) else { throw Reason.malformed.with(["commit": commit]) }
-        let folder = checkouts.appending(path: commit)
-        if FileManager.default.fileExists(atPath: folder.appending(path: "scripts").path) { return folder }
-        let full = try await Tool.output("/usr/bin/git", ["-C", config.repository, "rev-parse", "--verify", "\(commit)^{commit}"], environment: config.environment)
-        _ = try await Tool.output("/usr/bin/git", ["-C", config.repository, "worktree", "add", "--detach", folder.path, full], environment: config.environment)
-        return folder
+    private func checkout(_ commit: String) async throws(Reason) -> URL {
+        try await checkouts.checkout(commit)
     }
 }
 

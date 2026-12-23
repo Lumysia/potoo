@@ -7,6 +7,7 @@ public final class ThisMacHostModel {
     public private(set) var state: ThisMacHostState = .off
     public private(set) var folders: HostFolders?
     public private(set) var people: [HostPerson] = []
+    public private(set) var problem: Reason?
     public private(set) var makesPipelineArchives = false
     public var failure: Reason?
     private let host: any ThisMacHost
@@ -23,6 +24,7 @@ public final class ThisMacHostModel {
         state = await host.state()
         folders = await host.folders()
         people = await host.people()
+        problem = await host.problem()
         makesPipelineArchives = await host.makesPipelineArchives()
     }
 

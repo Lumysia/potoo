@@ -3,6 +3,12 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
+    /// Has the engine at hand and everything the host knows of its games read with it.
+    public func getReady() async throws(Reason) {
+        try await engine.prepare()
+        try await describeControl()
+    }
+
     /// Reads the control data of every game source imported before the host kept it, once, and
     /// offers every stored image through this host's transport.
     public func describeControl() async throws(Reason) {

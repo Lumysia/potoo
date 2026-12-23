@@ -35,6 +35,19 @@ struct ThisMacHostModelTests {
         #expect(model.folders?.games.isEmpty == true)
     }
 
+    @Test func aHostThatCannotBuildStaysOnAndSaysWhy() async throws {
+        let host = FakeThisMacHost()
+        let model = ThisMacHostModel(host: host)
+        await model.turnOn()
+        #expect(model.problem == nil)
+        await host.report(problem: Reason.engineVersionMissing.with(["commit": "0123456"]))
+        await model.reload()
+        #expect(model.isOn)
+        #expect(model.problem?.code == Reason.engineVersionMissing.code)
+        await model.turnOff()
+        #expect(model.problem == nil)
+    }
+
     @Test func thePageFollowsWhatTheHostFinds() async throws {
         let host = FakeThisMacHost()
         let model = ThisMacHostModel(host: host)
