@@ -4,6 +4,7 @@
 
 - Potoo no longer loses files when something goes wrong while it saves them. Cheats and amiibo that can't move into iCloud, because it is full for example, stay on the device and move the next time. A list of game folders that can't be read is kept instead of being replaced by an empty one, a build host deletes no files while it can't tell which ones other games need, and a new amiibo never takes the place of another with the same name.
 - Getting a mod a friend shared only ever touches that mod's own folder, whatever the mod is called.
+- On iPhone and iPad, leaving a game brings Potoo back at once. When the game took long to shut down, its blank window stayed over the app and the screen was black until Potoo was closed.
 - Games are called by their own names, in the language you use Potoo in where the game has one, instead of names taken from their files with version tags and missing punctuation. Games already in your Library take the new names once their build host sends its list again.
 - Downloads opens and closes as often as you like. Once you had been to both Home and the Library, its panel could flash and vanish, and the buttons at the top then did nothing until you restarted Potoo.
 - A Mac that builds games uses all of its processor for it. The system had been holding the build host back, mostly to the slower cores, so preparing a game's shaders took more than twice as long as it needs to. The app in front stays as smooth as before.

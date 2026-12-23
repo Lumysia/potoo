@@ -12,6 +12,16 @@ import Testing
         #expect(focus.level == .active)
     }
 
+    @Test func anEndingGameIsNotWokenByTheClosingOverlayOrTheScene() {
+        var focus = GameFocus()
+        _ = focus.suspend(true)
+        focus.end()
+        #expect(focus.suspend(false).isEmpty)
+        for event: GameFocus.Event in [0, 1, 2, 3] {
+            #expect(focus.scene(event).isEmpty)
+        }
+    }
+
     @Test func anOverlayOverARoomGameLeavesItsFocusAlone() {
         var focus = GameFocus()
         #expect(focus.suspend(false).isEmpty)

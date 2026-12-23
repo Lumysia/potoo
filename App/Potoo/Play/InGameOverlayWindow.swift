@@ -30,7 +30,7 @@ import UIKit
     func hide() {
         window?.isHidden = true
         window = nil
-        beneath?.makeKey()
+        if beneath?.isHidden == false { beneath?.makeKey() }
     }
 }
 
