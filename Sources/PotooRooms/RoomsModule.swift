@@ -1,5 +1,6 @@
 import BurrowCore
 import Foundation
+import PotooBurrow
 import PotooInterface
 
 /// Rooms on Burrow's live rooms. Burrow decides who may enter and carries the traffic; this
@@ -72,11 +73,10 @@ public actor RoomsModule: Rooms {
     var statuses: [StatusEntry<RoomStatus>] = []
     var statusWatcher: Task<Void, Never>?
     var ticketWatcher: Task<Void, Never>?
-    var shownRoom: RoomStatus?
-    var shownTicket: RoomTicketStatus?
+    var shownRoom: KeptStatus<RoomStatus>?
+    var shownTicket: KeptStatus<RoomTicketStatus>?
     var ownTickets: [PotooInterface.RoomID: Data] = [:]
     var ownTicketWatcher: Task<Void, Never>?
-    var roomKeeper: Task<Void, Never>?
     private var opening = false
     let hub = EventHub<RoomChange>()
 
@@ -101,10 +101,8 @@ public actor RoomsModule: Rooms {
         ownTicketWatcher?.cancel()
         ownTicketWatcher = nil
         ownTickets = [:]
-        roomKeeper?.cancel()
-        roomKeeper = nil
-        shownRoom = nil
-        shownTicket = nil
+        shownRoom = KeptStatus(Self.roomStatus, in: parts.data)
+        shownTicket = KeptStatus(Self.roomTicket, in: parts.data)
         Task { await showRoom() }
         Task { await closeLeftInvites() }
         listingWatchers.values.forEach { $0.cancel() }
