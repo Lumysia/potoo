@@ -96,13 +96,19 @@ public final class GameDetailModel {
             return
         }
         async let install = services.installer.state(of: title)
-        let records = await services.sessions.records(of: title)
-        async let playTime = services.sessions.playTime(of: title)
+        let records: [PlayRecord]
+        switch await outcome({ () async throws(Reason) in try await self.services.sessions.records(of: self.title) }) {
+        case .success(let read): records = read
+        case .failure(let reason):
+            failure = reason
+            isLoaded = true
+            return
+        }
         game = Game(
             item: item, install: await install, records: records,
             cover: await services.covers.cover(of: item), banner: await services.covers.banner(of: item)
         )
-        self.playTime = await playTime
+        playTime = records.playTime
         weeksPlayed = Self.shown(records, by: .weekOfYear)
         daysPlayed = Self.shown(records, by: .day)
         source = await source(of: item)

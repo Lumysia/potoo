@@ -199,9 +199,9 @@ public protocol PlaySessions: Sendable {
     /// edited counts at once; nothing happens when the game isn't running or can't take it.
     func cheatsChanged(of title: TitleID) async
     /// Settled sessions from every device of the person, newest first.
-    func records(of title: TitleID?) async -> [PlayRecord]
+    func records(of title: TitleID?) async throws(Reason) -> [PlayRecord]
     /// Play time across devices, with overlapping time counted once.
-    func playTime(of title: TitleID) async -> Duration
+    func playTime(of title: TitleID) async throws(Reason) -> Duration
     /// Settles sessions the engine left unsettled; called at app start.
     func settleUnfinished() async
     /// Takes in play records carried over from an older app (a one-time conversion), stored and

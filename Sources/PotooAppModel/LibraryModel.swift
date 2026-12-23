@@ -37,6 +37,8 @@ public final class LibraryModel {
     public private(set) var games: [Game] = []
     public private(set) var offers: [Offer] = []
     public private(set) var isLoaded = false
+    /// Why the games couldn't be read the last time; the ones read before stay shown.
+    public private(set) var unreadable: Reason?
     public var searchText = ""
     public var filter = Filter.all
     public var order = Order.recent
@@ -176,13 +178,21 @@ public final class LibraryModel {
     }
 
     public func reload() async {
-        async let items = services.library.items()
         async let states = services.installer.states()
-        async let records = services.sessions.records(of: nil)
+        let items: [LibraryItem], records: [PlayRecord]
+        switch await outcome({ () async throws(Reason) in (try await self.services.library.items(), try await self.services.sessions.records(of: nil)) }) {
+        case .success(let read):
+            (items, records) = read
+            unreadable = nil
+        case .failure(let reason):
+            unreadable = reason
+            isLoaded = true
+            return
+        }
         let installs = Dictionary(await states.map { ($0.title, $0) }, uniquingKeysWith: { first, _ in first })
-        let played = Dictionary(grouping: await records, by: \.title)
+        let played = Dictionary(grouping: records, by: \.title)
         var games: [Game] = []
-        for item in await items {
+        for item in items {
             let title = item.entry.title
             let images = services.covers
             games.append(Game(item: item, install: installs[title], records: played[title] ?? [], cover: await images.cover(of: item), banner: await images.banner(of: item)))

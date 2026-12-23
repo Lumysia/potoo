@@ -25,7 +25,7 @@ public enum LibraryChange: Hashable, Sendable {
 /// console's home menu is; and the open player's collections, which sync to their own devices
 /// as personal records.
 public protocol GameLibrary: Sendable {
-    func items() async -> [LibraryItem]
+    func items() async throws(Reason) -> [LibraryItem]
     func item(_ title: TitleID) async -> LibraryItem?
     /// Adds a game a build host offers.
     func add(_ game: HostGame, from host: PersonID) async throws(Reason)

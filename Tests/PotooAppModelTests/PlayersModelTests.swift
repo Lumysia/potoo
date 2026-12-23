@@ -48,7 +48,7 @@ struct PlayersModelTests {
         #expect(model.app?.identity.isOnline == true)
         #expect(model.app?.section == .activity)
         #expect(await stacks.closeCount == 1)
-        #expect(await stacks.players.active().id == Self.noor.id)
+        #expect(try await stacks.players.active().id == Self.noor.id)
     }
 
     @Test func aPlayerWhoCantBeOpenedIsNotTheOneWhoPlayedLastAndOthersStillPlay() async throws {
@@ -64,7 +64,7 @@ struct PlayersModelTests {
             Issue.record("expected the failure, got \(model.phase)")
             return
         }
-        #expect(await stacks.players.active().id == Self.ines.id)
+        #expect(try await stacks.players.active().id == Self.ines.id)
         model.chooseAfterFailure()
         await model.play(as: Self.ines.id)
         #expect(model.active?.id == Self.ines.id)
@@ -72,7 +72,7 @@ struct PlayersModelTests {
         broken.withLock { $0 = false }
         await model.openAgain()
         #expect(model.active?.id == noor)
-        #expect(await stacks.players.active().id == noor)
+        #expect(try await stacks.players.active().id == noor)
     }
 
     @Test func aRunningGameKeepsThePlayer() async throws {

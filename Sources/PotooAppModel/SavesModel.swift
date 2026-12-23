@@ -43,7 +43,14 @@ public final class SavesModel {
     }
 
     public func reload() async {
-        let records = await services.sessions.records(of: title)
+        let records: [PlayRecord]
+        do throws(Reason) {
+            records = try await services.sessions.records(of: title)
+        } catch {
+            failure = error
+            isLoaded = true
+            return
+        }
         let parts = await services.saves.parts(of: title, for: slot)
         var shown: [Save] = []
         for part in parts {

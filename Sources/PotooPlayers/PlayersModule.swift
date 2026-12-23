@@ -23,14 +23,14 @@ public actor PlayersModule: Players {
         }
     }
 
-    public func all() async -> [Player] {
-        (try? await database.read(PlayersTables.all)) ?? []
+    public func all() async throws(Reason) -> [Player] {
+        try await read(PlayersTables.all)
     }
 
-    public func active() async -> Player {
-        let stored = try? await database.read { db in (try PlayersTables.activeID(db), try PlayersTables.all(db)) }
-        guard let (id, players) = stored, let first = players.first else { preconditionFailure("a device always has a player") }
-        return players.first { $0.id == id } ?? first
+    public func active() async throws(Reason) -> Player {
+        let (id, players) = try await read { db in (try PlayersTables.activeID(db), try PlayersTables.all(db)) }
+        guard let player = players.first(where: { $0.id == id }) ?? players.first else { throw .unreadableData }
+        return player
     }
 
     public func add(name: String, avatar: PlayerAvatar) async throws(Reason) -> Player {
@@ -101,6 +101,14 @@ public actor PlayersModule: Players {
             guard var stored = players.first(where: { $0.id == player }) else { throw Reason.notFound }
             try change(&stored, players)
             try PlayersTables.save(stored, db)
+        }
+    }
+
+    private func read<T: Sendable>(_ body: @Sendable (Database) throws -> T) async throws(Reason) -> T {
+        do {
+            return try await database.read(body)
+        } catch {
+            throw Reason(error)
         }
     }
 

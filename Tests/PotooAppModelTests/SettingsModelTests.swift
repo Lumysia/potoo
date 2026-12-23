@@ -65,9 +65,14 @@ struct SettingsModelTests {
         let url = try #require(URL(string: "https://relay-c.example.net"))
         #expect(!(await model.add(url, to: .relays)))
         await model.test(url, for: .relays)
-        if case .reachable = model.probe {
-            #expect(await model.add(url, to: .relays))
-            #expect(model.servers[.relays]?.count == 3)
-        }
+        let other = try #require(URL(string: "https://relay-d.example.net"))
+        #expect(model.result(of: other, for: .relays) == nil)
+        #expect(!(await model.add(other, to: .relays)))
+        #expect(!(await model.add(url, to: .nostrRelays)))
+        #expect(model.servers[.relays]?.count == 2)
+        #expect(model.result(of: url, for: .relays) != nil)
+        #expect(await model.add(url, to: .relays))
+        #expect(model.servers[.relays]?.count == 3)
+        #expect(model.result(of: url, for: .relays) == nil)
     }
 }

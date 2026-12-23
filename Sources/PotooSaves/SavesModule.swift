@@ -45,7 +45,7 @@ public actor SavesModule: Saves {
     let slot: UserSlot
     let device: DeviceID
     let cloud: (any SaveCloud)?
-    let people: @Sendable () async -> [UserSlot: PersonID]
+    let people: @Sendable () async throws(Reason) -> [UserSlot: PersonID]
     let engine: EngineLookup
     let storage: any AppStorage
     let settings: (any SettingsStore)?
@@ -61,7 +61,7 @@ public actor SavesModule: Saves {
 
     /// `database` holds what is the player's alone and `store` what the device keeps of every
     /// save; `people` names who plays in each slot, the online players only.
-    public init(database: any DatabaseWriter, store: any DatabaseWriter, player: Player, device: DeviceID, cloud: (any SaveCloud)?, people: @escaping @Sendable () async -> [UserSlot: PersonID], engine: @escaping EngineLookup, storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
+    public init(database: any DatabaseWriter, store: any DatabaseWriter, player: Player, device: DeviceID, cloud: (any SaveCloud)?, people: @escaping @Sendable () async throws(Reason) -> [UserSlot: PersonID], engine: @escaping EngineLookup, storage: any AppStorage, settings: (any SettingsStore)?) throws(Reason) {
         self.database = database
         self.store = store
         self.player = player.id
@@ -139,8 +139,9 @@ public actor SavesModule: Saves {
     /// the player's choice, and the engine's send replaces only the cloud version it last saw, so
     /// another device's newer save is never overwritten.
     func send(_ title: TitleID, _ part: SavePart) async {
-        guard let cloud, await owner(of: part) != nil, case .available = await cloud.status() else { return }
+        guard let cloud, case .available = await cloud.status() else { return }
         do throws(Reason) {
+            guard try await owner(of: part) != nil else { return }
             let game = try await ready(title)
             try await cloud.download(title)
             let place = try await place(of: title, in: cloud)
@@ -164,21 +165,21 @@ public actor SavesModule: Saves {
     public func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
         let own = (try? await store.read { db in try SavesTables.entries(of: title, part: part, in: db) }) ?? []
         var shared: [SaveLineageEntry] = []
-        if let cloud, let owner = await owner(of: part) { shared = (try? await cloud.lineage(of: title, owner: owner, as: part))?.entries ?? [] }
+        if let cloud, let owner = try await owner(of: part) { shared = (try? await cloud.lineage(of: title, owner: owner, as: part))?.entries ?? [] }
         var seen: Set<String> = []
         return SaveLineage((shared + own).filter { seen.insert($0.id).inserted })
     }
 
     /// Whose the save is in the cloud; nil for a player who keeps saves on this device only.
-    func owner(of part: SavePart) async -> SaveOwner? {
+    func owner(of part: SavePart) async throws(Reason) -> SaveOwner? {
         switch part {
         case .device: .device
-        case .player(let slot): await people()[slot].map(SaveOwner.person)
+        case .player(let slot): try await people()[slot].map(SaveOwner.person)
         }
     }
 
     func place(of title: TitleID, in cloud: any SaveCloud) async throws(Reason) -> SaveCloudPlace {
-        SaveCloudPlace(folder: try await cloud.folder(of: title), people: await people())
+        SaveCloudPlace(folder: try await cloud.folder(of: title), people: try await people())
     }
 
     func appendWaiting() async {
@@ -186,8 +187,8 @@ public actor SavesModule: Saves {
         let waiting = (try? await store.read { db in try SavesTables.unappended(in: db) }) ?? []
         var stuck: Set<TitleID> = []
         for entry in waiting where !stuck.contains(entry.title) {
-            guard let owner = await owner(of: entry.part) else { continue }
             do throws(Reason) {
+                guard let owner = try await owner(of: entry.part) else { continue }
                 try await cloud.append(entry, owner: owner)
             } catch {
                 Self.log.problem("lineage title=\(entry.title.rawValue) reason=\(error.code)")

@@ -69,7 +69,7 @@ struct LibraryMergeTests {
         let deviceDatabase = try DatabaseQueue(path: device.path)
         let first = try Library(device: deviceDatabase, player: try DatabaseQueue(path: player("a").path))
         let second = try Library(device: deviceDatabase, player: try DatabaseQueue(path: player("b").path))
-        #expect(await first.items().map(\.entry.title) == [shared, onlySecond])
+        #expect(try await first.items().map(\.entry.title) == [shared, onlySecond])
         #expect(await second.choice(for: shared)?.update == "sha256:new")
         #expect(await second.choice(for: onlySecond)?.update == "sha256:b")
         #expect(await first.item(shared)?.isFavorite == true)
@@ -92,6 +92,6 @@ struct LibraryMergeTests {
         try LibraryMerge.run(device: device, players: [player("a")])
 
         let reopened = try Library(device: try DatabaseQueue(path: device.path), player: try DatabaseQueue(path: player("a").path))
-        #expect(await reopened.items().map(\.isFavorite) == [true])
+        #expect(try await reopened.items().map(\.isFavorite) == [true])
     }
 }

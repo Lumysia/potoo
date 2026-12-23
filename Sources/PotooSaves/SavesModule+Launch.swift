@@ -27,7 +27,7 @@ extension SavesModule {
 
     private func compare(_ title: TitleID, _ part: SavePart, expected: Digest?) async throws(Reason) -> Comparison {
         let game = try await ready(title)
-        guard let cloud, await owner(of: part) != nil else { return Comparison(check: .ready(SaveDecision(choice: .offline))) }
+        guard let cloud, try await owner(of: part) != nil else { return Comparison(check: .ready(SaveDecision(choice: .offline))) }
         let status = await cloud.status()
         switch status {
         case .available: break

@@ -34,7 +34,10 @@ public final class AddGameModel {
     }
 
     public func reload() async {
-        owned = Set(await services.library.items().map(\.entry.title))
+        switch await outcome({ () async throws(Reason) in try await self.services.library.items() }) {
+        case .success(let items): owned = Set(items.map(\.entry.title))
+        case .failure(let reason): failure = reason
+        }
         var shelves: [Shelf] = []
         for host in await services.buildClient.hosts() {
             let catalog = await services.buildClient.catalog(of: host.id)

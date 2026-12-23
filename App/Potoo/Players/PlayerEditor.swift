@@ -93,8 +93,8 @@ struct PlayerEditor: View {
         }
     }
 
-    private func choosePhoto(_ image: Data) async {
-        guard let photo = await players.choosePhoto(image) else {
+    private func choosePhoto(_ image: Data?) async {
+        guard let image, let photo = await players.choosePhoto(image) else {
             isPhotoRejected = true
             return
         }

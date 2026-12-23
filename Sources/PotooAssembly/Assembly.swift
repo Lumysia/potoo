@@ -55,7 +55,7 @@ public enum Assembly {
     /// The active player's stores without starting anything, for a tool run beside the app.
     public static func open(root: URL, deviceClass: DeviceClass, firstPlayerName: String) async throws(Reason) -> OpenedApp {
         let device = try device(root: root, deviceClass: deviceClass, iCloudContainer: nil, firstPlayerName: firstPlayerName, pictures: NoPlayerPictures())
-        let app = try OpenedApp.open(await device.players.active(), on: device)
+        let app = try OpenedApp.open(try await device.players.active(), on: device)
         await app.attachWorkshop()
         return app
     }

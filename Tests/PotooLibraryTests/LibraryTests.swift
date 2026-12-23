@@ -74,12 +74,20 @@ struct LibraryTests {
         try await eventually { try await player.read { db in try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM library_outbox") } == 0 }
     }
 
+    @Test func aLibraryThatCantBeReadIsAnErrorAndNotEmpty() async throws {
+        let device = try DatabaseQueue()
+        let library = try Library(device: device, player: try DatabaseQueue())
+        try await library.add(game, from: host)
+        try await device.write { db in try db.execute(sql: "ALTER TABLE library_entries RENAME TO moved") }
+        await #expect(throws: Reason.self) { try await library.items() }
+    }
+
     @Test func removedGamesLeaveTheListAndRefuseChoices() async throws {
         let library = try Library(device: try DatabaseQueue(), player: try DatabaseQueue())
         try await library.add(game, from: host)
         try await library.choose(choice())
         try await library.remove(game.title)
-        #expect(await library.items().isEmpty)
+        #expect(try await library.items().isEmpty)
         #expect(await library.choice(for: game.title) == nil)
         await #expect(throws: Reason.notFound) { try await library.choose(choice()) }
         await #expect(throws: Reason.notFound) { try await library.remove(game.title) }

@@ -45,7 +45,7 @@ struct MomentsModelTests {
         let services = try await TestWorld.services(.preview, deviceClass: .iPhone)
         let app = AppModel(services: services)
         let model = app.moments(on: try #require(app.identity.burrow))
-        let items = await services.library.items().prefix(2).map(\.entry)
+        let items = try await services.library.items().prefix(2).map(\.entry)
         try #require(items.count == 2)
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         func record(_ id: String, _ title: TitleID, hoursAgo: Double, minutes: Double, with people: Set<PotooInterface.PersonID>? = nil) -> PlayRecord {

@@ -47,10 +47,14 @@ public actor Library: GameLibrary {
         Task { await records.send() }
     }
 
-    public func items() async -> [LibraryItem] {
-        guard let (entries, choices) = try? await device.read({ db in (try Self.entries(db), try Self.choices(db)) }),
-              let memberships = try? await player.read({ db in try Self.memberships(db) })
-        else { return [] }
+    public func items() async throws(Reason) -> [LibraryItem] {
+        let entries: [LibraryEntry], choices: [TitleID: PlayChoice], memberships: Set<CollectionMembership>
+        do {
+            (entries, choices) = try await device.read { db in (try Self.entries(db), try Self.choices(db)) }
+            memberships = try await player.read { db in try Self.memberships(db) }
+        } catch {
+            throw Reason(error)
+        }
         return entries.map { entry in
             LibraryItem(
                 entry: entry,
@@ -61,7 +65,7 @@ public actor Library: GameLibrary {
     }
 
     public func item(_ title: TitleID) async -> LibraryItem? {
-        await items().first { $0.entry.title == title }
+        try? await items().first { $0.entry.title == title }
     }
 
     public func add(_ game: HostGame, from host: PersonID) async throws(Reason) {

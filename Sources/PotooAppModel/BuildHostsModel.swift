@@ -232,7 +232,10 @@ public final class BuildHostsModel {
         let all = await services.buildClient.hosts()
         hosts = all.filter { $0.origin == .person }
         folders = all.filter { if case .buildFolder = $0.origin { true } else { false } }
-        items = await services.library.items()
+        switch await outcome({ () async throws(Reason) in try await self.services.library.items() }) {
+        case .success(let read): items = read
+        case .failure(let reason): problem = reason
+        }
     }
 
     @discardableResult
