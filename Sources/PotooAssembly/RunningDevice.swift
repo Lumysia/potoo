@@ -1,0 +1,55 @@
+#if canImport(Darwin)
+import Foundation
+import PotooBuildClient
+import PotooInstall
+import PotooInterface
+import PotooLibrary
+import PotooSystem
+
+/// What runs for the whole device, opened once and kept through every change of player.
+struct RunningDevice: Sendable {
+    let games: HomeMenu
+    let downloads: DeviceDownloads
+    #if os(macOS)
+    let thisMac: LocalBuildHost
+    #endif
+    private let drives: Task<Void, Never>
+
+    #if os(iOS)
+    private static let cableWants: (@Sendable () -> Void)? = {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(CableWantList.changed as CFString), nil, nil, true)
+    }
+    #else
+    private static let cableWants: (@Sendable () -> Void)? = nil
+    #endif
+
+    init(_ parts: DeviceParts) async throws(Reason) {
+        let games = try HomeMenu(parts.library)
+        #if os(macOS)
+        let thisMac = LocalBuildHost()
+        let thisMacChunks: (any ThisMacChunks)? = thisMac
+        self.thisMac = thisMac
+        #else
+        let thisMacChunks: (any ThisMacChunks)? = nil
+        #endif
+        let roots = BurrowPlace.fileRoots(storage: parts.storage)
+        let clients = BuildClients(folders: parts.folders) { BurrowBuildClient(roots: roots) }
+        let installer = try GameInstaller(database: parts.installs, device: parts.device, library: games, client: clients, engines: parts.engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop, thisMacChunks: thisMacChunks, announceCableWants: Self.cableWants)
+        self.games = games
+        downloads = DeviceDownloads(clients: clients, installer: installer)
+        drives = Task {
+            for await _ in DriveChanges.stream() { await installer.drivesChanged() }
+        }
+        let installed = parts.installed, engines = parts.engines, device = parts.device
+        await parts.workshop.use(games) { title in
+            guard let build = try? await installed.current(of: title), let runtime = try? engines.runtime(for: build) else { return nil }
+            return await runtime.capabilities(of: build, on: device)
+        }
+    }
+
+    func stop() async {
+        drives.cancel()
+        await downloads.stop()
+    }
+}
+#endif

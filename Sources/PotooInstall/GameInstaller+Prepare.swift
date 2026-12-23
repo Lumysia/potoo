@@ -17,9 +17,12 @@ extension GameInstaller {
 
     func follow(_ preparation: PreparationRecord) {
         let title = preparation.title
-        preparations[title]?.cancel()
+        preparations[title]?.task.cancel()
         board.begin(title, for: preparation.request.id)
-        preparations[title] = Task { [weak self] in await self?.run(preparation) }
+        preparations[title] = Preparing(request: preparation.request.id, task: Task { [weak self] in
+            await self?.run(preparation)
+            self?.ended.yield()
+        })
     }
 
     private func run(_ preparation: PreparationRecord) async {
@@ -105,9 +108,8 @@ extension GameInstaller {
         }
         let needed = artifact.uniqueChunks(for: device)
         let missing = needed.filter { !folder.has($0.digest) }
-        let key = request.rawValue
         let line = "title=\(title.rawValue) request=\(request.rawValue)"
-        try await chunks.holding(key, missing: missing, from: preparation.host, layout: layoutBytes(of: artifact)) { () async throws(Reason) in
+        try await chunks.holding(Errand(.prepare, title: title, request: request), missing: missing, from: preparation.host, layout: layoutBytes(of: artifact)) { () async throws(Reason) in
             try await download(missing, of: needed, for: preparation)
             board.show(.placing, of: title, for: request)
             let placing = ContinuousClock.now

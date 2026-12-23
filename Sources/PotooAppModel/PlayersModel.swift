@@ -130,7 +130,7 @@ public final class PlayersModel {
         }
         guard let target = players.first(where: { $0.id == player }) else { return }
         guard active?.id != player else { return }
-        await open(target, resuming: nil)
+        await open(target, resuming: nil, keepingDownloads: true)
     }
 
     public func add(name: String, avatar: PlayerAvatar) async -> Player? {
@@ -252,7 +252,8 @@ public final class PlayersModel {
         }
         opening = true
         defer { opening = false }
-        let section = await closePart()
+        let section = await closePart(keepingDownloads: false)
+        await stacks.rest()
         let moving = GamesMoving(plan: plan)
         phase = .movingGames(moving)
         let games = stacks.games
@@ -271,14 +272,14 @@ public final class PlayersModel {
         return failure == .cancelled ? nil : failure
     }
 
-    private func open(_ player: Player, resuming route: AppRoute?) async {
+    private func open(_ player: Player, resuming route: AppRoute?, keepingDownloads: Bool = false) async {
         guard !opening else { return }
         opening = true
         defer { opening = false }
-        await openPart(player, resuming: route, section: await closePart())
+        await openPart(player, resuming: route, section: await closePart(keepingDownloads: keepingDownloads))
     }
 
-    private func closePart() async -> AppSection? {
+    private func closePart(keepingDownloads: Bool) async -> AppSection? {
         let section = app?.section
         mirroring?.cancel()
         mirroring = nil
@@ -286,7 +287,7 @@ public final class PlayersModel {
             self.opened = nil
             phase = .opening
             pictures.burrow = nil
-            await opened.close()
+            await opened.close(keepingDownloads: keepingDownloads)
         }
         return section
     }
@@ -298,7 +299,7 @@ public final class PlayersModel {
             do {
                 try await stacks.players.activate(player.id)
             } catch {
-                await opened.close()
+                await opened.close(keepingDownloads: false)
                 throw error
             }
             self.opened = opened

@@ -23,6 +23,8 @@ extension GameInstaller {
         if let request = effects.cancel {
             try? await client.cancel(request)
         }
+        withdrawn[title] = nil
+        ended.yield()
         if effects.restore {
             startRestore(title)
         }
@@ -37,14 +39,20 @@ extension GameInstaller {
     }
 
     func stopWork(on title: TitleID) {
-        preparations.removeValue(forKey: title)?.cancel()
+        withdraw(title)
         restores.removeValue(forKey: title)?.cancel()
         rollbacks.removeValue(forKey: title)?.cancel()
         board.clear(title)
     }
 
+    private func withdraw(_ title: TitleID) {
+        guard let preparing = preparations.removeValue(forKey: title) else { return }
+        preparing.task.cancel()
+        withdrawn[title] = preparing.request
+    }
+
     func begin(_ title: TitleID) async -> Effects {
-        preparations.removeValue(forKey: title)?.cancel()
+        withdraw(title)
         board.clear(title)
         let choice = await library.choice(for: title)
         do throws(Reason) {

@@ -116,7 +116,7 @@ public actor FakeInstaller: Installer {
         guard let current = installs[title]?.current else { throw .notFound }
         for chunk in current.artifact.chunks(for: device) {
             guard let url = current.files[chunk.digest] else { continue }
-            if !(try await client.verify(chunk, at: url)) {
+            if !(try await client.verify(chunk, of: current.request, at: url)) {
                 try await client.fetch(chunk, of: current.request, to: url) { _ in }
             }
         }

@@ -7,12 +7,12 @@ extension ChunkStore {
         return await thisMacChunks.storedFiles(of: chunks, from: host).filter { folder.canLink($0.value) }
     }
 
-    func handOver(_ chunk: Chunk, from host: PersonRef) async -> Bool {
+    func handOver(_ chunk: Chunk, from host: PersonRef, for request: BuildRequestID) async -> Bool {
         let digest = chunk.digest
         guard let file = await linkable([chunk], from: host)[digest] else { return false }
         do throws(Reason) {
             try folder.fillDownload(of: digest, withLinkTo: file)
-            guard try await client.verify(chunk, at: folder.download(digest)) else {
+            guard try await client.verify(chunk, of: request, at: folder.download(digest)) else {
                 folder.removeDownload(digest)
                 log.problem("chunk=\(digest.rawValue) phase=handover-damaged")
                 return false
@@ -39,7 +39,7 @@ extension ChunkStore {
                 guard isIdle(chunk.digest) else { continue }
                 do throws(Reason) {
                     try folder.fillDownload(of: chunk.digest, withLinkTo: file)
-                    guard try await client.verify(chunk, at: folder.download(chunk.digest)), isIdle(chunk.digest) else {
+                    guard try await client.verify(chunk, of: build.request, at: folder.download(chunk.digest)), isIdle(chunk.digest) else {
                         folder.removeDownload(chunk.digest)
                         continue
                     }

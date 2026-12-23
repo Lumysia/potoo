@@ -281,7 +281,7 @@ struct GameInstallerTests {
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: stored.path)
         try Data("damaged".utf8).write(to: stored)
         try await rig.installer.verify(rig.title)
-        #expect(try await rig.client.verify(chunk, at: build.files[chunk.digest]!))
+        #expect(try await rig.client.verify(chunk, of: build.request, at: build.files[chunk.digest]!))
         await rig.finish()
     }
 

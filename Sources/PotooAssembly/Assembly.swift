@@ -53,9 +53,7 @@ public enum Assembly {
 
     public static func open(root: URL, deviceClass: DeviceClass, firstPlayerName: String) async throws(Reason) -> OpenedApp {
         let device = try device(root: root, deviceClass: deviceClass, iCloudContainer: nil, firstPlayerName: firstPlayerName, pictures: NoPlayerPictures())
-        let app = try OpenedApp.open(try await device.players.active(), on: device)
-        await app.attachWorkshop()
-        return app
+        return try OpenedApp.open(try await device.players.active(), on: device, running: try await RunningDevice(device))
     }
 
     static func device(root: URL, deviceClass: DeviceClass, iCloudContainer: String?, firstPlayerName: String, pictures: any PlayerPictures) throws(Reason) -> DeviceParts {
@@ -144,11 +142,12 @@ public enum Assembly {
     }
 }
 
-struct LiveStacks: PlayerStacks {
-    let device: DeviceParts
+actor LiveStacks: PlayerStacks {
+    nonisolated let device: DeviceParts
     nonisolated let players: any Players
     nonisolated let photos: any PlayerPhotos
     nonisolated let games: any GamesStorage
+    private var running: RunningDevice?
 
     init(device: DeviceParts) {
         self.device = device
@@ -158,49 +157,62 @@ struct LiveStacks: PlayerStacks {
     }
 
     func open(_ player: Player) async throws(Reason) -> OpenedPlayer {
-        try await opening(player)
+        let running: RunningDevice
+        if let current = self.running {
+            running = current
+        } else {
+            running = try await RunningDevice(device)
+            self.running = running
+        }
+        return try await opening(player, on: running)
+    }
+
+    func rest() async {
+        await running?.stop()
+        running = nil
     }
 
     @MainActor
-    private func opening(_ player: Player) async throws(Reason) -> OpenedPlayer {
+    private func opening(_ player: Player, on running: RunningDevice) async throws(Reason) -> OpenedPlayer {
         let log = Log("startup")
         var step = ContinuousClock.now
         let done = { (name: String) in
             log.note("step=\(name) ms=\((ContinuousClock.now - step).milliseconds)")
             step = .now
         }
-        let app = try OpenedApp.open(player, on: device)
+        let app = try OpenedApp.open(player, on: device, running: running)
         done("stores")
         await app.registerModuleSettings()
-        await app.attachWorkshop()
         done("settings")
-        await app.installer.start()
-        let installer = app.installer
-        let drives = Task {
-            for await _ in DriveChanges.stream() { await installer.drivesChanged() }
-        }
+        let kept = await running.downloads.enter(player.id)
         done("installer")
         await app.sessions.settleUnfinished()
         done("sessions")
         let saves = app.saves
         let sending = Task { await saves.sendWaiting() }
-        let following = [drives, sending, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
+        let following = [sending, EngineSettings.follow(installer: app.installer, engines: device.engines, settings: app.settings)]
         let opened: Opened
         do {
-            let place = PlayerPlace(root: device.root, player: player.id)
-            opened = try await BurrowConnection.connecting(try await Burrow.open(BurrowPlace.configuration(place, storage: device.storage)), with: app.connect)
+            let ready: Opened
+            if let kept {
+                ready = .ready(kept)
+            } else {
+                ready = try await Burrow.open(BurrowPlace.configuration(PlayerPlace(root: device.root, player: player.id), storage: device.storage))
+            }
+            opened = try await BurrowConnection.connecting(ready, with: app.connect)
         } catch {
             log.problem("step=burrow reason=\(Reason(error).code) ms=\((ContinuousClock.now - step).milliseconds)")
-            await app.close(following: following)
+            await app.close(following: following, keepingDownloads: true)
             throw Reason(error)
         }
         done("burrow")
-        return OpenedPlayer(services: app.services(burrow: opened, players: device.players)) {
-            await app.close(following: following)
+        return OpenedPlayer(services: app.services(burrow: opened, players: device.players)) { keepingDownloads in
+            await app.close(following: following, keepingDownloads: keepingDownloads)
         }
     }
 
     func forget(_ player: PlayerID) async throws(Reason) -> Bool {
+        await running?.downloads.end(player)
         let configuration = await BurrowPlace.configuration(PlayerPlace(root: device.root, player: player), storage: device.storage)
         do {
             return try Burrow.forget(configuration)

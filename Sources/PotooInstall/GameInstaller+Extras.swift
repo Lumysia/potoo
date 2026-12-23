@@ -42,9 +42,8 @@ extension GameInstaller {
     }
 
     private func join(_ chunk: Chunk, to request: BuildRequestID, of title: TitleID, from host: PersonRef) async throws(Reason) {
-        let key = "archive/" + request.rawValue
         var joined = false
-        try await chunks.holding(key, missing: folder.has(chunk.digest) ? [] : [chunk], from: host, layout: 0) { () async throws(Reason) in
+        try await chunks.holding(Errand(.archive, title: title, request: request), missing: folder.has(chunk.digest) ? [] : [chunk], from: host, layout: 0) { () async throws(Reason) in
             try await chunks.obtain(chunk, from: host, for: request)
             let kept = try await transact { db in try InstallTables.record(title, db) }
             guard var build = kept?.builds.first(where: { $0.request == request }) else { return }

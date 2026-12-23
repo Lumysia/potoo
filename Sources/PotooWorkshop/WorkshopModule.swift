@@ -10,7 +10,7 @@ public actor WorkshopModule: Workshop {
     private let platform: Platform
     var sharing: Sharing?
     var shared: [WorkshopEntryID: SharedMod] = [:]
-    private var library: (any GameLibrary)?
+    private var library: (any DeviceGames)?
     private var capabilities: (@Sendable (TitleID) async -> Set<Capability>?)?
     let hub = EventHub<WorkshopChange>()
 
@@ -22,7 +22,7 @@ public actor WorkshopModule: Workshop {
         self.platform = platform
     }
 
-    public func use(_ library: any GameLibrary, capabilities: @escaping @Sendable (TitleID) async -> Set<Capability>?) {
+    public func use(_ library: any DeviceGames, capabilities: @escaping @Sendable (TitleID) async -> Set<Capability>?) {
         self.library = library
         self.capabilities = capabilities
     }

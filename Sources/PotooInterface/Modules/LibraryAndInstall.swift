@@ -22,21 +22,25 @@ public enum LibraryChange: Hashable, Sendable {
 }
 
 /// The games on this device and how each one is played, the same for every player on it, as a
-/// console's home menu is; and the open player's collections, which sync to their own devices
-/// as personal records.
-public protocol GameLibrary: Sendable {
-    func items() async throws(Reason) -> [LibraryItem]
-    func item(_ title: TitleID) async -> LibraryItem?
+/// console's home menu is.
+public protocol DeviceGames: Sendable {
     /// Adds a game a build host offers.
     func add(_ game: HostGame, from host: PersonRef) async throws(Reason)
     /// Takes what `host`'s catalog now says of the games added from it, such as their names.
     func update(from games: [HostGame], on host: PersonRef) async throws(Reason)
     func remove(_ title: TitleID) async throws(Reason)
-    func setMember(_ title: TitleID, of collection: String, _ isMember: Bool) async throws(Reason)
     func choice(for title: TitleID) async -> PlayChoice?
     /// Stores how the game is played on this device; its install follows with a new build.
     func choose(_ choice: PlayChoice) async throws(Reason)
     func changes() -> AsyncStream<LibraryChange>
+}
+
+/// The device's games as the open player sees them, with their collections, which sync to their
+/// own devices as personal records.
+public protocol GameLibrary: DeviceGames {
+    func items() async throws(Reason) -> [LibraryItem]
+    func item(_ title: TitleID) async -> LibraryItem?
+    func setMember(_ title: TitleID, of collection: String, _ isMember: Bool) async throws(Reason)
 }
 
 /// Space the player can free on this device.

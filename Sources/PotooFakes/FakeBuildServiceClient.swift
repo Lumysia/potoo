@@ -120,7 +120,7 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         }
     }
 
-    public func verify(_ chunk: Chunk, at file: URL) async throws(Reason) -> Bool {
+    public func verify(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async throws(Reason) -> Bool {
         FileManager.default.contents(atPath: file.path).map { FakeDigest.of($0) == chunk.digest } ?? false
     }
 
