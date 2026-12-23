@@ -9,7 +9,6 @@ struct BuildSourcePage: View {
     let model: BuildHostsModel
     let id: BuildSource.ID
     @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
     @State private var removing: SourceRemoval?
 
     private var source: BuildSource? { model.sources.first { $0.id == id } }
@@ -27,8 +26,6 @@ struct BuildSourcePage: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { await model.followHosts() }
-        .onAppear { name = model.person(id)?.nickname ?? "" }
-        .onChange(of: model.person(id)?.nickname) { _, new in name = new ?? "" }
         .removeSourceDialog($removing, model: model)
         .failureAlert(model.failure) { model.failure = nil }
         .failureAlert(Binding(get: { model.problem }, set: { model.problem = $0 }))
@@ -43,13 +40,9 @@ struct BuildSourcePage: View {
             } actions: {}
             if source.isPerson, let person = model.person(id) {
                 Section {
-                    LabeledContent("Name") {
-                        TextField("Name", text: $name, prompt: Text(verbatim: person.profile.name))
-                            .labelsHidden()
-                            .multilineTextAlignment(.trailing)
-                            .submitLabel(.done)
-                            .onSubmit { Task { await model.rename(id, to: name) } }
-                            .controllerField()
+                    NameField(title: "Name", placeholder: person.profile.name, stored: person.nickname ?? "") { name in
+                        await model.rename(id, to: name)
+                        return true
                     }
                 } footer: {
                     Text("Only you see this name. Leave it empty to use the name the host gives itself.")

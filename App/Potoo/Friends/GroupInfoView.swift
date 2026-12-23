@@ -10,7 +10,6 @@ struct GroupInfoView: View {
     @State var model: GroupInfoModel
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
     @State private var isAddingPeople = false
     @State private var isLeaving = false
     @State private var isPhotoRejected = false
@@ -91,8 +90,6 @@ struct GroupInfoView: View {
                 Text("Choose another photo.")
             }
             .failureAlert(model.friends.failure, covered: isAddingPeople) { model.friends.failure = nil }
-            .onAppear { name = model.group?.name ?? "" }
-            .onChange(of: model.group?.name) { _, new in name = new ?? "" }
             .onChange(of: model.group == nil) { _, left in
                 if left { dismiss() }
             }
@@ -102,17 +99,7 @@ struct GroupInfoView: View {
 
     private func editing(_ group: ChatGroup) -> some View {
         Section {
-            LabeledContent("Name") {
-                TextField("Name", text: $name, prompt: Text(verbatim: group.name))
-                    .labelsHidden()
-                    .multilineTextAlignment(.trailing)
-                    .submitLabel(.done)
-                    .onSubmit {
-                        Task {
-                            if !(await model.rename(to: name)) { name = group.name }
-                        }
-                    }
-            }
+            NameField(title: "Name", placeholder: group.name, stored: group.name) { await model.rename(to: $0) }
             PhotoChooser { image in
                 guard let photo = await model.photo(from: image) else {
                     isPhotoRejected = true

@@ -85,7 +85,6 @@ private struct FriendProfileView: View {
     @State var model: FriendProfileModel
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
-    @State private var nickname = ""
     @State private var isConfirmingRemoval = false
     @State private var isConfirmingBlock = false
 
@@ -115,12 +114,9 @@ private struct FriendProfileView: View {
                         PersonActivityLink(person: person.id, model: app.moments(on: model.burrow))
                     }
                     Section {
-                        LabeledContent("Nickname") {
-                            TextField("Nickname", text: $nickname, prompt: Text(verbatim: person.profile.name))
-                                .labelsHidden()
-                                .multilineTextAlignment(.trailing)
-                                .submitLabel(.done)
-                                .onSubmit { Task { await model.setNickname(nickname) } }
+                        NameField(title: "Nickname", placeholder: person.profile.name, stored: person.nickname ?? "") { name in
+                            await model.setNickname(name)
+                            return true
                         }
                     } footer: {
                         Text("Only you see a nickname.")
@@ -152,8 +148,6 @@ private struct FriendProfileView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task { await model.follow() }
-        .onAppear { nickname = model.person?.nickname ?? "" }
-        .onChange(of: model.person?.nickname) { _, new in nickname = new ?? "" }
         .failureAlert(model.failure) { model.failure = nil }
         .confirmationDialog("Remove \(model.person?.displayName ?? "")?", isPresented: $isConfirmingRemoval, titleVisibility: .visible) {
             AsyncButton("Remove Friend", role: .destructive) {
