@@ -2,10 +2,13 @@
 
 import PackageDescription
 
+#if compiler(>=6.4) && !compiler(>=6.4.4)
+#error("Swift 6.4 before 6.4.4 (Xcode 27 before 27.3) builds a Potoo that crashes at launch: swiftlang/swift#92915")
+#endif
+
 let concurrency: [SwiftSetting] = [
     .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
     .enableUpcomingFeature("InferIsolatedConformances"),
-    .unsafeFlags(["-Xllvm", "-sil-disable-pass=optimize-hop-to-executor"]),
 ]
 
 let appLayer: [SwiftSetting] = concurrency + [.defaultIsolation(MainActor.self)]

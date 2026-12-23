@@ -66,6 +66,7 @@ actor LocalBuildHost: ThisMacHost {
         } catch {
             throw Reason.unexpected.with(["operation": "stop-build-host", "error": String(describing: error)])
         }
+        try LocalHostSettings.stored.change(from: LocalHostSettings()) { $0.program = nil }
     }
 
     func restart() async throws(Reason) {
@@ -211,7 +212,12 @@ actor LocalBuildHost: ThisMacHost {
     /// keep an old host running.
     static func registerUpdatedProgram() async {
         do {
-            guard let settings = try LocalHostSettings.stored.read(), agent.status == .enabled, let program, settings.program != program else { return }
+            guard let settings = try LocalHostSettings.stored.read(), let program else { return }
+            switch agent.status {
+            case .enabled: guard settings.program != program else { return }
+            case .notRegistered, .notFound: guard settings.program != nil else { return }
+            default: return
+            }
             try? await agent.unregister()
             try agent.register()
             try LocalHostSettings.stored.change(from: settings) { $0.program = program }

@@ -9,7 +9,8 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     /// friend request; nil until the host is first turned on.
     public var owner: String?
     /// Which build of the app's host program the system was last told to run, so an updated
-    /// app registers its new one.
+    /// app registers its new one; nil while the host is off. Still set while the system has no
+    /// host registered means the app ended halfway through registering one.
     public var program: String?
     /// Whether the host compiles pipeline archives for the devices it builds for. Off unless the
     /// owner turns it on.
