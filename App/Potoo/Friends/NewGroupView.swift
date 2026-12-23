@@ -6,8 +6,14 @@ struct NewGroupView: View {
     let model: FriendsModel
     let open: (Scope) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var name = ""
+    @State private var name: String
     @State private var members: Set<PersonID> = []
+
+    init(model: FriendsModel, name: String = "", open: @escaping (Scope) -> Void) {
+        self.model = model
+        self.open = open
+        _name = State(initialValue: name)
+    }
 
     var body: some View {
         NavigationStack {

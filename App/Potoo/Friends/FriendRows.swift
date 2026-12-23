@@ -26,7 +26,11 @@ struct ChatRow: View {
             if chat.last != nil {
                 ChatPreview(chat: chat)
             } else if case .group(let id) = chat.id, let group = app.identity.burrow?.friends.directory.groups[id] {
-                Text("\(group.members.count) members")
+                if group.isOutdated {
+                    Text("Can’t Be Used Anymore")
+                } else {
+                    Text("\(group.members.count) members")
+                }
             }
         }
     }

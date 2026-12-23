@@ -152,7 +152,7 @@ struct PlayersModelTests {
         let app = try #require(model.app)
         app.open(.section(.friends))
         await app.identity.create(name: "Ines", deviceName: "Test Phone")
-        app.identity.confirmRecoveryPhraseSaved()
+        await app.identity.confirmRecoveryPhraseSaved()
         try await eventually { await stacks.openCount == 2 }
         try await eventually { model.active?.person != nil }
         #expect(model.players.first?.person != nil)

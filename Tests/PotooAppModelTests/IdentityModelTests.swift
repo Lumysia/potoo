@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PotooAppModel
+import PotooFakes
 import PotooTestWorld
 import PotooInterface
 import PotooTestSupport
@@ -24,9 +25,30 @@ struct IdentityModelTests {
         #expect(app.identity.isOnline)
         #expect(app.identity.working == nil)
         #expect(!app.identity.canCancel)
-        app.identity.confirmRecoveryPhraseSaved()
+        await app.identity.confirmRecoveryPhraseSaved()
         #expect(app.identity.step == nil)
         #expect(app.presented == .addGame)
+    }
+
+    @Test func aRecoveryPhraseNotSaidToBeSavedShowsAgainTheNextTime() async throws {
+        let first = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
+        first.open(.addGame)
+        await first.identity.create(name: "Robin", deviceName: "Test Phone")
+        let shown = try #require(first.identity.step)
+        let burrow = try #require(first.identity.burrow)
+
+        func reopened() async throws -> AppModel {
+            AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(burrow)))
+        }
+        let second = try await reopened()
+        try await eventually { second.identity.step == shown }
+        #expect(!second.identity.canCancel)
+        await second.identity.confirmRecoveryPhraseSaved()
+        #expect(second.identity.step == nil)
+
+        let third = try await reopened()
+        await third.identity.showUnsavedRecoveryPhrase()
+        #expect(third.identity.step == nil)
     }
 
     @Test func wordsThatAreNoRecoveryPhraseAreSaidToBeWrong() async throws {
@@ -44,7 +66,7 @@ struct IdentityModelTests {
         #expect(app.identity.step == .choose)
         #expect(app.presented != .newMoment)
         await app.identity.create(name: "Robin", deviceName: "Test Phone")
-        app.identity.confirmRecoveryPhraseSaved()
+        await app.identity.confirmRecoveryPhraseSaved()
         #expect(app.presented == .newMoment)
         #expect(app.section == .activity)
         app.open(.addFriend)

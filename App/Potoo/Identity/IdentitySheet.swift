@@ -129,8 +129,8 @@ private struct RecoveryPhraseView: View {
                 Text("Write these words down in order and keep them offline. They’re the only way back if you lose every device, and they’re shown only now.")
             }
             Section {
-                Button("I Wrote Them Down in Order", action: model.confirmRecoveryPhraseSaved)
-                    .controllerFocus(isDefault: true, action: model.confirmRecoveryPhraseSaved)
+                AsyncButton("I Wrote Them Down in Order") { await model.confirmRecoveryPhraseSaved() }
+                    .controllerFocus(isDefault: true)
             }
         }
         .navigationTitle("Recovery Phrase")

@@ -4,6 +4,9 @@
 
 - A Mac that builds games checks what friends ask of it: mods that are too large are turned down before they're fetched, and a request that mixes up two games isn't built.
 - When a game's cheats or your amiibo can't be read, Potoo says so and asks whether to play without them. The game started without them and nobody was told.
+- Your recovery phrase is shown again the next time you open Potoo until you say you saved it. Closing Potoo at the wrong moment lost it for good.
+- Groups are safer: someone removed or made a viewer can't change the group or write in it any more, and an admin can only manage people who became admin later. Groups made before can't be used. They keep their messages, say so, and offer Create Again.
+- Potoo's online part is safer: a friend can't use up messages meant for someone else, a stolen device can't speak for your others, and nobody can put a room of their own in place of an open one. Update Potoo on all your devices, and ask your friends to: older versions can't connect to this one.
 - Asking for a game again right after cancelling it builds the game. The new request could be cancelled along with the old one.
 - Potoo says when it can't read your library, your play time or your players, and offers Try Again. It used to show an empty library, no play time, or the wrong player.
 - Setting up an online identity tells a mistyped recovery phrase from a missing connection, and a group that can't be made or a server that can't be added says why.

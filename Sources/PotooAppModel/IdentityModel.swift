@@ -83,8 +83,23 @@ public final class IdentityModel {
         }
     }
 
-    public func confirmRecoveryPhraseSaved() {
-        complete()
+    public func showUnsavedRecoveryPhrase() async {
+        guard step == nil, let burrow else { return }
+        let unsaved = await outcome { () async throws(BurrowError) in try await burrow.identity.unsavedRecoveryPhrase() }
+        guard step == nil, case .success(let phrase?) = unsaved else { return }
+        step = .saveRecoveryPhrase(phrase.words)
+    }
+
+    public func confirmRecoveryPhraseSaved() async {
+        guard let burrow else { return }
+        let confirmed = await outcome { () async throws(BurrowError) in try await burrow.identity.confirmRecoveryPhraseSaved() }
+        if case .failure(let error) = confirmed {
+            failure = .burrow(error)
+        } else if setup == nil {
+            step = nil
+        } else {
+            complete()
+        }
     }
 
     public func link(deviceName: String) async {
