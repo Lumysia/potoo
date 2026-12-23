@@ -26,30 +26,24 @@ struct PreparationProgress: View {
     }
 }
 
-/// How far a game's preparation is in one line under a thin bar, for a place with no room for
-/// what is going on and how far on lines of their own.
-struct CompactPreparation: View {
+/// What is going on with a game's preparation and how far it is in one line, for a place with no
+/// room for a line each; the place draws the bar where it has room for it.
+struct PreparationLine: View {
     let preparation: InstallState.Preparation
-    let alignment: HorizontalAlignment
 
     var body: some View {
-        VStack(alignment: alignment, spacing: 6) {
-            if preparation.isUnderWay {
-                PreparationBar(fraction: preparation.fraction)
-            }
-            Group {
-                if case .building(.running, paused: nil) = preparation {
-                    PreparationDetail(preparation: preparation)
-                } else {
-                    ViewThatFits(in: .horizontal) {
-                        Text(verbatim: preparation.systemLine)
-                        Text(verbatim: preparation.summary)
-                    }
+        Group {
+            if case .building(.running, paused: nil) = preparation {
+                PreparationDetail(preparation: preparation)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: preparation.systemLine)
+                    Text(verbatim: preparation.summary)
                 }
             }
-            .monospacedDigit()
-            .lineLimit(1)
         }
+        .monospacedDigit()
+        .lineLimit(1)
     }
 }
 
