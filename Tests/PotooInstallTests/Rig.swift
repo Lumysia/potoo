@@ -95,6 +95,14 @@ struct Rig {
         return try #require(await installer.state(of: title).current)
     }
 
+    /// Runs `change` and returns once the installer has decided what it means for the game, also
+    /// when that is to do nothing.
+    func decided(after change: () async throws -> Void) async throws {
+        var decisions = installer.changes().makeAsyncIterator()
+        try await change()
+        while let title = await decisions.next(), title != self.title {}
+    }
+
     /// Changes the play choice and waits for the installer to switch to the build it asked for.
     @discardableResult
     func choose(_ choice: PlayChoice) async throws -> InstalledBuild {
@@ -186,6 +194,7 @@ actor Switchboard: BuildServiceClient {
     private(set) var hidesCatalogs = false
     private(set) var fetchDelay: Duration = .zero
     private(set) var fetched: [Digest] = []
+    private(set) var refusedFetches = 0
     private(set) var verified: [URL] = []
 
     init(_ base: FakeBuildServiceClient) {
@@ -258,7 +267,10 @@ actor Switchboard: BuildServiceClient {
     }
 
     func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL, progress: @escaping @Sendable (TransferProgress) -> Void) async throws(Reason) {
-        guard !isOffline else { throw .offline }
+        guard !isOffline else {
+            refusedFetches += 1
+            throw .offline
+        }
         fetched.append(chunk.digest)
         await gate.pass(.fetch)
         try? await Task.sleep(for: fetchDelay)

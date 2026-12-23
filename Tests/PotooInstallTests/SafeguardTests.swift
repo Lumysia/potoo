@@ -14,7 +14,7 @@ struct SafeguardTests {
         await rig.client.setOffline(true)
 
         await rig.installer.firstLaunchEnded(rig.title, request: second.request, playable: false)
-        try await Task.sleep(for: .milliseconds(100))
+        try await eventually { await rig.client.refusedFetches > 0 }
         #expect(await rig.state().current?.request == second.request)
         #expect(await rig.state().fallback?.request == first.request)
         #expect(await rig.installer.launchAvailability(of: rig.title) == .available)

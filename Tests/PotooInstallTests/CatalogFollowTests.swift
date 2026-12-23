@@ -14,9 +14,8 @@ import Testing
         let builds = await rig.host.buildsRun
 
         await rig.host.moveEngine(to: "engine-2")
-        try await rig.host.publish(to: [Rig.person])
-        try await eventually { await rig.state().update != nil }
-        try await Task.sleep(for: .milliseconds(300))
+        try await rig.decided { try await rig.host.publish(to: [Rig.person]) }
+        #expect(await rig.state().update != nil)
         let offered = await rig.state()
         #expect(offered.current?.request == first.request && offered.preparation == nil)
         #expect(await rig.host.buildsRun == builds)
@@ -29,8 +28,7 @@ import Testing
         #expect(state.update == nil)
 
         let second = try #require(state.current?.request)
-        try await rig.host.publish(to: [Rig.person])
-        try await Task.sleep(for: .milliseconds(300))
+        try await rig.decided { try await rig.host.publish(to: [Rig.person]) }
         #expect(await rig.state().current?.request == second)
         #expect(await rig.state().preparation == nil)
         await rig.finish()
@@ -46,8 +44,7 @@ import Testing
         var choice = Rig.choice()
         choice.versionNumber = Rig.game.versions.first?.number
         choice.chosen = Date(timeIntervalSince1970: 2_000)
-        try await rig.library.choose(choice)
-        try await Task.sleep(for: .milliseconds(300))
+        try await rig.decided { try await rig.library.choose(choice) }
         #expect(await rig.state().current?.request == first.request)
         #expect(await rig.state().preparation == nil)
         #expect(await rig.host.buildsRun == builds)
@@ -64,8 +61,7 @@ import Testing
         var choice = Rig.choice()
         choice.mods = [ModSelection(entry: "night-sky", version: 1, kind: .resourceMod, files: ["sha256:1"])]
         choice.chosen = Date(timeIntervalSince1970: 2_000)
-        try await rig.library.choose(choice)
-        try await Task.sleep(for: .milliseconds(300))
+        try await rig.decided { try await rig.library.choose(choice) }
         #expect(await rig.state().current?.request == first.request)
         #expect(await rig.state().preparation == nil)
         #expect(await rig.host.buildsRun == builds)
@@ -79,8 +75,7 @@ import Testing
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
 
         await rig.client.hideCatalogs(true)
-        try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
-        try await Task.sleep(for: .milliseconds(300))
+        try await rig.decided { try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update)) }
         #expect(await rig.state().current?.request == first.request)
 
         await rig.client.hideCatalogs(false)

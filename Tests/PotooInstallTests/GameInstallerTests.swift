@@ -68,7 +68,6 @@ struct GameInstallerTests {
         #expect(first.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
 
         let reopened = try await rig.reopened()
-        try await Task.sleep(for: .milliseconds(100))
         #expect(await reopened.state(of: rig.title).current?.request == first.request)
         #expect(await rig.host.buildsRun == builds)
 
@@ -181,7 +180,6 @@ struct GameInstallerTests {
         let state = await rig.state()
         #expect(state.preparation == nil && state.current?.request == first.request && state.launch == .available)
         try await rig.host.release()
-        try await Task.sleep(for: .milliseconds(100))
         #expect(await rig.host.buildsRun == 1)
         #expect(await rig.state().current?.request == first.request)
         await rig.finish()
@@ -212,7 +210,6 @@ struct GameInstallerTests {
         await rig.installer.cancel(rig.title)
         #expect(await rig.state() == InstallState(title: rig.title))
         let reopened = try await rig.reopened()
-        try await Task.sleep(for: .milliseconds(100))
         #expect(await reopened.state(of: rig.title) == InstallState(title: rig.title))
         #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 1)
         await rig.finish()
@@ -320,7 +317,6 @@ struct GameInstallerTests {
         #expect(await rig.state() == InstallState(title: rig.title))
         #expect(rig.chunkFiles().isEmpty && !FileManager.default.fileExists(atPath: build.folder.path))
         let reopened = try await rig.reopened()
-        try await Task.sleep(for: .milliseconds(100))
         #expect(await reopened.state(of: rig.title).current == nil)
         try await eventually { await rig.world.messages(HeldChunks.self, for: rig.host.id).last?.content.chunks.isEmpty == true }
         await rig.finish()
