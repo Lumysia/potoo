@@ -25,10 +25,10 @@ struct PlayedTimeTests {
     func playAcrossMidnightCountsInEachDayAndOneWeek() {
         let records = [record(date(3, 23, 30), date(4, 1)), record(date(4, 20), date(4, 21))]
         #expect(records.playTime(by: .day, in: calendar) == [
-            PlayedPeriod(start: date(4, 0), played: .seconds(7200)),
-            PlayedPeriod(start: date(3, 0), played: .seconds(1800)),
+            PlayedPeriod(start: date(4, 0), byDevice: ["a": .seconds(7200)]),
+            PlayedPeriod(start: date(3, 0), byDevice: ["a": .seconds(1800)]),
         ])
-        #expect(records.playTime(by: .weekOfYear, in: calendar) == [PlayedPeriod(start: date(2, 0), played: .seconds(9000))])
+        #expect(records.playTime(by: .weekOfYear, in: calendar) == [PlayedPeriod(start: date(2, 0), byDevice: ["a": .seconds(9000)])])
     }
 
     @Test
@@ -38,12 +38,12 @@ struct PlayedTimeTests {
             record(date(5, 10, 30), date(5, 11), on: "b"), record(nil, date(6, 9)),
         ]
         #expect(records.playTime == .seconds(3 * 3600))
-        #expect(records.playTime(by: .day, in: calendar) == [PlayedPeriod(start: date(5, 0), played: .seconds(3 * 3600))])
+        #expect(records.playTime(by: .day, in: calendar) == [PlayedPeriod(start: date(5, 0), byDevice: ["a": .seconds(2 * 3600), "b": .seconds(3600)])])
     }
 
     @Test
     func playFromSundayNightIntoMondayCountsInBothWeeks() {
         let weeks = [record(date(8, 22), date(9, 2))].playTime(by: .weekOfYear, in: calendar)
-        #expect(weeks == [PlayedPeriod(start: date(9, 0), played: .seconds(7200)), PlayedPeriod(start: date(2, 0), played: .seconds(7200))])
+        #expect(weeks == [PlayedPeriod(start: date(9, 0), byDevice: ["a": .seconds(7200)]), PlayedPeriod(start: date(2, 0), byDevice: ["a": .seconds(7200)])])
     }
 }

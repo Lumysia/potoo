@@ -11,7 +11,7 @@ public enum OwnDevice {
         let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
         do {
             let known = try await burrow.data.values(in: kind)[burrow.identity.thisDevice]
-            let details = DeviceDetails(deviceClass: info.deviceClass, os: info.os, linked: known?.linked ?? now)
+            let details = DeviceDetails(deviceClass: info.deviceClass, os: info.os, linked: known?.linked ?? now, recordsAs: info.id)
             if details != known { try await burrow.data.set(details, in: kind) }
             try await giveRing(to: burrow)
         } catch {

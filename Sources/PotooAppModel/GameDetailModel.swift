@@ -1,6 +1,9 @@
 import Foundation
 import Observation
+import PotooBurrow
 import PotooInterface
+import struct BurrowCore.Device
+import struct BurrowCore.PerDeviceRecords
 
 @Observable
 public final class GameDetailModel {
@@ -23,12 +26,21 @@ public final class GameDetailModel {
     public let scores: ScoresModel
     public var failure: Reason?
 
+    private var deviceDetails: [Device.ID: DeviceDetails] = [:]
     private let services: AppServices
 
     public init(title: TitleID, services: AppServices) {
         self.title = title
         self.services = services
         scores = ScoresModel(title: title, services: services)
+    }
+
+    /// Which device each part of the play record was played on.
+    public var playedDevices: PlayedDevices {
+        guard case .ready(let burrow) = services.burrow else {
+            return PlayedDevices([], details: [:], this: services.system.device.device.id)
+        }
+        return PlayedDevices(burrow.identity.devices.all, details: deviceDetails, this: services.system.device.device.id)
     }
 
     public var canUpdate: Bool {
@@ -62,10 +74,19 @@ public final class GameDetailModel {
                 }
             }
             group.addTask { await self.scores.follow() }
+            group.addTask { await self.followDevices() }
             group.addTask { for await _ in client { await self.reload() } }
             group.addTask { for await _ in covers { await self.reload() } }
             group.addTask { for await change in rooms where change == .friendRooms { await self.reloadFriendRooms() } }
         }
+    }
+
+    private func followDevices() async {
+        guard case .ready(let burrow) = services.burrow else { return }
+        let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
+        let changes = burrow.data.changes(in: kind)
+        deviceDetails = (try? await burrow.data.values(in: kind)) ?? [:]
+        for await details in changes { deviceDetails = details }
     }
 
     public func reload() async {
