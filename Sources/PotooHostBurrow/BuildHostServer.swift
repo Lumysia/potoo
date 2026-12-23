@@ -57,7 +57,10 @@ public actor BuildHostServer {
             case .friendAccepted(let person):
                 await catchUp(with: person)
                 peopleChanged.yield()
-            case .friendRequestReceived, .friendRemoved, .profileChanged:
+            case .friendRemoved(let person):
+                stopArrivals(from: PotooInterface.PersonID(person.description))
+                peopleChanged.yield()
+            case .friendRequestReceived, .profileChanged:
                 peopleChanged.yield()
             default:
                 break

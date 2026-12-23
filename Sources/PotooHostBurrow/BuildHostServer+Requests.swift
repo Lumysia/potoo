@@ -69,9 +69,12 @@ extension BuildHostServer {
         try await service.cancel(request, from: person)
     }
 
-    func stopArrivals() {
-        for arrival in arrivals.values { arrival.task.cancel() }
-        arrivals = [:]
+    /// Ends every request still on its way, or only those of `person`.
+    func stopArrivals(from person: PotooInterface.PersonID? = nil) {
+        for (id, arrival) in arrivals where person == nil || arrival.person == person {
+            arrival.task.cancel()
+            arrivals[id] = nil
+        }
     }
 
     /// Fetches the code mod files a request carries and adds them to the host's sources; each

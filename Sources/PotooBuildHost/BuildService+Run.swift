@@ -10,7 +10,7 @@ extension BuildService {
             let manifest = try Wire.decode(BuildManifest.self, from: row.manifest)
             let toolchain = try await timed("read the toolchain", job: job) { () async throws(Reason) in try await engine.toolchain(for: manifest) }
             let key = try BuildKeys.buildKey(manifest: Digest(row.manifestDigest), toolchain: toolchain)
-            try update(job) { $0.state = .running; $0.startedAt = Date(); $0.buildKey = key.rawValue }
+            try begin(job) { $0.buildKey = key.rawValue }
             let artifact: ArtifactManifest
             if let built = try usableArtifact(for: key) {
                 artifact = built
@@ -231,6 +231,15 @@ extension BuildService {
         (row.wallSeconds, row.cpuSeconds, row.peakMemory) = cost.soFar()
         if let result, case .failed = result { row.failure = try Wire.encode(result) } else { row.failure = nil }
         try row.update(db)
+    }
+
+    /// Marks `job` as running, unless it was cancelled just before.
+    func begin(_ job: BuildJobID, _ change: (inout JobRow) -> Void = { _ in }) throws(Reason) {
+        try update(job) { row in
+            if row.state.isOpen { row.state = .running }
+            row.startedAt = Date()
+            change(&row)
+        }
     }
 
     func update(_ job: BuildJobID, _ change: (inout JobRow) -> Void) throws(Reason) {

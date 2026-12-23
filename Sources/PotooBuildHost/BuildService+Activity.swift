@@ -65,8 +65,7 @@ extension BuildService {
             row.state = .cancelled
             row.finishedAt = Date()
             try row.update(db)
-            try Self.answerRequests(of: job, .failed(step: "queue", logTail: [], reason: .cancelled), in: db)
-            try Self.answerPipelineWaiters(of: job, in: db) { PipelineFailed(request: $0, reason: .cancelled) }
+            try Self.answerCancelled(job, in: db)
         }
         await flush()
         await publishStatus(force: true)

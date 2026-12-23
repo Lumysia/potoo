@@ -193,6 +193,7 @@ public actor BuildService {
     public func resume() async throws(Reason) {
         try database.writing { db in
             try JobRow.filter(Column("state") == JobState.running.rawValue).updateAll(db, Column("state").set(to: JobState.queued.rawValue))
+            for job in try JobRow.filter(Column("state") == JobState.cancelled.rawValue).fetchAll(db) { try Self.answerCancelled(BuildJobID(job.id), in: db) }
         }
         if !pipelineArchives {
             let archives = try database.reading { db in try JobRow.filter(Column("kind") == JobKind.pipelines.rawValue && Column("state") == JobState.queued.rawValue).fetchAll(db) }
@@ -258,11 +259,19 @@ public actor BuildService {
         running.task.cancel()
     }
 
-    /// Ends `job` for good if it is the running one.
+    /// Ends `job` for good if it is the running one. It counts as cancelled from now on, though
+    /// the engine takes a while to stop, so a new request for the same build gets a job of its own.
     @discardableResult
     func abandon(_ job: BuildJobID) -> Bool {
         guard let running, running.job == job else { return false }
         interrupted = nil
+        log.attempt("abandon") {
+            try update(job) { row in
+                guard row.state.isOpen else { return }
+                row.state = .cancelled
+                row.finishedAt = Date()
+            }
+        }
         running.task.cancel()
         return true
     }

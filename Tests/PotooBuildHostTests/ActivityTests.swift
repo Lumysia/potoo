@@ -144,4 +144,28 @@ struct ActivityTests {
         #expect(try await fixture.host.activity().jobs.count == 1)
         await #expect(throws: Reason.self) { try await fixture.host.carryOut(.build(title: "0100000000099999", platform: .iOS)) }
     }
+
+    @Test(arguments: [true, false])
+    func aRequestForABuildThatIsStoppingGetsAJobOfItsOwn(stoppedByTheOwner: Bool) async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        fixture.engine.hold()
+        let first = fixture.request(manifest, device: "phone"), second = fixture.request(manifest, device: "phone")
+        try await fixture.host.receive(first, from: "alice")
+        try await eventually { fixture.engine.isHeld }
+        if stoppedByTheOwner {
+            try await fixture.host.carryOut(.cancel(job: fixture.host.jobs()[0].id.rawValue))
+        } else {
+            try await fixture.host.cancel(first.id, from: "alice")
+        }
+        #expect(try await fixture.host.jobs().map(\.state) == ["cancelled"])
+        try await fixture.host.receive(second, from: "alice")
+        fixture.engine.release()
+        await fixture.host.waitUntilIdle()
+        #expect(try await fixture.host.jobs().map(\.state) == ["cancelled", "built"])
+        let last = try #require(fixture.transport.messages(BuildFinished.self).last)
+        #expect(last.request == second.id)
+        guard case .built = last.result else { Issue.record("\(last.result)"); return }
+    }
 }

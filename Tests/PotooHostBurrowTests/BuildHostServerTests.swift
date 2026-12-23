@@ -102,6 +102,19 @@ struct BuildHostServerTests {
         #expect(try await answers(BuildAccepted.self).map(\.request) == [next.id])
         #expect(try await answers(BuildFinished.self).map(\.request) == [next.id])
     }
+
+    @Test func filesOfSomebodyNoLongerAFriendStopComing() async throws {
+        let mod = try await mod("patch")
+        let slow = request(mods: [mod.digest])
+        let payload = AppPayload(kind: KindName(BuildRequest.descriptor.name), version: BuildRequest.descriptor.version, bytes: try slow.encoded())
+        await server.handle(fake.receive(.app(payload), from: friend, attachments: [mod.attachment]))
+        let arrival = try #require(await server.arrivals[slow.id])
+        await server.stopArrivals(from: PotooInterface.PersonID(friend.description))
+        await arrival.task.value
+        #expect(await server.arrivals.isEmpty)
+        #expect(try await !service.knows(slow.id))
+        #expect(try await answers(BuildFinished.self).isEmpty)
+    }
 }
 
 private struct FailingEngine: EngineBuilder {
