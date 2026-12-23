@@ -281,10 +281,11 @@ extension BuildService {
         let started = ContinuousClock.now
         let result = try await body()
         let elapsed = (ContinuousClock.now - started).seconds
+        let told = summary(result)
         log.attempt("keep-step") {
             try database.writing { db in
                 let index = try StepRow.filter(Column("job") == job.rawValue).fetchCount(db)
-                try StepRow(job: job.rawValue, idx: index, name: name, startedAt: startedAt, elapsedSeconds: elapsed, ok: true, warning: false, reused: nil, summary: summary(result)).insert(db)
+                try StepRow(job: job.rawValue, idx: index, name: name, startedAt: startedAt, elapsedSeconds: elapsed, ok: true, warning: false, reused: nil, summary: told).insert(db)
             }
         }
         return result
