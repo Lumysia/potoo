@@ -62,25 +62,19 @@ struct NowStatus: View {
     }
 }
 
+/// Opens a room for one of `games`, which `findsGamesToPlayTogether` keeps.
 struct HostRoomMenu<Label: View>: View {
+    let games: [Game]
     @ViewBuilder let label: Label
-    @State private var games: [Game] = []
     @Environment(AppModel.self) private var app
 
     var body: some View {
         Menu {
-            if games.isEmpty {
-                Text("No Games to Play Together")
-            } else {
-                ForEach(games) { game in
-                    Button(game.name) { Task { await app.play.playTogether(game.id) } }
-                }
-            }
+            ChoiceMenu(sections: PlayTogetherGames.choices(games, inviting: nil, app: app).sections)
         } label: {
             label
         }
         .menuIndicator(.hidden)
-        .findsGamesToPlayTogether($games)
         .accessibilityLabel(Text("Create Room"))
     }
 }
@@ -88,6 +82,7 @@ struct HostRoomMenu<Label: View>: View {
 struct PlayingNowStrip: View {
     let activity: FriendsActivity
     let model: MomentsModel
+    let roomGames: [Game]
     let showAll: () -> Void
     @Environment(AppModel.self) private var app
 
@@ -126,7 +121,7 @@ struct PlayingNowStrip: View {
                         .accessibilityLabel(now.room == nil ? Text("Playing") : Text("In a Room"))
                         .accessibilityHint(now.room == nil ? Text("Goes back to the game") : Text("Shows the room"))
                     } else {
-                        HostRoomMenu {
+                        HostRoomMenu(games: roomGames) {
                             circle(ring: Color.secondary.opacity(0.3), width: 2) {
                                 MomentAvatar(person: model.burrow.identity.me, model: model, size: 58, opensProfile: false)
                             } badge: {

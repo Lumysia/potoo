@@ -3,7 +3,7 @@ import PotooInterface
 import SwiftUI
 
 /// The games a chat can be invited to play, as menu buttons: each opens the Play panel on Play
-/// Together, and the room it opens invites the chat. A menu's content is only built once it
+/// Together, and the room it opens invites the chat, if there is one. A menu's content is only built once it
 /// opens, so the games are found beforehand by `findsGamesToPlayTogether`.
 struct PlayTogetherGames: View {
     let games: [Game]
@@ -15,7 +15,7 @@ struct PlayTogetherGames: View {
     }
 
     /// The same games as choices, for a controller's menu panel too.
-    static func choices(_ games: [Game], inviting chat: InviteChat, app: AppModel) -> ChoiceList {
+    static func choices(_ games: [Game], inviting chat: InviteChat?, app: AppModel) -> ChoiceList {
         let choices = games.isEmpty
             ? [Choice(id: "none", title: Text("No Games to Play Together"), isEnabled: false) {}]
             : games.map { game in Choice(id: "\(game.id)", title: Text(verbatim: game.name)) { Task { await app.playTogether(game.id, inviting: chat) } } }
