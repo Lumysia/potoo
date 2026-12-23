@@ -54,7 +54,7 @@ struct BuildSourcePage: View {
                     Text("Only you see this name. Leave it empty to use the name the host gives itself.")
                 }
             }
-            if !source.isAsked {
+            if !source.games.isEmpty {
                 Section {
                     ForEach(source.games, id: \.title) { game in
                         Text(verbatim: game.name)
