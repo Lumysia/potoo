@@ -34,7 +34,14 @@ final class LineServer: @unchecked Sendable {
                 var byte: UInt8 = 0
                 while recv(client, &byte, 1, 0) == 1, byte != 10 { line.append(byte) }
                 let reply = Array((answer(String(decoding: line, as: UTF8.self)) + "\n").utf8)
-                _ = reply.withUnsafeBytes { send(client, $0.baseAddress, $0.count, 0) }
+                #if canImport(Darwin)
+                var on: Int32 = 1
+                setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+                let flags: Int32 = 0
+                #else
+                let flags = Int32(MSG_NOSIGNAL)
+                #endif
+                _ = reply.withUnsafeBytes { send(client, $0.baseAddress, $0.count, flags) }
                 close(client)
             }
         }
