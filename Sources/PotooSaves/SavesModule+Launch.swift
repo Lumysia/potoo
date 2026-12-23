@@ -13,7 +13,7 @@ extension SavesModule {
         if let known = compared.report {
             report = known
         } else {
-            report = try? await engine(title).runtime.saveReport(of: title, part: part, cloud: nil)
+            report = await Self.log.attempt("read-local title=\(title.rawValue)") { try await engine(title).runtime.saveReport(of: title, part: part, cloud: nil) }
         }
         return SaveStanding(cloud: compared.cloud, folder: compared.folder, local: report?.local, cloudCopy: compared.folder == nil ? nil : report?.cloud, check: compared.check)
     }
@@ -45,7 +45,13 @@ extension SavesModule {
         await appendWaiting()
         let report = try await game.runtime.saveReport(of: title, part: part, cloud: place)
         let alwaysAsk = await settings?.value(of: Self.alwaysAsk, for: nil)?.value == .bool(true)
-        let check = SaveRule.check(local: report.local, cloud: report.cloud, lineage: try await lineage(of: title, part: part), expected: expected, alwaysAsk: alwaysAsk)
+        let history: SaveLineage
+        do throws(Reason) {
+            history = try await lineage(of: title, part: part)
+        } catch {
+            return Comparison(cloud: status, folder: place.folder, report: report, check: .ask(.cloudUnavailable(error)))
+        }
+        let check = SaveRule.check(local: report.local, cloud: report.cloud, lineage: history, expected: expected, alwaysAsk: alwaysAsk)
         return Comparison(cloud: status, folder: place.folder, report: report, check: check)
     }
 
@@ -66,7 +72,8 @@ extension SavesModule {
             let syncing = place != nil && decision.choice != .offline
             let report = try await game.runtime.saveReport(of: title, part: part, cloud: syncing ? place : nil)
             if syncing, report.cloud?.digest != decision.against { throw .cloudChanged }
-            starts.append(Start(part: part, decision: decision, report: report, history: try await lineage(of: title, part: part)))
+            let history = syncing ? try await lineage(of: title, part: part) : try await knownLineage(of: title, part: part)
+            starts.append(Start(part: part, decision: decision, report: report, history: history))
         }
         for start in starts { try await begin(start, of: title, game.runtime, in: place) }
         guard var synced = place else { return .localOnly }

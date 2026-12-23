@@ -89,21 +89,20 @@ public actor SavesModule: Saves {
     }
 
     /// What the game keeps: what its build says, or without one what this device has of it.
-    func kinds(of title: TitleID, _ game: GameEngine) async -> Set<SaveKind> {
+    func kinds(of title: TitleID, _ game: GameEngine) async throws(Reason) -> Set<SaveKind> {
         if let build = game.build { return await game.runtime.saveKinds(of: build) }
-        let known = (try? await store.read { db in try SavesTables.parts(in: db).filter { $0.0 == title }.map(\.1.kind) }) ?? []
+        let known = try await reading(store) { db in try SavesTables.parts(in: db).filter { $0.0 == title }.map(\.1.kind) }
         return known.isEmpty ? [.player] : Set(known)
     }
 
     public func parts(of title: TitleID, for slot: UserSlot) async -> [SavePart] {
-        guard let game = try? await ready(title) else { return [.player(slot)] }
-        let kinds = await kinds(of: title, game)
+        let kinds = await Self.log.attempt("read-kinds title=\(title.rawValue)") { try await self.kinds(of: title, try await ready(title)) } ?? [.player]
         return SaveKind.allCases.filter(kinds.contains).map { SavePart($0, of: slot) }
     }
 
     public func committed(_ title: TitleID, _ commit: SaveCommit, session: SessionID, gameBuild: GameBuildID) async throws(Reason) {
         let game = try await ready(title)
-        let part = await kinds(of: title, game) == [.device] ? .device : commit.part
+        let part = try await kinds(of: title, game) == [.device] ? .device : commit.part
         let id = SaveLineageEntry.commitID(session: session, part: commit.part, number: commit.number)
         let peer = peer, device = device
         let done = try await writing(store) { db in
@@ -130,7 +129,7 @@ public actor SavesModule: Saves {
 
     public func sendWaiting() async {
         await appendWaiting()
-        let parts = (try? await store.read { db in try SavesTables.parts(in: db) }) ?? []
+        let parts = await Self.log.attempt("read-parts") { try await reading(store) { db in try SavesTables.parts(in: db) } } ?? []
         for (title, part) in parts { await send(title, part) }
     }
 
@@ -161,11 +160,28 @@ public actor SavesModule: Saves {
     }
 
     /// The save's history from every device: what the cloud folder holds, and this device's own
-    /// entries not yet written there.
+    /// entries not yet written there. Throws when the cloud is there and its part can't be read,
+    /// since a history without the other devices would hide a fork.
     public func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
-        let own = (try? await store.read { db in try SavesTables.entries(of: title, part: part, in: db) }) ?? []
         var shared: [SaveLineageEntry] = []
-        if let cloud, let owner = try await owner(of: part) { shared = (try? await cloud.lineage(of: title, owner: owner, as: part))?.entries ?? [] }
+        if let cloud, case .available = await cloud.status(), let owner = try await owner(of: part) {
+            shared = try await cloud.lineage(of: title, owner: owner, as: part).entries
+        }
+        return try await lineage(of: title, part: part, sharing: shared)
+    }
+
+    /// The history as far as this device can tell now, for a step that goes on without the cloud.
+    func knownLineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
+        do throws(Reason) {
+            return try await lineage(of: title, part: part)
+        } catch {
+            Self.log.problem("cloud lineage title=\(title.rawValue) reason=\(error.code)")
+            return try await lineage(of: title, part: part, sharing: [])
+        }
+    }
+
+    private func lineage(of title: TitleID, part: SavePart, sharing shared: [SaveLineageEntry]) async throws(Reason) -> SaveLineage {
+        let own = try await reading(store) { db in try SavesTables.entries(of: title, part: part, in: db) }
         var seen: Set<String> = []
         return SaveLineage((shared + own).filter { seen.insert($0.id).inserted })
     }
@@ -184,7 +200,7 @@ public actor SavesModule: Saves {
 
     func appendWaiting() async {
         guard let cloud, case .available = await cloud.status() else { return }
-        let waiting = (try? await store.read { db in try SavesTables.unappended(in: db) }) ?? []
+        let waiting = await Self.log.attempt("read-unappended") { try await reading(store) { db in try SavesTables.unappended(in: db) } } ?? []
         var stuck: Set<TitleID> = []
         for entry in waiting where !stuck.contains(entry.title) {
             do throws(Reason) {
@@ -195,8 +211,10 @@ public actor SavesModule: Saves {
                 stuck.insert(entry.title)
                 continue
             }
-            _ = try? await store.write { db in
-                try db.execute(sql: "UPDATE \(SavesTables.lineage) SET appended = 1 WHERE id = ?", arguments: [entry.id])
+            await Self.log.attempt("mark-appended") {
+                try await writing(store) { db in
+                    try db.execute(sql: "UPDATE \(SavesTables.lineage) SET appended = 1 WHERE id = ?", arguments: [entry.id])
+                }
             }
         }
     }

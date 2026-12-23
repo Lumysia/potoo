@@ -18,7 +18,8 @@ public actor PlaySessionsModule: PlaySessions {
         public var installer: any Installer
         public var saves: any Saves
         public var settings: any SettingsStore
-        public var overlays: any LaunchOverlays
+        /// Asked in order; each source's overlays come after the ones before.
+        public var overlays: [any LaunchOverlays]
         public var engines: EngineRegistry
         public var rooms: (any Rooms)?
         /// The device's players and the one whose sessions these are; without them a session
@@ -30,7 +31,7 @@ public actor PlaySessionsModule: PlaySessions {
         /// The players' photos: a player with one shows it to the game instead of the drawn picture.
         public var photos: (any PlayerPhotos)?
 
-        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: any LaunchOverlays, engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil, pictures: (any PlayerPictures)? = nil, photos: (any PlayerPhotos)? = nil) {
+        public init(library: any GameLibrary, installer: any Installer, saves: any Saves, settings: any SettingsStore, overlays: [any LaunchOverlays], engines: EngineRegistry, rooms: (any Rooms)?, players: (any Players)? = nil, player: PlayerID? = nil, pictures: (any PlayerPictures)? = nil, photos: (any PlayerPhotos)? = nil) {
             self.library = library
             self.installer = installer
             self.saves = saves
@@ -210,7 +211,7 @@ public actor PlaySessionsModule: PlaySessions {
     public func settleUnfinished() async {
         await presence.publish(nil)
         await adoptRunning()
-        try? await settleEvidence(blocking: nil)
+        await LaunchPreparation.log.attempt("settle") { try await settleEvidence(blocking: nil) }
     }
 
     public func importRecords(_ records: [PlayRecord]) async throws(Reason) -> Int {
@@ -263,7 +264,7 @@ public actor PlaySessionsModule: PlaySessions {
             }
         }
         await recordSync.send()
-        if let current = try? await data.elements(in: kind) {
+        if let current = await LaunchPreparation.log.attempt("read-records", { try await data.elements(in: kind) }) {
             await receive(current)
         }
     }
@@ -283,8 +284,10 @@ public actor PlaySessionsModule: PlaySessions {
     }
 
     private func receive(_ records: Set<PlayRecord>) async {
-        _ = try? await database.write { db in
-            for record in records { _ = try PlayTables.insert(record, in: db) }
+        await LaunchPreparation.log.attempt("take-records") {
+            try await database.write { db in
+                for record in records { _ = try PlayTables.insert(record, in: db) }
+            }
         }
     }
 
@@ -466,27 +469,26 @@ public actor PlaySessionsModule: PlaySessions {
         }
     }
 
+    /// Keeps a session's record. When that fails its evidence stays for the next try, and whoever
+    /// watched it running still hears that it ended.
     @discardableResult
     private func settle(_ record: PlayRecord, activity: FriendActivity?) async -> Bool {
-        let inserted: Bool
-        do {
-            inserted = try await database.write { db in
+        let inserted = await LaunchPreparation.log.attempt("record session=\(record.session.rawValue)") {
+            try await database.write { db in
                 guard try PlayTables.insert(record, in: db) else { return false }
                 try PlayTables.outbox.write(record, in: db)
                 if let activity { try PlayTables.outbox.write(activity, in: db) }
                 return true
             }
-        } catch {
-            return false
         }
-        if running?.summary.id == record.session {
+        let wasRunning = running?.summary.id == record.session
+        if wasRunning {
             running = nil
             await presence.publish(nil)
         }
-        guard inserted else { return true }
-        await recordSync.send()
-        hub.send(.ended(record))
-        return true
+        if inserted == true { await recordSync.send() }
+        if inserted ?? wasRunning { hub.send(.ended(record)) }
+        return inserted != nil
     }
 }
 

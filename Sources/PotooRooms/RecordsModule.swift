@@ -188,8 +188,8 @@ public actor RecordsModule: GameRecords {
     /// The person's records of a game. One may be in both kinds while it moves: the newer counts.
     private func own(of title: TitleID) async -> [GameRecord] {
         guard let data = person?.data else { return [] }
-        let shared = ((try? await data.values(in: Self.shared)) ?? [:]).values.filter { $0.title == title }
-        let unshared = ((try? await data.values(in: Self.unshared)) ?? [:]).values.map(\.record).filter { $0.title == title }
+        let shared = await Self.read { try await data.values(in: Self.shared) }.values.filter { $0.title == title }
+        let unshared = await Self.read { try await data.values(in: Self.unshared) }.values.map(\.record).filter { $0.title == title }
         return Dictionary((shared + unshared).map { ($0.recordKey, $0) }) { Self.isNewer($1.made, than: $0.made) ? $1 : $0 }.values.sorted { $0.recordKey < $1.recordKey }
     }
 
@@ -198,7 +198,7 @@ public actor RecordsModule: GameRecords {
         var found: [(PotooInterface.PersonID, [GameRecord])] = []
         for friend in await friends(of: person) {
             let id = RoomsModule.person(friend)
-            let records = ((try? await person.data.of(friend).values(in: Self.shared)) ?? [:]).values.filter { $0.title == title }
+            let records = await Self.read { try await person.data.of(friend).values(in: Self.shared) }.values.filter { $0.title == title }
             guard !records.isEmpty, let account = await accounts(title, id) else { continue }
             let own = records.filter { $0.account == account }
             if own.count < records.count { Self.log.problem("phase=read left-out=\(records.count - own.count) reason=another-account") }
@@ -215,13 +215,18 @@ public actor RecordsModule: GameRecords {
             if labels[label.board].map({ label.made > $0.label.made }) ?? true { labels[label.board] = (label, id) }
         }
         for friend in await friends(of: person) {
-            for label in ((try? await person.data.of(friend).values(in: Self.sharedLabels)) ?? [:]).values where label.title == title { take(label, from: RoomsModule.person(friend)) }
+            let given = await Self.read { try await person.data.of(friend).values(in: Self.sharedLabels) }
+            for label in given.values where label.title == title { take(label, from: RoomsModule.person(friend)) }
         }
-        let shared = ((try? await person.data.values(in: Self.sharedLabels)) ?? [:]).values
-        let unshared = ((try? await person.data.values(in: Self.unsharedLabels)) ?? [:]).values.map(\.record)
+        let shared = await Self.read { try await person.data.values(in: Self.sharedLabels) }.values
+        let unshared = await Self.read { try await person.data.values(in: Self.unsharedLabels) }.values.map(\.record)
         let own = Dictionary((shared + unshared).filter { $0.title == title }.map { ($0.board, $0) }) { $1.made > $0.made ? $1 : $0 }
         for (board, label) in own { labels[board] = (label, RoomsModule.person(person.me)) }
         return labels
+    }
+
+    private static func read<Value>(_ values: () async throws -> [String: Value]) async -> [String: Value] {
+        await log.attempt("read", values) ?? [:]
     }
 
     private func friends(of person: Person) async -> [BurrowCore.PersonID] {
@@ -270,8 +275,8 @@ public actor RecordsModule: GameRecords {
     }
 
     private func friendChanged(_ friend: BurrowCore.PersonID) async {
-        guard let data = person?.data else { return }
-        let records = (try? await data.of(friend).values(in: Self.shared)) ?? [:], labels = (try? await data.of(friend).values(in: Self.sharedLabels)) ?? [:]
+        guard let data = person?.data.of(friend) else { return }
+        let records = await Self.read { try await data.values(in: Self.shared) }, labels = await Self.read { try await data.values(in: Self.sharedLabels) }
         changed(Set(records.values.map(\.title)).union(labels.values.map(\.title)))
     }
 }

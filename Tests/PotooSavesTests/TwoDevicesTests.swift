@@ -37,7 +37,7 @@ import Testing
         #expect(other.digest == b1.digest)
         #expect(Set(heads.map(\.digest)) == [a1.digest, b1.digest])
 
-        let kept = await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == b1.digest }
+        let kept = try await phone.saves.snapshots(of: game.title, part: .player(.primary)).first { $0.digest == b1.digest }
         let macSave = try #require(kept)
         try await phone.saves.restore(macSave)
         #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("mac harvest 2".utf8))
@@ -67,6 +67,6 @@ import Testing
         try await mac.play(followed)
         #expect(await followed.questions.isEmpty)
         #expect(await mac.fake.engine.localSaveData(of: game.title) == Data("phone harvest 3".utf8))
-        #expect(await mac.saves.snapshots(of: game.title, part: .player(.primary)).contains { $0.digest == b1.digest })
+        #expect(try await mac.saves.snapshots(of: game.title, part: .player(.primary)).contains { $0.digest == b1.digest })
     }
 }

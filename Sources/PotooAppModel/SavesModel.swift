@@ -60,7 +60,12 @@ public final class SavesModel {
             } catch {
                 failure = error
             }
-            let backups = await services.saves.snapshots(of: title, part: part).sorted { ($0.taken, $0.commit) > ($1.taken, $1.commit) }
+            var backups: [SaveSnapshot] = []
+            do throws(Reason) {
+                backups = try await services.saves.snapshots(of: title, part: part).sorted { ($0.taken, $0.commit) > ($1.taken, $1.commit) }
+            } catch {
+                failure = error
+            }
             shown.append(Save(part: part, standing: standing, backups: backups))
         }
         saves = shown

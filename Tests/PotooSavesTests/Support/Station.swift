@@ -57,7 +57,7 @@ struct Station {
         )
         sessions = try PlaySessionsModule(database: self.playDatabase, device: fake.info, parts: PlaySessionsModule.Parts(
             library: fake.library, installer: fake.installer, saves: saves, settings: fake.settings,
-            overlays: self.overlays, engines: fake.engines, rooms: fake.rooms, players: FakePlayers([player] + others), player: player.id
+            overlays: [self.overlays], engines: fake.engines, rooms: fake.rooms, players: FakePlayers([player] + others), player: player.id
         ))
     }
 
@@ -81,8 +81,8 @@ struct Station {
         try await saves.lineage(of: game.title, part: .player(.primary))
     }
 
-    func snapshots() async -> [SaveSnapshot] {
-        await saves.snapshots(of: game.title, part: .player(.primary))
+    func snapshots() async throws -> [SaveSnapshot] {
+        try await saves.snapshots(of: game.title, part: .player(.primary))
     }
 
     func failLineageWrites(_ failing: Bool) async throws {

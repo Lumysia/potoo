@@ -71,7 +71,7 @@ public struct AmiiboCatalog: Hashable, Sendable {
 /// is handed the collection at launch, so the engine's own amiibo menu can offer its figures.
 public protocol AmiiboLibrary: LaunchOverlays {
     /// The collection, the one used last first.
-    func collection() async -> [StoredAmiibo]
+    func collection() async throws(Reason) -> [StoredAmiibo]
     /// The stored catalog, with the figures `title` reads marked; never asks the source.
     func catalog(for title: TitleID?) async -> AmiiboCatalog
     /// Compares the catalog with its source. Unless `anew`, a copy compared within the last day stands.

@@ -41,8 +41,8 @@ private struct LaunchPromptsAsker: ViewModifier {
                     case .notNow: Text("Not Now")
                     }
                 }
-            case .warning:
-                Button("Play Here") { prompts.decide(true) }
+            case .warning(let reason):
+                Button { prompts.decide(true) } label: { Text(reason.goOnLabel) }
                 Button("Cancel", role: .cancel) { prompts.decide(false) }
             }
         } message: { prompt in
@@ -72,24 +72,37 @@ private extension LaunchPrompts.Prompt {
             case .notNow: Text("Not Now")
             }
             return ChoiceList(id: "launch-save", title: Text(title), message: Text(message(holder: prompts.holder)), choices: choices, startsOnCancel: !question.prefersFirstOffer, cancelTitle: cancel)
-        case .warning:
-            let playHere = Choice(id: "play-here", title: Text("Play Here")) { prompts.decide(true) }
-            return ChoiceList(id: "launch-warning", title: Text(title), message: Text(message(holder: prompts.holder)), choices: [playHere], startsOnCancel: true)
+        case .warning(let reason):
+            let goOn = Choice(id: "go-on", title: Text(reason.goOnLabel)) { prompts.decide(true) }
+            return ChoiceList(id: "launch-warning", title: Text(title), message: Text(message(holder: prompts.holder)), choices: [goOn], startsOnCancel: true)
         }
     }
 
     var title: LocalizedStringResource {
         switch self {
         case .save(let question, _): question.title
-        case .warning: "Play Here Anyway?"
+        case .warning(let reason):
+            switch reason.code {
+            case Reason.cheatsUnreadable.code: "Play Without Cheats?"
+            case Reason.amiiboUnreadable.code: "Play Without amiibo?"
+            default: "Play Here Anyway?"
+            }
         }
     }
 
     func message(holder: LaunchPrompts.Holder) -> LocalizedStringResource {
         switch self {
         case .save(let question, let kind): question.message(holder: holder, about: kind)
+        case .warning(let reason) where reason.code != Reason.playingElsewhere.code: reason.message
         case .warning(let reason): "\(reason.message) Both devices’ progress is kept, and you choose which to continue next time."
         }
+    }
+}
+
+private extension Reason {
+    /// What the player presses to launch despite this.
+    var goOnLabel: LocalizedStringResource {
+        code == Reason.playingElsewhere.code ? "Play Here" : "Play"
     }
 }
 

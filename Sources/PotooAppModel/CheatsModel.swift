@@ -89,7 +89,14 @@ public final class CheatsModel {
             otherVersions = []
             return
         }
-        let list = await library.cheats(of: title, build: build)
+        let list: CheatList
+        do throws(Reason) {
+            list = try await library.cheats(of: title, build: build)
+        } catch {
+            failure = error
+            self.list = self.list ?? CheatList()
+            return
+        }
         let choice = await services.library.choice(for: title)
         let offer = if let choice { await services.offer(of: choice, title: title) } else { HostGame?.none }
         let shown = Dictionary((offer?.versions ?? []).compactMap { version in version.display.map { (version.number, $0) } }) { first, _ in first }

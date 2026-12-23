@@ -17,7 +17,7 @@ private let lantern = FakeSamples.lanternValley.title
 private func module(on device: FakeDevice, database: DatabaseQueue) throws -> PlaySessionsModule {
     try PlaySessionsModule(database: database, device: device.info, parts: PlaySessionsModule.Parts(
         library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
-        overlays: device.workshop, engines: device.engines, rooms: device.rooms
+        overlays: [device.workshop], engines: device.engines, rooms: device.rooms
     ))
 }
 
@@ -41,7 +41,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let second = try await players.add(name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "teal"))
         let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
             library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
-            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: second.id, pictures: FakePlayerPictures()
+            overlays: [device.workshop], engines: device.engines, rooms: device.rooms, players: players, player: second.id, pictures: FakePlayerPictures()
         ))
         let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         let plan = try #require(await device.engine.session(id)).plan
@@ -62,7 +62,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let second = try await players.add(name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "teal"))
         let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
             library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
-            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: second.id, pictures: FakePlayerPictures()
+            overlays: [device.workshop], engines: device.engines, rooms: device.rooms, players: players, player: second.id, pictures: FakePlayerPictures()
         ))
         await sessions.showRing { "mint" }
         let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
@@ -81,7 +81,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let mira = try #require(await players.all().first)
         let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
             library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
-            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: mira.id, pictures: FakePlayerPictures()
+            overlays: [device.workshop], engines: device.engines, rooms: device.rooms, players: players, player: mira.id, pictures: FakePlayerPictures()
         ))
         await #expect(throws: Reason.noOnlineIdentity) { try await sessions.hostSeat(for: lantern) }
         let burrow = await FakeBurrow(.fresh("Mira"))
@@ -151,7 +151,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let second = try await players.add(name: "Ines", avatar: PlayerAvatar(animal: "cat", color: "teal", photo: PlayerPhoto(digest: "missing", size: 3)))
         let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
             library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
-            overlays: device.workshop, engines: device.engines, rooms: device.rooms, players: players, player: first.id, pictures: FakePlayerPictures(), photos: photos
+            overlays: [device.workshop], engines: device.engines, rooms: device.rooms, players: players, player: first.id, pictures: FakePlayerPictures(), photos: photos
         ))
         let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         let plan = try #require(await device.engine.session(id)).plan
@@ -178,7 +178,48 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         #expect(records.first?.lastSave?.digest == commit.digest)
         #expect(records.first?.outcome == .exited)
         #expect(await sessions.current() == nil)
-        #expect(await scenario.device.saves.snapshots(of: lantern, part: .player(.primary)).contains { $0.digest == commit.digest })
+        #expect(try await scenario.device.saves.snapshots(of: lantern, part: .player(.primary)).contains { $0.digest == commit.digest })
+    }
+
+    @Test func cheatsThatCantBeReadAreLeftOutOnlyWhenThePlayerSaysSo() async throws {
+        let scenario = try await FakeScenario.standard()
+        let device = scenario.device
+        let cheats = FakeCheatLibrary()
+        let unreadable = Reason.cheatsUnreadable.with(["cause": "offline"])
+        await cheats.setUnreadable(unreadable)
+        let sessions = try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
+            library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
+            overlays: [cheats, FakeAmiiboLibrary()], engines: device.engines, rooms: device.rooms
+        ))
+        await #expect(throws: Reason.cancelled) {
+            try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
+        }
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        #expect(await device.engine.session(id)?.plan.overlays.map(\.role) == [.amiibo])
+    }
+
+    @Test func aSessionWhoseRecordCantBeKeptStillEndsAndIsRecordedLater() async throws {
+        let scenario = try await FakeScenario.standard()
+        let database = try DatabaseQueue()
+        let sessions = try module(on: scenario.device, database: database)
+        var changes = sessions.changes().makeAsyncIterator()
+        let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        let engine = try #require(await scenario.device.engine.session(id))
+        await engine.becomePlayable()
+        try await database.write { db in try db.execute(sql: "CREATE TRIGGER full BEFORE INSERT ON play_record BEGIN SELECT RAISE(ABORT, 'full'); END") }
+        await engine.end(.exited)
+        await sessions.waitUntilSettled(id)
+        var ended: PlayRecord?
+        while ended == nil, let change = await changes.next() {
+            if case .ended(let record) = change { ended = record }
+        }
+        #expect(ended?.session == id)
+        #expect(await sessions.current() == nil)
+        #expect(try await sessions.records(of: lantern).isEmpty)
+
+        try await database.write { db in try db.execute(sql: "DROP TRIGGER full") }
+        await sessions.settleUnfinished()
+        #expect(try await sessions.records(of: lantern).map(\.session) == [id])
     }
 
     @Test func recordsThatCantBeReadAreAnErrorAndNotNoPlayTime() async throws {

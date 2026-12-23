@@ -127,7 +127,7 @@ struct CheatTests {
         try await cheats.save(CheatDraft(name: "Bigger Wallet", code: "04000000 00000050 000F423F"), replacing: "Big Wallet", of: Self.title, build: Self.build)
         try await cheats.fetch(Self.title, anew: true)
 
-        var list = await cheats.cheats(of: Self.title, build: Self.build).cheats
+        var list = try await cheats.cheats(of: Self.title, build: Self.build).cheats
         #expect(list.map(\.id) == ["Moon Jump \u{e0a2}", "Full Health", "Bigger Wallet"])
         #expect(list.map(\.isOwn) == [false, true, true])
         #expect(list.map(\.isOn) == [false, true, true])
@@ -139,7 +139,7 @@ struct CheatTests {
         await #expect(throws: Reason.notFound) { try await cheats.remove("Moon Jump \u{e0a2}", of: Self.title, build: Self.build) }
         try await cheats.remove("Full Health", of: Self.title, build: Self.build)
         try await cheats.remove("Bigger Wallet", of: Self.title, build: Self.build)
-        list = await cheats.cheats(of: Self.title, build: Self.build).cheats
+        list = try await cheats.cheats(of: Self.title, build: Self.build).cheats
         #expect(list.map(\.id) == ["Moon Jump \u{e0a2}", "Full Health"])
         #expect(list.map(\.isOwn) == [false, false])
         #expect(list.map(\.isOn) == [false, true])
@@ -157,7 +157,7 @@ struct CheatTests {
         await #expect(throws: Reason.cloudUnavailable) { try await cheats.turn("Big Wallet", on: true, of: Self.title, build: Self.build) }
         await #expect(throws: Reason.cloudUnavailable) { try await cheats.remove("Big Wallet", of: Self.title, build: Self.build) }
         await #expect(throws: Reason.cloudUnavailable) { try await cheats.fetch(Self.title, anew: true) }
-        #expect(await cheats.cheats(of: Self.title, build: Self.build).cheats.map(\.isOn) == [false])
+        #expect(try await cheats.cheats(of: Self.title, build: Self.build).cheats.map(\.isOn) == [false])
         #expect(try await cheats.overlays(for: Self.title, build: Self.build).count == 1)
     }
 
@@ -171,6 +171,17 @@ struct CheatTests {
     }
 
     @Test
+    func aFolderThatCantBeReadIsAnErrorAndNotAnEmptyList() async throws {
+        let files = FakeSharedFiles(failure: .cloudUnavailable)
+        let cheats = ConsoleCheats(files: files, web: Server().source)
+        let unreadable = Reason.cheatsUnreadable.with(["cause": Reason.cloudUnavailable.code])
+        await #expect(throws: unreadable) { try await cheats.cheats(of: Self.title, build: Self.build) }
+        await #expect(throws: unreadable) { try await cheats.overlays(for: Self.title, build: Self.build) }
+        let amiibo = ConsoleAmiibo(files: files, cache: files.root, web: Server().source)
+        await #expect(throws: Reason.amiiboUnreadable.with(["cause": Reason.cloudUnavailable.code])) { try await amiibo.collection() }
+    }
+
+    @Test
     func fetchesOnceADayAndKeepsChoicesBesideTheFiles() async throws {
         let files = FakeSharedFiles()
         defer { try? FileManager.default.removeItem(at: files.root) }
@@ -179,7 +190,7 @@ struct CheatTests {
         let cheats = ConsoleCheats(files: files, web: web.source) { clock.now }
         let everyFile = CheatCollection.all.count * CheatCollection.Document.allCases.count
 
-        #expect(await cheats.cheats(of: Self.title, build: Self.build) == CheatList())
+        #expect(try await cheats.cheats(of: Self.title, build: Self.build) == CheatList())
         #expect(try await cheats.overlays(for: Self.title, build: Self.build).isEmpty)
         try await cheats.fetch(Self.title, anew: false)
         try await cheats.fetch(Self.title, anew: false)
@@ -187,7 +198,7 @@ struct CheatTests {
         #expect(Self.url(.cheats, of: 0).absoluteString.hasSuffix("/cheats/0100000000001234.json"))
         #expect(Self.url(.versions, of: 1).absoluteString.hasSuffix("/versions/0100000000001234.json"))
 
-        var list = await cheats.cheats(of: Self.title, build: Self.build)
+        var list = try await cheats.cheats(of: Self.title, build: Self.build)
         #expect(list.cheats.map(\.name) == ["Moon Jump X", "Full Health"])
         #expect(list.cheats.map(\.id) == ["Moon Jump \u{e0a2}", "Full Health"])
         #expect(list.cheats.allSatisfy { !$0.isOn })
@@ -196,7 +207,7 @@ struct CheatTests {
 
         try await cheats.turn("Full Health", on: true, of: Self.title, build: Self.build)
         await #expect(throws: Reason.notFound) { try await cheats.turn("Other Build", on: true, of: Self.title, build: Self.build) }
-        list = await cheats.cheats(of: Self.title, build: Self.build)
+        list = try await cheats.cheats(of: Self.title, build: Self.build)
         #expect(list.cheats.map(\.isOn) == [false, true])
         let folder = files.root.appendingPathComponent("Cheats/0100000000001234")
         #expect(try String(contentsOf: folder.appendingPathComponent("0A1B2C3D4E5F6071.enabled"), encoding: .utf8) == "Full Health\n")
@@ -208,12 +219,12 @@ struct CheatTests {
         try await cheats.fetch(Self.title, anew: false)
         #expect(web.asked.count == 2 * everyFile)
         #expect(Self.asks(web, for: .cheats, of: 0) == [nil, "\"v1\""])
-        #expect(await cheats.cheats(of: Self.title, build: Self.build).cheats.map(\.isOn) == [false, true])
+        #expect(try await cheats.cheats(of: Self.title, build: Self.build).cheats.map(\.isOn) == [false, true])
 
         web.cutAll()
         let unreached = Reason.offline.with(["sources": CheatCollection.all.map(\.source.name).joined(separator: ", "), "kept": String(Int(clock.now.timeIntervalSince1970))])
         await #expect(throws: unreached) { try await cheats.fetch(Self.title, anew: true) }
-        #expect(await cheats.cheats(of: Self.title, build: Self.build).cheats.count == 2)
+        #expect(try await cheats.cheats(of: Self.title, build: Self.build).cheats.count == 2)
     }
 
     @Test
@@ -225,7 +236,7 @@ struct CheatTests {
         try await cheats.fetch(Self.title, anew: false)
         try await cheats.fetch(Self.title, anew: false)
         #expect(web.asked.count == CheatCollection.all.count * CheatCollection.Document.allCases.count)
-        let list = await cheats.cheats(of: Self.title, build: Self.build)
+        let list = try await cheats.cheats(of: Self.title, build: Self.build)
         #expect(list.cheats.isEmpty && list.checked != nil && list.sources.isEmpty && list.otherBuilds.isEmpty)
     }
 
@@ -252,7 +263,7 @@ struct CheatTests {
         let folder = files.root.appendingPathComponent("Cheats/0100000000001234")
 
         try await cheats.fetch(Self.title, anew: false)
-        var list = await cheats.cheats(of: Self.title, build: Self.build)
+        var list = try await cheats.cheats(of: Self.title, build: Self.build)
         #expect(list.cheats.map(\.id) == ["Full Health", "Moon Jump", "Big Jump", "Fly"])
         #expect(list.sources == CheatCollection.all.map(\.source))
         #expect(list.otherBuilds == [CheatBuild(build: "1111111111111111", version: 0)])
@@ -267,7 +278,7 @@ struct CheatTests {
         #expect(failure?.code == Reason.offline.code)
         #expect(failure?.details["sources"] == CheatCollection.all[0].source.name)
         #expect(failure?.details["kept"].flatMap(Int.init) != nil)
-        list = await cheats.cheats(of: Self.title, build: Self.build)
+        list = try await cheats.cheats(of: Self.title, build: Self.build)
         #expect(list.cheats.map(\.id) == ["Full Health", "Moon Jump", "Big Jump", "Fly"])
         #expect(list.otherBuilds == [CheatBuild(build: "4444444444444444")])
         #expect(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("1111111111111111.txt").path))

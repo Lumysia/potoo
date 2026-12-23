@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- When a game's cheats or your amiibo can't be read, Potoo says so and asks whether to play without them. The game started without them and nobody was told.
 - Asking for a game again right after cancelling it builds the game. The new request could be cancelled along with the old one.
 - Potoo says when it can't read your library, your play time or your players, and offers Try Again. It used to show an empty library, no play time, or the wrong player.
 - Setting up an online identity tells a mistyped recovery phrase from a missing connection, and a group that can't be made or a server that can't be added says why.

@@ -37,7 +37,7 @@ public actor FakeSaveCloud: SaveCloud {
     }
 
     public func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {
-        guard case .available = state else { throw .cloudUnavailable }
+        guard case .available = state, !refusedHistory.contains(title) else { throw .cloudUnavailable }
         let files = lineages[Self.key(title, owner)] ?? [:]
         return SaveLineage(files.filter { !heldDevices.contains($0.key) }.sorted { $0.key < $1.key }.flatMap(\.value).map { entry in
             var entry = entry

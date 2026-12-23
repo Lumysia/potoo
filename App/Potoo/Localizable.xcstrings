@@ -43654,6 +43654,166 @@
           }
         }
       }
+    },
+    "Play Without Cheats?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Cheats spielen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Jugar sin trucos?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouer sans triches ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チートなしでプレイしますか?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不带金手指玩吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不帶金手指玩嗎？"
+          }
+        }
+      }
+    },
+    "Play Without amiibo?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne amiibo spielen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Jugar sin amiibo?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jouer sans amiibo ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amiiboなしでプレイしますか?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不带 amiibo 玩吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不帶 amiibo 玩嗎？"
+          }
+        }
+      }
+    },
+    "Potoo can’t read this game’s cheats right now. If they’re in iCloud, check that this device is online.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo kann die Cheats dieses Spiels gerade nicht lesen. Falls sie in iCloud liegen, prüfe, ob dieses Gerät online ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no puede leer ahora los trucos de este juego. Si están en iCloud, comprueba que este dispositivo esté conectado a internet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo ne peut pas lire les triches de ce jeu pour le moment. S’ils sont dans iCloud, vérifiez que cet appareil est en ligne."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はこのゲームのチートを読み込めません。iCloudにある場合は、このデバイスがオンラインか確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 现在读不到这款游戏的金手指。如果它们在 iCloud 里，请检查这台设备是否联网。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 現在讀不到這款遊戲的金手指。如果它們在 iCloud 裡，請檢查這部裝置是否連線。"
+          }
+        }
+      }
+    },
+    "Potoo can’t read your amiibo right now. If they’re in iCloud, check that this device is online.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo kann deine amiibo gerade nicht lesen. Falls sie in iCloud liegen, prüfe, ob dieses Gerät online ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no puede leer ahora tus amiibo. Si están en iCloud, comprueba que este dispositivo esté conectado a internet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo ne peut pas lire vos amiibo pour le moment. S’ils sont dans iCloud, vérifiez que cet appareil est en ligne."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はamiiboを読み込めません。iCloudにある場合は、このデバイスがオンラインか確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 现在读不到你的 amiibo。如果它们在 iCloud 里，请检查这台设备是否联网。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 現在讀不到你的 amiibo。如果它們在 iCloud 裡，請檢查這部裝置是否連線。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

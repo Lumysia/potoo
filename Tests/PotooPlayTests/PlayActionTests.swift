@@ -12,7 +12,7 @@ private let lantern = FakeSamples.lanternValley.title
 private func module(on device: FakeDevice, engines: EngineRegistry? = nil) throws -> PlaySessionsModule {
     try PlaySessionsModule(database: try DatabaseQueue(), device: device.info, parts: PlaySessionsModule.Parts(
         library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
-        overlays: device.workshop, engines: engines ?? device.engines, rooms: device.rooms
+        overlays: [device.workshop], engines: engines ?? device.engines, rooms: device.rooms
     ))
 }
 

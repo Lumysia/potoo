@@ -292,7 +292,7 @@ public protocol Saves: Sendable {
     /// included.
     func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage
     /// Snapshots of a save by commit, oldest first.
-    func snapshots(of title: TitleID, part: SavePart) async -> [SaveSnapshot]
+    func snapshots(of title: TitleID, part: SavePart) async throws(Reason) -> [SaveSnapshot]
     /// Puts a snapshot back while no session runs. The save it replaces is kept as a snapshot
     /// first, and nothing is replaced if that fails.
     func restore(_ snapshot: SaveSnapshot) async throws(Reason)

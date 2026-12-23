@@ -7,7 +7,7 @@ import PotooInterface
 
 extension SavesModule {
     public func policy(of title: TitleID) async -> SavePolicy {
-        ((try? await database.read { db in try SavesTables.policy(of: title, in: db) }) ?? nil) ?? .standard(for: title)
+        (await Self.log.attempt("read-policy") { try await reading(database) { db in try SavesTables.policy(of: title, in: db) } } ?? nil) ?? .standard(for: title)
     }
 
     public func setPolicy(_ policy: SavePolicy) async throws(Reason) {

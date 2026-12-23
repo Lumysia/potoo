@@ -80,7 +80,7 @@ public struct CheatList: Hashable, Sendable {
 /// files, so every device of the person has the same.
 public protocol CheatLibrary: LaunchOverlays {
     /// The stored cheats of a build with the player's choices; never asks the sources.
-    func cheats(of title: TitleID, build: GameBuildID) async -> CheatList
+    func cheats(of title: TitleID, build: GameBuildID) async throws(Reason) -> CheatList
     /// Looks the game's cheats up at every collection and stores them. Unless `anew`, a copy looked
     /// up within the last day stands. A collection that can't be reached keeps its last copy while
     /// the others are still updated, and then `offline` is thrown.

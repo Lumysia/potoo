@@ -12,19 +12,19 @@ extension SavesModule {
         "\(title.rawValue)/\(part.rawValue)/\(kind)-\(UUID().uuidString)"
     }
 
-    public func snapshots(of title: TitleID, part: SavePart) async -> [SaveSnapshot] {
-        _ = try? await ready(title)
+    public func snapshots(of title: TitleID, part: SavePart) async throws(Reason) -> [SaveSnapshot] {
+        await Self.log.attempt("ready title=\(title.rawValue)") { try await ready(title) }
         let root = storage.folder(.snapshots)
-        return (try? await store.read { db in
+        return try await reading(store) { db in
             try Row.fetchAll(db, sql: "SELECT * FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ? ORDER BY commitNumber, id", arguments: [title.rawValue, part.rawValue]).map { row in
                 SaveSnapshot(title: title, part: part, commit: row["commitNumber"], gameBuild: GameBuildID(row["gameBuild"] as String), digest: Digest(row["digest"] as String), taken: row["taken"], location: root.appendingPathComponent(row["folder"] as String, isDirectory: true))
             }
-        }) ?? []
+        }
     }
 
     public func restore(_ snapshot: SaveSnapshot) async throws(Reason) {
         let game = try await ready(snapshot.title)
-        _ = try await put(snapshot, origin: .restored, gameBuild: snapshot.gameBuild, source: await entry(of: snapshot), runtime: game.runtime, history: try await lineage(of: snapshot.title, part: snapshot.part))
+        _ = try await put(snapshot, origin: .restored, gameBuild: snapshot.gameBuild, source: try await entry(of: snapshot), runtime: game.runtime, history: try await knownLineage(of: snapshot.title, part: snapshot.part))
     }
 
     public func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
@@ -35,12 +35,12 @@ extension SavesModule {
 
     public func importSave(_ save: FoundSave, of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {
         let game = try await ready(title)
-        let kinds = await kinds(of: title, game)
+        let kinds = try await kinds(of: title, game)
         let part = SavePart(kinds.count == 1 ? kinds.first! : save.kind, of: slot)
-        let history = try await lineage(of: title, part: part)
+        let history = try await knownLineage(of: title, part: part)
         guard history.version(of: save.digest) == nil else { return nil }
         try await copyOutsideSave(save.folder, of: title, part: part, digest: save.digest, taken: save.saved)
-        guard let kept = await snapshots(of: title, part: part).first(where: { $0.digest == save.digest }) else { throw Reason.notFound.with(["save": "outside"]) }
+        guard let kept = try await snapshots(of: title, part: part).first(where: { $0.digest == save.digest }) else { throw Reason.notFound.with(["save": "outside"]) }
         return try await put(kept, origin: .converted, gameBuild: nil, source: nil, runtime: game.runtime, history: history)
     }
 
@@ -105,12 +105,12 @@ extension SavesModule {
         return try await reading(store) { db in try SavesTables.parts(in: db).contains { $0 == (title, .player(slot)) } }
     }
 
-    private func entry(of snapshot: SaveSnapshot) async -> String? {
+    private func entry(of snapshot: SaveSnapshot) async throws(Reason) -> String? {
         let root = storage.folder(.snapshots)
-        let rows = (try? await store.read { db in
+        let rows = try await reading(store) { db in
             try Row.fetchAll(db, sql: "SELECT folder, entry FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ?", arguments: [snapshot.title.rawValue, snapshot.part.rawValue])
                 .map { (folder: $0["folder"] as String, entry: $0["entry"] as String?) }
-        }) ?? []
+        }
         let location = snapshot.location.standardizedFileURL.path
         return rows.first { root.appendingPathComponent($0.folder, isDirectory: true).standardizedFileURL.path == location }?.entry
     }
@@ -124,7 +124,7 @@ extension SavesModule {
         }
         let query = sql
         let values = arguments
-        let exists = (try? await store.read { db in try Bool.fetchOne(db, sql: query, arguments: values) ?? false }) ?? false
+        let exists = try await reading(store) { db in try Bool.fetchOne(db, sql: query, arguments: values) ?? false }
         if exists { return }
         let relative = Self.backupFolder(of: title, part: part, kind: kind.rawValue)
         let target = storage.folder(.snapshots).appendingPathComponent(relative, isDirectory: true)

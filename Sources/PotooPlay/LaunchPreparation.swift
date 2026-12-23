@@ -31,7 +31,7 @@ struct LaunchPreparation: Sendable {
 
         let saves = try await Self.savePlan(for: request, slot: users.slot, history: history, saves: parts.saves, decisions: decisions)
         let settings = await parts.settings.resolve(for: request.title, delivery: .engine, session: [:])
-        let overlays = try await parts.overlays.overlays(for: request.title, build: build.artifact.gameBuild)
+        let overlays = try await Self.overlays(for: request.title, build: build.artifact.gameBuild, from: parts.overlays, decisions: decisions)
 
         var online: OnlineParameters?
         if let entry = request.room, let rooms = parts.rooms {
@@ -55,6 +55,21 @@ struct LaunchPreparation: Sendable {
         )
         log.note("prepared session=\(plan.id.rawValue) ms=\((ContinuousClock.now - started).milliseconds)")
         return LaunchPreparation(plan: plan, followed: followed)
+    }
+
+    /// What each source lays over the game. Cheats and amiibo that can't be read are left out when
+    /// the player would rather play without them than not at all.
+    private static func overlays(for title: TitleID, build: GameBuildID, from sources: [any LaunchOverlays], decisions: any LaunchDecisions) async throws(Reason) -> [LaunchOverlay] {
+        var overlays: [LaunchOverlay] = []
+        for source in sources {
+            do throws(Reason) {
+                overlays += try await source.overlays(for: title, build: build)
+            } catch where error.code == Reason.cheatsUnreadable.code || error.code == Reason.amiiboUnreadable.code {
+                log.problem("ask warning=\(error.code) cause=\(error.details["cause"] ?? "-")")
+                guard await decisions.proceed(despite: error) else { throw .cancelled }
+            }
+        }
+        return overlays
     }
 
     /// Asks the saves module about each save the game keeps, lets the player answer, and plans;

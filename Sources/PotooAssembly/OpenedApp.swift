@@ -83,7 +83,7 @@ public struct OpenedApp: Sendable {
         let sessions = try PlaySessionsModule(
             database: try Assembly.database("play", in: place.databases),
             device: parts.device,
-            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: JoinedOverlays([parts.workshop, parts.cheats, parts.amiibo]), engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures, photos: parts.system.photos)
+            parts: PlaySessionsModule.Parts(library: library, installer: installer, saves: saves, settings: settings, overlays: [parts.workshop, parts.cheats, parts.amiibo], engines: engines, rooms: rooms, players: parts.players, player: player.id, pictures: parts.system.pictures, photos: parts.system.photos)
         )
         #if os(macOS)
         return OpenedApp(
