@@ -38,7 +38,7 @@ public final class AddGameModel {
         var shelves: [Shelf] = []
         for host in await services.buildClient.hosts() {
             let catalog = await services.buildClient.catalog(of: host.id)
-            let games = (catalog?.games ?? []).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            let games = (catalog?.games ?? []).sorted { $0.name.resolved().localizedStandardCompare($1.name.resolved()) == .orderedAscending }
             shelves.append(Shelf(host: host, games: games, hasCatalog: catalog != nil))
         }
         self.shelves = shelves.sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }

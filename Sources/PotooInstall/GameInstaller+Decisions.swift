@@ -160,6 +160,13 @@ extension GameInstaller {
     }
 
     func catalogChanged(_ host: PersonID) async {
+        if let catalog = await client.catalog(of: host) {
+            do throws(Reason) {
+                try await library.update(from: catalog.games, on: host)
+            } catch {
+                log.problem("phase=library-update-failed reason=\(error.logged)")
+            }
+        }
         for title in await knownTitles() where await library.choice(for: title)?.host == host {
             await recheck(title)
         }

@@ -77,7 +77,7 @@ public actor FakePlaySessions: PlaySessions {
             if let room { await rooms?.leave(room) }
             throw error
         }
-        let name = await library.item(request.title)?.entry.name ?? request.title.rawValue
+        let name = await library.item(request.title)?.entry.name.resolved() ?? request.title.rawValue
         active = ActiveSession(id: plan.id, title: request.title, started: Date(), room: room, capabilities: await runtime.capabilities(of: build, on: device))
         activeSession = session
         let started = AsyncStream<Void>.makeStream()

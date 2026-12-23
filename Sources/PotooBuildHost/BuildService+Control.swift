@@ -67,7 +67,7 @@ extension BuildService {
                 try await offer(stored: stored)
                 covers[tag] = CoverImage(digest: stored, size: try layout.chunks.size(of: stored))
             }
-            let row = ControlRow(source: source.rawValue, covers: try Wire.encode(covers), displayVersion: description?.displayVersion)
+            let row = ControlRow(source: source.rawValue, covers: try Wire.encode(covers), displayVersion: description?.displayVersion, names: try Wire.encode(description?.names ?? [:]))
             try database.writing { db in try row.save(db) }
         }
         return found
@@ -96,6 +96,14 @@ extension BuildService {
     func displayVersions() throws(Reason) -> [String: String] {
         let rows = try database.reading { db in try ControlRow.filter(Column("displayVersion") != nil).fetchAll(db) }
         return Dictionary(rows.compactMap { row in row.displayVersion.map { (row.source, $0) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Each source's names, for the sources whose control data carries any.
+    static func storedNames(_ db: Database) throws -> [String: LocalizedText] {
+        Dictionary(try ControlRow.fetchAll(db).compactMap { row in
+            let names = try Wire.decode([String: String].self, from: row.names)
+            return names.isEmpty ? nil : (row.source, LocalizedText(names))
+        }, uniquingKeysWith: { first, _ in first })
     }
 
     private func storedCovers() throws(Reason) -> [String: [String: CoverImage]] {

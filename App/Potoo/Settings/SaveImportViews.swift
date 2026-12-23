@@ -43,7 +43,7 @@ private struct SaveImportQuestionView: View {
                     Section("Which game is this save for?") {
                         Picker("Game", selection: $title) {
                             ForEach(question.games, id: \.title) { game in
-                                Text(verbatim: game.name).tag(Optional(game.title))
+                                Text(verbatim: game.name.resolved()).tag(Optional(game.title))
                             }
                         }
                         .pickerStyle(.inline)

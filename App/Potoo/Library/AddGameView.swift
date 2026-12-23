@@ -47,9 +47,9 @@ struct AddGameView: View {
                                 }
                                 ForEach(shelf.games, id: \.title) { game in
                                     if model.owned.contains(game.title) {
-                                        LabeledContent(game.name) { Text("In Library") }
+                                        LabeledContent(game.name.resolved()) { Text("In Library") }
                                     } else {
-                                        NavigationLink(game.name, value: InstallPlan(game: game, host: shelf.host.id))
+                                        NavigationLink(game.name.resolved(), value: InstallPlan(game: game, host: shelf.host.id))
                                     }
                                 }
                             } header: {
@@ -130,7 +130,7 @@ struct InstallPlanView: View {
             }
             InstallPlanFields(plan: $plan)
         }
-        .navigationTitle(plan.game.name)
+        .navigationTitle(plan.game.name.resolved())
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 AsyncButton("Install") { await confirm(plan) }
@@ -169,7 +169,7 @@ struct InstallPlanFields: View {
         if !plan.game.dlc.isEmpty {
             Section("Add-ons") {
                 ForEach(plan.game.dlc, id: \.digest) { content in
-                    Toggle(content.name, isOn: Binding(
+                    Toggle(content.name.resolved(), isOn: Binding(
                         get: { plan.addOns.contains(content.digest) },
                         set: { isOn in
                             if isOn { plan.addOns.insert(content.digest) } else { plan.addOns.remove(content.digest) }

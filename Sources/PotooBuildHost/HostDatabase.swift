@@ -8,6 +8,7 @@ struct ControlRow: Codable, FetchableRecord, PersistableRecord {
     var source: String
     var covers: Data
     var displayVersion: String?
+    var names: Data
 }
 
 /// A game's wide key art as the engine found it: `stored` names the image in the chunk store,
@@ -289,6 +290,15 @@ enum HostDatabase {
                 t.column("size", .integer).notNull()
                 t.column("modified", .double).notNull()
                 t.column("digest", .text).notNull().indexed()
+            }
+        }
+        migrator.registerMigration("buildhost.names") { db in
+            try db.drop(table: "control")
+            try db.create(table: "control") { t in
+                t.primaryKey("source", .text)
+                t.column("covers", .blob).notNull()
+                t.column("displayVersion", .text)
+                t.column("names", .blob).notNull()
             }
         }
         return migrator

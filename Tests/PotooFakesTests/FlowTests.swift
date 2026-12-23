@@ -293,7 +293,7 @@ struct FlowTests {
         let friend = try await installedFriend(scenario)
 
         let build = try #require(await host.installer.state(of: game.title).current)
-        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name, compatibility: build.compatibility(gameplayMods: nil), services: [.npln], capacity: 4), as: try await host.sessions.hostSeat(for: game.title))
+        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name.resolved(), compatibility: build.compatibility(gameplayMods: nil), services: [.npln], capacity: 4), as: try await host.sessions.hostSeat(for: game.title))
         #expect(room.kind == .friends(.allFriends))
         #expect(await host.roomServer.isRunning())
         _ = try await host.rooms.invite(.person(FakeScenario.friend), to: room.id)

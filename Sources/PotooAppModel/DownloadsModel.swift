@@ -49,7 +49,7 @@ public final class DownloadsModel {
         tasks = await states.compactMap { state in
             guard let preparation = state.preparation else { return nil }
             let item = byTitle[state.title]
-            return Task(title: state.title, name: item?.entry.name ?? state.title.rawValue, hostName: item?.choice.flatMap { hostNames[$0.host] }, preparation: preparation)
+            return Task(title: state.title, name: item?.entry.name.resolved() ?? state.title.rawValue, hostName: item?.choice.flatMap { hostNames[$0.host] }, preparation: preparation)
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         isLoaded = true

@@ -3,12 +3,12 @@ import Foundation
 /// A game in the device's library, which every player on the device sees and plays.
 public struct LibraryEntry: Codable, Hashable, Sendable {
     public var title: TitleID
-    public var name: String
+    public var name: LocalizedText
     /// The build host it came from.
     public var host: PersonID
     public var added: Date
 
-    public init(title: TitleID, name: String, host: PersonID, added: Date) {
+    public init(title: TitleID, name: LocalizedText, host: PersonID, added: Date) {
         self.title = title
         self.name = name
         self.host = host

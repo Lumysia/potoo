@@ -73,6 +73,26 @@ public actor Library: GameLibrary {
         changed(.items)
     }
 
+    public func update(from games: [HostGame], on host: PersonID) async throws(Reason) {
+        let names = Dictionary(games.map { ($0.title, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let renamed: Bool
+        do {
+            renamed = try await device.write { db in
+                var renamed = false
+                for var entry in try Self.entries(db) where entry.host == host {
+                    guard let name = names[entry.title], name != entry.name else { continue }
+                    entry.name = name
+                    try Self.store(entry, in: db)
+                    renamed = true
+                }
+                return renamed
+            }
+        } catch {
+            throw Reason(error)
+        }
+        if renamed { changed(.items) }
+    }
+
     public func remove(_ title: TitleID) async throws(Reason) {
         try await write(device) { db in
             guard try Self.entry(title, in: db) != nil else { throw Reason.notFound }
@@ -191,7 +211,20 @@ public actor Library: GameLibrary {
                 table.column("payload", .blob).notNull()
             }
         }
+        migrator.registerMigration("library.localized-names") { db in
+            for row in try Row.fetchAll(db, sql: "SELECT title, payload FROM library_entries") {
+                let title: String = row["title"]
+                let entry = try Self.localizingName(in: row["payload"])
+                try db.execute(sql: "UPDATE library_entries SET payload = ? WHERE title = ?", arguments: [entry, title])
+            }
+        }
         return migrator
+    }
+
+    static func localizingName(in payload: Data) throws -> Data {
+        guard var entry = try JSONSerialization.jsonObject(with: payload) as? [String: Any], let name = entry["name"] as? String else { return payload }
+        entry["name"] = ["values": ["en": name]]
+        return try JSONSerialization.data(withJSONObject: entry, options: [.sortedKeys, .withoutEscapingSlashes])
     }
 
     static var playerMigrator: DatabaseMigrator {

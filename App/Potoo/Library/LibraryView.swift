@@ -281,10 +281,10 @@ private struct OfferTile: View {
                 .inputFocus(isSelected, .lift)
                 .overlay(alignment: .bottomTrailing) {
                     TileAction(isShown: showsAction, action: get) { Text("Get") }
-                        .accessibilityLabel(Text("Get \(offer.game.name)"))
+                        .accessibilityLabel(Text("Get \(offer.game.name.resolved())"))
                 }
             VStack(alignment: .leading, spacing: 3) {
-                Text(offer.game.name).font(.headline).lineLimit(2)
+                Text(offer.game.name.resolved()).font(.headline).lineLimit(2)
                 if let version = offer.game.versions.last {
                     Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -315,7 +315,7 @@ private struct OfferRow: View {
                 .frame(width: 62)
                 .inputFocus(isSelected, .lift)
             VStack(alignment: .leading, spacing: 3) {
-                Text(offer.game.name).font(.headline).lineLimit(3)
+                Text(offer.game.name.resolved()).font(.headline).lineLimit(3)
                 if let version = offer.game.versions.last {
                     Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -327,7 +327,7 @@ private struct OfferRow: View {
             }
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)
-            .accessibilityLabel(Text("Get \(offer.game.name)"))
+            .accessibilityLabel(Text("Get \(offer.game.name.resolved())"))
         }
     }
 }

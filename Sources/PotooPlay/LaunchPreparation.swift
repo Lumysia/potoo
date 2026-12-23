@@ -50,7 +50,7 @@ struct LaunchPreparation: Sendable {
         let plan = SessionPlan(build: build, userSlot: users.slot, users: users.users, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, friends: friends, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
         let followed = Followed(
             id: plan.id, slot: users.slot, title: request.title, gameBuild: build.artifact.gameBuild, request: build.request, runtime: runtime, room: online?.seats.room,
-            gameName: await parts.library.item(request.title)?.entry.name ?? request.title.rawValue,
+            gameName: await parts.library.item(request.title)?.entry.name.resolved() ?? request.title.rawValue,
             firstLaunch: install.awaitingFirstLaunch
         )
         log.note("prepared session=\(plan.id.rawValue) ms=\((ContinuousClock.now - started).milliseconds)")
@@ -121,7 +121,7 @@ struct Followed: Sendable {
         let slot = await parts.me()?.slot ?? .primary
         return Followed(
             id: evidence.session, slot: slot, title: evidence.title, gameBuild: evidence.gameBuild, request: evidence.buildRequest, runtime: runtime, room: nil,
-            gameName: await parts.library.item(evidence.title)?.entry.name ?? evidence.title.rawValue,
+            gameName: await parts.library.item(evidence.title)?.entry.name.resolved() ?? evidence.title.rawValue,
             firstLaunch: current != nil && install.awaitingFirstLaunch, lastSave: evidence.playable == nil ? nil : evidence.commits.last { $0.isProgress(of: slot) }
         )
     }

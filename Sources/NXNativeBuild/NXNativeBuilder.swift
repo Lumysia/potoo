@@ -51,7 +51,9 @@ public struct NXNativeBuilder: EngineBuilder {
                 let folder = control.appending(path: "\(index)", directoryHint: .isDirectory)
                 var found = found
                 found.covers = Self.covers(in: folder)
-                found.displayVersion = Self.displayVersion(in: folder)
+                let control = Self.controlData(in: folder)
+                found.displayVersion = control.flatMap(Self.displayVersion(in:))
+                found.names = control.map { Dictionary(ControlTitles.read($0).map { ($0.tag, $0.title) }, uniquingKeysWith: { first, _ in first }) } ?? [:]
                 return found
             }
         }
@@ -61,13 +63,15 @@ public struct NXNativeBuilder: EngineBuilder {
         try await ShopArt.fetch(title, to: file)
     }
 
-    /// The display version in a package's `control.nacp`: a NUL-padded UTF-8 field of 16 bytes at 0x3060.
-    static func displayVersion(in folder: URL) -> String? {
-        let field = 0x3060..<0x3070
+    static func controlData(in folder: URL) -> Data? {
         let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
-        guard let nacp = files.first(where: { $0.lastPathComponent == "control.nacp" }),
-              let data = try? Data(contentsOf: nacp), data.count >= field.upperBound
-        else { return nil }
+        return files.first { $0.lastPathComponent == "control.nacp" }.flatMap { try? Data(contentsOf: $0) }
+    }
+
+    /// The display version in a package's `control.nacp`: a NUL-padded UTF-8 field of 16 bytes at 0x3060.
+    static func displayVersion(in data: Data) -> String? {
+        let field = 0x3060..<0x3070
+        guard data.count >= field.upperBound else { return nil }
         let bytes = data[field].prefix { $0 != 0 }
         let text = String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespaces)
         return text.isEmpty ? nil : text

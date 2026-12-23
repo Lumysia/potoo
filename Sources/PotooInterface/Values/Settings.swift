@@ -39,34 +39,6 @@ public enum SettingValue: Codable, Hashable, Sendable {
     }
 }
 
-/// Text in several languages, keyed by BCP 47 tag: what a mod's author wrote. The app's own
-/// settings and an engine's are plain English, which the app shows through its `RegisteredText`
-/// catalog.
-public struct LocalizedText: Codable, Hashable, Sendable, ExpressibleByStringLiteral {
-    public var values: [String: String]
-
-    public init(_ values: [String: String]) {
-        self.values = values
-    }
-
-    public init(stringLiteral value: String) {
-        self.values = ["en": value]
-    }
-
-    /// The text for the first preferred language that has one, else English, else any.
-    public func resolved(for preferredLanguages: [String]) -> String {
-        for language in preferredLanguages {
-            var tag = Substring(language)
-            while true {
-                if let text = values[String(tag)] { return text }
-                guard let end = tag.lastIndex(of: "-") else { break }
-                tag = tag[..<end]
-            }
-        }
-        return values["en"] ?? values.values.sorted().first ?? ""
-    }
-}
-
 /// One option of a choice setting.
 public struct SettingOption: Codable, Hashable, Sendable {
     public var value: SettingValue

@@ -68,7 +68,7 @@ public final class MomentsModel {
         for record in records where record.played > .zero && seen.insert(record.title).inserted {
             guard let item = await services.library.item(record.title) else { continue }
             let players = (record.playedWith ?? []).sorted { $0.rawValue < $1.rawValue }
-            games.append(MomentGame(title: record.title, gameName: item.entry.name, players: players, played: record.played, ended: record.ended))
+            games.append(MomentGame(title: record.title, gameName: item.entry.name.resolved(), players: players, played: record.played, ended: record.ended))
             if games.count == Self.recentGameCount { break }
         }
         return games

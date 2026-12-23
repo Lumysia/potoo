@@ -62,23 +62,30 @@ public actor BuildService {
         let art = try covers()
         let banners = try banners()
         let shown = try displayVersions()
+        let named = try database.reading { db in try Self.storedNames(db) }
         let games = Dictionary(grouping: sources) { $0.title ?? "" }.sorted { $0.key < $1.key }.compactMap { title, rows -> HostGame? in
             guard let base = rows.last(where: { $0.kind == .base }) else { return nil }
             let updates = rows.filter { $0.kind == .update }.map { HostGame.Version(update: Digest($0.digest), number: $0.version ?? 0, display: shown[$0.digest]) }
-            let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: Self.displayName(of: $0.name)) }
+            let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: named[$0.digest] ?? Self.fileName($0.name)) }
             let newest = (rows.filter { $0.kind == .update }.reversed() + [base]).lazy.compactMap { art[$0.digest] }.first { !$0.isEmpty }
-            return HostGame(title: TitleID(title), name: Self.displayName(of: base.name), base: Digest(base.digest), versions: [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest])] + updates, dlc: dlc, covers: newest ?? [:], banner: banners[title], next: next[title])
+            return HostGame(title: TitleID(title), name: Self.name(of: base, updates: rows, in: named), base: Digest(base.digest), versions: [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest])] + updates, dlc: dlc, covers: newest ?? [:], banner: banners[title], next: next[title])
         }
         return HostCatalog(games: games, engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, settings: settings, published: Date())
     }
 
-    /// A package's file name without its extension and the bracketed tags dump tools add (title
-    /// id, version, region, update label); other bracketed words, like a DLC's name, stay.
-    static func displayName(of fileName: String) -> String {
+    /// The newest update's own name, else the base game's, else what the base's file name says.
+    static func name(of base: SourceRow, updates: [SourceRow], in named: [String: LocalizedText]) -> LocalizedText {
+        (updates.filter { $0.kind == .update }.reversed() + [base]).lazy.compactMap { named[$0.digest] }.first ?? fileName(base.name)
+    }
+
+    /// For a package without readable control data: its file name without the extension and the
+    /// bracketed tags dump tools add (title id, version, region, update label); other bracketed
+    /// words, like a DLC's name, stay.
+    static func fileName(_ fileName: String) -> LocalizedText {
         let stem = (fileName as NSString).deletingPathExtension
-        let untagged = stem.replacingOccurrences(of: #"\[(?:[0-9A-Fa-f]{16}|v\d+|[A-Z]{2,3}|\d+|UPD[^\]]*)\]"#, with: " ", options: .regularExpression)
+        let untagged = stem.replacingOccurrences(of: #"\[(?:[0-9A-Fa-f]{16}|v?\d+(?:\.\d+)*|[A-Z]{2,3}|UPD[^\]]*)\]"#, with: " ", options: .regularExpression)
         let name = untagged.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return name.isEmpty ? stem : name
+        return LocalizedText(stringLiteral: name.isEmpty ? stem : name)
     }
 
     public func receive(_ request: BuildRequest, from person: PersonID) async throws(Reason) {

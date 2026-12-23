@@ -13,7 +13,7 @@ nonisolated public struct Game: Identifiable, Hashable, Sendable {
 
     public init(item: LibraryItem, install: InstallState?, records: [PlayRecord], cover: URL?, banner: URL? = nil) {
         id = item.entry.title
-        name = item.entry.name
+        name = item.entry.name.resolved()
         lastPlayed = records.map(\.ended).max()
         self.install = install ?? InstallState(title: item.entry.title)
         self.cover = cover

@@ -156,14 +156,14 @@ struct NowPlayingTests {
     }
 
     private func room(seats: [Seat], capacity: Int, isHost: Bool = true, isClosed: Bool = false, mine: Int?) -> RoomState {
-        let spec = RoomSpec(title: lantern.title, gameName: lantern.name, compatibility: RoomCompatibility(gameBuild: "b1"), capacity: capacity)
+        let spec = RoomSpec(title: lantern.title, gameName: lantern.name.resolved(), compatibility: RoomCompatibility(gameBuild: "b1"), capacity: capacity)
         return RoomState(id: "room", host: "me", spec: spec, kind: .friends(.allFriends), seats: SeatTable(room: "room", version: 1, seats: seats), isHost: isHost, isClosed: isClosed, seat: mine)
     }
 }
 
 private enum HomeSample {
     static func game(_ title: TitleID, lastPlayed: Date? = nil) -> Game {
-        let entry = LibraryEntry(title: title, name: title.rawValue, host: "host", added: Date(timeIntervalSince1970: 0))
+        let entry = LibraryEntry(title: title, name: LocalizedText(["en": title.rawValue]), host: "host", added: Date(timeIntervalSince1970: 0))
         let records = lastPlayed.map { [PlayRecord(session: SessionID("s-\(title.rawValue)"), title: title, device: "device", gameBuild: "b1", started: $0, playable: $0, ended: $0, outcome: .exited)] } ?? []
         let artifact = ArtifactManifest(engine: "made-up", engineCommit: "c1", title: title, gameBuild: "b1", buildKey: Digest("sha256:current"), chunks: [])
         let build = InstalledBuild(request: "current", artifact: artifact, files: [:], folder: URL(filePath: "/nowhere"))

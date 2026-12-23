@@ -165,7 +165,7 @@ private enum Sample {
     static func day(_ n: Int) -> Date { Date(timeIntervalSince1970: 1_800_000_000 + Double(n) * 86_400) }
 
     static func game(_ title: TitleID, lastPlayed: Date? = nil, installed: Bool = false, awaitingFirstLaunch: Bool = false, fallback: Bool = false, preparation: InstallState.Preparation? = nil) -> Game {
-        let entry = LibraryEntry(title: title, name: title.rawValue, host: "host", added: day(0))
+        let entry = LibraryEntry(title: title, name: LocalizedText(["en": title.rawValue]), host: "host", added: day(0))
         let records = lastPlayed.map { [PlayRecord(session: SessionID("s-\(title.rawValue)"), title: title, device: "device", gameBuild: "b1", started: $0, playable: $0, ended: $0, outcome: .exited)] } ?? []
         let install = InstallState(
             title: title,

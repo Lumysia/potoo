@@ -37,6 +37,19 @@ struct BuildServiceTests {
         #expect(catalog.engineCommit == "abc1234")
     }
 
+    @Test func aGameIsNamedByItsOwnDataAndOnlyWithoutItByItsFileName() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        _ = try await fixture.source("Puzzle Game.nsp", "0100000000010000 base 0 name:en-US=Puzzle_Game:_Deluxe")
+        _ = try await fixture.source("Puzzle Game Update.nsp", "0100000000010000 update 131072 name:en-US=Puzzle_Game:_Deluxe name:zh-Hans=益智游戏")
+        _ = try await fixture.source("Racer + Bonus [0100000000020000][1.0.0][0][11.0.0].nsp", "0100000000020000 base 0")
+        let games = try await fixture.host.catalog().games
+        #expect(games[0].name == LocalizedText(["en-US": "Puzzle Game: Deluxe", "zh-Hans": "益智游戏"]))
+        #expect(games[0].name.resolved(for: ["zh-Hans-CN"]) == "益智游戏")
+        #expect(games[0].name.resolved(for: ["en-GB"]) == "Puzzle Game: Deluxe")
+        #expect(games[1].name == "Racer + Bonus")
+    }
+
     @Test func aGameShowsItsNewestPackagesArtAndAnotherTransportGetsItOffered() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

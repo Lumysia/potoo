@@ -71,7 +71,7 @@ public final class PlayModel {
         case .start(let request):
             await start(request)
         case .choose(let options):
-            let name = await services.library.item(title)?.entry.name ?? title.rawValue
+            let name = await services.library.item(title)?.entry.name.resolved() ?? title.rawValue
             panel = Panel(title: title, name: name, options: options)
         }
     }
@@ -83,7 +83,7 @@ public final class PlayModel {
             await play(title)
             return
         }
-        let name = await services.library.item(title)?.entry.name ?? title.rawValue
+        let name = await services.library.item(title)?.entry.name.resolved() ?? title.rawValue
         panel = Panel(title: title, name: name, options: options, opening: .together)
         invitee = chat
     }
@@ -330,7 +330,7 @@ public final class PlayModel {
         openingOverlay = true
         defer { openingOverlay = false }
         guard let session = await services.sessions.current(), session.id == id else { return }
-        let name = await services.library.item(session.title)?.entry.name ?? session.title.rawValue
+        let name = await services.library.item(session.title)?.entry.name.resolved() ?? session.title.rawValue
         let opened = InGameOverlayModel(session: session, gameName: name, live: await services.sessions.liveSettings(), search: await services.sessions.valueSearch(), services: services) { [weak self] file async throws(Reason) in
             try await self?.scanAmiibo(file)
         }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Games are called by their own names, in the language you use Potoo in where the game has one, instead of names taken from their files with version tags and missing punctuation. Games already in your Library take the new names once their build host sends its list again.
 - Downloads opens and closes as often as you like. Once you had been to both Home and the Library, its panel could flash and vanish, and the buttons at the top then did nothing until you restarted Potoo.
 - A Mac that builds games uses all of its processor for it. The system had been holding the build host back, mostly to the slower cores, so preparing a game's shaders took more than twice as long as it needs to. The app in front stays as smooth as before.
 - Potoo speaks Japanese, Traditional Chinese, French, Spanish and German, besides English and Simplified Chinese. It follows the device's language, and Settings can give it one of its own.

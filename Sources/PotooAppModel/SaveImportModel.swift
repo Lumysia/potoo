@@ -151,7 +151,7 @@ public final class SaveImportModel {
     }
 
     private func put(_ save: FoundSave, from item: String) async -> Outcome? {
-        let entries = await services.library.items().map(\.entry).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        let entries = await services.library.items().map(\.entry).sorted { $0.name.resolved().localizedStandardCompare($1.name.resolved()) == .orderedAscending }
         let players = await services.players.all()
         var title = save.title
         let named = save.player.flatMap { named in players.first { $0.name.localizedCaseInsensitiveCompare(named) == .orderedSame } }
@@ -162,7 +162,7 @@ public final class SaveImportModel {
             player = player ?? answer.player
         }
         guard let title, let player else { return .skipped(item: item) }
-        let game = entries.first { $0.title == title }?.name ?? title.rawValue
+        let game = entries.first { $0.title == title }?.name.resolved() ?? title.rawValue
         do throws(Reason) {
             guard try await services.saves.importSave(save, of: title, slot: player.slot) != nil else { return .alreadyIn(game: game, player: player.name) }
             return .imported(game: game, player: player.name)
