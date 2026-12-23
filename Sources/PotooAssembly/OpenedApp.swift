@@ -63,8 +63,8 @@ public struct OpenedApp: Sendable {
             player: player,
             device: parts.device.id,
             cloud: player.person.map { ICloudSaveCloud(container: parts.iCloudContainer, device: parts.device.id, person: $0) },
-            people: { [players = parts.players] in
-                let online = await players.all().compactMap { player in player.person.map { (player.slot, $0) } }
+            people: { [players = parts.players] () async throws(Reason) in
+                let online = try await players.all().compactMap { player in player.person.map { (player.slot, $0) } }
                 return Dictionary(online) { first, _ in first }
             },
             engine: { [engine = parts.engine] title throws(Reason) in

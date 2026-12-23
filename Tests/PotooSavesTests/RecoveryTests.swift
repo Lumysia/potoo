@@ -60,7 +60,7 @@ import Testing
         let restarted = try phone.restarted()
         await restarted.sessions.settleUnfinished()
         await restarted.sessions.settleUnfinished()
-        #expect(await restarted.sessions.records(of: game.title).map(\.session) == [id])
+        #expect(try await restarted.sessions.records(of: game.title).map(\.session) == [id])
         let lineage = try await restarted.lineage()
         #expect(lineage.entries.filter { $0.origin == .played }.count == commits.count)
         #expect(lineage.heads.map(\.digest) == [commits.last?.digest])
@@ -81,7 +81,7 @@ import Testing
         await phone.fake.engine.setStartsPlayable(true)
         await phone.sessions.settleUnfinished()
 
-        let record = await phone.sessions.records(of: game.title).first { $0.session == id }
+        let record = try await phone.sessions.records(of: game.title).first { $0.session == id }
         #expect(record != nil)
         #expect(record?.lastSave == nil)
         #expect(try await !phone.lineage().knows(b.digest))
@@ -111,6 +111,6 @@ import Testing
         #expect(lineage.heads.count == 1)
         #expect(head.digest == later.digest)
         #expect(lineage.isOnPath(early.digest, to: head))
-        #expect(await phone.sessions.records(of: game.title).first?.lastSave?.digest == later.digest)
+        #expect(try await phone.sessions.records(of: game.title).first?.lastSave?.digest == later.digest)
     }
 }

@@ -20,6 +20,7 @@ struct NewGroupView: View {
                     PeoplePicker(people: model.groupCandidates, picked: $members)
                 }
             }
+            .failureAlert(model.failure) { model.failure = nil }
             .navigationTitle("New Group")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

@@ -10,8 +10,14 @@ import enum BurrowCore.ServerList
 public final class NetworkModel {
     public let burrow: Burrow
     public private(set) var servers: [ServerList: [Server]] = [:]
-    public private(set) var probe: ProbeResult?
+    private var tested: Tested?
     public var failure: BurrowError?
+
+    private struct Tested {
+        var url: URL
+        var list: ServerList
+        var result: ProbeResult?
+    }
 
     public init(burrow: Burrow) {
         self.burrow = burrow
@@ -26,14 +32,20 @@ public final class NetworkModel {
     }
 
     public func test(_ url: URL, for list: ServerList) async {
-        probe = nil
-        probe = await burrow.network.probe(url, for: list, token: nil)
+        tested = Tested(url: url, list: list)
+        let result = await burrow.network.probe(url, for: list, token: nil)
+        if tested?.url == url, tested?.list == list { tested?.result = result }
+    }
+
+    /// What testing this very address for this list gave; nil until it was tested.
+    public func result(of url: URL?, for list: ServerList) -> ProbeResult? {
+        tested?.url == url && tested?.list == list ? tested?.result : nil
     }
 
     public func add(_ url: URL, to list: ServerList) async -> Bool {
-        guard case .reachable = probe else { return false }
+        guard case .reachable = result(of: url, for: list) else { return false }
         let isAdded = await run { () async throws(BurrowError) in try await self.burrow.network.add(url, to: list, token: nil) }
-        probe = nil
+        if isAdded { tested = nil }
         return isAdded
     }
 
@@ -48,6 +60,7 @@ public final class NetworkModel {
 
     @discardableResult
     private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async -> Bool {
+        failure = nil
         let outcome = await outcome(function: function, action)
         if case .failure(let error) = outcome { failure = error }
         await reload()

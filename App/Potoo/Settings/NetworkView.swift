@@ -44,6 +44,7 @@ struct NetworkView: View {
         .busyScope()
         .navigationTitle("Network")
         .task { await model.reload() }
+        .failureAlert(model.failure, covered: adding != nil) { model.failure = nil }
         .sheet(item: $adding) { list in AddServerView(model: model, list: list).sheetSize() }
     }
 }
@@ -92,7 +93,7 @@ private struct AddServerView: View {
                     .controllerFocus()
                     .disabled(url == nil)
                 } footer: {
-                    switch model.probe {
+                    switch model.result(of: url, for: list) {
                     case .reachable(let latency):
                         Text("Reachable in \(latency.formatted(.units(allowed: [.milliseconds], width: .abbreviated))).")
                     case .unreachable(let why):
@@ -103,6 +104,7 @@ private struct AddServerView: View {
                 }
             }
             .busyScope()
+            .failureAlert(model.failure) { model.failure = nil }
             .navigationTitle(list.title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -125,6 +127,6 @@ private struct AddServerView: View {
     }
 
     private var isReachable: Bool {
-        if case .reachable = model.probe { true } else { false }
+        if case .reachable = model.result(of: url, for: list) { true } else { false }
     }
 }

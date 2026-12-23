@@ -101,7 +101,7 @@ struct GroupInfoView: View {
         Section {
             NameField(title: "Name", placeholder: group.name, stored: group.name) { await model.rename(to: $0) }
             PhotoChooser { image in
-                guard let photo = await model.photo(from: image) else {
+                guard let image, let photo = await model.photo(from: image) else {
                     isPhotoRejected = true
                     return
                 }

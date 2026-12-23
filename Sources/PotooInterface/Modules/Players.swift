@@ -5,9 +5,9 @@ import Foundation
 /// they are.
 public protocol Players: Sendable {
     /// Every player, in the order they were added.
-    func all() async -> [Player]
+    func all() async throws(Reason) -> [Player]
     /// The player the app opens with: the one active last.
-    func active() async -> Player
+    func active() async throws(Reason) -> Player
     func add(name: String, avatar: PlayerAvatar) async throws(Reason) -> Player
     func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async throws(Reason)
     /// Gives a player an online identity, or with nil makes it local again. An identity belongs

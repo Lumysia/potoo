@@ -62,7 +62,7 @@ public final class MomentsModel {
     }
 
     public func recentGames() async -> [MomentGame] {
-        let records = await services.sessions.records(of: nil)
+        guard case .success(let records) = await outcome({ () async throws(Reason) in try await self.services.sessions.records(of: nil) }) else { return [] }
         var seen = Set<TitleID>()
         var games: [MomentGame] = []
         for record in records where record.played > .zero && seen.insert(record.title).inserted {

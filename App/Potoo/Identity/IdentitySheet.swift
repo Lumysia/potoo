@@ -28,15 +28,25 @@ struct IdentitySheet: View {
             }
         }
         .interactiveDismissDisabled()
-        .alert("Couldn’t Finish", isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
+        .alert("Couldn’t Finish", isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure) { _ in
             Button("OK") {}
-        } message: {
-            Text("Check your connection and try again.")
+        } message: { failure in
+            Text(failure.message)
         }
         .alert("Already Used Here", isPresented: Binding(get: { model.conflict != nil }, set: { if !$0 { model.conflict = nil } }), presenting: model.conflict) { _ in
             Button("OK") {}
         } message: { player in
             Text("\(player.name) already plays with this identity on this device. Switch to \(player.name) to use it.")
+        }
+    }
+}
+
+private extension IdentityModel.Failure {
+    var message: LocalizedStringResource {
+        switch self {
+        case .wrongPhrase: "That recovery phrase isn’t right. Check every word and their order."
+        case .burrow(let error): error.message
+        case .device(let reason): reason.message
         }
     }
 }

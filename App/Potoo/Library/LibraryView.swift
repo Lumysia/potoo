@@ -23,6 +23,8 @@ struct LibraryView: View {
         Group {
             if !model.isLoaded {
                 ProgressView()
+            } else if isEmpty, let reason = model.unreadable {
+                UnreadableLibrary(reason: reason, model: model)
             } else if isEmpty {
                 NoGamesYet()
             } else {
@@ -205,6 +207,21 @@ struct LibraryView: View {
 }
 
 /// What Home and the Library say before the device has any game.
+private struct UnreadableLibrary: View {
+    let reason: Reason
+    let model: LibraryModel
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("Couldn’t Read Your Library", systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(reason.message)
+        } actions: {
+            AsyncButton("Try Again") { await model.reload() }
+        }
+    }
+}
+
 struct NoGamesYet: View {
     @Environment(AppModel.self) private var app
 

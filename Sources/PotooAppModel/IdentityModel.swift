@@ -30,10 +30,19 @@ public final class IdentityModel {
         case recover
     }
 
+    /// Why setting up an identity didn't finish.
+    public enum Failure: Hashable, Sendable {
+        /// The words are no recovery phrase, or one that belongs to nobody.
+        case wrongPhrase
+        case burrow(BurrowError)
+        /// This device couldn't keep the identity.
+        case device(Reason)
+    }
+
     public private(set) var burrow: Burrow?
     public private(set) var step: Step?
     public private(set) var working: Work?
-    public var failure: BurrowError?
+    public var failure: Failure?
     /// The player on this device who already has the identity just linked or recovered; the
     /// copy made for this player is forgotten again, since one person plays here as one player.
     public var conflict: Player?
@@ -116,7 +125,7 @@ public final class IdentityModel {
                 }
             }
         } catch {
-            if linking === attempt { failure = error as? BurrowError ?? .invalid }
+            if linking === attempt { failure = (error as? BurrowError).map(Failure.burrow) ?? .device(Reason(error)) }
         }
     }
 
@@ -133,12 +142,13 @@ public final class IdentityModel {
     public func recover(phrase text: String, deviceName: String) async {
         guard let setup else { return }
         guard let phrase = RecoveryPhrase(text) else {
-            failure = .invalid
+            failure = .wrongPhrase
             return
         }
         await work(.recover) { () async throws(BurrowError) in
             if await claim(try await setup.recover(phrase, deviceName: deviceName)) { complete() }
         }
+        if failure == .burrow(.notFound) || failure == .burrow(.invalid) { failure = .wrongPhrase }
     }
 
     public func cancel() {
@@ -158,10 +168,10 @@ public final class IdentityModel {
             self.burrow = burrow
             return true
         } catch {
-            conflict = await players.all().first { $0.person == person && $0.id != player.id }
+            conflict = (try? await players.all())?.first { $0.person == person && $0.id != player.id }
             _ = try? await burrow.identity.forgetThisDevice()
             await burrow.close()
-            if conflict == nil { failure = .invalid }
+            if conflict == nil { failure = .device(Reason(error)) }
             return false
         }
     }
@@ -176,7 +186,7 @@ public final class IdentityModel {
     private func work(function: String = #function, _ kind: Work, _ action: () async throws(BurrowError) -> Void) async {
         working = kind
         defer { working = nil }
-        if case .failure(let error) = await outcome(function: function, action) { failure = error }
+        if case .failure(let error) = await outcome(function: function, action) { failure = .burrow(error) }
     }
 }
 

@@ -28,6 +28,15 @@ struct IdentityModelTests {
         #expect(app.isAddingGame)
     }
 
+    @Test func wordsThatAreNoRecoveryPhraseAreSaidToBeWrong() async throws {
+        let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
+        app.open(.addGame)
+        app.identity.showRecovery()
+        await app.identity.recover(phrase: "lantern harvest lantern", deviceName: "Test Phone")
+        #expect(app.identity.failure == .wrongPhrase)
+        #expect(app.identity.step == .recover)
+    }
+
     @Test func aNewMomentAndAnAddedFriendAlsoAskForAnIdentityFirst() async throws {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         app.open(.newMoment)

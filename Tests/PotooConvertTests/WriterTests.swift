@@ -33,7 +33,7 @@ private let usual = "Application Support/nxnative/\(title)/save"
         #expect(report.playRecords == 2)
         #expect(report.consoleUsers == [TitleID(title): "0011223344556677"])
         #expect(await device.saves.policy(of: TitleID(title)).consoleUser == "0011223344556677")
-        #expect(await device.sessions.playTime(of: TitleID(title)) == .seconds(5400))
+        #expect(try await device.sessions.playTime(of: TitleID(title)) == .seconds(5400))
         let later = snap.scratch.url("later")
         try FileManager.default.createDirectory(at: later, withIntermediateDirectories: true)
         try Data("the farm on day 41".utf8).write(to: later.appendingPathComponent("save"))

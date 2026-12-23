@@ -6,8 +6,9 @@ import SwiftUI
 /// by the system's own cropping; the Mac has no such cropping, so its photo is cut to the middle
 /// square afterwards.
 struct PhotoChooser: View {
-    /// Takes the picked image's bytes in any format the system reads.
-    let choose: (Data) async -> Void
+    /// Takes the picked image's bytes in any format the system reads, or nil when the picked
+    /// photo couldn't be read.
+    let choose: (Data?) async -> Void
 
     #if os(iOS)
     @State private var isPicking = false
@@ -33,7 +34,7 @@ struct PhotoChooser: View {
         .onChange(of: item) { _, item in
             guard let item else { return }
             Task {
-                if let image = try? await item.loadTransferable(type: Data.self) { await choose(image) }
+                await choose(try? await item.loadTransferable(type: Data.self))
                 self.item = nil
             }
         }

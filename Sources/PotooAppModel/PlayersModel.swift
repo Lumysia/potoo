@@ -72,14 +72,22 @@ public final class PlayersModel {
             phase = .choosing
             return
         }
-        await open(await stacks.players.active(), resuming: route)
+        let last: Player
+        do throws(Reason) {
+            last = try await stacks.players.active()
+        } catch {
+            Self.startup.problem("players not read: \(error)")
+            phase = .failed(error)
+            return
+        }
+        await open(last, resuming: route)
     }
 
     /// Opens the player who couldn't be opened once more.
     public func openAgain() async {
-        guard case .failed = phase, let unopened else { return }
+        guard case .failed = phase else { return }
         phase = .opening
-        await open(unopened.player, resuming: unopened.route)
+        if let unopened { await open(unopened.player, resuming: unopened.route) } else { await start() }
     }
 
     /// Asks who plays when one player's part couldn't be opened, so the others can still play.
@@ -317,7 +325,7 @@ public final class PlayersModel {
 
     private func openPart(_ player: Player, resuming route: AppRoute?, section: AppSection?) async {
         do throws(Reason) {
-            let current = await stacks.players.all().first { $0.id == player.id } ?? player
+            let current = (try? await stacks.players.all())?.first { $0.id == player.id } ?? player
             let opened = try await stacks.open(current)
             do {
                 try await stacks.players.activate(player.id)
@@ -378,7 +386,7 @@ public final class PlayersModel {
     }
 
     private func refresh() async {
-        players = await stacks.players.all()
+        if case .success(let all) = await outcome({ () async throws(Reason) in try await self.stacks.players.all() }) { players = all }
         asksAtLaunch = await stacks.players.asksAtLaunch()
     }
 

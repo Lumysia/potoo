@@ -27,7 +27,7 @@ struct LaunchPreparation: Sendable {
             log.note("ask warning=\(Reason.playingElsewhere.code)")
             guard await decisions.proceed(despite: .playingElsewhere) else { throw .cancelled }
         }
-        let users = await Users.of(parts, ring: ring)
+        let users = try await Users.of(parts, ring: ring)
 
         let saves = try await Self.savePlan(for: request, slot: users.slot, history: history, saves: parts.saves, decisions: decisions)
         let settings = await parts.settings.resolve(for: request.title, delivery: .engine, session: [:])
@@ -35,7 +35,7 @@ struct LaunchPreparation: Sendable {
 
         var online: OnlineParameters?
         if let entry = request.room, let rooms = parts.rooms {
-            let seat = await parts.seat(under: entry.playsUnder(onlineIdentity), runtime: runtime, compatibility: compatibility)
+            let seat = try await parts.seat(under: entry.playsUnder(onlineIdentity), runtime: runtime, compatibility: compatibility)
             let entering = ContinuousClock.now
             log.note("room phase=entering kind=\(entry.logName)")
             do throws(Reason) {
@@ -115,10 +115,10 @@ struct Followed: Sendable {
     var unrecorded = false
 
     /// A session found at startup, followed with what its evidence says.
-    static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts) async -> Followed {
+    static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts) async throws(Reason) -> Followed {
         let install = await parts.installer.state(of: evidence.title)
         let current = install.current.flatMap { $0.request == evidence.buildRequest ? $0 : nil }
-        let slot = await parts.me()?.slot ?? .primary
+        let slot = try await parts.me()?.slot ?? .primary
         return Followed(
             id: evidence.session, slot: slot, title: evidence.title, gameBuild: evidence.gameBuild, request: evidence.buildRequest, runtime: runtime, room: nil,
             gameName: await parts.library.item(evidence.title)?.entry.name.resolved() ?? evidence.title.rawValue,
@@ -149,12 +149,12 @@ extension SaveQuestion {
 }
 
 extension PlaySessionsModule.Parts {
-    func me() async -> Player? {
-        await players?.all().first { $0.id == player }
+    func me() async throws(Reason) -> Player? {
+        try await players?.all().first { $0.id == player }
     }
 
-    func seat(under identity: PersonID, runtime: any EngineRuntime, compatibility: RoomCompatibility) async -> SeatRequest {
-        let player = await me()
+    func seat(under identity: PersonID, runtime: any EngineRuntime, compatibility: RoomCompatibility) async throws(Reason) -> SeatRequest {
+        let player = try await me()
         return SeatRequest(userSlot: player?.slot ?? .primary, account: await runtime.onlineAccount(for: identity), name: player?.name, compatibility: compatibility)
     }
 }
@@ -167,8 +167,8 @@ struct Users: Sendable {
 
     static let pictureSide = PlayerPhoto.side
 
-    static func of(_ parts: PlaySessionsModule.Parts, ring: String?) async -> Users {
-        guard let players = await parts.players?.all(), let me = await parts.me() else { return Users(slot: .primary, users: [:]) }
+    static func of(_ parts: PlaySessionsModule.Parts, ring: String?) async throws(Reason) -> Users {
+        guard let players = try await parts.players?.all(), let me = players.first(where: { $0.id == parts.player }) else { return Users(slot: .primary, users: [:]) }
         var users: [UserSlot: SessionUser] = [:]
         for player in players where users[player.slot] == nil {
             let picture = await Self.picture(of: player, parts, ring: ring)

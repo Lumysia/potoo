@@ -85,7 +85,7 @@ public actor PlaySessionsModule: PlaySessions {
         defer { starting = false }
         try await settleEvidence(blocking: request.title)
         let elsewhere = await presence.playingElsewhere(request.title)
-        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: await records(of: request.title), onlineIdentity: identity, friends: await currentFriends(), ring: await ring?(), playingElsewhere: elsewhere)
+        let launch = try await LaunchPreparation.prepare(request, on: device, parts: parts, decisions: decisions, history: try await records(of: request.title), onlineIdentity: identity, friends: await currentFriends(), ring: await ring?(), playingElsewhere: elsewhere)
         let plan = launch.plan
         let followed = launch.followed
         let connection: any EngineSession
@@ -120,7 +120,7 @@ public actor PlaySessionsModule: PlaySessions {
         guard let identity else { throw .noOnlineIdentity }
         guard let build = await parts.installer.state(of: title).current else { throw .notInstalled }
         let mods = await parts.library.choice(for: title)?.mods ?? []
-        return await parts.seat(under: identity, runtime: try parts.engines.runtime(for: build), compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()))
+        return try await parts.seat(under: identity, runtime: try parts.engines.runtime(for: build), compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()))
     }
 
     public func play(_ title: TitleID) async -> PlayAction {
@@ -195,12 +195,16 @@ public actor PlaySessionsModule: PlaySessions {
         await watchers[session]?.value
     }
 
-    public func records(of title: TitleID?) async -> [PlayRecord] {
-        (try? await database.read { db in try PlayTables.records(of: title, in: db) }) ?? []
+    public func records(of title: TitleID?) async throws(Reason) -> [PlayRecord] {
+        do {
+            return try await database.read { db in try PlayTables.records(of: title, in: db) }
+        } catch {
+            throw Reason(error)
+        }
     }
 
-    public func playTime(of title: TitleID) async -> Duration {
-        await records(of: title).playTime
+    public func playTime(of title: TitleID) async throws(Reason) -> Duration {
+        try await records(of: title).playTime
     }
 
     public func settleUnfinished() async {
@@ -298,7 +302,13 @@ public actor PlaySessionsModule: PlaySessions {
         for engine in parts.engines.all {
             for found in await engine.runtime.runningSessions() where running == nil {
                 let evidence = found.evidence
-                var followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
+                var followed: Followed
+                do throws(Reason) {
+                    followed = try await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
+                } catch {
+                    LaunchPreparation.log.problem("session=\(evidence.session.rawValue) phase=adopt reason=\(error.code)")
+                    continue
+                }
                 if evidence.playable == nil {
                     followed.held = evidence.commits
                 } else {
@@ -317,7 +327,14 @@ public actor PlaySessionsModule: PlaySessions {
         var blocked: Reason?
         for engine in parts.engines.all {
             for evidence in await engine.runtime.unsettledSessions() {
-                let followed = await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
+                let followed: Followed
+                do throws(Reason) {
+                    followed = try await Followed.adopting(evidence, runtime: engine.runtime, parts: parts)
+                } catch {
+                    LaunchPreparation.log.problem("session=\(evidence.session.rawValue) phase=settle reason=\(error.code)")
+                    if evidence.title == title { blocked = error }
+                    continue
+                }
                 let saves = evidence.playable == nil ? [] : evidence.commits
                 let failure = await recordSaves(saves, of: followed)
                 let outcome = evidence.outcome ?? .killed

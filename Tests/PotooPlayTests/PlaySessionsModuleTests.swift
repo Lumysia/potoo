@@ -113,12 +113,12 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         _ = try await friend.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "account-guest", compatibility: pass.compatibility))
         await engine.end(.exited)
         await sessions.waitUntilSettled(id)
-        #expect(await sessions.records(of: lantern).first?.playedWith == [FakeScenario.friend])
+        #expect(try await sessions.records(of: lantern).first?.playedWith == [FakeScenario.friend])
 
         let alone = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         await device.engine.session(alone)?.end(.exited)
         await sessions.waitUntilSettled(alone)
-        #expect(await sessions.records(of: lantern).first { $0.session == alone }?.playedWith == nil)
+        #expect(try await sessions.records(of: lantern).first { $0.session == alone }?.playedWith == nil)
         await device.rooms.close(room.id)
     }
 
@@ -172,13 +172,22 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         await engine.end(.exited)
         await sessions.waitUntilSettled(id)
 
-        let records = await sessions.records(of: lantern)
+        let records = try await sessions.records(of: lantern)
         #expect(records.map(\.session) == [id])
         #expect(records.first?.lastSave?.number == commit.number)
         #expect(records.first?.lastSave?.digest == commit.digest)
         #expect(records.first?.outcome == .exited)
         #expect(await sessions.current() == nil)
         #expect(await scenario.device.saves.snapshots(of: lantern, part: .player(.primary)).contains { $0.digest == commit.digest })
+    }
+
+    @Test func recordsThatCantBeReadAreAnErrorAndNotNoPlayTime() async throws {
+        let scenario = try await FakeScenario.standard()
+        let database = try DatabaseQueue()
+        let sessions = try module(on: scenario.device, database: database)
+        try await database.write { db in try db.execute(sql: "ALTER TABLE play_record RENAME TO moved") }
+        await #expect(throws: Reason.self) { try await sessions.records(of: nil) }
+        await #expect(throws: Reason.self) { try await sessions.playTime(of: lantern) }
     }
 
     @Test func aKilledSessionIsSettledOnceAfterARestart() async throws {
@@ -190,12 +199,12 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         await engine.becomePlayable()
         await engine.kill()
         await first.waitUntilSettled(id)
-        #expect(await first.records(of: lantern).isEmpty)
+        #expect(try await first.records(of: lantern).isEmpty)
 
         let restarted = try module(on: scenario.device, database: database)
         await restarted.settleUnfinished()
         await restarted.settleUnfinished()
-        let records = await restarted.records(of: lantern)
+        let records = try await restarted.records(of: lantern)
         #expect(records.map(\.session) == [id])
         #expect(records.first?.outcome == .killed)
         #expect(await scenario.device.engine.unsettledSessions().isEmpty)
@@ -209,8 +218,8 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         await sessions.waitUntilSettled(id)
         #expect(await sessions.current() == nil)
-        #expect(await sessions.records(of: lantern).map(\.outcome) == [.launchFailed(.launchFailed)])
-        #expect(await sessions.playTime(of: lantern) == .zero)
+        #expect(try await sessions.records(of: lantern).map(\.outcome) == [.launchFailed(.launchFailed)])
+        #expect(try await sessions.playTime(of: lantern) == .zero)
         _ = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
     }
 
@@ -259,10 +268,10 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let restarted = try module(on: scenario.device, database: try DatabaseQueue())
         await restarted.settleUnfinished()
         #expect(await restarted.current()?.id == id)
-        #expect(await restarted.records(of: lantern).isEmpty)
+        #expect(try await restarted.records(of: lantern).isEmpty)
         await engine.end(.exited)
         await restarted.waitUntilSettled(id)
-        let records = await restarted.records(of: lantern)
+        let records = try await restarted.records(of: lantern)
         #expect(records.map(\.session) == [id])
         #expect(records.first?.lastSave?.digest == commit.digest)
         #expect(await restarted.current() == nil)
@@ -335,11 +344,11 @@ func eventually(_ condition: () async throws -> Bool, sourceLocation: SourceLoca
 
         var time = Duration.zero
         for _ in 0..<1000 where time != .seconds(105 * 60) {
-            time = await sessions.playTime(of: lantern)
+            time = try await sessions.playTime(of: lantern)
             try await Task.sleep(for: .milliseconds(5))
         }
         #expect(time == .seconds(105 * 60))
-        #expect(await sessions.records(of: lantern).map(\.session) == ["ipad", "mac", "phone"])
+        #expect(try await sessions.records(of: lantern).map(\.session) == ["ipad", "mac", "phone"])
     }
 
     @Test func thisDevicesSessionsReachBurrow() async throws {
@@ -368,7 +377,7 @@ func eventually(_ condition: () async throws -> Bool, sourceLocation: SourceLoca
         let old = [record("old/1", on: scenario.device.info.id, from: start, minutes: 30), record("old/2", on: scenario.device.info.id, from: start.addingTimeInterval(7200), minutes: 15)]
         #expect(try await sessions.importRecords(old) == 2)
         #expect(try await sessions.importRecords(old) == 0)
-        #expect(await sessions.playTime(of: lantern) == .seconds(45 * 60))
+        #expect(try await sessions.playTime(of: lantern) == .seconds(45 * 60))
 
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)

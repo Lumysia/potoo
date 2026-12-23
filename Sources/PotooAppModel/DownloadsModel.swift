@@ -41,10 +41,11 @@ public final class DownloadsModel {
     }
 
     public func reload() async {
-        async let items = services.library.items()
+        let read = await outcome { () async throws(Reason) in try await self.services.library.items() }
+        let items = (try? read.get()) ?? []
         async let states = services.installer.states()
         async let hosts = services.buildClient.hosts()
-        let byTitle = Dictionary(await items.map { ($0.entry.title, $0) }, uniquingKeysWith: { first, _ in first })
+        let byTitle = Dictionary(items.map { ($0.entry.title, $0) }, uniquingKeysWith: { first, _ in first })
         let hostNames = Dictionary(await hosts.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         tasks = await states.compactMap { state in
             guard let preparation = state.preparation else { return nil }
