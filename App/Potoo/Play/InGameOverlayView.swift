@@ -110,6 +110,13 @@ struct InGameOverlayView: View {
             .foregroundStyle(Theme.destructive)
             .controllerFocus(action: askToQuit)
             .listRowSeparator(.hidden, edges: .bottom)
+        if let chord = ControllerInput.shared.overlayChord {
+            Text("Hold \(Image(systemName: chord.first.symbol)) and \(Image(systemName: chord.second.symbol)) together to open this menu with a controller.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .listRowSeparator(.hidden)
+                .accessibilityLabel(Text("Hold \(chord.first.name) and \(chord.second.name) together to open this menu with a controller."))
+        }
     }
 
     private func link(_ page: InGameOverlayModel.Page, @ViewBuilder label: () -> some View) -> some View {

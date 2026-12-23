@@ -325,6 +325,12 @@ public final class PlayModel {
         }
     }
 
+    /// Opens the overlay over the game that is running, as the game's own menu button does.
+    public func openOverlay() async {
+        guard let session = await services.sessions.current() else { return }
+        await openOverlay(over: session.id)
+    }
+
     private func openOverlay(over id: SessionID) async {
         guard overlay == nil, !openingOverlay else { return }
         openingOverlay = true
