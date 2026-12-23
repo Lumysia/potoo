@@ -41,6 +41,7 @@ extension BuildService {
 
     func stagedInputs(for manifest: BuildManifest) throws(Reason) -> (packages: URL, codeMods: [URL]) {
         let packages = BuildKeys.packages(of: manifest)
+        try checkPackages(of: manifest)
         try freeze(packages)
         let (extensions, modNames) = try database.reading { db in
             let sources = try SourceRow.filter(packages.map(\.rawValue).contains(Column("digest"))).fetchAll(db)
@@ -58,6 +59,18 @@ extension BuildService {
             codeMods.append(try staging.codeMod(mod, name: name))
         }
         return (packageFolder, codeMods)
+    }
+
+    private func checkPackages(of manifest: BuildManifest) throws(Reason) {
+        let named = [(manifest.base, SourceDescription.Kind.base)] + (manifest.update.map { [($0, .update)] } ?? []) + manifest.dlc.map { ($0, .dlc) }
+        let rows = try database.reading { db in try SourceRow.fetchAll(db, keys: named.map(\.0.rawValue)) }
+        let known = Dictionary(uniqueKeysWithValues: rows.map { ($0.digest, $0) })
+        for (package, kind) in named {
+            guard let row = known[package.rawValue] else { throw Reason.notFound.with(["source": package.rawValue]) }
+            guard row.kind == kind, row.title.map(TitleID.init(rawValue:)) == manifest.title else {
+                throw Reason.malformed.with(["source": package.rawValue])
+            }
+        }
     }
 
     struct StagedJob {

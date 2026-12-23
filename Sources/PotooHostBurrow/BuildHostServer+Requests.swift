@@ -75,6 +75,7 @@ extension BuildHostServer {
 
     private func importMods(of request: BuildRequest, from attachments: [Attachment]) async throws(Reason) {
         guard !attachments.isEmpty else { return }
+        try BuildRequest.checkAttachments(attachments.map(\.file.size))
         let own = try ContentStore.fileName(of: .sha256(of: Data(request.id.rawValue.utf8)))
         let folder = incoming.appending(path: own)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, reason: "incoming")

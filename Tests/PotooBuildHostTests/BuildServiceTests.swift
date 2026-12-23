@@ -92,7 +92,7 @@ struct BuildServiceTests {
     @Test func equalManifestsShareOneJob() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let base = try await fixture.source("game.nsp", "base")
+        let base = try await fixture.source("game.nsp", "0100000000010000 base 0")
         let manifest = fixture.manifest(base: base)
         fixture.engine.hold()
         let first = fixture.request(manifest, device: "phone")
@@ -122,7 +122,7 @@ struct BuildServiceTests {
     @Test func aFinishedManifestIsAnsweredWithoutBuilding() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))
         try await fixture.host.receive(fixture.request(manifest), from: "alice")
         await fixture.host.waitUntilIdle()
         let repeatRequest = fixture.request(manifest, device: "mac")
@@ -138,7 +138,7 @@ struct BuildServiceTests {
     @Test func chunkMessagesCarryTheStoredFilesTheyName() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
         try await fixture.host.receive(request, from: "alice")
         await fixture.host.waitUntilIdle()
 
@@ -156,7 +156,7 @@ struct BuildServiceTests {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         #expect(try await fixture.host.storeIndex().files.isEmpty)
-        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
         try await fixture.host.receive(request, from: "alice")
         await fixture.host.waitUntilIdle()
 
@@ -177,7 +177,7 @@ struct BuildServiceTests {
     @Test func aBuildStoredUnderAnotherTransportIsBuiltAgain() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))
         try await fixture.host.receive(fixture.request(manifest), from: "alice")
         await fixture.host.waitUntilIdle()
         fixture.transport.setPrefix("burrow:")
@@ -197,7 +197,7 @@ struct BuildServiceTests {
     @Test func aRepeatedRequestIdIsIgnored() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
         try await fixture.host.receive(request, from: "alice")
         try await fixture.host.receive(request, from: "alice")
         await fixture.host.waitUntilIdle()
@@ -208,7 +208,7 @@ struct BuildServiceTests {
     @Test func aNewToolchainBuildsAgainFromTheEarlierFolder() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))
         try await fixture.host.receive(fixture.request(manifest), from: "alice")
         await fixture.host.waitUntilIdle()
         fixture.engine.setToolchain("2")
@@ -228,8 +228,8 @@ struct BuildServiceTests {
     @Test func sourcesAreStagedByContentSoAChangedModReusesTheRest() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let base = try await fixture.source("Some Game [v0].nsp", "base")
-        let update = try await fixture.source("Some Game [v65536].nsp", "update")
+        let base = try await fixture.source("Some Game [v0].nsp", "0100000000010000 base 0")
+        let update = try await fixture.source("Some Game [v65536].nsp", "0100000000010000 update 65536")
         let mod = try await fixture.codeMod("fast.ips", "patch")
         try await fixture.host.receive(fixture.request(fixture.manifest(base: base, update: update)), from: "alice")
         await fixture.host.waitUntilIdle()
@@ -253,7 +253,7 @@ struct BuildServiceTests {
     @Test func cancellingStopsAJobOnlyWhenNobodyElseWaits() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))
         fixture.engine.hold()
         let first = fixture.request(manifest, device: "phone")
         let second = fixture.request(manifest, device: "tablet")
@@ -268,7 +268,7 @@ struct BuildServiceTests {
         #expect(fixture.transport.messages(BuildFinished.self).map(\.request) == [second.id])
 
         fixture.engine.hold()
-        let third = fixture.request(fixture.manifest(base: try await fixture.source("other.nsp", "other")), device: "phone")
+        let third = fixture.request(fixture.manifest(base: try await fixture.source("other.nsp", "0100000000010000 base 0 other")), device: "phone")
         try await fixture.host.receive(third, from: "alice")
         try await eventually { fixture.engine.isHeld }
         try await fixture.host.cancel(third.id, from: "alice")
@@ -280,7 +280,7 @@ struct BuildServiceTests {
     @Test func aFailedBuildReportsItsStepAndTheRetryStartsFromItsFolder() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))
         fixture.engine.failNext(at: "compile")
         try await fixture.host.receive(fixture.request(manifest), from: "alice")
         await fixture.host.waitUntilIdle()
@@ -301,7 +301,7 @@ struct BuildServiceTests {
     @Test func aFailedAttemptAtAnotherEngineCommitIsTheStartingPointForTheSameGame() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let base = try await fixture.source("game.nsp", "base")
+        let base = try await fixture.source("game.nsp", "0100000000010000 base 0")
         fixture.engine.failNext(at: "compile")
         try await fixture.host.receive(fixture.request(fixture.manifest(base: base, engineCommit: "abc1234")), from: "alice")
         await fixture.host.waitUntilIdle()
@@ -321,9 +321,9 @@ struct BuildServiceTests {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         fixture.engine.failNext(at: "compile")
-        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("one.nsp", "one"))), from: "alice")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("one.nsp", "0100000000010000 base 0 one"))), from: "alice")
         await fixture.host.waitUntilIdle()
-        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("two.nsp", "two"), engineCommit: "def5678")), from: "alice")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("two.nsp", "0100000000010000 base 0 two"), engineCommit: "def5678")), from: "alice")
         await fixture.host.waitUntilIdle()
 
         let jobs = try await fixture.host.jobs()
@@ -336,7 +336,7 @@ struct BuildServiceTests {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         fixture.engine.noteNext("[NOTE] cached shader libraries cannot be reused (a -> b): the translation chain changed")
-        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base"))), from: "alice")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))), from: "alice")
         await fixture.host.waitUntilIdle()
         let job = try #require(try await fixture.host.jobs().first)
         let steps = try await fixture.host.steps(of: job.id)
@@ -348,7 +348,7 @@ struct BuildServiceTests {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         fixture.engine.hold()
-        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
         try await fixture.host.receive(request, from: "alice")
         try await eventually { fixture.engine.isHeld }
         await fixture.host.stop()
@@ -368,7 +368,7 @@ struct BuildServiceTests {
         defer { fixture.cleanUp() }
         let game = URL(filePath: "/Applications/Game.app"), other = URL(filePath: "/Applications/Notes.app")
         fixture.engine.hold()
-        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
         try await fixture.host.receive(request, from: "alice")
         try await eventually { fixture.engine.isHeld }
         await fixture.host.makeWay(for: [other])
@@ -383,7 +383,7 @@ struct BuildServiceTests {
         #expect(fixture.transport.statuses.last?.jobs.isEmpty == true)
         #expect(try await fixture.host.activity().paused == .hostPlaying)
 
-        let second = fixture.request(fixture.manifest(base: try await fixture.source("second.nsp", "second")))
+        let second = fixture.request(fixture.manifest(base: try await fixture.source("second.nsp", "0100000000010000 base 0 second")))
         try await fixture.host.receive(second, from: "bob")
         await fixture.host.waitUntilIdle()
         #expect(fixture.engine.builds.count == 1)
@@ -402,10 +402,10 @@ struct BuildServiceTests {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         fixture.engine.hold()
-        let first = fixture.request(fixture.manifest(base: try await fixture.source("first.nsp", "first")))
+        let first = fixture.request(fixture.manifest(base: try await fixture.source("first.nsp", "0100000000010000 base 0 first")))
         try await fixture.host.receive(first, from: "alice")
         try await eventually { fixture.engine.isHeld }
-        let manifests = [fixture.manifest(base: try await fixture.source("second.nsp", "second")), fixture.manifest(base: try await fixture.source("third.nsp", "third"))]
+        let manifests = [fixture.manifest(base: try await fixture.source("second.nsp", "0100000000010000 base 0 second")), fixture.manifest(base: try await fixture.source("third.nsp", "0100000000010000 base 0 third"))]
         let second = fixture.request(manifests[0]), third = fixture.request(manifests[1]), joined = fixture.request(manifests[1])
         try await fixture.host.receive(second, from: "bob")
         try await fixture.host.receive(third, from: "alice")
@@ -434,7 +434,7 @@ struct BuildServiceTests {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         fixture.engine.hold()
-        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
         try await fixture.host.receive(request, from: "alice")
         try await eventually { fixture.engine.isHeld }
         await fixture.host.pause(for: .hostPlaying)
@@ -461,7 +461,7 @@ struct BuildServiceTests {
     @Test func aPersonWhoCantBeReachedDoesntHoldUpOthers() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))
         fixture.transport.setUnreachable(["gone"])
         try await fixture.host.receive(fixture.request(manifest, device: "old"), from: "gone")
         await fixture.host.waitUntilIdle()
@@ -479,7 +479,7 @@ struct BuildServiceTests {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         fixture.transport.setFailing(true)
-        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base"))), from: "alice")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))), from: "alice")
         await fixture.host.waitUntilIdle()
         #expect(fixture.transport.deliveries.isEmpty)
         fixture.transport.setFailing(false)

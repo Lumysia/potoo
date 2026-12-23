@@ -150,7 +150,7 @@ struct ActivityTests {
     func aRequestForABuildThatIsStoppingGetsAJobOfItsOwn(stoppedByTheOwner: Bool) async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
-        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))
         fixture.engine.hold()
         let first = fixture.request(manifest, device: "phone"), second = fixture.request(manifest, device: "phone")
         try await fixture.host.receive(first, from: "alice")

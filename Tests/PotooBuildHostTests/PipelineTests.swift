@@ -10,7 +10,7 @@ struct PipelineTests {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         fixture.engine.makePipelines()
-        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "base"))
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))
         let phone = fixture.request(manifest, device: "phone", architecture: "applegpu_g17p")
         let tablet = fixture.request(manifest, device: "tablet", architecture: "applegpu_g17p")
         let mac = fixture.request(manifest, device: "mac", architecture: "applegpu_g16s")
@@ -34,7 +34,7 @@ struct PipelineTests {
         let fixture = try HostFixture(pipelineArchives: false)
         defer { fixture.cleanUp() }
         fixture.engine.makePipelines()
-        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
         try await fixture.host.receive(request, from: "alice")
         await fixture.host.waitUntilIdle()
 
@@ -50,7 +50,7 @@ struct PipelineTests {
         defer { fixture.cleanUp() }
         fixture.engine.makePipelines()
         fixture.engine.holdPipelines()
-        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
         try await fixture.host.receive(request, from: "alice")
         try await eventually { fixture.engine.isPipelineHeld }
         await fixture.host.stop()
@@ -74,9 +74,9 @@ struct PipelineTests {
         defer { fixture.cleanUp() }
         fixture.engine.makePipelines()
         fixture.engine.holdPipelines()
-        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("first.nsp", "first"))), from: "alice")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("first.nsp", "0100000000010000 base 0 first"))), from: "alice")
         try await eventually { fixture.engine.isPipelineHeld }
-        let second = fixture.request(fixture.manifest(base: try await fixture.source("second.nsp", "second")))
+        let second = fixture.request(fixture.manifest(base: try await fixture.source("second.nsp", "0100000000010000 base 0 second")))
         try await fixture.host.receive(second, from: "bob")
         try await eventually { fixture.transport.messages(BuildFinished.self).contains { $0.request == second.id } }
         #expect(fixture.engine.builds.count == 2)
@@ -90,7 +90,7 @@ struct PipelineTests {
         defer { fixture.cleanUp() }
         fixture.engine.makePipelines()
         fixture.engine.holdPipelines()
-        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base"))), from: "alice")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))), from: "alice")
         try await eventually { fixture.engine.isPipelineHeld }
         await fixture.host.pause(for: .hostPlaying)
         await fixture.host.waitUntilIdle()
@@ -107,7 +107,7 @@ struct PipelineTests {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         fixture.engine.makePipelines()
-        let base = try await fixture.source("game.nsp", "base")
+        let base = try await fixture.source("game.nsp", "0100000000010000 base 0")
         try await fixture.host.receive(fixture.request(fixture.manifest(base: base)), from: "alice")
         await fixture.host.waitUntilIdle()
         try await fixture.host.receive(fixture.request(fixture.manifest(base: base, engineCommit: "def5678")), from: "alice")
@@ -124,7 +124,7 @@ struct PipelineTests {
         defer { fixture.cleanUp() }
         fixture.engine.makePipelines()
         fixture.engine.failPipelines()
-        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
         try await fixture.host.receive(request, from: "alice")
         await fixture.host.waitUntilIdle()
         let failed = try #require(fixture.transport.messages(PipelineFailed.self).first)
