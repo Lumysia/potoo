@@ -10,6 +10,9 @@ public enum AppFolder: String, Hashable, Sendable, CaseIterable {
     case snapshots
     /// Game covers fetched from build hosts, named by digest; one that goes missing is fetched again.
     case covers
+    /// Build hosts' game lists that are too long for a message, named by host and file id; one
+    /// that goes missing is fetched again.
+    case catalogs
     /// Photos, videos and files of moments and chats fetched from friends, named by file id; old
     /// ones are removed, and one that goes missing is fetched again.
     case attachments

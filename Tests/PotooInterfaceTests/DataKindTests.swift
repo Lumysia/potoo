@@ -15,6 +15,7 @@ struct DataKindTests {
 
     static let samples: [any DataKind] = [
         HostCatalog(games: [HostGame(title: "0100aaaa00010000", name: "Made-up Game", base: "sha256:01", versions: [HostGame.Version(update: nil, number: 0, display: "1.0")], dlc: [HostGame.Content(digest: "sha256:03", name: "Extra")])], engine: "nxnative", engineCommit: "abc123", targets: [BuildTarget(platform: .macOS, minimumOS: OSVersion(26))], settings: [setting], published: when),
+        LongHostCatalog(offer: "sha256:0c", published: when),
         BuildRequest(id: "r1", manifest: manifest, device: device, heldChunks: ["file:1"]),
         BuildCancel(request: "r1"),
         BuildAccepted(request: "r1", job: "job-1"),

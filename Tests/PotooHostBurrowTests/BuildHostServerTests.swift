@@ -64,6 +64,23 @@ struct BuildHostServerTests {
         }
     }
 
+    @Test func aCatalogLongerThanAMessageGoesOutAsAFileAndOnlyOnce() async throws {
+        let game = root.appending(path: "Some Game.nsp")
+        try Data("game \(String(repeating: "a", count: HostCatalog.descriptor.maximumBytes))".utf8).write(to: game)
+        _ = try await service.importSource(game)
+        await server.catchUp(with: friend)
+        let sent = try await fake.burrow.conversations.appMessages(in: .pair(friend))
+        #expect(sent.count == 1)
+        let attachment = try #require(sent.first?.attachments.first)
+        let incoming = root.appending(path: BuildHostServer.incomingRoot)
+        try FileManager.default.createDirectory(at: incoming, withIntermediateDirectories: true)
+        try await BuildHostServer.finish(fake.burrow.files.fetch(attachment.file, to: FileLocation(root: BuildHostServer.incomingRoot, path: "copy")))
+        #expect(try await HostCatalog.decoded(from: Data(contentsOf: incoming.appending(path: "copy")), version: HostCatalog.descriptor.version).offer == service.catalog().offer)
+
+        await BuildHostServer(service: service, burrow: fake.burrow, incoming: incoming, ownerFile: root.appending(path: "owner.json")).catchUp(with: friend)
+        #expect(try await fake.burrow.conversations.appMessages(in: .pair(friend)).count == 1)
+    }
+
     @Test func aRequestWhoseFilesAreStillComingHoldsUpNobodyElse() async throws {
         let mod = try await mod("patch")
         let slow = request(mods: [mod.digest])
@@ -124,7 +141,12 @@ private struct FailingEngine: EngineBuilder {
     func isGame(_ application: URL) -> Bool { false }
     func prepare() async throws(Reason) {}
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain { Toolchain(["compiler": "1"]) }
-    func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?] { files.map { _ in nil } }
+    func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?] {
+        files.map { file in
+            guard let text = try? String(contentsOf: file, encoding: .utf8), text.hasPrefix("game ") else { return nil }
+            return SourceDescription(title: "0100000000010000", kind: .base, version: 0, covers: [:], names: ["en": String(text.dropFirst(5))])
+        }
+    }
     func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool { false }
     func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? { nil }
     func makesPipelines(_ artifact: ArtifactManifest) -> Bool { false }

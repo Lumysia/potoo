@@ -16,7 +16,8 @@ public actor BuildHostServer {
     let burrow: Burrow
     let incoming: URL
     let ownerFile: URL
-    var catalogs: [BurrowCore.PersonID: HostCatalog] = [:]
+    /// The `offer` of the catalog each friend was sent last.
+    var offers: [BurrowCore.PersonID: Digest] = [:]
     var arrivals: [BuildRequestID: Arrival] = [:]
     /// One element whenever who asks for or has the host's service may have changed.
     public nonisolated let peopleChanges: AsyncStream<Void>
@@ -129,14 +130,7 @@ public actor BuildHostServer {
             return
         }
         for message in messages where message.sender == friend { await handle(message) }
-        let sent = messages.last { message in
-            guard message.sender != friend, case .app(let payload) = message.content else { return false }
-            return payload.kind.rawValue == HostCatalog.descriptor.name
-        }
-        catalogs[friend] = sent.flatMap { message -> HostCatalog? in
-            guard case .app(let payload) = message.content else { return nil }
-            return try? HostCatalog.decoded(from: payload.bytes, version: payload.version)
-        }
+        offers[friend] = messages.reversed().lazy.filter { $0.sender != friend }.compactMap(Self.offer(in:)).first
         await sendCatalog(to: friend)
     }
 
@@ -194,7 +188,7 @@ public actor BuildHostServer {
                 Self.log("\(person.shortCode) declined")
             case (.friend, false):
                 try await burrow.friends.remove(person)
-                catalogs[person] = nil
+                offers[person] = nil
                 Self.log("\(person.shortCode) removed")
             default:
                 break
@@ -217,18 +211,40 @@ public actor BuildHostServer {
     func sendCatalog(to friend: BurrowCore.PersonID) async {
         do {
             let catalog = try await service.catalog()
-            if let last = catalogs[friend], Self.sameOffer(last, catalog) { return }
-            let content = MessageContent.app(AppPayload(kind: KindName(HostCatalog.descriptor.name), version: HostCatalog.descriptor.version, bytes: try catalog.encoded()))
-            _ = try await burrow.conversations.send(Draft(content), to: .pair(friend))
-            catalogs[friend] = catalog
+            let offer = try catalog.offer
+            guard offers[friend] != offer else { return }
+            try await send(catalog, offering: offer, to: friend)
+            offers[friend] = offer
             Self.log("catalog with \(catalog.games.count) games sent to \(friend.shortCode)")
         } catch {
             Self.log("catalog not sent to \(friend.shortCode): \(error)")
         }
     }
 
-    static func sameOffer(_ lhs: HostCatalog, _ rhs: HostCatalog) -> Bool {
-        lhs.games == rhs.games && lhs.engine == rhs.engine && lhs.engineCommit == rhs.engineCommit && lhs.targets == rhs.targets && lhs.settings == rhs.settings
+    /// Sends the catalog as a message, or as a file with one when it is longer than a message may be.
+    func send(_ catalog: HostCatalog, offering offer: Digest, to friend: BurrowCore.PersonID) async throws {
+        let bytes = try Wire.encode(catalog)
+        guard bytes.count > HostCatalog.descriptor.maximumBytes else { return try await send(HostCatalog.self, bytes, to: friend) }
+        let file = FileManager.default.temporaryDirectory.appending(path: "catalog-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try bytes.write(to: file)
+        let announcement = LongHostCatalog(offer: offer, published: catalog.published)
+        try await send(LongHostCatalog.self, announcement.encoded(), with: [AttachmentDraft(source: .copy(file), name: "catalog.json", mediaType: "application/json")], to: friend)
+    }
+
+    func send<Kind: PotooInterface.DataKind>(_ kind: Kind.Type, _ bytes: Data, with attachments: [AttachmentDraft] = [], to friend: BurrowCore.PersonID) async throws {
+        let content = MessageContent.app(AppPayload(kind: KindName(Kind.descriptor.name), version: Kind.descriptor.version, bytes: bytes))
+        _ = try await burrow.conversations.send(Draft(content, attachments: attachments), to: .pair(friend))
+    }
+
+    /// The offer of the catalog a message brings, nil for any other message.
+    static func offer(in message: Message) -> Digest? {
+        guard case .app(let payload) = message.content else { return nil }
+        return switch payload.kind.rawValue {
+        case HostCatalog.descriptor.name: try? HostCatalog.decoded(from: payload.bytes, version: payload.version).offer
+        case LongHostCatalog.descriptor.name: try? LongHostCatalog.decoded(from: payload.bytes, version: payload.version).offer
+        default: nil
+        }
     }
 }
 

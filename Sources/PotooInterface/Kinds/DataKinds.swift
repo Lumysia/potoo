@@ -3,6 +3,7 @@
 public enum DataKinds {
     public static let all: [any DataKind.Type] = [
         HostCatalog.self,
+        LongHostCatalog.self,
         BuildRequest.self,
         BuildCancel.self,
         BuildAccepted.self,
