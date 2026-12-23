@@ -77,7 +77,29 @@ struct BurrowBuildClientTests {
         status.jobs = [progress(request.id)]
         try fake.setStatus(status, in: StatusKind(HostStatus.self), from: peer)
         guard case .paused(nil) = await updates.next() else { Issue.record("still paused"); return }
-        guard case .progress = await updates.next() else { Issue.record("no progress"); return }
+        guard case .standing(.running) = await updates.next() else { Issue.record("no progress"); return }
+    }
+
+    @Test func aRequestHearsItsPlaceInTheQueueAndThenItsProgress() async throws {
+        await client.connect(fake.burrow)
+        let device = BurrowCore.DeviceID(host.description)
+        let peer = PeerDevice(person: host, device: try #require(device))
+        let request = request()
+        var status = HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queued: 3, queue: [QueuedBuild(requests: ["other"], ahead: 1), QueuedBuild(requests: [request.id], ahead: 2)])
+        try fake.setStatus(status, in: StatusKind(HostStatus.self), from: peer)
+        try await eventually { await client.hosts().first?.status?.queue?.count == 2 }
+        try await client.submit(request, to: hostID, attachments: [])
+        try fromHost(BuildAccepted(request: request.id, job: "job", steps: []))
+        var updates = client.updates(of: request.id).makeAsyncIterator()
+        guard case .accepted = await updates.next() else { Issue.record("not accepted"); return }
+        #expect(await updates.next() == .standing(.queued(ahead: 2)))
+
+        let progress = BuildProgress(job: "job", requests: [request.id], step: BuildStep(name: "compile", reused: false), stepIndex: 0, stepCount: 1, elapsed: .seconds(1))
+        status.queue = []
+        status.jobs = [progress]
+        try fake.setStatus(status, in: StatusKind(HostStatus.self), from: peer)
+        #expect(await updates.next() == .standing(.running(progress)))
+        #expect(HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1, queue: [QueuedBuild(requests: [request.id], ahead: 0)]).standing(of: request.id, after: .running(progress)) == .running(progress))
     }
 
     @Test func aRequestGoesToTheHostsConversationAndItsAnswersReplay() async throws {

@@ -28,6 +28,7 @@ extension InstallState.Preparation {
     var summary: String {
         switch self {
         case .building(_, paused: .some): String(localized: "Build Host Paused for a Game")
+        case .building(.queued(1...), paused: nil): String(localized: "Queued on Build Host")
         case .building: String(localized: "Preparing on Build Host")
         case .downloadable: String(localized: "Ready to Download")
         case .downloading(let transfer) where transfer.waiting?.kind == .directPath: String(localized: "Waiting for a Direct Connection")
@@ -44,10 +45,11 @@ extension InstallState.Preparation {
     }
 
     /// The line the system's progress display carries: the summary, and how fast and how long
-    /// while a download moves, or how long the host's step needs.
+    /// while a download moves, how long the host's step needs, or how many builds come first.
     var systemLine: String {
         let more: [String?] = switch self {
-        case .building(let progress?, paused: nil): [progress.timeLeftLine]
+        case .building(.running(let progress), paused: nil): [progress.timeLeftLine]
+        case .building(.queued(let ahead), _): [BuildStanding.aheadLine(ahead)]
         case .downloading(let transfer): [transfer.speedLine, transfer.timeLeftLine]
         default: []
         }

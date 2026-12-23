@@ -6,7 +6,7 @@ import SwiftUI
 /// number and moving when there isn't, and the line under it always keeps its place, so a row
 /// never changes height while the host goes from one step to the next. The line says what is
 /// going on and how far: the step, what it has counted and how long it still needs while the
-/// host builds, the bytes with the speed and the time left while the game downloads. Where the
+/// host builds, how many builds come first while it waits for its turn, the bytes with the speed and the time left while the game downloads. Where the
 /// whole line doesn't fit, the time goes first, then the step's number or the speed.
 struct PreparationProgress: View {
     let preparation: InstallState.Preparation
@@ -15,7 +15,7 @@ struct PreparationProgress: View {
         if preparation.isUnderWay {
             VStack(alignment: .leading, spacing: 3) {
                 PreparationBar(fraction: preparation.fraction)
-                detail
+                PreparationDetail(preparation: preparation)
                     .font(.caption)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -23,17 +23,51 @@ struct PreparationProgress: View {
             }
         }
     }
+}
 
-    @ViewBuilder
-    private var detail: some View {
+/// How far a game's preparation is in one line under a thin bar, for a place with no room for
+/// what is going on and how far on lines of their own.
+struct CompactPreparation: View {
+    let preparation: InstallState.Preparation
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if preparation.isUnderWay {
+                PreparationBar(fraction: preparation.fraction)
+            }
+            Group {
+                if case .building(.running, paused: nil) = preparation {
+                    PreparationDetail(preparation: preparation)
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        Text(verbatim: preparation.systemLine)
+                        Text(verbatim: preparation.summary)
+                    }
+                }
+            }
+            .monospacedDigit()
+            .lineLimit(1)
+        }
+    }
+}
+
+/// How far a preparation is, in the longest line that fits.
+private struct PreparationDetail: View {
+    let preparation: InstallState.Preparation
+
+    var body: some View {
         switch preparation {
-        case .building(let progress?, paused: nil):
+        case .building(.running(let progress), paused: nil):
             ViewThatFits(in: .horizontal) {
                 Self.joined([progress.line, progress.timeLeft])
                 progress.line
                 Self.joined([Text(buildStep: progress.step.name), progress.counted])
                 Text(buildStep: progress.step.name)
             }
+        case .building(.queued(let ahead), _) where ahead > 0:
+            Text(verbatim: BuildStanding.aheadLine(ahead) ?? "")
+        case .building(.queued, paused: nil):
+            Text("Starting…")
         case .downloading(let transfer) where transfer.toDownload > 0:
             ViewThatFits(in: .horizontal) {
                 Self.joined([transfer.bytesLine, transfer.speedLine, transfer.timeLeftLine])
@@ -84,7 +118,8 @@ extension InstallState.Preparation {
     /// bytes while the game downloads.
     var fraction: Double? {
         switch self {
-        case .building(let progress, let paused): progress?.bar ?? (paused == nil ? nil : 0)
+        case .building(.running(let progress), let paused): progress.bar ?? (paused == nil ? nil : 0)
+        case .building(_, let paused): paused == nil ? nil : 0
         case .downloading(let transfer): transfer.fraction
         default: nil
         }

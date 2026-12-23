@@ -346,6 +346,25 @@ public struct BuildProgress: Codable, Hashable, Sendable {
     }
 }
 
+/// A build that waits for its turn on a host.
+public struct QueuedBuild: Codable, Hashable, Sendable {
+    public var requests: [BuildRequestID]
+    /// How many builds the host makes before this one; 0 when it is about to start or go on.
+    public var ahead: Int
+
+    public init(requests: [BuildRequestID], ahead: Int) {
+        self.requests = requests
+        self.ahead = ahead
+    }
+}
+
+/// Where a requested build stands on its host.
+public enum BuildStanding: Hashable, Sendable {
+    /// `ahead` builds come before it; 0 when it is about to start.
+    case queued(ahead: Int)
+    case running(BuildProgress)
+}
+
 /// A build host's status: online, what it can build, and its jobs' progress, updated at most once a second.
 public struct HostStatus: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.host-status", version: 1, category: .status(.ownAndFriends, expiry: .seconds(90)))
@@ -358,8 +377,11 @@ public struct HostStatus: DataKind {
     public var jobs: [BuildProgress]
     /// Why the host works on none of the jobs that wait for it; nil while it works or nothing waits.
     public var paused: Reason?
+    /// The builds that wait for their turn; only whoever asked knows a request's id, so it tells
+    /// nobody what others build. Nil from a host that doesn't say.
+    public var queue: [QueuedBuild]?
 
-    public init(engine: EngineID, engineCommit: String, targets: [BuildTarget], freeBytes: Int64, queued: Int = 0, jobs: [BuildProgress] = [], paused: Reason? = nil) {
+    public init(engine: EngineID, engineCommit: String, targets: [BuildTarget], freeBytes: Int64, queued: Int = 0, jobs: [BuildProgress] = [], paused: Reason? = nil, queue: [QueuedBuild]? = nil) {
         self.engine = engine
         self.engineCommit = engineCommit
         self.targets = targets
@@ -367,6 +389,16 @@ public struct HostStatus: DataKind {
         self.queued = queued
         self.jobs = jobs
         self.paused = paused
+        self.queue = queue
+    }
+
+    /// Where `request` stands, nil when the status doesn't name it. A build that ran and is next
+    /// again, because the host stopped or made way, goes on from where it was, so `last` stands.
+    public func standing(of request: BuildRequestID, after last: BuildStanding?) -> BuildStanding? {
+        if let running = jobs.first(where: { $0.requests.contains(request) }) { return .running(running) }
+        guard let ahead = queue?.first(where: { $0.requests.contains(request) })?.ahead else { return nil }
+        if ahead == 0, case .running = last { return last }
+        return .queued(ahead: ahead)
     }
 }
 

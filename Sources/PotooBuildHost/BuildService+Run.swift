@@ -170,7 +170,7 @@ extension BuildService {
         switch event {
         case let .stepStarted(name, index, count):
             cursor.begin()
-            progress = BuildProgress(job: job, requests: waitingRequests(of: job).map { BuildRequestID($0.id) }, step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero, overall: overall.reach(job: job, index: index, count: count, fraction: nil))
+            progress = BuildProgress(job: job, requests: [], step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero, overall: overall.reach(job: job, index: index, count: count, fraction: nil))
             await publishStatus(force: true)
         case let .stepProgress(step):
             guard var running = progress else { return }
@@ -267,14 +267,29 @@ extension BuildService {
         (try? database.reading { db in try RequestRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) }) ?? []
     }
 
+    /// The builds someone waits for in the order the host makes them, `shown` left out because
+    /// its progress is told instead.
+    private func queue(without shown: BuildJobID?) -> [QueuedBuild] {
+        let open = (try? database.reading { db in
+            try JobRow.filter(Column("kind") == JobKind.build.rawValue && [JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("createdAt")).fetchAll(db)
+        }) ?? []
+        let inOrder = open.filter { $0.state == .running } + open.filter { $0.state != .running }
+        return inOrder.enumerated().compactMap { ahead, job in
+            let requests = waitingRequests(of: BuildJobID(job.id)).map { BuildRequestID($0.id) }
+            return job.id == shown?.rawValue || requests.isEmpty ? nil : QueuedBuild(requests: requests, ahead: ahead)
+        }
+    }
+
     func publishStatus(force: Bool) async {
         guard force || ContinuousClock.now - lastStatus >= .seconds(1) else { return }
         lastStatus = ContinuousClock.now
         activityChanged.yield()
+        if let running = progress { progress?.requests = waitingRequests(of: running.job).map { BuildRequestID($0.id) } }
+        let shown = paused == nil ? progress : nil
         let waitingStates: [JobState] = paused == nil ? [.queued] : [.queued, .running]
         let queued = (try? database.reading { db in try JobRow.filter(waitingStates.map(\.rawValue).contains(Column("state"))).fetchCount(db) }) ?? 0
         let free = (try? FileManager.default.attributesOfFileSystem(forPath: layout.root.path)[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
-        let status = HostStatus(engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, freeBytes: free, queued: queued, jobs: paused == nil ? progress.map { [$0] } ?? [] : [], paused: queued > 0 ? paused : nil)
+        let status = HostStatus(engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, freeBytes: free, queued: queued, jobs: shown.map { [$0] } ?? [], paused: queued > 0 ? paused : nil, queue: queue(without: shown?.job))
         try? await transport.publish(status)
     }
 }

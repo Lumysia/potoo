@@ -7,6 +7,12 @@ extension Text {
     }
 }
 
+extension BuildStanding {
+    static func aheadLine(_ ahead: Int) -> String? {
+        ahead > 0 ? String(localized: "\(ahead) builds ahead") : nil
+    }
+}
+
 extension BuildProgress {
     var line: Text {
         var parts: [Text] = []

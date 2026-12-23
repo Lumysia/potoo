@@ -105,6 +105,7 @@ public actor FakeBuildHost {
         if jobs[key] != nil {
             jobs[key]?.requesters[request.id] = person
             try await world.send(BuildAccepted(request: request.id, job: jobs[key]!.id, steps: plannedSteps, joinedRunningJob: true), from: id, to: [person])
+            try await publishStatus()
             return
         }
         let job = Job(id: .random(), manifest: request.manifest, requesters: [request.id: person])
@@ -112,6 +113,7 @@ public actor FakeBuildHost {
         try await world.send(BuildAccepted(request: request.id, job: job.id, steps: plannedSteps), from: id, to: [person])
         if holdsJobs {
             waiting.append(key)
+            try await publishStatus()
         } else {
             try await run(key)
         }
@@ -196,7 +198,8 @@ public actor FakeBuildHost {
     }
 
     private func publishStatus(jobs progress: [BuildProgress] = []) async throws(Reason) {
-        let status = HostStatus(engine: catalog.engine, engineCommit: catalog.engineCommit, targets: catalog.targets, freeBytes: 500_000_000_000, queued: waiting.count, jobs: progress, paused: paused)
+        let queue = waiting.enumerated().map { ahead, key in QueuedBuild(requests: Array(jobs[key]?.requesters.keys ?? [:].keys), ahead: ahead) }
+        let status = HostStatus(engine: catalog.engine, engineCommit: catalog.engineCommit, targets: catalog.targets, freeBytes: 500_000_000_000, queued: waiting.count, jobs: progress, paused: paused, queue: queue)
         try await world.setStatus(status, of: DeviceID(id.rawValue), person: id)
     }
 }

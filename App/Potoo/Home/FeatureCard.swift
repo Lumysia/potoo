@@ -330,7 +330,12 @@ private struct FeatureActions: View {
         case .added:
             Text("New on This Device")
         case .preparing:
-            GameStatus(game: feature.game)
+            if let preparation = feature.game.install.preparation {
+                CompactPreparation(preparation: preparation)
+                    .multilineTextAlignment(isInline ? .leading : .center)
+                    .frame(width: isInline ? 320 : nil, alignment: isInline ? .leading : .center)
+                    .frame(maxWidth: 380)
+            }
         case .now(let now):
             NowLine(now: now)
         }

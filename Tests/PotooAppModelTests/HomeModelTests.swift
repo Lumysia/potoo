@@ -50,6 +50,17 @@ struct HomeModelTests {
         #expect(features[0].action == .stop(isStoppable: true))
     }
 
+    @Test func aGameBeingPreparedSaysSoWhateverElseIsNewWithIt() {
+        let games = [
+            Sample.game("a", lastPlayed: Sample.day(3), installed: true, preparation: .building(.queued(ahead: 2))),
+            Sample.game("b", installed: true, awaitingFirstLaunch: true, fallback: true, preparation: .building(nil)),
+            Sample.game("c", installed: true, awaitingFirstLaunch: true, preparation: .downloadable),
+        ]
+        #expect(Feature.pick(from: games, limit: 5).map(\.reason) == [.preparing, .preparing, .preparing])
+        let now = NowPlaying(title: "b", since: Sample.day(4), room: nil)
+        #expect(Feature.pick(from: games, now: now, limit: 5).first?.reason == .now(now))
+    }
+
     @Test func eachGameAppearsOnceAndTheLimitHolds() {
         let games = (1...8).map { Sample.game(TitleID("game-\($0)"), lastPlayed: Sample.day($0), installed: true) }
         let features = Feature.pick(from: games, limit: HomeModel.featureLimit)

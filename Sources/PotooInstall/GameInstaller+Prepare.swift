@@ -39,19 +39,21 @@ extension GameInstaller {
                 try await install(artifact, preparation)
                 return
             }
-            var reached: BuildProgress?
+            var standing: BuildStanding?
+            var paused: Reason?
             for await update in client.updates(of: request) {
                 try Task.checkCancellation(or: .cancelled)
                 switch update {
                 case .accepted:
                     log.note("\(line) phase=accepted")
-                    setPhase(title, request, .building(nil))
-                case .progress(let progress):
-                    reached = progress
-                    setPhase(title, request, .building(progress))
+                case .standing(let now):
+                    if let phase = now.logged(after: standing) { log.note("\(line) \(phase)") }
+                    standing = now
+                    setPhase(title, request, .building(standing, paused: paused))
                 case .paused(let reason):
                     log.note("\(line) phase=\(reason.map { "paused reason=\($0.logged)" } ?? "unpaused")")
-                    setPhase(title, request, .building(reached, paused: reason))
+                    paused = reason
+                    setPhase(title, request, .building(standing, paused: paused))
                 case .chunkReady:
                     break
                 case .finished(.failed(let step, _, let reason)):
@@ -221,6 +223,17 @@ extension GameInstaller {
     func publishProgress(_ title: TitleID) {
         guard let download = downloads[title], let owner = phases[title]?.owner else { return }
         setPhase(title, owner, .downloading(download.total(at: now())))
+    }
+}
+
+private extension BuildStanding {
+    /// How the log names it, nil when only the count inside a step moved.
+    func logged(after last: BuildStanding?) -> String? {
+        switch (self, last) {
+        case (.queued(let ahead), _): "phase=queued ahead=\(ahead)"
+        case (.running(let now), .running(let before)) where now.stepIndex == before.stepIndex: nil
+        case (.running(let now), _): "phase=building step=\(now.stepIndex + 1) of=\(now.stepCount)"
+        }
     }
 }
 

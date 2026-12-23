@@ -247,13 +247,19 @@ public actor FakeInstaller: Installer {
             try claim(title, owner)
             active[title] = (request.request.id, request.host)
             set(title, .building(nil))
+            var standing: BuildStanding?
+            var paused: Reason?
             try await client.submit(request.request, to: request.host, attachments: request.attachments)
             for await update in client.updates(of: request.request.id) {
                 try claim(title, owner)
                 switch update {
-                case .accepted: set(title, .building(nil))
-                case .progress(let progress): set(title, .building(progress))
-                case .paused(let reason): set(title, .building(nil, paused: reason))
+                case .accepted: break
+                case .standing(let now):
+                    standing = now
+                    set(title, .building(standing, paused: paused))
+                case .paused(let reason):
+                    paused = reason
+                    set(title, .building(standing, paused: paused))
                 case .chunkReady: break
                 case .finished(.failed(let step, _, let reason)):
                     set(title, .failed(reason.with(["step": step])))

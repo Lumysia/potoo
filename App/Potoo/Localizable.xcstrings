@@ -41339,6 +41339,60 @@
           }
         }
       }
+    },
+    "%lld builds ahead": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld build ahead"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld builds ahead"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "前面还有 %lld 个构建"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Queued on Build Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在构建主机上排队"
+          }
+        }
+      }
+    },
+    "Builds Ahead": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前面的构建"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

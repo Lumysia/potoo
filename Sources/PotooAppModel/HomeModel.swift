@@ -59,6 +59,12 @@ public struct Feature: Identifiable, Hashable, Sendable {
         }
     }
 
+    /// A game being prepared says so, whatever else is new with it, unless it is the one running.
+    private static func reason(_ usual: Reason, for game: Game) -> Reason {
+        if case .now = usual { return usual }
+        return game.install.preparation == nil ? usual : .preparing
+    }
+
     static func pick(from games: [Game], now: NowPlaying? = nil, limit: Int) -> [Feature] {
         let byName = games.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         let recent = recentlyPlayed(games).map { Feature(game: $0, reason: .lastPlayed($0.lastPlayed ?? .distantPast)) }
@@ -70,7 +76,7 @@ public struct Feature: Identifiable, Hashable, Sendable {
         candidates += recent.dropFirst()
         var picked: [Feature] = []
         for feature in candidates where picked.count < limit && !picked.contains(where: { $0.id == feature.id }) {
-            picked.append(feature)
+            picked.append(Feature(game: feature.game, reason: reason(feature.reason, for: feature.game)))
         }
         return picked
     }
