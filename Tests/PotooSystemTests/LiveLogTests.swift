@@ -28,6 +28,18 @@ import Testing
         #expect(try names(in: folder) == ["potoo.log"])
     }
 
+    @Test func filesSetAsideInTheSameMomentStayApart() throws {
+        let folder = try folder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let log = LiveLog(folder: folder, subsystem: "test", retention: LogRetention(totalBytes: 400, age: 3600))
+        for index in 0..<200 {
+            log.write(area: "work", line: "line \(index)", problem: false)
+            for name in try names(in: folder) {
+                #expect(try text(name, in: folder).split(separator: "\n").count == 1)
+            }
+        }
+    }
+
     @Test func aFullFileIsSetAsideAndTheOldestGoFirst() throws {
         let folder = try folder()
         defer { try? FileManager.default.removeItem(at: folder) }
