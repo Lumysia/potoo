@@ -15,7 +15,7 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 | `Sources/PotooAppModel` | The app layer: page models, cross-module actions, routes for every entry point |
 | `Sources/PotooAssembly` | The one place that picks the implementation of every module and service for the app |
 | `App/` | The app: `project.yml` (XcodeGen) for the one multiplatform target, with its views and String Catalog in `App/Potoo` |
-| `docs/glossary.md` | The interface's core terms in every language |
+| `docs/glossary.md`, `docs/glossary/` | The interface's core terms in every language, and each language's style |
 
 Later targets (modules, engine runtimes, the build service `nx2potoo`) are added to the same package; the app target in `App/` references it as a local package.
 

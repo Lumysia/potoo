@@ -4,10 +4,34 @@
     "NSCameraUsageDescription": {
       "extractionState": "extracted_with_value",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo scannt mit der Kamera den Code auf deinem neuen Gerät, damit es zu deiner Identität hinzugefügt werden kann."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "new",
             "value": "Potoo uses the camera to scan the code a new device of yours shows, so it can join your identity."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo usa la cámara para escanear el código que muestra tu nuevo dispositivo y añadirlo a tu identidad."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo utilise l’appareil photo pour scanner le code affiché par votre nouvel appareil, afin de l’associer à votre identité."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooはカメラを使って新しいデバイスに表示されたコードを読み取り、そのデバイスをあなたのIDに追加します。"
           }
         },
         "zh-Hans": {
@@ -15,16 +39,46 @@
             "state": "translated",
             "value": "Potoo 用相机扫描你的新设备上显示的二维码，让它加入你的身份。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 會使用相機掃描你的新裝置所顯示的行動條碼，讓它加入你的身分。"
+          }
         }
       }
     },
     "NSLocalNetworkUsageDescription": {
       "extractionState": "extracted_with_value",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo sucht im selben Netzwerk nach den Geräten deiner Freunde, damit ihr direkt chatten und zusammen spielen könnt."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "new",
             "value": "Potoo looks for your friends’ devices on the same network, so you can chat and play together directly."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo busca los dispositivos de tus amigos en la misma red para que podáis chatear y jugar juntos directamente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo recherche les appareils de vos amis sur le même réseau, pour discuter et jouer ensemble directement."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooは同じネットワークにあるフレンドのデバイスを探し、直接チャットしたりプレイしたりできるようにします。"
           }
         },
         "zh-Hans": {
@@ -32,16 +86,46 @@
             "state": "translated",
             "value": "Potoo 会在同一网络中寻找好友的设备，让你们直接聊天、一起玩。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 會在同一個網路中尋找好友的裝置，讓你們可以直接聊天、一起玩。"
+          }
         }
       }
     },
     "NSPhotoLibraryAddUsageDescription": {
       "extractionState": "extracted_with_value",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo fügt Bildschirmfotos aus Spielen zu deiner Fotomediathek hinzu. Deine Fotos kann Potoo nicht sehen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "new",
             "value": "Potoo adds the screenshots you take in a game to your photo library. It can’t see your photos."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo añade a tu fototeca las capturas de pantalla que haces en un juego. No puede ver tus fotos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo ajoute à votre photothèque les captures d’écran que vous faites dans un jeu. Il ne peut pas voir vos photos."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooはゲーム中に撮ったスクリーンショットを写真ライブラリに追加します。あなたの写真を見ることはできません。"
           }
         },
         "zh-Hans": {
@@ -49,22 +133,58 @@
             "state": "translated",
             "value": "Potoo 会把你在游戏里截的图存进照片图库。它看不到你的照片。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 會將你在遊戲中拍攝的截圖加入照片圖庫。它無法看到你的照片。"
+          }
         }
       }
     },
     "Game Save": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielstand"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Game Save"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partida guardada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegarde de jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームのセーブデータ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "游戏存档"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲存檔"
           }
         }
       }
