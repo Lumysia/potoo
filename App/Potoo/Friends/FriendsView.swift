@@ -93,8 +93,12 @@ private struct FriendsView: View {
         }
     }
 
-    @ViewBuilder
     private var detail: some View {
+        destination.inControllerPane()
+    }
+
+    @ViewBuilder
+    private var destination: some View {
         switch app.friendsDestination {
         case .chat(let scope):
             ConversationScreen(friends: model, scope: scope)
@@ -170,6 +174,7 @@ private struct FriendsView: View {
 
     var body: some View {
         columns
+            .controllerPane(isAlone: sizeClass == .compact)
             .controllerBar()
             .task { await model.follow() }
             .sheet(isPresented: $isAddingGroup) {

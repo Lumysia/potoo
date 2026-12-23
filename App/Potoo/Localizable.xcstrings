@@ -6108,7 +6108,7 @@
       }
     },
     "View": {
-      "comment": "Opens the game's page; also the name of the switch between panes of a window.",
+      "comment": "Opens the game's page, or a chat message's photos and videos; also the name of the switch between panes of a window.",
       "localizations": {
         "de": {
           "stringUnit": {

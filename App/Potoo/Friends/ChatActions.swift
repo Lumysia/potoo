@@ -227,6 +227,7 @@ struct ChatMenu: View {
     let scope: Scope
     let title: String
     @State private var runner: ChatActionRunner
+    @Environment(\.showChoices) private var showChoices
 
     init(scope: Scope, title: String, model: FriendsModel, showInfo: @escaping () -> Void, ended: @escaping (ChatAction) -> Void) {
         self.scope = scope
@@ -247,6 +248,7 @@ struct ChatMenu: View {
             #else
             .menuIndicator(.hidden)
             #endif
+            .controllerOpens(runner.panel(title: title, show: showChoices), shape: .circle)
             .chatActionConfirmation(runner, title: title)
         }
     }

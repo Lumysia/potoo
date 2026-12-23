@@ -2,6 +2,15 @@ import Foundation
 
 public enum GridDirection: Sendable, CaseIterable {
     case left, right, up, down
+
+    public var opposite: GridDirection {
+        switch self {
+        case .left: .right
+        case .right: .left
+        case .up: .down
+        case .down: .up
+        }
+    }
 }
 
 public enum GridSelection {
