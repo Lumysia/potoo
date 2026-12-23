@@ -92,6 +92,7 @@ extension SavesModule {
             }
         }
         let chosen = start.decision.choice == .cloud ? report.cloud?.digest : report.local?.digest
+        await trim(title, part)
         try await record(start.decision, chosen: chosen, of: title, part: part, history: history)
     }
 

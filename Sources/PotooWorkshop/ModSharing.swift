@@ -82,11 +82,7 @@ extension WorkshopModule {
         defer { opened.discard() }
         let found = layout.mods(in: opened.folder)
         guard found.count == 1 else { throw Reason.damagedFile.with(["entry": id.rawValue]) }
-        let placed = try place(found[0], of: title, as: offered.entry)
-        guard placed.entry.parts == offered.entry.parts else {
-            try? FileManager.default.removeItem(at: placed.folder)
-            throw Reason.damagedFile.with(["entry": id.rawValue])
-        }
+        _ = try place(found[0], of: title, as: offered.entry)
         hub.send(.items)
     }
 

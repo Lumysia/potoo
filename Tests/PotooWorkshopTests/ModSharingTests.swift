@@ -95,6 +95,39 @@ struct ModSharingTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: incoming.appendingPathComponent("mods").path).isEmpty)
     }
 
+    @Test("an update whose files aren't the ones its entry names leaves the working mod in place")
+    func aDamagedUpdateKeepsTheMod() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("mod-sharing-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let incoming = root.appendingPathComponent("incoming", isDirectory: true)
+        let picked = root.appendingPathComponent("packed/Night Sky", isDirectory: true)
+        for folder in [incoming, picked.appendingPathComponent("romfs")] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        try Data("stars".utf8).write(to: picked.appendingPathComponent("romfs/night.bin"))
+        let fake = await FakeBurrow(.fresh("Mira"))
+        await MainActor.run { fake.fileRoots = ["temporary": incoming] }
+        let burrow = await fake.burrow
+        let phone = try workshop(in: root.appendingPathComponent("phone"))
+        let added = try #require(try await phone.add(from: picked, to: Self.title).first)
+
+        try Data("half a st".utf8).write(to: picked.appendingPathComponent("romfs/night.bin"))
+        let archive = root.appendingPathComponent("packed.zip")
+        try FileManager.default.zipItem(at: picked, to: archive, shouldKeepParent: true)
+        let entry = WorkshopEntry(id: added.id, parts: [WorkshopPart(kind: .resourceMod, files: ["sha256:00"])], author: PotooInterface.PersonID(burrow.identity.me.description), name: LocalizedText(["en": "Night Sky"]), games: [Self.title], published: Date())
+        let content = MessageContent.app(AppPayload(kind: KindName(WorkshopEntry.descriptor.name), version: WorkshopEntry.descriptor.version, bytes: try entry.encoded()))
+        _ = try await burrow.conversations.send(Draft(content, attachments: [AttachmentDraft(source: .copy(archive), name: "mod.zip", mediaType: "application/zip")]), to: .own)
+        await phone.connect(burrow, incoming: "temporary", at: incoming)
+        var failure: Reason?
+        for _ in 0..<1000 where failure?.code != Reason.damagedFile.code {
+            do throws(Reason) { try await phone.subscribe(added.id) } catch { failure = error }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(failure?.code == Reason.damagedFile.code)
+        let kept = await phone.items(for: Self.title).filter(\.onDevice)
+        await phone.disconnect()
+        #expect(kept.map(\.entry.parts) == [added.parts])
+        #expect(try Data(contentsOf: root.appendingPathComponent("phone/Mods/\(Self.title.rawValue)/Night Sky/romfs/night.bin")) == Data("stars".utf8))
+    }
+
     @Test("two readers of one conversation at the same time both get all of it")
     @MainActor
     func twoReadersFinish() async throws {

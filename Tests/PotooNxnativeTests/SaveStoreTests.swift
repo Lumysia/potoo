@@ -46,6 +46,27 @@ private struct Shelf {
         #expect(save_sync_send_user(store.base(of: title).path, title.rawValue, oldCloud.path, 0) == 1)
     }
 
+    /// What a game killed in the middle of taking the cloud's save leaves.
+    @discardableResult
+    func leavePull(of theirs: String, over ours: String) throws -> URL {
+        try place(ours, in: "save")
+        let save = titleFolder.appendingPathComponent("save"), kept = titleFolder.appendingPathComponent("save-backups/2026-01-02 03.04.05 local", isDirectory: true)
+        var state = stat()
+        #expect(stat(save.path, &state) == 0)
+        try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: save, to: kept.appendingPathComponent("save"))
+        try place(theirs, in: "save")
+        try Data("kept\t\(kept.path)\nfolder\t0\t2\t\(state.st_dev)\t\(state.st_ino)\nfolder\t1\t0\t0\t0\nsize\t0\t0\t0\t0\nsize\t1\t0\t0\t0\n".utf8).write(to: titleFolder.appendingPathComponent("save.pull"))
+        return kept
+    }
+
+    func backup(_ text: String) throws -> URL {
+        let folder = root.appendingPathComponent("backup-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("save/deep"), withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: folder.appendingPathComponent("save/deep/main.dat"))
+        return folder
+    }
+
     /// Every file under a folder, with what it holds.
     func contents(of folder: URL, where keep: (String) -> Bool = { _ in true }) throws -> [String: Data] {
         let names = FileManager.default.enumerator(atPath: folder.path)?.allObjects as? [String] ?? []
@@ -139,17 +160,40 @@ private struct Shelf {
     @Test func aPullThatNeverEndedCountsWithThisDevicesOwn() throws {
         let shelf = try Shelf()
         defer { shelf.remove() }
-        try shelf.place("ours", in: "save")
-        let save = shelf.titleFolder.appendingPathComponent("save"), kept = shelf.titleFolder.appendingPathComponent("save-backups/2026-01-02 03.04.05 local", isDirectory: true)
-        var state = stat()
-        #expect(stat(save.path, &state) == 0)
-        try FileManager.default.createDirectory(at: kept, withIntermediateDirectories: true)
-        try FileManager.default.moveItem(at: save, to: kept.appendingPathComponent("save"))
-        try shelf.place("half the cloud's", in: "save")
-        try Data("kept\t\(kept.path)\nfolder\t0\t2\t\(state.st_dev)\t\(state.st_ino)\nsize\t0\t0\t0\t0\n".utf8).write(to: shelf.titleFolder.appendingPathComponent("save.pull"))
+        try shelf.leavePull(of: "half the cloud's", over: "ours")
         _ = try #require(try shelf.store.separate(shelf.title, kinds: [.device]))
         #expect(shelf.text("save_device") == "ours")
         #expect(shelf.text("save") == "half the cloud's")
+    }
+
+    @Test func aRestoredBackupStaysAfterAPullThatNeverEnded() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.leavePull(of: "half the cloud's", over: "ours")
+        let part = SavePart.player(.primary), pull = shelf.titleFolder.appendingPathComponent("save.pull").path
+        let ours = try #require(try shelf.store.report(of: shelf.title, part: part, cloud: nil).local)
+        #expect(shelf.text("save") == "ours")
+        #expect(!FileManager.default.fileExists(atPath: pull))
+        let restored = try shelf.store.restore(of: shelf.title, part: part, from: shelf.backup("last week"))
+        #expect(restored.digest != ours.digest)
+        #expect(shelf.text("save") == "last week")
+    }
+
+    @Test func aBackupCanBeRestoredWhenAPullLostThisDevicesSave() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try FileManager.default.removeItem(at: shelf.leavePull(of: "half the cloud's", over: "ours"))
+        _ = try shelf.store.restore(of: shelf.title, part: .player(.primary), from: shelf.backup("last week"))
+        #expect(shelf.text("save") == "last week")
+        #expect(!FileManager.default.fileExists(atPath: shelf.titleFolder.appendingPathComponent("save.pull").path))
+    }
+
+    @Test func aMissingBackupLeavesTheSaveInPlace() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("ours", in: "save", size: "4096")
+        #expect(throws: Reason.notFound) { try shelf.store.restore(of: shelf.title, part: .player(.primary), from: shelf.root.appendingPathComponent("gone")) }
+        #expect(shelf.text("save") == "ours")
     }
 
     @Test func theCloudsJointFileIsTakenApartAndStays() throws {

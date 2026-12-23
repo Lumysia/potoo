@@ -124,6 +124,7 @@ public actor SavesModule: Saves {
         try await writing(store) { db in
             try db.execute(sql: "UPDATE \(SavesTables.lineage) SET kept = 1 WHERE id = ?", arguments: [id])
         }
+        await trim(title, part)
         hub.send(.committed(title, commit))
     }
 
@@ -183,12 +184,15 @@ public actor SavesModule: Saves {
     func appendWaiting() async {
         guard let cloud, case .available = await cloud.status() else { return }
         let waiting = (try? await store.read { db in try SavesTables.unappended(in: db) }) ?? []
-        for entry in waiting {
+        var stuck: Set<TitleID> = []
+        for entry in waiting where !stuck.contains(entry.title) {
             guard let owner = await owner(of: entry.part) else { continue }
             do throws(Reason) {
                 try await cloud.append(entry, owner: owner)
             } catch {
-                return
+                Self.log.problem("lineage title=\(entry.title.rawValue) reason=\(error.code)")
+                stuck.insert(entry.title)
+                continue
             }
             _ = try? await store.write { db in
                 try db.execute(sql: "UPDATE \(SavesTables.lineage) SET appended = 1 WHERE id = ?", arguments: [entry.id])

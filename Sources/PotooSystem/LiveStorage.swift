@@ -22,7 +22,11 @@ public struct LiveStorage: AppStorage {
         } catch {
             throw Reason(error)
         }
-        games.finish()
+        do throws(Reason) {
+            try games.finish()
+        } catch {
+            Log("storage").problem("phase=leave-folder reason=\(error.logged)")
+        }
     }
 
     public func folder(_ folder: AppFolder) -> URL {

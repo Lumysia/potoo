@@ -27,12 +27,26 @@ public actor FolderBuildClient: BuildServiceClient {
         } catch {
             throw Reason(error)
         }
-        let stored = FileManager.default.contents(atPath: state.path)
-        asked = try stored.map { data throws(Reason) in try Wire.decode([BuildRequestID: Asked].self, from: data) } ?? [:]
+        asked = Self.requests(in: state)
         for (id, entry) in asked.sorted(by: { $0.key < $1.key }) {
             if let update = Self.pipeline(for: id, entry, in: Self.buildFolder(entry.host, in: folder)) {
                 pipelines.append(update)
             }
+        }
+    }
+
+    /// The requests kept in `state`. One that can't be read is set aside: what it held is only
+    /// asked again, and no reason to keep the app from opening.
+    private static func requests(in state: URL) -> [BuildRequestID: Asked] {
+        guard let data = FileManager.default.contents(atPath: state.path) else { return [:] }
+        do throws(Reason) {
+            return try Wire.decode([BuildRequestID: Asked].self, from: data)
+        } catch {
+            Log("build-folder").problem("phase=read-requests reason=\(error.logged)")
+            let aside = state.appendingPathExtension("unreadable")
+            try? FileManager.default.removeItem(at: aside)
+            try? FileManager.default.moveItem(at: state, to: aside)
+            return [:]
         }
     }
 

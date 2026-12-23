@@ -48,8 +48,9 @@ public actor LiveGamesStorage: GamesStorage {
         let holding = FileManager.default.fileExists(atPath: current.path)
         let bytes = holding ? try FolderCopy.size(of: current) : 0
         let sameVolume = Volume.same(Volume.existing(current), parent)
+        let holdsHardLinks = try Self.holdsHardLinks(parent)
         if !sameVolume {
-            guard try Self.holdsHardLinks(parent) else {
+            guard holdsHardLinks else {
                 throw Reason.gamesLocationNoHardLinks.with(["volume": volume])
             }
             let free = try Volume.freeBytes(at: parent)
@@ -63,6 +64,7 @@ public actor LiveGamesStorage: GamesStorage {
     /// Copies to a hidden folder beside the target and renames it into place, so the target is
     /// whole or absent; then notes the new folder with the old one as left behind, and lets the
     /// record finish: on one drive that renames the old folder into place, otherwise it deletes it.
+    /// When the games didn't get there, the record names their old folder again.
     public func move(to chosen: URL?, progress: @escaping @Sendable (Int64) -> Void) async throws(Reason) {
         guard let plan = try await plan(to: chosen) else { return }
         let current = games.folder
@@ -88,8 +90,17 @@ public actor LiveGamesStorage: GamesStorage {
                 throw reason
             }
         }
+        let before = games.current
         try games.write(GamesFolderRecord.Stored(folder: chosen == nil ? nil : plan.folder.path, leaving: current.path))
-        games.finish()
+        do {
+            try games.finish()
+        } catch {
+            log.problem("phase=leave-folder reason=\(error.logged)")
+            guard manager.fileExists(atPath: plan.folder.path) else {
+                try games.write(before)
+                throw error
+            }
+        }
         log.note("phase=move-done ms=\((ContinuousClock.now - started).milliseconds)")
     }
 

@@ -37,6 +37,10 @@ final class GamesFolderRecord: Sendable {
         }
     }
 
+    var current: Stored {
+        stored.withLock { $0 }
+    }
+
     var folder: URL {
         stored.withLock { $0.folder }.map(Self.url) ?? defaultFolder
     }
@@ -66,25 +70,31 @@ final class GamesFolderRecord: Sendable {
     }
 
     /// Completes a move: renames the folder left behind into place when the games never reached
-    /// their new folder on the same drive, or deletes it. Waits while either drive is away; a
-    /// deletion that fails keeps the note and is tried again at the next open.
-    func finish() {
+    /// their new folder on the same drive, or deletes it once they are in the new one. When the
+    /// new one is gone and can't be reached by a rename, the folder left behind is the games
+    /// folder again. Waits while either drive is away; what fails keeps the note and is tried
+    /// again at the next open.
+    func finish() throws(Reason) {
         guard let leaving else { return }
         let folder = folder
         guard FolderPresence.of(folder, volumes: volumes) != .disconnected, FolderPresence.of(leaving, volumes: volumes) != .disconnected else { return }
         let manager = FileManager.default
         do {
             if manager.fileExists(atPath: leaving.path) {
-                if !manager.fileExists(atPath: folder.path), Volume.same(leaving, folder.deletingLastPathComponent()) {
-                    try manager.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
+                let parent = folder.deletingLastPathComponent()
+                if manager.fileExists(atPath: folder.path) {
+                    try manager.removeItem(at: leaving)
+                } else if Volume.same(leaving, Volume.existing(parent)) {
+                    try manager.createDirectory(at: parent, withIntermediateDirectories: true)
                     try manager.moveItem(at: leaving, to: folder)
                 } else {
-                    try manager.removeItem(at: leaving)
+                    let isDefault = GameFolderList.normalized(leaving.path) == GameFolderList.normalized(defaultFolder.path)
+                    return try write(Stored(folder: isDefault ? nil : leaving.path))
                 }
             }
-            try write(Stored(folder: stored.withLock { $0.folder }))
+            try write(Stored(folder: current.folder))
         } catch {
-            Log("storage").problem("phase=leave-folder reason=\(Reason(error).logged)")
+            throw Reason(error)
         }
     }
 

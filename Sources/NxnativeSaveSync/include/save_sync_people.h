@@ -5,3 +5,8 @@
 /// folder as before saves were separate. The app's calls never see a game's own switches, so a
 /// game in the same process and the app can't change each other's.
 void save_sync_people(const char *users);
+
+/// Puts this device's save back when a pull of the cloud's never finished, as a game's next start
+/// does. 0: no pull is left; -1: this device's save isn't where the pull's record says. The
+/// caller holds the save's lock.
+int save_sync_settle_pull(const char *save, int part);
