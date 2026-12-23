@@ -32,7 +32,7 @@ struct FriendRoomRow: View {
             Spacer()
             AsyncButton("Join", action: join)
                 .buttonStyle(.borderedProminent)
-                .controllerFocus(entry.room.pass.room, shape: .capsule)
+                .controllerFocus(shape: .capsule)
                 .disabled(!entry.isJoinable)
         }
     }
@@ -63,7 +63,6 @@ struct FriendRoomsView: View {
                 FriendRoomRows(play: play)
             }
         }
-        .controllerFocusGroup()
         .navigationTitle("Friends’ Rooms")
     }
 }
@@ -84,7 +83,7 @@ struct PublicRoomsView: View {
                     } label: {
                         Label("Create Public Room", systemImage: "plus.circle")
                     }
-                    .controllerFocus(PlayPanelPage.publicConsent(.create)) { path.append(.publicConsent(.create)) }
+                    .controllerFocus { path.append(.publicConsent(.create)) }
                     .disabled(play.hostedRoom != nil)
                 }
             } footer: {
@@ -105,25 +104,26 @@ struct PublicRoomsView: View {
                                 Text("\(listing.details.openSeats) open")
                             }
                         }
-                        .controllerFocus(listing.id) { path.append(.publicConsent(.join(listing))) }
-                        .rowActions {
-                            Button("Hide", systemImage: "eye.slash", role: .destructive) {
-                                Task {
-                                    await play.hide(listing)
-                                    self.listings = await play.publicRooms()
-                                }
-                            }
-                        }
+                        .controllerFocus { path.append(.publicConsent(.join(listing))) }
+                        .rowActions(title: Text(verbatim: listing.details.gameName), [
+                            Choice(id: "hide", title: Text("Hide"), systemImage: "eye.slash", role: .destructive) { hide(listing) },
+                        ])
                     }
                 } else {
                     ProgressView()
                 }
             }
         }
-        .controllerFocusGroup()
         .navigationTitle("Public Rooms")
         .task { listings = await play.publicRooms() }
         .refreshable { listings = await play.publicRooms() }
+    }
+
+    private func hide(_ listing: PublicRoomListing) {
+        Task {
+            await play.hide(listing)
+            listings = await play.publicRooms()
+        }
     }
 }
 
@@ -154,20 +154,20 @@ struct PublicConsentView: View {
                     Stepper(value: $capacity, in: RoomModel.capacities) {
                         LabeledContent("Player Limit", value: capacity.formatted())
                     }
+                    .controllerStepper($capacity, in: RoomModel.capacities, step: 1)
                     AsyncButton("Agree and Create Room") {
                         if let room = await play.openPublicRoom(capacity: capacity) { path.show(room) }
                     }
-                    .controllerFocus(purpose)
+                    .controllerFocus()
                 }
             case .join(let listing):
                 Section {
                     AsyncButton("Agree and Ask to Join") { await play.join(listing) }
-                        .controllerFocus(purpose)
+                        .controllerFocus()
                 }
             }
         }
         .busyScope()
-        .controllerFocusGroup()
         .navigationTitle("Public Room")
     }
 }

@@ -42,7 +42,7 @@ struct RoomActionBar: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .defaultButton()
-            .controllerFocus(RoomFocus.start, isDefault: true, shape: .capsule)
+            .controllerFocus(isDefault: true, shape: .capsule)
             .disabled(lobby.start != .ready)
         case .hostStarts, .running:
             EmptyView()
@@ -76,18 +76,8 @@ struct RoomActionBar: View {
         }
         .buttonStyle(.bordered)
         .tint(Theme.destructive)
-        .controllerFocus(RoomFocus.end, shape: .capsule, action: end)
+        .controllerFocus(shape: .capsule, action: end)
     }
-}
-
-/// The lobby's own stops for a controller.
-enum RoomFocus: Hashable {
-    case start
-    case end
-    case invite
-    case renew
-    case deny(UUID)
-    case approve(UUID)
 }
 
 /// How the host of a friend room brings people in: friends from a list, or anyone with the link.
@@ -104,7 +94,7 @@ struct RoomInviteCard: View {
                         Label("Invite Friends", systemImage: "person.badge.plus")
                             .frame(maxWidth: .infinity)
                     }
-                    .controllerFocus(RoomFocus.invite, shape: .capsule, action: invite)
+                    .controllerFocus(shape: .capsule, action: invite)
                     ShareLink(item: link) {
                         Label("Share Room Link", systemImage: "square.and.arrow.up")
                             .frame(maxWidth: .infinity)
@@ -116,7 +106,7 @@ struct RoomInviteCard: View {
                 .labelStyle(.titleAndIcon)
                 Button("Get New Link", systemImage: "arrow.clockwise", action: renew)
                     .buttonStyle(.borderless)
-                    .controllerFocus(RoomFocus.renew, shape: .rounded(6), action: renew)
+                    .controllerFocus(shape: .rounded(6), action: renew)
                     .font(.footnote)
             }
             .padding(DividedRowMetrics.inset)

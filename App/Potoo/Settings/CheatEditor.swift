@@ -28,11 +28,13 @@ struct CheatEditor: View {
             Form {
                 Section {
                     TextField("Name", text: $draft.name)
+                        .controllerField()
                 }
                 Section {
                     ProseField(title: "Code", text: $draft.code)
                         .lineLimit(4...)
                         .font(.body.monospaced())
+                        .controllerField()
                         .autocorrectionDisabled()
                         #if os(iOS)
                         .textInputAutocapitalization(.characters)
@@ -64,6 +66,7 @@ struct CheatEditor: View {
                         if problem == nil { dismiss() }
                     }
                     .defaultButton()
+                    .controllerFocus(isInBar: true)
                     .disabled(draft.name.allSatisfy(\.isWhitespace) || draft.code.allSatisfy(\.isWhitespace))
                 }
             }

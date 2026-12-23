@@ -21,24 +21,14 @@ struct BuildHostsView: View {
         SettingsForm {
             Section {
                 ForEach(model.sources) { source in
-                    NavigationLink {
+                    PageLink {
                         BuildSourcePage(model: model, id: source.id)
                     } label: {
                         SourceRow(source: source)
                     }
-                    .rowActions {
-                        if source.isPerson {
-                            Button("Rename", systemImage: "pencil") {
-                                draftName = source.name
-                                renaming = source
-                            }
-                        }
-                        Button(source.removeLabel, systemImage: "trash", role: .destructive) {
-                            Task { removing = await model.removal(of: source) }
-                        }
-                    }
+                    .rowActions(title: Text(verbatim: source.name), actions(for: source))
                 }
-                NavigationLink {
+                PageLink {
                     AddBuildHostView(model: model)
                 } label: {
                     Label("Add Build Host", systemImage: "plus")
@@ -53,7 +43,7 @@ struct BuildHostsView: View {
             #if os(macOS)
             if let thisMac = model.thisMac {
                 Section {
-                    NavigationLink {
+                    PageLink {
                         ThisMacHostPage(hosts: model, model: thisMac)
                     } label: {
                         LabeledContent {
@@ -92,6 +82,20 @@ struct BuildHostsView: View {
         #if os(macOS)
         .failureAlert(Binding(get: { isOnTop ? model.thisMac?.failure : nil }, set: { model.thisMac?.failure = $0 }))
         #endif
+    }
+
+    private func actions(for source: BuildSource) -> [Choice] {
+        var actions: [Choice] = []
+        if source.isPerson {
+            actions.append(Choice(id: "rename", title: Text("Rename"), systemImage: "pencil") {
+                draftName = source.name
+                renaming = source
+            })
+        }
+        actions.append(Choice(id: "remove", title: Text(verbatim: source.removeLabel), systemImage: "trash", role: .destructive) {
+            Task { removing = await model.removal(of: source) }
+        })
+        return actions
     }
 }
 
@@ -158,16 +162,23 @@ extension View {
         } message: { _ in
             Text("Only you see this name. Leave it empty to use the name the host gives itself.")
         }
+        .controllerCancels(while: source.wrappedValue != nil) { source.wrappedValue = nil }
     }
 
+    /// Asks before a source goes, offering to move its games elsewhere first when another source
+    /// has them.
     func removeSourceDialog(_ removal: Binding<SourceRemoval?>, model: BuildHostsModel) -> some View {
-        confirmationDialog(removal.wrappedValue?.source.removeTitle ?? "", isPresented: Binding(get: { removal.wrappedValue != nil }, set: { if !$0 { removal.wrappedValue = nil } }), titleVisibility: .visible, presenting: removal.wrappedValue) { removal in
+        question(removal) { removal in
+            var choices: [Choice] = []
             if !removal.moves.isEmpty {
-                AsyncButton(role: .destructive) { await model.remove(removal, moving: true) } label: { Text(verbatim: removal.source.moveAndRemoveLabel) }
+                choices.append(Choice(id: "move", title: Text(verbatim: removal.source.moveAndRemoveLabel), role: .destructive) {
+                    Task { await model.remove(removal, moving: true) }
+                })
             }
-            AsyncButton(role: .destructive) { await model.remove(removal, moving: false) } label: { Text(verbatim: removal.source.removeLabel) }
-        } message: { removal in
-            Text(verbatim: removal.message)
+            choices.append(Choice(id: "remove", title: Text(verbatim: removal.source.removeLabel), role: .destructive) {
+                Task { await model.remove(removal, moving: false) }
+            })
+            return ChoiceList(id: "remove-\(removal.source.id)", title: Text(verbatim: removal.source.removeTitle), message: Text(verbatim: removal.message), choices: choices)
         }
     }
 }

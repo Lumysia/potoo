@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Every settings-like page (settings, Me, identity, devices): Apple's
-/// grouped form, which is inset grouped on iPhone and iPad and the System Settings look on the Mac.
+/// grouped form, which is inset grouped on iPhone and iPad and the System Settings look on the Mac,
+/// whose `PageLink`s push their pages (`pageLinks`).
 /// Content lists (library, chats, downloads) stay plain lists.
 struct SettingsForm<Content: View>: View {
     @ViewBuilder let content: Content
@@ -11,6 +12,7 @@ struct SettingsForm<Content: View>: View {
         Form { content.listRowBackground(isOnGlass ? Rectangle().fill(.fill.tertiary) : nil) }
             .formStyle(.grouped)
             .reportsContentHeight()
+            .pageLinks()
     }
 }
 

@@ -10,8 +10,7 @@ struct InGameOverlayView: View {
     @Bindable var overlay: InGameOverlayModel
     let play: PlayModel
     @State private var isShown = false
-    @State private var isConfirmingQuit = false
-    @State private var choices: ChoiceList?
+    @State private var asking: ChoiceList?
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -46,6 +45,8 @@ struct InGameOverlayView: View {
             menu
                 .navigationDestination(for: InGameOverlayModel.Page.self) { page($0).controllerBack() }
         }
+        .controllerFocusGroup()
+        .choicePanelHost()
         .scrollContentBackground(.hidden)
         .environment(\.isOnGlass, true)
         .floatingPanelSize(maximumHeight: height)
@@ -70,20 +71,14 @@ struct InGameOverlayView: View {
             resume()
             return true
         }
-        .choicePanel($choices)
+        .question(asking) { asking = nil }
         .onGlassPage(title: Text(verbatim: overlay.gameName))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button(role: .close, action: resume)
                     .keyboardShortcut(.cancelAction)
-                    .controllerFocus(OverlayFocus.close, isInBar: true, shape: .circle, action: resume)
+                    .controllerFocus(isInBar: true, shape: .circle, action: resume)
             }
-        }
-        .controllerFocusGroup()
-        .confirmationDialog(Text("Quit \(overlay.gameName)?"), isPresented: $isConfirmingQuit, titleVisibility: .visible) {
-            AsyncButton("Quit Game", role: .destructive) { await overlay.quit() }
-        } message: {
-            Text("Anything not saved in the game is lost.")
         }
     }
 
@@ -109,27 +104,23 @@ struct InGameOverlayView: View {
         }
         if overlay.offersScreenshot {
             AsyncButton("Take Screenshot", systemImage: "camera") { await play.takeScreenshot() }
-                .controllerFocus(OverlayFocus.screenshot)
+                .controllerFocus()
         }
         Button("Quit Game", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive, action: askToQuit)
             .foregroundStyle(Theme.destructive)
-            .controllerFocus(OverlayFocus.quit, action: askToQuit)
+            .controllerFocus(action: askToQuit)
             .listRowSeparator(.hidden, edges: .bottom)
     }
 
     private func link(_ page: InGameOverlayModel.Page, @ViewBuilder label: () -> some View) -> some View {
         NavigationLink(value: page, label: label)
-            .controllerFocus(OverlayFocus.page(page)) { overlay.path.append(page) }
+            .controllerFocus { overlay.path.append(page) }
     }
 
-    /// Asks before quitting, in the controller's panel while one is in use, starting on Cancel.
+    /// Asks before quitting, starting on Cancel.
     private func askToQuit() {
-        guard ControllerInput.shared.isControllerInUse else {
-            isConfirmingQuit = true
-            return
-        }
         let quit = Choice(id: "quit", title: Text("Quit Game"), role: .destructive) { Task { await overlay.quit() } }
-        choices = ChoiceList(id: "quit", title: Text("Quit \(overlay.gameName)?"), message: Text("Anything not saved in the game is lost."), choices: [quit], startsOnCancel: true)
+        asking = ChoiceList(id: "quit", title: Text("Quit \(overlay.gameName)?"), message: Text("Anything not saved in the game is lost."), choices: [quit], startsOnCancel: true)
     }
 
     @ViewBuilder
@@ -176,14 +167,6 @@ struct InGameOverlayView: View {
             Task { await play.closeOverlay() }
         }
     }
-}
-
-/// The in-game menu's stops for a controller.
-private enum OverlayFocus: Hashable {
-    case page(InGameOverlayModel.Page)
-    case screenshot
-    case quit
-    case close
 }
 
 private extension View {

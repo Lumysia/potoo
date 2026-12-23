@@ -6,7 +6,6 @@ struct RootView: View {
     @Environment(PlayersModel.self) private var players
     @Namespace private var sheetOrigins
     @State private var profileOrigin: Namespace.ID?
-    @State private var choices: ChoiceList?
 
     var body: some View {
         @Bindable var play = model.play
@@ -46,8 +45,7 @@ struct RootView: View {
         }
         #endif
         .gameConfirmations($model.confirming)
-        .choicePanel($choices)
-        .environment(\.showChoices) { choices = $0 }
+        .choicePanelHost()
         .environment(\.sheetOrigins, sheetOrigins)
         .environment(\.profileOrigin, $profileOrigin)
         .sheet(isPresented: $model.isShowingMe) {

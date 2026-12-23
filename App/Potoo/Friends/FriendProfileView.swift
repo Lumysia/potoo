@@ -121,7 +121,7 @@ private struct FriendProfileView: View {
                         Text("Only you see a nickname.")
                     }
                     Section {
-                        NavigationLink("Safety Code") { SafetyCodeView(model: model) }
+                        PageLink("Safety Code") { SafetyCodeView(model: model) }
                         AsyncButton(model.isFavorite ? "Remove from Favorites" : "Add to Favorites") {
                             await model.setFavorite(!model.isFavorite)
                         }

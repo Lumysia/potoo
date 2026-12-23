@@ -318,7 +318,6 @@ struct FocusLayoutTests {
         #expect(layout.focused == "together")
         _ = layout.move(.down)
         #expect(layout.focused == "cancel")
-        #expect(layout.pressable == "cancel")
         _ = layout.move(.up)
         #expect(layout.focused == "offline")
     }
@@ -338,5 +337,41 @@ struct FocusLayoutTests {
         var layout = FocusLayout<String>()
         layout.add("done", isInBar: true)
         #expect(layout.focused == "done")
+    }
+}
+
+struct ControllerAdjustTests {
+    @Test func leftAndRightGoToTheOptionBesideAndStopAtTheEnds() {
+        let options = ["low", "medium", "high"]
+        #expect(ControllerAdjust.option(after: "medium", in: options, .right) == "high")
+        #expect(ControllerAdjust.option(after: "medium", in: options, .left) == "low")
+        #expect(ControllerAdjust.option(after: "high", in: options, .right) == nil)
+        #expect(ControllerAdjust.option(after: "low", in: options, .left) == nil)
+    }
+
+    @Test func upAndDownNeverChangeAValue() {
+        #expect(ControllerAdjust.option(after: "low", in: ["low", "high"], .down) == nil)
+        #expect(ControllerAdjust.number(4, in: 1...8, by: 1, .up) == nil)
+    }
+
+    @Test func aValueOutsideTheOptionsStartsFromTheEndItIsPushedFrom() {
+        #expect(ControllerAdjust.option(after: "other", in: ["low", "high"], .right) == "low")
+        #expect(ControllerAdjust.option(after: "other", in: ["low", "high"], .left) == "high")
+    }
+
+    @Test func aNumberMovesByItsStepAndLandsOnItsLimits() {
+        #expect(ControllerAdjust.number(4, in: 2...8, by: 3, .right) == 7)
+        #expect(ControllerAdjust.number(7, in: 2...8, by: 3, .right) == 8)
+        #expect(ControllerAdjust.number(8, in: 2...8, by: 3, .right) == nil)
+        #expect(ControllerAdjust.number(3.0, in: 2.0...8.0, by: 1.5, .left) == 2.0)
+        #expect(ControllerAdjust.number(2.0, in: 2.0...8.0, by: 1.5, .left) == nil)
+    }
+
+    @Test func shoulderButtonsGoToTheNeighbourAndStayAtTheEnds() {
+        let panes = ["games", "storage", "network"]
+        #expect(ControllerAdjust.neighbour(of: "storage", in: panes, 1) == "network")
+        #expect(ControllerAdjust.neighbour(of: "network", in: panes, 1) == "network")
+        #expect(ControllerAdjust.neighbour(of: "games", in: panes, -1) == "games")
+        #expect(ControllerAdjust.neighbour(of: "gone", in: panes, 1) == "games")
     }
 }

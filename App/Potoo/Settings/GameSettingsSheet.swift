@@ -34,23 +34,7 @@ struct GameSettingsSheet: View {
     var body: some View {
         HStack(spacing: 0) {
             List(selection: Binding<GameSettingsRequest.Pane?>(get: { pane }, set: { if let chosen = $0 { pane = chosen } })) {
-                Label("Settings", systemImage: "gearshape").tag(GameSettingsRequest.Pane.settings)
-                Label("Version and Storage", systemImage: "internaldrive").tag(GameSettingsRequest.Pane.storage)
-                if settings.saves != nil {
-                    Label("Saves", systemImage: "icloud").tag(GameSettingsRequest.Pane.saves)
-                }
-                if settings.mods != nil {
-                    Label("Mods", systemImage: "puzzlepiece.extension").tag(GameSettingsRequest.Pane.mods)
-                }
-                if settings.cheats != nil {
-                    Label("Cheats", systemImage: "wand.and.stars").tag(GameSettingsRequest.Pane.cheats)
-                }
-                if settings.valueSearch != nil {
-                    Label("Find a Value", systemImage: "magnifyingglass").tag(GameSettingsRequest.Pane.valueSearch)
-                }
-                if settings.amiibo != nil {
-                    Label("amiibo", systemImage: "dot.radiowaves.left.and.right").tag(GameSettingsRequest.Pane.amiibo)
-                }
+                ForEach(panes, id: \.self) { label(for: $0).tag($0) }
             }
             .listStyle(.sidebar)
             .frame(width: 220)
@@ -67,8 +51,31 @@ struct GameSettingsSheet: View {
             .id(pane)
         }
         .frame(width: 820, height: 560)
+        .controllerPanes($pane, in: panes)
         .onExitCommand { dismiss() }
         .task { await settings.followSession() }
+    }
+
+    private var panes: [GameSettingsRequest.Pane] {
+        var panes: [GameSettingsRequest.Pane] = [.settings, .storage]
+        if settings.saves != nil { panes.append(.saves) }
+        if settings.mods != nil { panes.append(.mods) }
+        if settings.cheats != nil { panes.append(.cheats) }
+        if settings.valueSearch != nil { panes.append(.valueSearch) }
+        if settings.amiibo != nil { panes.append(.amiibo) }
+        return panes
+    }
+
+    private func label(for pane: GameSettingsRequest.Pane) -> Label<Text, Image> {
+        switch pane {
+        case .settings: Label("Settings", systemImage: "gearshape")
+        case .storage: Label("Version and Storage", systemImage: "internaldrive")
+        case .saves: Label("Saves", systemImage: "icloud")
+        case .mods: Label("Mods", systemImage: "puzzlepiece.extension")
+        case .cheats: Label("Cheats", systemImage: "wand.and.stars")
+        case .valueSearch: Label("Find a Value", systemImage: "magnifyingglass")
+        case .amiibo: Label("amiibo", systemImage: "dot.radiowaves.left.and.right")
+        }
     }
 
     @ViewBuilder

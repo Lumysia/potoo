@@ -8,16 +8,37 @@ import UIKit
 
 extension View {
     /// Lets a person copy `text` from this view with a long press or a secondary click, as in
-    /// Apple's own Settings, and share it when it is meant to travel. A sensitive value stays on
-    /// this device, leaves the clipboard soon and is never shared.
+    /// Apple's own Settings, and share it when it is meant to travel. On a controller the view
+    /// is a stop whose A and Menu offer Copy. A sensitive value stays on this device, leaves the
+    /// clipboard soon and is never shared.
     func copyable(_ text: String, sharing: Bool = false, sensitive: Bool = false) -> some View {
-        contextMenu {
-            Button("Copy", systemImage: "doc.on.doc") { Pasteboard.copy(text, sensitive: sensitive) }
-            if sharing, !sensitive {
-                ShareLink(item: text)
+        modifier(Copyable(text: text, sharing: sharing && !sensitive, sensitive: sensitive))
+    }
+}
+
+private struct Copyable: ViewModifier {
+    let text: String
+    let sharing: Bool
+    let sensitive: Bool
+    @Environment(\.showChoices) private var showChoices
+
+    func body(content: Content) -> some View {
+        let copy = Choice(id: "copy", title: Text("Copy"), systemImage: "doc.on.doc") { Pasteboard.copy(text, sensitive: sensitive) }
+        let list = ChoiceList(id: "copy", title: Text(verbatim: text), choices: [copy])
+        content
+            .controllerFocus { command in
+                guard command == .activate else { return false }
+                showChoices(list)
+                return true
             }
-        }
-        .accessibilityAction(named: Text("Copy")) { Pasteboard.copy(text, sensitive: sensitive) }
+            .environment(\.controllerMenu, list)
+            .contextMenu {
+                ChoiceButton(choice: copy)
+                if sharing {
+                    ShareLink(item: text)
+                }
+            }
+            .accessibilityAction(named: Text("Copy"), copy.perform)
     }
 }
 

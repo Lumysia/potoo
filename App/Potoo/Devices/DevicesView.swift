@@ -9,6 +9,7 @@ struct DevicesView: View {
     @State private var isAddingDevice = false
     @State private var renaming: Device?
     @State private var draftName = ""
+    @State private var change: DeviceChange?
 
     init(model: DevicesModel) {
         _model = State(initialValue: model)
@@ -30,29 +31,26 @@ struct DevicesView: View {
                             Spacer()
                             AsyncButton("Deny") { await model.deny(request) }
                                 .buttonStyle(.bordered)
+                                .controllerFocus(shape: .capsule)
                             AsyncButton("Approve") { await model.approve(request) }
                                 .buttonStyle(.borderedProminent)
+                                .controllerFocus(shape: .capsule)
                         }
                     }
                 }
             }
             Section {
                 ForEach(model.entries) { entry in
-                    NavigationLink {
+                    PageLink {
                         DevicePage(model: model, id: entry.id)
                     } label: {
                         DeviceRow(entry: entry)
                     }
-                    .rowActions {
-                        Button("Rename", systemImage: "pencil") { rename(entry.device) }
-                        if model.canManage(entry.device) {
-                            AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(entry.device) }
-                            AsyncButton("Make Main Device", systemImage: "star") { await model.makeMain(entry.device) }
-                        }
-                    }
+                    .rowActions(title: Text(verbatim: entry.device.name), actions(for: entry.device))
                 }
                 if model.devices.count < DevicesModel.limit {
                     Button("Add Device", systemImage: "plus") { isAddingDevice = true }
+                        .controllerFocus { isAddingDevice = true }
                 }
             } header: {
                 Text("Your Devices")
@@ -60,7 +58,7 @@ struct DevicesView: View {
                 Text("Up to \(DevicesModel.limit) devices. Your main device approves and removes them.")
             }
             Section {
-                NavigationLink {
+                PageLink {
                     BuildHostsView(model: app.buildHosts(on: model.burrow))
                 } label: {
                     Label("Build Hosts", systemImage: "desktopcomputer")
@@ -77,12 +75,23 @@ struct DevicesView: View {
                 .sheetSize()
         }
         .renameDeviceAlert($renaming, draft: $draftName, model: model)
+        .deviceChangeQuestion($change, model: model)
         .failureAlert(model.failure, covered: isAddingDevice) { model.failure = nil }
     }
 
     private func rename(_ device: Device) {
         draftName = device.name
         renaming = device
+    }
+
+    private func actions(for device: Device) -> [Choice] {
+        let rename = Choice(id: "rename", title: Text("Rename"), systemImage: "pencil") { rename(device) }
+        guard model.canManage(device) else { return [rename] }
+        return [
+            rename,
+            Choice(id: "remove", title: Text("Remove"), systemImage: "trash", role: .destructive) { change = .remove(device) },
+            Choice(id: "main", title: Text("Make Main Device"), systemImage: "star") { change = .makeMain(device) },
+        ]
     }
 }
 
@@ -154,7 +163,9 @@ private struct AddDeviceSheet: View {
                             }
                         } else {
                             AsyncButton("They Match") { await model.confirmWords(match: true) }
+                                .controllerFocus()
                             AsyncButton("They Don’t Match", role: .destructive) { await model.confirmWords(match: false) }
+                                .controllerFocus()
                         }
                     }
                 case .waiting:
@@ -176,6 +187,7 @@ private struct AddDeviceSheet: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done", action: finish)
                             .defaultButton(finish)
+                            .controllerFocus(isInBar: true, action: finish)
                     }
                 } else {
                     ToolbarItem(placement: .cancellationAction) {
@@ -185,6 +197,7 @@ private struct AddDeviceSheet: View {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Add", action: add)
                                 .defaultButton(add)
+                                .controllerFocus(isInBar: true, action: add)
                                 .disabled(!canAdd)
                         }
                     }
@@ -209,10 +222,12 @@ private struct AddDeviceSheet: View {
                 NavigationLink(value: AddDevicePage.scan) {
                     Label("Scan Code", systemImage: "qrcode.viewfinder")
                 }
+                .controllerFocus { path.append(.scan) }
             }
             #endif
             TextField("Link from the New Device", text: $link)
                 .font(.body.monospaced())
+                .controllerField()
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)

@@ -39,6 +39,7 @@ struct GamesLocationSettings: View {
                             Button("Change…") { choosing = true }
                             if !location.isDefault {
                                 Button("Use Default") { Task { await model.choose(nil) } }
+                                    .controllerFocus { Task { await model.choose(nil) } }
                             }
                         }
                         .disabled(model.isMoving)
@@ -50,6 +51,7 @@ struct GamesLocationSettings: View {
                         Spacer()
                         if FileManager.default.fileExists(atPath: location.folder.path) {
                             Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([location.folder]) }
+                                .controllerFocus { NSWorkspace.shared.activateFileViewerSelecting([location.folder]) }
                         }
                     }
                     .disabled(location.presence == .disconnected)

@@ -16,9 +16,7 @@ struct ModShareSheet: View {
                 Section {
                     ForEach(chats, id: \.self) { scope in
                         Button {
-                            Task {
-                                if await model.share(item, with: audience(of: scope)) { dismiss() }
-                            }
+                            share(with: scope)
                         } label: {
                             Label {
                                 Text(verbatim: scope == .own ? String(localized: "My Devices") : title(of: scope).text)
@@ -27,6 +25,7 @@ struct ModShareSheet: View {
                             }
                         }
                         .tint(.primary)
+                        .controllerFocus { share(with: scope) }
                     }
                 } footer: {
                     Text("The mod’s files are sent with it. It appears in the chat and on the game’s Mods page, ready to get.")
@@ -63,6 +62,12 @@ struct ModShareSheet: View {
         }
         let others = directory.friends.map { Scope.pair($0.id) }.filter { !listed.contains($0) }
         return ([.own] + listed + others).filter { !app.hostPeople.contains($0) }
+    }
+
+    private func share(with scope: Scope) {
+        Task {
+            if await model.share(item, with: audience(of: scope)) { dismiss() }
+        }
     }
 
     private func title(of scope: Scope) -> ChatTitle {

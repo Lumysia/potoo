@@ -27,14 +27,26 @@ extension View {
         modifier(ControllerTarget(layer: layer, isEnabled: isEnabled, isFallback: isFallback, perform: perform))
     }
 
-    /// Makes B go back from a page pushed onto a stack, as the back button does.
+    /// Makes a page pushed onto a stack a controller focus group (`controllerFocusGroup`) that B
+    /// goes back from, as the back button does.
     func controllerBack() -> some View {
         modifier(BackDismisses())
+            .controllerFocusGroup()
     }
 
     /// Makes what this view presents a layer of its own above what presented it, so a controller
-    /// moves nothing behind it, and B closes it as Escape does. Every sheet's content applies it.
+    /// moves nothing behind it, and B closes it as Escape does. It is a controller focus group
+    /// (`controllerFocusGroup`) with a menu panel of its own (`choicePanelHost`). Every sheet's
+    /// content applies it.
     func inputLayer() -> some View {
+        controllerFocusGroup()
+            .choicePanelHost()
+            .commandLayer()
+    }
+
+    /// Makes what this view presents a layer of commands above what presented it, which B
+    /// closes, for what moves its own focus, as the menu panel does.
+    func commandLayer() -> some View {
         modifier(PresentedLayer())
     }
 }

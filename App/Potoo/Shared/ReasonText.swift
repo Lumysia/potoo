@@ -90,16 +90,18 @@ extension Reason {
 }
 
 extension View {
+    /// The alert for a failed action, which a controller answers too (`question`).
     func failureAlert(_ failure: Binding<Reason?>) -> some View {
-        alert(
-            "Couldn’t Finish",
-            isPresented: Binding(get: { failure.wrappedValue != nil }, set: { if !$0 { failure.wrappedValue = nil } }),
-            presenting: failure.wrappedValue
-        ) { _ in
-            Button("OK") {}
-        } message: { reason in
-            Text(reason.message)
+        question(failure, style: .alert) { reason in
+            ChoiceList.failure(Text(reason.message))
         }
+    }
+}
+
+extension ChoiceList {
+    /// What a failed action shows: Couldn’t Finish, why, and OK.
+    static func failure(_ message: Text) -> ChoiceList {
+        ChoiceList(id: "failure", title: Text("Couldn’t Finish"), message: message, choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
     }
 }
 
@@ -121,15 +123,7 @@ extension View {
     /// `covered: true` while the sheet is up, because an alert attached under a sheet is not
     /// shown on the Mac until the sheet closes.
     func failureAlert(_ failure: BurrowError?, covered: Bool = false, clear: @escaping () -> Void) -> some View {
-        alert(
-            "Couldn’t Finish",
-            isPresented: Binding(get: { failure != nil && !covered }, set: { if !$0 { clear() } }),
-            presenting: failure
-        ) { _ in
-            Button("OK") {}
-        } message: { error in
-            Text(error.message)
-        }
+        question(covered ? nil : failure.map { ChoiceList.failure(Text($0.message)) }, style: .alert, close: clear)
     }
 }
 

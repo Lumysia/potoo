@@ -40,6 +40,7 @@ struct AddBuildHostView: View {
                             .controlSize(.large)
                             .frame(maxWidth: .infinity)
                             .defaultButton()
+                            .controllerFocus(shape: .capsule)
                             .listRowInsets(EdgeInsets())
                             .listRowBackground(Color.clear)
                         }
@@ -64,6 +65,7 @@ struct AddBuildHostView: View {
                 code = payload
                 Task { await find() }
             }
+            .controllerBack()
         }
         #endif
     }
@@ -73,6 +75,7 @@ struct AddBuildHostView: View {
             #if os(iOS)
             if ScanCodeView.isSupported {
                 Button("Scan Code", systemImage: "qrcode.viewfinder") { isScanning = true }
+                    .controllerFocus { isScanning = true }
             }
             #endif
             HStack {
@@ -84,8 +87,10 @@ struct AddBuildHostView: View {
                     #endif
                     .onSubmit { Task { await find() } }
                     .disabledWhileBusy()
+                    .controllerField()
                 AsyncButton("Find", action: find)
                     .buttonStyle(.bordered)
+                    .controllerFocus(shape: .capsule)
                     .disabled(code.isEmpty)
             }
         } header: {

@@ -14,12 +14,14 @@ struct ValueSearchView: View {
                     Picker("Stored As", selection: $model.kind) {
                         ForEach(ValueKind.allCases, id: \.self) { Text($0.name).tag($0) }
                     }
+                    .controllerPicker($model.kind, options: ValueKind.allCases, title: Text("Stored As")) { Text($0.name) }
                 } else {
                     LabeledContent("Stored As") { Text(model.kind.name) }
                 }
                 Picker("Find Places", selection: $model.comparison) {
                     ForEach(model.comparisons, id: \.self) { Text($0.name).tag($0) }
                 }
+                .controllerPicker($model.comparison, options: model.comparisons, title: Text("Find Places")) { Text($0.name) }
                 if model.comparison.takesValue {
                     NumberField("Value", text: $model.text)
                 }
@@ -30,9 +32,11 @@ struct ValueSearchView: View {
             }
             Section {
                 AsyncButton(model.state == nil ? "Search" : "Narrow Down") { await model.go() }
+                    .controllerFocus()
                     .disabled(!model.canSearch)
                 if model.state != nil {
                     AsyncButton("Start Over") { await model.startOver() }
+                        .controllerFocus()
                 }
             }
             if let state = model.state {
@@ -42,7 +46,7 @@ struct ValueSearchView: View {
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(model.places) { place in
-                            NavigationLink {
+                            PageLink {
                                 FoundPlaceView(model: model, place: place)
                             } label: {
                                 PlaceRow(value: place.current, place: place.id, isHeld: model.isHeld(place))
@@ -57,9 +61,10 @@ struct ValueSearchView: View {
                 Section {
                     ForEach(model.held) { hold in
                         PlaceRow(value: hold.value, place: hold.id, isHeld: true)
-                            .rowActions {
-                                AsyncButton("Release", systemImage: "lock.open") { await model.release(hold.id) }
-                            }
+                            .controllerFocus()
+                            .rowActions(title: Text(verbatim: hold.id), [
+                                Choice(id: "release", title: Text("Release"), systemImage: "lock.open") { Task { await model.release(hold.id) } },
+                            ])
                     }
                 } header: {
                     Text("Held")
@@ -76,6 +81,7 @@ struct ValueSearchView: View {
             ToolbarItem {
                 if model.state != nil {
                     AsyncButton("Read Again", systemImage: "arrow.clockwise") { await model.refresh() }
+                        .controllerFocus(isInBar: true)
                 }
             }
         }
@@ -131,10 +137,12 @@ private struct NumberField: View {
                 .autocorrectionDisabled()
                 .keyboardType(.numbersAndPunctuation)
                 .textInputAutocapitalization(.never)
+                .controllerField()
         }
         #else
         TextField(title, text: $text)
             .autocorrectionDisabled()
+            .controllerField()
         #endif
     }
 }
@@ -166,11 +174,14 @@ private struct FoundPlaceView: View {
             }
             Section {
                 AsyncButton("Set Once") { problem = await model.write(value, to: place) }
+                    .controllerFocus()
                     .disabled(hasNoValue)
                 if isHeld {
                     AsyncButton("Release") { await model.release(place.id) }
+                        .controllerFocus()
                 } else {
                     AsyncButton("Hold at This Value") { problem = await model.hold(place, at: value) }
+                        .controllerFocus()
                         .disabled(hasNoValue)
                 }
             } footer: {
@@ -184,10 +195,12 @@ private struct FoundPlaceView: View {
             if model.savesCheats {
                 Section {
                     TextField("Cheat Name", text: $cheatName)
+                        .controllerField()
                     AsyncButton("Save as Cheat") {
                         problem = await model.saveCheat(named: cheatName, holding: value, at: place)
                         isSaved = problem == nil
                     }
+                    .controllerFocus()
                     .disabled(hasNoValue || cheatName.allSatisfy(\.isWhitespace))
                 } footer: {
                     if isSaved {

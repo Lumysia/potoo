@@ -18,11 +18,11 @@ private struct SaveImportPresenter: ViewModifier {
                 SaveImportQuestionView(question: question) { model.answer($0) }
                     .inputLayer()
             }
-            .alert("Save Import", isPresented: Binding(get: { model.question == nil && !model.isWorking && !model.outcomes.isEmpty }, set: { if !$0 { model.clearOutcomes() } })) {
-                Button("OK") { model.clearOutcomes() }
-            } message: {
-                Text(model.outcomes.map(\.text).joined(separator: "\n"))
-            }
+            .question(model.question == nil && !model.isWorking && !model.outcomes.isEmpty ? outcomes : nil, style: .alert) { model.clearOutcomes() }
+    }
+
+    private var outcomes: ChoiceList {
+        ChoiceList(id: "save-import", title: Text("Save Import"), message: Text(model.outcomes.map(\.text).joined(separator: "\n")), choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
     }
 }
 
@@ -48,6 +48,9 @@ private struct SaveImportQuestionView: View {
                         }
                         .pickerStyle(.inline)
                         .labelsHidden()
+                        .controllerPicker($title, options: question.games.map { Optional($0.title) }, title: Text("Which game is this save for?")) { title in
+                            Text(verbatim: question.games.first { $0.title == title }?.name.resolved() ?? "")
+                        }
                     }
                 }
                 if !question.players.isEmpty {
@@ -59,6 +62,9 @@ private struct SaveImportQuestionView: View {
                         }
                         .pickerStyle(.inline)
                         .labelsHidden()
+                        .controllerPicker($player, options: question.players.map { Optional($0.id) }, title: Text("Whose save is this?")) { id in
+                            Text(verbatim: question.players.first { $0.id == id }?.name ?? "")
+                        }
                     }
                 }
             }
@@ -69,16 +75,19 @@ private struct SaveImportQuestionView: View {
                     Button("Cancel") { answer(nil) }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Import") {
-                        answer(SaveImportModel.Answer(title: title, player: question.players.first { $0.id == player }))
-                    }
-                    .disabled((!question.games.isEmpty && title == nil) || (!question.players.isEmpty && player == nil))
+                    Button("Import", action: importSave)
+                        .controllerFocus(isInBar: true, action: importSave)
+                        .disabled((!question.games.isEmpty && title == nil) || (!question.players.isEmpty && player == nil))
                 }
             }
         }
         #if os(macOS)
         .frame(minWidth: 380, minHeight: 420)
         #endif
+    }
+
+    private func importSave() {
+        answer(SaveImportModel.Answer(title: title, player: question.players.first { $0.id == player }))
     }
 }
 

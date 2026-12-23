@@ -22,19 +22,15 @@ struct NetworkView: View {
                                 Text("Default").foregroundStyle(.secondary)
                             }
                         }
-                        .swipeActions {
-                            if model.canRemove(server, from: list) {
-                                AsyncButton("Remove", role: .destructive) { await model.remove(server, from: list) }
-                            }
-                        }
-                        .contextMenu {
-                            if model.canRemove(server, from: list) {
-                                AsyncButton("Remove", systemImage: "trash", role: .destructive) { await model.remove(server, from: list) }
-                            }
-                        }
+                        .controllerFocus()
+                        .rowActions(title: Text(verbatim: server.url.host() ?? server.url.absoluteString), model.canRemove(server, from: list) ? [
+                            Choice(id: "remove", title: Text("Remove"), systemImage: "trash", role: .destructive) { Task { await model.remove(server, from: list) } },
+                        ] : [])
                     }
                     Button("Add Address") { adding = list }
+                        .controllerFocus { adding = list }
                     AsyncButton("Restore Defaults") { await model.restoreDefaults(list) }
+                        .controllerFocus()
                 } header: {
                     Text(list.title)
                 } footer: {
@@ -89,9 +85,11 @@ private struct AddServerView: View {
                         .keyboardType(.URL)
                         #endif
                         .disabledWhileBusy()
+                        .controllerField()
                     AsyncButton("Test Connection") {
                         if let url { await model.test(url, for: list) }
                     }
+                    .controllerFocus()
                     .disabled(url == nil)
                 } footer: {
                     switch model.probe {
@@ -115,6 +113,7 @@ private struct AddServerView: View {
                         if let url, await model.add(url, to: list) { dismiss() }
                     }
                     .defaultButton()
+                    .controllerFocus(isInBar: true)
                     .disabled(!isReachable)
                 }
             }

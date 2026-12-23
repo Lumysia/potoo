@@ -49,6 +49,7 @@ struct BuildSourcePage: View {
                             .multilineTextAlignment(.trailing)
                             .submitLabel(.done)
                             .onSubmit { Task { await model.rename(id, to: name) } }
+                            .controllerField()
                     }
                 } footer: {
                     Text("Only you see this name. Leave it empty to use the name the host gives itself.")
@@ -65,12 +66,17 @@ struct BuildSourcePage: View {
             }
             Section {
                 Button(role: .destructive) {
-                    Task { removing = await model.removal(of: source) }
+                    remove(source)
                 } label: {
                     Text(verbatim: source.removeLabel)
                 }
                 .formRowButtons()
+                .controllerFocus { remove(source) }
             }
         }
+    }
+
+    private func remove(_ source: BuildSource) {
+        Task { removing = await model.removal(of: source) }
     }
 }

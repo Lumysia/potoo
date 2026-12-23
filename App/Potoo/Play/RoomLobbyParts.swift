@@ -109,6 +109,7 @@ struct RoomSeatsCard: View {
     let inGame: Bool
     @Binding var profile: PotooInterface.PersonID?
     @Binding var isInviting: Bool
+    let ask: (ChoiceList) -> Void
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -126,8 +127,9 @@ struct RoomSeatsCard: View {
                         .monospacedDigit()
                     Spacer()
                     if state.isHost {
-                        Stepper("Player Limit", value: capacity, in: max(RoomModel.capacities.lowerBound, lobby.players)...RoomModel.capacities.upperBound)
+                        Stepper("Player Limit", value: capacity, in: capacities)
                             .labelsHidden()
+                            .controllerStepper(capacity, in: capacities, step: 1)
                     }
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: 8, alignment: .top)], spacing: 16) {
@@ -147,6 +149,10 @@ struct RoomSeatsCard: View {
         Binding(get: { state.spec.capacity }, set: { new in Task { await model.setCapacity(new) } })
     }
 
+    private var capacities: ClosedRange<Int> {
+        max(RoomModel.capacities.lowerBound, lobby.players)...RoomModel.capacities.upperBound
+    }
+
     private var canInvite: Bool {
         state.isHost && model.access != nil
     }
@@ -156,15 +162,7 @@ struct RoomSeatsCard: View {
         let cell = SeatCell(seat: seat, link: link, isHost: seat.person == state.host)
         let opensProfile = !inGame && PersonIconView.isKnown(seat.person, in: app)
         if state.isHost, seat.person != state.host {
-            Menu {
-                if opensProfile {
-                    Button("View Profile", systemImage: "person.crop.circle") { profile = seat.person }
-                }
-                AsyncButton("Remove from Room", systemImage: "person.badge.minus", role: .destructive) { await model.remove(seat) }
-                if model.isPublic {
-                    AsyncButton("Block", systemImage: "hand.raised") { await model.block(seat) }
-                }
-            } label: {
+            ChoicesMenu(list: seatChoices(seat, opensProfile: opensProfile)) {
                 cell
             }
             .bareMenu()
@@ -175,9 +173,31 @@ struct RoomSeatsCard: View {
                 cell
             }
             .buttonStyle(.plain)
+            .controllerFocus { profile = seat.person }
         } else {
             cell
         }
+    }
+
+    /// What the host can do to a seat, each that removes someone asked first.
+    private func seatChoices(_ seat: Seat, opensProfile: Bool) -> ChoiceList {
+        var choices: [Choice] = []
+        if opensProfile {
+            choices.append(Choice(id: "profile", title: Text("View Profile"), systemImage: "person.crop.circle") { profile = seat.person })
+        }
+        choices.append(Choice(id: "remove", title: Text("Remove from Room"), systemImage: "person.badge.minus", role: .destructive) {
+            ask(ChoiceList(id: "remove-\(seat.number)", title: Text("Remove \(seat.name) from the Room?"), choices: [
+                Choice(id: "remove", title: Text("Remove from Room"), role: .destructive) { Task { await model.remove(seat) } },
+            ], startsOnCancel: true))
+        })
+        if model.isPublic {
+            choices.append(Choice(id: "block", title: Text("Block"), systemImage: "hand.raised") {
+                ask(ChoiceList(id: "block-\(seat.number)", title: Text("Block \(seat.name)?"), message: Text("They leave the room and can’t join it again."), choices: [
+                    Choice(id: "block", title: Text("Block"), role: .destructive) { Task { await model.block(seat) } },
+                ], startsOnCancel: true))
+            })
+        }
+        return ChoiceList(id: "seat-\(seat.number)", title: Text(verbatim: seat.name), choices: choices)
     }
 }
 
@@ -230,6 +250,7 @@ private struct OpenSeat: View {
         if canInvite {
             Button(action: invite) { cell }
                 .buttonStyle(.plain)
+                .controllerFocus(shape: .circle, action: invite)
         } else {
             cell
         }
@@ -280,10 +301,10 @@ struct JoinRequestsCard: View {
                         Spacer()
                         AsyncButton("Deny", systemImage: "xmark") { await model.deny(request) }
                             .buttonStyle(.bordered)
-                            .controllerFocus(RoomFocus.deny(request.id), shape: .circle)
+                            .controllerFocus(shape: .circle)
                         AsyncButton("Approve", systemImage: "checkmark") { await model.approve(request) }
                             .buttonStyle(.borderedProminent)
-                            .controllerFocus(RoomFocus.approve(request.id), shape: .circle)
+                            .controllerFocus(shape: .circle)
                     }
                     .labelStyle(.iconOnly)
                     .buttonBorderShape(.circle)
