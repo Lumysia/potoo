@@ -72,6 +72,19 @@ private let person = SaveOwner.person(FakeScenario.player)
 private let first = SavePart.player(.primary)
 
 @Suite struct SeparationTests {
+    @Test func aDeviceWithASavesStoreFromBeforePlayersOpensAndKeepsWhatThatStoreHeld() async throws {
+        let device = try DatabaseQueue()
+        try SavesTables.playerMigrator().migrate(device)
+        let old = SaveLineageEntry(id: "before-players", title: game.title, part: .player(.primary), digest: Digest.sha256(of: Data("old".utf8)), parents: [], device: "device", gameBuild: "old-build", at: Date(timeIntervalSince1970: 1_780_000_000), origin: .played)
+        try await device.write { db in try SavesTables.insert(old, in: db) }
+
+        let scenario = try await FakeScenario.standard()
+        let station = try Station(scenario.device, cloud: scenario.cloud, deviceDatabase: device)
+        #expect(try await device.read { db in try SavesTables.entries(of: game.title, in: db) }.isEmpty)
+        #expect(try await device.read { db in try String.fetchAll(db, sql: "SELECT id FROM saves_lineage_before_players") } == [old.id])
+        _ = try station.restarted()
+    }
+
     @Test func aDevicesSaveGoesOnUnderTheDeviceWithoutAQuestion() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = try Station(scenario.device, cloud: scenario.cloud)

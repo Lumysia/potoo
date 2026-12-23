@@ -22,10 +22,13 @@ enum SavesTables {
     static let policy = "saves_policy"
     static let outbox = RecordOutbox(module: "saves", kinds: [SavePolicy.self])
 
-    /// The device's store: every save on it with its history and backups, whoever plays.
+    /// The device's store: every save on it with its history and backups, whoever plays. A device
+    /// that had the app before it had players has a store of the same name from then, which
+    /// nothing reads; its tables make room and keep what they hold.
     static func deviceMigrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("saves.device.v1") { db in
+            try setAsideHistoryFromBeforePlayers(in: db)
             try createHistory(in: db)
             try db.create(table: separated) { table in
                 table.column("title", .text).notNull()
@@ -50,6 +53,12 @@ enum SavesTables {
             try outbox.create(in: db)
         }
         return migrator
+    }
+
+    private static func setAsideHistoryFromBeforePlayers(in db: Database) throws {
+        for table in [snapshot, lineage, current] where try db.tableExists(table) {
+            try db.rename(table: table, to: "\(table)_before_players")
+        }
     }
 
     private static func createHistory(in db: Database) throws {
