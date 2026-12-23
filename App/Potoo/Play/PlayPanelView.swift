@@ -20,80 +20,28 @@ struct PlayPanelView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            SettingsForm {
-                Section {
-                    EqualWidthStack {
-                        Button {
-                            path.append(.together)
-                        } label: {
-                            Label("Play Together", systemImage: "person.2.fill")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .controllerFocus(isDefault: true, shape: .capsule) { path.append(.together) }
-                        AsyncButton {
-                            await play.playOffline()
-                        } label: {
-                            Label("Play Offline", systemImage: "airplane")
-                                .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.bordered)
-                        .controllerFocus(shape: .capsule)
-                    }
-                    .labelStyle(.titleAndIcon)
-                    .controlSize(.large)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                }
-                if let room = play.hostedRoom {
-                    Section {
-                        HostedRoomLink(room: room, path: $path)
-                    }
-                }
-                if !play.friendRooms.isEmpty {
-                    Section("Friends’ Rooms") {
-                        FriendRoomRows(play: play)
-                    }
-                }
-            }
-            .task { await play.followPanel() }
-            .navigationTitle(panel.name)
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { play.closePanel() }
-                        .controllerFocus(isInBar: true, shape: .capsule) { play.closePanel() }
-                }
-            }
-            .navigationDestination(for: PlayPanelPage.self) { page in
-                Group {
-                    switch page {
-                    case .together: PlayTogetherView(panel: panel, play: play, path: $path)
-                    case .createRoom: CreateRoomView(play: play, path: $path)
-                    case .room(let id): RoomView(model: play.room(id), play: play)
-                    case .joinWithLink: JoinWithLinkView(play: play)
-                    case .friendRooms: FriendRoomsView(play: play)
-                    case .publicRooms: PublicRoomsView(play: play, path: $path)
-                    case .publicConsent(let purpose): PublicConsentView(play: play, purpose: purpose, path: $path)
-                    }
-                }
+            choices
+                .task { await play.followPanel() }
+                .navigationTitle(panel.name)
                 .toolbarTitleDisplayMode(.inline)
-                .controllerBack()
-            }
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { play.closePanel() }
+                            .controllerFocus(isInBar: true, shape: .capsule) { play.closePanel() }
+                    }
+                }
+                .navigationDestination(for: PlayPanelPage.self) { page in
+                    destination(page)
+                        .toolbarTitleDisplayMode(.inline)
+                        .controllerBack()
+                }
         }
         .opacity(play.launching == nil ? 1 : 0)
         .disabled(play.launching != nil)
         .accessibilityHidden(play.launching != nil)
         .overlay {
             if play.launching != nil {
-                VStack(spacing: 16) {
-                    ProgressView()
-                    Text(play.prompts.current == nil ? "Starting the game…" : "Waiting for your answer…")
-                        .foregroundStyle(.secondary)
-                    Button("Cancel") { play.cancelLaunch() }
-                        .buttonStyle(.bordered)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                launching
             }
         }
         .controllerCommands(isEnabled: play.launching != nil) { command in
@@ -114,6 +62,69 @@ struct PlayPanelView: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private var choices: some View {
+        SettingsForm {
+            Section {
+                EqualWidthStack {
+                    Button {
+                        path.append(.together)
+                    } label: {
+                        Label("Play Together", systemImage: "person.2.fill")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controllerFocus(isDefault: true, shape: .capsule) { path.append(.together) }
+                    AsyncButton {
+                        await play.playOffline()
+                    } label: {
+                        Label("Play Offline", systemImage: "airplane")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controllerFocus(shape: .capsule)
+                }
+                .labelStyle(.titleAndIcon)
+                .controlSize(.large)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            }
+            if let room = play.hostedRoom {
+                Section {
+                    HostedRoomLink(room: room, path: $path)
+                }
+            }
+            if !play.friendRooms.isEmpty {
+                Section("Friends’ Rooms") {
+                    FriendRoomRows(play: play)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ page: PlayPanelPage) -> some View {
+        switch page {
+        case .together: PlayTogetherView(panel: panel, play: play, path: $path)
+        case .createRoom: CreateRoomView(play: play, path: $path)
+        case .room(let id): RoomView(model: play.room(id), play: play)
+        case .joinWithLink: JoinWithLinkView(play: play)
+        case .friendRooms: FriendRoomsView(play: play)
+        case .publicRooms: PublicRoomsView(play: play, path: $path)
+        case .publicConsent(let purpose): PublicConsentView(play: play, purpose: purpose, path: $path)
+        }
+    }
+
+    private var launching: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+            Text(play.prompts.current == nil ? "Starting the game…" : "Waiting for your answer…")
+                .foregroundStyle(.secondary)
+            Button("Cancel") { play.cancelLaunch() }
+                .buttonStyle(.bordered)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
