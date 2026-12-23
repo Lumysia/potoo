@@ -5,6 +5,7 @@ import PackageDescription
 let concurrency: [SwiftSetting] = [
     .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
     .enableUpcomingFeature("InferIsolatedConformances"),
+    .unsafeFlags(["-Xllvm", "-sil-disable-pass=optimize-hop-to-executor"]),
 ]
 
 let appLayer: [SwiftSetting] = concurrency + [.defaultIsolation(MainActor.self)]
