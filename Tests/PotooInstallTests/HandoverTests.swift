@@ -262,8 +262,9 @@ import Testing
         defer { source.remove() }
         let session = try await rig.engine.start(SessionPlan(build: build, saves: .localOnly))
 
-        _ = try await rig.reopened(thisMacChunks: source.chunks)
-        try await Task.sleep(for: .milliseconds(300))
+        let reopened = try await rig.reopened(thisMacChunks: source.chunks)
+        try await eventually { await !source.chunks.asked.isEmpty }
+        await reopened.stop()
         for digest in source.digests {
             #expect(Self.identity(try #require(build.files[digest])) != Self.identity(try #require(source.files[digest])))
         }

@@ -1,6 +1,7 @@
 import PotooAppModel
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import PotooTestWorld
 import Testing
 
@@ -18,12 +19,12 @@ import Testing
         let (model, services) = try await model([ScoreBoard(id: "1", gameName: "1", scores: [BoardScore(person: me, value: 5)])])
         let following = Task { await model.follow() }
         defer { following.cancel() }
-        while !model.isLoaded { await Task.yield() }
+        try await eventually { model.isLoaded }
         #expect(model.boards.count == 1)
         try await services.settings.set(GameRecordSettings.showScores, to: .bool(false), layer: .person, for: title)
-        while !model.boards.isEmpty { await Task.yield() }
+        try await eventually { model.boards.isEmpty }
         try await services.settings.set(GameRecordSettings.showScores, to: .bool(true), layer: .person, for: title)
-        while model.boards.isEmpty { await Task.yield() }
+        try await eventually { !model.boards.isEmpty }
     }
 
     @Test func aBoardIsNamedAndUnnamed() async throws {
