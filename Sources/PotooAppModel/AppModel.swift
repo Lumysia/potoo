@@ -154,9 +154,9 @@ public final class AppModel {
         }
     }
 
-    /// Opens the Play panel on Play Together for a game, its next room inviting the chat. The
-    /// person's page it was asked from doesn't come back after it.
-    public func playTogether(_ title: TitleID, inviting chat: InviteChat) async {
+    /// Opens the Play panel on Play Together for a game, its next room inviting the chat if there
+    /// is one. The person's page it was asked from doesn't come back after it.
+    public func playTogether(_ title: TitleID, inviting chat: InviteChat? = nil) async {
         let page = opened
         await play.playTogether(title, inviting: chat)
         if opened == page, play.failure == nil { opened = nil }

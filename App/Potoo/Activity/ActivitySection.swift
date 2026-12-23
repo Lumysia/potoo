@@ -43,6 +43,7 @@ private struct ActivityFeed: View {
     @State private var deleting: Moment?
     @State private var opened: Moment.ID?
     @State private var focus: FeedItem?
+    @State private var roomGames: [Game] = []
     @Environment(\.showChoices) private var showChoices
     @Environment(AppModel.self) private var app
     @Environment(\.sheetOrigins) private var origins
@@ -73,7 +74,7 @@ private struct ActivityFeed: View {
                     }
                 } else {
                     if showsPlayingNow {
-                        PlayingNowStrip(activity: activity, model: model) { isShowingPlayingNow = true }
+                        PlayingNowStrip(activity: activity, model: model, roomGames: roomGames) { isShowingPlayingNow = true }
                             .inputFocus(focus == .playingNow, .lift)
                             .id(FeedItem.playingNow)
                             .frame(maxWidth: ActivityStyle.feedWidth + 32, alignment: .leading)
@@ -91,6 +92,7 @@ private struct ActivityFeed: View {
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .background(ActivityStyle.page)
         .task { await activity.follow() }
+        .findsGamesToPlayTogether($roomGames)
         #if os(iOS)
         .toolbar(opened == nil && !isShowingPlayingNow ? .visible : .hidden, for: .tabBar)
         #endif
@@ -130,7 +132,7 @@ private struct ActivityFeed: View {
         LazyVStack(spacing: 0) {
             if !isSearching {
                 row(.composer) {
-                    ComposerCard(model: model) { composing = .post($0) }
+                    ComposerCard(model: model, roomGames: roomGames) { composing = .post($0) }
                 }
                 if !feed.hasOlder, shown.isEmpty {
                     Text("What you and your friends post appears here.")
@@ -195,8 +197,15 @@ private struct ActivityFeed: View {
             }
             return true
         case .menu:
-            guard case .post(let id) = focus, let moment = model.shown.first(where: { $0.id == id }) else { return false }
-            showChoices(PostCard.actions(for: moment, model: model, compose: { composing = $0 }, delete: { deleting = $0 }))
+            switch focus {
+            case .composer:
+                showChoices(ComposerCard.choices(roomGames: roomGames, app: app, compose: { composing = .post($0) }, showChoices: showChoices))
+            case .post(let id):
+                guard let moment = model.shown.first(where: { $0.id == id }) else { return false }
+                showChoices(PostCard.actions(for: moment, model: model, compose: { composing = $0 }, delete: { deleting = $0 }))
+            default:
+                return false
+            }
             return true
         default:
             return false
@@ -234,7 +243,20 @@ private enum FeedItem: Hashable {
 
 private struct ComposerCard: View {
     let model: MomentsModel
+    let roomGames: [Game]
     let compose: (MomentComposer.Start) -> Void
+
+    /// What the card's buttons under its field do, for a controller's menu panel: the room
+    /// asks for its game in a panel of its own.
+    static func choices(roomGames: [Game], app: AppModel, compose: @escaping (MomentComposer.Start) -> Void, showChoices: @escaping (ChoiceList) -> Void) -> ChoiceList {
+        ChoiceList(id: "composer", title: Text("New Post"), choices: [
+            Choice(id: "photo", title: Text("Photo"), systemImage: "photo.fill") { compose(.photo) },
+            Choice(id: "game", title: Text("Game"), systemImage: "gamecontroller.fill") { compose(.game) },
+            Choice(id: "room", title: Text("Create Room"), systemImage: "person.2.fill") {
+                showChoices(PlayTogetherGames.choices(roomGames, inviting: nil, app: app))
+            },
+        ])
+    }
 
     var body: some View {
         VStack(spacing: 12) {
@@ -260,7 +282,7 @@ private struct ComposerCard: View {
                     Label { Text("Game") } icon: { Image(systemName: "gamecontroller.fill").foregroundStyle(.tint) }
                         .frame(maxWidth: .infinity)
                 }
-                HostRoomMenu {
+                HostRoomMenu(games: roomGames) {
                     Label { Text("Room") } icon: { Image(systemName: "person.2.fill").foregroundStyle(Theme.warning) }
                         .frame(maxWidth: .infinity)
                 }
