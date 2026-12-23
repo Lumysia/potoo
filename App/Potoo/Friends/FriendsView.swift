@@ -182,7 +182,7 @@ private struct FriendsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("This Device Is Offline")
                             .font(.headline)
-                        Text("Friends, chats and rooms come back when it's online again.")
+                        Text("Friends, chats and rooms come back when it’s online again.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                     }
@@ -209,7 +209,7 @@ private struct FriendsView: View {
         }
         if !model.blocked.isEmpty {
             Section {
-                Label("Blocked", systemImage: "hand.raised")
+                Label("Blocked People", systemImage: "hand.raised")
                     .badge(model.blocked.count)
                     .listRow(.blocked, controllerRow: controllerRow)
             }
@@ -477,7 +477,7 @@ private struct BlockedView: View {
             }
             .buttonStyle(.plain)
         }
-        .navigationTitle("Blocked")
+        .navigationTitle("Blocked People")
         .overlay {
             if model.blocked.isEmpty {
                 ContentUnavailableView("No Blocked People", systemImage: "hand.raised")

@@ -1,6 +1,6 @@
 # Glossary
 
-The core words of the interface in each language. A new term goes here before it goes into the String Catalog, and every screen uses the word from this table. Terms the system already has (device, notifications, iCloud, recover, verify) follow Apple's own localization glossaries for that language; game terms follow Nintendo's official wording in that language; the rest is written the way a native speaker would say it, never translated word by word.
+The core words of the interface in English and Simplified Chinese; [Japanese](glossary/ja.md), [Traditional Chinese](glossary/zh-Hant.md), [French](glossary/fr.md), [Spanish](glossary/es.md) and [German](glossary/de.md) have a file each, with notes on style. A new term goes here before it goes into the String Catalog, and every screen uses the word from these tables. Terms the system already has (device, notifications, iCloud, recover, verify) follow Apple's own localization glossaries for that language; game terms follow Nintendo's official wording in that language; the rest is written the way a native speaker would say it, never translated word by word.
 
 | Term | English | 简体中文 | Basis |
 |---|---|---|---|

@@ -4,7 +4,8 @@
 Without arguments: every row has every language, with the placeholders of its source text and the
 plural forms its language needs, and every text the packages register has a row.
 With folders holding a finished build (`strings-check.py <derived data>...`): also that the
-catalog has exactly the strings the compiler found in the app's code.
+catalog has exactly the strings the compiler found in the app's code. A row the compiler didn't
+report still counts as used when its text stands in the source, since Xcode 26 misses some.
 """
 import json
 import re
@@ -140,8 +141,10 @@ def main():
         for (table, key), place in sorted(extracted.items()):
             if has_words(key) and key not in CATALOGS.get(table, {"strings": {}})["strings"]:
                 problems.append(f"{table}: {key!r} has no row ({place})")
+        sources = "\n".join(path.read_text(encoding="utf-8") for path in (ROOT / "App").rglob("*.swift"))
         for key, row in CATALOGS["Localizable"]["strings"].items():
-            if row.get("extractionState") != "manual" and ("Localizable", key) not in extracted:
+            literal = '"' + key.replace("\\", "\\\\").replace('"', '\\"') + '"'
+            if row.get("extractionState") != "manual" and ("Localizable", key) not in extracted and literal not in sources:
                 problems.append(f"Localizable: {key!r} is no longer in the code")
     if problems:
         sys.exit("\n".join([*problems, f"{len(problems)} problems"]))

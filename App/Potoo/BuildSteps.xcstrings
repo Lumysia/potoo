@@ -4,10 +4,34 @@
     "address regions": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adressbereiche prüfen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "address regions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar rangos de direcciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification des plages d’adresses"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アドレス範囲を確認"
           }
         },
         "zh-Hans": {
@@ -15,16 +39,46 @@
             "state": "translated",
             "value": "检查地址范围"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查位址範圍"
+          }
         }
       }
     },
     "app build": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Build"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "app build"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilar la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilation de l’app"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリをビルド"
           }
         },
         "zh-Hans": {
@@ -32,16 +86,46 @@
             "state": "translated",
             "value": "构建 App"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置 App"
+          }
         }
       }
     },
     "booting the game": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel starten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "booting the game"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar el juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrage du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームを起動"
           }
         },
         "zh-Hans": {
@@ -49,16 +133,46 @@
             "state": "translated",
             "value": "启动游戏"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動遊戲"
+          }
         }
       }
     },
     "build folder": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Ordner"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "build folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpeta de compilación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dossier de compilation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドフォルダ"
           }
         },
         "zh-Hans": {
@@ -66,16 +180,46 @@
             "state": "translated",
             "value": "构建文件夹"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置檔案夾"
+          }
         }
       }
     },
     "build ID lookup": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-ID suchen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "build ID lookup"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar el ID de compilación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche de l’identifiant de build"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドIDを検索"
           }
         },
         "zh-Hans": {
@@ -83,16 +227,46 @@
             "state": "translated",
             "value": "查找构建 ID"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查詢建置 ID"
+          }
         }
       }
     },
     "building": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build läuft"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "building"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルド中"
           }
         },
         "zh-Hans": {
@@ -100,16 +274,46 @@
             "state": "translated",
             "value": "构建中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置中"
+          }
         }
       }
     },
     "building the Mac host": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac-Host erstellen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "building the Mac host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilar el host para Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilation de l’hôte Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac用ホストをビルド"
           }
         },
         "zh-Hans": {
@@ -117,16 +321,46 @@
             "state": "translated",
             "value": "构建 Mac 宿主程序"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置 Mac 宿主程式"
+          }
         }
       }
     },
     "checking for regressions": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Regressionen prüfen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "checking for regressions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar regresiones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche de régressions"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不具合の再発を確認"
           }
         },
         "zh-Hans": {
@@ -134,22 +368,58 @@
             "state": "translated",
             "value": "检查回归"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查是否有退化"
+          }
         }
       }
     },
     "checking inputs": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingaben prüfen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "checking inputs"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar los datos de entrada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification des données d’entrée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を確認"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "检查输入"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查輸入"
           }
         }
       }
@@ -157,10 +427,34 @@
     "checking the inputs": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingaben prüfen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "checking the inputs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar los datos de entrada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification des données d’entrée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を確認"
           }
         },
         "zh-Hans": {
@@ -168,16 +462,46 @@
             "state": "translated",
             "value": "检查输入"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查輸入"
+          }
         }
       }
     },
     "collect": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnisse einsammeln"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "collect"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reunir los resultados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collecte des résultats"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルド結果を収集"
           }
         },
         "zh-Hans": {
@@ -185,16 +509,46 @@
             "state": "translated",
             "value": "收集构建结果"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收集建置結果"
+          }
         }
       }
     },
     "copying images": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images kopieren"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "copying images"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar imágenes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copie des images"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イメージをコピー"
           }
         },
         "zh-Hans": {
@@ -202,16 +556,46 @@
             "state": "translated",
             "value": "复制镜像"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷貝映像檔"
+          }
         }
       }
     },
     "decompress NSZ": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSZ entpacken"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "decompress NSZ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descomprimir NSZ"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Décompression du NSZ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "NSZを展開"
           }
         },
         "zh-Hans": {
@@ -219,16 +603,46 @@
             "state": "translated",
             "value": "解压 NSZ"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解壓縮 NSZ"
+          }
         }
       }
     },
     "extract DLC": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusatzinhalte extrahieren"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "extract DLC"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraer contenido adicional"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction des contenus additionnels"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加コンテンツを展開"
           }
         },
         "zh-Hans": {
@@ -236,16 +650,46 @@
             "state": "translated",
             "value": "解包追加内容"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解開追加內容"
+          }
         }
       }
     },
     "extracting": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird extrahiert"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "extracting"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extrayendo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展開中"
           }
         },
         "zh-Hans": {
@@ -253,16 +697,46 @@
             "state": "translated",
             "value": "解包中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解開中"
+          }
         }
       }
     },
     "game framework": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel-Framework"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "game framework"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Framework del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Framework du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームフレームワーク"
           }
         },
         "zh-Hans": {
@@ -270,16 +744,46 @@
             "state": "translated",
             "value": "游戏框架"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲框架"
+          }
         }
       }
     },
     "generating sources": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellcode erzeugen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "generating sources"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generar código fuente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Génération du code source"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースコードを生成"
           }
         },
         "zh-Hans": {
@@ -287,16 +791,46 @@
             "state": "translated",
             "value": "生成源代码"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "產生原始碼"
+          }
         }
       }
     },
     "GL shaders": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenGL-Shader"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "GL shaders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shaders de OpenGL"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shaders OpenGL"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenGLシェーダ"
           }
         },
         "zh-Hans": {
@@ -304,16 +838,46 @@
             "state": "translated",
             "value": "OpenGL 着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenGL 著色器"
+          }
         }
       }
     },
     "GLSLC capture": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shader erfassen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "GLSLC capture"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capturar shaders"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture des shaders"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダを収集"
           }
         },
         "zh-Hans": {
@@ -321,16 +885,46 @@
             "state": "translated",
             "value": "采集着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擷取著色器"
+          }
         }
       }
     },
     "heap check": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicheraufteilung prüfen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "heap check"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar la memoria"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification de la mémoire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモリ配置を確認"
           }
         },
         "zh-Hans": {
@@ -338,16 +932,46 @@
             "state": "translated",
             "value": "检查内存布局"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查記憶體配置"
+          }
         }
       }
     },
     "image": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "image"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イメージ"
           }
         },
         "zh-Hans": {
@@ -355,16 +979,46 @@
             "state": "translated",
             "value": "镜像"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "映像檔"
+          }
         }
       }
     },
     "iOS shaders": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS-Shader"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "iOS shaders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shaders de iOS"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shaders iOS"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOSシェーダ"
           }
         },
         "zh-Hans": {
@@ -372,19 +1026,55 @@
             "state": "translated",
             "value": "iOS 着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS 著色器"
+          }
         }
       }
     },
     "IPA pack": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App verpacken"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "IPA pack"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetar la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetage de l’app"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリをパッケージ化"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包 App"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "打包 App"
@@ -395,10 +1085,34 @@
     "JIT capture": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamischen Code erfassen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "JIT capture"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capturar código dinámico"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture du code dynamique"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動的コードを収集"
           }
         },
         "zh-Hans": {
@@ -406,16 +1120,46 @@
             "state": "translated",
             "value": "采集动态代码"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擷取動態程式碼"
+          }
         }
       }
     },
     "listing the files": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien auflisten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "listing the files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enumerar los archivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste des fichiers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを一覧"
           }
         },
         "zh-Hans": {
@@ -423,19 +1167,55 @@
             "state": "translated",
             "value": "列出文件"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列出檔案"
+          }
         }
       }
     },
     "Mac app": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac-App"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Mac app"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App para Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macアプリ"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac App"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "Mac App"
@@ -446,10 +1226,34 @@
     "Mac host": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac-Host"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Mac host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host para Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôte Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac用ホスト"
           }
         },
         "zh-Hans": {
@@ -457,16 +1261,46 @@
             "state": "translated",
             "value": "Mac 宿主程序"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 宿主程式"
+          }
         }
       }
     },
     "Mac shaders": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac-Shader"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Mac shaders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shaders de Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shaders Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macシェーダ"
           }
         },
         "zh-Hans": {
@@ -474,16 +1308,46 @@
             "state": "translated",
             "value": "Mac 着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 著色器"
+          }
         }
       }
     },
     "NRO capture": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamische Module erfassen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "NRO capture"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capturar módulos dinámicos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture des modules dynamiques"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動的モジュールを収集"
           }
         },
         "zh-Hans": {
@@ -491,16 +1355,46 @@
             "state": "translated",
             "value": "采集动态模块"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擷取動態模組"
+          }
         }
       }
     },
     "pack DLC": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusatzinhalte verpacken"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "pack DLC"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetar contenido adicional"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetage des contenus additionnels"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加コンテンツをパッケージ化"
           }
         },
         "zh-Hans": {
@@ -508,19 +1402,55 @@
             "state": "translated",
             "value": "打包追加内容"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包追加內容"
+          }
         }
       }
     },
     "packing": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird verpackt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "packing"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パッケージ化中"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包中"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "打包中"
@@ -531,10 +1461,34 @@
     "packing Xcode derived data": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode-Builddaten verpacken"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "packing Xcode derived data"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetar datos de compilación de Xcode"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetage des données de build Xcode"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcodeのビルドデータをパッケージ化"
           }
         },
         "zh-Hans": {
@@ -542,22 +1496,58 @@
             "state": "translated",
             "value": "打包 Xcode 构建数据"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包 Xcode 建置資料"
+          }
         }
       }
     },
     "Pipeline archive": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline-Archiv"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pipeline archive"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo de pipelines"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive de pipelines"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パイプラインアーカイブ"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "管线归档"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管線封存檔"
           }
         }
       }
@@ -565,10 +1555,34 @@
     "pipeline archive (metal-tt)": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline-Archiv"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "pipeline archive (metal-tt)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo de pipelines"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive de pipelines"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パイプラインアーカイブ"
           }
         },
         "zh-Hans": {
@@ -576,16 +1590,46 @@
             "state": "translated",
             "value": "管线归档"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管線封存檔"
+          }
         }
       }
     },
     "Pipeline prebuild": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipelines vorab erstellen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pipeline prebuild"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creación anticipada de pipelines"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Création anticipée des pipelines"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パイプラインの事前作成"
           }
         },
         "zh-Hans": {
@@ -593,16 +1637,46 @@
             "state": "translated",
             "value": "预构建管线"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預先建置管線"
+          }
         }
       }
     },
     "pipelines": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipelines"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "pipelines"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipelines"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipelines"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パイプライン"
           }
         },
         "zh-Hans": {
@@ -610,16 +1684,46 @@
             "state": "translated",
             "value": "管线"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管線"
+          }
         }
       }
     },
     "prepare": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorbereiten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "prepare"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備"
           }
         },
         "zh-Hans": {
@@ -627,16 +1731,46 @@
             "state": "translated",
             "value": "准备"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備"
+          }
         }
       }
     },
     "prepare Xcode": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode-Projekt vorbereiten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "prepare Xcode"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar el proyecto de Xcode"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation du projet Xcode"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcodeプロジェクトを準備"
           }
         },
         "zh-Hans": {
@@ -644,16 +1778,46 @@
             "state": "translated",
             "value": "准备 Xcode 项目"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備 Xcode 專案"
+          }
         }
       }
     },
     "prewarm host": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Host vorwärmen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "prewarm host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precalentar el host"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préchauffage de l’hôte"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホストを事前準備"
           }
         },
         "zh-Hans": {
@@ -661,16 +1825,46 @@
             "state": "translated",
             "value": "预热宿主程序"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預熱宿主程式"
+          }
         }
       }
     },
     "pruning old libraries and cache entries": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alte Bibliotheken und Caches aufräumen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "pruning old libraries and cache entries"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpiar bibliotecas y cachés antiguas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nettoyage des anciennes bibliothèques et des caches"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "古いライブラリとキャッシュを整理"
           }
         },
         "zh-Hans": {
@@ -678,16 +1872,46 @@
             "state": "translated",
             "value": "清理旧的库和缓存"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清理舊的程式庫和快取"
+          }
         }
       }
     },
     "queue": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warteschlange"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "queue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cola"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File d’attente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "順番待ち"
           }
         },
         "zh-Hans": {
@@ -695,16 +1919,46 @@
             "state": "translated",
             "value": "排队"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排隊"
+          }
         }
       }
     },
     "read the toolchain": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toolchain lesen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "read the toolchain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer las herramientas de compilación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture de la chaîne d’outils"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツールチェーンを読み取り"
           }
         },
         "zh-Hans": {
@@ -712,16 +1966,46 @@
             "state": "translated",
             "value": "读取工具链"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取工具鏈"
+          }
         }
       }
     },
     "reading": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gelesen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "reading"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leyendo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み取り中"
           }
         },
         "zh-Hans": {
@@ -729,16 +2013,46 @@
             "state": "translated",
             "value": "读取中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取中"
+          }
         }
       }
     },
     "reading file heads": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei-Header lesen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "reading file heads"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer los encabezados de los archivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture des en-têtes de fichiers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルヘッダを読み取り"
           }
         },
         "zh-Hans": {
@@ -746,16 +2060,46 @@
             "state": "translated",
             "value": "读取文件头"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取檔案標頭"
+          }
         }
       }
     },
     "reading the code modules": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codemodule lesen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "reading the code modules"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer los módulos de código"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture des modules de code"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードモジュールを読み取り"
           }
         },
         "zh-Hans": {
@@ -763,19 +2107,55 @@
             "state": "translated",
             "value": "读取代码模块"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取程式碼模組"
+          }
         }
       }
     },
     "receive": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfangen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "receive"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recibir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réception"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受信"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接收"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "接收"
@@ -786,10 +2166,34 @@
     "rewrite": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielcode umschreiben"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "rewrite"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reescribir el código del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réécriture du code du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームコードを書き換え"
           }
         },
         "zh-Hans": {
@@ -797,16 +2201,46 @@
             "state": "translated",
             "value": "重写游戏代码"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改寫遊戲程式碼"
+          }
         }
       }
     },
     "shader split": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shader aufteilen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "shader split"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separar los shaders"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séparation des shaders"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダを分割"
           }
         },
         "zh-Hans": {
@@ -814,16 +2248,46 @@
             "state": "translated",
             "value": "拆分着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分割著色器"
+          }
         }
       }
     },
     "shared fonts": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeinsame Schriften"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "shared fonts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipos de letra compartidos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polices partagées"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共有フォント"
           }
         },
         "zh-Hans": {
@@ -831,16 +2295,46 @@
             "state": "translated",
             "value": "共享字体"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共用字體"
+          }
         }
       }
     },
     "sign": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signieren"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "sign"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firmar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signature"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名"
           }
         },
         "zh-Hans": {
@@ -848,16 +2342,46 @@
             "state": "translated",
             "value": "签名"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽署"
+          }
         }
       }
     },
     "splitting": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird aufgeteilt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "splitting"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séparation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分割中"
           }
         },
         "zh-Hans": {
@@ -865,16 +2389,46 @@
             "state": "translated",
             "value": "拆分中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分割中"
+          }
         }
       }
     },
     "stage external DLC": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusatzinhalte vorbereiten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "stage external DLC"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar contenido adicional"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation des contenus additionnels"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加コンテンツを準備"
           }
         },
         "zh-Hans": {
@@ -882,16 +2436,46 @@
             "state": "translated",
             "value": "准备追加内容"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備追加內容"
+          }
         }
       }
     },
     "stage the sources and the build folder": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellen und Build-Ordner vorbereiten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "stage the sources and the build folder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar el código y la carpeta de compilación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation des sources et du dossier de compilation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ソースとビルドフォルダを準備"
           }
         },
         "zh-Hans": {
@@ -899,16 +2483,46 @@
             "state": "translated",
             "value": "准备源文件和构建文件夹"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備原始碼和建置檔案夾"
+          }
         }
       }
     },
     "start": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始"
           }
         },
         "zh-Hans": {
@@ -916,16 +2530,46 @@
             "state": "translated",
             "value": "启动"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動"
+          }
         }
       }
     },
     "starting": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gestartet"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "starting"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始中"
           }
         },
         "zh-Hans": {
@@ -933,16 +2577,46 @@
             "state": "translated",
             "value": "启动中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動中"
+          }
         }
       }
     },
     "store the chunks": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateiblöcke sichern"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "store the chunks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar los bloques de archivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement des blocs de fichiers"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルブロックを保存"
           }
         },
         "zh-Hans": {
@@ -950,16 +2624,46 @@
             "state": "translated",
             "value": "存储文件块"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "儲存檔案區塊"
+          }
         }
       }
     },
     "survey: code modules": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codemodule untersuchen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "survey: code modules"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar los módulos de código"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Examen des modules de code"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードモジュールを確認"
           }
         },
         "zh-Hans": {
@@ -967,16 +2671,46 @@
             "state": "translated",
             "value": "检查代码模块"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查程式碼模組"
+          }
         }
       }
     },
     "survey: imports vs host hooks": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Systemaufrufe untersuchen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "survey: imports vs host hooks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar las llamadas al sistema"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Examen des appels système"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム呼び出しを確認"
           }
         },
         "zh-Hans": {
@@ -984,16 +2718,46 @@
             "state": "translated",
             "value": "检查系统调用"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查系統呼叫"
+          }
         }
       }
     },
     "survey: RomFS manifest": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste der Spieldateien untersuchen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "survey: RomFS manifest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar la lista de archivos del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Examen de la liste des fichiers du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームファイルの一覧を確認"
           }
         },
         "zh-Hans": {
@@ -1001,16 +2765,46 @@
             "state": "translated",
             "value": "检查游戏文件清单"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查遊戲檔案清單"
+          }
         }
       }
     },
     "translating": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code wird übersetzt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "translating"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduciendo el código"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traduction du code"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変換中"
           }
         },
         "zh-Hans": {
@@ -1018,16 +2812,46 @@
             "state": "translated",
             "value": "转译中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轉譯中"
+          }
         }
       }
     },
     "UE shader decode": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shader decodieren"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "UE shader decode"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descodificar shaders"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Décodage des shaders"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダをデコード"
           }
         },
         "zh-Hans": {
@@ -1035,16 +2859,46 @@
             "state": "translated",
             "value": "解码着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解碼著色器"
+          }
         }
       }
     },
     "unpack DLC": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusatzinhalte entpacken"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "unpack DLC"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraer contenido adicional"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction des contenus additionnels"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加コンテンツを展開"
           }
         },
         "zh-Hans": {
@@ -1052,16 +2906,46 @@
             "state": "translated",
             "value": "解包追加内容"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解開追加內容"
+          }
         }
       }
     },
     "unpacking": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird entpackt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "unpacking"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extrayendo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展開中"
           }
         },
         "zh-Hans": {
@@ -1069,16 +2953,46 @@
             "state": "translated",
             "value": "解包中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解開中"
+          }
         }
       }
     },
     "Vulkan shaders": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vulkan-Shader"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Vulkan shaders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shaders de Vulkan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shaders Vulkan"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vulkanシェーダ"
           }
         },
         "zh-Hans": {
@@ -1086,16 +3000,46 @@
             "state": "translated",
             "value": "Vulkan 着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vulkan 著色器"
+          }
         }
       }
     },
     "xcodebuild": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode-Build"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "xcodebuild"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilar con Xcode"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilation Xcode"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcodeでビルド"
           }
         },
         "zh-Hans": {
@@ -1103,16 +3047,46 @@
             "state": "translated",
             "value": "Xcode 构建"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode 建置"
+          }
         }
       }
     },
     "%@ (metal-tt, minutes when its inputs changed)": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Pipeline-Archiv, einige Minuten bei geänderten Eingaben)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ (metal-tt, minutes when its inputs changed)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (archivo de pipelines, unos minutos si han cambiado los datos)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (archive de pipelines, quelques minutes si les données ont changé)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@(パイプラインアーカイブ、入力が変わったときは数分)"
           }
         },
         "zh-Hans": {
@@ -1120,16 +3094,46 @@
             "state": "translated",
             "value": "%@（管线归档，输入有变化时要几分钟）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（管線封存檔，輸入有更動時需要幾分鐘）"
+          }
         }
       }
     },
     "%@ shader capture": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@-Shader erfassen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ shader capture"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capturar shaders de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture des shaders %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@シェーダを収集"
           }
         },
         "zh-Hans": {
@@ -1137,16 +3141,46 @@
             "state": "translated",
             "value": "采集 %@ 着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "擷取 %@ 著色器"
+          }
         }
       }
     },
     "%@: decoding %@ shaders in the Mac host": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@ Shader im Mac-Host decodieren"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@: decoding %@ shaders in the Mac host"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: descodificar %2$@ shaders en el host para Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ : décodage de %2$@ shaders dans l’hôte Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: Mac用ホストで%2$@個のシェーダをデコード"
           }
         },
         "zh-Hans": {
@@ -1154,16 +3188,46 @@
             "state": "translated",
             "value": "%1$@：在 Mac 宿主程序里解码 %2$@ 个着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：在 Mac 宿主程式中解碼 %2$@ 個著色器"
+          }
         }
       }
     },
     "%@: merging %@ batches (metal-pack)": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@ Stapel zusammenführen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@: merging %@ batches (metal-pack)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: combinar %2$@ lotes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ : fusion de %2$@ lots"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@組を結合"
           }
         },
         "zh-Hans": {
@@ -1171,16 +3235,46 @@
             "state": "translated",
             "value": "%1$@：合并 %2$@ 批"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：合併 %2$@ 批"
+          }
         }
       }
     },
     "%@: shader archives out of the paks": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Shader aus den Spielpaketen holen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@: shader archives out of the paks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: extraer los shaders de los archivos del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : extraction des shaders des fichiers du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: ゲームのパッケージからシェーダを取り出し"
           }
         },
         "zh-Hans": {
@@ -1188,16 +3282,46 @@
             "state": "translated",
             "value": "%@：从游戏包里取出着色器"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：從遊戲封裝檔取出著色器"
+          }
         }
       }
     },
     "%@: compiling": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: wird kompiliert"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@: compiling"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: compilando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : compilation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: コンパイル中"
           }
         },
         "zh-Hans": {
@@ -1205,16 +3329,46 @@
             "state": "translated",
             "value": "%@：编译中"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：編譯中"
+          }
         }
       }
     },
     "%@: render": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Render-Pipelines"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@: render"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: pipelines de renderizado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : pipelines de rendu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: 描画パイプライン"
           }
         },
         "zh-Hans": {
@@ -1222,16 +3376,46 @@
             "state": "translated",
             "value": "%@：渲染管线"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：繪圖管線"
+          }
         }
       }
     },
     "%@: compute": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: Compute-Pipelines"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@: compute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: pipelines de cálculo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ : pipelines de calcul"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: 計算パイプライン"
           }
         },
         "zh-Hans": {
@@ -1239,16 +3423,46 @@
             "state": "translated",
             "value": "%@：计算管线"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：運算管線"
+          }
         }
       }
     },
     "%@ (metal-tt)": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Pipeline-Archiv)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ (metal-tt)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (archivo de pipelines)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (archive de pipelines)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@(パイプラインアーカイブ)"
           }
         },
         "zh-Hans": {
@@ -1256,16 +3470,46 @@
             "state": "translated",
             "value": "%@（管线归档）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@（管線封存檔）"
+          }
         }
       }
     },
     "prewarm (%@)": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorwärmen (%@)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "prewarm (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Precalentar (%@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préchauffage (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "事前準備(%@)"
           }
         },
         "zh-Hans": {
@@ -1273,16 +3517,46 @@
             "state": "translated",
             "value": "预热（%@）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預熱（%@）"
+          }
         }
       }
     },
     "booting the game (%@)": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel starten (%@)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "booting the game (%@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar el juego (%@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrage du jeu (%@)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームを起動(%@)"
           }
         },
         "zh-Hans": {
@@ -1290,16 +3564,46 @@
             "state": "translated",
             "value": "启动游戏（%@）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動遊戲（%@）"
+          }
         }
       }
     },
     "building the Mac host for the game's Oodle decoder": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac-Host erstellen (Oodle-Decoder)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "building the Mac host for the game's Oodle decoder"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilar el host para Mac (descodificador Oodle)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilation de l’hôte Mac (décodeur Oodle)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac用ホストをビルド(Oodleデコーダ)"
           }
         },
         "zh-Hans": {
@@ -1307,16 +3611,46 @@
             "state": "translated",
             "value": "构建 Mac 宿主程序（Oodle 解码）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置 Mac 宿主程式（Oodle 解碼器）"
+          }
         }
       }
     },
     "check %@ files": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien von %@ prüfen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "check %@ files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobar los archivos de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification des fichiers de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@のファイルを確認"
           }
         },
         "zh-Hans": {
@@ -1324,16 +3658,46 @@
             "state": "translated",
             "value": "检查 %@ 的文件"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢查 %@ 的檔案"
+          }
         }
       }
     },
     "decompressing %@": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wird entpackt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "decompressing %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descomprimiendo %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Décompression de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を展開中"
           }
         },
         "zh-Hans": {
@@ -1341,16 +3705,46 @@
             "state": "translated",
             "value": "正在解压 %@"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解壓縮 %@"
+          }
         }
       }
     },
     "extract %@": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ extrahieren"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "extract %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraer %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を展開"
           }
         },
         "zh-Hans": {
@@ -1358,16 +3752,46 @@
             "state": "translated",
             "value": "解包 %@"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解開 %@"
+          }
         }
       }
     },
     "finding the NROs %@ NRR files register": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@ NRR-Dateien eingetragene Module suchen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "finding the NROs %@ NRR files register"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar los módulos que registran %@ archivos NRR"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche des modules déclarés par %@ fichiers NRR"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@個のNRRファイルに登録されたモジュールを検索"
           }
         },
         "zh-Hans": {
@@ -1375,16 +3799,46 @@
             "state": "translated",
             "value": "查找 %@ 个 NRR 文件登记的模块"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尋找 %@ 個 NRR 檔案登記的模組"
+          }
         }
       }
     },
     "main of %@": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauptmodul von %@ lesen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "main of %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer el módulo principal de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture du module principal de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@のメインモジュールを読み取り"
           }
         },
         "zh-Hans": {
@@ -1392,19 +3846,55 @@
             "state": "translated",
             "value": "读取 %@ 的主模块"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取 %@ 的主要模組"
+          }
         }
       }
     },
     "pack %@": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verpacken"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "pack %@"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empaquetage de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@をパッケージ化"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打包 %@"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "打包 %@"
@@ -1415,10 +3905,34 @@
     "prepare %@": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vorbereiten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "prepare %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を準備"
           }
         },
         "zh-Hans": {
@@ -1426,16 +3940,46 @@
             "state": "translated",
             "value": "准备 %@"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備 %@"
+          }
         }
       }
     },
     "reading the mod folders": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mod-Ordner lesen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "reading the mod folders"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer las carpetas de mods"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture des dossiers de mods"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MODのフォルダを読み取り"
           }
         },
         "zh-Hans": {
@@ -1443,16 +3987,46 @@
             "state": "translated",
             "value": "读取模组文件夹"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讀取模組檔案夾"
+          }
         }
       }
     },
     "rewrite sites in %@": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umzuschreibende Stellen in %@ suchen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "rewrite sites in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar qué reescribir en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche des emplacements à réécrire dans %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@で書き換える箇所を検索"
           }
         },
         "zh-Hans": {
@@ -1460,22 +4034,58 @@
             "state": "translated",
             "value": "查找 %@ 里要改写的位置"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尋找 %@ 中要改寫的位置"
+          }
         }
       }
     },
     "unpack %@": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entpacken"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "unpack %@"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraer %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extraction de %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を展開"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "解包 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解開 %@"
           }
         }
       }

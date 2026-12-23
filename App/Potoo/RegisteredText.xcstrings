@@ -4,10 +4,34 @@
     "Appearance": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erscheinungsbild"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Appearance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspecto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparence"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外観"
           }
         },
         "zh-Hans": {
@@ -15,16 +39,46 @@
             "state": "translated",
             "value": "外观"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外觀"
+          }
         }
       }
     },
     "Accent Color": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akzentfarbe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Accent Color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color de contraste"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleur d’accentuation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセントカラー"
           }
         },
         "zh-Hans": {
@@ -32,16 +86,46 @@
             "state": "translated",
             "value": "强调色"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強調顏色"
+          }
         }
       }
     },
     "Saves": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielstände"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Saves"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partidas guardadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauvegardes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セーブデータ"
           }
         },
         "zh-Hans": {
@@ -49,16 +133,46 @@
             "state": "translated",
             "value": "存档"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存檔"
+          }
         }
       }
     },
     "Always ask which save to use": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer fragen, welcher Spielstand verwendet wird"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Always ask which save to use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preguntar siempre qué partida usar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours demander quelle sauvegarde utiliser"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使うセーブデータを毎回確認"
           }
         },
         "zh-Hans": {
@@ -66,16 +180,46 @@
             "state": "translated",
             "value": "总是询问用哪份存档"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一律詢問要使用哪份存檔"
+          }
         }
       }
     },
     "Ask before every launch where this device's save and the cloud's differ, even when one clearly follows the other.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragt vor jedem Start, bei dem sich der Spielstand dieses Geräts von dem in der Cloud unterscheidet, auch wenn einer eindeutig auf dem anderen aufbaut."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Ask before every launch where this device's save and the cloud's differ, even when one clearly follows the other."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pregunta antes de iniciar el juego siempre que la partida de este dispositivo y la de la nube sean distintas, aunque una sea claramente la continuación de la otra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demander avant chaque lancement si la sauvegarde de cet appareil et celle du cloud diffèrent, même quand l’une est clairement la suite de l’autre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスとクラウドのセーブデータが異なるときは、どちらが新しいか明らかな場合でも、起動前に必ず確認します。"
           }
         },
         "zh-Hans": {
@@ -83,16 +227,46 @@
             "state": "translated",
             "value": "只要这台设备的存档和云端的不一样，每次启动前都询问，即使其中一份明显更新。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只要這部裝置和雲端的存檔不同，每次啟動前都會詢問，即使其中一份明顯較新。"
+          }
         }
       }
     },
     "Scores": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punktzahlen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Scores"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntuaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scores"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スコア"
           }
         },
         "zh-Hans": {
@@ -100,16 +274,46 @@
             "state": "translated",
             "value": "成绩"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分數"
+          }
         }
       }
     },
     "Show scores": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punktzahlen anzeigen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Show scores"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar puntuaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les scores"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スコアを表示"
           }
         },
         "zh-Hans": {
@@ -117,16 +321,46 @@
             "state": "translated",
             "value": "显示成绩"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示分數"
+          }
         }
       }
     },
     "When off, Potoo shows no scores, and boards in the game show only your own.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn diese Option ausgeschaltet ist, zeigt Potoo keine Punktzahlen, und Bestenlisten im Spiel zeigen nur deine eigenen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "When off, Potoo shows no scores, and boards in the game show only your own."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si se desactiva, Potoo no muestra puntuaciones y las clasificaciones del juego solo muestran las tuyas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si cette option est désactivée, Potoo n’affiche aucun score et les classements du jeu ne montrent que les vôtres."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにすると、Potooはスコアを表示せず、ゲーム内のランキングには自分のスコアだけが表示されます。"
           }
         },
         "zh-Hans": {
@@ -134,16 +368,46 @@
             "state": "translated",
             "value": "关闭后，Potoo 不显示任何成绩，游戏里的排行榜也只有你自己的成绩。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉後，Potoo 不會顯示任何分數，遊戲中的排行榜也只會顯示你自己的分數。"
+          }
         }
       }
     },
     "Share scores with friends": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Punktzahlen mit Freunden teilen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Share scores with friends"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir puntuaciones con amigos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager les scores avec les amis"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレンドとスコアを共有"
           }
         },
         "zh-Hans": {
@@ -151,16 +415,46 @@
             "state": "translated",
             "value": "与好友共享成绩"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與好友分享分數"
+          }
         }
       }
     },
     "When off, friends see your scores only in rooms you’re playing in with them.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn diese Option ausgeschaltet ist, sehen Freunde deine Punktzahlen nur in Räumen, in denen du mit ihnen spielst."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "When off, friends see your scores only in rooms you’re playing in with them."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si se desactiva, tus amigos solo ven tus puntuaciones en las salas en las que juegas con ellos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si cette option est désactivée, vos amis ne voient vos scores que dans les salons où vous jouez avec eux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにすると、同じルームで一緒にプレイしているときだけ、フレンドにスコアが表示されます。"
           }
         },
         "zh-Hans": {
@@ -168,16 +462,46 @@
             "state": "translated",
             "value": "关闭后，只有和你在同一个房间里玩时，好友才能看到你的成绩。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉後，只有和你在同一個房間裡玩時，好友才能看到你的分數。"
+          }
         }
       }
     },
     "Game Files": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spieldateien"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Game Files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichiers du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームファイル"
           }
         },
         "zh-Hans": {
@@ -185,16 +509,46 @@
             "state": "translated",
             "value": "游戏文件"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲檔案"
+          }
         }
       }
     },
     "Code Patch": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code-Patch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Code Patch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parche de código"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Patch de code"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードパッチ"
           }
         },
         "zh-Hans": {
@@ -202,16 +556,46 @@
             "state": "translated",
             "value": "代码补丁"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "程式碼修補"
+          }
         }
       }
     },
     "Code Plugin": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code-Plug-in"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Code Plugin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Módulo de código"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plug-in de code"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コードプラグイン"
           }
         },
         "zh-Hans": {
@@ -219,19 +603,55 @@
             "state": "translated",
             "value": "代码插件"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "程式碼外掛模組"
+          }
         }
       }
     },
     "Cheats": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cheats"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Cheats"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trucos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Triches"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チート"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金手指"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "金手指"
@@ -242,10 +662,34 @@
     "Game": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiel"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Game"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲーム"
           }
         },
         "zh-Hans": {
@@ -253,16 +697,46 @@
             "state": "translated",
             "value": "游戏"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲"
+          }
         }
       }
     },
     "Controls": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steuerung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Controls"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commandes"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作"
           }
         },
         "zh-Hans": {
@@ -270,16 +744,46 @@
             "state": "translated",
             "value": "操作"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作方式"
+          }
         }
       }
     },
     "Performance": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leistung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Performance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rendimiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performances"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パフォーマンス"
           }
         },
         "zh-Hans": {
@@ -287,16 +791,46 @@
             "state": "translated",
             "value": "性能"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "效能"
+          }
         }
       }
     },
     "Frame rate": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildrate"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Frame rate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotogramas por segundo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fréquence d’images"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレームレート"
           }
         },
         "zh-Hans": {
@@ -304,13 +838,43 @@
             "state": "translated",
             "value": "帧率"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影格率"
+          }
         }
       }
     },
     "30 fps": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 fps"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 fps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 f/s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 i/s"
+          }
+        },
+        "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "30 fps"
@@ -321,13 +885,43 @@
             "state": "translated",
             "value": "30 帧"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 fps"
+          }
         }
       }
     },
     "40 fps": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 fps"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 fps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 f/s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 i/s"
+          }
+        },
+        "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "40 fps"
@@ -338,13 +932,43 @@
             "state": "translated",
             "value": "40 帧"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40 fps"
+          }
         }
       }
     },
     "60 fps": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 fps"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 fps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 f/s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 i/s"
+          }
+        },
+        "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "60 fps"
@@ -355,13 +979,43 @@
             "state": "translated",
             "value": "60 帧"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "60 fps"
+          }
         }
       }
     },
     "120 fps": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "120 fps"
+          }
+        },
         "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "120 fps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "120 f/s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "120 i/s"
+          }
+        },
+        "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "120 fps"
@@ -372,16 +1026,46 @@
             "state": "translated",
             "value": "120 帧"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "120 fps"
+          }
         }
       }
     },
     "Frame generation": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwischenbildberechnung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Frame generation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generación de fotogramas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Génération d’images"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレーム生成"
           }
         },
         "zh-Hans": {
@@ -389,16 +1073,46 @@
             "state": "translated",
             "value": "帧生成"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補影格"
+          }
         }
       }
     },
     "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt 60 Bilder pro Sekunde, während das Spiel 30 zeichnet, indem zwischen je zwei Bildern ein weiteres berechnet wird. Weniger Last und Wärme als bei 60 fps, aber mehr Eingabeverzögerung als bei echten 60; schnelle Bewegungen können verschmieren."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Shows 60 frames a second while the game draws 30 by synthesizing a frame between each two presents. Less work and heat than 60 fps, with more input delay than real 60; fast motion can smear."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra 60 fotogramas por segundo mientras el juego dibuja 30, creando uno intermedio entre cada dos. Menos carga y calor que a 60 f/s, pero con más retardo de control que a 60 f/s reales; los movimientos rápidos pueden dejar estela."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche 60 images par seconde alors que le jeu en calcule 30, en créant une image intermédiaire entre deux. Moins de charge et de chaleur qu’à 60 i/s, mais plus de latence qu’avec de vraies 60 i/s ; les mouvements rapides peuvent laisser des traînées."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームが描画する30フレームの間に合成したフレームを挟み、毎秒60フレームで表示します。60 fpsより負荷と発熱は少なくなりますが、本来の60 fpsより操作の遅延が大きく、速い動きで残像が出ることがあります。"
           }
         },
         "zh-Hans": {
@@ -406,16 +1120,46 @@
             "state": "translated",
             "value": "游戏只画 30 帧，每两帧之间再合成一帧，显示成 60 帧。比真 60 帧省电、发热少，但操作延迟更高，快速移动的画面可能有拖影。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲只繪製 30 個影格，每兩個影格之間再合成一個，以每秒 60 個影格顯示。比 60 fps 更省電、發熱更少，但操作延遲比真正的 60 fps 高，快速動作可能出現殘影。"
+          }
         }
       }
     },
     "Dynamic resolution": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamische Auflösung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Dynamic resolution"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolución dinámica"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Résolution dynamique"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動的解像度"
           }
         },
         "zh-Hans": {
@@ -423,16 +1167,46 @@
             "state": "translated",
             "value": "动态分辨率"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動態解析度"
+          }
         }
       }
     },
     "Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lässt das Spiel bei hoher Last die Auflösung senken. Schalte die Option aus, um die volle Auflösung des gewählten Konsolenmodus zu behalten."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Lets the game lower its resolution under load. Turn off to keep full resolution for the selected console mode."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite que el juego baje la resolución cuando hay mucha carga. Desactívalo para mantener la resolución completa del modo de consola elegido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permet au jeu de baisser sa résolution en cas de charge. Désactivez cette option pour garder la pleine résolution du mode de console choisi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "負荷が高いときにゲームが解像度を下げられるようにします。オフにすると、選んだ本体モードの解像度を常に保ちます。"
           }
         },
         "zh-Hans": {
@@ -440,16 +1214,46 @@
             "state": "translated",
             "value": "负载高时允许游戏降低分辨率。关闭后始终使用当前主机模式的完整分辨率。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "負載高時允許遊戲降低解析度。關閉後會維持所選主機模式的完整解析度。"
+          }
         }
       }
     },
     "Render scale": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Render-Skalierung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Render scale"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escala de renderizado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échelle de rendu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "描画スケール"
           }
         },
         "zh-Hans": {
@@ -457,16 +1261,46 @@
             "state": "translated",
             "value": "渲染比例"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "算繪比例"
+          }
         }
       }
     },
     "Console mode": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konsolenmodus"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Console mode"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de consola"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode de console"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本体モード"
           }
         },
         "zh-Hans": {
@@ -474,19 +1308,55 @@
             "state": "translated",
             "value": "主机模式"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "主機模式"
+          }
         }
       }
     },
     "Docked": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV-Modus"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Docked"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Televisor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléviseur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TVモード"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV 模式"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "TV 模式"
@@ -497,10 +1367,34 @@
     "Handheld": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Handheld-Modus"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Handheld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portátil"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portable"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "携帯モード"
           }
         },
         "zh-Hans": {
@@ -508,16 +1402,46 @@
             "state": "translated",
             "value": "掌机模式"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手提模式"
+          }
         }
       }
     },
     "TV resolution": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV-Auflösung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "TV resolution"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolución en televisor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Résolution TV"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TVの解像度"
           }
         },
         "zh-Hans": {
@@ -525,16 +1449,46 @@
             "state": "translated",
             "value": "电视分辨率"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電視解析度"
+          }
         }
       }
     },
     "Automatic": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Automatic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動"
           }
         },
         "zh-Hans": {
@@ -542,16 +1496,46 @@
             "state": "translated",
             "value": "自动"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動"
+          }
         }
       }
     },
     "Higher renders more pixels: slower and warmer.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je höher, desto mehr Pixel werden gezeichnet: langsamer und wärmer."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Higher renders more pixels: slower and warmer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuanto más alto, más píxeles se dibujan: más lento y con más calor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus la valeur est élevée, plus il y a de pixels à calculer : c’est plus lent et l’appareil chauffe davantage."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高くするほど多くのピクセルを描画するため、動作が遅くなり、発熱も増えます。"
           }
         },
         "zh-Hans": {
@@ -559,16 +1543,46 @@
             "state": "translated",
             "value": "越高画的像素越多，也越慢、越热。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "越高繪製的像素越多，也就越慢、越熱。"
+          }
         }
       }
     },
     "Upscaling": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochskalierung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Upscaling"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escalado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mise à l’échelle"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アップスケール"
           }
         },
         "zh-Hans": {
@@ -576,16 +1590,46 @@
             "state": "translated",
             "value": "画面放大"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "升頻"
+          }
         }
       }
     },
     "Standard": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Standard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estándar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準"
           }
         },
         "zh-Hans": {
@@ -593,16 +1637,46 @@
             "state": "translated",
             "value": "标准"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "標準"
+          }
         }
       }
     },
     "Uses more GPU time and can increase heat.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beansprucht die GPU stärker und kann die Wärme erhöhen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Uses more GPU time and can increase heat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa más tiempo de GPU y puede generar más calor."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sollicite davantage le GPU et peut faire chauffer l’appareil."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GPUの使用時間が増え、発熱が増えることがあります。"
           }
         },
         "zh-Hans": {
@@ -610,16 +1684,46 @@
             "state": "translated",
             "value": "会占用更多 GPU 时间，可能增加发热。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "會使用較多 GPU 時間，可能增加發熱。"
+          }
         }
       }
     },
     "Game's upscaler": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochskalierung des Spiels"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Game's upscaler"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escalado del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mise à l’échelle du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームのアップスケーラ"
           }
         },
         "zh-Hans": {
@@ -627,16 +1731,46 @@
             "state": "translated",
             "value": "游戏内的放大方式"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲的升頻方式"
+          }
         }
       }
     },
     "Game's own": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Spiel"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Game's own"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Celle du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲーム独自"
           }
         },
         "zh-Hans": {
@@ -644,16 +1778,46 @@
             "state": "translated",
             "value": "游戏自带"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲內建"
+          }
         }
       }
     },
     "Off": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ"
           }
         },
         "zh-Hans": {
@@ -661,16 +1825,46 @@
             "state": "translated",
             "value": "关闭"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "關閉"
+          }
         }
       }
     },
     "Game's HDR": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HDR des Spiels"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Game's HDR"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HDR del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HDR du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームのHDR"
           }
         },
         "zh-Hans": {
@@ -678,16 +1872,46 @@
             "state": "translated",
             "value": "游戏自带 HDR"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲的 HDR"
+          }
         }
       }
     },
     "Brighter picture on an HDR (EDR) screen. A brighter screen uses more power.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Helleres Bild auf einem HDR-Bildschirm (EDR). Ein hellerer Bildschirm verbraucht mehr Strom."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Brighter picture on an HDR (EDR) screen. A brighter screen uses more power."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imagen más brillante en pantallas HDR (EDR). Una pantalla más brillante consume más energía."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image plus lumineuse sur un écran HDR (EDR). Un écran plus lumineux consomme davantage."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HDR(EDR)画面で映像が明るくなります。画面が明るいほど電力を多く使います。"
           }
         },
         "zh-Hans": {
@@ -695,16 +1919,46 @@
             "state": "translated",
             "value": "在 HDR（EDR）屏幕上画面更亮。屏幕越亮越费电。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 HDR（EDR）螢幕上畫面更亮。螢幕越亮越耗電。"
+          }
         }
       }
     },
     "Texture filtering": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texturfilterung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Texture filtering"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrado de texturas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtrage des textures"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テクスチャフィルタリング"
           }
         },
         "zh-Hans": {
@@ -712,16 +1966,46 @@
             "state": "translated",
             "value": "纹理过滤"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "紋理過濾"
+          }
         }
       }
     },
     "Game default": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgabe des Spiels"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Game default"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par défaut du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームのデフォルト"
           }
         },
         "zh-Hans": {
@@ -729,16 +2013,46 @@
             "state": "translated",
             "value": "游戏默认"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲預設"
+          }
         }
       }
     },
     "Sharper ground and walls seen at an angle. 16x costs little on a Mac.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schärfere Böden und Wände bei schrägem Blick. Auf einem Mac kostet 16x kaum Leistung."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sharper ground and walls seen at an angle. 16x costs little on a Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suelos y paredes más nítidos al verlos en ángulo. En un Mac, 16x apenas supone esfuerzo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rend plus nets les sols et les murs vus de biais. Sur un Mac, 16x ne coûte presque rien."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斜めから見た地面や壁がくっきりします。Macでは16xでもほとんど負荷がありません。"
           }
         },
         "zh-Hans": {
@@ -746,16 +2060,46 @@
             "state": "translated",
             "value": "斜着看的地面和墙面更清晰。在 Mac 上开 16x 几乎没有负担。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斜看的地面和牆面會更清晰。在 Mac 上使用 16x 幾乎沒有負擔。"
+          }
         }
       }
     },
     "Game language": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielsprache"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Game language"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioma del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームの言語"
           }
         },
         "zh-Hans": {
@@ -763,16 +2107,46 @@
             "state": "translated",
             "value": "游戏语言"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲語言"
+          }
         }
       }
     },
     "This game's files do not list its languages, so some of these may not be in the game. It may then show another one.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Dateien dieses Spiels stehen seine Sprachen nicht. Einige davon sind daher möglicherweise nicht enthalten, und das Spiel zeigt dann eine andere."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This game's files do not list its languages, so some of these may not be in the game. It may then show another one."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos de este juego no indican sus idiomas, así que puede que algunos de estos no estén en el juego. En ese caso podría mostrarse otro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fichiers de ce jeu n’indiquent pas ses langues ; certaines de celles-ci peuvent donc manquer. Le jeu peut alors s’afficher dans une autre langue."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このゲームのファイルには対応言語の情報がないため、一部の言語は入っていない可能性があります。その場合は別の言語で表示されることがあります。"
           }
         },
         "zh-Hans": {
@@ -780,16 +2154,46 @@
             "state": "translated",
             "value": "这款游戏的文件没有列出它支持的语言，所以有些语言游戏里可能没有，选了会显示成别的语言。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這款遊戲的檔案沒有列出支援的語言，所以遊戲中可能沒有其中某些語言，屆時會顯示其他語言。"
+          }
         }
       }
     },
     "American English": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Englisch (USA)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "American English"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inglés (Estados Unidos)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anglais (États-Unis)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英語(アメリカ)"
           }
         },
         "zh-Hans": {
@@ -797,16 +2201,46 @@
             "state": "translated",
             "value": "英语（美国）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英文（美國）"
+          }
         }
       }
     },
     "British English": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Englisch (Großbritannien)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "British English"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inglés (Reino Unido)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anglais (Royaume-Uni)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英語(イギリス)"
           }
         },
         "zh-Hans": {
@@ -814,16 +2248,46 @@
             "state": "translated",
             "value": "英语（英国）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英文（英國）"
+          }
         }
       }
     },
     "Japanese": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Japanisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Japanese"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Japonés"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Japonais"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日本語"
           }
         },
         "zh-Hans": {
@@ -831,16 +2295,46 @@
             "state": "translated",
             "value": "日语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日文"
+          }
         }
       }
     },
     "French": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Französisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "French"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Francés"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Français"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フランス語"
           }
         },
         "zh-Hans": {
@@ -848,16 +2342,46 @@
             "state": "translated",
             "value": "法语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "法文"
+          }
         }
       }
     },
     "German": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deutsch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "German"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alemán"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allemand"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドイツ語"
           }
         },
         "zh-Hans": {
@@ -865,16 +2389,46 @@
             "state": "translated",
             "value": "德语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "德文"
+          }
         }
       }
     },
     "Latin American Spanish": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spanisch (Lateinamerika)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Latin American Spanish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Español (Latinoamérica)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espagnol (Amérique latine)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スペイン語(ラテンアメリカ)"
           }
         },
         "zh-Hans": {
@@ -882,16 +2436,46 @@
             "state": "translated",
             "value": "西班牙语（拉丁美洲）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "西班牙文（拉丁美洲）"
+          }
         }
       }
     },
     "Spanish": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spanisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Spanish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Español"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espagnol"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スペイン語"
           }
         },
         "zh-Hans": {
@@ -899,16 +2483,46 @@
             "state": "translated",
             "value": "西班牙语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "西班牙文"
+          }
         }
       }
     },
     "Italian": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Italienisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Italian"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Italiano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Italien"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "イタリア語"
           }
         },
         "zh-Hans": {
@@ -916,16 +2530,46 @@
             "state": "translated",
             "value": "意大利语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "義大利文"
+          }
         }
       }
     },
     "Dutch": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niederländisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Dutch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neerlandés"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Néerlandais"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オランダ語"
           }
         },
         "zh-Hans": {
@@ -933,16 +2577,46 @@
             "state": "translated",
             "value": "荷兰语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "荷蘭文"
+          }
         }
       }
     },
     "Canadian French": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Französisch (Kanada)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Canadian French"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Francés (Canadá)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Français (Canada)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フランス語(カナダ)"
           }
         },
         "zh-Hans": {
@@ -950,16 +2624,46 @@
             "state": "translated",
             "value": "法语（加拿大）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "法文（加拿大）"
+          }
         }
       }
     },
     "Portuguese": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portugiesisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Portuguese"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portugués"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portugais"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポルトガル語"
           }
         },
         "zh-Hans": {
@@ -967,16 +2671,46 @@
             "state": "translated",
             "value": "葡萄牙语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "葡萄牙文"
+          }
         }
       }
     },
     "Russian": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Russisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Russian"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Russe"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロシア語"
           }
         },
         "zh-Hans": {
@@ -984,16 +2718,46 @@
             "state": "translated",
             "value": "俄语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "俄文"
+          }
         }
       }
     },
     "Korean": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koreanisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Korean"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coreano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coréen"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "韓国語"
           }
         },
         "zh-Hans": {
@@ -1001,16 +2765,46 @@
             "state": "translated",
             "value": "韩语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "韓文"
+          }
         }
       }
     },
     "Traditional Chinese": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chinesisch (traditionell)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Traditional Chinese"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chino tradicional"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chinois traditionnel"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繁体字中国語"
           }
         },
         "zh-Hans": {
@@ -1018,16 +2812,46 @@
             "state": "translated",
             "value": "繁体中文"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繁體中文"
+          }
         }
       }
     },
     "Simplified Chinese": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chinesisch (vereinfacht)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Simplified Chinese"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chino simplificado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chinois simplifié"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簡体字中国語"
           }
         },
         "zh-Hans": {
@@ -1035,16 +2859,46 @@
             "state": "translated",
             "value": "简体中文"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簡體中文"
+          }
         }
       }
     },
     "Brazilian Portuguese": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portugiesisch (Brasilien)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Brazilian Portuguese"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portugués (Brasil)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portugais (Brésil)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポルトガル語(ブラジル)"
           }
         },
         "zh-Hans": {
@@ -1052,16 +2906,46 @@
             "state": "translated",
             "value": "葡萄牙语（巴西）"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "葡萄牙文（巴西）"
+          }
         }
       }
     },
     "Polish": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polnisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Polish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polaco"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Polonais"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポーランド語"
           }
         },
         "zh-Hans": {
@@ -1069,16 +2953,46 @@
             "state": "translated",
             "value": "波兰语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波蘭文"
+          }
         }
       }
     },
     "Thai": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thailändisch"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Thai"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tailandés"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thaï"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイ語"
           }
         },
         "zh-Hans": {
@@ -1086,16 +3000,46 @@
             "state": "translated",
             "value": "泰语"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "泰文"
+          }
         }
       }
     },
     "Mute sound": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton aus"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Mute sound"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silenciar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper le son"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消音"
           }
         },
         "zh-Hans": {
@@ -1103,16 +3047,46 @@
             "state": "translated",
             "value": "静音"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "靜音"
+          }
         }
       }
     },
     "Display mode": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeigemodus"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Display mode"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de visualización"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode d’affichage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示モード"
           }
         },
         "zh-Hans": {
@@ -1120,16 +3094,46 @@
             "state": "translated",
             "value": "显示模式"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示模式"
+          }
         }
       }
     },
     "Window": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenster"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Window"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventana"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fenêtre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウインドウ"
           }
         },
         "zh-Hans": {
@@ -1137,16 +3141,46 @@
             "state": "translated",
             "value": "窗口"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "視窗"
+          }
         }
       }
     },
     "Fullscreen": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vollbild"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Fullscreen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pantalla completa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plein écran"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルスクリーン"
           }
         },
         "zh-Hans": {
@@ -1154,16 +3188,46 @@
             "state": "translated",
             "value": "全屏"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全螢幕"
+          }
         }
       }
     },
     "Pause when the game window loses focus": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausieren, wenn das Spielfenster nicht aktiv ist"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pause when the game window loses focus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar cuando la ventana del juego no esté activa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre en pause quand la fenêtre du jeu n’est plus active"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームのウインドウが非アクティブなときに一時停止"
           }
         },
         "zh-Hans": {
@@ -1171,16 +3235,46 @@
             "state": "translated",
             "value": "游戏窗口不在前台时暂停"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲視窗不在使用中時暫停"
+          }
         }
       }
     },
     "Suspends the game, graphics, and audio until its window is active again.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hält Spiel, Bild und Ton an, bis das Fenster wieder aktiv ist."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Suspends the game, graphics, and audio until its window is active again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suspende el juego, la imagen y el sonido hasta que su ventana vuelva a estar activa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suspend le jeu, l’image et le son jusqu’à ce que sa fenêtre redevienne active."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ウインドウがアクティブに戻るまで、ゲーム、映像、音声を停止します。"
           }
         },
         "zh-Hans": {
@@ -1188,16 +3282,46 @@
             "state": "translated",
             "value": "暂停游戏、画面和声音，直到窗口回到前台。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫停遊戲、畫面和聲音，直到視窗恢復使用中。"
+          }
         }
       }
     },
     "Keep the game window on top": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielfenster im Vordergrund halten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Keep the game window on top"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener la ventana del juego en primer plano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder la fenêtre du jeu au premier plan"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームのウインドウを常に手前に表示"
           }
         },
         "zh-Hans": {
@@ -1205,16 +3329,46 @@
             "state": "translated",
             "value": "游戏窗口保持在最前"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓遊戲視窗保持在最上層"
+          }
         }
       }
     },
     "Stays above other apps' windows. Fullscreen still works.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibt über den Fenstern anderer Apps. Vollbild funktioniert weiterhin."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Stays above other apps' windows. Fullscreen still works."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se queda por encima de las ventanas de otras apps. La pantalla completa sigue funcionando."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reste au-dessus des fenêtres des autres apps. Le plein écran fonctionne toujours."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのアプリのウインドウより手前に表示します。フルスクリーンも使えます。"
           }
         },
         "zh-Hans": {
@@ -1222,16 +3376,46 @@
             "state": "translated",
             "value": "始终显示在其他 App 的窗口上方，仍然可以全屏。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持在其他 App 的視窗上方。仍然可以使用全螢幕。"
+          }
         }
       }
     },
     "Custom viewport": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigener Bildbereich"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Custom viewport"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Área de imagen personalizada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone d’affichage personnalisée"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示領域をカスタマイズ"
           }
         },
         "zh-Hans": {
@@ -1239,16 +3423,46 @@
             "state": "translated",
             "value": "自定义画面位置"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自訂畫面區域"
+          }
         }
       }
     },
     "Sizes and moves the landscape picture while keeping its shape and the touch controls in place.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändert Größe und Position des Bilds im Querformat. Das Seitenverhältnis und die Position der Touch-Steuerung bleiben gleich."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Sizes and moves the landscape picture while keeping its shape and the touch controls in place."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia el tamaño y la posición de la imagen en horizontal, sin alterar sus proporciones ni mover los controles táctiles."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redimensionne et déplace l’image en mode paysage, sans changer ses proportions ni la place des commandes tactiles."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横向きの映像のサイズと位置を変えます。縦横比とタッチコントロールの位置は変わりません。"
           }
         },
         "zh-Hans": {
@@ -1256,16 +3470,46 @@
             "state": "translated",
             "value": "调整横屏画面的大小和位置，画面比例和触控按键的位置不变。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "調整橫向畫面的大小和位置，畫面比例和觸控按鈕的位置不變。"
+          }
         }
       }
     },
     "Picture size": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildgröße"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Picture size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño de la imagen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille de l’image"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "映像のサイズ"
           }
         },
         "zh-Hans": {
@@ -1273,16 +3517,46 @@
             "state": "translated",
             "value": "画面大小"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "畫面大小"
+          }
         }
       }
     },
     "Relative to Fit, in landscape.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Verhältnis zum eingepassten Bild, im Querformat."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Relative to Fit, in landscape."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respecto a la imagen ajustada a la pantalla, en horizontal."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par rapport à l’image ajustée à l’écran, en mode paysage."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横向きで画面に合わせたサイズを基準にします。"
           }
         },
         "zh-Hans": {
@@ -1290,19 +3564,55 @@
             "state": "translated",
             "value": "横屏时相对于“适合屏幕”的大小。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "橫向時，以符合螢幕的大小為基準。"
+          }
         }
       }
     },
     "Horizontal position": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontale Position"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Horizontal position"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posición horizontal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position horizontale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横の位置"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水平位置"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "水平位置"
@@ -1313,10 +3623,34 @@
     "Negative moves left; positive moves right.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negative Werte bewegen das Bild nach links, positive nach rechts."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Negative moves left; positive moves right."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los valores negativos la mueven a la izquierda; los positivos, a la derecha."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une valeur négative déplace vers la gauche, une valeur positive vers la droite."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイナスで左、プラスで右に動きます。"
           }
         },
         "zh-Hans": {
@@ -1324,19 +3658,55 @@
             "state": "translated",
             "value": "负数往左，正数往右。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "負數往左，正數往右。"
+          }
         }
       }
     },
     "Vertical position": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertikale Position"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Vertical position"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posición vertical"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Position verticale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縦の位置"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "垂直位置"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "垂直位置"
@@ -1347,10 +3717,34 @@
     "Negative moves up; positive moves down.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Negative Werte bewegen das Bild nach oben, positive nach unten."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Negative moves up; positive moves down."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los valores negativos la mueven hacia arriba; los positivos, hacia abajo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une valeur négative déplace vers le haut, une valeur positive vers le bas."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイナスで上、プラスで下に動きます。"
           }
         },
         "zh-Hans": {
@@ -1358,16 +3752,46 @@
             "state": "translated",
             "value": "负数往上，正数往下。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "負數往上，正數往下。"
+          }
         }
       }
     },
     "Rotation": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausrichtung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Rotation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orientación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orientation"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面の向き"
           }
         },
         "zh-Hans": {
@@ -1375,16 +3799,46 @@
             "state": "translated",
             "value": "屏幕方向"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "螢幕方向"
+          }
         }
       }
     },
     "Landscape": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Querformat"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Landscape"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horizontal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paysage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "横向き"
           }
         },
         "zh-Hans": {
@@ -1392,16 +3846,46 @@
             "state": "translated",
             "value": "横屏"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "橫向"
+          }
         }
       }
     },
     "Portrait": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochformat"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Portrait"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vertical"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portrait"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縦向き"
           }
         },
         "zh-Hans": {
@@ -1409,16 +3893,46 @@
             "state": "translated",
             "value": "竖屏"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直向"
+          }
         }
       }
     },
     "Frame-rate counter": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildratenanzeige"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Frame-rate counter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contador de fotogramas por segundo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compteur d’images par seconde"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレームレートを表示"
           }
         },
         "zh-Hans": {
@@ -1426,16 +3940,46 @@
             "state": "translated",
             "value": "显示帧率"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示影格率"
+          }
         }
       }
     },
     "Touch feedback": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haptisches Feedback"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Touch feedback"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuesta háptica"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour tactile"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タッチの触覚フィードバック"
           }
         },
         "zh-Hans": {
@@ -1443,16 +3987,46 @@
             "state": "translated",
             "value": "触感反馈"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觸覺回饋"
+          }
         }
       }
     },
     "Menu button": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menütaste"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Menu button"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botón de menú"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bouton de menu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューボタン"
           }
         },
         "zh-Hans": {
@@ -1460,19 +4034,55 @@
             "state": "translated",
             "value": "菜单按钮"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選單按鈕"
+          }
         }
       }
     },
     "Dimmed": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgeblendet"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Dimmed"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atenuado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estompé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "薄く表示"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "半透明"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "半透明"
@@ -1483,10 +4093,34 @@
     "Auto-hide": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch ausblenden"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Auto-hide"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar automáticamente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquage automatique"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動的に隠す"
           }
         },
         "zh-Hans": {
@@ -1494,16 +4128,46 @@
             "state": "translated",
             "value": "自动隐藏"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動隱藏"
+          }
         }
       }
     },
     "Tap": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Tap"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toucher"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップ"
           }
         },
         "zh-Hans": {
@@ -1511,16 +4175,46 @@
             "state": "translated",
             "value": "点按操作"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "點按操作"
+          }
         }
       }
     },
     "No touch controls: every touch goes to the game's touch screen. Handheld mode only.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Touch-Steuerung: Jede Berührung geht direkt an den Touchscreen des Spiels. Nur im Handheld-Modus."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No touch controls: every touch goes to the game's touch screen. Handheld mode only."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin controles táctiles: cada toque va directamente a la pantalla táctil del juego. Solo en modo portátil."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune commande tactile : chaque toucher va directement à l’écran tactile du jeu. Mode portable uniquement."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タッチコントロールを表示せず、すべてのタッチをゲームのタッチスクリーンに送ります。携帯モード専用です。"
           }
         },
         "zh-Hans": {
@@ -1528,16 +4222,46 @@
             "state": "translated",
             "value": "不显示触控按键，所有触摸都直接传给游戏的触摸屏。仅限掌机模式。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不顯示觸控按鈕，所有觸碰都會直接傳到遊戲的觸控螢幕。僅限手提模式。"
+          }
         }
       }
     },
     "Touch control size": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe der Touch-Steuerung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Touch control size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño de los controles táctiles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille des commandes tactiles"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タッチコントロールのサイズ"
           }
         },
         "zh-Hans": {
@@ -1545,16 +4269,46 @@
             "state": "translated",
             "value": "触控按键大小"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觸控按鈕大小"
+          }
         }
       }
     },
     "Touch control opacity": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deckkraft der Touch-Steuerung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Touch control opacity"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacidad de los controles táctiles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacité des commandes tactiles"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タッチコントロールの不透明度"
           }
         },
         "zh-Hans": {
@@ -1562,16 +4316,46 @@
             "state": "translated",
             "value": "触控按键不透明度"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "觸控按鈕不透明度"
+          }
         }
       }
     },
     "Swap A/B and X/Y": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A/B und X/Y tauschen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Swap A/B and X/Y"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intercambiar A/B y X/Y"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inverser A/B et X/Y"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A/BとX/Yを入れ替える"
           }
         },
         "zh-Hans": {
@@ -1579,16 +4363,46 @@
             "state": "translated",
             "value": "互换 A/B 和 X/Y"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "對調 A/B 和 X/Y"
+          }
         }
       }
     },
     "Left stick": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linker Stick"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Left stick"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palanca izquierda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stick gauche"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lスティック"
           }
         },
         "zh-Hans": {
@@ -1596,16 +4410,46 @@
             "state": "translated",
             "value": "左摇杆"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左搖桿"
+          }
         }
       }
     },
     "D-pad": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steuerkreuz"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "D-pad"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cruceta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Croix directionnelle"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "十字ボタン"
           }
         },
         "zh-Hans": {
@@ -1613,16 +4457,46 @@
             "state": "translated",
             "value": "十字键"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "十字按鈕"
+          }
         }
       }
     },
     "Right stick": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechter Stick"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Right stick"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palanca derecha"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stick droit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rスティック"
           }
         },
         "zh-Hans": {
@@ -1630,16 +4504,46 @@
             "state": "translated",
             "value": "右摇杆"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右搖桿"
+          }
         }
       }
     },
     "Game rumble": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibration des Spiels"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Game rumble"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibración del juego"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibrations du jeu"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームの振動"
           }
         },
         "zh-Hans": {
@@ -1647,16 +4551,46 @@
             "state": "translated",
             "value": "游戏震动"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲震動"
+          }
         }
       }
     },
     "Rumble strength": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibrationsstärke"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Rumble strength"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intensidad de la vibración"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intensité des vibrations"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "振動の強さ"
           }
         },
         "zh-Hans": {
@@ -1664,16 +4598,46 @@
             "state": "translated",
             "value": "震动强度"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "震動強度"
+          }
         }
       }
     },
     "Rumble cutoff": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibrationsschwelle"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Rumble cutoff"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbral de vibración"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seuil des vibrations"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "振動の下限"
           }
         },
         "zh-Hans": {
@@ -1681,16 +4645,46 @@
             "state": "translated",
             "value": "最低震动强度"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最低震動強度"
+          }
         }
       }
     },
     "Press a button to join": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Beitreten Taste drücken"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Press a button to join"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulsar un botón para unirse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuyer sur un bouton pour rejoindre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボタンを押して参加"
           }
         },
         "zh-Hans": {
@@ -1698,16 +4692,46 @@
             "state": "translated",
             "value": "按任意键加入"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按任一按鈕加入"
+          }
         }
       }
     },
     "Buttons by letter": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasten nach Buchstaben"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Buttons by letter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botones según su letra"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boutons selon leur lettre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ボタンを文字で対応させる"
           }
         },
         "zh-Hans": {
@@ -1715,16 +4739,46 @@
             "state": "translated",
             "value": "按字母对应按键"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依字母對應按鈕"
+          }
         }
       }
     },
     "Keyboard mode": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastaturmodus"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Keyboard mode"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo de teclado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode clavier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーボードモード"
           }
         },
         "zh-Hans": {
@@ -1732,19 +4786,55 @@
             "state": "translated",
             "value": "键盘模式"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍵盤模式"
+          }
         }
       }
     },
     "Shared": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeinsam"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Shared"
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partagé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共用"
+          }
+        },
         "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共用"
+          }
+        },
+        "zh-Hant": {
           "stringUnit": {
             "state": "translated",
             "value": "共用"
@@ -1755,10 +4845,34 @@
     "Separate": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getrennt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Separate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Separado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séparé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別々"
           }
         },
         "zh-Hans": {
@@ -1766,16 +4880,46 @@
             "state": "translated",
             "value": "单独"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分開"
+          }
         }
       }
     },
     "Per keyboard": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pro Tastatur"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Per keyboard"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por teclado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par clavier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーボードごと"
           }
         },
         "zh-Hans": {
@@ -1783,16 +4927,46 @@
             "state": "translated",
             "value": "每个键盘"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每個鍵盤"
+          }
         }
       }
     },
     "Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted).": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemeinsam: Alle Tastaturen und der erste Controller steuern einen Spieler. Getrennt: Alle Tastaturen steuern zusammen einen eigenen Spieler, der mit der ersten zugewiesenen Taste beitritt. Pro Tastatur: Jede Tastatur ist ein eigener Spieler, der mit ihrer ersten zugewiesenen Taste beitritt. Zusammen mit „Zum Beitreten Taste drücken“ legst du die Reihenfolge der Spieler über Tastaturen und Controller hinweg fest. „Pro Tastatur“ benötigt in macOS die Berechtigung „Eingabeüberwachung“ (gilt nach einem Neustart der App, bis dahin wird „Getrennt“ verwendet)."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Shared: All keyboards and the first controller play as one player. Separate: All keyboards share one separate player, joining on their first mapped key press. Per keyboard: Each physical keyboard joins as its own player on its first mapped key press. Combine with Press a button to join to choose player order across keyboards and controllers. Per keyboard requires macOS Input Monitoring (applied after restarting the app; uses Separate until granted)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartido: todos los teclados y el primer mando controlan a un mismo jugador. Separado: todos los teclados controlan juntos a otro jugador, que se une al pulsar la primera tecla asignada. Por teclado: cada teclado físico es un jugador distinto, que se une al pulsar su primera tecla asignada. Combínalo con “Pulsar un botón para unirse” para elegir el orden de los jugadores entre teclados y mandos. “Por teclado” necesita el permiso “Monitorización de los dispositivos de entrada” de macOS (se aplica al reiniciar la app; mientras tanto se usa “Separado”)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partagé : tous les claviers et la première manette contrôlent un même joueur. Séparé : tous les claviers contrôlent ensemble un autre joueur, qui rejoint dès la première touche associée. Par clavier : chaque clavier est un joueur à part, qui rejoint dès sa première touche associée. Combinez avec « Appuyer sur un bouton pour rejoindre » pour choisir l’ordre des joueurs entre claviers et manettes. « Par clavier » nécessite l’autorisation « Surveillance de l’entrée » de macOS (prise en compte après le redémarrage de l’app ; « Séparé » s’applique en attendant)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共用: すべてのキーボードと1台目のコントローラで、1人のプレイヤーを操作します。別々: すべてのキーボードで別の1人を操作し、割り当てたキーを最初に押したときに参加します。キーボードごと: 各キーボードが別々のプレイヤーになり、割り当てたキーを最初に押したときに参加します。“ボタンを押して参加”と組み合わせると、キーボードとコントローラのプレイヤーの順番を選べます。“キーボードごと”にはmacOSの“入力監視”の許可が必要です(アプリの再起動後に反映され、許可するまでは“別々”になります)。"
           }
         },
         "zh-Hans": {
@@ -1800,16 +4974,46 @@
             "state": "translated",
             "value": "共用：所有键盘和第一个手柄控制同一个玩家。单独：所有键盘共用另一个玩家，第一次按下已映射的按键时加入。每个键盘：每个键盘各算一个玩家，第一次按下已映射的按键时加入。配合“按任意键加入”，可以决定键盘和手柄的玩家顺序。“每个键盘”需要 macOS 的“输入监控”权限，授权并重新启动 App 后生效，在那之前按“单独”处理。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共用：所有鍵盤和第一個控制器操作同一位玩家。分開：所有鍵盤共同操作另一位玩家，第一次按下已對應的按鍵時加入。每個鍵盤：每個實體鍵盤各為一位玩家，第一次按下已對應的按鍵時加入。搭配「按任一按鈕加入」，可以決定鍵盤和控制器的玩家順序。「每個鍵盤」需要 macOS 的「輸入監控」權限（重新啟動 App 後生效，取得權限前會使用「分開」）。"
+          }
         }
       }
     },
     "Controllers in the background": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller im Hintergrund"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Controllers in the background"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mandos en segundo plano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manettes en arrière-plan"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックグラウンドでのコントローラ操作"
           }
         },
         "zh-Hans": {
@@ -1817,16 +5021,46 @@
             "state": "translated",
             "value": "后台使用手柄"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在背景使用控制器"
+          }
         }
       }
     },
     "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controller steuern das Spiel weiter, wenn ein anderes Fenster im Vordergrund ist. Tastatur und Maus tun das nicht."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Controllers keep playing the game while another window is in front. The keyboard and the mouse still stop."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los mandos siguen controlando el juego aunque haya otra ventana delante. El teclado y el ratón, no."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les manettes contrôlent toujours le jeu quand une autre fenêtre est au premier plan. Le clavier et la souris, eux, s’arrêtent."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "別のウインドウが手前にあっても、コントローラでゲームを操作できます。キーボードとマウスは操作できません。"
           }
         },
         "zh-Hans": {
@@ -1834,16 +5068,46 @@
             "state": "translated",
             "value": "其他窗口在前面时，手柄仍然可以操作游戏，键盘和鼠标不行。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他視窗在前方時，控制器仍然可以操作遊戲，鍵盤和滑鼠則不行。"
+          }
         }
       }
     },
     "Left stick dead zone": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totzone des linken Sticks"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Left stick dead zone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zona muerta de la palanca izquierda"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone morte du stick gauche"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lスティックのデッドゾーン"
           }
         },
         "zh-Hans": {
@@ -1851,16 +5115,46 @@
             "state": "translated",
             "value": "左摇杆死区"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左搖桿無感區"
+          }
         }
       }
     },
     "Right stick dead zone": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Totzone des rechten Sticks"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Right stick dead zone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zona muerta de la palanca derecha"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone morte du stick droit"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rスティックのデッドゾーン"
           }
         },
         "zh-Hans": {
@@ -1868,16 +5162,46 @@
             "state": "translated",
             "value": "右摇杆死区"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右搖桿無感區"
+          }
         }
       }
     },
     "Default": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standard"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Default"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por omisión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par défaut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デフォルト"
           }
         },
         "zh-Hans": {
@@ -1885,16 +5209,46 @@
             "state": "translated",
             "value": "默认"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預設"
+          }
         }
       }
     },
     "Random amiibo ID": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zufällige amiibo-ID"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Random amiibo ID"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID de amiibo aleatorio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifiant amiibo aléatoire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "amiibo IDをランダムにする"
           }
         },
         "zh-Hans": {
@@ -1902,16 +5256,46 @@
             "state": "translated",
             "value": "随机 amiibo ID"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隨機 amiibo ID"
+          }
         }
       }
     },
     "Each scan reads as a new amiibo, for a game that lets each amiibo be used once a day. What the game saved on the amiibo starts empty each time.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Scan gilt als neuer amiibo, für Spiele, die jeden amiibo nur einmal am Tag zulassen. Was das Spiel auf dem amiibo gespeichert hat, ist jedes Mal wieder leer."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Each scan reads as a new amiibo, for a game that lets each amiibo be used once a day. What the game saved on the amiibo starts empty each time."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada escaneo se lee como un amiibo nuevo, para los juegos que solo permiten usar cada amiibo una vez al día. Lo que el juego haya guardado en el amiibo empieza vacío cada vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque scan est lu comme un nouvel amiibo, pour les jeux qui n’acceptent chaque amiibo qu’une fois par jour. Ce que le jeu a enregistré sur l’amiibo repart de zéro à chaque fois."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スキャンするたびに新しいamiiboとして読み取られます。同じamiiboを1日1回しか使えないゲーム向けです。ゲームがamiiboに保存した内容は、毎回空になります。"
           }
         },
         "zh-Hans": {
@@ -1919,16 +5303,46 @@
             "state": "translated",
             "value": "每次扫描都当作一个新的 amiibo，适合每个 amiibo 每天只能用一次的游戏。游戏写进 amiibo 的数据每次都会从空白开始。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每次掃描都會視為新的 amiibo，適合每個 amiibo 一天只能使用一次的遊戲。遊戲存在 amiibo 上的內容每次都會從空白開始。"
+          }
         }
       }
     },
     "Microphone": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Microphone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micrófono"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Micro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイク"
           }
         },
         "zh-Hans": {
@@ -1936,16 +5350,46 @@
             "state": "translated",
             "value": "麦克风"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麥克風"
+          }
         }
       }
     },
     "Microphone gain": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofonverstärkung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Microphone gain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganancia del micrófono"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gain du micro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイクの感度"
           }
         },
         "zh-Hans": {
@@ -1953,16 +5397,46 @@
             "state": "translated",
             "value": "麦克风增益"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麥克風增益"
+          }
         }
       }
     },
     "Frame buffering": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildpufferung"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Frame buffering"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búfer de fotogramas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mise en tampon des images"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレームバッファリング"
           }
         },
         "zh-Hans": {
@@ -1970,16 +5444,46 @@
             "state": "translated",
             "value": "帧缓冲"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影格緩衝"
+          }
         }
       }
     },
     "Up to one frame more display latency.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bis zu ein Bild mehr Anzeigeverzögerung."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Up to one frame more display latency."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta un fotograma más de retardo en pantalla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jusqu’à une image de latence d’affichage en plus."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示の遅延が最大1フレーム増えます。"
           }
         },
         "zh-Hans": {
@@ -1987,16 +5491,46 @@
             "state": "translated",
             "value": "显示延迟最多增加一帧。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示延遲最多增加一個影格。"
+          }
         }
       }
     },
     "Metal 4 pipelines": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal 4-Pipelines"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Metal 4 pipelines"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipelines de Metal 4"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipelines Metal 4"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal 4パイプライン"
           }
         },
         "zh-Hans": {
@@ -2004,16 +5538,46 @@
             "state": "translated",
             "value": "Metal 4 管线"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metal 4 管線"
+          }
         }
       }
     },
     "Keeps a pipeline archive; uses more memory.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behält ein Pipeline-Archiv und braucht mehr Arbeitsspeicher."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Keeps a pipeline archive; uses more memory."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conserva un archivo de pipelines; usa más memoria."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conserve une archive de pipelines et utilise plus de mémoire."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パイプラインアーカイブを保持します。メモリの使用量が増えます。"
           }
         },
         "zh-Hans": {
@@ -2021,16 +5585,46 @@
             "state": "translated",
             "value": "会保留管线归档，占用更多内存。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "會保留管線封存檔，使用較多記憶體。"
+          }
         }
       }
     },
     "Pipeline prebuild": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipelines vorab erstellen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pipeline prebuild"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creación anticipada de pipelines"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Création anticipée des pipelines"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パイプラインの事前作成"
           }
         },
         "zh-Hans": {
@@ -2038,16 +5632,46 @@
             "state": "translated",
             "value": "预构建管线"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "預先建置管線"
+          }
         }
       }
     },
     "The first start waits a few minutes for it, once.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur der erste Start dauert dadurch einige Minuten länger."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The first start waits a few minutes for it, once."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo el primer inicio tarda unos minutos más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seul le premier démarrage demande quelques minutes d’attente."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "初回の起動時だけ、数分かかります。"
           }
         },
         "zh-Hans": {
@@ -2055,16 +5679,46 @@
             "state": "translated",
             "value": "只有第一次启动要多等几分钟。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有第一次啟動需要多等幾分鐘。"
+          }
         }
       }
     },
     "Startup shader limit": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shader-Limit beim Start"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Startup shader limit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límite de shaders al iniciar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limite de shaders au démarrage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動時に準備するシェーダの上限"
           }
         },
         "zh-Hans": {
@@ -2072,16 +5726,46 @@
             "state": "translated",
             "value": "启动时准备的着色器上限"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動時準備的著色器上限"
+          }
         }
       }
     },
     "No limit": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Limit"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No limit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin límite"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune limite"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上限なし"
           }
         },
         "zh-Hans": {
@@ -2089,16 +5773,46 @@
             "state": "translated",
             "value": "不限"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無上限"
+          }
         }
       }
     },
     "Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begrenzt, wie viele Shader vor dem ersten Bild vorbereitet werden (zuerst die auf diesem Gerät bereits verwendeten; bei knappem Arbeitsspeicher endet das Vorbereiten auch bei „Kein Limit“ früher). Niedrigere Werte sparen Startzeit und Arbeitsspeicher, dafür werden beim Spielen mehr Shader kompiliert."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Caps how many shaders prepare before the first frame (your device's list warms first and memory limits still stop prewarm early even with No limit). Lower values save startup time and memory, with more shader compilation during play."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limita cuántos shaders se preparan antes del primer fotograma (primero los que ya se han usado en este dispositivo; aun con “Sin límite”, se detiene antes si falta memoria). Los valores bajos aceleran el inicio y ahorran memoria, pero se compilan más shaders mientras juegas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limite le nombre de shaders préparés avant la première image (ceux déjà utilisés sur cet appareil passent en premier, et la préparation s’arrête plus tôt si la mémoire manque, même avec « Aucune limite »). Une valeur plus basse accélère le démarrage et économise la mémoire, mais davantage de shaders sont compilés en cours de partie."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初のフレームが表示されるまでに準備するシェーダの数を制限します(このデバイスで使ったものから準備し、“上限なし”でもメモリが足りなくなると途中で止まります)。少なくすると起動が速くなり、メモリも節約できますが、プレイ中のシェーダのコンパイルが増えます。"
           }
         },
         "zh-Hans": {
@@ -2106,16 +5820,46 @@
             "state": "translated",
             "value": "限制显示第一帧前最多准备多少着色器（先准备这台设备用过的；选“不限”时，内存不够也会提前停下）。数值越低，启动越快、越省内存，但游戏中要编译的着色器会更多。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "限制第一個影格出現前最多準備多少著色器（會先準備這部裝置用過的；即使選擇「無上限」，記憶體不足時仍會提前停止）。數值越低，啟動越快、越省記憶體，但遊戲中需要編譯的著色器會更多。"
+          }
         }
       }
     },
     "Encode thread": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codierungs-Thread"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Encode thread"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hilo de codificación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thread d’encodage"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エンコード用スレッド"
           }
         },
         "zh-Hans": {
@@ -2123,16 +5867,46 @@
             "state": "translated",
             "value": "编码线程"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編碼執行緒"
+          }
         }
       }
     },
     "Hold frames when late": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Verzögerung vorheriges Bild halten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Hold frames when late"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener el fotograma anterior si hay retraso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder l’image précédente en cas de retard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遅れたときに前のフレームを保持"
           }
         },
         "zh-Hans": {
@@ -2140,16 +5914,46 @@
             "state": "translated",
             "value": "延迟时保持上一帧"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "延遲時保留上一個影格"
+          }
         }
       }
     },
     "Performance HUD": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leistungsanzeige"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Performance HUD"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HUD de rendimiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HUD de performances"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パフォーマンスHUD"
           }
         },
         "zh-Hans": {
@@ -2157,16 +5961,46 @@
             "state": "translated",
             "value": "性能信息浮层"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "效能資訊浮層"
+          }
         }
       }
     },
     "LAN play": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielen im lokalen Netzwerk"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "LAN play"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Juego en red local"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeu en réseau local"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローカルネットワークプレイ"
           }
         },
         "zh-Hans": {
@@ -2174,16 +6008,46 @@
             "state": "translated",
             "value": "局域网联机"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "區域網路遊戲"
+          }
         }
       }
     },
     "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Findet andere Spieler im selben WLAN. Gib bei Ethernet ihre Adressen ein. Beim Einschalten fragt das System nach dem Zugriff auf das lokale Netzwerk. Wenn ein Spieler nicht erscheint, füge seine Adresse hinzu."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca a otros jugadores en la misma red Wi-Fi. Con Ethernet, introduce sus direcciones. Al activarlo, el sistema pide acceso a la red local. Si un jugador no aparece, añade su dirección."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouve d’autres joueurs sur le même réseau Wi-Fi. En Ethernet, saisissez leurs adresses. Le système demande l’accès au réseau local quand vous activez cette option. Si un joueur n’apparaît pas, ajoutez son adresse."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じWi-Fiにいるほかのプレイヤーを探します。Ethernetの場合は相手のアドレスを入力してください。オンにすると、システムがローカルネットワークへのアクセスの許可を求めます。プレイヤーが表示されないときは、その人のアドレスを追加してください。"
           }
         },
         "zh-Hans": {
@@ -2191,16 +6055,46 @@
             "state": "translated",
             "value": "寻找同一 Wi-Fi 下的其他玩家。使用以太网时，请输入对方的地址。打开后，系统会询问是否允许访问本地网络。找不到某个玩家时，请手动添加对方的地址。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尋找同一個 Wi-Fi 上的其他玩家。使用乙太網路時，請輸入對方的位址。開啟時，系統會要求取用區域網路的權限。如果沒有出現某位玩家，請加入對方的位址。"
+          }
         }
       }
     },
     "Lets the game hear your microphone. macOS asks for access when you launch with this enabled.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lässt das Spiel dein Mikrofon hören. Wenn die Option eingeschaltet ist, fragt macOS beim Start des Spiels nach dem Zugriff."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Lets the game hear your microphone. macOS asks for access when you launch with this enabled."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite que el juego oiga tu micrófono. Con esta opción activada, macOS pide acceso al iniciar el juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permet au jeu d’entendre votre micro. macOS demande l’accès au lancement du jeu quand cette option est activée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームがマイクの音声を使えるようにします。オンにしてゲームを起動すると、macOSがアクセスの許可を求めます。"
           }
         },
         "zh-Hans": {
@@ -2208,16 +6102,46 @@
             "state": "translated",
             "value": "让游戏使用你的麦克风。打开后，启动游戏时 macOS 会询问是否允许访问。"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓遊戲使用你的麥克風。開啟後，macOS 會在啟動遊戲時要求取用權限。"
+          }
         }
       }
     },
     "Switch 2 controllers": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch 2-Controller"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Switch 2 controllers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mandos de Switch 2"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manettes Switch 2"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch 2のコントローラ"
           }
         },
         "zh-Hans": {
@@ -2225,22 +6149,58 @@
             "state": "translated",
             "value": "Switch 2 手柄"
           }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch 2 控制器"
+          }
         }
       }
     },
     "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access.": {
       "extractionState": "manual",
       "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwendet Joy-Con 2 und Pro Controller 2 über Bluetooth: Halte während des Spiels die SYNC-Taste gedrückt, um den Controller zu koppeln (auf iPhone und iPad nach jedem Start). Das System fragt einmal nach dem Bluetooth-Zugriff."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Plays Joy-Con 2 and Pro Controller 2 over Bluetooth: hold Sync on one during the game to pair it (on iPhone and iPad, after each start). The system asks once for Bluetooth access."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa los Joy-Con 2 y el mando Pro 2 por Bluetooth: durante el juego, mantén pulsado el botón de sincronización para enlazarlos (en el iPhone y el iPad, cada vez que se inicie). El sistema pide acceso a Bluetooth una vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise les Joy-Con 2 et la manette Pro 2 en Bluetooth : pendant le jeu, maintenez le bouton Synchro pour la jumeler (sur iPhone et iPad, après chaque démarrage). Le système demande une fois l’accès au Bluetooth."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joy-Con 2とSwitch 2 ProコントローラーをBluetoothで使います。ゲーム中にシンクロボタンを長押しするとペアリングされます(iPhoneとiPadでは起動するたびに必要です)。最初に一度、Bluetoothの使用許可を求められます。"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "通过蓝牙使用 Joy-Con 2 和 Pro 手柄 2。游戏运行时按住手柄上的同步按钮即可配对（在 iPhone 和 iPad 上，每次启动后都要重新配对）。系统会询问一次是否允许使用蓝牙。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透過藍牙使用 Joy-Con 2 和 Pro 控制器 2。在遊戲中按住控制器上的同步按鈕即可配對（在 iPhone 和 iPad 上，每次啟動後都要重新配對）。系統會要求一次藍牙權限。"
           }
         }
       }
