@@ -4,6 +4,7 @@ import PotooFakes
 import PotooInstall
 import PotooInterface
 import PotooLibrary
+import PotooTestSupport
 import Synchronization
 import Testing
 
@@ -290,13 +291,4 @@ actor Switchboard: BuildServiceClient {
 
     func removeBuildFolder(_ host: PersonID) async throws(Reason) { try await base.removeBuildFolder(host) }
     nonisolated func changes() -> AsyncStream<BuildClientChange> { base.changes() }
-}
-
-func eventually(_ condition: () async throws -> Bool, sourceLocation: SourceLocation = #_sourceLocation) async throws {
-    let deadline = ContinuousClock.now + .seconds(30)
-    while ContinuousClock.now < deadline {
-        if try await condition() { return }
-        try await Task.sleep(for: .milliseconds(5))
-    }
-    Issue.record("condition never held", sourceLocation: sourceLocation)
 }

@@ -6,6 +6,7 @@ import PotooBurrow
 import PotooFakes
 import PotooInstall
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 struct GameInstallerTests {
