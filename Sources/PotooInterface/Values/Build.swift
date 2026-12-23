@@ -62,7 +62,7 @@ public struct BuildManifest: Codable, Hashable, Sendable {
     }
 }
 
-public enum ChunkRoleTag {}
+public enum ChunkRoleTag: IdentifierTag {}
 
 /// What a chunk of build output is for.
 public typealias ChunkRole = Identifier<ChunkRoleTag>

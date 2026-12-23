@@ -36,7 +36,7 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     /// Burrow and its log. Small, and always on the Mac's own disk.
     public static var home: URL { appFolder.appendingPathComponent("BuildHost", isDirectory: true) }
 
-    public static var file: URL { home.appendingPathComponent(fileName) }
+    public static var stored: StoredFile<LocalHostSettings> { StoredFile(home.appendingPathComponent(fileName)) }
 
     /// Where builds go unless the person chooses another folder.
     public static var defaultOutput: URL { home.appendingPathComponent("Builds", isDirectory: true) }

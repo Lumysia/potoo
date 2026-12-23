@@ -1,4 +1,4 @@
-public enum CapabilityTag {}
+public enum CapabilityTag: IdentifierTag {}
 
 /// Something an installed game can do on this device. The interface checks capabilities by
 /// name and never by engine; a runtime adds one by reporting a new name, and names a reader

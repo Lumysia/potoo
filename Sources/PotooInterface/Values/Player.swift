@@ -1,6 +1,6 @@
 import Foundation
 
-public enum PlayerTag {}
+public enum PlayerTag: IdentifierTag {}
 
 /// One of the players on this device; stable for as long as the player exists here.
 public typealias PlayerID = Identifier<PlayerTag>

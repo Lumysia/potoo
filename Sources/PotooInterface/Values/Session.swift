@@ -185,7 +185,7 @@ public struct SaveCommit: Codable, Hashable, Sendable {
     }
 }
 
-public enum OverlayRoleTag {}
+public enum OverlayRoleTag: IdentifierTag {}
 
 /// What a launch overlay replaces in the game.
 public typealias OverlayRole = Identifier<OverlayRoleTag>
@@ -211,7 +211,7 @@ public struct LaunchOverlay: Codable, Hashable, Sendable {
     }
 }
 
-public enum OnlineServiceTag {}
+public enum OnlineServiceTag: IdentifierTag {}
 
 /// An official online service a game expects, which the room server plays.
 public typealias OnlineService = Identifier<OnlineServiceTag>

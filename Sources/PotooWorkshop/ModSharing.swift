@@ -68,16 +68,17 @@ extension WorkshopModule {
     public func subscribe(_ id: WorkshopEntryID) async throws(Reason) {
         guard let sharing else { throw .noOnlineIdentity }
         guard let offered = shared[id], let title = offered.entry.games.first else { throw Reason.unknownMod.with(["entry": id.rawValue]) }
-        let location = FileLocation(root: sharing.incoming.root, path: "mods/\(UUID().uuidString)/\(offered.entry.name.resolved(for: ["en"])).zip")
-        let file = sharing.incoming.folder.appendingPathComponent(location.path)
-        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
+        let download = "mods/\(UUID().uuidString)"
+        let location = FileLocation(root: sharing.incoming.root, path: "\(download)/mod.zip")
+        let work = sharing.incoming.folder.appendingPathComponent(download, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: work) }
         do {
-            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         } catch {
             throw Reason(error)
         }
         try await Self.finish(sharing.burrow.files.fetch(offered.archive.file, to: location))
-        let opened = try ModSource(file, scratch: scratch)
+        let opened = try ModSource(sharing.incoming.folder.appendingPathComponent(location.path), scratch: scratch)
         defer { opened.discard() }
         let found = layout.mods(in: opened.folder)
         guard found.count == 1 else { throw Reason.damagedFile.with(["entry": id.rawValue]) }

@@ -68,8 +68,9 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     public func add(_ figure: AmiiboFigure.ID) async throws(Reason) -> StoredAmiibo {
         if let known = await collection().first(where: { $0.figure?.id == figure }) { return known }
         guard let found = catalog().figures.first(where: { $0.id == figure }), let image = AmiiboDump.make(figure: figure) else { throw .notFound }
-        let name = try await freeName([found.name, found.series.isEmpty ? nil : "\(found.name) (\(found.series))", "\(found.name) (\(figure))"])
-        return try await store(image, as: name, figure: found, shown: found.name)
+        let details = [found.series, figure].filter { !$0.isEmpty }
+        let names = [found.name] + details.map { "\(found.name) (\($0))" }
+        return try await store(image, named: names, figure: found, shown: found.name)
     }
 
     public func add(file: URL) async throws(Reason) -> StoredAmiibo {
@@ -77,8 +78,7 @@ public actor ConsoleAmiibo: AmiiboLibrary {
               let image = try? Data(contentsOf: file), let figure = AmiiboDump.figure(of: image) else { throw .notAmiibo }
         let found = catalog().figures.first { $0.id == figure }
         let stem = file.deletingPathExtension().lastPathComponent
-        let name = try await freeName([stem, "\(stem) (\(figure))"])
-        return try await store(image, as: name, figure: found, shown: found?.name ?? stem)
+        return try await store(image, named: [stem, "\(stem) (\(figure))"], figure: found, shown: found?.name ?? stem)
     }
 
     public func remove(_ amiibo: StoredAmiibo.ID) async throws(Reason) {
@@ -100,24 +100,31 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         try? FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: folder.appendingPathComponent(amiibo).path)
     }
 
-    /// The first of `stems` no file in the collection already has, as a file name: a figure is
-    /// named as players know it, and only a clash with another file adds what tells them apart.
-    private func freeName(_ stems: [String?]) async throws(Reason) -> String {
+    /// Keeps an image under the first of `stems` no file in the collection already has: a figure
+    /// is named as players know it, and only a clash with another file adds what tells them apart,
+    /// at last a number. The name is picked and written in one step, so no file is ever replaced.
+    private func store(_ image: Data, named stems: [String], figure: AmiiboFigure?, shown: String) async throws(Reason) -> StoredAmiibo {
         let folder = try await files.folder(Self.folderName)
-        let taken = Set(((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).map { $0.lowercased() })
-        let names = stems.compactMap { $0.map(Self.fileName) }
-        return names.first { !taken.contains($0.lowercased()) } ?? names[names.count - 1]
-    }
-
-    private func store(_ image: Data, as name: String, figure: AmiiboFigure?, shown: String) async throws(Reason) -> StoredAmiibo {
-        let file = try await files.folder(Self.folderName).appendingPathComponent(name)
+        let name: String
         do {
-            try image.write(to: file, options: .atomic)
+            let taken = Set(try FileManager.default.contentsOfDirectory(atPath: folder.path).map { $0.lowercased() })
+            name = Self.freeName(stems, taken: taken)
+            try image.write(to: folder.appendingPathComponent(name), options: .atomic)
         } catch {
             throw Reason(error)
         }
         await used(name)
-        return StoredAmiibo(id: name, name: shown, file: file, figure: figure)
+        return StoredAmiibo(id: name, name: shown, file: folder.appendingPathComponent(name), figure: figure)
+    }
+
+    private static func freeName(_ stems: [String], taken: Set<String>) -> String {
+        var names = stems.map(fileName)
+        var number = 2
+        while true {
+            if let free = names.first(where: { !taken.contains($0.lowercased()) }) { return free }
+            names = [fileName("\(stems[stems.count - 1]) \(number)")]
+            number += 1
+        }
     }
 
     private func catalog() -> (figures: [AmiiboFigure], uses: AmiiboSource.Uses) {

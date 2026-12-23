@@ -1,10 +1,19 @@
 import Foundation
 
+/// What an identifier names, and which strings from outside this device can be one.
+public protocol IdentifierTag {
+    static func accepts(_ rawValue: String) -> Bool
+}
+
+extension IdentifierTag {
+    public static func accepts(_ rawValue: String) -> Bool { true }
+}
+
 /// A stable, opaque identifier whose `Tag` keeps ids of different things apart at compile time.
 ///
 /// Every id in Potoo is a string on the wire: titles, people, devices, sessions, rooms, build
 /// requests, settings, digests. The tag is a phantom type; it costs nothing at runtime.
-public struct Identifier<Tag>: RawRepresentable, Hashable, Comparable, Sendable, CustomStringConvertible, ExpressibleByStringLiteral {
+public struct Identifier<Tag: IdentifierTag>: RawRepresentable, Hashable, Comparable, Sendable, CustomStringConvertible, ExpressibleByStringLiteral {
     public let rawValue: String
 
     public init(rawValue: String) {
@@ -31,7 +40,11 @@ public struct Identifier<Tag>: RawRepresentable, Hashable, Comparable, Sendable,
 
 extension Identifier: Codable {
     public init(from decoder: any Decoder) throws {
-        rawValue = try decoder.singleValueContainer().decode(String.self)
+        let container = try decoder.singleValueContainer()
+        rawValue = try container.decode(String.self)
+        guard Tag.accepts(rawValue) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "not an identifier of this kind")
+        }
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -44,6 +57,7 @@ extension Identifier: CodingKeyRepresentable {
     public var codingKey: any CodingKey { AnyCodingKey(rawValue) }
 
     public init?<T: CodingKey>(codingKey: T) {
+        guard Tag.accepts(codingKey.stringValue) else { return nil }
         self.init(codingKey.stringValue)
     }
 }
@@ -57,20 +71,26 @@ struct AnyCodingKey: CodingKey {
     init?(intValue: Int) { nil }
 }
 
-public enum TitleTag {}
-public enum GameBuildTag {}
-public enum PersonTag {}
-public enum DeviceTag {}
-public enum SessionTag {}
-public enum RoomTag {}
-public enum BuildRequestTag {}
-public enum BuildJobTag {}
-public enum EngineTag {}
-public enum DigestTag {}
-public enum SettingTag {}
-public enum WorkshopEntryTag {}
-public enum WorkshopKindTag {}
-public enum CaptureTag {}
+/// A title names folders and files wherever a game keeps something, and titles arrive from other
+/// people, so one is only letters, digits and hyphens and can never lead to another folder.
+public enum TitleTag: IdentifierTag {
+    public static func accepts(_ rawValue: String) -> Bool {
+        !rawValue.isEmpty && rawValue.allSatisfy { $0 == "-" || $0.isASCII && ($0.isLetter || $0.isNumber) }
+    }
+}
+public enum GameBuildTag: IdentifierTag {}
+public enum PersonTag: IdentifierTag {}
+public enum DeviceTag: IdentifierTag {}
+public enum SessionTag: IdentifierTag {}
+public enum RoomTag: IdentifierTag {}
+public enum BuildRequestTag: IdentifierTag {}
+public enum BuildJobTag: IdentifierTag {}
+public enum EngineTag: IdentifierTag {}
+public enum DigestTag: IdentifierTag {}
+public enum SettingTag: IdentifierTag {}
+public enum WorkshopEntryTag: IdentifierTag {}
+public enum WorkshopKindTag: IdentifierTag {}
+public enum CaptureTag: IdentifierTag {}
 
 /// A game, as the engine names it (for nxnative, the 16-digit title id).
 public typealias TitleID = Identifier<TitleTag>

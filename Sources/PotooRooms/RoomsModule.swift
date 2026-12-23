@@ -355,7 +355,7 @@ public actor RoomsModule: Rooms {
         afterward("close", room: id) { [parts, sentInvites] in
             var closed: Set<MessageID> = []
             for (message, content) in invites where (try? await parts?.conversations.edit(message, to: content)) != nil { closed.insert(message) }
-            sentInvites?.remove(closed)
+            Self.keepingInvites("closed") { () throws(Reason) in try sentInvites?.remove(closed) }
             await entry.hosted?.close()
         }
     }

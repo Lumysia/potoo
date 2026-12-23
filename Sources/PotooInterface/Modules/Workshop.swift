@@ -1,6 +1,6 @@
 import Foundation
 
-public enum GroupTag {}
+public enum GroupTag: IdentifierTag {}
 /// A Burrow group, in Burrow's string form.
 public typealias GroupID = Identifier<GroupTag>
 

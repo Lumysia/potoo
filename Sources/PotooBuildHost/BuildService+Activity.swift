@@ -106,23 +106,24 @@ extension BuildService {
     }
 
     /// Forgets a stored build and removes its kept folder and every stored file nothing else
-    /// refers to: another build, a pipeline archive or a game's art may share a file with it.
+    /// refers to: another build, a pipeline archive or a game's art may share a file with it. When a
+    /// record can't be read, what it refers to is unknown, so nothing is deleted.
     func delete(build key: Digest) throws(Reason) {
         let removed = try database.writing { db -> (snapshot: String?, files: [String]) in
             guard let row = try BuildRow.fetchOne(db, key: key.rawValue) else { return (nil, []) }
             try row.delete(db)
-            let own = Set(((try? Wire.decode(ArtifactManifest.self, from: row.artifact))?.chunks ?? []).map(\.digest.rawValue))
+            let own = Set(try Self.stored(ArtifactManifest.self, row.artifact).chunks.map(\.digest.rawValue))
             var kept = Set<String>()
             for other in try BuildRow.fetchAll(db) {
-                kept.formUnion(((try? Wire.decode(ArtifactManifest.self, from: other.artifact))?.chunks ?? []).map(\.digest.rawValue))
+                kept.formUnion(try Self.stored(ArtifactManifest.self, other.artifact).chunks.map(\.digest.rawValue))
             }
             for pipeline in try PipelineRow.fetchAll(db) {
-                if let chunk = try? Wire.decode(Chunk.self, from: pipeline.chunk) { kept.insert(chunk.digest.rawValue) }
+                kept.insert(try Self.stored(Chunk.self, pipeline.chunk).digest.rawValue)
             }
             let chunks = try ChunkRow.fetchAll(db)
             var needed = Set(chunks.filter { kept.contains($0.fileID) }.map(\.stored))
             for control in try ControlRow.fetchAll(db) {
-                needed.formUnion(((try? Wire.decode([String: CoverImage].self, from: control.covers)) ?? [:]).values.map(\.digest.rawValue))
+                needed.formUnion(try Self.stored([String: CoverImage].self, control.covers).values.map(\.digest.rawValue))
             }
             needed.formUnion(try BannerRow.fetchAll(db).compactMap(\.stored))
             let gone = Set(chunks.filter { own.contains($0.fileID) }.map(\.stored)).subtracting(needed)
@@ -132,5 +133,13 @@ extension BuildService {
         }
         for file in removed.files { try layout.chunks.remove(Digest(file)) }
         if let snapshot = removed.snapshot { try FileCloner.remove(layout.snapshot(named: snapshot)) }
+    }
+
+    private static func stored<Value: Decodable>(_ type: Value.Type, _ data: Data) throws(Reason) -> Value {
+        do {
+            return try Wire.decode(type, from: data)
+        } catch {
+            throw Reason.unreadableData.with(["record": String(describing: type)])
+        }
     }
 }

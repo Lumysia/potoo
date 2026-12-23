@@ -273,7 +273,7 @@ public struct Unshared<Record: RecordKind>: RecordKind {
     }
 }
 
-public enum ActivityKindTag {}
+public enum ActivityKindTag: IdentifierTag {}
 /// A kind of friend activity; each kind can be turned off for friends on its own.
 public typealias ActivityKind = Identifier<ActivityKindTag>
 

@@ -42659,6 +42659,86 @@
           }
         }
       }
+    },
+    "Potoo can’t read “%@”, where it keeps this. The file was left as it is, and nothing was changed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo kann „%@“ nicht lesen, wo es das speichert. Die Datei blieb, wie sie ist, und es wurde nichts geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no puede leer «%@», donde guarda esto. El archivo se ha dejado como estaba y no se ha cambiado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo ne peut pas lire « %@ », où il enregistre ces informations. Le fichier a été laissé tel quel et rien n’a été modifié."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この内容を保存している“%@”をPotooが読み込めません。ファイルはそのまま残してあり、何も変更されていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 读不出保存这些内容的文件“%@”。文件原样保留，没有做任何更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 無法讀取儲存這些內容的檔案「%@」。檔案維持原樣，沒有做任何更動。"
+          }
+        }
+      }
+    },
+    "Potoo can’t read something it saved earlier. It was left as it is, and nothing was changed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo kann etwas nicht lesen, das es früher gespeichert hat. Es blieb, wie es ist, und es wurde nichts geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo no puede leer algo que guardó antes. Se ha dejado como estaba y no se ha cambiado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo ne peut pas lire des données enregistrées auparavant. Elles ont été laissées telles quelles et rien n’a été modifié."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooが以前保存したデータの一部を読み込めません。データはそのまま残してあり、何も変更されていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 读不出之前保存的一些内容。这些内容原样保留，没有做任何更改。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 無法讀取先前儲存的部分內容。這些內容維持原樣，沒有做任何更動。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
