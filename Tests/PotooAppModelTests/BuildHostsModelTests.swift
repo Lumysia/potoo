@@ -14,17 +14,18 @@ struct BuildHostsModelTests {
         let app: AppModel
         let fake: FakeBurrow
         let model: BuildHostsModel
+        let services: AppServices
+        let world: FakeWorld
     }
 
-    func rig(hosts: [BurrowCore.PersonID] = [], fake: FakeBurrow? = nil, thisMac: FakeThisMacHost? = nil, extraHosts: [FakeBuildHost] = []) async throws -> Rig {
+    func rig(hosts: [BurrowCore.PersonID] = [], fake: FakeBurrow? = nil, thisMac: FakeThisMacHost? = nil, world: FakeWorld = FakeWorld(), extraHosts: [FakeBuildHost] = []) async throws -> Rig {
         let fake = fake ?? FakeBurrow(.fresh("Player"))
         var services = TestWorld.services(on: try await FakeScenario.preview(deviceClass: .mac).device, burrow: .ready(fake.burrow))
-        let world = FakeWorld()
         let known = hosts.map { FakeBuildHost(id: PotooInterface.PersonID($0.description), name: "Studio Mac", world: world, catalog: FakeSamples.catalog()) }
         services.buildClient = FakeBuildServiceClient(world: world, person: "player", hosts: known + extraHosts)
         services.thisMac = thisMac
         let app = AppModel(services: services)
-        return Rig(app: app, fake: fake, model: app.buildHosts(on: fake.burrow))
+        return Rig(app: app, fake: fake, model: app.buildHosts(on: fake.burrow), services: services, world: world)
     }
 
     func friend(_ fake: FakeBurrow, _ profile: Profile) async throws -> BurrowCore.PersonID {
@@ -63,7 +64,7 @@ struct BuildHostsModelTests {
         #expect(HostEntry(host: BuildHost(id: PotooInterface.PersonID("h"), name: "H", status: busy), thisMac: nil).state == .paused(waiting: 2))
     }
 
-    @Test func exportedBuildFoldersAreListedApartAndCanBeRemoved() async throws {
+    @Test func exportedBuildFoldersAreSourcesWithTheirSizeAndRemovingOneDeletesIt() async throws {
         let world = FakeWorld()
         let friend = FakeBuildHost(id: FakeScenario.hostPerson, name: "Studio Mac", world: world, catalog: FakeSamples.catalog())
         let folder = FakeBuildHost(id: "build-folder:test", name: "Test builds", world: world, catalog: FakeSamples.catalog(), origin: .buildFolder(name: "test", bytes: 2_000))
@@ -72,33 +73,101 @@ struct BuildHostsModelTests {
         let model = app.buildHosts(on: try #require(app.identity.burrow))
         let following = Task { await model.follow() }
         defer { following.cancel() }
-        try await waitUntil { !model.hosts.isEmpty }
-        #expect(model.hosts.map(\.name) == ["Studio Mac"])
-        #expect(model.folders.map(\.name) == ["Test builds"])
+        try await waitUntil { !model.folders.isEmpty }
+        let source = try #require(model.sources.first { $0.id == folder.id })
+        #expect(source.kind == .folder(name: "test", bytes: 2_000))
+        #expect(source.name == "Test builds")
 
-        await model.removeFolder(folder.id)
-        #expect(model.folderFailure == nil)
-        #expect(model.folders.isEmpty)
+        let removal = await model.removal(of: source)
+        #expect(removal.moves.isEmpty)
+        await model.remove(removal, moving: false)
+        #expect(model.problem == nil)
+        #expect(!model.sources.contains { $0.id == folder.id })
         #expect(model.hosts.map(\.name) == ["Studio Mac"])
         #expect(await device.client.hosts().count == 1)
-
-        await model.removeFolder(friend.id)
-        #expect(model.folderFailure?.code == Reason.unknownHost.code)
     }
 
-    @Test func theHostsYouUseAreFriendsThatBuildForYouAndNotThisMacsOwn() async throws {
+    @Test func thisMacsOwnHostIsTheFirstSourceAndFriendsHostsFollow() async throws {
         let fake = FakeBurrow(.fresh("Player"))
         let studio = try await friend(fake, HostProfile.marked(Profile(name: "Studio Mac")))
-        let own = FakeBuildHost(id: "fake-host", name: "Fake build host", world: FakeWorld(), catalog: FakeSamples.catalog())
-        let rig = try await rig(hosts: [studio], fake: fake, thisMac: FakeThisMacHost(), extraHosts: [own])
+        let world = FakeWorld()
+        let own = FakeBuildHost(id: "fake-host", name: "Fake build host", world: world, catalog: FakeSamples.catalog())
+        let rig = try await rig(hosts: [studio], fake: fake, thisMac: FakeThisMacHost(), world: world, extraHosts: [own])
         let following = Task { await rig.model.follow() }
         defer { following.cancel() }
         try await waitUntil { rig.model.hosts.count == 2 }
         let mac = try #require(rig.model.thisMac)
         await mac.turnOn()
         try await waitUntil { rig.model.thisMacEntry != nil }
-        #expect(rig.model.thisMacEntry?.host.name == "Fake build host")
-        #expect(rig.model.used.map(\.host.name) == ["Studio Mac"])
+        #expect(rig.model.sources.map(\.name) == ["Fake build host", "Studio Mac"])
+        guard case .thisMac = rig.model.sources.first?.kind else {
+            Issue.record("this Mac's host isn't first")
+            return
+        }
+        #expect(rig.model.sources.dropFirst().allSatisfy { if case .host = $0.kind { true } else { false } })
+    }
+
+    @Test func aSourceCountsItsGamesAndRemovingItMovesThemToAnotherSourceThatHasThem() async throws {
+        let fake = FakeBurrow(.fresh("Player"))
+        let studio = try await friend(fake, HostProfile.marked(Profile(name: "Studio Mac")))
+        let world = FakeWorld()
+        let folder = FakeBuildHost(id: "build-folder:shelf", name: "shelf", world: world, catalog: FakeSamples.catalog(), origin: .buildFolder(name: "shelf", bytes: 1_000))
+        let rig = try await rig(hosts: [studio], fake: fake, world: world, extraHosts: [folder])
+        let studioID = PotooInterface.PersonID(studio.description)
+        let lantern = FakeSamples.lanternValley
+        try await folder.publish(to: ["player"])
+        try await FakeBuildHost(id: studioID, name: "Studio Mac", world: world, catalog: FakeSamples.catalog()).publish(to: ["player"])
+        try await rig.services.library.add(lantern, from: folder.id)
+        try await rig.services.library.choose(PlayChoice(title: lantern.title, host: folder.id, base: lantern.base, update: nil, chosen: Date()))
+        let following = Task { await rig.model.follow() }
+        defer { following.cancel() }
+        try await waitUntil { rig.model.sources.first { $0.id == folder.id }?.games.map(\.title) == [lantern.title] }
+        #expect(rig.model.sources.first { $0.id == studioID }?.games.contains { $0.title == lantern.title } == false)
+
+        let source = try #require(rig.model.sources.first { $0.id == folder.id })
+        let removal = await rig.model.removal(of: source)
+        #expect(removal.moves.map(\.host) == [studioID])
+        await rig.model.remove(removal, moving: true)
+        #expect(rig.model.problem == nil)
+        #expect(await rig.services.library.choice(for: lantern.title)?.host == studioID)
+        #expect(!rig.model.sources.contains { $0.id == folder.id })
+        #expect(rig.model.sources.first { $0.id == studioID }?.games.contains { $0.title == lantern.title } == true)
+    }
+
+    @Test func removingASourceWithoutMovingLeavesItsGamesWhereTheyAre() async throws {
+        let world = FakeWorld()
+        let folder = FakeBuildHost(id: "build-folder:shelf", name: "shelf", world: world, catalog: FakeSamples.catalog(), origin: .buildFolder(name: "shelf", bytes: 1_000))
+        let rig = try await rig(world: world, extraHosts: [folder])
+        let lantern = FakeSamples.lanternValley
+        try await folder.publish(to: ["player"])
+        try await rig.services.library.add(lantern, from: folder.id)
+        try await rig.services.library.choose(PlayChoice(title: lantern.title, host: folder.id, base: lantern.base, update: nil, chosen: Date()))
+        let following = Task { await rig.model.follow() }
+        defer { following.cancel() }
+        try await waitUntil { rig.model.sources.first { $0.id == folder.id }?.games.count == 1 }
+
+        let removal = await rig.model.removal(of: try #require(rig.model.sources.first { $0.id == folder.id }))
+        #expect(removal.moves.isEmpty)
+        await rig.model.remove(removal, moving: false)
+        #expect(rig.model.problem == nil)
+        #expect(rig.model.sources.isEmpty)
+        #expect(await rig.services.library.item(lantern.title) != nil)
+        #expect(await rig.services.library.choice(for: lantern.title)?.host == folder.id)
+    }
+
+    @Test func aHostStillAskedForIsASourceAndRemovingItWithdrawsTheRequest() async throws {
+        let rig = try await rig()
+        let studio = try await stranger(rig.fake, HostProfile.marked(Profile(name: "Studio Mac")))
+        let found = try #require(await rig.model.lookUp(code: code(of: studio)))
+        #expect(await rig.model.send(found) != nil)
+        let source = try #require(rig.model.sources.first)
+        #expect(source.kind == .asked)
+        #expect(source.name == "Studio Mac")
+
+        await rig.model.remove(await rig.model.removal(of: source), moving: false)
+        #expect(rig.model.failure == nil)
+        #expect(rig.model.waiting.isEmpty)
+        #expect(rig.model.sources.isEmpty)
     }
 
     @Test func aCodeFindsAHostThatIsNotYetUsedAndAskingWaitsForItsOwner() async throws {
@@ -180,13 +249,13 @@ struct BuildHostsModelTests {
         let rig = try await rig(hosts: [studio], fake: fake)
         let following = Task { await rig.model.follow() }
         defer { following.cancel() }
-        try await waitUntil { rig.model.used.map(\.host.name) == ["Studio Mac"] }
+        try await waitUntil { rig.model.sources.map(\.name) == ["Studio Mac"] }
         #expect(fake.burrow.conversations.list.items.contains { $0.id == .pair(studio) })
 
-        await rig.model.remove(PotooInterface.PersonID(studio.description))
+        await rig.model.remove(await rig.model.removal(of: rig.model.sources[0]), moving: false)
         #expect(rig.model.failure == nil)
         #expect(fake.burrow.friends.directory.person(studio)?.relation != .friend)
-        #expect(rig.model.used.isEmpty)
+        #expect(rig.model.sources.isEmpty)
         #expect(!fake.burrow.conversations.list.items.contains { $0.id == .pair(studio) })
     }
 

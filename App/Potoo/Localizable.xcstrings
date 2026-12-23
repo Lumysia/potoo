@@ -1325,46 +1325,6 @@
         }
       }
     },
-    "Build Folders": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build-Ordner"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Carpetas de compilación"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dossiers de compilation"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ビルドフォルダ"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建文件夹"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "建置檔案夾"
-          }
-        }
-      }
-    },
     "Building": {
       "localizations": {
         "de": {
@@ -1442,86 +1402,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "建置中 · %lld 個在排隊"
-          }
-        }
-      }
-    },
-    "Builds copied onto this device as files, in Potoo’s Builds folder in the Files app. Swipe one to remove it.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Builds, die als Dateien auf dieses Gerät kopiert wurden. Sie liegen in der App „Dateien“ im Potoo-Ordner „Builds“. Streiche nach links, um einen zu entfernen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compilaciones copiadas a este dispositivo como archivos, en la carpeta Builds de Potoo en la app Archivos. Desliza una hacia la izquierda para eliminarla."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versions compilées copiées sur cet appareil sous forme de fichiers, dans le dossier Builds de Potoo, dans l’app Fichiers. Balayez vers la gauche pour en supprimer une."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ファイルとしてこのデバイスにコピーされたビルドです。“ファイル”アプリの、PotooのBuildsフォルダにあります。削除するには左にスワイプします。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以文件形式拷到这台设备上的构建，在“文件”App 里 Potoo 的 Builds 文件夹中。向左轻扫即可移除。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以檔案形式拷貝到這部裝置的建置結果，位於「檔案」App 裡 Potoo 的 Builds 檔案夾。向左滑動即可移除。"
-          }
-        }
-      }
-    },
-    "Builds copied onto this Mac as files.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Builds, die als Dateien auf diesen Mac kopiert wurden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Compilaciones copiadas a este Mac como archivos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versions compilées copiées sur ce Mac sous forme de fichiers."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ファイルとしてこのMacにコピーされたビルドです。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以文件形式拷到这台 Mac 上的构建。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "以檔案形式拷貝到這部 Mac 的建置結果。"
           }
         }
       }
@@ -2402,46 +2282,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "它會停止與你的其他裝置同步。之後可以把它當成新裝置重新加入。"
-          }
-        }
-      }
-    },
-    "Its files are deleted from this device. Games you got from it stay installed and play as before; to update one, open its Version and Storage and get it from another build host under Source.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Dateien werden von diesem Gerät gelöscht. Spiele daraus bleiben installiert und funktionieren wie bisher. Um eines zu aktualisieren, öffne „Version und Speicher“ und wähle unter „Quelle“ einen anderen Build-Host."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sus archivos se eliminan de este dispositivo. Los juegos que obtuviste de ahí siguen instalados y funcionan igual que antes; para actualizar uno, abre su “Versión y almacenamiento” y elige otro host de compilación en “Origen”."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ses fichiers sont supprimés de cet appareil. Les jeux qui en proviennent restent installés et jouables comme avant. Pour en mettre un à jour, ouvrez « Version et stockage » et choisissez un autre hôte de compilation sous « Source »."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ファイルはこのデバイスから削除されます。ここから入手したゲームはインストールされたままで、これまでどおりプレイできます。アップデートするには、そのゲームの“バージョンとストレージ”を開き、“入手元”で別のビルドホストを選んでください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它的文件会从这台设备上删除。从它获取的游戏仍然保留，照常可玩；要更新其中某个游戏，打开它的“版本与储存空间”，在“来源”里改从另一台构建主机获取。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它的檔案會從這部裝置刪除。從它取得的遊戲會繼續保留，照常可以玩；若要更新其中的遊戲，請打開該遊戲的「版本與儲存空間」，在「來源」中改從另一部建置主機取得。"
           }
         }
       }
@@ -4085,46 +3925,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "好友那邊也會一併消失。"
-          }
-        }
-      }
-    },
-    "It stops building games for you on all your devices. Games you installed stay, and you can add it again with its friend code.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Host bereitet für keines deiner Geräte mehr Spiele vor. Installierte Spiele bleiben erhalten, und du kannst ihn mit seinem Freundescode wieder hinzufügen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deja de compilar juegos para ti en todos tus dispositivos. Los juegos instalados se conservan y puedes volver a añadirlo con su código de amigo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il ne compile plus de jeux pour aucun de vos appareils. Les jeux installés restent, et vous pourrez l’ajouter de nouveau avec son code ami."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべてのデバイスで、このホストによるゲームのビルドが止まります。インストール済みのゲームは残り、フレンドコードでもう一度追加できます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它将不再为你的所有设备构建游戏。已安装的游戏会保留，之后可以用它的好友码重新添加。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它會停止為你的所有裝置建置遊戲。已安裝的遊戲會保留，之後可以用它的好友代碼重新加入。"
           }
         }
       }
@@ -5987,46 +5787,6 @@
         }
       }
     },
-    "%@ stops building games for you on all your devices. Games you installed stay, and you can add it again with its friend code.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„%@“ bereitet für keines deiner Geräte mehr Spiele vor. Installierte Spiele bleiben erhalten, und du kannst den Host mit seinem Freundescode wieder hinzufügen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ deja de compilar juegos para ti en todos tus dispositivos. Los juegos instalados se conservan y puedes volver a añadirlo con su código de amigo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ne compile plus de jeux pour aucun de vos appareils. Les jeux installés restent, et vous pourrez l’ajouter de nouveau avec son code ami."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべてのデバイスで、“%@”によるゲームのビルドが止まります。インストール済みのゲームは残り、フレンドコードでもう一度追加できます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@”将不再为你的所有设备构建游戏。已安装的游戏会保留，之后可以用它的好友码重新添加。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「%@」會停止為你的所有裝置建置遊戲。已安裝的遊戲會保留，之後可以用它的好友代碼重新加入。"
-          }
-        }
-      }
-    },
     "The person who sent it may be offline. Try again later.": {
       "localizations": {
         "de": {
@@ -6986,46 +6746,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "加入"
-          }
-        }
-      }
-    },
-    "Add a build host with the friend code its owner gives you. Once they allow you, its games appear in Add Game.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Füge einen Build-Host mit dem Freundescode hinzu, den du vom Besitzer bekommst. Sobald du zugelassen bist, erscheinen seine Spiele unter „Spiel hinzufügen“."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añade un host de compilación con el código de amigo que te dé su propietario. Cuando te dé permiso, sus juegos aparecerán en “Añadir juego”."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoutez un hôte de compilation avec le code ami que son propriétaire vous donne. Une fois l’autorisation accordée, ses jeux apparaissent dans « Ajouter un jeu »."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "所有者から受け取ったフレンドコードでビルドホストを追加します。許可されると、そのゲームが“ゲームを追加”に表示されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用对方给你的好友码添加构建主机。对方允许后，它的游戏会出现在“添加游戏”里。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用對方給你的好友代碼加入建置主機。對方允許後，它的遊戲會出現在「加入遊戲」中。"
           }
         }
       }
@@ -12918,46 +12638,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "要從這部裝置移除系統資料嗎？"
-          }
-        }
-      }
-    },
-    "Remove “%@”": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„%@“ entfernen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eliminar “%@”"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer « %@ »"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%@”を削除"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除“%@”"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除「%@」"
           }
         }
       }
@@ -21864,46 +21544,6 @@
         }
       }
     },
-    "Remove Build Host?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build-Host entfernen?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Eliminar host de compilación?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer l’hôte de compilation ?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ビルドホストを削除しますか?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "移除构建主机？"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要移除建置主機嗎？"
-          }
-        }
-      }
-    },
     "Remove from This Device": {
       "localizations": {
         "de": {
@@ -25026,46 +24666,6 @@
         }
       }
     },
-    "Turn on Use This Mac to Build Games in Me › Devices and Hosts › Build Hosts.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schalte „Diesen Mac für Builds verwenden“ unter „Ich“ › „Geräte und Hosts“ › „Build-Hosts“ ein."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activa “Usar este Mac para compilar juegos” en Yo › Dispositivos y hosts › Hosts de compilación."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activez « Utiliser ce Mac pour compiler des jeux » dans Moi › Appareils et hôtes › Hôtes de compilation."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“自分”›“デバイスとホスト”›“ビルドホスト”で“このMacでゲームをビルド”をオンにしてください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在“我 › 设备与主机 › 构建主机”里打开“用这台 Mac 构建游戏”。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在「我」›「裝置與主機」›「建置主機」中打開「使用這部 Mac 建置遊戲」。"
-          }
-        }
-      }
-    },
     "Unlike": {
       "localizations": {
         "de": {
@@ -26903,46 +26503,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "你正在另一部裝置上玩這款遊戲。"
-          }
-        }
-      }
-    },
-    "Use This Mac to Build Games": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diesen Mac für Builds verwenden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usar este Mac para compilar juegos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utiliser ce Mac pour compiler des jeux"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このMacでゲームをビルド"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用这台 Mac 构建游戏"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "使用這部 Mac 建置遊戲"
           }
         }
       }
@@ -28999,46 +28559,6 @@
         }
       }
     },
-    "Keeps building while Potoo is closed. To let someone use this Mac, give them its friend code: they add it with Add Build Host, and you allow them below.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Builds laufen weiter, auch wenn Potoo geschlossen ist. Damit jemand diesen Mac verwenden kann, gib der Person seinen Freundescode: Sie fügt ihn mit „Build-Host hinzufügen“ hinzu, und du lässt sie unten zu."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sigue compilando aunque Potoo esté cerrado. Para que otra persona use este Mac, dale su código de amigo: lo añadirá con “Añadir host de compilación” y tú le darás permiso abajo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La compilation continue quand Potoo est fermé. Pour permettre à quelqu’un d’utiliser ce Mac, donnez-lui son code ami : cette personne l’ajoute avec « Ajouter un hôte de compilation », puis vous l’autorisez ci-dessous."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potooを閉じていてもビルドを続けます。ほかの人にこのMacを使わせるには、このMacのフレンドコードを渡します。相手が“ビルドホストを追加”で追加したら、下で許可してください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo 关闭时也会继续构建。想让别人使用这台 Mac，请把它的好友码给对方：对方用“添加构建主机”添加，然后你在下方允许。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo 關閉時仍會繼續建置。若要讓其他人使用這部 Mac，請把它的好友代碼給對方：對方用「加入建置主機」加入後，你在下方允許即可。"
-          }
-        }
-      }
-    },
     "Can build games on this Mac": {
       "localizations": {
         "de": {
@@ -30636,46 +30156,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "這部裝置上已有另一個名為「%@」的模組。請先將它重新命名或刪除，再重新取得這一個。"
-          }
-        }
-      }
-    },
-    "Build Host Is Off": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Build-Host ist ausgeschaltet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El host de compilación está desactivado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’hôte de compilation est désactivé"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ビルドホストはオフです"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建主机未开启"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "建置主機已關閉"
           }
         }
       }
@@ -41528,6 +41008,1654 @@
           "stringUnit": {
             "state": "translated",
             "value": "Builds davor"
+          }
+        }
+      }
+    },
+    "Build folders are in Potoo’s Builds folder in the Files app.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建文件夹在“文件”App 里 Potoo 的 Builds 文件夹中。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置檔案夾位於「檔案」App 裡 Potoo 的 Builds 檔案夾。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドフォルダは“ファイル”アプリの、PotooのBuildsフォルダにあります。"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les dossiers de compilation se trouvent dans le dossier Builds de Potoo, dans l’app Fichiers."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las carpetas de compilación están en la carpeta Builds de Potoo, en la app Archivos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Ordner liegen in der App „Dateien“ im Potoo-Ordner „Builds“."
+          }
+        }
+      }
+    },
+    "This Mac as a Build Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把这台 Mac 用作构建主机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "將這部 Mac 用作建置主機"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacをビルドホストにする"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac comme hôte de compilation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac como host de compilación"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac als Build-Host"
+          }
+        }
+      }
+    },
+    "Lets this Mac build games for your devices and the people you allow.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "让这台 Mac 为你的设备和你允许的人构建游戏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讓這部 Mac 為你的裝置和你允許的人建置遊戲。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacで、あなたのデバイスと許可した人のためにゲームをビルドします。"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac compile des jeux pour vos appareils et les personnes que vous autorisez."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac compila juegos para tus dispositivos y las personas a las que des permiso."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac erstellt Spiele für deine Geräte und die Personen, die du zulässt."
+          }
+        }
+      }
+    },
+    "This Mac · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac · %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這部 Mac · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMac · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac · %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac · %@"
+          }
+        }
+      }
+    },
+    "Stop This Mac’s Build Host?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止这台 Mac 的构建主机？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要停止這部 Mac 的建置主機嗎？"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacのビルドホストを停止しますか？"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter l’hôte de compilation de ce Mac ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Detener el host de compilación de este Mac?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Host dieses Macs stoppen?"
+          }
+        }
+      }
+    },
+    "Stop Build Host": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止构建主机"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止建置主機"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストを停止"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter l’hôte de compilation"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener host de compilación"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Host stoppen"
+          }
+        }
+      }
+    },
+    "Withdraw Request": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤回请求"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤回請求"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リクエストを取り消す"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer la demande"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirar solicitud"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage zurückziehen"
+          }
+        }
+      }
+    },
+    "Move Games and Stop": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移走游戏并停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移走遊戲並停止"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームを移して停止"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer les jeux et arrêter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover los juegos y detener"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele umziehen und stoppen"
+          }
+        }
+      }
+    },
+    "Move Games and Delete": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移走游戏并删除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移走遊戲並刪除"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームを移して削除"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer les jeux et supprimer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover los juegos y eliminar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele umziehen und löschen"
+          }
+        }
+      }
+    },
+    "Move Games and Remove": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移走游戏并移除"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移走遊戲並移除"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームを移して削除"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer les jeux et retirer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover los juegos y quitar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele umziehen und entfernen"
+          }
+        }
+      }
+    },
+    "It stops building games for you on all your devices.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它会停止为你的所有设备构建游戏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它會停止為你的所有裝置建置遊戲。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたのすべてのデバイス向けのゲームのビルドを停止します。"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il cesse de compiler des jeux pour vous sur tous vos appareils."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja de compilar juegos para ti en todos tus dispositivos."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er erstellt auf keinem deiner Geräte mehr Spiele für dich."
+          }
+        }
+      }
+    },
+    "This Mac stops building games for you and the people you allow.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 会停止为你和你允许的人构建游戏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這部 Mac 會停止為你和你允許的人建置遊戲。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacは、あなたと許可した人のためのゲームのビルドを停止します。"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac cesse de compiler des jeux pour vous et les personnes que vous autorisez."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac deja de compilar juegos para ti y para las personas a las que diste permiso."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac erstellt keine Spiele mehr für dich und die Personen, die du zulässt."
+          }
+        }
+      }
+    },
+    "Its owner no longer sees your request.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它的主人将不再看到你的请求。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它的擁有者將不再看到你的請求。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "持ち主にはあなたのリクエストが表示されなくなります。"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son propriétaire ne verra plus votre demande."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su dueño dejará de ver tu solicitud."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Besitzer sieht deine Anfrage nicht mehr."
+          }
+        }
+      }
+    },
+    "Its files are deleted from this device, freeing %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它的文件会从这台设备上删除，释放 %@。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它的檔案會從這部裝置刪除，釋放 %@。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルはこのデバイスから削除され、%@が空きます。"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses fichiers sont supprimés de cet appareil, ce qui libère %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sus archivos se eliminan de este dispositivo y se liberan %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dateien werden von diesem Gerät gelöscht, das gibt %@ frei."
+          }
+        }
+      }
+    },
+    "%lld games come from it and stay installed and playable.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld game comes from it and stays installed and playable."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld games come from it and stay installed and playable."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "有 %lld 个游戏来自它，它们会保留在设备上，照常可玩。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "有 %lld 個遊戲來自它，它們會保留在裝置上，照常可以玩。"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld本のゲームがここから来ています。インストールされたままで、これまでどおりプレイできます。"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jeu en provient ; il reste installé et jouable."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jeux en proviennent ; ils restent installés et jouables."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld juego viene de aquí; sigue instalado y se puede jugar."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld juegos vienen de aquí; siguen instalados y se pueden jugar."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Spiel stammt daher; es bleibt installiert und spielbar."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Spiele stammen daher; sie bleiben installiert und spielbar."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of them can move to another source that has them.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld of them can move to another source that has it."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld of them can move to other sources that have them."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "其中 %lld 个可以移到也有它们的其他来源。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "其中 %lld 個可以移到也有它們的其他來源。"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "そのうち%lld本は、同じゲームがある別の入手元に移せます。"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld d’entre eux peut passer à une autre source qui l’a aussi."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld d’entre eux peuvent passer à d’autres sources qui les ont aussi."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld de ellos puede pasar a otro origen que también lo tiene."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld de ellos pueden pasar a otros orígenes que también los tienen."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld davon kann zu einer anderen Quelle wechseln, die es auch hat."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld davon können zu anderen Quellen wechseln, die sie auch haben."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Share This Mac": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享这台 Mac"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享這部 Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacを共有"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager ce Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir este Mac"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Mac teilen"
+          }
+        }
+      }
+    },
+    "Stopped": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停止"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止中"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêté"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detenido"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestoppt"
+          }
+        }
+      }
+    },
+    "Running": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "執行中"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行中"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ejecución"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft"
+          }
+        }
+      }
+    },
+    "Running since %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自 %@ 起运行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自 %@ 起執行"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@から実行中"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cours depuis %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ejecución desde %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft seit %@"
+          }
+        }
+      }
+    },
+    "Not Running": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未运行"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未執行"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行されていません"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas en cours"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se está ejecutando"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft nicht"
+          }
+        }
+      }
+    },
+    "Building %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在构建 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在建置 %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@をビルド中"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilation de %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilando %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellt %@"
+          }
+        }
+      }
+    },
+    "Building %@ · %lld waiting": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在构建 %1$@ · %2$lld 个等待中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在建置 %1$@ · %2$lld 個等待中"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@をビルド中 · %2$lld件待機中"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilation de %1$@ · %2$lld en attente"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compilando %1$@ · %2$lld en espera"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstellt %1$@ · %2$lld in Warteschlange"
+          }
+        }
+      }
+    },
+    "Idle": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空闲"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閒置"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待機中"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inactif"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inactivo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untätig"
+          }
+        }
+      }
+    },
+    "Start": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "啟動"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開始"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starten"
+          }
+        }
+      }
+    },
+    "Restart": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新启动"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新啟動"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再起動"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redémarrer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reiniciar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu starten"
+          }
+        }
+      }
+    },
+    "Background Service": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后台服务"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景服務"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バックグラウンドサービス"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Service en arrière-plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Servicio en segundo plano"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hintergrunddienst"
+          }
+        }
+      }
+    },
+    "Runs while Potoo is closed and starts when you log in, until you stop it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 关闭时也会运行，登录时自动启动，直到你停止它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo 關閉時也會執行，登入時自動啟動，直到你停止它。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooを閉じていても動作し、停止するまではログイン時に起動します。"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctionne même quand Potoo est fermé et démarre à l’ouverture de session, jusqu’à ce que vous l’arrêtiez."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona aunque Potoo esté cerrado y se inicia al iniciar sesión, hasta que lo detengas."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft auch, wenn Potoo geschlossen ist, und startet bei der Anmeldung, bis du ihn stoppst."
+          }
+        }
+      }
+    },
+    "Restart the Build Host?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新启动构建主机？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要重新啟動建置主機嗎？"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストを再起動しますか？"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redémarrer l’hôte de compilation ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Reiniciar el host de compilación?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Host neu starten?"
+          }
+        }
+      }
+    },
+    "Stop the Build Host?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止构建主机？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要停止建置主機嗎？"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストを停止しますか？"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter l’hôte de compilation ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Detener el host de compilación?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Host stoppen?"
+          }
+        }
+      }
+    },
+    "%lld jobs aren’t finished. They start again when you start the build host.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld job isn’t finished. It starts again when you start the build host."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jobs aren’t finished. They start again when you start the build host."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "有 %lld 个任务尚未完成。你再次启动构建主机时，它们会重新开始。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "有 %lld 個工作尚未完成。你再次啟動建置主機時，它們會重新開始。"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld件のジョブが終わっていません。ビルドホストを開始すると、もう一度始まります。"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tâche n’est pas terminée. Elle reprend quand vous démarrez l’hôte de compilation."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tâches ne sont pas terminées. Elles reprennent quand vous démarrez l’hôte de compilation."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tarea no ha terminado. Volverá a empezar cuando inicies el host de compilación."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tareas no han terminado. Volverán a empezar cuando inicies el host de compilación."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Auftrag ist nicht fertig. Er beginnt erneut, wenn du den Build-Host startest."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Aufträge sind nicht fertig. Sie beginnen erneut, wenn du den Build-Host startest."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld jobs aren’t finished. They start again when the build host is back.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld job isn’t finished. It starts again when the build host is back."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld jobs aren’t finished. They start again when the build host is back."
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "有 %lld 个任务尚未完成。构建主机重新运行后，它们会重新开始。"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "有 %lld 個工作尚未完成。建置主機重新執行後，它們會重新開始。"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld件のジョブが終わっていません。ビルドホストが戻ると、もう一度始まります。"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tâche n’est pas terminée. Elle reprend quand l’hôte de compilation est de retour."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tâches ne sont pas terminées. Elles reprennent quand l’hôte de compilation est de retour."
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tarea no ha terminado. Volverá a empezar cuando el host de compilación vuelva."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld tareas no han terminado. Volverán a empezar cuando el host de compilación vuelva."
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Auftrag ist nicht fertig. Er beginnt erneut, sobald der Build-Host wieder läuft."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Aufträge sind nicht fertig. Sie beginnen erneut, sobald der Build-Host wieder läuft."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Build Host Is Stopped": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机已停止"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置主機已停止"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストは停止しています"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’hôte de compilation est arrêté"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El host de compilación está detenido"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Host ist gestoppt"
+          }
+        }
+      }
+    },
+    "Start it in Me › Devices and Hosts › Build Hosts › This Mac as a Build Host.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可在“我”›“设备和主机”›“构建主机”›“把这台 Mac 用作构建主机”中启动它。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可在「我」›「裝置和主機」›「建置主機」›「將這部 Mac 用作建置主機」中啟動它。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「自分」›「デバイスとホスト」›「ビルドホスト」›「このMacをビルドホストにする」で開始できます。"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démarrez-le dans Moi › Appareils et hôtes › Hôtes de compilation › Ce Mac comme hôte de compilation."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inícialo en Yo › Dispositivos y hosts › Hosts de compilación › Este Mac como host de compilación."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte ihn unter Ich › Geräte und Hosts › Build-Hosts › Dieser Mac als Build-Host."
           }
         }
       }

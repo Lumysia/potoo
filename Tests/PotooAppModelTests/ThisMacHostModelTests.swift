@@ -91,9 +91,9 @@ extension ThisMacHostModelTests {
         let host = FakeThisMacHost()
         let model = BuildHostActivityModel(host: host)
         let now = Date()
-        let running = HostJob(id: "one", kind: .game, state: .running, title: "0100000000010000", name: "Lantern Valley", platform: .iOS, engineCommit: "abc1234", askedBy: ["Mika"], created: now, progress: BuildProgress(job: "one", requests: [], step: BuildStep(name: "compile", reused: false), stepIndex: 1, stepCount: 2, elapsed: .seconds(3)))
-        let failed = HostJob(id: "two", kind: .game, state: .failed, title: "0100000000020000", name: "Harbor Racers", platform: .macOS, engineCommit: "abc1234", created: now, finished: now, failedStep: "compile", logTail: ["boom"])
-        let kept = StoredBuild(id: "sha256:kept", title: "0100000000010000", name: "Lantern Valley", platform: .macOS, engineCommit: "abc1234", bytes: 2_000_000, finished: now, lastUsed: now)
+        let running = HostJob(id: "one", kind: .game, state: .running, title: TitleID("lantern"), name: "Lantern Valley", platform: .iOS, engineCommit: "abc1234", askedBy: ["Mika"], created: now, progress: BuildProgress(job: "one", requests: [], step: BuildStep(name: "compile", reused: false), stepIndex: 1, stepCount: 2, elapsed: .seconds(3)))
+        let failed = HostJob(id: "two", kind: .game, state: .failed, title: TitleID("harbor"), name: "Harbor Racers", platform: .macOS, engineCommit: "abc1234", created: now, finished: now, failedStep: "compile", logTail: ["boom"])
+        let kept = StoredBuild(id: "sha256:kept", title: TitleID("lantern"), name: "Lantern Valley", platform: .macOS, engineCommit: "abc1234", bytes: 2_000_000, finished: now, lastUsed: now)
         await host.report(HostActivity(jobs: [running, failed], builds: [kept], engineCommit: "abc1234", storedBytes: 2_000_000))
         await model.reload()
         #expect(model.isOn == false)
@@ -112,5 +112,36 @@ extension ThisMacHostModelTests {
         await model.delete(kept)
         #expect(model.builds.isEmpty)
         #expect(model.failure == nil)
+    }
+}
+
+extension ThisMacHostModelTests {
+    @Test func theServiceSaysSinceWhenItRunsAndWhatItBuilds() async throws {
+        let host = FakeThisMacHost()
+        let model = ThisMacHostModel(host: host)
+        await model.reload()
+        #expect(model.started == nil)
+
+        await model.turnOn()
+        let started = try #require(model.started)
+        let created = Date()
+        await host.report(HostActivity(jobs: [
+            HostJob(id: "a", kind: .game, state: .running, title: TitleID("lantern"), name: "Lantern", platform: .macOS, engineCommit: "", created: created),
+            HostJob(id: "b", kind: .game, state: .queued, title: TitleID("harbor"), name: "Harbor", platform: .iOS, engineCommit: "", created: created),
+            HostJob(id: "c", kind: .game, state: .built, title: TitleID("meadow"), name: "Meadow", platform: .iOS, engineCommit: "", created: created),
+        ]))
+        await model.reload()
+        #expect(model.building?.name == "Lantern")
+        #expect(model.waiting == 1)
+        #expect(model.unfinished.map(\.id) == ["a", "b"])
+
+        await model.restart()
+        #expect(await host.restarts == 1)
+        #expect(model.isOn)
+        #expect(try #require(model.started) >= started)
+
+        await model.turnOff()
+        #expect(model.started == nil)
+        #expect(model.unfinished.isEmpty)
     }
 }

@@ -3,14 +3,14 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// Where the build hosts a person uses are added, renamed and removed, the same on every device.
-/// A Mac that can run a host of its own also turns it on here, below the hosts it uses.
+/// Every source this device gets games from, the same on every device, each opening to its page
+/// and removable there, by swipe and from its context menu. A Mac that can run a host of its own
+/// reaches its settings from one row below them.
 struct BuildHostsView: View {
     @State private var model: BuildHostsModel
-    @State private var renaming: HostEntry?
+    @State private var renaming: BuildSource?
     @State private var draftName = ""
-    @State private var removing: HostEntry?
-    @State private var removingFolder: BuildHost?
+    @State private var removing: SourceRemoval?
     @State private var isOnTop = false
 
     init(model: BuildHostsModel) {
@@ -20,54 +20,63 @@ struct BuildHostsView: View {
     var body: some View {
         SettingsForm {
             Section {
-                ForEach(model.used) { entry in
+                ForEach(model.sources) { source in
                     NavigationLink {
-                        BuildHostPage(model: model, id: entry.id)
+                        BuildSourcePage(model: model, id: source.id)
                     } label: {
-                        HostRow(name: entry.host.name, detail: entry.text)
+                        SourceRow(source: source)
                     }
                     .rowActions {
-                        Button("Rename", systemImage: "pencil") {
-                            draftName = entry.host.name
-                            renaming = entry
+                        if source.isPerson {
+                            Button("Rename", systemImage: "pencil") {
+                                draftName = source.name
+                                renaming = source
+                            }
                         }
-                        Button("Remove", systemImage: "trash", role: .destructive) { removing = entry }
+                        Button(source.removeLabel, systemImage: "trash", role: .destructive) {
+                            Task { removing = await model.removal(of: source) }
+                        }
                     }
-                }
-                ForEach(model.waiting) { person in
-                    HostRow(name: person.displayName, detail: String(localized: "Waiting for its owner to allow you"))
                 }
                 NavigationLink {
                     AddBuildHostView(model: model)
                 } label: {
                     Label("Add Build Host", systemImage: "plus")
                 }
-            } header: {
-                Text("Build Hosts")
             } footer: {
-                Text("Add a build host with the friend code its owner gives you. Once they allow you, its games appear in Add Game.")
-            }
-            if !model.folders.isEmpty {
-                Section {
-                    ForEach(model.folders, id: \.id) { folder in
-                        HostRow(name: folder.name, detail: folder.folderText, symbol: "folder.fill")
-                            .rowActions {
-                                Button("Remove", systemImage: "trash", role: .destructive) { removingFolder = folder }
-                            }
-                    }
-                } header: {
-                    Text("Build Folders")
-                } footer: {
-                    #if os(iOS)
-                    Text("Builds copied onto this device as files, in Potoo’s Builds folder in the Files app. Swipe one to remove it.")
-                    #else
-                    Text("Builds copied onto this Mac as files.")
-                    #endif
+                #if os(iOS)
+                if model.sources.contains(where: \.isFolder) {
+                    Text("Build folders are in Potoo’s Builds folder in the Files app.")
                 }
+                #endif
             }
             #if os(macOS)
             if let thisMac = model.thisMac {
-                ThisMacHostSections(model: thisMac, entry: model.thisMacEntry)
+                Section {
+                    NavigationLink {
+                        ThisMacHostPage(hosts: model, model: thisMac)
+                    } label: {
+                        LabeledContent {
+                            HStack(spacing: 8) {
+                                thisMac.statusText(since: false)
+                                let asking = thisMac.people.count(where: { !$0.isAllowed })
+                                if asking > 0 {
+                                    Text(asking, format: .number)
+                                        .font(.caption.weight(.semibold))
+                                        .monospacedDigit()
+                                        .foregroundStyle(Theme.onFill)
+                                        .padding(.horizontal, 6)
+                                        .frame(minWidth: 20, minHeight: 20)
+                                        .background(.red, in: .capsule)
+                                }
+                            }
+                        } label: {
+                            Label("This Mac as a Build Host", systemImage: "hammer")
+                        }
+                    }
+                } footer: {
+                    Text("Lets this Mac build games for your devices and the people you allow.")
+                }
             }
             #endif
         }
@@ -77,17 +86,29 @@ struct BuildHostsView: View {
         .onAppear { isOnTop = true }
         .onDisappear { isOnTop = false }
         .renameHostAlert($renaming, draft: $draftName, model: model)
-        .removeHostDialog($removing, model: model)
+        .removeSourceDialog($removing, model: model)
         .failureAlert(model.failure, covered: !isOnTop) { model.failure = nil }
-        .failureAlert($model.folderFailure)
-        .confirmationDialog("Remove “\(removingFolder?.name ?? "")”?", isPresented: Binding(get: { removingFolder != nil }, set: { if !$0 { removingFolder = nil } }), titleVisibility: .visible, presenting: removingFolder) { folder in
-            AsyncButton("Delete Build Folder", role: .destructive) { await model.removeFolder(folder.id) }
-        } message: { _ in
-            Text("Its files are deleted from this device. Games you got from it stay installed and play as before; to update one, open its Version and Storage and get it from another build host under Source.")
-        }
+        .failureAlert(Binding(get: { isOnTop ? model.problem : nil }, set: { model.problem = $0 }))
         #if os(macOS)
-        .failureAlert(Binding(get: { model.thisMac?.failure }, set: { model.thisMac?.failure = $0 }))
+        .failureAlert(Binding(get: { isOnTop ? model.thisMac?.failure : nil }, set: { model.thisMac?.failure = $0 }))
         #endif
+    }
+}
+
+struct SourceRow: View {
+    let source: BuildSource
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HostRow(name: source.name, detail: source.detail, symbol: source.symbol)
+            Spacer(minLength: 8)
+            if !source.isAsked {
+                Text("\(source.games.count) Games")
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -129,21 +150,24 @@ struct HostAvatarView: View {
 }
 
 extension View {
-    func renameHostAlert(_ host: Binding<HostEntry?>, draft: Binding<String>, model: BuildHostsModel) -> some View {
-        alert("Rename Build Host", isPresented: Binding(get: { host.wrappedValue != nil }, set: { if !$0 { host.wrappedValue = nil } }), presenting: host.wrappedValue) { entry in
+    func renameHostAlert(_ source: Binding<BuildSource?>, draft: Binding<String>, model: BuildHostsModel) -> some View {
+        alert("Rename Build Host", isPresented: Binding(get: { source.wrappedValue != nil }, set: { if !$0 { source.wrappedValue = nil } }), presenting: source.wrappedValue) { source in
             TextField("Name", text: draft)
             Button("Cancel", role: .cancel) {}
-            Button("Save") { Task { await model.rename(entry.id, to: draft.wrappedValue) } }
+            Button("Save") { Task { await model.rename(source.id, to: draft.wrappedValue) } }
         } message: { _ in
             Text("Only you see this name. Leave it empty to use the name the host gives itself.")
         }
     }
 
-    func removeHostDialog(_ host: Binding<HostEntry?>, model: BuildHostsModel) -> some View {
-        confirmationDialog("Remove Build Host?", isPresented: Binding(get: { host.wrappedValue != nil }, set: { if !$0 { host.wrappedValue = nil } }), titleVisibility: .visible, presenting: host.wrappedValue) { entry in
-            AsyncButton("Remove “\(entry.host.name)”", role: .destructive) { await model.remove(entry.id) }
-        } message: { entry in
-            Text("\(entry.host.name) stops building games for you on all your devices. Games you installed stay, and you can add it again with its friend code.")
+    func removeSourceDialog(_ removal: Binding<SourceRemoval?>, model: BuildHostsModel) -> some View {
+        confirmationDialog(removal.wrappedValue?.source.removeTitle ?? "", isPresented: Binding(get: { removal.wrappedValue != nil }, set: { if !$0 { removal.wrappedValue = nil } }), titleVisibility: .visible, presenting: removal.wrappedValue) { removal in
+            if !removal.moves.isEmpty {
+                AsyncButton(role: .destructive) { await model.remove(removal, moving: true) } label: { Text(verbatim: removal.source.moveAndRemoveLabel) }
+            }
+            AsyncButton(role: .destructive) { await model.remove(removal, moving: false) } label: { Text(verbatim: removal.source.removeLabel) }
+        } message: { removal in
+            Text(verbatim: removal.message)
         }
     }
 }

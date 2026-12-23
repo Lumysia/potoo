@@ -34,6 +34,8 @@ struct Serve: AsyncParsableCommand {
             if log >= 0 { dup2(log, STDERR_FILENO) }
         }
         Log.send(to: StandardErrorLog())
+        try FileManager.default.createDirectory(at: places.home, withIntermediateDirectories: true)
+        let running = HostRunFile(home: places.home).hold(started: Date())
         try await places.waitForOutput()
         let layout = HostLayout(root: places.output)
         let incoming = places.output.appending(path: BuildHostServer.incomingRoot)
@@ -74,6 +76,7 @@ struct Serve: AsyncParsableCommand {
             Foundation.exit(0)
         }
         defer {
+            withExtendedLifetime(running) {}
             signals.forEach { $0.cancel() }
             applications.cancel()
             follower.cancel()

@@ -52,6 +52,8 @@ public protocol ThisMacHost: Sendable {
     func state() async -> ThisMacHostState
     func turnOn() async throws(Reason)
     func turnOff() async throws(Reason)
+    func restart() async throws(Reason)
+    func started() async -> Date?
     func folders() async -> HostFolders
     /// Adds folders the host reads game files from, with their subfolders. A folder inside one
     /// already listed changes nothing; one that contains listed folders replaces them.

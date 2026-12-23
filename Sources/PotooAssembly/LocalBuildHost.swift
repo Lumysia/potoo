@@ -73,6 +73,15 @@ actor LocalBuildHost: ThisMacHost {
         }
     }
 
+    func restart() async throws(Reason) {
+        try await change("restart-build-host", restarting: true) { _ in }
+    }
+
+    func started() async -> Date? {
+        guard case .on = await state() else { return nil }
+        return HostRunFile(home: LocalHostSettings.home).started()
+    }
+
     func folders() async -> HostFolders {
         let settings = Self.settings() ?? LocalHostSettings()
         let found = Dictionary((Self.report()?.folders ?? []).map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
