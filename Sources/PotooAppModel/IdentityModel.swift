@@ -51,7 +51,7 @@ public final class IdentityModel {
     private let setup: (any Setup)?
     private let players: any Players
     public let player: Player
-    private var linking: (any Linking)?
+    private var linking: LinkAttempt?
     private var resume: AppRoute?
     private var finish: (AppRoute?) -> Void = { _ in }
 
@@ -95,34 +95,34 @@ public final class IdentityModel {
 
     public func link(deviceName: String) async {
         guard let setup else { return }
-        let linking = setup.link(deviceName: deviceName)
-        self.linking = linking
+        let attempt = LinkAttempt(setup.link(deviceName: deviceName))
+        linking = attempt
         working = .link
-        defer { if working == .link { working = nil } }
+        defer { if linking === attempt { (linking, working) = (nil, nil) } }
         do {
-            for try await step in linking.steps {
-                if working == .link { working = nil }
+            for try await step in attempt.linking.steps {
+                if case .ready(let burrow) = step {
+                    if await claim(burrow) { complete() } else { self.step = .choose }
+                    continue
+                }
+                guard linking === attempt else { continue }
+                working = nil
                 switch step {
                 case .showCode(let code): self.step = .showLinkCode(qr: code.bytes, shortCode: code.shortCode)
                 case .compare(let words): self.step = .compareWords(words, confirmed: false)
                 case .waitingForKeeper(let keeper): self.step = .waitingForKeeper(keeper)
-                case .linked: break
                 case .catchingUp: self.step = .catchingUp
-                case .ready(let burrow):
-                    if await claim(burrow) { complete() } else { self.step = .choose }
+                case .linked, .ready: break
                 }
             }
-        } catch let error as BurrowError {
-            failure = error
         } catch {
-            failure = .invalid
+            if linking === attempt { failure = error as? BurrowError ?? .invalid }
         }
-        self.linking = nil
     }
 
     public func confirmWords(match: Bool) async {
         if match, case .compareWords(let words, _) = step { step = .compareWords(words, confirmed: true) }
-        await linking?.confirm(wordsMatch: match)
+        await linking?.linking.confirm(wordsMatch: match)
         if !match { cancel() }
     }
 
@@ -142,9 +142,9 @@ public final class IdentityModel {
     }
 
     public func cancel() {
-        let linking = linking
-        Task { await linking?.cancel() }
-        self.linking = nil
+        let attempt = linking
+        Task { await attempt?.linking.cancel() }
+        (linking, working) = (nil, nil)
         step = nil
         resume = nil
     }
@@ -177,5 +177,13 @@ public final class IdentityModel {
         working = kind
         defer { working = nil }
         if case .failure(let error) = await outcome(function: function, action) { failure = error }
+    }
+}
+
+private final class LinkAttempt {
+    let linking: any Linking
+
+    init(_ linking: any Linking) {
+        self.linking = linking
     }
 }

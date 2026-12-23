@@ -143,12 +143,14 @@ public actor SettingsModule: SettingsStore {
                 for (key, choice) in choices where key == choice.recordKey {
                     guard try SettingsTables.outbox.mayAdopt(SettingChoice.self, key: key, since: fence, in: db) else { continue }
                     let layerClass: DeviceClass? = if case .deviceClass(let deviceClass) = choice.layer { deviceClass } else { nil }
+                    let known = try StoredValue.value(of: choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, in: db)
+                    guard known != choice.value else { continue }
                     if let value = choice.value {
                         try StoredValue(setting: choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, value: value).write(db)
                     } else {
                         try StoredValue.delete(choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, in: db)
                     }
-                    if db.changesCount > 0 { changed.insert(choice.setting) }
+                    changed.insert(choice.setting)
                 }
                 return changed
             }

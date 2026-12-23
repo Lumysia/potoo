@@ -54,7 +54,7 @@ public actor RoomsModule: Rooms {
         var loggedRoutes: [Int: RoomDiagnostics.Link.Route] = [:]
         var lastHeard: [Int: (packets: Int, at: ContinuousClock.Instant, quiet: Bool)] = [:]
         var matched: Set<Int> = []
-        var seatAnswer: CheckedContinuation<Result<Int, Reason>, Never>?
+        var seatAnswer: FirstAnswer<Int>?
         var sessions: [SessionID: any EngineSession] = [:]
         /// Records of players who weren't there to take them, by account and key.
         var undelivered: [String: [String: KeptRecord]] = [:]
@@ -271,19 +271,16 @@ public actor RoomsModule: Rooms {
         rooms[id] = entry
         let asked = ContinuousClock.now
         Self.log.note("seat room=\(id.rawValue) phase=asking")
-        let answer = await withCheckedContinuation { (answer: CheckedContinuation<Result<Int, Reason>, Never>) in
-            rooms[id]?.seatAnswer = answer
-            Task {
-                do throws(Reason) {
-                    try await link.send(.notice(.request(account: request.account, name: request.name, userSlot: request.userSlot.rawValue, compatibility: request.compatibility)), to: Self.hostSeat)
-                } catch {
-                    await self.answer(.failure(error), in: id)
-                }
-                try? await Task.sleep(for: Self.seatWait)
-                await self.answer(.failure(.roomUnreachable), in: id)
+        let answer = FirstAnswer<Int>()
+        rooms[id]?.seatAnswer = answer
+        Task {
+            do throws(Reason) {
+                try await link.send(.notice(.request(account: request.account, name: request.name, userSlot: request.userSlot.rawValue, compatibility: request.compatibility)), to: Self.hostSeat)
+            } catch {
+                answer.settle(.failure(error))
             }
         }
-        switch answer {
+        switch await answer.outcome(within: Self.seatWait, late: .roomUnreachable) {
         case .success(let seat):
             Self.log.note("seat room=\(id.rawValue) phase=seated seat=\(seat) ms=\((ContinuousClock.now - asked).milliseconds)")
             rooms[id]?.mySeat = seat
@@ -300,10 +297,8 @@ public actor RoomsModule: Rooms {
     }
 
     func answer(_ result: Result<Int, Reason>, in id: PotooInterface.RoomID) {
-        guard let waiter = rooms[id]?.seatAnswer else { return }
         if case .success(let seat) = result, rooms[id]?.state.seats.seat(seat) == nil { return }
-        rooms[id]?.seatAnswer = nil
-        waiter.resume(returning: result)
+        rooms[id]?.seatAnswer?.settle(result)
     }
 
     private func parameters(in id: PotooInterface.RoomID) throws(Reason) -> OnlineParameters {
@@ -364,7 +359,7 @@ public actor RoomsModule: Rooms {
         guard let entry = rooms.removeValue(forKey: id) else { return }
         Self.log.note("closed room=\(id.rawValue) host=\(entry.state.isHost)")
         entry.tasks.forEach { $0.cancel() }
-        entry.seatAnswer?.resume(returning: .failure(.roomClosed))
+        entry.seatAnswer?.settle(.failure(.roomClosed))
         hub.send(.closed(id))
         afterward("disconnect", room: id) { await entry.network.close() }
         if entry.hosted != nil, !entry.state.spec.services.isEmpty { await server.stop() }

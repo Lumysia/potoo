@@ -73,6 +73,14 @@ struct StoredValue: Hashable {
         )
     }
 
+    static func value(of setting: SettingID, title: TitleID?, layer: SettingLayer, deviceClass: DeviceClass?, in db: Database) throws -> SettingValue? {
+        try Data.fetchOne(
+            db,
+            sql: "SELECT value FROM \(SettingsTables.value) WHERE setting = ? AND title = ? AND layer = ? AND deviceClass = ?",
+            arguments: [setting.rawValue, SettingsTables.titleKey(title), layer.rawValue, deviceClass?.rawValue ?? ""]
+        ).map { try Wire.decode(SettingValue.self, from: $0) }
+    }
+
     static func delete(_ setting: SettingID, title: TitleID?, layer: SettingLayer, deviceClass: DeviceClass?, in db: Database) throws {
         try db.execute(
             sql: "DELETE FROM \(SettingsTables.value) WHERE setting = ? AND title = ? AND layer = ? AND deviceClass = ?",
