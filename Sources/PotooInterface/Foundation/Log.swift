@@ -33,7 +33,7 @@ public struct Log: Sendable {
 
     /// Runs one step the caller goes on without, and logs why when it fails.
     @discardableResult
-    public func attempt<Value>(_ step: String, _ work: () async throws -> Value) async -> Value? {
+    nonisolated(nonsending) public func attempt<Value>(_ step: String, _ work: () async throws -> Value) async -> Value? {
         do {
             return try await work()
         } catch {
