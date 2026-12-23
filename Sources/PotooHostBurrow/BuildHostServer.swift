@@ -17,6 +17,7 @@ public actor BuildHostServer {
     let incoming: URL
     let ownerFile: URL
     var catalogs: [BurrowCore.PersonID: HostCatalog] = [:]
+    var arrivals: [BuildRequestID: Arrival] = [:]
     /// One element whenever who asks for or has the host's service may have changed.
     public nonisolated let peopleChanges: AsyncStream<Void>
     private let peopleChanged: AsyncStream<Void>.Continuation
@@ -48,6 +49,7 @@ public actor BuildHostServer {
             }
         }
         defer { ticker.cancel() }
+        defer { stopArrivals() }
         for await event in events {
             switch event {
             case .appMessageReceived(let message, let isFromMe):
@@ -210,76 +212,20 @@ public actor BuildHostServer {
     }
 
     func sendCatalog(to friend: BurrowCore.PersonID) async {
-        guard let catalog = try? await service.catalog() else { return }
-        if let last = catalogs[friend], Self.sameOffer(last, catalog) { return }
-        guard let bytes = try? catalog.encoded() else { return }
-        let content = MessageContent.app(AppPayload(kind: KindName(HostCatalog.descriptor.name), version: HostCatalog.descriptor.version, bytes: bytes))
-        guard (try? await burrow.conversations.send(Draft(content), to: .pair(friend))) != nil else { return }
-        catalogs[friend] = catalog
-        Self.log("catalog with \(catalog.games.count) games sent to \(friend.shortCode)")
+        do {
+            let catalog = try await service.catalog()
+            if let last = catalogs[friend], Self.sameOffer(last, catalog) { return }
+            let content = MessageContent.app(AppPayload(kind: KindName(HostCatalog.descriptor.name), version: HostCatalog.descriptor.version, bytes: try catalog.encoded()))
+            _ = try await burrow.conversations.send(Draft(content), to: .pair(friend))
+            catalogs[friend] = catalog
+            Self.log("catalog with \(catalog.games.count) games sent to \(friend.shortCode)")
+        } catch {
+            Self.log("catalog not sent to \(friend.shortCode): \(error)")
+        }
     }
 
     static func sameOffer(_ lhs: HostCatalog, _ rhs: HostCatalog) -> Bool {
         lhs.games == rhs.games && lhs.engine == rhs.engine && lhs.engineCommit == rhs.engineCommit && lhs.targets == rhs.targets && lhs.settings == rhs.settings
-    }
-
-    func handle(_ message: Message) async {
-        guard case .app(let payload) = message.content else { return }
-        let person = PotooInterface.PersonID(message.sender.description)
-        switch payload.kind.rawValue {
-        case BuildRequest.descriptor.name:
-            guard let request = try? BuildRequest.decoded(from: payload.bytes, version: payload.version) else { return }
-            Self.log("request \(request.id) from \(message.sender.shortCode) for \(request.manifest.title) \(request.manifest.target.platform)")
-            do {
-                try await importMods(of: request, from: message.attachments)
-                try await service.receive(request, from: person)
-            } catch {
-                Self.log("request \(request.id) refused: \(error)")
-                await refuse(request, of: person, because: Reason(error))
-            }
-        case BuildCancel.descriptor.name:
-            guard let cancel = try? BuildCancel.decoded(from: payload.bytes, version: payload.version) else { return }
-            try? await service.cancel(cancel.request, from: person)
-        case HeldChunks.descriptor.name:
-            guard let held = try? HeldChunks.decoded(from: payload.bytes, version: payload.version) else { return }
-            try? await service.hold(held, from: person)
-        default:
-            break
-        }
-    }
-
-    /// Fetches the code mod files a request carries and adds them to the host's sources; each
-    /// must be one the manifest names.
-    func importMods(of request: BuildRequest, from attachments: [Attachment]) async throws(Reason) {
-        for attachment in attachments {
-            let location = FileLocation(root: Self.incomingRoot, path: "\(attachment.file.id.description)/\(URL(filePath: attachment.name).lastPathComponent)")
-            let fetch = burrow.files.fetch(attachment.file, to: location)
-            try await Self.finish(fetch)
-            let file = incoming.appending(path: location.path)
-            defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
-            let digest = try await service.importSource(file)
-            guard request.manifest.codeMods.contains(digest) else {
-                throw Reason.malformed.with(["mod": digest.rawValue])
-            }
-        }
-    }
-
-    static func finish(_ fetch: any FileFetch) async throws(Reason) {
-        for await progress in fetch.progress {
-            switch progress.state {
-            case .done: return
-            case .failed(let error): throw Reason(burrow: error)
-            default: continue
-            }
-        }
-        throw Reason.cancelled
-    }
-
-    func refuse(_ request: BuildRequest, of person: PotooInterface.PersonID, because reason: Reason) async {
-        guard let friend = BurrowCore.PersonID(person.rawValue),
-              let bytes = try? BuildFinished(request: request.id, result: .failed(step: "receive", logTail: [], reason: reason)).encoded() else { return }
-        let content = MessageContent.app(AppPayload(kind: KindName(BuildFinished.descriptor.name), version: BuildFinished.descriptor.version, bytes: bytes))
-        _ = try? await burrow.conversations.send(Draft(content), to: .pair(friend))
     }
 }
 

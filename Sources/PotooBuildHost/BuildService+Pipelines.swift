@@ -28,8 +28,8 @@ extension BuildService {
                 return open == nil
             }
         } catch {
-            try? database.writing { db in
-                try Self.queue(PipelineFailed(request: request, reason: error), to: person, in: db)
+            log.attempt("refuse-archive") {
+                try database.writing { db in try Self.queue(PipelineFailed(request: request, reason: error), to: person, in: db) }
             }
             queued = false
         }
@@ -49,8 +49,7 @@ extension BuildService {
 
     func runPipelines(_ row: JobRow) async {
         let job = BuildJobID(row.id)
-        let started = ContinuousClock.now
-        let usageBefore = ChildUsage.now()
+        let cost = JobCost()
         do {
             guard let architecture = row.architecture, let buildKey = row.buildKey.map({ Digest($0) }) else {
                 throw Reason.malformed.with(["job": row.id])
@@ -77,18 +76,24 @@ extension BuildService {
                 try await self.engine.buildPipelines(engineJob, architecture: architecture, events: events)
             }
             let chunk = try await ingest(part)
-            try database.writing { db in try PipelineRow(key: row.manifestDigest, chunk: try Wire.encode(chunk)).save(db) }
-            try answerPipelineWaiters(of: job) { PipelineReady(request: $0, chunk: chunk) }
-            try finish(job, state: .built, failure: nil, started: started, usageBefore: usageBefore)
+            try database.writing { db in
+                try PipelineRow(key: row.manifestDigest, chunk: try Wire.encode(chunk)).save(db)
+                try Self.end(job, .built, nil, cost, in: db)
+                try Self.answerPipelineWaiters(of: job, in: db) { PipelineReady(request: $0, chunk: chunk) }
+            }
             try keepAsSnapshot(work, of: buildKey, in: folder)
             try FileCloner.remove(folder)
         } catch where requeued(job) {
         } catch {
             let failure = error as? EngineFailure
-            let reason = failure?.reason ?? (error as? Reason) ?? Reason(error)
-            try? answerPipelineWaiters(of: job) { PipelineFailed(request: $0, reason: reason) }
+            let reason = failure?.reason ?? Reason(error)
             let result = BuildFinished.Result.failed(step: failure?.step ?? "pipelines", logTail: failure?.logTail ?? [], reason: reason)
-            try? finish(job, state: reason == .cancelled ? .cancelled : .failed, failure: try? Wire.encode(result), started: started, usageBefore: usageBefore)
+            log.attempt("end-archive") {
+                try database.writing { db in
+                    try Self.end(job, reason == .cancelled ? .cancelled : .failed, result, cost, in: db)
+                    try Self.answerPipelineWaiters(of: job, in: db) { PipelineFailed(request: $0, reason: reason) }
+                }
+            }
         }
         if interrupted == job { interrupted = nil }
         progress = nil
@@ -111,16 +116,6 @@ extension BuildService {
             try JobRow.filter(Column("kind") == JobKind.pipelines.rawValue && Column("manifestDigest") == key && Column("id") != job.rawValue && [JobState.failed.rawValue, JobState.cancelled.rawValue].contains(Column("state"))).order(Column("createdAt").desc).fetchAll(db)
         }
         return attempts.map { layout.job(BuildJobID($0.id)).appending(path: "work") }.first { FileManager.default.fileExists(atPath: $0.path) }
-    }
-
-    private func answerPipelineWaiters<Kind: DataKind>(of job: BuildJobID, _ message: (BuildRequestID) -> Kind) throws(Reason) {
-        try database.writing { db in
-            for var waiter in try PipelineWaiterRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) {
-                try Self.queue(message(BuildRequestID(waiter.request)), to: PersonID(waiter.person), in: db)
-                waiter.state = .answered
-                try waiter.update(db)
-            }
-        }
     }
 }
 

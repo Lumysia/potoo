@@ -116,16 +116,6 @@ struct StepRow: Codable, FetchableRecord, PersistableRecord {
     var summary: String
 }
 
-struct OutboxRow: Codable, FetchableRecord, PersistableRecord {
-    static let databaseTableName = "outbox"
-    var id: String
-    var person: String
-    var kind: String
-    var payload: Data
-    var createdAt: Date
-    var handedOver: Bool
-}
-
 struct ChunkRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "chunk"
     var fileID: String
@@ -163,7 +153,7 @@ enum HostDatabase {
         }
     }
 
-    private static var migrator: DatabaseMigrator {
+    static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("buildhost.v1") { db in
             try db.create(table: "source") { t in
@@ -290,6 +280,17 @@ enum HostDatabase {
                 t.column("displayVersion", .text)
                 t.column("names", .blob).notNull()
             }
+        }
+        migrator.registerMigration("buildhost.outbox") { db in
+            try db.rename(table: "outbox", to: "delivered")
+            try db.create(table: "outbox") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("person", .text).notNull()
+                t.column("kind", .text).notNull()
+                t.column("payload", .blob).notNull()
+            }
+            try db.execute(sql: "INSERT INTO outbox (person, kind, payload) SELECT person, kind, payload FROM delivered WHERE handedOver = 0 ORDER BY createdAt, rowid")
+            try db.drop(table: "delivered")
         }
         return migrator
     }

@@ -1,0 +1,127 @@
+import BurrowCore
+import BurrowFake
+import Foundation
+import PotooBuildHost
+import PotooBurrow
+@testable import PotooHostBurrow
+import PotooInterface
+import Testing
+
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct BuildHostServerTests {
+    let root = FileManager.default.temporaryDirectory.appending(path: "host-server-\(UUID().uuidString)")
+    let fake = FakeBurrow(.fresh("Studio Mac"))
+    let friend: BurrowCore.PersonID
+    let service: BuildService
+    let server: BuildHostServer
+
+    init() async throws {
+        let layout = HostLayout(root: root)
+        let incoming = root.appending(path: BuildHostServer.incomingRoot)
+        fake.fileRoots = [BurrowHostTransport.chunkRoot: layout.chunks.folder, BuildHostServer.incomingRoot: incoming]
+        try await fake.burrow.data.register(DataKinds.all)
+        friend = fake.requestFriendship(from: Profile(name: "Player"))
+        try await fake.burrow.friends.accept(friend)
+        let offer = HostOffer(engine: "test-engine", engineCommit: "abc1234", targets: [])
+        service = try BuildService(layout: layout, engine: FailingEngine(), transport: BurrowHostTransport(burrow: fake.burrow, chunks: layout.chunks.folder), offer: offer)
+        server = BuildHostServer(service: service, burrow: fake.burrow, incoming: incoming, ownerFile: root.appending(path: "owner.json"))
+    }
+
+    func request(mods: [Digest] = []) -> BuildRequest {
+        BuildRequest(manifest: BuildManifest(title: "0100000000010000", engine: "test-engine", engineCommit: "abc1234", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "base", codeMods: mods), device: DeviceInfo(id: "phone", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p"))
+    }
+
+    func send<Kind: PotooInterface.DataKind>(_ message: Kind, with attachments: [Attachment] = []) throws {
+        fake.receive(.app(AppPayload(kind: KindName(Kind.descriptor.name), version: Kind.descriptor.version, bytes: try message.encoded())), from: friend, attachments: attachments)
+    }
+
+    func mod(_ contents: String, isReachable: Bool = true) async throws -> (digest: Digest, attachment: Attachment) {
+        let file = root.appending(path: "mod-\(UUID().uuidString)")
+        try Data(contents.utf8).write(to: file)
+        let stored = try await fake.burrow.files.add(.copy(file), readers: .messageReaders)
+        if !isReachable { await fake.burrow.files.stopOffering(stored) }
+        return (try Digest.sha256(ofFile: file), Attachment(file: stored, name: "mod.ips", mediaType: "application/octet-stream"))
+    }
+
+    func answers<Kind: PotooInterface.DataKind>(_ kind: Kind.Type) async throws -> [Kind] {
+        try await fake.burrow.conversations.appMessages(in: .pair(friend)).compactMap { message in
+            guard message.sender != friend, case .app(let payload) = message.content, payload.kind.rawValue == Kind.descriptor.name else { return nil }
+            return try Kind.decoded(from: payload.bytes, version: payload.version)
+        }
+    }
+
+    func serving(_ body: () async throws -> Void) async throws {
+        let run = Task { [server] in try await server.run(owner: nil) }
+        try await body()
+        run.cancel()
+        _ = await run.result
+    }
+
+    func isAnswered(_ request: BuildRequest) async throws {
+        while try await !answers(BuildFinished.self).contains(where: { $0.request == request.id }) {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    @Test func aRequestWhoseFilesAreStillComingHoldsUpNobodyElse() async throws {
+        let mod = try await mod("patch")
+        let slow = request(mods: [mod.digest])
+        let quick = request()
+        try await serving {
+            try send(slow, with: [mod.attachment])
+            try send(quick)
+            try await isAnswered(slow)
+        }
+        #expect(try await answers(BuildAccepted.self).map(\.request) == [quick.id, slow.id])
+    }
+
+    @Test func aRequestWhoseFilesNeverCameIsRefusedOnceAndNotAgainAfterARestart() async throws {
+        let mod = try await mod("patch", isReachable: false)
+        let lost = request(mods: [mod.digest])
+        try send(lost, with: [mod.attachment])
+        try await serving { try await isAnswered(lost) }
+        let later = request()
+        try await serving {
+            try send(later)
+            try await isAnswered(later)
+        }
+        let answers = try await answers(BuildFinished.self).filter { $0.request == lost.id }
+        #expect(answers.map(\.result) == [.failed(step: "receive", logTail: [], reason: .notFound)])
+    }
+
+    @Test func aRequestTakenBackWhileItsFilesComeIsNeverBuilt() async throws {
+        let mod = try await mod("patch")
+        let dropped = request(mods: [mod.digest])
+        let next = request()
+        try send(dropped, with: [mod.attachment])
+        try send(BuildCancel(request: dropped.id))
+        try send(next)
+        try await serving { try await isAnswered(next) }
+        #expect(try await service.knows(dropped.id))
+        #expect(try await answers(BuildAccepted.self).map(\.request) == [next.id])
+        #expect(try await answers(BuildFinished.self).map(\.request) == [next.id])
+    }
+}
+
+private struct FailingEngine: EngineBuilder {
+    let engine: EngineID = "test-engine"
+    let packageExtensions: Set<String> = ["nsp"]
+
+    func isGame(_ application: URL) -> Bool { false }
+    func prepare() async throws(Reason) {}
+    func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain { Toolchain(["compiler": "1"]) }
+    func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?] { files.map { _ in nil } }
+    func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool { false }
+    func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? { nil }
+    func makesPipelines(_ artifact: ArtifactManifest) -> Bool { false }
+    func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data { Data() }
+
+    func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput {
+        throw EngineFailure(step: "unpack", logTail: [], reason: .buildFailed)
+    }
+
+    func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart {
+        throw EngineFailure(step: "pipelines", logTail: [], reason: .buildFailed)
+    }
+}
