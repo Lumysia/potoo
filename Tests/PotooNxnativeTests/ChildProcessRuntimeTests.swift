@@ -67,7 +67,7 @@ struct FakeGame {
     }
 
     func go() {
-        FileManager.default.createFile(atPath: GameLayout(folder: build.folder).launcher.deletingLastPathComponent().appendingPathComponent("go").path, contents: nil)
+        _ = FileManager.default.createFile(atPath: GameLayout(folder: build.folder).launcher.deletingLastPathComponent().appendingPathComponent("go").path, contents: nil)
     }
 
     func launchEnvironment(_ session: SessionID) throws -> String {
