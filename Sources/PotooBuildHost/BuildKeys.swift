@@ -15,13 +15,17 @@ public enum BuildKeys {
         .sha256(of: try Wire.encode(BuildKeyParts(manifest: manifest, toolchain: toolchain.components, captures: captures.sorted())))
     }
 
-    /// Every source a manifest names, the identity of its build folder's inputs.
-    public static func sources(of manifest: BuildManifest) -> Set<Digest> {
+    /// The game's own packages a manifest names.
+    public static func packages(of manifest: BuildManifest) -> Set<Digest> {
         var all: Set<Digest> = [manifest.base]
         if let update = manifest.update { all.insert(update) }
         all.formUnion(manifest.dlc)
-        all.formUnion(manifest.codeMods)
         return all
+    }
+
+    /// Every source a manifest names, the identity of its build folder's inputs.
+    public static func sources(of manifest: BuildManifest) -> Set<Digest> {
+        packages(of: manifest).union(manifest.codeMods)
     }
 }
 

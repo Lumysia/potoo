@@ -56,6 +56,15 @@ public actor BuildService {
         return digest
     }
 
+    /// Keeps a code mod for the builds that name it. Returns its digest.
+    public func importCodeMod(_ file: URL) async throws(Reason) -> Digest {
+        let digest = try layout.sources.add(file.resolvingSymlinksInPath())
+        try database.writing { db in
+            if try CodeModRow.fetchOne(db, key: digest.rawValue) == nil { try CodeModRow(digest: digest.rawValue, name: file.lastPathComponent).insert(db) }
+        }
+        return digest
+    }
+
     /// What this host can build now, as the catalog message every allowed person gets: the games
     /// whose files it can read, so a game on a drive that isn't connected is left out until it is.
     public func catalog(settings: [SettingDefinition] = []) async throws(Reason) -> HostCatalog {

@@ -77,8 +77,8 @@ extension BuildHostServer {
         }
     }
 
-    /// Fetches the code mod files a request carries and adds them to the host's sources; each
-    /// must be one the manifest names.
+    /// Fetches the code mod files a request carries and keeps them for its build. Only a file
+    /// whose bytes the manifest names as a code mod is kept.
     private func importMods(of request: BuildRequest, from attachments: [Attachment]) async throws(Reason) {
         guard !attachments.isEmpty else { return }
         let own = try ContentStore.fileName(of: .sha256(of: Data(request.id.rawValue.utf8)))
@@ -90,10 +90,11 @@ extension BuildHostServer {
             let location = FileLocation(root: Self.incomingRoot, path: "\(own)/\(name)")
             let file = folder.appending(path: name)
             try await Self.finish(burrow.files.fetch(attachment.file, to: location))
-            let digest = try await service.importSource(file)
+            let digest = try Digest.sha256(ofFile: file)
             guard request.manifest.codeMods.contains(digest) else {
                 throw Reason.malformed.with(["mod": digest.rawValue])
             }
+            _ = try await service.importCodeMod(file)
         }
     }
 

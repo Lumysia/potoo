@@ -229,7 +229,7 @@ struct BuildServiceTests {
         defer { fixture.cleanUp() }
         let base = try await fixture.source("Some Game [v0].nsp", "base")
         let update = try await fixture.source("Some Game [v65536].nsp", "update")
-        let mod = try await fixture.source("fast.ips", "patch")
+        let mod = try await fixture.codeMod("fast.ips", "patch")
         try await fixture.host.receive(fixture.request(fixture.manifest(base: base, update: update)), from: "alice")
         await fixture.host.waitUntilIdle()
         try await fixture.host.receive(fixture.request(fixture.manifest(base: base, update: update, codeMods: [mod])), from: "alice")

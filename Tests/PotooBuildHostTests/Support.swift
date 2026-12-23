@@ -249,11 +249,19 @@ struct HostFixture {
     }
 
     func source(_ name: String, _ contents: String) async throws -> Digest {
+        try await host.importSource(try original(name, contents))
+    }
+
+    func codeMod(_ name: String, _ contents: String) async throws -> Digest {
+        try await host.importCodeMod(try original(name, contents))
+    }
+
+    func original(_ name: String, _ contents: String) throws -> URL {
         let folder = root.appending(path: "originals")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appending(path: name)
         try Data(contents.utf8).write(to: file)
-        return try await host.importSource(file)
+        return file
     }
 
     func file(_ path: String, _ contents: String, in folder: URL) throws {

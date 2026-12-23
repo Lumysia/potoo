@@ -67,13 +67,14 @@ struct Import: AsyncParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Freeze game files into the host's source store and print their digests.")
 
     @OptionGroup var options: HostOptions
-    @Argument(help: "Game packages (NSP, XCI, NSZ, XCZ) or code mod files.")
+    @Flag(help: "The files are code mods, not game packages.") var codeMods = false
+    @Argument(help: "Game packages (NSP, XCI, NSZ, XCZ), or code mod files with --code-mods.")
     var files: [String]
 
     func run() async throws {
         let host = try options.host()
         for file in files {
-            let digest = try await host.importSource(URL(filePath: file))
+            let digest = codeMods ? try await host.importCodeMod(URL(filePath: file)) : try await host.importSource(URL(filePath: file))
             print("\(digest.rawValue)\t\(URL(filePath: file).lastPathComponent)")
         }
     }
