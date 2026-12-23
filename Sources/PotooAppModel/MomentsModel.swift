@@ -29,7 +29,7 @@ public enum MomentShare: Hashable, Sendable {
 }
 
 @Observable
-public final class MomentsModel {
+public final class MomentsModel: BurrowActing {
     public static let commentPreview = 2
     public static let namedLikers = 2
     public static let recentGameCount = 6
@@ -146,11 +146,11 @@ public final class MomentsModel {
     }
 
     public func toggleLike(_ moment: Moment) async {
-        await run { () async throws(BurrowError) in try await self.burrow.moments.setLiked(!self.isLiked(moment), moment.id) }
+        await perform { () async throws(BurrowError) in try await self.burrow.moments.setLiked(!self.isLiked(moment), moment.id) }
     }
 
     public func delete(_ moment: Moment) async {
-        await run { () async throws(BurrowError) in try await self.burrow.moments.delete(moment.id) }
+        await perform { () async throws(BurrowError) in try await self.burrow.moments.delete(moment.id) }
     }
 
     public func canDelete(_ comment: MomentComment, in moment: Moment) -> Bool {
@@ -158,7 +158,7 @@ public final class MomentsModel {
     }
 
     public func delete(_ comment: MomentComment, in moment: Moment) async {
-        await run { () async throws(BurrowError) in try await self.burrow.moments.deleteComment(comment.id, on: moment.id) }
+        await perform { () async throws(BurrowError) in try await self.burrow.moments.deleteComment(comment.id, on: moment.id) }
     }
 
     public func canSend(text: String, media: MediaSelection, game: MomentGame? = nil) -> Bool {
@@ -169,7 +169,7 @@ public final class MomentsModel {
         guard canSend(text: text, media: selection) else { return false }
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let drafts = selection.attachmentDrafts
-        let sent = await run { () async throws(BurrowError) in try await self.burrow.moments.comment(text, attachments: drafts, replyTo: reply?.id, on: moment.id) }
+        let sent = await perform { () async throws(BurrowError) in try await self.burrow.moments.comment(text, attachments: drafts, replyTo: reply?.id, on: moment.id) } != nil
         if sent { selection.discardFiles() }
         return sent
     }
@@ -180,7 +180,7 @@ public final class MomentsModel {
         let everyone = MomentAudience.friends(friendIDs)
         let drafts = selection.attachmentDrafts
         let payload = game.flatMap { game in (try? game.encoded()).map { AppPayload(kind: KindName(MomentGame.descriptor.name), version: MomentGame.descriptor.version, bytes: $0) } }
-        let sent = await run { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, payload: payload, to: everyone) }
+        let sent = await perform { () async throws(BurrowError) in _ = try await self.burrow.moments.post(text, attachments: drafts, payload: payload, to: everyone) } != nil
         if sent { selection.discardFiles() }
         return sent
     }
@@ -197,12 +197,5 @@ public final class MomentsModel {
             loadingFailed = true
             failure = error
         }
-    }
-
-    @discardableResult
-    private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async -> Bool {
-        guard case .failure(let error) = await outcome(function: function, action) else { return true }
-        failure = error
-        return false
     }
 }

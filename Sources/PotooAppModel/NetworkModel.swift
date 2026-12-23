@@ -7,7 +7,7 @@ import struct BurrowCore.Server
 import enum BurrowCore.ServerList
 
 @Observable
-public final class NetworkModel {
+public final class NetworkModel: BurrowActing {
     public let burrow: Burrow
     public private(set) var servers: [ServerList: [Server]] = [:]
     private var tested: Tested?
@@ -44,26 +44,25 @@ public final class NetworkModel {
 
     public func add(_ url: URL, to list: ServerList) async -> Bool {
         guard case .reachable = result(of: url, for: list) else { return false }
-        let isAdded = await run { () async throws(BurrowError) in try await self.burrow.network.add(url, to: list, token: nil) }
+        let isAdded = await change { () async throws(BurrowError) in try await self.burrow.network.add(url, to: list, token: nil) }
         if isAdded { tested = nil }
         return isAdded
     }
 
     public func remove(_ server: Server, from list: ServerList) async {
         guard canRemove(server, from: list) else { return }
-        await run { () async throws(BurrowError) in try await self.burrow.network.remove(server.url, from: list) }
+        await change { () async throws(BurrowError) in try await self.burrow.network.remove(server.url, from: list) }
     }
 
     public func restoreDefaults(_ list: ServerList) async {
-        await run { () async throws(BurrowError) in try await self.burrow.network.restoreDefaults(list) }
+        await change { () async throws(BurrowError) in try await self.burrow.network.restoreDefaults(list) }
     }
 
     @discardableResult
-    private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async -> Bool {
+    private func change(function: String = #function, _ action: () async throws(BurrowError) -> Void) async -> Bool {
         failure = nil
-        let outcome = await outcome(function: function, action)
-        if case .failure(let error) = outcome { failure = error }
+        let isDone = await perform(function: function, action) != nil
         await reload()
-        return if case .success = outcome { true } else { false }
+        return isDone
     }
 }

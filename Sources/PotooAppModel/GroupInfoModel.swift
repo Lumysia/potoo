@@ -66,7 +66,7 @@ public final class GroupInfoModel {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return false }
         guard name != group?.name else { return true }
-        return await perform { () async throws(BurrowError) in try await self.burrow.groups.rename(self.id, to: name) } != nil
+        return await friends.perform { () async throws(BurrowError) in try await self.burrow.groups.rename(self.id, to: name) } != nil
     }
 
     /// Cuts a picked image down to a photo, or nil when it can't be read.
@@ -76,41 +76,31 @@ public final class GroupInfoModel {
 
     /// Makes the photo the group's picture, which every member's devices can fetch.
     public func setPhoto(_ photo: PlayerPhoto) async {
-        await perform { () async throws(BurrowError) in
+        await friends.perform { () async throws(BurrowError) in
             let file = try await self.burrow.files.add(.inPlace(FileLocation(root: AppFolder.pictures.rawValue, path: photo.fileName)), readers: .messageReaders)
             try await self.burrow.groups.setAvatar(file, of: self.id)
         }
     }
 
     public func removePhoto() async {
-        await perform { () async throws(BurrowError) in try await self.burrow.groups.setAvatar(nil, of: self.id) }
+        await friends.perform { () async throws(BurrowError) in try await self.burrow.groups.setAvatar(nil, of: self.id) }
     }
 
     /// Adds friends as members, one at a time, and stops at the first that fails.
     public func add(_ people: Set<PersonID>) async -> Bool {
         for person in people.sorted() {
-            guard await perform({ () async throws(BurrowError) in try await self.burrow.groups.add(person, as: GroupPermissions.newMemberRole, to: self.id) }) != nil else { return false }
+            guard await friends.perform({ () async throws(BurrowError) in try await self.burrow.groups.add(person, as: GroupPermissions.newMemberRole, to: self.id) }) != nil else { return false }
         }
         return true
     }
 
     public func setRole(_ role: GroupRole, of person: PersonID) async {
         guard group?.members.first(where: { $0.person == person })?.role != role else { return }
-        await perform { () async throws(BurrowError) in try await self.burrow.groups.setRole(role, of: person, in: self.id) }
+        await friends.perform { () async throws(BurrowError) in try await self.burrow.groups.setRole(role, of: person, in: self.id) }
     }
 
     public func remove(_ person: PersonID) async {
-        await perform { () async throws(BurrowError) in try await self.burrow.groups.remove(person, from: self.id) }
-    }
-
-    @discardableResult
-    private func perform<T>(function: String = #function, _ action: () async throws(BurrowError) -> T) async -> T? {
-        switch await outcome(function: function, action) {
-        case .success(let value): return value
-        case .failure(let error):
-            friends.failure = error
-            return nil
-        }
+        await friends.perform { () async throws(BurrowError) in try await self.burrow.groups.remove(person, from: self.id) }
     }
 }
 

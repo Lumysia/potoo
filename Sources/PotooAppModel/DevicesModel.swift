@@ -20,7 +20,7 @@ public struct DeviceEntry: Identifiable, Hashable, Sendable {
 }
 
 @Observable
-public final class DevicesModel {
+public final class DevicesModel: BurrowActing {
     public enum Adding: Hashable, Sendable {
         case compare([String], confirmed: Bool)
         case waiting
@@ -119,7 +119,7 @@ public final class DevicesModel {
     }
 
     public func approve(_ request: DeviceRequest) async {
-        await run { () async throws(BurrowError) in try await self.burrow.identity.approve(request) }
+        await perform { () async throws(BurrowError) in try await self.burrow.identity.approve(request) }
         requests.removeAll { $0.id == request.id }
     }
 
@@ -129,11 +129,11 @@ public final class DevicesModel {
     }
 
     public func remove(_ device: Device) async {
-        await run { () async throws(BurrowError) in try await self.burrow.identity.removeDevice(device.id) }
+        await perform { () async throws(BurrowError) in try await self.burrow.identity.removeDevice(device.id) }
     }
 
     public func makeMain(_ device: Device) async {
-        await run { () async throws(BurrowError) in try await self.burrow.identity.handOverKeeper(to: device.id) }
+        await perform { () async throws(BurrowError) in try await self.burrow.identity.handOverKeeper(to: device.id) }
     }
 
     private func take(details: [Device.ID: DeviceDetails]) {
@@ -147,17 +147,13 @@ public final class DevicesModel {
     /// Gives the device a ring colour; the ring is how it looks in rooms and games.
     public func setRing(_ color: String, of device: Device) async {
         guard color != device.color else { return }
-        await run { () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: device.name, color: color) }
+        await perform { () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: device.name, color: color) }
     }
 
     public func rename(_ device: Device, to name: String) async {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty, name != device.name else { return }
-        await run { () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: name, color: device.color) }
-    }
-
-    private func run(function: String = #function, _ action: () async throws(BurrowError) -> Void) async {
-        if case .failure(let error) = await outcome(function: function, action) { failure = error }
+        await perform { () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: name, color: device.color) }
     }
 }
 

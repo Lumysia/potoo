@@ -58,7 +58,7 @@ public struct HostEntry: Identifiable, Hashable, Sendable {
 /// The page where the build hosts a person uses are added, renamed and removed, and where a Mac
 /// that can run a host of its own turns it on.
 @Observable
-public final class BuildHostsModel {
+public final class BuildHostsModel: BurrowActing {
     /// Where a host found by its friend code stands with this person.
     public enum Standing: Hashable, Sendable {
         case new
@@ -235,16 +235,6 @@ public final class BuildHostsModel {
         switch await outcome({ () async throws(Reason) in try await self.services.library.items() }) {
         case .success(let read): items = read
         case .failure(let reason): problem = reason
-        }
-    }
-
-    @discardableResult
-    private func perform<T>(function: String = #function, _ action: () async throws(BurrowError) -> T) async -> T? {
-        switch await outcome(function: function, action) {
-        case .success(let value): return value
-        case .failure(let error):
-            failure = error
-            return nil
         }
     }
 }

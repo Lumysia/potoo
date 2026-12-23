@@ -21,7 +21,7 @@ import enum BurrowCore.Presence
 import enum BurrowCore.Scope
 
 @Observable
-public final class FriendsModel {
+public final class FriendsModel: BurrowActing {
     public let burrow: Burrow
     public var searchText = ""
     public private(set) var rooms: [PotooInterface.PersonID: FriendRoom] = [:]
@@ -334,15 +334,6 @@ public final class FriendsModel {
     private func localOriginal(of attachment: Attachment) -> AttachmentDraft.Original? {
         guard let original = attachment.original, case .ready(let url) = attachments.originalState(of: attachment) else { return nil }
         return AttachmentDraft.Original(source: .copy(url), name: original.name, mediaType: original.mediaType)
-    }
-
-    private func perform<T>(function: String = #function, _ action: () async throws(BurrowError) -> T) async -> T? {
-        switch await outcome(function: function, action) {
-        case .success(let value): return value
-        case .failure(let error):
-            failure = error
-            return nil
-        }
     }
 }
 
