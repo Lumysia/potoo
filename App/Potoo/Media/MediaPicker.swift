@@ -28,10 +28,20 @@ final class MediaPicker {
 
     private func add(_ drafts: () async -> [MediaDraft]) async {
         isImporting = true
-        let drafts = await drafts()
+        take(await drafts())
+        isImporting = false
+    }
+
+    /// Brings back what couldn't be sent, before anything picked since.
+    func putBack(_ unsent: MediaSelection) {
+        let later = selection.items
+        selection = unsent
+        take(later)
+    }
+
+    private func take(_ drafts: [MediaDraft]) {
         problems = selection.add(drafts)
         MediaImport.discard(drafts.filter { draft in !selection.items.contains { $0.id == draft.id } })
-        isImporting = false
     }
 
     func remove(_ item: MediaDraft) {

@@ -12,7 +12,7 @@ struct ConversationScreen: View {
     @State private var view: ConversationView?
     @State private var picker = MediaPicker(limit: MediaLimits.messageItems)
     @State private var viewing: MediaViewing?
-    @State private var mode = ComposerMode.message
+    @State private var composer = ComposerModel()
     @State private var showsGroupInfo = false
     @FocusState private var isTyping: Bool
     @Namespace private var picture
@@ -31,7 +31,7 @@ struct ConversationScreen: View {
     var body: some View {
         ZStack {
             if let view {
-                MessagesList(view: view, friends: friends, mode: $mode, me: burrow.identity.me, isGroup: isGroup, topMargin: headerOverhang) { viewing = $0 }
+                MessagesList(view: view, friends: friends, mode: $composer.mode, me: burrow.identity.me, isGroup: isGroup, topMargin: headerOverhang) { viewing = $0 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -78,8 +78,8 @@ struct ConversationScreen: View {
         .toolbarVisibility(isTyping && height == .compact ? .hidden : .automatic, for: .navigationBar)
         #endif
         .safeAreaBar(edge: .bottom) {
-            Composer(friends: friends, picker: picker, chat: inviteChat, mode: $mode, view: view, isFocused: $isTyping) { text, media in
-                let sent = await friends.send(text, media: media, to: scope, replying: mode.replyTarget)
+            Composer(friends: friends, model: composer, picker: picker, chat: inviteChat, view: view, isFocused: $isTyping) { outgoing, media in
+                let sent = await friends.send(outgoing.text, media: media, to: scope, replying: outgoing.mode.replyTarget)
                 if sent, !media.isEmpty { ServingWindow.open() }
                 return sent
             }
@@ -256,213 +256,6 @@ private struct JoinRoomButton: View {
     }
 }
 
-/// The bar under a chat: a glass "+" for photos and videos, a glass text field and, once there is
-/// something to send, a prominent glass send button at the field's end. The button lies over the
-/// glass container, since the container draws its glass over anything inside it that isn't a glass
-/// view's own content. The draft lives here and nowhere else, so typing redraws only this bar,
-/// never the messages, and the field keeps its size, so only the button animates. What comes and
-/// goes above the field (the message being answered or edited, the picked photos) flows out of the
-/// field's glass and back into it.
-private struct Composer: View {
-    static let height: CGFloat = 40
-
-    let friends: FriendsModel
-    let picker: MediaPicker
-    let chat: InviteChat?
-    @Binding var mode: ComposerMode
-    let view: ConversationView?
-    let isFocused: FocusState<Bool>.Binding
-    let send: (String, MediaSelection) async -> Bool
-    @State private var draft = ""
-    @Namespace private var glass
-
-    private var canSend: Bool { friends.canSend(text: draft, media: picker.selection) && !picker.isImporting }
-
-    var body: some View {
-        GlassEffectContainer(spacing: 8) {
-            VStack(alignment: .leading, spacing: 8) {
-                if let view, mode != .message {
-                    ModeBanner(mode: $mode, view: view)
-                        .glassEffectID("mode", in: glass)
-                }
-                if !picker.selection.isEmpty || picker.isImporting {
-                    HStack {
-                        PickedMediaStrip(picker: picker, size: 56)
-                        if picker.isImporting { ProgressView().controlSize(.small) }
-                    }
-                }
-                ForEach(picker.problems, id: \.self) { problem in
-                    Label {
-                        Text(problem.message)
-                            .foregroundStyle(.secondary)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
-                            .foregroundStyle(Theme.warning)
-                    }
-                    .font(.footnote)
-                }
-                HStack(alignment: .bottom, spacing: 8) {
-                    AttachMenu(picker: picker, chat: chat)
-                        .frame(width: Self.height, height: Self.height)
-                    field
-                }
-            }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            SendButton(isVisible: canSend, action: submit)
-                .padding(4)
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .animation(.smooth(duration: 0.3), value: mode)
-        .animation(.smooth(duration: 0.3), value: picker.selection.isEmpty && !picker.isImporting)
-    }
-
-    private var field: some View {
-        TextField("Message", text: $draft, axis: .vertical)
-            .focused(isFocused)
-            .onChange(of: mode) { _, mode in
-                switch mode {
-                case .message: break
-                case .reply: isFocused.wrappedValue = true
-                case .edit(let message):
-                    if case .text(let text) = message.content { draft = text }
-                    isFocused.wrappedValue = true
-                }
-            }
-            .lineLimit(1...5)
-            .textFieldStyle(.plain)
-            .padding(.leading, 14)
-            .padding(.trailing, 44)
-            .padding(.vertical, 9)
-            .frame(minHeight: Self.height)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
-            .glassEffectID("field", in: glass)
-            .onSubmit(submit)
-    }
-
-    private func submit() {
-        let (text, media) = (draft, picker.selection)
-        if case .edit(let message) = mode {
-            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-            draft = ""
-            mode = .message
-            Task { if !(await friends.edit(message, to: text)) { draft = text; mode = .edit(message) } }
-            return
-        }
-        guard friends.canSend(text: text, media: media) else { return }
-        draft = ""
-        let replying = mode
-        mode = .message
-        picker.finish()
-        Task {
-            if !(await send(text, media)) {
-                mode = replying
-                draft = text
-                picker.selection = media
-            }
-        }
-    }
-}
-
-/// The "+" beside the field: photos and videos, files of any kind, and an invitation to play,
-/// into the room the player hosts or, without one, through a game picked here. Over a running
-/// game only the hosted room is offered, since picking a game would leave the one being played.
-private struct AttachMenu: View {
-    let picker: MediaPicker
-    let chat: InviteChat?
-    @Environment(AppModel.self) private var app
-    @Environment(\.isOnGlass) private var isInGameMenu
-    @State private var isPickingMedia = false
-    @State private var isPickingFiles = false
-    @State private var games: [Game] = []
-
-    var body: some View {
-        Menu {
-            Section {
-                Button("Photos and Videos", systemImage: "photo.on.rectangle") { isPickingMedia = true }
-                Button("File", systemImage: "doc") { isPickingFiles = true }
-            }
-            .disabled(!picker.canAdd)
-            if let chat {
-                if let room = app.play.hostedFriendRoom {
-                    Button("Invite to \(room.spec.gameName)", systemImage: "gamecontroller") {
-                        Task { _ = await app.play.inviteToHostedRoom(chat) }
-                    }
-                } else if !isInGameMenu {
-                    Menu("Invite to Play", systemImage: "gamecontroller") {
-                        PlayTogetherGames(games: games, chat: chat)
-                    }
-                }
-            }
-        } label: {
-            Label("Attach", systemImage: "plus")
-        }
-        .font(.title3.weight(.semibold))
-        .glassCircle(side: Composer.height)
-        .picksMedia(into: picker, isPresented: $isPickingMedia)
-        .picksFiles(into: picker, isPresented: $isPickingFiles)
-        .findsGamesToPlayTogether($games)
-        .task { await app.play.refreshHostedRoom() }
-    }
-}
-
-/// Above the field while answering or editing: what it is about and a button to drop it.
-private struct ModeBanner: View {
-    @Binding var mode: ComposerMode
-    let view: ConversationView
-
-    var body: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                switch mode {
-                case .reply(let message):
-                    switch view.senderName(of: message) {
-                    case .friend(let name): Text("Replying to \(name)")
-                    default: Text("Replying")
-                    }
-                    Text(verbatim: message.preview).foregroundStyle(.secondary).lineLimit(1)
-                case .edit(let message):
-                    Text("Editing")
-                    Text(verbatim: message.preview).foregroundStyle(.secondary).lineLimit(1)
-                case .message:
-                    EmptyView()
-                }
-            }
-            .font(.caption)
-            Spacer()
-            Button { mode = .message } label: { Label("Cancel", systemImage: "xmark.circle.fill").labelStyle(.iconOnly) }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
-    }
-}
-
-private struct SendButton: View {
-    let isVisible: Bool
-    let action: () -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Button(action: action) {
-            Label("Send", systemImage: "arrow.up")
-                .font(.system(size: 17, weight: .bold))
-        }
-        .glassCircle(side: 32, look: .prominent)
-        .keyboardShortcut(.return, modifiers: .command)
-        .disabled(!isVisible)
-        .allowsHitTesting(isVisible)
-        .accessibilityHidden(!isVisible)
-        .scaleEffect(isVisible || reduceMotion ? 1 : 0.55)
-        .opacity(isVisible ? 1 : 0)
-        .animation(reduceMotion ? .easeOut(duration: 0.12) : .snappy(duration: 0.22), value: isVisible)
-    }
-}
-
 private struct MessagesList: View {
     let view: ConversationView
     let friends: FriendsModel
@@ -471,6 +264,7 @@ private struct MessagesList: View {
     let isGroup: Bool
     let topMargin: CGFloat
     let open: (MediaViewing) -> Void
+    @State private var following = EndFollowing()
 
     var body: some View {
         let rows = ConversationLayout.rows(for: view.messages, me: me, isGroup: isGroup)
@@ -498,24 +292,17 @@ private struct MessagesList: View {
             .defaultScrollAnchor(.bottom)
             .contentMargins(.top, topMargin, for: .scrollContent)
             .scrollDismissesKeyboard(.interactively)
-            .onChange(of: rows.last?.id) { _, last in
-                if let last { withAnimation { proxy.scrollTo(last, anchor: .bottom) } }
+            .onChange(of: rows.last?.id) { old, last in
+                if let last, following.follows(from: old, in: rows) { withAnimation { proxy.scrollTo(last, anchor: .bottom) } }
             }
-            .onScrollGeometryChange(for: Viewport.self) { geometry in
-                Viewport(height: geometry.visibleRect.height, reachesEnd: geometry.visibleRect.maxY >= geometry.contentSize.height - 1)
+            .onScrollGeometryChange(for: EndFollowing.Viewport.self) { geometry in
+                EndFollowing.Viewport(top: geometry.visibleRect.minY, height: geometry.visibleRect.height, contentHeight: geometry.contentSize.height)
             } action: { old, new in
-                if new.height < old.height, old.reachesEnd, !new.reachesEnd, let last = rows.last?.id {
+                if following.moved(from: old, to: new), let last = rows.last?.id {
                     proxy.scrollTo(last, anchor: .bottom)
                 }
             }
         }
-    }
-
-    /// The part of the messages in view. When it gets shorter (the keyboard comes up, the panel
-    /// around the chat shrinks) while the newest message was in view, the newest stays in view.
-    private struct Viewport: Equatable {
-        var height: CGFloat
-        var reachesEnd: Bool
     }
 }
 

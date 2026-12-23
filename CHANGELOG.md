@@ -7,6 +7,8 @@
 - On iPhone and iPad, leaving a game brings Potoo back at once. When the game took long to shut down, its blank window stayed over the app and the screen was black until Potoo was closed.
 - A game started for a room that it then can't reach is closed again. It ran on unseen before, and no other game could start until it ended.
 - A build host you remove from your friends disappears from Build Hosts right away.
+- A chat keeps what you were writing while you edit a sent message, and puts it back when you cancel. A message that couldn't be sent comes back in front of what you typed since, instead of replacing it.
+- Reading earlier messages in a chat is no longer interrupted: a new message only scrolls the chat when its newest messages are in view.
 - Games are called by their own names, in the language you use Potoo in where the game has one, instead of names taken from their files with version tags and missing punctuation. Games already in your Library take the new names once their build host sends its list again.
 - Downloads opens and closes as often as you like. Once you had been to both Home and the Library, its panel could flash and vanish, and the buttons at the top then did nothing until you restarted Potoo.
 - A Mac that builds games uses all of its processor for it. The system had been holding the build host back, mostly to the slower cores, so preparing a game's shaders took more than twice as long as it needs to. The app in front stays as smooth as before.

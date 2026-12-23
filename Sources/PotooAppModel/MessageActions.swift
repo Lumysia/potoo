@@ -33,4 +33,8 @@ public enum ComposerMode: Equatable, Sendable {
     public var replyTarget: MessageID? {
         if case .reply(let message) = self { message.id } else { nil }
     }
+
+    public var editTarget: MessageID? {
+        if case .edit(let message) = self { message.id } else { nil }
+    }
 }
