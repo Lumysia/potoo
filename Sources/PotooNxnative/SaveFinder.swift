@@ -151,7 +151,7 @@ struct SaveFinder {
                     digits.append(character)
                     continue
                 }
-                if digits.count == 16, isTitleID(digits) { return TitleID(digits.uppercased()) }
+                if digits.count == 16, isTitleID(digits) { return TitleID(digits) }
                 digits = ""
             }
             let parent = current.deletingLastPathComponent()

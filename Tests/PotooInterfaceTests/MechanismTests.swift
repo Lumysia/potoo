@@ -28,6 +28,15 @@ struct MechanismTests {
         #expect(try Wire.decode([SettingID].self, from: Data(#"["mod.x/y"]"#.utf8)) == ["mod.x/y"])
     }
 
+    @Test func aTitleIsTheSameInEitherCase() throws {
+        let title: TitleID = "0100AAAA00010000"
+        #expect(TitleID("0100aaaa00010000") == title && "0100aaaa00010000" as TitleID == title)
+        #expect(try Wire.decode([TitleID].self, from: Data(#"["0100aaaa00010000"]"#.utf8)) == [title])
+        #expect(try Wire.decode([TitleID: Int].self, from: Data(#"{"0100aaaa00010000": 1}"#.utf8)) == [title: 1])
+        #expect(String(describing: TitleID("0100aaaa00010000")) == "0100AAAA00010000")
+        #expect(SettingID("mod.x") != SettingID("MOD.X"))
+    }
+
     @Test func aStoredFileThatCantBeReadIsNeverReplaced() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("stored-file-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: folder) }

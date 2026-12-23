@@ -31,7 +31,7 @@ struct CheatCollection: Sendable {
     }
 
     func url(of document: Document, for title: TitleID) -> URL {
-        root.appendingPathComponent(document.rawValue, isDirectory: true).appendingPathComponent("\(title.rawValue.uppercased()).json")
+        root.appendingPathComponent(document.rawValue, isDirectory: true).appendingPathComponent("\(title).json")
     }
 
     /// Each build's cheats in a game's cheats file, by the engine's name for the build. A build
@@ -42,7 +42,7 @@ struct CheatCollection: Sendable {
         guard let value = OrderedValue(json: data), case .object(let members) = value else { return nil }
         var builds: [String: [CheatFile]] = [:]
         for member in members {
-            guard let name = BuildName.parse(member.key), name != title.rawValue.uppercased() else { continue }
+            guard let name = BuildName.parse(member.key), name != title.rawValue else { continue }
             let text = member.value.members.compactMap { cheat -> String? in
                 if case .string(let text) = cheat.value { text } else { nil }
             }.joined(separator: "\n")

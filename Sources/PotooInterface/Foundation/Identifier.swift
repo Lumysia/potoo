@@ -1,11 +1,14 @@
 import Foundation
 
-/// What an identifier names, and which strings from outside this device can be one.
+/// What an identifier names, the one way it is written, and which strings from outside this device
+/// can be one.
 public protocol IdentifierTag {
+    static func canonical(_ rawValue: String) -> String
     static func accepts(_ rawValue: String) -> Bool
 }
 
 extension IdentifierTag {
+    public static func canonical(_ rawValue: String) -> String { rawValue }
     public static func accepts(_ rawValue: String) -> Bool { true }
 }
 
@@ -17,15 +20,15 @@ public struct Identifier<Tag: IdentifierTag>: RawRepresentable, Hashable, Compar
     public let rawValue: String
 
     public init(rawValue: String) {
-        self.rawValue = rawValue
+        self.rawValue = Tag.canonical(rawValue)
     }
 
     public init(_ rawValue: String) {
-        self.rawValue = rawValue
+        self.init(rawValue: rawValue)
     }
 
     public init(stringLiteral value: String) {
-        self.rawValue = value
+        self.init(rawValue: value)
     }
 
     /// A new random id, for things this device creates (sessions, requests, rooms).
@@ -41,7 +44,7 @@ public struct Identifier<Tag: IdentifierTag>: RawRepresentable, Hashable, Compar
 extension Identifier: Codable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
-        rawValue = try container.decode(String.self)
+        self.init(rawValue: try container.decode(String.self))
         guard Tag.accepts(rawValue) else {
             throw DecodingError.dataCorruptedError(in: container, debugDescription: "not an identifier of this kind")
         }
@@ -72,8 +75,11 @@ struct AnyCodingKey: CodingKey {
 }
 
 /// A title names folders and files wherever a game keeps something, and titles arrive from other
-/// people, so one is only letters, digits and hyphens and can never lead to another folder.
+/// people, so one is only letters, digits and hyphens and can never lead to another folder. Sources
+/// differ in the case of its digits; capitals make them one title.
 public enum TitleTag: IdentifierTag {
+    public static func canonical(_ rawValue: String) -> String { rawValue.uppercased() }
+
     public static func accepts(_ rawValue: String) -> Bool {
         !rawValue.isEmpty && rawValue.allSatisfy { $0 == "-" || $0.isASCII && ($0.isLetter || $0.isNumber) }
     }

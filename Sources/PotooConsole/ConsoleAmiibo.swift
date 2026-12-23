@@ -37,7 +37,7 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     public func catalog(for title: TitleID?) async -> AmiiboCatalog {
         let catalog = catalog()
         let checked = SourceStamp.read(stamp(AmiiboSource.figures))?.checked
-        let forGame = title.flatMap { catalog.uses.figures[TitleID($0.rawValue.uppercased())] } ?? []
+        let forGame = title.flatMap { catalog.uses.figures[$0] } ?? []
         return AmiiboCatalog(figures: catalog.figures, forGame: forGame, games: catalog.uses.games, checked: checked)
     }
 

@@ -9,7 +9,7 @@ public enum ShopArt {
     public static let timeout: TimeInterval = 15
 
     public static func bannerURL(of title: TitleID) -> URL {
-        URL(string: "https://api.nlib.cc/nx/\(title.rawValue.uppercased())/banner")!
+        URL(string: "https://api.nlib.cc/nx/\(title)/banner")!
     }
 
     public static func fetch(_ title: TitleID, to file: URL) async throws(Reason) -> Bool {
