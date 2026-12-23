@@ -47,8 +47,10 @@ actor ChunkStore {
         (cleanupsDue, cleanupDue) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
     }
 
-    func stop() {
-        for transfer in transfers.values { transfer.cancel() }
+    func stop() async {
+        let running = Array(transfers.values)
+        for transfer in running { transfer.cancel() }
+        for transfer in running { _ = await transfer.result }
     }
 
     /// What a partial download already holds is no longer free, so only the rest of a chunk counts.

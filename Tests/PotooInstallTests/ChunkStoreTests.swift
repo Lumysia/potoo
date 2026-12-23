@@ -85,4 +85,21 @@ struct ChunkStoreTests {
         try await eventually { rig.chunkFiles().isEmpty && !FileManager.default.fileExists(atPath: build.folder.path) }
         await rig.finish()
     }
+
+    @Test("stopping the installer waits until the download it cancelled no longer writes")
+    func stoppingDuringADownload() async throws {
+        let rig = try await Rig.make()
+        let store = await rig.installer.chunks
+        await rig.client.gate.trap(.fetch)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { await rig.client.gate.isHolding(.fetch) }
+        let stopping = Task {
+            await rig.installer.stop()
+            return await store.transfers.isEmpty
+        }
+        try await eventually { await store.transfers.values.allSatisfy(\.isCancelled) }
+        await rig.client.gate.release(.fetch)
+        #expect(await stopping.value)
+        await rig.finish()
+    }
 }

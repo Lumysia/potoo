@@ -127,14 +127,14 @@ public actor GameInstaller: Installer {
     }
 
     public func stop() async {
-        for task in Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners {
-            task.cancel()
-        }
-        await chunks.stop()
+        let running = Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners
         preparations = [:]
         restores = [:]
         rollbacks = [:]
         listeners = []
+        for task in running { task.cancel() }
+        await chunks.stop()
+        for task in running { await task.value }
         board.finish()
     }
 

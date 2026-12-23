@@ -68,8 +68,8 @@ struct InstallFolder: Sendable {
     var cableWants: URL { root.appending(path: CableWantList.fileName) }
 
     func writeCableWants(_ list: CableWantList) throws(Reason) {
+        try available()
         do {
-            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             try JSONEncoder().encode(list).write(to: cableWants, options: .atomic)
         } catch {
             throw Reason(error)
