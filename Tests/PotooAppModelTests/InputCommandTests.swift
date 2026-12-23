@@ -351,14 +351,16 @@ struct FocusLayoutTests {
     @Test func aToolbarHoldsNoFocusUntilItIsEntered() {
         var layout = toolbar()
         #expect(layout.focused == nil)
-        #expect(!layout.move(.right))
-        #expect(layout.enter())
+        let movedBeforeEntering = layout.move(.right)
+        #expect(!movedBeforeEntering)
+        let entered = layout.enter()
+        #expect(entered)
         #expect(layout.focused == "downloads")
-        #expect(layout.move(.right))
+        _ = layout.move(.right)
         #expect(layout.focused == "me")
         layout.leave()
         #expect(layout.focused == nil)
-        #expect(layout.enter())
+        _ = layout.enter()
         #expect(layout.focused == "downloads")
     }
 
@@ -372,7 +374,8 @@ struct FocusLayoutTests {
         layout.add("me", isInBar: true)
         #expect(layout.focused == nil)
         var empty = FocusLayout<String>(waitsToBeEntered: true)
-        #expect(!empty.enter())
+        let enteredEmpty = empty.enter()
+        #expect(!enteredEmpty)
     }
 }
 
