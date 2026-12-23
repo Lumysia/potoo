@@ -107,11 +107,7 @@ private struct BoardOrigin: View {
             let isMine = PersonIconView.isMe(person, in: app)
             VStack(alignment: .leading, spacing: 2) {
                 if board.label?.name != nil {
-                    HStack(spacing: 0) {
-                        if isMine { Text("Named by you") } else { Text("Named by \(Text(verbatim: name(of: person)))") }
-                        Text(verbatim: " · ")
-                        Text(board.gameTitle)
-                    }
+                    if isMine { Text("Named by you · \(Text(board.gameTitle))") } else { Text("Named by \(name(of: person)) · \(Text(board.gameTitle))") }
                 }
                 if board.setsOrder {
                     if isMine { Text("You set which score is best") } else { Text("\(Text(verbatim: name(of: person))) set which score is best") }

@@ -104,11 +104,8 @@ public enum GameRecordSettings {
         SettingDefinition(
             id: showScores,
             kind: .toggle,
-            title: LocalizedText(["en": "Show scores", "zh-Hans": "显示成绩"]),
-            summary: LocalizedText([
-                "en": "When off, Potoo shows no scores, and boards in the game show only your own.",
-                "zh-Hans": "关闭后，Potoo 不显示任何成绩，游戏里的排行榜也只有你自己的成绩。",
-            ]),
+            title: "Show scores",
+            summary: "When off, Potoo shows no scores, and boards in the game show only your own.",
             group: "Scores",
             isCommon: true,
             defaultValue: Varying(.bool(true)),
@@ -120,11 +117,8 @@ public enum GameRecordSettings {
         SettingDefinition(
             id: shareScores,
             kind: .toggle,
-            title: LocalizedText(["en": "Share scores with friends", "zh-Hans": "与好友分享成绩"]),
-            summary: LocalizedText([
-                "en": "When off, friends see your scores only in rooms you’re playing in with them.",
-                "zh-Hans": "关闭后，只有和你在同一个房间里玩时，好友才能看到你的成绩。",
-            ]),
+            title: "Share scores with friends",
+            summary: "When off, friends see your scores only in rooms you’re playing in with them.",
             group: "Scores",
             isCommon: true,
             defaultValue: Varying(.bool(true)),

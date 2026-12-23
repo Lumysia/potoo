@@ -52,7 +52,6 @@ Known leftovers, each with what would close it.
 - The Build Host window shows each stored build's download size, not what its kept folder takes on disk; its total counts a file several builds share once, so the rows add up to more than the total.
 - A job's steps are in the host's activity report but the window shows only the running one and a failed job's last lines; a detail view with every step's time would use what is there.
 - The Build Host window has run on fakes and compiled; with a real long build its once-a-second updates and a list of many jobs are unchecked.
-- Build step names that carry a value (`extract v393216`, `check v393216 files`) match no row of `BuildSteps.xcstrings` and show in English everywhere; the engine's events would have to give the step and its value apart.
 - The Build Hosts page shows the free space of the builds folder's drive but not how much the builds use; the host could report it per game.
 - The host doesn't check free space before a build starts; a build that fills the drive fails late.
 - Game folders: a game dumped as split parts (a folder of numbered pieces) isn't recognised, only single package files.
@@ -64,7 +63,6 @@ Known leftovers, each with what would close it.
 - The room server runs for every game that plays online rooms (`OnlineService.official`), so a game that only plays on the virtual LAN shows "matched" as not met. A build that says which services its game calls (or a matched stage that waits for a seat's game to reach the server) would fix it.
 - "Hide from friends" needs a Burrow getter for the current state before it can be a toggle under Me.
 - Publishing your own workshop entry has no screen yet.
-- Setting groups are registrant strings (`SettingDefinition.group`), so section headers aren't localized.
 - `EngineSettings.follow` registers the union of the installed builds' launcher settings, so the global settings page shows engine rows only after a game is installed; an engine-wide list from the runtime would let them show from the start.
 - The rooms module's package tests run on an in-memory double of Burrow's live rooms (`Tests/PotooRoomsTests/Switchboard.swift`). Two app assemblies on one Mac have run it over Burrow's real network (Clubhouse Games over NEX, Pokémon Scarlet over NPLN, public room deny, approve and kick, host block), on a direct path; a relay-to-direct switch, a dropped and replaced connection, and two separate devices are still to run.
 - Invites sent by the rooms module (`conversations.send` with a `RoomInvite` payload) have run only between two real assemblies, not in package tests (BurrowFake's fresh identity has no friend to send to), and their edits not at all.
@@ -151,7 +149,6 @@ Known leftovers, each with what would close it.
 - A build host's chat is hidden, not emptied: its build messages stay in Burrow's store on every device of the person. Burrow has no way to send stored, ordered data with files outside a conversation; if it gains one, the build kinds should move to it.
 - People pickers outside the app model (rooms' invite lists, friends playing) read Burrow's friend list directly and would still list a build host; they show nothing for it today because a host has no room or play status.
 - A build shows the time left in its current step only. A time for the whole build needs what each step took the last time this game was built for this platform (`step` rows by job), and a way to tell a cached step from a cold one.
-- What a step is doing right now shows in English when the engine puts a value in it (`arm64: compiling`, `prewarm (arm64)`); only fixed wording has a row in `BuildSteps.xcstrings`.
 - The owner's order to build a game ahead of any device (`HostOrder.build`) has no button yet: it is a file dropped into the host's `orders` folder. The Build Host window could offer it per game and platform.
 - Updates are only ever taken by hand. An "Update Games Automatically" setting (off by default) could bring back the old behaviour for people whose host is always on.
 - An update is offered only for a newer engine commit. A host whose builder or toolchain changed without a new engine commit, or whose game got a newer version or add-on, offers nothing by itself: the game page's version choice covers the second, nothing covers the first.

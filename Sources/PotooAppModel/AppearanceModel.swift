@@ -11,7 +11,7 @@ public enum AccentTheme: String, CaseIterable, Sendable {
     public static let definition = SettingDefinition(
         id: setting,
         kind: .custom("accent"),
-        title: LocalizedText(["en": "Accent Color", "zh-Hans": "强调色"]),
+        title: "Accent Color",
         group: "Appearance",
         defaultValue: Varying(.string(AccentTheme.system.rawValue)),
         scope: .app,

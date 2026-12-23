@@ -103,7 +103,7 @@ private struct SettingSections: View {
 
     var body: some View {
         ForEach(sections, id: \.group) { section in
-            Section(LocalizedStringKey(section.group)) {
+            Section(SuppliedText.registered(section.group)) {
                 ForEach(section.rows, id: \.definition.id) { row in
                     SettingRow(row: row, model: model)
                 }
@@ -125,7 +125,7 @@ private struct SettingRow: View {
             }
     }
 
-    private var title: String { row.definition.title.resolved(for: Locale.preferredLanguages) }
+    private var title: String { row.definition.title.shown }
 
     @ViewBuilder
     private var editor: some View {
@@ -135,7 +135,7 @@ private struct SettingRow: View {
         case .choice(let options):
             Picker(title, selection: Binding(get: { row.resolved.value }, set: { set($0) })) {
                 ForEach(options, id: \.value) { option in
-                    Text(option.title.resolved(for: Locale.preferredLanguages)).tag(option.value)
+                    Text(option.title.shown).tag(option.value)
                 }
             }
         case .range(let lower, let upper, let step):

@@ -39,13 +39,25 @@ jobs:
               - 'Sources/**'
               - 'Tests/**'
               - '.github/workflows/ci.yml'
+              - '.github/scripts/strings-check.py'
               - '.swift-version'
             app:
               - 'App/**'
               - 'Sources/PotooAppModel/**'
               - 'Sources/PotooAssembly/**'
               - '.github/workflows/ci.yml'
+              - '.github/scripts/strings-check.py'
               - '.swift-version'
+
+  strings:
+    name: every string in every language
+    needs: changes
+    if: needs.changes.outputs.package == 'true' || needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 .github/scripts/strings-check.py
 
   linux:
     name: package build and tests (Linux)
@@ -118,5 +130,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
       - run: xcodegen generate
-      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=iOS Simulator'
-      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO
+      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=iOS Simulator' -derivedDataPath build
+      - run: xcodebuild build -quiet -project Potoo.xcodeproj -scheme Potoo -destination 'generic/platform=macOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      - name: every string in the code has a row
+        run: python3 ../.github/scripts/strings-check.py build
