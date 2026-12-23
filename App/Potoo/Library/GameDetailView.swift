@@ -5,7 +5,6 @@ import SwiftUI
 struct GameDetailView: View {
     @State private var model: GameDetailModel
     @State private var showsTitle = false
-    @State private var topInset: CGFloat = 0
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var width
@@ -45,8 +44,10 @@ struct GameDetailView: View {
 
     private var isWide: Bool { width == .regular }
 
-    /// The game's page, the same on every screen: its art blurred behind the game across the
-    /// top, then the rooms friends have open for it while there are any, its details, its scores once anyone has one, and its play record once it has been played.
+    /// The game's page, the same on every screen: the game, then the rooms friends have open for
+    /// it while there are any, its details, its scores once anyone has one, and its play record
+    /// once it has been played, all scrolling over its art blurred across the whole window, which
+    /// stays put and shows through the boxes.
     private func page(_ game: Game) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: isWide ? 28 : 20) {
@@ -56,21 +57,17 @@ struct GameDetailView: View {
                 if !model.scores.played.isEmpty { ScoresCard(model: model.scores) }
                 if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
             }
+            .backgroundStyle(.regularMaterial)
             .frame(maxWidth: isWide ? 1080 : .infinity, alignment: .leading)
             .padding(.horizontal, isWide ? 32 : 16)
             .padding(.top, isWide ? 20 : 4)
             .padding(.bottom, 24)
             .frame(maxWidth: .infinity)
-            .background(alignment: .top) {
-                GameAtmosphere(game: game)
-                    .frame(height: 420)
-                    .mask {
-                        LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom)
-                    }
-                    .offset(y: -topInset)
-            }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
+        .background {
+            GameAtmosphere(game: game)
+                .ignoresSafeArea()
+        }
     }
 
     private func header(_ game: Game) -> some View {
