@@ -19,15 +19,18 @@ private struct MeButton: View {
 
     var body: some View {
         if let active = players?.active {
-            Button {
-                app.open(.me)
-            } label: {
+            Button(action: open) {
                 PlayerAvatarView(avatar: active.avatar, size: Self.size)
                     .frame(width: Self.symbolWidth)
             }
+            .controllerFocus(isInBar: true, shape: .circle, action: open)
             .accessibilityLabel(Text("Me: \(active.name)"))
             .accessibilityHint(Text("Shows your player, online identity and the other players."))
         }
+    }
+
+    private func open() {
+        app.open(.me)
     }
 }
 

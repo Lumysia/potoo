@@ -39,6 +39,7 @@ private struct UpdateAllButton: View {
         }
         .help(waiting.map(\.name).formatted(.list(type: .and)))
         .question(isPresented: $isConfirming) { confirmation(batch) }
+        .controllerFocus(isInBar: true, shape: width == .regular ? .capsule : .circle)
     }
 }
 

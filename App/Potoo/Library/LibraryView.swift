@@ -38,11 +38,13 @@ struct LibraryView: View {
             UpdatesToolbarItem(library: model, failure: $updateFailure)
             if !isEmpty {
                 ToolbarItem {
-                    Button("Add Game", systemImage: "plus") { app.open(.addGame) }
+                    Button("Add Game", systemImage: "plus", action: addGame)
+                        .controllerFocus(isInBar: true, shape: .circle, action: addGame)
                 }
                 .sheetOrigin(.addGame, in: origins)
             }
         }
+        .controllerBar()
         .failureAlert($updateFailure)
         .sheet(item: $getting) { offer in
             GetGameSheet(offer: offer, model: model).sheetSize()
@@ -52,6 +54,10 @@ struct LibraryView: View {
                 .sheetSize()
                 .growsFrom(isEmpty ? nil : .addGame, in: origins)
         }
+    }
+
+    private func addGame() {
+        app.open(.addGame)
     }
 
     private var library: some View {
@@ -231,28 +237,54 @@ struct NoGamesYet: View {
         } description: {
             Text("Games you add from a build host appear here.")
         } actions: {
-            Button("Add Game") { app.open(.addGame) }
+            Button("Add Game", action: add)
                 .buttonStyle(.borderedProminent)
+                .controllerFocus(isDefault: true, shape: .capsule, action: add)
         }
+        .controllerFocusGroup()
+    }
+
+    private func add() {
+        app.open(.addGame)
     }
 }
 
+/// Which games the grid shows and in what order: the system's menu, and the same options as a
+/// controller's menu panel, reached from the toolbar above the grid.
 private struct LibraryViewOptions: View {
     @Bindable var model: LibraryModel
 
     var body: some View {
         Menu {
-            Picker("Show", selection: $model.filter) {
-                Text("All Games").tag(LibraryModel.Filter.all)
-                Text("Installed").tag(LibraryModel.Filter.installed)
-            }
-            Picker("Sort By", selection: $model.order) {
-                Text("Recently Played").tag(LibraryModel.Order.recent)
-                Text("Name").tag(LibraryModel.Order.name)
-            }
+            Picker("Show", selection: $model.filter) { tags(Self.filters) }
+            Picker("Sort By", selection: $model.order) { tags(Self.orders) }
         } label: {
             Label("View Options", systemImage: "line.3.horizontal.decrease")
         }
+        .controllerOpens(options, isInBar: true, shape: .circle)
+    }
+
+    private static var filters: [(value: LibraryModel.Filter, name: Text)] {
+        [(.all, Text("All Games")), (.installed, Text("Installed"))]
+    }
+
+    private static var orders: [(value: LibraryModel.Order, name: Text)] {
+        [(.recent, Text("Recently Played")), (.name, Text("Name"))]
+    }
+
+    private func tags<Value: Hashable>(_ options: [(value: Value, name: Text)]) -> some View {
+        ForEach(options, id: \.value) { $0.name.tag($0.value) }
+    }
+
+    private var options: ChoiceList {
+        ChoiceList(id: "view-options", title: Text("View Options"), sections: [
+            Self.filters.map { choice($0, \.filter) },
+            Self.orders.map { choice($0, \.order) },
+        ])
+    }
+
+    private func choice<Value: Hashable>(_ option: (value: Value, name: Text), _ setting: ReferenceWritableKeyPath<LibraryModel, Value>) -> Choice {
+        Choice(id: "\(option.value)", title: option.name, isChecked: model[keyPath: setting] == option.value) { model[keyPath: setting] = option.value }
     }
 }
 

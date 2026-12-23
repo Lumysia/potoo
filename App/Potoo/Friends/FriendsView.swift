@@ -16,13 +16,19 @@ struct FriendsSection: View {
                 } description: {
                     Text("Friends, chats and rooms need an online identity.")
                 } actions: {
-                    Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.friends)) }
+                    Button("Set Up Online Identity", action: setUp)
                         .buttonStyle(.borderedProminent)
+                        .controllerFocus(isDefault: true, shape: .capsule, action: setUp)
                 }
                 .navigationTitle("Friends")
                 .meButton()
+                .controllerFocusGroup()
             }
         }
+    }
+
+    private func setUp() {
+        app.identity.begin(resuming: .section(.friends))
     }
 }
 
