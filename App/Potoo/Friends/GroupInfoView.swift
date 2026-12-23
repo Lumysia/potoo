@@ -47,6 +47,7 @@ struct GroupInfoView: View {
                     members(of: group)
                     Section {
                         Button("Leave Group", role: .destructive) { isLeaving = true }
+                            .controllerFocus { isLeaving = true }
                     } footer: {
                         if model.isOnlyAdmin {
                             Text("You’re the only admin. Make someone else an admin first, or nobody will be able to rename the group or change who is in it.")
@@ -62,39 +63,47 @@ struct GroupInfoView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
                         .defaultButton { dismiss() }
+                        .controllerFocus(isInBar: true) { dismiss() }
                 }
             }
             .navigationDestination(item: $shownMember) { person in
                 FriendProfilePage(person: PotooInterface.PersonID(person.description))
+                    .controllerBack()
             }
             .sheet(isPresented: $isAddingPeople) {
                 AddPeopleView(model: model)
                     .sheetSize()
             }
-            .confirmationDialog("Leave \(model.group?.name ?? "")?", isPresented: $isLeaving, titleVisibility: .visible) {
-                AsyncButton("Leave Group", role: .destructive) {
-                    guard await model.friends.leave(model.id) else { return }
-                    if app.friendsDestination == .chat(model.scope) { app.friendsDestination = nil }
-                }
-            } message: {
-                Text("You stop getting its messages, and its members see that you left.")
-            }
-            .confirmationDialog("Remove \(removing.map { $0.name.text } ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { member in
-                AsyncButton("Remove from Group", role: .destructive) { await model.remove(member.person) }
-            } message: { _ in
-                Text("They stop getting the group’s messages. You can add them again later.")
-            }
-            .alert("Couldn’t Use This Photo", isPresented: $isPhotoRejected) {
-                Button("OK") {}
-            } message: {
-                Text("Choose another photo.")
-            }
+            .question(isPresented: $isLeaving) { leaving }
+            .question(removing.map(removal)) { removing = nil }
+            .question(isPresented: $isPhotoRejected, style: .alert) { Self.photoRejected }
             .failureAlert(model.friends.failure, covered: isAddingPeople) { model.friends.failure = nil }
             .onChange(of: model.group == nil) { _, left in
                 if left { dismiss() }
             }
             .onChange(of: app.friendsDestination) { dismiss() }
         }
+    }
+
+    private var leaving: ChoiceList {
+        ChoiceList(id: "leave", title: Text("Leave \(model.group?.name ?? "")?"), message: Text("You stop getting its messages, and its members see that you left."), choices: [
+            Choice(id: "leave", title: Text("Leave Group"), role: .destructive) {
+                Task {
+                    guard await model.friends.leave(model.id) else { return }
+                    if app.friendsDestination == .chat(model.scope) { app.friendsDestination = nil }
+                }
+            },
+        ], startsOnCancel: true)
+    }
+
+    private func removal(_ member: GroupMemberRow) -> ChoiceList {
+        ChoiceList(id: "remove-\(member.person)", title: Text("Remove \(member.name.text)?"), message: Text("They stop getting the group’s messages. You can add them again later."), choices: [
+            Choice(id: "remove", title: Text("Remove from Group"), role: .destructive) { Task { await model.remove(member.person) } },
+        ], startsOnCancel: true)
+    }
+
+    private static var photoRejected: ChoiceList {
+        ChoiceList(id: "photo-rejected", title: Text("Couldn’t Use This Photo"), message: Text("Choose another photo."), choices: [], startsOnCancel: true, cancelTitle: Text("OK"))
     }
 
     private func editing(_ group: ChatGroup) -> some View {
@@ -109,6 +118,7 @@ struct GroupInfoView: View {
             }
             if group.avatar != nil {
                 AsyncButton("Remove Photo", role: .destructive) { await model.removePhoto() }
+                    .controllerFocus()
             }
         } footer: {
             Text("Everyone in the group sees its name and photo.")
@@ -138,6 +148,7 @@ struct GroupInfoView: View {
                             .background(.tint.opacity(0.15), in: .circle)
                     }
                 }
+                .controllerFocus { isAddingPeople = true }
                 .formRowButtons()
             }
         } header: {
@@ -174,6 +185,7 @@ private struct MemberRow: View {
     var body: some View {
         if permissions.canManage(member) {
             managed
+                .controllerOpens(choices)
                 .contextMenu { menu }
                 .swipeActions {
                     Button("Remove", systemImage: "person.badge.minus", action: remove)
@@ -182,6 +194,7 @@ private struct MemberRow: View {
         } else if member.known != nil, !member.isMe {
             Button(action: show) { label.contentShape(.rect) }
                 .buttonStyle(.plain)
+                .controllerFocus(action: show)
         } else {
             label
         }
@@ -222,6 +235,18 @@ private struct MemberRow: View {
         }
         .pickerStyle(.inline)
         Button("Remove from Group", systemImage: "person.badge.minus", role: .destructive, action: remove)
+    }
+
+    /// The menu's choices, as a controller's menu panel shows them.
+    private var choices: ChoiceList {
+        let profile = member.known == nil ? [] : [Choice(id: "profile", title: Text("Profile"), systemImage: "person.crop.circle", perform: show)]
+        let roles = GroupRole.allCases.reversed().map { role in
+            Choice(id: "\(role)", title: Text(role.title), isChecked: member.role == role) { Task { await setRole(role) } }
+        }
+        return ChoiceList(id: "member-\(member.person)", title: Text(verbatim: member.name.text), sections: [
+            profile + roles,
+            [Choice(id: "remove", title: Text("Remove from Group"), systemImage: "person.badge.minus", role: .destructive, perform: remove)],
+        ])
     }
 
     private var label: some View {
@@ -274,6 +299,7 @@ private struct AddPeopleView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
+                        .controllerFocus(isInBar: true) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton("Add") {
@@ -281,6 +307,7 @@ private struct AddPeopleView: View {
                     }
                     .defaultButton()
                     .disabled(picked.isEmpty)
+                    .controllerFocus(isInBar: true)
                 }
             }
             .failureAlert(model.friends.failure) { model.friends.failure = nil }

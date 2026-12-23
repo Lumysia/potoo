@@ -52,22 +52,25 @@ struct ProfileAction: View {
                     .contentTransition(.symbolEffect(.replace))
             }
             .glassCircle(side: Self.side, look: .action)
+            .controllerFocus(shape: .circle)
         }
     }
 }
 
-/// A round glass button of a page's top that opens a menu, drawn and named like the others.
-struct ProfileMenu<Content: View>: View {
+/// A round glass button of a page's top that opens a menu of `list`, drawn and named like the
+/// others.
+struct ProfileMenu: View {
     let title: LocalizedStringKey
     let systemImage: String
-    @ViewBuilder let content: Content
+    let list: ChoiceList
 
     var body: some View {
         ProfileActionName(title: title) {
-            Menu { content } label: {
+            Menu { ChoiceMenu(sections: list.sections) } label: {
                 Label(title, systemImage: systemImage)
             }
             .glassCircle(side: ProfileAction.side, look: .action)
+            .controllerOpens(list, shape: .circle)
         }
     }
 }
@@ -86,18 +89,21 @@ struct ProfileToggle: View {
     var body: some View {
         let shown = pending ?? isOn
         ProfileActionName(title: title) {
-            Toggle(isOn: Binding(get: { shown }, set: { value in
-                pending = value
-                Task {
-                    await set(value)
-                    pending = nil
-                }
-            })) {
+            Toggle(isOn: Binding(get: { shown }, set: change)) {
                 Label(title, systemImage: systemImage)
                     .symbolVariant(shown ? .fill : .none)
                     .contentTransition(.symbolEffect(.replace))
             }
             .toggleStyle(GlassCircleToggleStyle(side: ProfileAction.side, color: color))
+            .controllerFocus(shape: .circle) { change(!shown) }
+        }
+    }
+
+    private func change(_ value: Bool) {
+        pending = value
+        Task {
+            await set(value)
+            pending = nil
         }
     }
 }
