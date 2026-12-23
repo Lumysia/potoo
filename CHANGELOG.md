@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Asking for a game again right after cancelling it builds the game. The new request could be cancelled along with the old one.
 - Potoo says when it can't read your library, your play time or your players, and offers Try Again. It used to show an empty library, no play time, or the wrong player.
 - Setting up an online identity tells a mistyped recovery phrase from a missing connection, and a group that can't be made or a server that can't be added says why.
 - When something fails, Potoo says what in more cases, in your language: a save in iCloud that just changed, a file too large to send, something only a room's host can do. These all said "Something went wrong.", and saves that couldn't be imported and a failed start showed an internal code.

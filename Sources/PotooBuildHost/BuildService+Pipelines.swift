@@ -55,7 +55,7 @@ extension BuildService {
                 throw Reason.malformed.with(["job": row.id])
             }
             let manifest = try Wire.decode(BuildManifest.self, from: row.manifest)
-            try update(job) { $0.state = .running; $0.startedAt = Date() }
+            try begin(job)
             let folder = layout.job(job)
             let work = folder.appending(path: "work")
             let output = folder.appending(path: "out")

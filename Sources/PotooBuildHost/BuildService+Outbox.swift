@@ -58,6 +58,12 @@ extension BuildService {
         }
     }
 
+    /// Tells everyone still waiting for a cancelled job.
+    static func answerCancelled(_ job: BuildJobID, in db: Database) throws {
+        try answerRequests(of: job, .failed(step: "queue", logTail: [], reason: .cancelled), in: db)
+        try answerPipelineWaiters(of: job, in: db) { PipelineFailed(request: $0, reason: .cancelled) }
+    }
+
     /// Tells every device still waiting for the archive `job` makes how it ended.
     static func answerPipelineWaiters<Kind: DataKind>(of job: BuildJobID, in db: Database, _ message: (BuildRequestID) -> Kind) throws {
         for var waiter in try PipelineWaiterRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) {
