@@ -70,9 +70,10 @@ public actor BurrowBuildClient: BuildServiceClient {
         for friend in friends { await read(friend) }
     }
 
+    private var known: Set<PotooInterface.PersonID> { Set(catalogs.keys).union(statuses.keys) }
+
     public func hosts() async -> [BuildHost] {
-        let known = Set(catalogs.keys).union(statuses.keys)
-        return known.map { BuildHost(id: $0, name: names[$0] ?? $0.rawValue, status: statuses[$0]) }.sorted { $0.id < $1.id }
+        known.map { BuildHost(id: $0, name: names[$0] ?? $0.rawValue, status: statuses[$0]) }.sorted { $0.id < $1.id }
     }
 
     public func catalog(of host: PotooInterface.PersonID) async -> HostCatalog? {
@@ -316,9 +317,11 @@ extension BurrowBuildClient {
         for person in fresh.keys where names[person] == nil {
             if let id = BurrowCore.PersonID(person.rawValue) { await name(id) }
         }
+        let known = known
         statuses = fresh
         for request in logs.keys { tellStatus(request) }
-        hub.send(.hosts)
+        if known != self.known { hub.send(.hosts) }
+        hub.send(.status)
     }
 
     /// Adds to a request's updates why its host holds it back and where it stands there, when
@@ -347,10 +350,11 @@ extension BurrowBuildClient {
             case HostCatalog.descriptor.name where fromHost:
                 let catalog = try HostCatalog.decoded(from: payload.bytes, version: payload.version)
                 if names[host] == nil { await name(friend) }
-                if let known = catalogs[host], known.published > catalog.published { return }
+                if let last = catalogs[host], last.published > catalog.published { return }
+                let isNew = !known.contains(host)
                 catalogs[host] = catalog
+                if isNew { hub.send(.hosts) }
                 hub.send(.catalog(host))
-                hub.send(.hosts)
             case BuildAccepted.descriptor.name where fromHost:
                 let accepted = try BuildAccepted.decoded(from: payload.bytes, version: payload.version)
                 hostOf[accepted.request] = host
@@ -390,7 +394,7 @@ extension BurrowBuildClient {
 
     func rename(to people: [BurrowCore.PersonID: String]) {
         var changed = false
-        for host in Set(catalogs.keys).union(statuses.keys) {
+        for host in known {
             guard let id = BurrowCore.PersonID(host.rawValue), let name = people[id], names[host] != name else { continue }
             names[host] = name
             changed = true

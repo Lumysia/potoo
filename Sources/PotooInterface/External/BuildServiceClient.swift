@@ -41,7 +41,10 @@ public enum PipelineUpdate: Hashable, Sendable {
 
 /// What changed on the client's side.
 public enum BuildClientChange: Hashable, Sendable {
+    /// Which hosts there are, or what one is called.
     case hosts
+    /// What a host says of itself now, or that it went offline.
+    case status
     case catalog(PersonID)
 }
 

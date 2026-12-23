@@ -264,6 +264,15 @@ public struct InstallState: Hashable, Sendable {
             if case .failed = self { false } else { true }
         }
 
+        /// Whether `other` is the same step, only further along or held up: progress on it, not a
+        /// change of what is going on. A failure is never progress on another.
+        public func isSameStep(as other: Preparation) -> Bool {
+            switch (self, other) {
+            case (.building, .building), (.downloadable, .downloadable), (.downloading, .downloading), (.placing, .placing): true
+            default: false
+            }
+        }
+
         /// Whether the player can stop it: not once the downloaded build is being laid out.
         public var canStop: Bool {
             if case .placing = self { false } else { isWorking }

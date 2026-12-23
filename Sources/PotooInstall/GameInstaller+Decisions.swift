@@ -11,13 +11,6 @@ struct Effects: Sendable {
     var rollback = false
 }
 
-/// The preparation phase shown for a game, and the request it belongs to; a report from any
-/// other request is stale and ignored.
-struct Phase: Sendable {
-    var owner: BuildRequestID?
-    var preparation: InstallState.Preparation
-}
-
 extension GameInstaller {
     /// Runs `body` once every earlier decision about `title` has finished, so decisions about one
     /// game never interleave. A body never waits for another turn of the same game.
@@ -29,7 +22,7 @@ extension GameInstaller {
     }
 
     func apply(_ effects: Effects, to title: TitleID) async {
-        hub.send(title)
+        board.changed(title)
         pumpRecords()
         pumpHeld()
         if let request = effects.cancel {
@@ -53,16 +46,14 @@ extension GameInstaller {
         preparations.removeValue(forKey: title)?.cancel()
         restores.removeValue(forKey: title)?.cancel()
         rollbacks.removeValue(forKey: title)?.cancel()
-        phases[title] = nil
-        downloads[title] = nil
+        board.clear(title)
     }
 
     /// Makes a new request from the library's current play choice, replacing any under way.
     /// Runs inside a turn.
     func begin(_ title: TitleID) async -> Effects {
         preparations.removeValue(forKey: title)?.cancel()
-        phases[title] = nil
-        downloads[title] = nil
+        board.clear(title)
         let choice = await library.choice(for: title)
         do throws(Reason) {
             let replaced = try await transact { db -> BuildRequestID? in
@@ -85,11 +76,11 @@ extension GameInstaller {
                 }
                 follow(preparation)
             } catch {
-                phases[title] = Phase(owner: nil, preparation: .failed(error))
+                board.fail(title, error)
             }
             return Effects(cancel: replaced)
         } catch {
-            phases[title] = Phase(owner: nil, preparation: .failed(error))
+            board.fail(title, error)
             return Effects()
         }
     }
@@ -252,7 +243,7 @@ extension GameInstaller {
     public func reclaim(_ item: Reclaimable) async throws(Reason) {
         if item.kind == .cache {
             try await clearCache(of: item.title)
-            hub.send(item.title)
+            board.changed(item.title)
             return
         }
         let withdrawn = InstallIntent(device: device.id, title: item.title, wanted: false, at: now())

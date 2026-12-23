@@ -1,3 +1,4 @@
+import PotooAppModel
 import PotooInterface
 import SwiftUI
 
@@ -22,6 +23,20 @@ struct PreparationProgress: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
+        }
+    }
+}
+
+/// A game's preparation as it moves, for a view that shows how far it is; only what is inside
+/// is drawn again with every step of it.
+struct LivePreparation<Content: View>: View {
+    let game: Game
+    @ViewBuilder let content: (InstallState.Preparation) -> Content
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let preparation = game.install.preparation {
+            content(app.downloads.current(preparation, of: game.id))
         }
     }
 }

@@ -77,6 +77,17 @@ public struct Reclaimable: Hashable, Sendable {
     }
 }
 
+/// Where a game's preparation is now.
+public struct InstallProgress: Hashable, Sendable {
+    public var title: TitleID
+    public var preparation: InstallState.Preparation
+
+    public init(title: TitleID, preparation: InstallState.Preparation) {
+        self.title = title
+        self.preparation = preparation
+    }
+}
+
 /// A game on this device from "not prepared" to "playable": requests, downloads, verification,
 /// the atomic switch, the kept fallback and deletion. Follows the library's play choice and the
 /// per-device install intent; each concrete request is fixed once sent.
@@ -102,6 +113,9 @@ public protocol Installer: Sendable {
     func reclaim(_ item: Reclaimable) async throws(Reason)
     /// Why the game can't launch right now, or `.available`.
     func launchAvailability(of title: TitleID) async -> Availability
-    /// Titles whose install state changed.
+    /// Titles whose install state changed: the build, the step of its preparation, or what blocks
+    /// it. How far a step is comes from `progress()` instead.
     func changes() -> AsyncStream<TitleID>
+    /// Every preparation as it moves, in order, the start of each step included.
+    func progress() -> AsyncStream<InstallProgress>
 }

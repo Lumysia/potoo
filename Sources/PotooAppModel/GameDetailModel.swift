@@ -75,7 +75,7 @@ public final class GameDetailModel {
             }
             group.addTask { await self.scores.follow() }
             group.addTask { await self.followDevices() }
-            group.addTask { for await _ in client { await self.reload() } }
+            group.addTask { for await change in client where change != .status { await self.reload() } }
             group.addTask { for await _ in covers { await self.reload() } }
             group.addTask { for await change in rooms where change == .friendRooms { await self.reloadFriendRooms() } }
         }

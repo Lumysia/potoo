@@ -28,7 +28,7 @@ public actor GameInstaller: Installer {
     let minimumOS: OSVersion
     let now: @Sendable () -> Date
     let announceCableWants: (@Sendable () -> Void)?
-    let hub = EventHub<TitleID>()
+    let board = PreparationBoard()
     let log = Log("install")
 
     var turns = SerialChains<TitleID>()
@@ -36,9 +36,6 @@ public actor GameInstaller: Installer {
     var preparations: [TitleID: Task<Void, Never>] = [:]
     var restores: [TitleID: Task<Void, Never>] = [:]
     var rollbacks: [TitleID: Task<Void, Never>] = [:]
-    var phases: [TitleID: Phase] = [:]
-    var downloads: [TitleID: DownloadProgress] = [:]
-    var rateTicker: Task<Void, Never>?
     var transfers: [Digest: Task<Void, any Error>] = [:]
     var transferWaiters: [Digest: Set<UUID>] = [:]
     var reservations: [String: Reservation] = [:]
@@ -130,7 +127,7 @@ public actor GameInstaller: Installer {
     /// games' drive is there.
     public func drivesChanged() async {
         await openFolder()
-        for title in await knownTitles() { hub.send(title) }
+        for title in await knownTitles() { board.changed(title) }
     }
 
     private func openFolder() async {
@@ -157,10 +154,9 @@ public actor GameInstaller: Installer {
 
     /// Stops every task this installer runs; for an app shutting down and for tests.
     public func stop() {
-        for task in Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners + [rateTicker].compactMap({ $0 }) {
+        for task in Array(preparations.values) + Array(restores.values) + Array(rollbacks.values) + listeners {
             task.cancel()
         }
-        rateTicker = nil
         for transfer in transfers.values {
             transfer.cancel()
         }
@@ -168,7 +164,7 @@ public actor GameInstaller: Installer {
         restores = [:]
         rollbacks = [:]
         listeners = []
-        hub.finish()
+        board.finish()
     }
 
     public func state(of title: TitleID) async -> InstallState {
@@ -180,7 +176,7 @@ public actor GameInstaller: Installer {
 
     public func states() async -> [InstallState] {
         let stored = (try? await database.read { db in (try InstallTables.records(db), try InstallTables.preparations(db)) }) ?? ([], [])
-        let titles = Set(stored.0.map(\.title) + stored.1.map(\.title) + phases.keys).sorted()
+        let titles = Set(stored.0.map(\.title) + stored.1.map(\.title) + board.titles).sorted()
         var states: [InstallState] = []
         for title in titles {
             states.append(await state(title, record: stored.0.first { $0.title == title }, preparation: stored.1.first { $0.title == title }))
@@ -198,13 +194,13 @@ public actor GameInstaller: Installer {
         await apply(effects, to: title)
     }
 
-    /// Stops preparing. A game with nothing installed yet is no longer wanted on this device, so
-    /// it isn't prepared again at the next start; an update just stops, the installed build stays.
     public func allowRelay(_ title: TitleID) async {
         guard let request = try? await database.read({ db in try InstallTables.preparation(title, db)?.request.id }) else { return }
         await client.allowRelay(for: request)
     }
 
+    /// Stops preparing. A game with nothing installed yet is no longer wanted on this device, so
+    /// it isn't prepared again at the next start; an update just stops, the installed build stays.
     public func cancel(_ title: TitleID) async {
         let withdrawn = InstallIntent(device: device.id, title: title, wanted: false, at: now())
         let effects = try? await turn(title) { () async throws(Reason) -> Effects in
@@ -300,7 +296,11 @@ public actor GameInstaller: Installer {
     }
 
     public nonisolated func changes() -> AsyncStream<TitleID> {
-        hub.subscribe()
+        board.changes()
+    }
+
+    public nonisolated func progress() -> AsyncStream<InstallProgress> {
+        board.progress()
     }
 
     func state(_ title: TitleID, record: InstallRecord?, preparation: PreparationRecord?) async -> InstallState {
@@ -323,7 +323,7 @@ public actor GameInstaller: Installer {
             current: current,
             awaitingFirstLaunch: record?.awaitingFirstLaunch ?? false,
             fallback: record?.fallback.map { folder.installed($0, on: device) },
-            preparation: phases[title]?.preparation ?? (preparation?.failure ?? record?.rolledBack).map { .failed($0) },
+            preparation: board[title] ?? (preparation?.failure ?? record?.rolledBack).map { .failed($0) },
             blocked: blocked,
             update: update
         )

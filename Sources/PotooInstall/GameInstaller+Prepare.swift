@@ -1,7 +1,6 @@
 import Foundation
 import GRDB
 import PotooInterface
-import Synchronization
 
 extension GameInstaller {
     func makePreparation(_ title: TitleID, _ choice: PlayChoice) async throws(Reason) -> PreparationRecord {
@@ -20,7 +19,7 @@ extension GameInstaller {
     func follow(_ preparation: PreparationRecord) {
         let title = preparation.title
         preparations[title]?.cancel()
-        phases[title] = Phase(owner: preparation.request.id, preparation: .building(nil))
+        board.begin(title, for: preparation.request.id)
         preparations[title] = Task { [weak self] in await self?.run(preparation) }
     }
 
@@ -49,11 +48,11 @@ extension GameInstaller {
                 case .standing(let now):
                     if let phase = now.logged(after: standing) { log.note("\(line) \(phase)") }
                     standing = now
-                    setPhase(title, request, .building(standing, paused: paused))
+                    board.show(.building(standing, paused: paused), of: title, for: request)
                 case .paused(let reason):
                     log.note("\(line) phase=\(reason.map { "paused reason=\($0.logged)" } ?? "unpaused")")
                     paused = reason
-                    setPhase(title, request, .building(standing, paused: paused))
+                    board.show(.building(standing, paused: paused), of: title, for: request)
                 case .finished(.failed(let step, _, let reason)):
                     throw reason.with(["step": step])
                 case .finished(.built(let artifact)):
@@ -115,19 +114,25 @@ extension GameInstaller {
         try await admit(key, missing: missing, from: preparation.host, layout: layoutBytes(of: artifact))
         defer { release(key) }
         log.note("\(line) phase=downloading chunks=\(missing.count) bytes=\(missing.reduce(0) { $0 + $1.size }) held=\(chunks.count - missing.count)")
-        downloads[title] = DownloadProgress(
+        let started = now()
+        let download = DownloadProgress(
             reusedLocally: chunks.filter { folder.has($0.digest) }.reduce(0) { $0 + $1.size },
             chunks: Dictionary(uniqueKeysWithValues: missing.map { ($0.digest, TransferProgress(toDownload: $0.size)) }),
-            startedAt: now()
+            startedAt: started
         )
-        keepPublishingRates()
-        setPhase(title, request, .downloadable)
-        publishProgress(title)
+        board.show(.downloadable, of: title, for: request)
+        board.startDownload(of: title, for: request, download, at: started)
+        let rates = Task { [board, now] in
+            while (try? await Task.sleep(for: .seconds(1))) != nil {
+                board.refreshRate(of: title, for: request, at: now())
+            }
+        }
+        defer { rates.cancel() }
         for chunk in missing {
             try await obtain(chunk, from: preparation.host, for: request)
             try Task.checkCancellation(or: .cancelled)
         }
-        setPhase(title, request, .placing)
+        board.show(.placing, of: title, for: request)
         let placing = ContinuousClock.now
         let build = InstallRecord.Build(request: request, host: preparation.host, artifact: artifact)
         try await place(build)
@@ -155,9 +160,9 @@ extension GameInstaller {
             }
             self.preparations[title] = nil
             self.rollbacks.removeValue(forKey: title)?.cancel()
-            self.clearPhase(title, build.request)
+            self.board.end(title, for: build.request)
         }
-        hub.send(title)
+        board.changed(title)
         pumpHeld()
         await joinArchives()
     }
@@ -174,53 +179,9 @@ extension GameInstaller {
             }
             guard failed else { return }
             self.preparations[title] = nil
-            self.clearPhase(title, request)
+            self.board.end(title, for: request)
         }
-        hub.send(title)
-    }
-
-    func setPhase(_ title: TitleID, _ owner: BuildRequestID, _ preparation: InstallState.Preparation) {
-        guard phases[title]?.owner == owner else { return }
-        phases[title] = Phase(owner: owner, preparation: preparation)
-        hub.send(title)
-    }
-
-    func clearPhase(_ title: TitleID, _ owner: BuildRequestID) {
-        guard phases[title]?.owner == owner else { return }
-        phases[title] = nil
-        downloads[title] = nil
-        hub.send(title)
-    }
-
-    /// Has the rate of every running download fall or rise once a second, so a download that went
-    /// quiet shows it without waiting for the next report.
-    func keepPublishingRates() {
-        guard rateTicker == nil else { return }
-        rateTicker = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                guard let self, await self.republishRates() else { return }
-            }
-        }
-    }
-
-    private func republishRates() -> Bool {
-        let moment = now()
-        for (title, download) in downloads {
-            guard case .downloading(let shown)? = phases[title]?.preparation, let owner = phases[title]?.owner else { continue }
-            let current = download.total(at: moment)
-            if current != shown { setPhase(title, owner, .downloading(current)) }
-        }
-        guard !downloads.isEmpty else {
-            rateTicker = nil
-            return false
-        }
-        return true
-    }
-
-    func publishProgress(_ title: TitleID) {
-        guard let download = downloads[title], let owner = phases[title]?.owner else { return }
-        setPhase(title, owner, .downloading(download.total(at: now())))
+        board.changed(title)
     }
 }
 
@@ -232,47 +193,6 @@ private extension BuildStanding {
         case (.running(let now), .running(let before)) where now.stepIndex == before.stepIndex: nil
         case (.running(let now), _): "phase=building step=\(now.stepIndex + 1) of=\(now.stepCount)"
         }
-    }
-}
-
-/// A download's progress: bytes already on the device, and each missing chunk's transfer, which
-/// itself may reuse pieces found locally.
-struct DownloadProgress: Sendable {
-    var reusedLocally: Int64
-    var chunks: [Digest: TransferProgress]
-    private var reported: Set<Digest> = []
-    private var rate = TransferRate()
-
-    init(reusedLocally: Int64, chunks: [Digest: TransferProgress], startedAt now: Date) {
-        self.reusedLocally = reusedLocally
-        self.chunks = chunks
-        rate.moved(0, at: now)
-    }
-
-    /// Takes a chunk's newer progress; reports arrive out of order, so a smaller one is ignored.
-    /// A chunk's first report after it started or waited holds the bytes its partial file already
-    /// had, which are in the total but didn't arrive now, so the rate doesn't count them.
-    mutating func update(_ digest: Digest, _ progress: TransferProgress, at now: Date) -> Bool {
-        guard let known = chunks[digest],
-              progress.reused + progress.downloaded > known.reused + known.downloaded
-              || progress.reused + progress.downloaded == known.reused + known.downloaded && progress != known
-        else { return false }
-        let found = reported.insert(digest).inserted || known.waiting != nil
-        rate.moved(found ? 0 : progress.downloaded - known.downloaded, at: now)
-        chunks[digest] = progress
-        return true
-    }
-
-    func total(at now: Date) -> TransferProgress {
-        let sum = chunks.values.reduce(TransferProgress(reused: reusedLocally, toDownload: 0)) { sum, part in
-            TransferProgress(
-                reused: sum.reused + part.reused,
-                downloaded: sum.downloaded + part.downloaded,
-                toDownload: sum.toDownload + part.toDownload,
-                waiting: [sum.waiting, part.waiting].compactMap { $0 }.min { $0.since < $1.since }
-            )
-        }
-        return TransferProgress(reused: sum.reused, downloaded: sum.downloaded, toDownload: sum.toDownload, waiting: sum.waiting, bytesPerSecond: sum.waiting == nil ? rate.bytesPerSecond(at: now) : nil)
     }
 }
 
