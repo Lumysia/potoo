@@ -56,6 +56,8 @@ struct MessageRow: View {
     let friends: FriendsModel
     @Binding var mode: ComposerMode
     let open: (MediaViewing) -> Void
+    /// Whether this is the chat's newest message, where a controller's focus starts.
+    var isNewest = false
     @Environment(AppModel.self) private var app
     @State private var confirmsDelete = false
 
@@ -67,8 +69,9 @@ struct MessageRow: View {
     var body: some View {
         if message.content == .retracted {
             UnsentLine(sender: bubble.isMine ? nil : sender)
-                .contextMenu { deleteButton }
-                .confirmationDialog("Delete this message from your devices?", isPresented: $confirmsDelete, titleVisibility: .visible) { deleteConfirmation }
+                .controllerFocus(isDefault: isNewest)
+                .contextChoices(ChoiceList(id: "message-\(message.id)", title: Text("Message"), choices: [deletion]))
+                .question(isPresented: $confirmsDelete) { deleteQuestion }
         } else {
             row
         }
@@ -98,6 +101,7 @@ struct MessageRow: View {
                     content
                 }
                 .contextMenu { menu }
+                .controllerOpens(choices, isDefault: isNewest, shape: .rounded(18))
                 if bubble.showsStatus, let status = message.status {
                     StatusText(status: status)
                         .padding(.horizontal, 4)
@@ -107,40 +111,64 @@ struct MessageRow: View {
         }
         .frame(maxWidth: Self.widest, alignment: side)
         .frame(maxWidth: .infinity, alignment: side)
-        .confirmationDialog("Delete this message from your devices?", isPresented: $confirmsDelete, titleVisibility: .visible) { deleteConfirmation }
+        .question(isPresented: $confirmsDelete) { deleteQuestion }
     }
 
+    /// The context menu: the choices a controller's panel offers too, with Share between them,
+    /// which only the menu can hold.
     @ViewBuilder
     private var menu: some View {
-        let actions = MessageActions(message, me: app.identity.burrow?.identity.me ?? message.sender)
-        if actions.canReply {
-            Button { mode = .reply(message) } label: { Label("Reply", systemImage: "arrowshape.turn.up.left") }
-        }
-        if let text = actions.copyText {
-            Button { Pasteboard.copy(text, sensitive: false) } label: { Label("Copy", systemImage: "doc.on.doc") }
-        }
-        if actions.canEdit {
-            Button { mode = .edit(message) } label: { Label("Edit", systemImage: "pencil") }
-        }
-        if actions.canSave {
-            Button { Task { await friends.saveToSavedMessages(message) } } label: { Label("Save to Saved Messages", systemImage: "bookmark") }
-        }
-        if actions.hasAttachments, let files = friends.files(of: message) {
+        let sections = choiceSections
+        ChoiceMenu(sections: [sections[0]])
+        if MessageActions(message, me: me).hasAttachments, let files = friends.files(of: message) {
             ShareLink(items: files) { Label("Share", systemImage: "square.and.arrow.up") }
         }
-        if actions.canUnsend {
-            Button(role: .destructive) { Task { await friends.unsend(message) } } label: { Label("Undo Send", systemImage: "arrow.uturn.backward.circle") }
+        ChoiceMenu(sections: [sections[1]])
+    }
+
+    private var choices: ChoiceList {
+        ChoiceList(id: "message-\(message.id)", title: Text("Message"), sections: choiceSections)
+    }
+
+    /// What can be done with the message, then what takes it back or away.
+    private var choiceSections: [[Choice]] {
+        let actions = MessageActions(message, me: me)
+        var uses: [Choice] = []
+        if !message.attachments.isEmpty {
+            uses.append(Choice(id: "view", title: Text("View"), systemImage: "photo") { open(MediaViewing(attachments: message.attachments, index: 0)) })
         }
-        deleteButton
+        if actions.canReply {
+            uses.append(Choice(id: "reply", title: Text("Reply"), systemImage: "arrowshape.turn.up.left") { mode = .reply(message) })
+        }
+        if let text = actions.copyText {
+            uses.append(Choice(id: "copy", title: Text("Copy"), systemImage: "doc.on.doc") { Pasteboard.copy(text, sensitive: false) })
+        }
+        if actions.canEdit {
+            uses.append(Choice(id: "edit", title: Text("Edit"), systemImage: "pencil") { mode = .edit(message) })
+        }
+        if actions.canSave {
+            uses.append(Choice(id: "save", title: Text("Save to Saved Messages"), systemImage: "bookmark") { Task { await friends.saveToSavedMessages(message) } })
+        }
+        var ends: [Choice] = []
+        if actions.canUnsend {
+            ends.append(Choice(id: "unsend", title: Text("Undo Send"), systemImage: "arrow.uturn.backward.circle", role: .destructive) { Task { await friends.unsend(message) } })
+        }
+        ends.append(deletion)
+        return [uses, ends]
     }
 
-    private var deleteButton: some View {
-        Button(role: .destructive) { confirmsDelete = true } label: { Label("Delete for Me", systemImage: "trash") }
+    private var me: BurrowCore.PersonID {
+        app.identity.burrow?.identity.me ?? message.sender
     }
 
-    @ViewBuilder
-    private var deleteConfirmation: some View {
-        Button("Delete for Me", role: .destructive) { Task { await friends.deleteForMe(message) } }
+    private var deletion: Choice {
+        Choice(id: "delete", title: Text("Delete for Me"), systemImage: "trash", role: .destructive) { confirmsDelete = true }
+    }
+
+    private var deleteQuestion: ChoiceList {
+        ChoiceList(id: "delete-\(message.id)", title: Text("Delete this message from your devices?"), choices: [
+            Choice(id: "delete", title: Text("Delete for Me"), role: .destructive) { Task { await friends.deleteForMe(message) } },
+        ], startsOnCancel: true)
     }
 
     @ViewBuilder
@@ -307,6 +335,7 @@ struct InviteCard: View {
             .accessibilityElement(children: .combine)
             action
                 .buttonBorderShape(.capsule)
+                .controllerFocus(shape: .capsule)
         }
         .padding(12)
         .background(.fill.tertiary, in: .rect(cornerRadius: 18))

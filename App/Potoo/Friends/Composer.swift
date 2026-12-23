@@ -67,6 +67,7 @@ struct Composer: View {
     private var field: some View {
         TextField("Message", text: $model.text, axis: .vertical)
             .focused(isFocused)
+            .controllerField(isFocused)
             .onChange(of: model.mode) { _, mode in
                 if mode != .message { isFocused.wrappedValue = true }
             }
@@ -115,6 +116,14 @@ private struct AttachMenu: View {
     @State private var games: [Game] = []
 
     var body: some View {
+        if let invitations {
+            menu.controllerOpens(invitations, shape: .circle)
+        } else {
+            menu
+        }
+    }
+
+    private var menu: some View {
         Menu {
             Section {
                 Button("Photos and Videos", systemImage: "photo.on.rectangle") { isPickingMedia = true }
@@ -123,9 +132,7 @@ private struct AttachMenu: View {
             .disabled(!picker.canAdd)
             if let chat {
                 if let room = app.play.hostedFriendRoom {
-                    Button("Invite to \(room.spec.gameName)", systemImage: "gamecontroller") {
-                        Task { _ = await app.play.inviteToHostedRoom(chat) }
-                    }
+                    ChoiceButton(choice: hostedInvite(room, chat))
                 } else if !isInGameMenu {
                     Menu("Invite to Play", systemImage: "gamecontroller") {
                         PlayTogetherGames(games: games, chat: chat)
@@ -141,6 +148,22 @@ private struct AttachMenu: View {
         .picksFiles(into: picker, isPresented: $isPickingFiles)
         .findsGamesToPlayTogether($games)
         .task { await app.play.refreshHostedRoom() }
+    }
+
+    /// What a controller's panel offers from the menu: the invitation, since it can't pick photos
+    /// or files.
+    private var invitations: ChoiceList? {
+        guard let chat else { return nil }
+        if let room = app.play.hostedFriendRoom {
+            return ChoiceList(id: "invite-hosted", title: Text("Invite to Play"), choices: [hostedInvite(room, chat)])
+        }
+        return isInGameMenu ? nil : PlayTogetherGames.choices(games, inviting: chat, app: app)
+    }
+
+    private func hostedInvite(_ room: RoomState, _ chat: InviteChat) -> Choice {
+        Choice(id: "hosted", title: Text("Invite to \(room.spec.gameName)"), systemImage: "gamecontroller") {
+            Task { _ = await app.play.inviteToHostedRoom(chat) }
+        }
     }
 }
 
@@ -192,6 +215,7 @@ private struct SendButton: View {
         }
         .glassCircle(side: side, look: .prominent)
         .keyboardShortcut(.return, modifiers: .command)
+        .controllerFocus(shape: .circle, action: action)
         .disabled(!isVisible)
         .allowsHitTesting(isVisible)
         .accessibilityHidden(!isVisible)

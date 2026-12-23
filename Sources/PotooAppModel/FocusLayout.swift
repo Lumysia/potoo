@@ -3,8 +3,8 @@ import Foundation
 /// Where a game controller's focus is among a page's buttons and rows, found by where they sit
 /// on screen, so the d-pad goes the way it points whatever the layout. Focus starts on the
 /// default item, else the first on screen outside the bars (a sheet's Cancel or Done), which are
-/// reached by moving to them. A layout that waits to be entered (a page's toolbar) holds no focus
-/// until `enter` and again after `leave`.
+/// reached by moving to them. A layout that waits to be entered (a page's toolbar, the pane beside
+/// a list) holds no focus until `enter` and again after `leave`.
 public struct FocusLayout<ID: Hashable> {
     public private(set) var focused: ID?
 
@@ -18,8 +18,18 @@ public struct FocusLayout<ID: Hashable> {
 
     private var items: [ID: Item] = [:]
     private var wasMoved = false
-    private let waitsToBeEntered: Bool
     private var isEntered: Bool
+
+    /// Whether the layout holds focus only once it is entered. A pane shown alone, as the list
+    /// beside it gives way on a narrow screen, stops waiting and takes focus at once.
+    public var waitsToBeEntered: Bool {
+        didSet {
+            guard waitsToBeEntered != oldValue else { return }
+            isEntered = !waitsToBeEntered
+            wasMoved = false
+            place()
+        }
+    }
 
     public init(waitsToBeEntered: Bool = false) {
         self.waitsToBeEntered = waitsToBeEntered

@@ -31,15 +31,14 @@ private struct InputFocus: ViewModifier {
     let look: FocusLook
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.showsInputFocus) private var showsInputFocus
-    @Environment(\.controllerBar) private var bar
-    @Environment(\.isInControllerBar) private var isInBar
+    @Environment(\.controllerRegions) private var regions
     @Environment(\.inputLayer) private var layer
 
     private static let gap: CGFloat = 3
     private static let width: CGFloat = 2.5
     private static let growth: CGFloat = 14
 
-    private var isShown: Bool { isFocused && showsInputFocus && bar?.quiets(layer: layer, isInBar: isInBar) != true }
+    private var isShown: Bool { isFocused && showsInputFocus && !regions.quiets(layer: layer) }
 
     func body(content: Content) -> some View {
         switch look {

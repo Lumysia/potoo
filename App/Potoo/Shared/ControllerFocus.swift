@@ -12,12 +12,45 @@ extension EnvironmentValues {
     @Entry var hasControllerFocus = false
     /// What a controller's Menu button opens on the stops here: the choices of their context menu.
     @Entry var controllerMenu: ChoiceList?
-    /// The toolbar of the section page the views here are on or were presented from
-    /// (`controllerBar`).
-    @Entry var controllerBar: ControllerFocusGroup?
-    /// Whether the views here belong to their page's toolbar, so they answer a controller while
-    /// focus is up there and the rest of the page doesn't.
-    @Entry var isInControllerBar = false
+    /// The parts of the section page the views here are on that a controller enters from the
+    /// page's own focus, and which of them the views are in.
+    @Entry var controllerRegions = ControllerRegions()
+}
+
+/// A part of a section page a controller enters from the page's own focus: its toolbar
+/// (`controllerBar`), or the pane beside its list (`controllerPane`).
+enum ControllerRegion: Hashable {
+    case bar, pane
+}
+
+/// The regions of a section page and which of them the views here are in. While focus is in a
+/// region, only the views in it answer the controller and show focus on the page; the sheets
+/// and alerts above it are layers of their own.
+struct ControllerRegions {
+    private var groups: [ControllerRegion: ControllerFocusGroup] = [:]
+    private var memberships: Set<ControllerRegion> = []
+
+    subscript(region: ControllerRegion) -> ControllerFocusGroup? {
+        get { groups[region] }
+        set { groups[region] = newValue }
+    }
+
+    func isIn(_ region: ControllerRegion) -> Bool {
+        memberships.contains(region)
+    }
+
+    mutating func set(_ region: ControllerRegion, isIn: Bool) {
+        if isIn { memberships.insert(region) } else { memberships.remove(region) }
+    }
+
+    @MainActor func quiets(layer: Int) -> Bool {
+        layer == InputLayer.window && groups.contains { $0.value.isEnteredFromPage && !memberships.contains($0.key) }
+    }
+
+    /// Takes focus out of every region, as the keyboard moves the page's own focus.
+    @MainActor func leave() {
+        for group in groups.values { group.leave() }
+    }
 }
 
 extension View {
@@ -61,7 +94,21 @@ extension View {
     /// toolbar nothing else on the page answers the controller or shows focus. Typing in a search
     /// field is left to the keyboard.
     func controllerBar() -> some View {
-        modifier(BarOwner())
+        modifier(RegionOwner(region: .bar, entry: .up, isAlone: false))
+    }
+
+    /// Makes the views marked `inControllerPane` inside this view the pane beside its list
+    /// (Friends' requests and chats): moving right from the list enters the pane, the d-pad goes
+    /// through its stops, and B, or moving left from its leftmost stop, goes back to the list.
+    /// While focus is in the pane the list doesn't answer the controller or show focus. A pane
+    /// shown alone, its list hidden on a narrow screen, has focus without being entered.
+    func controllerPane(isAlone: Bool) -> some View {
+        modifier(RegionOwner(region: .pane, entry: .right, isAlone: isAlone))
+    }
+
+    /// Puts the stops inside into the pane of the `controllerPane` around this view.
+    func inControllerPane() -> some View {
+        modifier(PaneContent())
     }
 
     /// A stop that A presses by running `action`.
@@ -81,17 +128,22 @@ extension View {
     @ObservationIgnored private var layout: FocusLayout<UUID>
 
     init(waitsToBeEntered: Bool = false) {
+        self.waitsToBeEntered = waitsToBeEntered
         layout = FocusLayout(waitsToBeEntered: waitsToBeEntered)
     }
 
-    /// Whether a group that waits to be entered, a toolbar, has focus.
+    private(set) var waitsToBeEntered: Bool
+
+    /// Whether a group that waits to be entered, a toolbar or a pane, has focus.
     var isEntered: Bool { focused != nil }
 
-    /// Whether focus in this toolbar quiets a view at `layer`: the page under the toolbar answers
-    /// the controller and shows focus only while focus isn't up there, and the sheets and alerts
-    /// above the page aren't touched.
-    func quiets(layer: Int, isInBar: Bool) -> Bool {
-        isEntered && !isInBar && layer == InputLayer.window
+    /// Whether focus came into the group from the page around it, which then stays quiet. A pane
+    /// shown alone has focus with nothing around it to quiet.
+    var isEnteredFromPage: Bool { waitsToBeEntered && isEntered }
+
+    func setWaitsToBeEntered(_ waits: Bool) {
+        if waitsToBeEntered != waits { waitsToBeEntered = waits }
+        change { $0.waitsToBeEntered = waits }
     }
 
     func add(_ id: UUID, isDefault: Bool, isInBar: Bool, isEnabled: Bool) {
@@ -167,29 +219,58 @@ private struct FocusGroupOwner: ViewModifier {
     }
 }
 
-private struct BarOwner: ViewModifier {
-    @State private var bar = ControllerFocusGroup(waitsToBeEntered: true)
+private struct RegionOwner: ViewModifier {
+    let region: ControllerRegion
+    let entry: GridDirection
+    let isAlone: Bool
+    @State private var group = ControllerFocusGroup(waitsToBeEntered: true)
 
     func body(content: Content) -> some View {
         content
-            .environment(\.controllerBar, bar)
+            .transformEnvironment(\.controllerRegions) { regions in
+                regions[region] = group
+                regions.set(region, isIn: false)
+            }
             .controllerCommands(isFallback: true, answer)
-            .onDisappear { bar.leave() }
+            .transformEnvironment(\.controllerRegions) { regions in
+                regions[region] = group
+                regions.set(region, isIn: true)
+            }
+            .onChange(of: isAlone, initial: true) { group.setWaitsToBeEntered(!isAlone) }
+            .onDisappear { group.leave() }
     }
 
     private func answer(_ command: InputCommand) -> Bool {
-        guard bar.isEntered else { return command == .move(.up) && bar.enter() }
+        guard group.isEntered else { return command == .move(entry) && group.enter() }
+        guard !isAlone else { return group.handle(command) }
         switch command {
         case .back:
-            bar.leave()
-        case .move(.down):
-            if !bar.handle(command) { bar.leave() }
+            group.leave()
+        case .move(entry.opposite):
+            if !group.handle(command) { group.leave() }
         case .move:
-            _ = bar.handle(command)
+            _ = group.handle(command)
         default:
             break
         }
         return true
+    }
+}
+
+private struct PaneContent: ViewModifier {
+    @Environment(\.controllerRegions) private var regions
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { reader in
+            content
+                .transformEnvironment(\.controllerRegions) { $0.set(.pane, isIn: true) }
+                .environment(\.showsInputFocus, ControllerInput.shared.isControllerInUse)
+                .onChange(of: regions[.pane]?.focused) { _, focused in
+                    guard let focused, ControllerInput.shared.isControllerInUse else { return }
+                    withAnimation(reduceMotion ? nil : .smooth) { reader.scrollTo(focused) }
+                }
+        }
     }
 }
 
@@ -200,7 +281,7 @@ private struct FocusStop: ViewModifier {
     let answer: (InputCommand) -> Bool
     @State private var id = UUID()
     @Environment(\.controllerFocus) private var pageGroup
-    @Environment(\.controllerBar) private var bar
+    @Environment(\.controllerRegions) private var regions
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.controllerMenu) private var menu
     @Environment(\.showChoices) private var showChoices
@@ -222,20 +303,20 @@ private struct FocusStop: ViewModifier {
                     showChoices(menu)
                     return true
                 }
-                .environment(\.isInControllerBar, isInPageBar)
-                .transformEnvironment(\.showsInputFocus) { if isInPageBar { $0 = ControllerInput.shared.isControllerInUse } }
+                .transformEnvironment(\.controllerRegions) { if isInSectionBar { $0.set(.bar, isIn: true) } }
+                .transformEnvironment(\.showsInputFocus) { if isInSectionBar { $0 = ControllerInput.shared.isControllerInUse } }
         } else {
             content
         }
     }
 
     /// The group the stop is in: its sheet's or page's, else, for a button in a section page's
-    /// toolbar, that toolbar.
+    /// toolbar, that toolbar, and else the pane it is in.
     private var group: ControllerFocusGroup? {
-        pageGroup ?? (isInBar ? bar : nil)
+        pageGroup ?? (isInBar ? regions[.bar] : nil) ?? (regions.isIn(.pane) ? regions[.pane] : nil)
     }
 
-    private var isInPageBar: Bool { pageGroup == nil && isInBar && bar != nil }
+    private var isInSectionBar: Bool { pageGroup == nil && isInBar && regions[.bar] != nil }
 
     /// A stop that is off stays reachable while it has a menu, so its actions (a mod's Delete)
     /// still are.

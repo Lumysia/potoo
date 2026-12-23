@@ -377,6 +377,28 @@ struct FocusLayoutTests {
         let enteredEmpty = empty.enter()
         #expect(!enteredEmpty)
     }
+
+    @Test func aPaneShownAloneTakesFocusAndWaitsAgainBesideItsList() {
+        var layout = FocusLayout<String>(waitsToBeEntered: true)
+        layout.add("decline")
+        layout.setFrame("decline", CGRect(x: 0, y: 0, width: 80, height: 30))
+        layout.add("accept")
+        layout.setFrame("accept", CGRect(x: 100, y: 0, width: 80, height: 30))
+        #expect(layout.focused == nil)
+        layout.waitsToBeEntered = false
+        #expect(layout.focused == "decline")
+        layout.leave()
+        #expect(layout.focused == "decline")
+        layout.waitsToBeEntered = true
+        #expect(layout.focused == nil)
+    }
+
+    @Test func everyDirectionHasItsOpposite() {
+        for direction in GridDirection.allCases {
+            #expect(direction.opposite != direction)
+            #expect(direction.opposite.opposite == direction)
+        }
+    }
 }
 
 struct ControllerAdjustTests {

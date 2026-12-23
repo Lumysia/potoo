@@ -168,6 +168,7 @@ private struct ChatHeader: View {
         if let open {
             Button(action: open) { label }
                 .buttonStyle(.plain)
+                .controllerFocus(shape: .capsule, action: open)
                 .accessibilityLabel(isGroup ? Text("Group Info") : Text("\(title.text), Profile"))
                 .accessibilityValue(isGroup ? Text(verbatim: title.text) : Text(verbatim: ""))
         } else {
@@ -254,6 +255,7 @@ private struct JoinRoomButton: View {
         } label: {
             Label("Join", systemImage: "gamecontroller.fill")
         }
+        .controllerFocus(shape: .capsule)
     }
 }
 
@@ -274,6 +276,7 @@ private struct MessagesList: View {
                 LazyVStack(spacing: 0) {
                     if view.hasOlder {
                         AsyncButton("Show Earlier Messages") { try? await view.loadOlder() }
+                            .controllerFocus(shape: .capsule)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                     }
@@ -283,7 +286,7 @@ private struct MessagesList: View {
                         case .timestamp(let date):
                             TimestampHeading(date: date)
                         case .bubble(let bubble):
-                            MessageRow(bubble: bubble, view: view, friends: friends, mode: $mode, open: open)
+                            MessageRow(bubble: bubble, view: view, friends: friends, mode: $mode, open: open, isNewest: row.id == rows.last?.id)
                                 .padding(.top, bubble.startsRun ? 8 : 2)
                         }
                     }

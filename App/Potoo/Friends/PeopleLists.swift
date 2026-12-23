@@ -8,7 +8,7 @@ struct BlockedView: View {
 
     var body: some View {
         List(model.blocked) { person in
-            ProfileButton(person: PotooInterface.PersonID(person.id.description)) {
+            ProfileButton(person: PotooInterface.PersonID(person.id.description), ring: .rounded(10)) {
                 HStack(spacing: 12) {
                     PersonAvatarView(person: person, size: 40)
                     Text(person.displayName)
@@ -37,8 +37,10 @@ struct RequestsView: View {
                 Spacer()
                 AsyncButton("Decline") { await model.decline(person) }
                     .buttonStyle(.bordered)
+                    .controllerFocus(shape: .capsule)
                 AsyncButton("Accept") { await model.accept(person) }
                     .buttonStyle(.borderedProminent)
+                    .controllerFocus(shape: .capsule)
             }
             .busyScope()
         }
