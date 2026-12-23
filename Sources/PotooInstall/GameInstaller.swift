@@ -104,6 +104,10 @@ public actor GameInstaller: Installer {
                 await self?.archiveArrived(chunk, for: request)
             }
         })
+        let cleanups = chunks.cleanupsDue
+        listeners.append(Task { [weak self] in
+            for await _ in cleanups { await self?.collect() }
+        })
         await openFolder()
         sendIntents()
     }

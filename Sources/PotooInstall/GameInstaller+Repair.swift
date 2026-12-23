@@ -6,8 +6,9 @@ extension GameInstaller {
     /// Deletes files nothing refers to: not a build on record, not a preparation (running or
     /// failed, so a retry reuses what it fetched), not a build a session is running (even one
     /// that left its record), not work in flight. Runs only at points where the installer itself
-    /// ends nothing a session uses: at startup, and after a first launch, a rollback, a deletion
-    /// or a reclaim. If files were added while it read the records, it reads them again.
+    /// ends nothing a session uses: at startup, after a first launch, a rollback, a deletion
+    /// or a reclaim, and once work ended that one of those had to spare files for. If files were
+    /// added while it read the records, it reads them again.
     func collect() async {
         while true {
             let epoch = await chunks.epoch

@@ -55,4 +55,33 @@ struct ChunkStoreTests {
         #expect(folder.has(chunk.digest))
         await rig.finish()
     }
+
+    @Test("removing a game while it downloads leaves no files once the download has stopped")
+    func removalDuringADownload() async throws {
+        let rig = try await Rig.make()
+        await rig.client.gate.trap(.fetch, after: 1)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { await rig.client.gate.isHolding(.fetch) }
+        #expect(!rig.chunkFiles().isEmpty)
+        try await rig.installer.delete(rig.title)
+        await rig.client.gate.release(.fetch)
+        try await eventually { rig.chunkFiles().isEmpty }
+        await rig.finish()
+    }
+
+    @Test("an archive that arrives for a game removed meanwhile leaves no files")
+    func archiveOfARemovedGame() async throws {
+        let rig = try await Rig.make()
+        await rig.client.gate.trap(.pipeline)
+        let build = try await rig.install()
+        await rig.client.gate.trap(.fetch)
+        await rig.client.gate.release(.pipeline)
+        try await eventually { await rig.client.gate.isHolding(.fetch) }
+        let deleting = Task { try await rig.installer.delete(rig.title) }
+        try await eventually { await rig.state().current == nil }
+        await rig.client.gate.release(.fetch)
+        try await deleting.value
+        try await eventually { rig.chunkFiles().isEmpty && !FileManager.default.fileExists(atPath: build.folder.path) }
+        await rig.finish()
+    }
 }

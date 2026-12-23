@@ -237,7 +237,7 @@ import Testing
     @Test("stored copies of what the host holds become links at the next start")
     func sharesAtStart() async throws {
         let rig = try await Rig.make()
-        let build = try await rig.install()
+        let build = try await rig.joined(try await rig.install())
         let source = try await Source(of: build, on: rig.device)
         defer { source.remove() }
         for digest in source.digests {

@@ -31,12 +31,14 @@ extension ChunkStore {
     }
 
     /// Deletes every file `protected` and the work in flight don't need, unless files joined the
-    /// store since `read`, when `protected` may miss them; says whether it did.
+    /// store since `read`, when `protected` may miss them; says whether it did. What only that
+    /// work needed is owed another cleanup once it ends.
     func collect(keeping protected: InstallFolder.Protected, asOf read: Int) -> Bool {
         guard epoch == read else { return false }
         var protected = protected
-        protected.digests.formUnion(transfers.keys)
-        protected.digests.formUnion(reservations.values.flatMap(\.digests))
+        let working = Set(transfers.keys).union(reservations.values.flatMap(\.digests))
+        owesCleanup = !working.isSubset(of: protected.digests) || !placing.isSubset(of: protected.requests)
+        protected.digests.formUnion(working)
         protected.requests.formUnion(placing)
         folder.collect(keeping: protected)
         return true
