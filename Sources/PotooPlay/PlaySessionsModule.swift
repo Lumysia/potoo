@@ -325,7 +325,9 @@ public actor PlaySessionsModule: PlaySessions {
                     await parts.installer.firstLaunchEnded(evidence.title, request: evidence.buildRequest, playable: false)
                 }
                 let record = PlayRecord(session: evidence.session, title: evidence.title, device: device.id, gameBuild: evidence.gameBuild, started: evidence.started, playable: evidence.playable, ended: evidence.ended ?? evidence.lastEvidence, outcome: outcome, lastSave: saves.last { $0.isProgress(of: followed.slot) })
-                if await settle(record, activity: nil), failure == nil {
+                var activity: FriendActivity?
+                if let playable = evidence.playable { activity = await startedPlaying(followed, at: playable) }
+                if await settle(record, activity: activity), failure == nil {
                     await forget(evidence.session, runtime: engine.runtime)
                 }
                 if let failure, evidence.title == title { blocked = failure }
@@ -345,6 +347,11 @@ public actor PlaySessionsModule: PlaySessions {
             }
         }
         return nil
+    }
+
+    private func startedPlaying(_ session: Followed, at playable: Date) async -> FriendActivity? {
+        guard await parts.settings.value(of: ActivityKind.startedPlaying.setting, for: nil)?.value != .bool(false) else { return nil }
+        return FriendActivity(id: "play/\(session.id)", kind: .startedPlaying, title: session.title, gameName: session.gameName, at: playable)
     }
 
     private struct SessionSaves {
@@ -389,9 +396,7 @@ public actor PlaySessionsModule: PlaySessions {
                 playable = at
                 running?.summary.playable = at
                 await presence.publish(PlayingStatus(title: title, gameName: launch.gameName, since: at))
-                if await parts.settings.value(of: ActivityKind.startedPlaying.setting, for: nil)?.value != .bool(false) {
-                    activity = FriendActivity(id: "play/\(id)", kind: .startedPlaying, title: title, gameName: launch.gameName, at: at)
-                }
+                activity = await startedPlaying(launch, at: at)
                 if launch.firstLaunch, let request = launch.request { await parts.installer.firstLaunchEnded(title, request: request, playable: true) }
                 hub.send(.playable(id))
                 let held = saves.held

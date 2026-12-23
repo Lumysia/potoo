@@ -163,16 +163,6 @@ enum HostDatabase {
         }
     }
 
-    static func inMemory() throws(Reason) -> DatabaseQueue {
-        do {
-            let queue = try DatabaseQueue()
-            try migrator.migrate(queue)
-            return queue
-        } catch {
-            throw Reason.unexpected.with(["operation": "open-database", "error": String(describing: error)])
-        }
-    }
-
     private static var migrator: DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("buildhost.v1") { db in

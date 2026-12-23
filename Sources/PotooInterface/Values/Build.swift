@@ -131,10 +131,6 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
     public func chunks(for device: DeviceInfo) -> [Chunk] {
         chunks.filter { $0.variant == nil || $0.variant == device.gpuArchitecture }
     }
-
-    public func totalSize(for device: DeviceInfo) -> Int64 {
-        chunks(for: device).reduce(0) { $0 + $1.size }
-    }
 }
 
 /// A build placed on this device, ready for the engine runtime.

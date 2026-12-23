@@ -247,7 +247,7 @@ private struct ComposerCard: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            HStack(spacing: 8) {
+            ActivityChips {
                 Button { compose(.photo) } label: {
                     Label { Text("Photo") } icon: { Image(systemName: "photo.fill").foregroundStyle(Theme.success) }
                         .frame(maxWidth: .infinity)
@@ -261,7 +261,6 @@ private struct ComposerCard: View {
                         .frame(maxWidth: .infinity)
                 }
             }
-            .activityChips()
             .menuStyle(.button)
         }
         .padding(14)

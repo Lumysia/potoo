@@ -144,7 +144,7 @@ private struct LinkCodeView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical)
             } footer: {
-                Text("On a device that has your identity, open Me › Devices › Add Device and scan this code, or paste its link there.")
+                Text("On a device that has your identity, open Me › Devices and Hosts › Add Device and scan this code, or paste its link there.")
             }
             Section {
                 ShareLink(item: link) {

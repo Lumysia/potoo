@@ -57,7 +57,7 @@ struct BuildHostsView: View {
                                         .foregroundStyle(Theme.onFill)
                                         .padding(.horizontal, 6)
                                         .frame(minWidth: 20, minHeight: 20)
-                                        .background(.red, in: .capsule)
+                                        .background(Theme.badge, in: .capsule)
                                 }
                             }
                         } label: {

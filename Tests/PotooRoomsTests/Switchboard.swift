@@ -252,7 +252,12 @@ final class TestLive: Live {
 
     func publicRooms(in topics: [RoomTopic]) -> AsyncStream<[PublicRoom]> {
         let listings = board.listings.withLock { $0.filter { !Set($0.topics).isDisjoint(with: topics) } }
-        return AsyncStream { $0.yield(listings) }
+        let rooms = board.rooms.withLock { $0 }
+        return AsyncStream { stream in
+            stream.yield(listings.map { listing in
+                PublicRoom(id: listing.id, topics: listing.topics, details: listing.details, guests: rooms[listing.id]?.state.withLock { $0.guests.count } ?? 0, guestLimit: listing.guestLimit, expires: listing.expires, ticket: listing.ticket)
+            })
+        }
     }
 
     func openPublicRoom(topics: [RoomTopic], details: Data, guestLimit: Int?) async throws(BurrowError) -> any PublicRoomHost {

@@ -16293,42 +16293,42 @@
         }
       }
     },
-    "On a device that has your identity, open Me › Devices › Add Device and scan this code, or paste its link there.": {
+    "On a device that has your identity, open Me › Devices and Hosts › Add Device and scan this code, or paste its link there.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne auf einem Gerät mit deiner Identität „Ich“ › „Geräte“ › „Gerät hinzufügen“ und scanne diesen Code, oder füge dort den Link ein."
+            "value": "Öffne auf einem Gerät mit deiner Identität „Ich“ › „Geräte und Hosts“ › „Gerät hinzufügen“ und scanne diesen Code, oder füge dort den Link ein."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En un dispositivo que tenga tu identidad, abre Yo › Dispositivos › Añadir dispositivo y escanea este código, o pega allí su enlace."
+            "value": "En un dispositivo que tenga tu identidad, abre Yo › Dispositivos y hosts › Añadir dispositivo y escanea este código, o pega allí su enlace."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sur un appareil qui a votre identité, ouvrez Moi › Appareils › Ajouter un appareil et scannez ce code, ou collez-y son lien."
+            "value": "Sur un appareil qui a votre identité, ouvrez Moi › Appareils et hôtes › Ajouter un appareil et scannez ce code, ou collez-y son lien."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "あなたのIDがあるデバイスで“自分”›“デバイス”›“デバイスを追加”を開き、このコードを読み取るか、リンクをペーストしてください。"
+            "value": "あなたのIDがあるデバイスで“自分”›“デバイスとホスト”›“デバイスを追加”を開き、このコードを読み取るか、リンクをペーストしてください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在已有你身份的设备上打开“我”›“设备”›“添加设备”，扫描这个二维码，或者在那里粘贴它的链接。"
+            "value": "在已有你身份的设备上打开“我”›“设备与主机”›“添加设备”，扫描这个二维码，或者在那里粘贴它的链接。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "在已有你身分的裝置上打開「我」›「裝置」›「加入裝置」，掃描這個行動條碼，或在那裡貼上它的連結。"
+            "value": "在已有你身分的裝置上打開「我」›「裝置與主機」›「加入裝置」，掃描這個行動條碼，或在那裡貼上它的連結。"
           }
         }
       }
@@ -26227,42 +26227,42 @@
         }
       }
     },
-    "Your saves stay in iCloud. If a build host still has the game, you can add it again from the Library.": {
+    "Your saves are kept. If a build host still has the game, you can add it again from the Library.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Spielstände bleiben in iCloud. Wenn ein Build-Host das Spiel noch hat, kannst du es aus der Mediathek wieder hinzufügen."
+            "value": "Deine Spielstände bleiben erhalten. Wenn ein Build-Host das Spiel noch hat, kannst du es aus der Mediathek wieder hinzufügen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus partidas se quedan en iCloud. Si un host de compilación aún tiene el juego, puedes volver a añadirlo desde la biblioteca."
+            "value": "Tus partidas se conservan. Si un host de compilación aún tiene el juego, puedes volver a añadirlo desde la biblioteca."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vos sauvegardes restent dans iCloud. Si un hôte de compilation a toujours le jeu, vous pourrez l’ajouter de nouveau depuis la bibliothèque."
+            "value": "Vos sauvegardes sont conservées. Si un hôte de compilation a toujours le jeu, vous pourrez l’ajouter de nouveau depuis la bibliothèque."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "セーブデータはiCloudに残ります。ビルドホストにまだゲームがあれば、ライブラリからもう一度追加できます。"
+            "value": "セーブデータは残ります。ビルドホストにまだゲームがあれば、ライブラリからもう一度追加できます。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "存档会保留在 iCloud 中。如果构建主机上还有这款游戏，之后可以从游戏库重新添加。"
+            "value": "存档会保留下来。如果构建主机上还有这款游戏，之后可以从游戏库重新添加。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你的存檔會保留在 iCloud 中。如果建置主機上還有這款遊戲，你可以從遊戲庫重新加入。"
+            "value": "你的存檔會保留下來。如果建置主機上還有這款遊戲，你可以從遊戲庫重新加入。"
           }
         }
       }

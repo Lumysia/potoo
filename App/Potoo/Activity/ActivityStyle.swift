@@ -30,10 +30,19 @@ extension View {
             .contentShape(.contextMenuPreview, .rect(cornerRadius: ActivityStyle.cardRadius))
             #endif
     }
+}
 
-    func activityChips() -> some View {
-        font(.subheadline.weight(.semibold))
-            .lineLimit(1)
+/// The buttons under a post or the composer: side by side, or one under another when the text is
+/// so large that they wouldn't fit a line.
+struct ActivityChips<Content: View>: View {
+    @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        layout { content }
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             .foregroundStyle(.primary)
             .buttonStyle(.bordered)
             .buttonBorderShape(.capsule)

@@ -14,6 +14,7 @@ nonisolated enum Theme {
     static let playing = Color("Playing")
     static let mute = Color.indigo
     static let unread = Color.blue
+    static let badge = Color.red
     static let favorite = Color.yellow
     static let like = Color.red
     static let reply = Color.blue
