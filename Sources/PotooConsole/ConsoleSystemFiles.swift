@@ -60,11 +60,7 @@ public actor ConsoleSystemFiles: SystemFiles {
         try Self.remove(staging)
         do {
             guard try Self.unpack(folder, keys: keys, into: staging) > 0 else { throw Reason.notSystemSoftware }
-            let previous = archives.appendingPathExtension("previous")
-            try Self.remove(previous)
-            if FileManager.default.fileExists(atPath: archives.path) { try FileManager.default.moveItem(at: archives, to: previous) }
-            try FileManager.default.moveItem(at: staging, to: archives)
-            try Self.remove(previous)
+            try FolderSwap.put(staging, at: archives)
         } catch {
             try? Self.remove(staging)
             if case ContentArchive.Failure.missingKey(let generation) = error { throw Reason.consoleKeysTooOld.with(["generation": String(generation)]) }

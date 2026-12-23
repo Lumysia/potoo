@@ -41,6 +41,7 @@ public final class PlayersModel {
     private let stacks: any PlayerStacks
     private var opened: OpenedPlayer?
     private var opening = false
+    private var unopened: (player: Player, route: AppRoute?)?
     private var mirroring: Task<Void, Never>?
 
     public init(stacks: any PlayerStacks) {
@@ -72,6 +73,19 @@ public final class PlayersModel {
             return
         }
         await open(await stacks.players.active(), resuming: route)
+    }
+
+    /// Opens the player who couldn't be opened once more.
+    public func openAgain() async {
+        guard case .failed = phase, let unopened else { return }
+        phase = .opening
+        await open(unopened.player, resuming: unopened.route)
+    }
+
+    /// Asks who plays when one player's part couldn't be opened, so the others can still play.
+    public func chooseAfterFailure() {
+        guard case .failed = phase, players.count > 1 else { return }
+        phase = .choosing
     }
 
     /// Follows changes to the players made anywhere in the app.
@@ -303,9 +317,16 @@ public final class PlayersModel {
 
     private func openPart(_ player: Player, resuming route: AppRoute?, section: AppSection?) async {
         do throws(Reason) {
-            try await stacks.players.activate(player.id)
-            let opened = try await stacks.open(await stacks.players.active())
+            let current = await stacks.players.all().first { $0.id == player.id } ?? player
+            let opened = try await stacks.open(current)
+            do {
+                try await stacks.players.activate(player.id)
+            } catch {
+                await opened.close()
+                throw error
+            }
             self.opened = opened
+            unopened = nil
             let app = AppModel(services: opened.services)
             app.reopen = { [weak self] route in Task { await self?.reopen(resuming: route) } }
             if let section { app.section = section }
@@ -319,6 +340,7 @@ public final class PlayersModel {
             if let route { app.open(route) }
         } catch {
             Self.startup.problem("player's part not opened: \(error)")
+            unopened = (player, route)
             phase = .failed(error)
             await refresh()
         }

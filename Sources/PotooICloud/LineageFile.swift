@@ -51,6 +51,26 @@ public enum LineageFile {
         try Wire.encode(Line(owner: name(of: owner), entry: entry)) + Data("\n".utf8)
     }
 
+    /// Adds one entry at the end of `file`, starting the file with its header. An entry an earlier
+    /// append left cut short keeps its line to itself.
+    public static func append(_ entry: SaveLineageEntry, owner: SaveOwner, to file: URL) throws(Reason) {
+        let line = try line(entry, owner: owner), header = try header()
+        do {
+            if !FileManager.default.fileExists(atPath: file.path) { try header.write(to: file, options: .atomic) }
+            let handle = try FileHandle(forUpdating: file)
+            defer { try? handle.close() }
+            let end = try handle.seekToEnd()
+            if end > 0 {
+                try handle.seek(toOffset: end - 1)
+                let isWhole = try handle.readToEnd() == Data("\n".utf8)
+                if !isWhole { try handle.write(contentsOf: Data("\n".utf8)) }
+            }
+            try handle.write(contentsOf: line)
+        } catch {
+            throw Reason(error)
+        }
+    }
+
     /// The entries of one file about `owner`'s save, as `part` of this device; empty for a file of
     /// another format or version. A line cut short by an interrupted append is skipped.
     public static func entries(in data: Data, owner: SaveOwner, as part: SavePart) -> [SaveLineageEntry] {

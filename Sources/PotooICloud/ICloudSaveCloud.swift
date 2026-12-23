@@ -16,6 +16,7 @@ public actor ICloudSaveCloud: SaveCloud {
     private let person: PersonID
     private let hub = EventHub<TitleID>()
     private var watch: CloudWatch?
+    private var isWatchWanted = false
 
     /// `container` is the iCloud container identifier; nil takes the app's first one.
     public init(container: String?, device: DeviceID, person: PersonID) {
@@ -72,29 +73,29 @@ public actor ICloudSaveCloud: SaveCloud {
     public func append(_ entry: SaveLineageEntry, owner: SaveOwner) async throws(Reason) {
         let folder = try await folder(of: entry.title).appendingPathComponent(LineageFile.folderName, isDirectory: true)
         let file = folder.appendingPathComponent(LineageFile.name(for: device))
-        let line = try LineageFile.line(entry, owner: owner)
-        let header = try LineageFile.header()
         if FileManager.default.fileExists(atPath: file.path) { try await CloudFiles.bringDown([file]) }
         try CloudFiles.coordinated(writing: file, options: .forMerging) { url in
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            if !FileManager.default.fileExists(atPath: url.path) {
-                try header.write(to: url, options: .atomic)
-            }
-            let handle = try FileHandle(forWritingTo: url)
-            defer { try? handle.close() }
-            try handle.seekToEnd()
-            try handle.write(contentsOf: line)
+            try LineageFile.append(entry, owner: owner, to: url)
         }
     }
 
     public nonisolated func changes() -> AsyncStream<TitleID> {
         let stream = hub.subscribe()
-        Task { await self.startWatching() }
+        Task { await self.wantWatch() }
         return stream
     }
 
-    private func startWatching() async {
-        guard watch == nil, let saves = try? await saves() else { return }
+    private func wantWatch() async {
+        if watch == nil { isWatchWanted = true }
+        _ = try? await saves()
+    }
+
+    /// Starts watching at the first time the saves folder can be reached: the account may sign in
+    /// long after someone asked for changes.
+    private func watchIfWanted(_ saves: URL) async {
+        guard isWatchWanted else { return }
+        isWatchWanted = false
         let hub = hub
         watch = await CloudWatch(saves: saves) { title in hub.send(title) }
     }
@@ -105,7 +106,9 @@ public actor ICloudSaveCloud: SaveCloud {
     }
 
     private func saves() async throws(Reason) -> URL {
-        try await documents().appendingPathComponent(Self.savesFolder, isDirectory: true)
+        let saves = try await documents().appendingPathComponent(Self.savesFolder, isDirectory: true)
+        await watchIfWanted(saves)
+        return saves
     }
 
     /// An id every device signed in to the same iCloud account reads alike: a marker file the

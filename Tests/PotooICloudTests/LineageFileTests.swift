@@ -47,6 +47,16 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)).map(\.id) == ["a"])
     }
 
+    @Test func anEntryAfterALineCutShortIsKept() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).lineage")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try LineageFile.append(entry("a", "d1"), owner: mira, to: file)
+        let whole = try Data(contentsOf: file)
+        try (whole + LineageFile.line(entry("b", "d2"), owner: mira).prefix(20)).write(to: file)
+        try LineageFile.append(entry("c", "d3"), owner: mira, to: file)
+        #expect(LineageFile.entries(in: try Data(contentsOf: file), owner: mira, as: .player(.primary)).map(\.id) == ["a", "c"])
+    }
+
     @Test func aNewerFormatIsSkippedWhole() throws {
         var file = Data(#"{"format":"potoo.save-lineage","version":99}"#.utf8) + Data("\n".utf8)
         file += try LineageFile.line(entry("a", "d1"), owner: mira)

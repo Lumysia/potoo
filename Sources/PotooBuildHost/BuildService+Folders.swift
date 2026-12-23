@@ -30,8 +30,12 @@ extension BuildService {
         var reported = ContinuousClock.now
         for (index, file, known) in pending {
             if Task.isCancelled { throw Reason.cancelled }
-            if let digest = try? await read(file, in: paths[index], known: known.map { Digest($0) }) {
+            do throws(Reason) {
+                let digest = try await read(file, in: paths[index], known: known.map { Digest($0) })
                 try await keep(digest, named: file.url.lastPathComponent, size: file.size)
+            } catch {
+                if error == .cancelled { throw error }
+                Log("host").problem("phase=scan folder=\(index) reason=\(error.logged)")
             }
             waiting[index, default: 1] -= 1
             if let progress, ContinuousClock.now - reported > .seconds(1) {

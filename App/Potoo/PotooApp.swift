@@ -22,7 +22,13 @@ struct PotooApp: App {
                             if phase == .active, let app = players.app { Task { await app.saveImport.pickUp() } }
                         }
                 case .failed(let reason):
-                    StartFailure(reason: reason)
+                    StartFailure(reason: reason) {
+                        AsyncButton("Try Again") {
+                            startup = .starting
+                            await start()
+                        }
+                        .defaultButton()
+                    }
                 }
             }
             #if os(macOS)
@@ -99,7 +105,13 @@ struct PlayersRoot: View {
         case .movingGames(let moving):
             GamesMovingView(moving: moving)
         case .failed(let reason):
-            StartFailure(reason: reason)
+            StartFailure(reason: reason) {
+                AsyncButton("Try Again") { await players.openAgain() }
+                    .defaultButton()
+                if players.players.count > 1 {
+                    Button("Choose Another Player") { players.chooseAfterFailure() }
+                }
+            }
         }
     }
 }
@@ -126,11 +138,24 @@ private struct OpeningView: View {
     }
 }
 
-struct StartFailure: View {
+struct StartFailure<Actions: View>: View {
     let reason: Reason
+    @ViewBuilder let actions: Actions
 
     var body: some View {
-        ContentUnavailableView("Potoo Couldn’t Start", systemImage: "exclamationmark.triangle", description: Text(reason.message))
+        ContentUnavailableView {
+            Label("Potoo Couldn’t Start", systemImage: "exclamationmark.triangle")
+        } description: {
+            Text(reason.message)
+        } actions: {
+            actions
+        }
+    }
+}
+
+extension StartFailure where Actions == EmptyView {
+    init(reason: Reason) {
+        self.init(reason: reason) {}
     }
 }
 

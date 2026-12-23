@@ -162,26 +162,12 @@ public actor WorkshopModule: Workshop {
             if let shared, try StoredMod.read(incoming, of: title, layout: layout).entry.parts != shared.parts {
                 throw Reason.damagedFile.with(["entry": shared.id.rawValue])
             }
-            try Self.swap(incoming, into: destination)
+            try FolderSwap.put(incoming, at: destination)
         } catch {
             try? FileManager.default.removeItem(at: incoming)
             throw Reason(error)
         }
         return try StoredMod.read(destination, of: title, layout: layout)
-    }
-
-    private static func swap(_ new: URL, into place: URL) throws {
-        let manager = FileManager.default
-        guard manager.fileExists(atPath: place.path) else { return try manager.moveItem(at: new, to: place) }
-        let old = place.deletingLastPathComponent().appendingPathComponent(".replaced-\(UUID().uuidString)", isDirectory: true)
-        try manager.moveItem(at: place, to: old)
-        do {
-            try manager.moveItem(at: new, to: place)
-        } catch {
-            try manager.moveItem(at: old, to: place)
-            throw error
-        }
-        try? manager.removeItem(at: old)
     }
 
     private static func sharedFile(_ one: StoredMod, _ other: StoredMod) -> String? {

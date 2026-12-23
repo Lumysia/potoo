@@ -3,7 +3,7 @@ import ImageIO
 import PotooAppModel
 import UniformTypeIdentifiers
 
-enum MediaDisplay {
+nonisolated enum MediaDisplay {
     struct Copy {
         let url: URL
         let name: String

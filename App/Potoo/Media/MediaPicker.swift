@@ -26,9 +26,11 @@ final class MediaPicker {
         await add { await MediaImport.drafts(fromFiles: files) }
     }
 
-    private func add(_ drafts: () async -> [MediaDraft]) async {
+    private func add(_ pick: () async -> PickedMedia) async {
         isImporting = true
-        take(await drafts())
+        let picked = await pick()
+        take(picked.drafts)
+        if picked.unreadable > 0 { problems.append(.unreadable(count: picked.unreadable)) }
         isImporting = false
     }
 
@@ -163,6 +165,7 @@ private struct PickedThumbnail: View {
 extension MediaProblem {
     var message: LocalizedStringResource {
         switch self {
+        case .unreadable(let count): "\(count) items couldn’t be read."
         case .tooMany(let limit): "Only \(limit) can be added."
         case .tooBig(let name, let limit): "\(name) is bigger than \(limit.formatted(.byteCount(style: .file)))."
         }

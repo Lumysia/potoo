@@ -108,10 +108,13 @@ final class TestEngine: EngineBuilder {
         Toolchain(["compiler": state.withLock { $0.toolchainVersion }])
     }
 
+    static let unreadable = "unreadable"
+
     func describe(_ files: [URL], control art: URL) async throws(Reason) -> [SourceDescription?] {
         state.withLock { $0.described += files.map(\.lastPathComponent) }
-        return files.enumerated().map { index, file in
+        return try files.enumerated().map { index, file throws(Reason) in
             let text = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+            if text == Self.unreadable { throw Reason.damagedFile }
             let fields = text.split(separator: " ")
             guard fields.count >= 3, let kind = SourceDescription.Kind(rawValue: String(fields[1])), let version = Int64(fields[2]) else { return nil }
             var covers: [String: URL] = [:]
