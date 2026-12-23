@@ -112,6 +112,10 @@ final class ChatActionRunner {
         }
     }
 
+    var confirmation: ChatConfirmation? {
+        asking.map { ChatConfirmation(action: $0, runner: self) }
+    }
+
     func confirm(_ action: ChatAction) async {
         let done: Bool
         switch (action, scope) {
@@ -125,44 +129,35 @@ final class ChatActionRunner {
 }
 
 extension View {
-    func chatActionConfirmation(_ runner: ChatActionRunner, title: String) -> some View {
-        confirmationDialog(
-            (runner.asking ?? .delete).question(in: runner.scope, title: title),
-            isPresented: Binding(get: { runner.asking != nil }, set: { if !$0 { runner.asking = nil } }),
-            titleVisibility: .visible,
-            presenting: runner.asking
-        ) { action in
-            AsyncButton(role: .destructive) {
-                await runner.confirm(action)
-            } label: {
-                ChatActionLabel(action: action, scope: .own).labelStyle(.titleOnly)
-            }
-        } message: { action in
-            if let consequence = action.consequence { consequence }
-        }
+    func chatActionConfirmation(_ runner: ChatActionRunner?, title: String) -> some View {
+        question(Binding(get: { runner?.confirmation }, set: { if $0 == nil { runner?.asking = nil } })) { $0.question(title: title) }
+    }
+}
+
+@MainActor
+struct ChatConfirmation {
+    let action: ChatAction
+    let runner: ChatActionRunner
+
+    func question(title: String) -> ChoiceList {
+        ChoiceList(id: "confirm-\(action)-\(runner.scope)", title: action.question(in: runner.scope, title: title), message: action.consequence, choices: [
+            Choice(id: "confirm", title: action.title(in: .own), role: .destructive) {
+                Task { await runner.confirm(action) }
+            },
+        ], startsOnCancel: true)
     }
 }
 
 extension ChatActionRunner {
-    func panel(title: String, show: @escaping (ChoiceList) -> Void) -> ChoiceList {
+    func panel(title: String) -> ChoiceList {
         let actions = model.actions(for: scope)
         let ordered = actions.filter { !$0.isDestructive } + actions.filter(\.isDestructive)
         let choices = ordered.map { action in
             Choice(id: "\(action)", title: action.title(in: scope), systemImage: action.systemImage(in: scope), role: action.isDestructive ? .destructive : nil) {
-                if action.isDestructive {
-                    show(self.confirmation(action, title: title))
-                } else {
-                    self.run(action)
-                }
+                self.run(action)
             }
         }
         return ChoiceList(id: "chat-\(scope)", title: Text(verbatim: title), choices: choices)
-    }
-
-    private func confirmation(_ action: ChatAction, title: String) -> ChoiceList {
-        ChoiceList(id: "confirm-\(action)-\(scope)", title: action.question(in: scope, title: title), message: action.consequence, choices: [
-            Choice(id: "confirm", title: action.title(in: .own), role: .destructive) { Task { await self.confirm(action) } },
-        ], startsOnCancel: true)
     }
 }
 
@@ -212,7 +207,6 @@ struct ChatMenu: View {
     let scope: Scope
     let title: String
     @State private var runner: ChatActionRunner
-    @Environment(\.showChoices) private var showChoices
 
     init(scope: Scope, title: String, model: FriendsModel, showInfo: @escaping () -> Void, ended: @escaping (ChatAction) -> Void) {
         self.scope = scope
@@ -233,7 +227,7 @@ struct ChatMenu: View {
             #else
             .menuIndicator(.hidden)
             #endif
-            .controllerOpens(runner.panel(title: title, show: showChoices), shape: .circle)
+            .controllerOpens(runner.panel(title: title), shape: .circle)
             .chatActionConfirmation(runner, title: title)
         }
     }

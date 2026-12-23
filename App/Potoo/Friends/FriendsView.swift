@@ -38,6 +38,7 @@ private struct FriendsView: View {
     @State private var isAddingGroup = false
     @State private var groupInfo: GroupInfoTarget?
     @State private var controllerRow: FriendsDestination?
+    @State private var menuRunner: ChatActionRunner?
     @Environment(\.showChoices) private var showChoices
     @Environment(AppModel.self) private var app
     @Environment(PlayersModel.self) private var players
@@ -176,6 +177,7 @@ private struct FriendsView: View {
         columns
             .controllerPane(isAlone: sizeClass == .compact)
             .controllerBar()
+            .chatActionConfirmation(menuRunner, title: menuRunner.flatMap { title(of: $0.scope) } ?? "")
             .task { await model.follow() }
             .sheet(isPresented: $isAddingGroup) {
                 NewGroupView(model: model) { app.friendsDestination = .chat($0) }
@@ -283,8 +285,9 @@ private struct FriendsView: View {
         case .menu:
             guard case .chat(let scope) = controllerRow, let title = title(of: scope) else { return false }
             let runner = ChatActionRunner(scope: scope, model: model, showInfo: { showInfo(scope) }, ended: { ended($0, scope) })
-            let panel = runner.panel(title: title, show: showChoices)
+            let panel = runner.panel(title: title)
             guard !panel.choices.isEmpty else { return false }
+            menuRunner = runner
             showChoices(panel)
             return true
         default:

@@ -9,6 +9,7 @@ struct Choice: Identifiable {
     var isEnabled = true
     var shortcut: KeyEquivalent?
     var isChecked: Bool?
+    var isDefault = false
     let perform: () -> Void
 
     var isDestructive: Bool { role == .destructive }
@@ -50,7 +51,7 @@ struct ChoiceButton: View {
             }
         }
         .disabled(!choice.isEnabled)
-        .keyboardShortcut(choice.shortcut.map { KeyboardShortcut($0) })
+        .keyboardShortcut(choice.isDefault ? .defaultAction : choice.shortcut.map { KeyboardShortcut($0) })
     }
 
     @ViewBuilder
