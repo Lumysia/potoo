@@ -6,22 +6,30 @@ Potoo is a game launcher with friends built in, in the spirit of Steam, for iPho
 
 | Path | What |
 |---|---|
-| `Package.swift` | The one Swift package; every module, interface and tool is a target in it |
+| `Package.swift`, `Package.resolved` | The one Swift package, every module, interface and tool a target in it, and the dependency versions the tests and the app both use |
 | `Sources/PotooInterface` | The interface layer: every protocol between the app and the outside world (engine runtime and the live session, build service client, room server, save cloud, system services, launch overlays), every module's public surface, the shared value types, the registries, and the data kinds the app sends through Burrow |
-| `Sources/PotooFakes` | An in-memory fake for every protocol in `PotooInterface`, wired together so modules and screens run without devices, hosts or network |
-| `Tests/PotooInterfaceTests` | Wire-format round trips and registry behaviour |
-| `Tests/PotooFakesTests` | The main flows (add and prepare a game, play, play together, continue on another device, achievements, mods) run end to end on fakes |
-| `Sources/PotooWorkshop` | The mods on a device: a folder per game and per mod, read through an engine's layout (`PotooConsole.ConsoleMods`) |
+| `Sources/PotooFakes`, `Sources/PotooTestWorld` | An in-memory fake for every protocol in `PotooInterface`, wired together so modules and screens run without devices, hosts or network, and whole players and worlds built from them |
 | `Sources/PotooAppModel` | The app layer: page models, cross-module actions, routes for every entry point |
 | `Sources/PotooAssembly` | The one place that picks the implementation of every module and service for the app |
+| `Sources/PotooLibrary`, `PotooInstall`, `PotooPlay`, `PotooPlayers`, `PotooRooms`, `PotooSaves`, `PotooSettings` | One module each: the games a player has, the builds on this device, sessions and play time, who plays here, rooms and records, save history and sync, settings |
+| `Sources/PotooWorkshop` | The mods on a device: a folder per game and per mod, read through an engine's layout (`PotooConsole.ConsoleMods`) |
+| `Sources/PotooConsole` | The files the console's games bring: system data, cheats, amiibo, mods and save folders |
+| `Sources/PotooNxnative`, `PotooLoopback`, `NxnativeSaveSync` | The engine runtime, its local sockets, and the engine's own save sync in C (`vendor` stays as the engine has it) |
+| `Sources/PotooRoomServer` | The online server a room's host runs inside the app |
+| `Sources/PotooBurrow`, `PotooICloud`, `PotooSystem` | What modules share to use Burrow, iCloud, and the system (storage, notifications, controllers, logs) |
+| `Sources/PotooBuildClient`, `PotooBuildFolder` | A device's side of building: over Burrow, and from a plain folder |
+| `Sources/PotooBuildHost`, `PotooHostBurrow`, `PotooCable`, `NXNativeBuild`, `NX2PotooCommands`, `nx2potoo` | The build host: its queue and store, its side of Burrow, the cable to a device, the engine's builder, and the command line tool the Mac app carries |
+| `Sources/PotooConvert`, `potoo-convert` | A one-time tool that turns earlier installs into Potoo's |
+| `Tests/` | One test target per module; `PotooFakesTests` runs the main flows end to end on fakes |
 | `App/` | The app: `project.yml` (XcodeGen) for the one multiplatform target, with its views and String Catalog in `App/Potoo` |
 | `docs/glossary.md`, `docs/glossary/` | The interface's core terms in every language, and each language's style |
 
-Later targets (modules, engine runtimes, the build service `nx2potoo`) are added to the same package; the app target in `App/` references it as a local package.
+The app target in `App/` references the package as a local one.
 
 ## Checks
 
 - `swift build` and `swift test` from the repo root, with the Swift that `.swift-version` names (swiftly picks it up), the same compiler Xcode's CI job uses. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
+- Run local tests as CI does, with `SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=8 swift test`: without the cap every test starts at once, and on a busy machine the fakes' 20-second watchdog then stops the whole run.
 - Apple-only targets build on macOS (Xcode 26 or later). Minimum OS everywhere: iOS 26, iPadOS 26, macOS 26.
 - The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. The one UI test, `App/UITests`, checks only that the system bars (tabs, Me) take taps; run it with `xcodebuild test -scheme Potoo` on the iPhone Duo simulator, where iOS stands the tab bar at the side, after changing the root view or how the window takes input. There is no screenshot tour. The maintainer reviews the look herself on her devices: make sure UI changes build and their logic is tested, and say in the report that the look wasn't checked.
 - PR titles are Conventional Commit subjects (checked by `.github/workflows/pr-title.yml`).
