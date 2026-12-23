@@ -6,6 +6,7 @@ import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -31,13 +32,13 @@ struct FriendsActivityTests {
         let activity = app.friendsActivity(on: fake.burrow)
         let following = Task { await activity.follow() }
         defer { following.cancel() }
-        try await waitUntil { activity.playedThisWeek(now: now).count == 1 }
+        try await eventually { activity.playedThisWeek(now: now).count == 1 }
 
         try fake.share([
             started("m1", "0100aaaa00010000", "Lantern Valley", daysAgo: 2),
             started("m2", "0100bbbb00010000", "Harbor Racers", daysAgo: 0.5),
         ], in: kind, from: mika)
-        try await waitUntil { activity.playedThisWeek(now: now).count == 2 }
+        try await eventually { activity.playedThisWeek(now: now).count == 2 }
         let weekly = activity.playedThisWeek(now: now)
         #expect(weekly.map(\.gameName) == ["Lantern Valley", "Harbor Racers"])
         #expect(weekly.first?.friends == [juno, mika])
@@ -53,7 +54,7 @@ struct FriendsActivityTests {
         #expect(activity.playingNow.isEmpty)
         let phone = PeerDevice(person: juno, device: try #require(DeviceID(juno.description)))
         try fake.setStatus(PlayingStatus(title: "0100bbbb00010000", gameName: "Harbor Racers", since: .now), in: StatusKind<PlayingStatus>(PlayingStatus.self), from: phone)
-        try await waitUntil { !activity.playingNow.isEmpty }
+        try await eventually { !activity.playingNow.isEmpty }
         let now = try #require(activity.playingNow.first)
         #expect(now.person.id == juno)
         #expect(now.gameName == "Harbor Racers")

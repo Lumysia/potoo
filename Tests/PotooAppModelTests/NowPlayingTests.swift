@@ -3,6 +3,7 @@ import Foundation
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -43,7 +44,7 @@ struct NowPlayingTests {
     }
 
     @Test func aRoomJoinedWithoutKnowingItsSizeCountsWhoIsIn() throws {
-        let state = room(seats: [seat(1, "host"), seat(2, "me")], capacity: 0, isHost: false, mine: 2)
+        let state = room(seats: [seat(1, "host"), seat(2, "me")], capacity: nil, isHost: false, mine: 2)
         let room = try #require(NowPlaying.make(session: session(in: state.id), room: state)?.room)
         #expect(room.capacity == nil)
         #expect(room.players == 2)
@@ -101,12 +102,12 @@ struct NowPlayingTests {
 
         await play.play(lantern.title)
         await play.playOffline()
-        try await waitUntil { play.now?.isRunning == true }
+        try await eventually { play.now?.isRunning == true }
         #expect(play.now?.title == lantern.title)
         #expect(play.now?.room == nil)
 
         await play.quit()
-        try await waitUntil { play.now == nil }
+        try await eventually { play.now == nil }
     }
 
     @Test func aHostedRoomShowsBeforeAndWhileItsGameRuns() async throws {
@@ -116,12 +117,12 @@ struct NowPlayingTests {
         defer { following.cancel() }
         await play.play(lantern.title)
         let id = try #require(await play.openRoom(access: .allFriends, capacity: 4))
-        try await waitUntil { play.now?.room?.id == id }
+        try await eventually { play.now?.room?.id == id }
         #expect(play.now?.isRunning == false)
         #expect(play.now?.room?.players == 1)
 
         await play.startHosting(id)
-        try await waitUntil { play.now?.isRunning == true }
+        try await eventually { play.now?.isRunning == true }
         #expect(play.now?.room?.id == id)
         #expect(play.now?.room?.others.isEmpty == true)
 
@@ -131,7 +132,7 @@ struct NowPlayingTests {
 
         await play.room(id).leave()
         await play.quit()
-        try await waitUntil { play.now == nil }
+        try await eventually { play.now == nil }
     }
 
     @Test func goingBackToTheGameReachesTheRunningSessionAndSaysWhenNoneRuns() async throws {
@@ -155,9 +156,11 @@ struct NowPlayingTests {
         Seat(number: number, person: person, device: DeviceID("device-\(number)"), userSlot: UserSlot(rawValue: 1)!, account: "account-\(number)", name: person.rawValue)
     }
 
-    private func room(seats: [Seat], capacity: Int, isHost: Bool = true, isClosed: Bool = false, mine: Int?) -> RoomState {
-        let spec = RoomSpec(title: lantern.title, gameName: lantern.name.resolved(), compatibility: RoomCompatibility(gameBuild: "b1"), capacity: capacity)
-        return RoomState(id: "room", host: "me", spec: spec, kind: .friends(.allFriends), seats: SeatTable(room: "room", version: 1, seats: seats), isHost: isHost, isClosed: isClosed, seat: mine)
+    private func room(seats: [Seat], capacity: Int?, isHost: Bool = true, isClosed: Bool = false, mine: Int?) -> RoomState {
+        RoomState(
+            id: "room", host: "me", title: lantern.title, gameName: lantern.name.resolved(), compatibility: RoomCompatibility(gameBuild: "b1"), capacity: capacity, kind: .friends,
+            seats: SeatTable(room: "room", version: 1, seats: seats), seat: mine, isClosed: isClosed, hosting: isHost ? RoomState.Hosting(access: .allFriends) : nil
+        )
     }
 }
 

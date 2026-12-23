@@ -3,6 +3,7 @@ import PotooAppModel
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -20,11 +21,11 @@ struct InGameOverlayTests {
         let game = try #require(await device.engine.session(id))
 
         await game.requestOverlay()
-        try await waitUntil { model.overlay != nil }
+        try await eventually { model.overlay != nil }
         let overlay = try #require(model.overlay)
         #expect(overlay.gameName == "Lantern Valley")
         #expect(overlay.offersScreenshot)
-        try await waitUntilAsync { await game.received.last == .overlay(.shown(suspendsGame: true)) }
+        try await eventually { await game.received.last == .overlay(.shown(suspendsGame: true)) }
 
         await model.closeOverlay()
         #expect(model.overlay == nil)
@@ -54,7 +55,7 @@ struct InGameOverlayTests {
         let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
         let game = try #require(await device.engine.session(id))
         await game.requestOverlay()
-        try await waitUntil { model.overlay != nil }
+        try await eventually { model.overlay != nil }
 
         let adjustments = try #require(model.overlay?.adjustments)
         await adjustments.reload()
@@ -77,7 +78,7 @@ struct InGameOverlayTests {
         let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
         let game = try #require(await device.engine.session(id))
         await game.requestOverlay()
-        try await waitUntil { model.overlay != nil }
+        try await eventually { model.overlay != nil }
         #expect(model.overlay?.adjustments == nil)
 
         await model.takeScreenshot()
@@ -93,7 +94,7 @@ struct InGameOverlayTests {
         let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
         let game = try #require(await device.engine.session(id))
         await game.requestOverlay()
-        try await waitUntil { model.overlay != nil }
+        try await eventually { model.overlay != nil }
         let amiibo = try #require(model.overlay?.amiibo)
         #expect(amiibo.canScan)
 
@@ -112,7 +113,7 @@ struct InGameOverlayTests {
         let room = try #require(await model.openRoom(access: .allFriends, capacity: 4))
         await model.startHosting(room)
         await scenario.device.sessions.requestOverlay()
-        try await waitUntil { model.overlay != nil }
+        try await eventually { model.overlay != nil }
         let overlay = try #require(model.overlay)
 
         await overlay.refreshHostedRoom()
@@ -134,7 +135,7 @@ struct InGameOverlayTests {
         await model.play(lantern.title)
         await model.playOffline()
         await scenario.device.sessions.requestOverlay()
-        try await waitUntil { model.overlay != nil }
+        try await eventually { model.overlay != nil }
         let overlay = try #require(model.overlay)
 
         await overlay.refreshHostedRoom()
@@ -149,10 +150,10 @@ struct InGameOverlayTests {
         defer { following.cancel() }
         let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
         await device.engine.session(id)?.requestOverlay()
-        try await waitUntil { model.overlay != nil }
+        try await eventually { model.overlay != nil }
 
         await model.overlay?.quit()
-        try await waitUntil { model.overlay == nil }
+        try await eventually { model.overlay == nil }
         #expect(await device.sessions.current() == nil)
     }
 }

@@ -24,7 +24,7 @@ public final class RoomModel {
     public static let capacities = 2...8
 
     public var access: RoomAccess? {
-        if case .friends(let access) = state?.kind { access } else { nil }
+        state?.hosting?.access
     }
 
     public var isPublic: Bool { state?.kind == .public }
@@ -62,7 +62,7 @@ public final class RoomModel {
             state = gone
         }
         diagnostics = await services.rooms.diagnostics(of: id)
-        link = try? state?.pass?.link()
+        link = try? state?.hosting?.pass?.link()
         let session = await services.sessions.current()
         lobby = state.map { RoomLobby(state: $0, diagnostics: diagnostics, session: session) }
     }

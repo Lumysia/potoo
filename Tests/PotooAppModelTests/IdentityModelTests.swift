@@ -3,6 +3,7 @@ import Observation
 import PotooAppModel
 import PotooTestWorld
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -64,7 +65,7 @@ struct IdentityModelTests {
         let app = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPad))
         app.identity.begin()
         let linking = Task { await app.identity.link(deviceName: "Test iPad") }
-        try await waitUntil {
+        try await eventually {
             if case .compareWords = app.identity.step { true } else { false }
         }
         #expect(app.identity.working == nil)
@@ -81,16 +82,16 @@ struct IdentityModelTests {
         func comparing() -> Bool { if case .compareWords = app.identity.step { true } else { false } }
         app.identity.begin()
         let first = Task { await app.identity.link(deviceName: "Test iPad") }
-        try await waitUntil { comparing() }
+        try await eventually { comparing() }
         app.identity.cancel()
         #expect(app.identity.working == nil && app.identity.step == nil)
         app.identity.begin()
         let second = Task { await app.identity.link(deviceName: "Test iPad") }
         await first.value
-        try await waitUntil { comparing() }
+        try await eventually { comparing() }
         #expect(app.identity.failure == nil, "giving up isn't a failure")
         await app.identity.confirmWords(match: true)
-        try await waitUntil { app.identity.isOnline }
+        try await eventually { app.identity.isOnline }
         await second.value
     }
 
@@ -104,7 +105,7 @@ struct IdentityModelTests {
             }
         }
         let linking = Task { await app.identity.link(deviceName: "Test iPad") }
-        try await waitUntil { seen.values == [false] }
+        try await eventually { seen.values == [false] }
         await app.identity.confirmWords(match: true)
         await linking.value
         watching.cancel()

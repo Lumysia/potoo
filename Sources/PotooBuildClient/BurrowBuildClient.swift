@@ -72,6 +72,14 @@ public actor BurrowBuildClient: BuildServiceClient {
         for friend in friends { await read(friend) }
     }
 
+    public func disconnect() {
+        followers.forEach { $0.cancel() }
+        followers = []
+        arrivingCatalogs.values.forEach { $0.task.cancel() }
+        arrivingCatalogs = [:]
+        connection = nil
+    }
+
     var known: Set<PotooInterface.PersonID> { Set(catalogs.keys).union(statuses.keys) }
 
     public func hosts() async -> [BuildHost] {
@@ -289,12 +297,20 @@ extension BurrowBuildClient {
     func read(_ friend: BurrowCore.PersonID) async {
         guard let burrow = connection?.burrow else { return }
         do {
-            let messages = try await burrow.conversations.appMessages(in: .pair(friend))
-            for message in messages where message.sender != friend { await absorb(message, in: friend) }
-            for message in messages where message.sender == friend { await absorb(message, in: friend) }
+            let catalog = try await burrow.conversations.messages(of: [Self.kind(HostCatalog.self)], in: .pair(friend), newest: 1)
+            let longCatalog = try await burrow.conversations.messages(of: [Self.kind(LongHostCatalog.self)], in: .pair(friend), newest: 1)
+            let talk = try await burrow.conversations.messages(of: Self.requestKinds, in: .pair(friend))
+            let asked = talk.filter { $0.sender != friend }, answered = talk.filter { $0.sender == friend }
+            for message in catalog + longCatalog + asked + answered { await absorb(message, in: friend) }
         } catch {
             transferLog.problem("phase=read-host-messages reason=\(Reason(burrow: error).logged)")
         }
+    }
+
+    static let requestKinds: Set<KindName> = [kind(BuildRequest.self), kind(BuildAccepted.self), kind(BuildFinished.self), kind(PipelineReady.self), kind(PipelineFailed.self)]
+
+    static func kind(_ kind: any PotooInterface.DataKind.Type) -> KindName {
+        KindName(kind.descriptor.name)
     }
 
     func absorb(_ event: BurrowEvent) async {

@@ -88,7 +88,7 @@ struct PublicRoomsView: View {
                 }
             } footer: {
                 if let room = play.hostedRoom, room.kind != .public {
-                    Text("You can host one room at a time. Close your room for \(room.spec.gameName) to open a public one.")
+                    Text("You can host one room at a time. Close your room for \(room.gameName) to open a public one.")
                 }
             }
             Section {

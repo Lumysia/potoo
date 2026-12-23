@@ -3,6 +3,7 @@ import BurrowFake
 import Foundation
 import PotooBurrow
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @MainActor
@@ -19,7 +20,7 @@ struct KeptStatusTests {
         #expect(await !kept.show(playing))
         try await data.register(DataKinds.all)
         for await entries in data.entries(of: kind) where entries.map(\.value) == [playing] { break }
-        #expect(await !kept.show(playing))
+        try await eventually { await !kept.show(playing) }
         #expect(await kept.show(nil))
     }
 

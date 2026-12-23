@@ -5,7 +5,7 @@ import PotooInterface
 
 extension RoomsModule {
     public func invite(_ chat: InviteChat, to id: PotooInterface.RoomID) async throws(Reason) -> RoomInvite {
-        guard let entry = rooms[id], entry.state.isHost, let pass = entry.state.pass else { throw .notHost }
+        guard let entry = rooms[id], let pass = entry.state.hosting?.pass else { throw .notHost }
         guard let scope = Self.scope(of: chat) else { throw .notFound }
         let invite = RoomInvite(pass: pass, expires: Date().addingTimeInterval(Self.inviteLife), state: Self.inviteState(of: entry.state))
         let conversations = try connected().conversations
@@ -15,7 +15,7 @@ extension RoomsModule {
         } catch {
             throw Reason(error)
         }
-        rooms[id]?.invites[message] = invite
+        rooms[id]?.host?.invites[message] = invite
         Self.keepingInvites("sent") { () throws(Reason) in try sentInvites?.add(SentInvites.Entry(message: message, invite: invite)) }
         return invite
     }
@@ -56,19 +56,18 @@ extension RoomsModule {
     /// The host edits every invite it sent as the room fills or closes, so each copy shows the
     /// room as it is.
     func editInvites(of id: PotooInterface.RoomID) async {
-        guard let entry = rooms[id] else { return }
-        for (message, var invite) in entry.invites {
+        guard let entry = rooms[id], let host = entry.host else { return }
+        for (message, var invite) in host.invites {
             let state = Self.inviteState(of: entry.state)
             guard invite.state != state, let content = try? Self.content(invite.updating(state)) else { continue }
             invite.state = state
             guard let parts, (try? await parts.conversations.edit(message, to: content)) != nil else { continue }
-            rooms[id]?.invites[message] = invite
+            rooms[id]?.host?.invites[message] = invite
         }
     }
 
-    static func editedInvites(of entry: Entry) -> [(MessageID, MessageContent)] {
-        let state = inviteState(of: entry.state)
-        return entry.invites.compactMap { message, invite in
+    static func editedInvites(_ invites: [MessageID: RoomInvite], for state: RoomInvite.State) -> [(MessageID, MessageContent)] {
+        invites.compactMap { message, invite in
             guard invite.state != state, let content = try? content(invite.updating(state)) else { return nil }
             return (message, content)
         }
@@ -82,9 +81,9 @@ extension RoomsModule {
     }
 
     static func inviteState(of state: RoomState) -> RoomInvite.State {
-        if state.isClosed { return .closed }
-        if state.seats.seats.count >= state.spec.capacity { return .full }
-        return .open(players: state.seats.seats.count, capacity: state.spec.capacity)
+        guard !state.isClosed, let capacity = state.capacity else { return .closed }
+        if state.seats.seats.count >= capacity { return .full }
+        return .open(players: state.seats.seats.count, capacity: capacity)
     }
 
     static func content(_ invite: RoomInvite) throws(Reason) -> MessageContent {
@@ -96,7 +95,7 @@ extension RoomsModule {
             switch Self.inviteState(of: state) {
             case .closed: return .unavailable(.roomClosed)
             case .full: return .unavailable(.roomFull)
-            case .open: return state.pass?.ticket == pass.ticket ? .available : .unavailable(.roomNotAllowed)
+            case .open: return state.hosting?.pass?.ticket == pass.ticket ? .available : .unavailable(.roomNotAllowed)
             }
         }
         return .available
@@ -174,8 +173,10 @@ extension RoomsModule {
                 for await list in rooms { await self?.listed(list, under: topic) }
             }
         }
-        for _ in 0..<30 where listings[topic] == nil {
-            try? await Task.sleep(for: .milliseconds(100))
+        if listings[topic] == nil {
+            let first = FirstAnswer<Void>()
+            listingWaits[topic, default: []].append(first)
+            _ = await first.outcome(within: .seconds(3), late: .roomUnreachable)
         }
         return (listings[topic] ?? []).compactMap { room in
             guard !hidden.contains(room.id.description), var details = try? Wire.decode(PublicRoomDetails.self, from: room.details) else { return nil }
@@ -186,6 +187,7 @@ extension RoomsModule {
 
     private func listed(_ list: [PublicRoom], under topic: String) {
         listings[topic] = list
+        listingWaits.removeValue(forKey: topic)?.forEach { $0.settle(.success(())) }
         hub.send(.publicRooms)
     }
 

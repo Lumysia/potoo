@@ -47,7 +47,7 @@ import Testing
         await tablet.connect(mac.parts(on: board, as: other))
 
         let room = try await mac.rooms.open(RoomsModuleTests.spec, as: RoomsModuleTests.mira)
-        let ticket = try #require(room.pass?.ticket)
+        let ticket = try #require(room.hosting?.pass?.ticket)
         try await eventually { await tablet.friendRooms(title: nil).count == 1 }
         let listed: PotooInterface.FriendRoom = try #require(await tablet.friendRooms(title: nil).first)
         #expect(listed.pass.room == room.id && listed.pass.ticket == ticket && listed.host.rawValue == mac.me.person.description)

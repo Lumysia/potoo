@@ -61,6 +61,12 @@ public actor RecordsModule: GameRecords {
         ]
     }
 
+    public func disconnect() {
+        following.forEach { $0.cancel() }
+        following = []
+        person = nil
+    }
+
     public nonisolated func changes() -> AsyncStream<TitleID> { hub.subscribe() }
 
     public func boards(of title: TitleID) async -> [ScoreBoard] {

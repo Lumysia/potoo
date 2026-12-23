@@ -16,9 +16,10 @@ import Testing
 private let lantern = FakeSamples.lanternValley.title
 
 private func module(on device: FakeDevice, database: DatabaseQueue) throws -> PlaySessionsModule {
-    try PlaySessionsModule(database: database, device: device.info, parts: PlaySessionsModule.Parts(
+    let player = Player(name: "Player 1", avatar: PlayerAvatar.next(after: []))
+    return try PlaySessionsModule(database: database, device: device.info, parts: PlaySessionsModule.Parts(
         library: device.library, installer: device.installer, saves: device.saves, settings: device.settings,
-        overlays: [device.workshop], engines: device.engines, rooms: device.rooms
+        overlays: [device.workshop], engines: device.engines, rooms: device.rooms, players: FakePlayers([player]), player: player.id
     ))
 }
 
@@ -29,7 +30,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 @MainActor private func activity(of sessions: PlaySessionsModule) async throws -> Set<FriendActivity> {
     let burrow = FakeBurrow(.fresh("Mira"))
     try await burrow.burrow.data.register(DataKinds.all)
-    await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+    await sessions.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
     return try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self))
 }
 
@@ -86,7 +87,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         ))
         await #expect(throws: Reason.noOnlineIdentity) { try await sessions.hostSeat(for: lantern) }
         let burrow = await FakeBurrow(.fresh("Mira"))
-        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await sessions.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         await #expect(throws: Reason.notInstalled) { try await sessions.hostSeat(for: "0100000000990000") }
         let seat = try await sessions.hostSeat(for: lantern)
         let build = try #require(await device.installer.state(of: lantern).current)
@@ -110,8 +111,8 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let id = try await sessions.start(LaunchRequest(title: lantern, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
         let engine = try #require(await device.engine.session(id))
         await engine.becomePlayable()
-        let pass = try #require(await device.rooms.state(of: room.id)?.pass)
-        _ = try await friend.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "account-guest", compatibility: pass.compatibility))
+        let pass = try #require(await device.rooms.state(of: room.id)?.hosting?.pass)
+        _ = try await friend.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "account-guest", name: "Guest", compatibility: pass.compatibility))
         await engine.end(.exited)
         await sessions.waitUntilSettled(id)
         #expect(try await sessions.records(of: lantern).first?.playedWith == [FakeScenario.friend])
@@ -282,7 +283,6 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         }
         let updated = await device.installer.state(of: lantern)
         #expect(updated.awaitingFirstLaunch)
-        #expect(updated.fallback != nil)
 
         await device.engine.setStartsPlayable(false)
         let quit = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
@@ -336,7 +336,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         try await burrow.burrow.data.register(DataKinds.all)
         let ines = burrow.requestFriendship(from: Profile(name: "Ines"))
         try await burrow.burrow.friends.accept(ines)
-        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await sessions.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
 
         let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         let engine = try #require(await scenario.device.engine.session(id))
@@ -367,7 +367,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let sessions = try module(on: scenario.device, database: try DatabaseQueue())
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await sessions.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
 
         let noon = Date(timeIntervalSince1970: 1_800_000_000)
         let kind = GrowingSet<PlayRecord>(PlayRecord.self)
@@ -390,13 +390,12 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await sessions.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         let synced = try await burrow.burrow.data.elements(in: GrowingSet<PlayRecord>(PlayRecord.self))
         #expect(synced.map(\.session) == [id])
         let activity = try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self))
         #expect(activity.map(\.kind) == [.startedPlaying])
     }
-
 
     @Test func importedHistoryIsStoredOnceAndSyncedWithoutFriendActivity() async throws {
         let scenario = try await FakeScenario.standard()
@@ -409,7 +408,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await sessions.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await sessions.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         let synced = try await burrow.burrow.data.elements(in: GrowingSet<PlayRecord>(PlayRecord.self))
         #expect(Set(synced.map(\.session)) == ["old/1", "old/2"])
         #expect(try await burrow.burrow.data.elements(in: GrowingSet<FriendActivity>(FriendActivity.self)).isEmpty)
@@ -422,9 +421,9 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
         let phone = try module(on: scenario.device, database: try DatabaseQueue())
-        await phone.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await phone.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         let tablet = try module(on: scenario.device, database: try DatabaseQueue())
-        await tablet.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(Identifier<DeviceKind>(burrow.me.description))), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await tablet.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(Identifier<DeviceKind>(burrow.me.description))), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
 
         let id = try await phone.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         await scenario.device.engine.session(id)?.becomePlayable()

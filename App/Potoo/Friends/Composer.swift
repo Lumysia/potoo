@@ -161,7 +161,7 @@ private struct AttachMenu: View {
     }
 
     private func hostedInvite(_ room: RoomState, _ chat: InviteChat) -> Choice {
-        Choice(id: "hosted", title: Text("Invite to \(room.spec.gameName)"), systemImage: "gamecontroller") {
+        Choice(id: "hosted", title: Text("Invite to \(room.gameName)"), systemImage: "gamecontroller") {
             Task { _ = await app.play.inviteToHostedRoom(chat) }
         }
     }

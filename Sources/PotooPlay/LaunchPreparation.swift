@@ -169,8 +169,8 @@ extension PlaySessionsModule.Parts {
     }
 
     func seat(under identity: PersonID, runtime: any EngineRuntime, compatibility: RoomCompatibility) async throws(Reason) -> SeatRequest {
-        let player = try await me()
-        return SeatRequest(userSlot: player?.slot ?? .primary, account: await runtime.onlineAccount(for: identity), name: player?.name, compatibility: compatibility)
+        guard let player = try await me() else { throw .notFound }
+        return SeatRequest(userSlot: player.slot, account: await runtime.onlineAccount(for: identity), name: player.name, compatibility: compatibility)
     }
 }
 

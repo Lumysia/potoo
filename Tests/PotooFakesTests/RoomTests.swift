@@ -53,7 +53,7 @@ struct RoomTests {
         let scenario = try await FakeScenario.standard()
         let friend = try await installedFriend(scenario)
         let (room, _) = try await openRoom(scenario, access: .inviteOnly)
-        let oldLink = try #require(await scenario.device.rooms.state(of: room.id)?.pass).link()
+        let oldLink = try #require(await scenario.device.rooms.state(of: room.id)?.hosting?.pass).link()
         let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(try RoomPass(link: oldLink))), decisions: FakeLaunchDecisions())
 
         let renewed = try await scenario.device.rooms.renewTicket(of: room.id)
@@ -78,24 +78,24 @@ struct RoomTests {
         #expect(room.seats.seats[0].person != FakeScenario.player, "a public room runs under a temporary identity")
 
         let listing = try #require(await stranger.rooms.publicRooms(title: game.title, gameBuild: build.artifact.gameBuild).first)
-        let request = SeatRequest(userSlot: .primary, account: "account-guest", compatibility: listing.details.compatibility)
+        let request = SeatRequest(userSlot: .primary, account: "account-guest", name: "Guest", compatibility: listing.details.compatibility)
         await #expect(throws: Reason.publicConsentRequired) { try await stranger.rooms.enter(.publicRoom(listing, consented: false), as: request) }
 
         let withdrawn = Task { await attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) } }
-        try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
+        try await eventually { await host.rooms.state(of: room.id)?.hosting?.requests.count == 1 }
         withdrawn.cancel()
         await #expect(throws: Reason.cancelled) { try await withdrawn.value.get() }
-        #expect(await host.rooms.state(of: room.id)?.requests.isEmpty == true)
+        #expect(await host.rooms.state(of: room.id)?.hosting?.requests.isEmpty == true)
 
         async let denied = attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) }
-        try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
-        try await host.rooms.deny(try #require(await host.rooms.state(of: room.id)?.requests.first), in: room.id)
+        try await eventually { await host.rooms.state(of: room.id)?.hosting?.requests.count == 1 }
+        try await host.rooms.deny(try #require(await host.rooms.state(of: room.id)?.hosting?.requests.first), in: room.id)
         let refusal = await denied
         #expect(throws: Reason.roomNotAllowed) { try refusal.get() }
 
         async let approved = attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) }
-        try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
-        try await host.rooms.approve(try #require(await host.rooms.state(of: room.id)?.requests.first), in: room.id)
+        try await eventually { await host.rooms.state(of: room.id)?.hosting?.requests.count == 1 }
+        try await host.rooms.approve(try #require(await host.rooms.state(of: room.id)?.hosting?.requests.first), in: room.id)
         let seat = try await approved.get()
         #expect(seat.seat == 2)
         #expect(seat.seats.seats[1].person != FakeScenario.friend, "guests use a temporary identity too")
@@ -109,8 +109,8 @@ struct RoomTests {
         let scenario = try await FakeScenario.standard()
         let friend = try await installedFriend(scenario)
         let (room, _) = try await openRoom(scenario)
-        let pass = try #require(await scenario.device.rooms.state(of: room.id)?.pass)
-        let request = SeatRequest(userSlot: .primary, account: "account-guest", compatibility: pass.compatibility)
+        let pass = try #require(await scenario.device.rooms.state(of: room.id)?.hosting?.pass)
+        let request = SeatRequest(userSlot: .primary, account: "account-guest", name: "Guest", compatibility: pass.compatibility)
         _ = try await friend.rooms.enter(.pass(pass), as: request)
         try await scenario.device.rooms.remove(seat: 2, from: room.id)
         #expect(await scenario.device.rooms.state(of: room.id)?.seats.seats.count == 1)

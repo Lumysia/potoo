@@ -57,8 +57,7 @@ public struct RoomLobby: Hashable, Sendable {
 
     public let places: [Place]
     public let players: Int
-    /// The room's size; nil where this device doesn't know it, as a guest, since only the host
-    /// does.
+    /// The room's size; nil on a guest's device until the host said it.
     public let capacity: Int?
     public let status: Status
     public let start: Start
@@ -66,7 +65,7 @@ public struct RoomLobby: Hashable, Sendable {
     public init(state: RoomState, diagnostics: RoomDiagnostics?, session: ActiveSession?) {
         let seats = state.seats.seats
         let links = Dictionary((diagnostics?.links ?? []).map { ($0.seat, $0) }, uniquingKeysWith: { first, _ in first })
-        capacity = state.isHost ? state.spec.capacity : nil
+        capacity = state.capacity
         let open = max(0, (capacity ?? 0) - seats.count)
         places = seats.map { Place.taken($0, link: links[$0.number]) } + (0..<open).map(Place.open)
         players = seats.count

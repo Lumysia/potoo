@@ -126,7 +126,7 @@ struct RoomSeatsCard: View {
                     .foregroundStyle(.secondary)
                         .monospacedDigit()
                     Spacer()
-                    if state.isHost {
+                    if state.isHost, let capacity = Binding(capacity) {
                         Stepper("Player Limit", value: capacity, in: capacities)
                             .labelsHidden()
                             .controllerStepper(capacity, in: capacities, step: 1)
@@ -145,8 +145,8 @@ struct RoomSeatsCard: View {
         }
     }
 
-    private var capacity: Binding<Int> {
-        Binding(get: { state.spec.capacity }, set: { new in Task { await model.setCapacity(new) } })
+    private var capacity: Binding<Int?> {
+        Binding(get: { state.capacity }, set: { new in if let new { Task { await model.setCapacity(new) } } })
     }
 
     private var capacities: ClosedRange<Int> {
@@ -154,7 +154,7 @@ struct RoomSeatsCard: View {
     }
 
     private var canInvite: Bool {
-        state.isHost && model.access != nil
+        model.access != nil
     }
 
     @ViewBuilder

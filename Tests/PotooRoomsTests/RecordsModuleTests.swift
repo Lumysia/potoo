@@ -23,7 +23,7 @@ struct RecordsModuleTests {
         let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines")
         let room = try await host.rooms.open(RoomsModuleTests.spec, as: seat(mira, "Mira"))
         _ = try await host.rooms.enter(.hosting(room.id), as: seat(mira, "Mira"))
-        let pass = try #require(room.pass)
+        let pass = try #require(room.hosting?.pass)
         _ = try await guest.rooms.enter(.pass(pass), as: seat(ines, "Ines"))
         return (host, guest, room.id, pass)
     }
@@ -79,7 +79,7 @@ struct RecordsModuleTests {
         let board = Switchboard()
         let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines")
         let room = try await host.rooms.open(RoomsModuleTests.spec, as: seat(mira, "Mira"))
-        let pass = try #require(room.pass)
+        let pass = try #require(room.hosting?.pass)
         await #expect(throws: Reason.roomNotAllowed) { try await guest.rooms.enter(.pass(pass), as: seat("00000000000000c3", "Ines")) }
         #expect(await host.rooms.state(of: room.id)?.seats.seats.map(\.account) == [mira])
         #expect(try await guest.rooms.enter(.pass(pass), as: seat(ines, "Ines")).seat == 2)
@@ -93,7 +93,7 @@ struct RecordsModuleTests {
         await guest.records.store(KeptRecord(account: mira, key: "rank", value: Data([99])), of: title, session: nil)
         #expect(await shared(guest).isEmpty)
         let room = try await host.rooms.open(RoomsModuleTests.spec, as: seat(mira, "Mira"))
-        _ = try await guest.rooms.enter(.pass(try #require(room.pass)), as: seat(ines, "Ines"))
+        _ = try await guest.rooms.enter(.pass(try #require(room.hosting?.pass)), as: seat(ines, "Ines"))
         try await eventually { await host.server.held == [KeptRecord(account: ines, key: "rank", value: Data([17]))] }
     }
 
@@ -103,12 +103,12 @@ struct RecordsModuleTests {
         try await eventually { await host.rooms.state(of: id)?.seats.seats.count == 1 }
         await host.server.change(KeptRecord(account: ines, key: "rank", value: Data([17])))
         await host.server.change(KeptRecord(account: ines, key: "rank", value: Data([18])))
-        try await eventually { await host.rooms.rooms[id]?.undelivered[ines]?.count == 1 }
+        try await eventually { await host.rooms.rooms[id]?.host?.undelivered[ines]?.count == 1 }
         #expect(await shared(guest).isEmpty)
 
         _ = try await guest.rooms.enter(.pass(pass), as: seat(ines, "Ines"))
         try await eventually { await shared(guest).map(\.value) == [Data([18])] }
-        #expect(await host.rooms.rooms[id]?.undelivered.isEmpty == true)
+        #expect(await host.rooms.rooms[id]?.host?.undelivered.isEmpty == true)
     }
 
     @Test func turningSharingOffMovesAGamesRecordsOutOfFriendsReachAndBack() async throws {
@@ -120,16 +120,16 @@ struct RecordsModuleTests {
         #expect(await shared(device).count == 2)
 
         try await device.settings.set(GameRecordSettings.shareScores, to: .bool(false), layer: .person, for: title)
-        try await eventually { await shared(device).map(\.title) == ["0100000000020000"] }
+        try await eventually { try await device.burrow.burrow.data.values(in: RecordsModule.sharedLabels).isEmpty }
+        #expect(await shared(device).map(\.title) == ["0100000000020000"])
         #expect(await unshared(device).map(\.title) == [title])
-        #expect(try await device.burrow.burrow.data.values(in: RecordsModule.sharedLabels).isEmpty)
         #expect(await device.records.boards(of: title).first?.label?.name == "Sprint")
         #expect(await device.records.stored(of: title)?.count == 1)
 
         try await device.settings.set(GameRecordSettings.shareScores, to: .bool(true), layer: .person, for: title)
-        try await eventually { await shared(device).count == 2 }
+        try await eventually { try await device.burrow.burrow.data.values(in: RecordsModule.sharedLabels).count == 1 }
+        #expect(await shared(device).count == 2)
         #expect(await unshared(device).isEmpty)
-        #expect(try await device.burrow.burrow.data.values(in: RecordsModule.sharedLabels).count == 1)
     }
 
     @Test func ofARecordInBothKindsTheNewerIsKept() async throws {

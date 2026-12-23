@@ -11,19 +11,20 @@ extension RoomsModule {
     /// when there are several.
     func hostedEntry() -> Entry? {
         rooms.values
-            .filter { $0.state.isHost && $0.state.kind == .friends(.allFriends) && !$0.state.isClosed }
-            .max { $0.opened < $1.opened }
+            .filter { $0.state.hosting?.access == .allFriends && !$0.state.isClosed }
+            .max { ($0.host?.opened ?? .distantPast) < ($1.host?.opened ?? .distantPast) }
     }
 
-    static func status(of entry: Entry) -> RoomStatus {
-        RoomStatus(
-            room: entry.state.id, title: entry.state.spec.title, gameName: entry.state.spec.gameName, compatibility: entry.state.spec.compatibility,
-            phase: entry.sessions.isEmpty ? .waiting : .playing, players: entry.state.seats.seats.count, capacity: entry.state.spec.capacity, since: entry.opened
+    static func status(of entry: Entry) -> RoomStatus? {
+        guard let host = entry.host, let capacity = entry.state.capacity else { return nil }
+        return RoomStatus(
+            room: entry.state.id, title: entry.state.title, gameName: entry.state.gameName, compatibility: entry.state.compatibility,
+            phase: entry.sessions.isEmpty ? .waiting : .playing, players: entry.state.seats.seats.count, capacity: capacity, since: host.opened
         )
     }
 
     static func ticket(of entry: Entry) -> RoomTicketStatus? {
-        entry.state.pass.map { RoomTicketStatus(room: entry.state.id, ticket: $0.ticket) }
+        entry.state.hosting?.pass.map { RoomTicketStatus(room: entry.state.id, ticket: $0.ticket) }
     }
 
     /// Publishes the hosted room's status and ticket, or withdraws them, and keeps them fresh
@@ -31,7 +32,7 @@ extension RoomsModule {
     func showRoom() async {
         guard let shownRoom, let shownTicket else { return }
         let entry = hostedEntry()
-        let status = entry.map(Self.status(of:))
+        let status = entry.flatMap(Self.status(of:))
         await shownTicket.show(entry.flatMap(Self.ticket(of:)))
         guard await shownRoom.show(status) else { return }
         if let status {

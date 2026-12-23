@@ -6,6 +6,7 @@ import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -73,7 +74,7 @@ struct BuildHostsModelTests {
         let model = app.buildHosts(on: try #require(app.identity.burrow))
         let following = Task { await model.follow() }
         defer { following.cancel() }
-        try await waitUntil { !model.folders.isEmpty }
+        try await eventually { !model.folders.isEmpty }
         let source = try #require(model.sources.first { $0.id == folder.id })
         #expect(source.kind == .folder(name: "test", bytes: 2_000))
         #expect(source.name == "Test builds")
@@ -95,10 +96,10 @@ struct BuildHostsModelTests {
         let rig = try await rig(hosts: [studio], fake: fake, thisMac: FakeThisMacHost(), world: world, extraHosts: [own])
         let following = Task { await rig.model.follow() }
         defer { following.cancel() }
-        try await waitUntil { rig.model.hosts.count == 2 }
+        try await eventually { rig.model.hosts.count == 2 }
         let mac = try #require(rig.model.thisMac)
         await mac.turnOn()
-        try await waitUntil { rig.model.thisMacEntry != nil }
+        try await eventually { rig.model.thisMacEntry != nil }
         #expect(rig.model.sources.map(\.name) == ["Fake build host", "Studio Mac"])
         guard case .thisMac = rig.model.sources.first?.kind else {
             Issue.record("this Mac's host isn't first")
@@ -121,7 +122,7 @@ struct BuildHostsModelTests {
         try await rig.services.library.choose(PlayChoice(title: lantern.title, host: folder.id, base: lantern.base, update: nil, chosen: Date()))
         let following = Task { await rig.model.follow() }
         defer { following.cancel() }
-        try await waitUntil { rig.model.sources.first { $0.id == folder.id }?.games.map(\.title) == [lantern.title] }
+        try await eventually { rig.model.sources.first { $0.id == folder.id }?.games.map(\.title) == [lantern.title] }
         #expect(rig.model.sources.first { $0.id == studioID }?.games.contains { $0.title == lantern.title } == false)
 
         let source = try #require(rig.model.sources.first { $0.id == folder.id })
@@ -144,7 +145,7 @@ struct BuildHostsModelTests {
         try await rig.services.library.choose(PlayChoice(title: lantern.title, host: folder.id, base: lantern.base, update: nil, chosen: Date()))
         let following = Task { await rig.model.follow() }
         defer { following.cancel() }
-        try await waitUntil { rig.model.sources.first { $0.id == folder.id }?.games.count == 1 }
+        try await eventually { rig.model.sources.first { $0.id == folder.id }?.games.count == 1 }
 
         let removal = await rig.model.removal(of: try #require(rig.model.sources.first { $0.id == folder.id }))
         #expect(removal.moves.isEmpty)
@@ -249,7 +250,7 @@ struct BuildHostsModelTests {
         let rig = try await rig(hosts: [studio], fake: fake)
         let following = Task { await rig.model.follow() }
         defer { following.cancel() }
-        try await waitUntil { rig.model.sources.map(\.name) == ["Studio Mac"] }
+        try await eventually { rig.model.sources.map(\.name) == ["Studio Mac"] }
         #expect(fake.burrow.conversations.list.items.contains { $0.id == .pair(studio) })
 
         await rig.model.remove(await rig.model.removal(of: rig.model.sources[0]), moving: false)

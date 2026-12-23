@@ -57,26 +57,11 @@ public struct OpenedApp: Sendable {
         let thisMacChunks: (any ThisMacChunks)? = nil
         #endif
         let installer = try GameInstaller(database: parts.installs, device: parts.device, library: library, client: client, engines: engines, storage: parts.storage, workshopKinds: parts.workshopKinds, workshop: parts.workshop, thisMacChunks: thisMacChunks, announceCableWants: Self.cableWants)
-        let saves = try SavesModule(
-            database: try Assembly.database("saves", in: place.databases),
-            store: parts.saves,
-            player: player,
-            device: parts.device.id,
-            cloud: player.person.map { ICloudSaveCloud(container: parts.iCloudContainer, device: parts.device.id, person: $0) },
-            people: { [players = parts.players] () async throws(Reason) in
-                let online = try await players.all().compactMap { player in player.person.map { (player.slot, $0) } }
-                return Dictionary(online) { first, _ in first }
-            },
-            engine: { [engine = parts.engine] title throws(Reason) in
-                guard let build = await installer.state(of: title).current else { return SavesModule.GameEngine(runtime: engine, build: nil) }
-                return SavesModule.GameEngine(runtime: try engines.runtime(for: build), build: build)
-            },
-            storage: parts.storage,
-            settings: settings
-        )
+        let saves = try self.saves(of: player, on: parts, settings: settings)
         let server = EmbeddedRoomServer()
+        let installed = parts.installed
         let records = RecordsModule(server: server, settings: settings, accounts: { [engine = parts.engine] title, person in
-            let build = await installer.state(of: title).current
+            let build = try? await installed.current(of: title)
             return await (build.flatMap { try? engines.runtime(for: $0) } ?? engine).onlineAccount(for: person)
         })
         let rooms = RoomsModule(server: server, records: records, sentInvites: place.folder.appendingPathComponent("sent-invites.json"))
@@ -98,6 +83,32 @@ public struct OpenedApp: Sendable {
         #endif
     }
 
+    static func saves(of player: Player, on parts: DeviceParts, settings: SettingsModule) throws(Reason) -> SavesModule {
+        try SavesModule(
+            database: try Assembly.database("saves", in: PlayerPlace(root: parts.root, player: player.id).databases),
+            store: parts.saves,
+            player: player,
+            device: parts.device.id,
+            cloud: player.person.map { ICloudSaveCloud(container: parts.iCloudContainer, device: parts.device.id, person: $0) },
+            people: { [players = parts.players] () async throws(Reason) in
+                let online = try await players.all().compactMap { player in player.person.map { (player.slot, $0) } }
+                return Dictionary(online) { first, _ in first }
+            },
+            engine: { [engine = parts.engine, engines = parts.engines, installed = parts.installed] title throws(Reason) in
+                guard let build = try await installed.current(of: title) else { return SavesModule.GameEngine(runtime: engine, build: nil) }
+                return SavesModule.GameEngine(runtime: try engines.runtime(for: build), build: build)
+            },
+            storage: parts.storage,
+            settings: settings
+        )
+    }
+
+    static func eraseSaves(of player: Player, on parts: DeviceParts) async throws(Reason) {
+        let databases = PlayerPlace(root: parts.root, player: player.id).databases
+        let settings = try SettingsModule(database: try Assembly.database("settings", in: databases), deviceClass: parts.deviceClass)
+        try await saves(of: player, on: parts, settings: settings).eraseSaves(of: player.slot)
+    }
+
     /// Registers the settings the running app offers: each module's own and every installed
     /// build's, for a tool that opens the stores without starting the app.
     public func registerSettings() async {
@@ -107,9 +118,9 @@ public struct OpenedApp: Sendable {
 
     /// Gives the device's workshop this player's library and what each installed game can do.
     func attachWorkshop() async {
-        let installer = installer, engines = parts.engines, device = parts.device
+        let installed = parts.installed, engines = parts.engines, device = parts.device
         await parts.workshop.use(library) { title in
-            guard let build = await installer.state(of: title).current, let runtime = try? engines.runtime(for: build) else { return nil }
+            guard let build = try? await installed.current(of: title), let runtime = try? engines.runtime(for: build) else { return nil }
             return await runtime.capabilities(of: build, on: device)
         }
     }
@@ -127,10 +138,10 @@ public struct OpenedApp: Sendable {
         await burrow.files.keepAttachments(MediaLimits.kept)
         await library.connect(data)
         await installer.connect(data)
-        await settings.attach(data)
+        await settings.connect(data)
         await saves.connect(data, as: burrow.identity.thisDevice.description)
         let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
-        await sessions.attach(data, as: me, directory: burrow.friends.directory, events: burrow.events)
+        await sessions.connect(data, as: me, directory: burrow.friends.directory, events: burrow.events)
         await sessions.showRing { await MainActor.run { burrow.identity.devices.thisDevice?.color } }
         await records.connect(data, directory: burrow.friends.directory, as: burrow.identity.me)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))
@@ -150,6 +161,13 @@ public struct OpenedApp: Sendable {
         }
         for task in following { task.cancel() }
         await installer.stop()
+        await buildClient.burrow.disconnect()
+        await rooms.disconnect()
+        await records.disconnect()
+        await sessions.disconnect()
+        await saves.disconnect()
+        await settings.disconnect()
+        await library.disconnect()
         await parts.workshop.disconnect()
         #if os(macOS)
         await thisMac.disconnect()

@@ -3,6 +3,7 @@ import PotooAppModel
 import PotooTestWorld
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -19,7 +20,7 @@ struct RoomModelTests {
         await room.reload()
         #expect(room.state?.isHost == true)
         #expect(room.access == .allFriends)
-        #expect(room.state?.spec.capacity == 4)
+        #expect(room.state?.capacity == 4)
         #expect(room.link != nil)
         #expect(room.lobby?.players == 1)
         #expect(room.lobby?.start == .ready)
@@ -76,7 +77,7 @@ struct RoomModelTests {
         #expect(play.hostedRoom?.id == next)
 
         await play.room(next).leave()
-        try await waitUntil { play.hostedRoom == nil }
+        try await eventually { play.hostedRoom == nil }
     }
 
     @Test func aFriendsOpenRoomShowsInThePanelAndJoiningEntersIt() async throws {
@@ -85,7 +86,7 @@ struct RoomModelTests {
         await play.play(lantern.title)
         let following = Task { await play.followPanel() }
         defer { following.cancel() }
-        try await waitUntil { !play.friendRooms.isEmpty }
+        try await eventually { !play.friendRooms.isEmpty }
         let entry = try #require(play.friendRooms.first)
         let room = entry.room
         #expect(room.host == FakeScenario.friend)
@@ -117,7 +118,7 @@ struct RoomModelTests {
         await play.play(lantern.title)
         let following = Task { await play.followPanel() }
         defer { following.cancel() }
-        try await waitUntil { !play.friendRooms.isEmpty }
+        try await eventually { !play.friendRooms.isEmpty }
         #expect(play.friendRooms == detail.friendRooms)
         #expect(await play.join(room.pass) == .inviteExpired)
         #expect(await scenario.device.sessions.current() == nil)

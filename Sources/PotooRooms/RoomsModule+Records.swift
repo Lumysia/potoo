@@ -21,22 +21,22 @@ extension RoomsModule {
     /// A guest hands the host its own records, which the host may not have: a friend's device
     /// can be behind, and the guest may share none.
     func offerRecords(as account: String, in id: PotooInterface.RoomID) async {
-        guard let entry = rooms[id], case .friends = entry.state.kind, !entry.state.spec.services.isEmpty else { return }
-        let own = await records.own(of: entry.state.spec.title, account: account)
+        guard let entry = rooms[id], entry.state.kind == .friends, !entry.state.services.isEmpty else { return }
+        let own = await records.own(of: entry.state.title, account: account)
         guard !own.isEmpty else { return }
         _ = try? await entry.link.send(.notice(.records(own)), to: Self.hostSeat)
     }
 
     func offered(_ records: [KeptRecord], by seat: Int, in id: PotooInterface.RoomID) async {
-        guard let entry = rooms[id], entry.state.isHost, case .friends = entry.state.kind, let account = entry.state.seats.seat(seat)?.account else { return }
+        guard let entry = rooms[id], entry.state.isHost, entry.state.kind == .friends, let account = entry.state.seats.seat(seat)?.account else { return }
         await server.keep(records.filter { $0.account == account && $0.value != nil })
     }
 
     /// Whether a guest sits down under the account its own person's game signs in with, since
     /// scores belong to accounts. A public room's guests are strangers under made-up ones.
     func isOwnAccount(_ account: String, of guest: PeerDevice, in entry: Entry) async -> Bool {
-        guard case .friends = entry.state.kind else { return true }
-        if await records.isAccount(account, of: guest.person, in: entry.state.spec.title) { return true }
+        guard entry.state.kind == .friends else { return true }
+        if await records.isAccount(account, of: guest.person, in: entry.state.title) { return true }
         Self.log.problem("seat room=\(entry.state.id.rawValue) phase=refused reason=another-account")
         return false
     }
@@ -51,7 +51,7 @@ extension RoomsModule {
     }
 
     private func showOwnScoresOnly(_ ownOnly: Bool, in id: PotooInterface.RoomID) async {
-        guard let entry = rooms[id], let seat = entry.mySeat.flatMap({ entry.state.seats.seat($0) }) else { return }
+        guard let entry = rooms[id], let seat = entry.state.seat.flatMap({ entry.state.seats.seat($0) }) else { return }
         if entry.state.isHost {
             await server.showOwnScoresOnly(ownOnly, account: seat.account)
         } else {
@@ -64,7 +64,7 @@ extension RoomsModule {
     private func changed(_ record: KeptRecord, in id: PotooInterface.RoomID) async {
         guard let entry = rooms[id] else { return }
         guard let seat = entry.state.seats.seats.first(where: { $0.account == record.account }) else { return hold(record, in: id) }
-        if seat.number == entry.mySeat {
+        if seat.number == entry.state.seat {
             await store(record, in: entry)
         } else {
             await tell(record, to: seat.number, in: id)
@@ -80,23 +80,23 @@ extension RoomsModule {
     }
 
     private func hold(_ record: KeptRecord, in id: PotooInterface.RoomID) {
-        rooms[id]?.undelivered[record.account, default: [:]][record.key] = record
+        rooms[id]?.host?.undelivered[record.account, default: [:]][record.key] = record
         Self.log.note("records room=\(id.rawValue) phase=held")
     }
 
     /// Sends a player who sat down again what changed while they were away.
     func deliver(to seat: Int, in id: PotooInterface.RoomID) async {
-        guard let account = rooms[id]?.state.seats.seat(seat)?.account, let held = rooms[id]?.undelivered.removeValue(forKey: account) else { return }
+        guard let account = rooms[id]?.state.seats.seat(seat)?.account, let held = rooms[id]?.host?.undelivered.removeValue(forKey: account) else { return }
         for record in held.values { await tell(record, to: seat, in: id) }
     }
 
     func told(_ record: KeptRecord, in id: PotooInterface.RoomID) async {
-        guard let entry = rooms[id], !entry.state.isHost, case .friends = entry.state.kind,
-              let mine = entry.mySeat.flatMap({ entry.state.seats.seat($0) }), mine.account == record.account else { return }
+        guard let entry = rooms[id], !entry.state.isHost, entry.state.kind == .friends,
+              let mine = entry.state.seat.flatMap({ entry.state.seats.seat($0) }), mine.account == record.account else { return }
         await store(record, in: entry)
     }
 
     private func store(_ record: KeptRecord, in entry: Entry) async {
-        await records.store(record, of: entry.state.spec.title, session: entry.sessions.keys.first)
+        await records.store(record, of: entry.state.title, session: entry.sessions.keys.first)
     }
 }

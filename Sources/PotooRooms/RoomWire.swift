@@ -27,7 +27,7 @@ enum RoomAddresses {
 /// What room members tell each other in the room's messages, besides streams.
 enum RoomNotice: Codable, Equatable {
     /// A device asks the host for a seat.
-    case request(account: String, name: String?, userSlot: Int, compatibility: RoomCompatibility)
+    case request(account: String, name: String, userSlot: Int, compatibility: RoomCompatibility)
     /// The host's answer to one device: its seat, or why not.
     case seated(Int)
     case refused(Reason)

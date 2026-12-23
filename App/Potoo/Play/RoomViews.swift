@@ -146,17 +146,17 @@ struct RoomView: View {
 
     private func lobbyPage(_ state: RoomState, _ lobby: RoomLobby) -> some View {
         RoomPage {
-            RoomHeader(title: state.spec.title, gameName: state.spec.gameName) {
+            RoomHeader(title: state.title, gameName: state.gameName) {
                 RoomStatusLine(status: lobby.status)
             }
-            if state.isHost, !state.requests.isEmpty {
-                JoinRequestsCard(model: model, requests: state.requests)
+            if let requests = state.hosting?.requests, !requests.isEmpty {
+                JoinRequestsCard(model: model, requests: requests)
             }
             RoomSeatsCard(model: model, state: state, lobby: lobby, inGame: inGame, profile: $profile, isInviting: $isInviting) { asking = $0 }
             if let link = model.link {
                 RoomInviteCard(link: link, invite: { isInviting = true }, renew: askForNewLink)
             }
-            if state.isHost, let access = model.access {
+            if let access = model.access {
                 RoomAccessPicker(access: Binding(get: { access }, set: { new in Task { await model.setAccess(new) } }))
             }
             if lobby.status.isSettling, let diagnostics = model.diagnostics {

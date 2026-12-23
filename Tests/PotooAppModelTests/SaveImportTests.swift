@@ -3,6 +3,7 @@ import PotooAppModel
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -73,10 +74,7 @@ struct SaveImportTests {
     }
 
     private func waitForQuestion(_ model: SaveImportModel) async throws -> SaveImportModel.Question {
-        for _ in 0..<500 {
-            if let question = model.question { return question }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        throw Reason.notFound
+        try await eventually { model.question != nil }
+        return try #require(model.question)
     }
 }

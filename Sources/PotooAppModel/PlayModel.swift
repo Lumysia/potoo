@@ -200,8 +200,8 @@ public final class PlayModel {
             failure = .roomClosed
             return
         }
-        switch await action(for: room.spec.title) {
-        case .choose(let options): panel = Panel(title: room.spec.title, name: room.spec.gameName, options: options, opening: .room(room.id))
+        switch await action(for: room.title) {
+        case .choose(let options): panel = Panel(title: room.title, name: room.gameName, options: options, opening: .room(room.id))
         case .unavailable(let reason): failure = reason
         case .start: break
         }
@@ -301,7 +301,7 @@ public final class PlayModel {
     }
 
     public func startHosting(_ room: RoomID) async {
-        guard let title = await services.rooms.state(of: room)?.spec.title else {
+        guard let title = await services.rooms.state(of: room)?.title else {
             failure = .roomClosed
             return
         }

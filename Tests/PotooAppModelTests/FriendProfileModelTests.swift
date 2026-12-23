@@ -5,6 +5,7 @@ import PotooAppModel
 import PotooFakes
 import PotooInterface
 import PotooTestWorld
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -59,18 +60,13 @@ struct FriendProfileModelTests {
         #expect(!model.canInvite)
         await app.play.play(FakeSamples.lanternValley.title)
         let room = try #require(await app.play.openRoom(access: .inviteOnly, capacity: 4))
-        try await until { model.hostedRoom == room }
+        try await eventually { model.hostedRoom == room }
         #expect(model.canInvite && !model.isInvited)
         #expect(await model.invite() == nil)
         #expect(model.isInvited)
         await app.play.room(room).leave()
-        try await until { model.hostedRoom == nil }
+        try await eventually { model.hostedRoom == nil }
         #expect(!model.canInvite && !model.isInvited)
-    }
-
-    private func until(_ condition: () -> Bool) async throws {
-        for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(condition())
     }
 
     @Test func aFriendsPostsAreTheirsOnly() async throws {
