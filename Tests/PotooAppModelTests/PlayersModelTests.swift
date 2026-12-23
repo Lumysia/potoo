@@ -38,6 +38,20 @@ struct PlayersModelTests {
         #expect(model.active?.id == Self.noor.id)
     }
 
+    @Test func aLinkThatArrivesBeforeAPlayerIsChosenOpensAfterwards() async throws {
+        let stacks = TestStacks(players: [Self.ines, Self.noor])
+        try await stacks.players.setAsksAtLaunch(true)
+        let model = PlayersModel(stacks: stacks)
+        model.open(AppRoute.game(FakeSamples.lanternValley.title).url)
+        await model.start()
+        model.open(AppRoute.play(FakeSamples.lanternValley.title).url)
+        await model.play(as: Self.ines.id)
+        #expect(model.app?.paths[.library] == [.game(FakeSamples.lanternValley.title)])
+        #expect(model.app?.confirming == .linked(.play(FakeSamples.lanternValley.title)))
+        await model.play(as: Self.noor.id)
+        #expect(model.app?.confirming == nil, "a link opens once")
+    }
+
     @Test func switchingClosesOnePlayerAndOpensTheOtherKeepingTheSection() async throws {
         let stacks = TestStacks(players: [Self.ines, Self.noor])
         let model = PlayersModel(stacks: stacks)

@@ -42,6 +42,7 @@ public final class PlayersModel {
     private var opened: OpenedPlayer?
     private var opening = false
     private var unopened: (player: Player, route: AppRoute?)?
+    @ObservationIgnored private var waitingLinks: [URL] = []
     private var mirroring: Task<Void, Never>?
 
     public init(stacks: any PlayerStacks) {
@@ -63,6 +64,16 @@ public final class PlayersModel {
     public var active: Player? {
         guard let opened = app?.services.player else { return nil }
         return players.first { $0.id == opened.id } ?? opened
+    }
+
+    /// Opens a file or link that came from outside the app, once a player is playing: it can
+    /// arrive while the app starts, asks who plays, or changes players.
+    public func open(_ url: URL) {
+        guard let app else {
+            waitingLinks.append(url)
+            return
+        }
+        app.open(url)
     }
 
     /// Opens the player who played last, or asks first when the device is set to.
@@ -346,6 +357,9 @@ public final class PlayersModel {
                 mirrorProfile(of: burrow, for: player.id)
             }
             if let route { app.open(route) }
+            let links = waitingLinks
+            waitingLinks = []
+            links.forEach(app.open)
         } catch {
             Self.startup.problem("player's part not opened: \(error)")
             unopened = (player, route)

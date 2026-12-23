@@ -5,16 +5,18 @@ import class BurrowCore.Burrow
 import enum BurrowCore.Scope
 import typealias BurrowCore.PersonID
 
-/// What a game's menu asks the player to confirm before it happens.
+/// What the window asks the player to confirm before it happens: what a game's menu starts, or
+/// what a link from outside the app wants.
 nonisolated public enum GameConfirmation: Hashable, Sendable {
     case install(Game)
     case remove(Game)
     case stop(Game)
     case quit(Game)
+    case linked(AppRoute)
 }
 
 /// A page of Friends: a chat, or the people asking to be friends, or those blocked.
-public enum FriendsDestination: Hashable, Sendable {
+nonisolated public enum FriendsDestination: Hashable, Sendable {
     case chat(Scope)
     case requests
     case blocked
@@ -75,13 +77,19 @@ public final class AppModel {
         }
     }
 
+    /// Opens a file or link that came from outside the app. Anyone can write a link and put it
+    /// on a web page, so one that would start a game or take the player into a room asks first.
     public func open(_ url: URL) {
         if url.isFileURL {
             Task { await saveImport.bring([url]) }
             return
         }
         guard let route = try? AppRoute(url: url) else { return }
-        open(route)
+        if route.actsAtOnce {
+            confirming = .linked(route)
+        } else {
+            open(route)
+        }
     }
 
     /// What waits for the player in Friends: unread messages and friend requests.
