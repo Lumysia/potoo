@@ -119,10 +119,6 @@ public struct NXNativeBuilder: EngineBuilder {
         }
     }
 
-    public func plannedSteps(for manifest: BuildManifest) -> [String] {
-        []
-    }
-
     public func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput {
         let target = PlatformBuild(job.manifest.target.platform)
         let run = try await runScript(for: job, gpu: "none", target: target, events: events)

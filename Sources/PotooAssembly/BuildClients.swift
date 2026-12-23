@@ -59,14 +59,6 @@ struct BuildClients: BuildServiceClient {
         try await side(of: host).reportHeld(chunks, to: host)
     }
 
-    func captureRequests() -> AsyncStream<CaptureRequest> {
-        Self.merged([burrow.captureRequests(), folders.captureRequests()])
-    }
-
-    func submit(_ result: CaptureResult, files: [URL]) async throws(Reason) {
-        try await burrow.submit(result, files: files)
-    }
-
     func removeBuildFolder(_ host: PersonID) async throws(Reason) {
         try await folders.removeBuildFolder(host)
     }

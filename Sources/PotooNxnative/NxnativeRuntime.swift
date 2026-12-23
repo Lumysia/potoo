@@ -54,7 +54,7 @@ public actor NxnativeRuntime: EngineRuntime {
         #if os(macOS)
         try? await offThePool { () throws(Reason) in try GameIdentity(app: layout.app).apply() }
         #endif
-        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, capture: plan.capture, commitBase: try lastCommitNumber(of: plan.build.title), created: Date())
+        let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try lastCommitNumber(of: plan.build.title), created: Date())
         do {
             try FileManager.default.createDirectory(at: places.sessions, withIntermediateDirectories: true)
         } catch {
@@ -81,7 +81,7 @@ public actor NxnativeRuntime: EngineRuntime {
         let alive: FileHandle
         do throws(Reason) {
             try prepareFolders(environment)
-            if case .play = plan.purpose, let save = environment[LaunchEnvironment.Switch.save.rawValue] {
+            if let save = environment[LaunchEnvironment.Switch.save.rawValue] {
                 try UsersRegistry.write(plan.users.mapValues(\.name), save: URL(fileURLWithPath: save, isDirectory: true))
             }
             try folder.write(picture: LaunchEnvironment.picture(of: plan))
@@ -124,7 +124,7 @@ public actor NxnativeRuntime: EngineRuntime {
 
     public func unsettledSessions() async -> [SessionEvidence] {
         sessionFolders().compactMap { folder -> SessionEvidence? in
-            guard let facts = folder.readFacts(), facts.capture == nil, running[facts.session] == nil, !folder.isAlive else { return nil }
+            guard let facts = folder.readFacts(), running[facts.session] == nil, !folder.isAlive else { return nil }
             return settledHistory(of: folder, facts: facts).evidence(facts, heartbeat: folder.readHeartbeat(), exit: folder.readExit())
         }
     }
@@ -287,12 +287,5 @@ public actor NxnativeRuntime: EngineRuntime {
     func sessionFolders() -> [SessionFolder] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: places.sessions.path)) ?? []
         return names.filter { !$0.hasPrefix(".") }.sorted().map { SessionFolder(url: places.sessions.appendingPathComponent($0, isDirectory: true)) }
-    }
-}
-
-extension SessionPlan {
-    var capture: CaptureID? {
-        guard case .capture(let id, _) = purpose else { return nil }
-        return id
     }
 }

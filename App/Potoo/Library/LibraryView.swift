@@ -34,7 +34,7 @@ struct LibraryView: View {
         .toolbarWithMeButton {
             DownloadsToolbarItem(app: app, section: .library)
             UpdatesToolbarItem(library: model, failure: $updateFailure)
-            if app.services.isAvailable(.buildHosts), !isEmpty {
+            if !isEmpty {
                 ToolbarItem {
                     Button("Add Game", systemImage: "plus") { app.open(.addGame) }
                 }
@@ -214,14 +214,8 @@ struct NoGamesYet: View {
         } description: {
             Text("Games you add from a build host appear here.")
         } actions: {
-            if app.services.isAvailable(.buildHosts) {
-                Button("Add Game") { app.open(.addGame) }
-                    .buttonStyle(.borderedProminent)
-            } else {
-                Text("Adding games from a build host arrives in a later version of Potoo.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            Button("Add Game") { app.open(.addGame) }
+                .buttonStyle(.borderedProminent)
         }
     }
 }

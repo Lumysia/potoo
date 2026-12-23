@@ -76,7 +76,7 @@ extension NxnativeRuntime {
 
     /// Whether the cloud still holds what each start was decided against.
     func checkCloud(_ plan: SessionPlan) async throws(Reason) {
-        guard case .play = plan.purpose, let cloud = plan.saves.cloud else { return }
+        guard let cloud = plan.saves.cloud else { return }
         for (part, start) in plan.saves.starts.sorted(by: { $0.key < $1.key }) where start.choice != .offline {
             let report = try await saveReport(of: plan.build.title, part: part, cloud: cloud)
             guard report.cloud?.digest == start.against else { throw Reason.cloudChanged }

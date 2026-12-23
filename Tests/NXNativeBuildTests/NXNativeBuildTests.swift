@@ -14,6 +14,7 @@ struct NXNativeBuildTests {
             #"{"ev": "progress", "k": 1, "name": "extract v65536", "step": "", "done": 512, "total": 1024, "unit": "B", "est": false, "note": "", "frac": 0.5, "eta": 3, "elapsed": 1.5}"#,
             #"{"ev": "stage_end", "k": 1, "name": "extract v65536", "ok": true, "summary": "2.1 GB, reused (inputs unchanged)", "elapsed": 0.25}"#,
             #"{"ev": "say", "msg": "[RED] something failed"}"#,
+            #"{"ev": "say", "msg": "six packages"}"#,
             "not json",
             #"{"ev": "stage", "k": 2, "n": 6, "name": "rewrite", "step": "checking the inputs", "t": 2.0}"#,
         ]
@@ -29,7 +30,7 @@ struct NXNativeBuildTests {
         guard case let .stepProgress(doing) = events[5] else { Issue.record("no detail"); return }
         #expect(doing == EngineStepProgress(detail: "checking the inputs"))
         #expect(reader.currentStep == "rewrite")
-        #expect(reader.tail == ["extract v65536: 2.1 GB, reused (inputs unchanged)", "[RED] something failed"])
+        #expect(reader.tail == ["extract v65536: 2.1 GB, reused (inputs unchanged)", "[RED] something failed", "six packages"])
     }
 
     @Test func aMacAppIsAGameWhenTheEnginePackedIt() throws {

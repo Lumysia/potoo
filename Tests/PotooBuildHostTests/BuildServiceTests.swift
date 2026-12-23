@@ -104,10 +104,8 @@ struct BuildServiceTests {
 
         #expect(fixture.engine.builds.count == 1)
         let accepted = fixture.transport.messages(BuildAccepted.self)
-        #expect(accepted.map(\.joinedRunningJob) == [false, true])
+        #expect(accepted.map(\.request) == [first.id, second.id])
         #expect(Set(accepted.map(\.job)).count == 1)
-        let ready = fixture.transport.messages(BuildChunkReady.self)
-        #expect(Set(ready.map(\.request)) == [first.id, second.id])
         let finished = fixture.transport.messages(BuildFinished.self)
         #expect(Set(finished.map(\.request)) == [first.id, second.id])
         guard case .built(let artifact) = try #require(finished.first).result else { Issue.record("not built"); return }
@@ -150,8 +148,6 @@ struct BuildServiceTests {
         }
         let stored = try artifact.chunks.map { chunk in try fixture.host.layout.chunks.url(of: Digest(String(chunk.digest.rawValue.dropFirst("file:".count)))) }
         #expect(finished.files.map(\.standardizedFileURL) == stored.map(\.standardizedFileURL))
-        let ready = fixture.transport.deliveries.filter { $0.kind == BuildChunkReady.descriptor.name }
-        #expect(ready.allSatisfy { $0.files.count == 1 })
         #expect(fixture.transport.deliveries.filter { $0.kind == BuildAccepted.descriptor.name }.allSatisfy { $0.files.isEmpty })
     }
 
@@ -487,8 +483,8 @@ struct BuildServiceTests {
         #expect(fixture.transport.deliveries.isEmpty)
         fixture.transport.setFailing(false)
         await fixture.host.flush()
-        #expect(fixture.transport.deliveries.map(\.kind) == [BuildAccepted.descriptor.name, BuildChunkReady.descriptor.name, BuildFinished.descriptor.name])
+        #expect(fixture.transport.deliveries.map(\.kind) == [BuildAccepted.descriptor.name, BuildFinished.descriptor.name])
         await fixture.host.flush()
-        #expect(fixture.transport.deliveries.count == 3)
+        #expect(fixture.transport.deliveries.count == 2)
     }
 }

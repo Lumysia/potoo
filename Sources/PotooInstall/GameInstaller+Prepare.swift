@@ -54,8 +54,6 @@ extension GameInstaller {
                     log.note("\(line) phase=\(reason.map { "paused reason=\($0.logged)" } ?? "unpaused")")
                     paused = reason
                     setPhase(title, request, .building(standing, paused: paused))
-                case .chunkReady:
-                    break
                 case .finished(.failed(let step, _, let reason)):
                     throw reason.with(["step": step])
                 case .finished(.built(let artifact)):

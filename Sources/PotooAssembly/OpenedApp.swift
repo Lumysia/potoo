@@ -181,7 +181,6 @@ public struct OpenedApp: Sendable {
             burrow: burrow,
             player: player,
             players: players,
-            unavailable: Assembly.unavailable,
             thisMac: thisMacHost,
             systemFiles: parts.systemFiles,
             cheats: parts.cheats,

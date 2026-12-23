@@ -39,8 +39,6 @@ struct DeviceParts: Sendable {
 }
 
 public enum Assembly {
-    public static let unavailable: Set<AppFeature> = []
-
     /// Opens the device; each player's part opens through the stacks it returns.
     /// `firstPlayerName` names the player a new device starts with; `pictures` draws players'
     /// pictures the way the app shows them.

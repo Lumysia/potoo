@@ -96,7 +96,6 @@ public final class AppModel {
             identity.begin(resuming: route)
             return
         }
-        if route == .addGame, !services.isAvailable(.buildHosts) { return }
         switch route {
         case .section(let section):
             self.section = section

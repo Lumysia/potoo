@@ -17,7 +17,6 @@ public actor BuildService {
     var stopping = false
     /// What the host's work waits for; nil while it may work.
     var paused: Reason?
-    var readyChunks: [BuildJobID: [Chunk]] = [:]
     var progress: BuildProgress?
     var cursor = StepCursor()
     var overall = OverallProgress()
@@ -95,10 +94,7 @@ public actor BuildService {
         if let job = try openJob(for: manifestDigest) {
             try database.writing { db in
                 try RequestRow(id: request.id.rawValue, person: person.rawValue, job: job.id, device: try Wire.encode(request.device), receivedAt: Date(), state: .waiting).insert(db)
-                try Self.queue(BuildAccepted(request: request.id, job: BuildJobID(job.id), steps: plannedSteps(for: request.manifest), joinedRunningJob: true), to: person, in: db)
-                for chunk in readyChunks[BuildJobID(job.id)] ?? [] {
-                    try Self.queue(BuildChunkReady(request: request.id, chunk: chunk), to: person, in: db)
-                }
+                try Self.queue(BuildAccepted(request: request.id, job: BuildJobID(job.id)), to: person, in: db)
             }
             await publishStatus(force: true)
         } else if let artifact = try await finishedArtifact(for: request.manifest, manifestDigest: manifestDigest) {
@@ -112,7 +108,7 @@ public actor BuildService {
             try database.writing { db in
                 try JobRow(id: job.rawValue, manifestDigest: manifestDigest.rawValue, manifest: try request.manifest.canonicalBytes(), buildKey: nil, state: .queued, createdAt: Date()).insert(db)
                 try RequestRow(id: request.id.rawValue, person: person.rawValue, job: job.rawValue, device: try Wire.encode(request.device), receivedAt: Date(), state: .waiting).insert(db)
-                try Self.queue(BuildAccepted(request: request.id, job: job, steps: plannedSteps(for: request.manifest)), to: person, in: db)
+                try Self.queue(BuildAccepted(request: request.id, job: job), to: person, in: db)
             }
             if running?.kind == .pipelines { interrupt() }
             await takeUpWork()
@@ -215,10 +211,6 @@ public actor BuildService {
         try database.reading { db in
             try JobRow.order(Column("createdAt")).fetchAll(db).map { JobSummary($0) }
         }
-    }
-
-    func plannedSteps(for manifest: BuildManifest) -> [BuildStep] {
-        engine.plannedSteps(for: manifest).map { BuildStep(name: $0, reused: false) }
     }
 
     func openJob(for manifestDigest: Digest) throws(Reason) -> JobRow? {

@@ -140,7 +140,6 @@ extension Reason {
     public static let settingGlobalOnly = declare("setting-global-only")
     public static let settingValueInvalid = declare("setting-value-invalid")
 
-    public static let notUnlocked = declare("not-unlocked")
 
     public static let notConsoleKeys = declare("not-console-keys")
     public static let consoleKeysNeeded = declare("console-keys-needed")

@@ -2,15 +2,7 @@ import Foundation
 
 /// Everything the engine runtime needs to start one session.
 public struct SessionPlan: Hashable, Sendable {
-    public enum Purpose: Hashable, Sendable {
-        case play
-        /// A throwaway session for a build host: its own temporary folder, no saves, no play
-        /// time, no "playing" status. The runtime writes what it captured into `output`.
-        case capture(CaptureID, output: URL)
-    }
-
     public var id: SessionID
-    public var purpose: Purpose
     public var build: InstalledBuild
     /// The slot of the player who plays.
     public var userSlot: UserSlot
@@ -38,9 +30,8 @@ public struct SessionPlan: Hashable, Sendable {
     /// title's `SavePolicy`; nil lets `userIDPolicy` decide. The runtime ignores a malformed one.
     public var consoleUser: String?
 
-    public init(id: SessionID = .random(), purpose: Purpose = .play, build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: SessionUser] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, friends: [SessionFriend] = [], offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
+    public init(id: SessionID = .random(), build: InstalledBuild, userSlot: UserSlot = .primary, users: [UserSlot: SessionUser] = [:], settings: [SettingID: SettingValue] = [:], saves: SavePlan, overlays: [LaunchOverlay] = [], online: OnlineParameters? = nil, onlineIdentity: PersonID? = nil, friends: [SessionFriend] = [], offline: Bool = false, userIDPolicy: UserIDPolicy = .perDevice, consoleUser: String? = nil) {
         self.id = id
-        self.purpose = purpose
         self.build = build
         self.userSlot = userSlot
         self.users = users

@@ -93,7 +93,7 @@ final class StreamReader: @unchecked Sendable {
             case "say", "shaders_stale":
                 let text = event.msg ?? "shaders stale: \(event.reason ?? "")"
                 remember(text)
-                return [.note(text)]
+                return event.isWorthKeeping ? [.note(text)] : []
             default:
                 return []
             }

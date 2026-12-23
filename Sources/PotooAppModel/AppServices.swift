@@ -2,11 +2,6 @@ import Foundation
 import PotooInterface
 import enum BurrowCore.Opened
 
-public enum AppFeature: Hashable, Sendable, CaseIterable {
-    case buildHosts
-    case rooms
-}
-
 public struct AppServices: Sendable {
     public var library: any GameLibrary
     public var installer: any Installer
@@ -24,7 +19,6 @@ public struct AppServices: Sendable {
     /// Who plays now; the services above are theirs.
     public var player: Player
     public var players: any Players
-    public var unavailable: Set<AppFeature>
     /// This Mac as a build host; nil where the app can't run one.
     public var thisMac: (any ThisMacHost)?
     /// The player's own console files; nil where no engine reads any.
@@ -52,7 +46,6 @@ public struct AppServices: Sendable {
         burrow: Opened,
         player: Player,
         players: any Players,
-        unavailable: Set<AppFeature> = [],
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
         cheats: (any CheatLibrary)? = nil,
@@ -74,16 +67,11 @@ public struct AppServices: Sendable {
         self.burrow = burrow
         self.player = player
         self.players = players
-        self.unavailable = unavailable
         self.thisMac = thisMac
         self.systemFiles = systemFiles
         self.cheats = cheats
         self.amiibo = amiibo
         self.importFolder = importFolder ?? system.storage.folder(.temporary).appendingPathComponent("Import", isDirectory: true)
-    }
-
-    public func isAvailable(_ feature: AppFeature) -> Bool {
-        !unavailable.contains(feature)
     }
 }
 

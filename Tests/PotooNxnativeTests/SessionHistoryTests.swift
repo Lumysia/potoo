@@ -27,7 +27,7 @@ import Glibc
 }
 
 @Suite struct SessionHistoryTests {
-    private let facts = SessionFacts(session: "s1", title: "0100000000010000", gameBuild: "b1", buildRequest: "r1", capture: nil, commitBase: 0, created: Date(timeIntervalSince1970: 50))
+    private let facts = SessionFacts(session: "s1", title: "0100000000010000", gameBuild: "b1", buildRequest: "r1", commitBase: 0, created: Date(timeIntervalSince1970: 50))
 
     private func at(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
 

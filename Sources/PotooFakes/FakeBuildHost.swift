@@ -104,13 +104,13 @@ public actor FakeBuildHost {
         }
         if jobs[key] != nil {
             jobs[key]?.requesters[request.id] = person
-            try await world.send(BuildAccepted(request: request.id, job: jobs[key]!.id, steps: plannedSteps, joinedRunningJob: true), from: id, to: [person])
+            try await world.send(BuildAccepted(request: request.id, job: jobs[key]!.id), from: id, to: [person])
             try await publishStatus()
             return
         }
         let job = Job(id: .random(), manifest: request.manifest, requesters: [request.id: person])
         jobs[key] = job
-        try await world.send(BuildAccepted(request: request.id, job: job.id, steps: plannedSteps), from: id, to: [person])
+        try await world.send(BuildAccepted(request: request.id, job: job.id), from: id, to: [person])
         if holdsJobs {
             waiting.append(key)
             try await publishStatus()
@@ -129,10 +129,6 @@ public actor FakeBuildHost {
         }
     }
 
-    private var plannedSteps: [BuildStep] {
-        steps.map { BuildStep(name: $0, reused: false, rerunReason: "new manifest") }
-    }
-
     private func run(_ key: Digest) async throws(Reason) {
         guard let job = jobs[key] else { return }
         queuedBuilds += 1
@@ -146,9 +142,6 @@ public actor FakeBuildHost {
                 try await sendToRequesters(of: job) { BuildFinished(request: $0, result: .failed(step: step, logTail: ["error: \(failure.reason.code)"], reason: failure.reason)) }
                 try await publishStatus()
                 return
-            }
-            if index == 0 {
-                try await sendToRequesters(of: job) { BuildChunkReady(request: $0, chunk: gameData) }
             }
         }
         let artifact = await makeArtifact(for: job.manifest, key: key, gameData: gameData)
