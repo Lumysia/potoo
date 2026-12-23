@@ -192,7 +192,7 @@ private struct Shelf {
         let shelf = try Shelf()
         defer { shelf.remove() }
         try shelf.place("ours", in: "save", size: "4096")
-        #expect(throws: Reason.notFound) { try shelf.store.restore(of: shelf.title, part: .player(.primary), from: shelf.root.appendingPathComponent("gone")) }
+        #expect(throws: Reason.notFound.with(["save": "backup"])) { try shelf.store.restore(of: shelf.title, part: .player(.primary), from: shelf.root.appendingPathComponent("gone")) }
         #expect(shelf.text("save") == "ours")
     }
 
