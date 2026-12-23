@@ -28,7 +28,7 @@ The core words of the interface in each language. A new term goes here before it
 | A machine that prepares games | Build Host | 构建主机 | |
 | Folders a build host reads game files from | Game Folders | 游戏文件夹 | |
 | What a build host has prepared for devices to download, and the folder it keeps them in | Builds for Your Devices | 供你的设备下载的构建结果 | |
-| The games a device has installed to play, and the folder they are kept in | Games on This Mac | 本机上的游戏 | |
+| The games a device has installed to play, and the folder they are kept in | Games on This Mac | 这台 Mac 上的游戏 | |
 | What a GPU needs to draw a game quickly | Pipeline | 管线 | |
 | A build host's ready-made pipelines | Pipeline Archive | 管线归档 | |
 | A game's saved progress | Save Data | 存档 | Nintendo |

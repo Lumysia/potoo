@@ -122,6 +122,7 @@
       }
     },
     "%@ of %@": {
+      "comment": "Two sizes: how much is done, and the total.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -186,6 +187,7 @@
       }
     },
     "Activity Played %@": {
+      "comment": "%@ is a game: this person played it.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -242,6 +244,7 @@
       }
     },
     "%@ (%@)": {
+      "comment": "A game version and its number.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -252,6 +255,7 @@
       }
     },
     "Added": {
+      "comment": "Label of a date: when the device was added.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -282,6 +286,7 @@
       }
     },
     "Also on %@": {
+      "comment": "%@ is one or more build hosts.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -362,6 +367,7 @@
       }
     },
     "Building · %lld waiting": {
+      "comment": "Number of build jobs waiting in line.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -626,12 +632,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "需要主人允许。允许后，它会显示在“构建主机”里，它的游戏会出现在“添加游戏”里。"
+            "value": "需要对方允许。允许后，它会显示在“构建主机”里，它的游戏会出现在“添加游戏”里。"
           }
         }
       }
     },
     "Kind": {
+      "comment": "Label: what kind of device it is, such as iPhone or Mac.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -786,7 +793,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要从这台设备移除%@吗？"
+            "value": "要从这台设备移除《%@》吗？"
           }
         }
       }
@@ -862,6 +869,7 @@
       }
     },
     "System": {
+      "comment": "Label: the device's operating system and version.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -942,6 +950,7 @@
       }
     },
     "Admin": {
+      "comment": "A role in a group chat.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1006,7 +1015,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 超过了 %2$@。"
+            "value": "“%1$@”超过了 %2$@。"
           }
         }
       }
@@ -1254,6 +1263,7 @@
       }
     },
     "Mute": {
+      "comment": "Stops notifications from this chat.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1534,6 +1544,7 @@
       }
     },
     "%@ stays here as a local player, and saves on this device stop syncing.": {
+      "comment": "%@ is a player.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1634,6 +1645,7 @@
       }
     },
     "View": {
+      "comment": "Opens the game's page; also the name of the switch between panes of a window.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1724,6 +1736,7 @@
       }
     },
     "%lld open": {
+      "comment": "Number of free places in a public room.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1734,6 +1747,7 @@
       }
     },
     "%lld waiting": {
+      "comment": "Number of build jobs waiting in line.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -1798,7 +1812,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用构建主机的主人给你的好友码添加它。对方允许你之后，它的游戏会出现在“添加游戏”里。"
+            "value": "用对方给你的好友码添加构建主机。对方允许后，它的游戏会出现在“添加游戏”里。"
           }
         }
       }
@@ -2184,6 +2198,7 @@
       }
     },
     "Custom": {
+      "comment": "A cheat the person wrote.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -2214,6 +2229,7 @@
       }
     },
     "%@ Copy": {
+      "comment": "%@ is the name of the cheat that was duplicated.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -2244,6 +2260,7 @@
       }
     },
     "Code": {
+      "comment": "Label: the lines of a cheat code.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -2664,6 +2681,7 @@
       }
     },
     "Checked %@": {
+      "comment": "%@ is a relative time, such as “5 minutes ago” or “yesterday”: when the cheats were last looked up.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -2674,6 +2692,7 @@
       }
     },
     "Find a Value": {
+      "comment": "Title of the search through the game's memory.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -2694,6 +2713,7 @@
       }
     },
     "Find Places": {
+      "comment": "Button: search the game's memory for the number.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -2754,6 +2774,7 @@
       }
     },
     "Held": {
+      "comment": "A number in the game's memory that is kept at its value.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -2764,6 +2785,7 @@
       }
     },
     "Release": {
+      "comment": "Button: stop holding a number in the game's memory at its value.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3054,6 +3076,7 @@
       }
     },
     "That Increased": {
+      "comment": "Completes the search menu: narrow down to numbers that increased.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3064,6 +3087,7 @@
       }
     },
     "That Decreased": {
+      "comment": "Completes the search menu: narrow down to numbers that decreased.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3074,6 +3098,7 @@
       }
     },
     "That Stayed the Same": {
+      "comment": "Completes the search menu: narrow down to numbers that stayed the same.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3084,6 +3109,7 @@
       }
     },
     "That Changed": {
+      "comment": "Completes the search menu: narrow down to numbers that changed.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3378,7 +3404,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "改动会在下次开始游戏时生效。"
+            "value": "更改会在下次开始游戏时生效。"
           }
         }
       }
@@ -3388,7 +3414,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "改动会在游戏重新准备好后生效。"
+            "value": "更改会在游戏重新准备好后生效。"
           }
         }
       }
@@ -3564,6 +3590,7 @@
       }
     },
     "Copy": {
+      "comment": "Copies text to the clipboard.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3638,7 +3665,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "双向收到数据"
+            "value": "双向传输数据"
           }
         }
       }
@@ -3654,6 +3681,7 @@
       }
     },
     "Default": {
+      "comment": "The system's accent color, or a relay Potoo comes with.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3704,6 +3732,7 @@
       }
     },
     "Direct": {
+      "comment": "The connection to a player: straight to their device.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3754,6 +3783,7 @@
       }
     },
     "%@/s": {
+      "comment": "%@ is a size: the download speed per second.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3784,6 +3814,7 @@
       }
     },
     "People": {
+      "comment": "Heading: the people who may use this Mac to build games.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3904,6 +3935,7 @@
       }
     },
     "Find": {
+      "comment": "Button: look up a friend code.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -3914,6 +3946,7 @@
       }
     },
     "Finished": {
+      "comment": "The download is done.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -4124,6 +4157,7 @@
       }
     },
     "Group": {
+      "comment": "Shown for a group chat whose name isn't known yet.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -4134,6 +4168,7 @@
       }
     },
     "Held for Delivery": {
+      "comment": "A relay keeps the message until the person is online.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -4144,6 +4179,7 @@
       }
     },
     "Hide": {
+      "comment": "Button: stop showing this stranger's public room.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -4164,6 +4200,7 @@
       }
     },
     "Host": {
+      "comment": "The person who opened the room.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -4338,7 +4375,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "分享链接"
+            "value": "共享链接"
           }
         }
       }
@@ -4468,7 +4505,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "安装%@"
+            "value": "安装《%@》"
           }
         }
       }
@@ -4478,7 +4515,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要在这台设备上安装%@吗？"
+            "value": "要在这台设备上安装《%@》吗？"
           }
         }
       }
@@ -4724,6 +4761,7 @@
       }
     },
     "Me": {
+      "comment": "The tab with the person's own profile and devices.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -4894,11 +4932,12 @@
       }
     },
     "Not Now": {
+      "comment": "Leaves the question about the save and doesn't start the game.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "暂时不玩"
+            "value": "以后再玩"
           }
         }
       }
@@ -4914,6 +4953,7 @@
       }
     },
     "Not Yet": {
+      "comment": "Read by VoiceOver: this part of the connection isn't ready yet. The opposite of Yes.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -5038,7 +5078,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "粘贴好友分享的链接，直接进入他们的房间。"
+            "value": "粘贴好友发来的链接，直接进入他们的房间。"
           }
         }
       }
@@ -5078,7 +5118,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开始玩%@"
+            "value": "开始玩《%@》"
           }
         }
       }
@@ -5154,6 +5194,7 @@
       }
     },
     "Played %@": {
+      "comment": "%@ is a relative time, such as “5 minutes ago” or “yesterday”.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -5198,7 +5239,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "正在玩 %@"
+            "value": "正在玩《%@》"
           }
         }
       }
@@ -5254,6 +5295,7 @@
       }
     },
     "Post": {
+      "comment": "Button that publishes what was written in Activity; also the name of a post without text.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -5288,7 +5330,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要用这个 Mod 重新准备游戏吗？"
+            "value": "要用这个模组重新准备游戏吗？"
           }
         }
       }
@@ -5374,6 +5416,7 @@
       }
     },
     "Reachable in %@.": {
+      "comment": "%@ is a time, such as “42 ms”.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -5384,6 +5427,7 @@
       }
     },
     "Read": {
+      "comment": "The person has read the message.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -5424,6 +5468,7 @@
       }
     },
     "Recover": {
+      "comment": "Get an online identity back with its recovery phrase.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -5464,6 +5509,7 @@
       }
     },
     "Relay": {
+      "comment": "The connection to a player: passed on by a relay server.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -5484,6 +5530,7 @@
       }
     },
     "Remaining": {
+      "comment": "Label: how much is left to download.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -5504,11 +5551,12 @@
       }
     },
     "Remove %@?": {
+      "comment": "%@ is a person: a friend, or a member of a group.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "删除“%@”？"
+            "value": "移除“%@”？"
           }
         }
       }
@@ -5554,11 +5602,12 @@
       }
     },
     "Reset": {
+      "comment": "Puts one setting back to its default.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢复"
+            "value": "还原"
           }
         }
       }
@@ -5568,7 +5617,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "恢复默认"
+            "value": "恢复默认设置"
           }
         }
       }
@@ -5678,7 +5727,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "分享邀请链接"
+            "value": "共享邀请链接"
           }
         }
       }
@@ -5688,7 +5737,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "分享房间链接"
+            "value": "共享房间链接"
           }
         }
       }
@@ -5748,7 +5797,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "退出"
+            "value": "退出登录"
           }
         }
       }
@@ -5758,7 +5807,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在这台设备上退出"
+            "value": "在这台设备上退出登录"
           }
         }
       }
@@ -5768,7 +5817,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "要在这台设备上退出吗？"
+            "value": "要在这台设备上退出登录吗？"
           }
         }
       }
@@ -5908,7 +5957,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "停止准备%@"
+            "value": "停止准备《%@》"
           }
         }
       }
@@ -5944,6 +5993,7 @@
       }
     },
     "Switch": {
+      "comment": "Button: change to this player.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -6458,7 +6508,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等待主人允许你使用"
+            "value": "等待对方允许你使用"
           }
         }
       }
@@ -6584,6 +6634,7 @@
       }
     },
     "Yes": {
+      "comment": "Read by VoiceOver: this part of the connection is ready.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -6858,7 +6909,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "退出「%@」？"
+            "value": "退出《%@》？"
           }
         }
       }
@@ -6908,7 +6959,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此设备未联网"
+            "value": "这台设备未联网"
           }
         }
       }
@@ -6958,7 +7009,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "分享好友码"
+            "value": "共享好友码"
           }
         }
       }
@@ -7620,6 +7671,7 @@
       }
     },
     "From %@": {
+      "comment": "%@ is a person who sent this, or the sites a list comes from.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -7740,6 +7792,7 @@
       }
     },
     "Activity": {
+      "comment": "The tab with friends' posts and play.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -7760,6 +7813,7 @@
       }
     },
     "Now": {
+      "comment": "Heading of the build jobs that are running.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -7880,6 +7934,7 @@
       }
     },
     "%@ · For %@": {
+      "comment": "What was built, and the devices that asked for it.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -7900,6 +7955,7 @@
       }
     },
     "Built": {
+      "comment": "The build job finished.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -7910,6 +7966,7 @@
       }
     },
     "Failed at %@": {
+      "comment": "%@ is the name of a build step.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -8020,6 +8077,7 @@
       }
     },
     "%@ of about %@": {
+      "comment": "Two sizes: how much is done, and the total.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -8154,7 +8212,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "存储空间"
+            "value": "储存空间"
           }
         }
       }
@@ -8164,7 +8222,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "本机上的游戏"
+            "value": "这台 Mac 上的游戏"
           }
         }
       }
@@ -8410,6 +8468,7 @@
       }
     },
     "Clear Caches": {
+      "comment": "Deletes what the game can make again, such as compiled shaders.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -8560,6 +8619,7 @@
       }
     },
     "Kept When Replaced": {
+      "comment": "A backup made because another save took this one's place.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -8570,6 +8630,7 @@
       }
     },
     "After a Session": {
+      "comment": "A backup made after playing.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -8954,7 +9015,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@：已为%2$@导入。"
+            "value": "《%1$@》：已为%2$@导入。"
           }
         }
       }
@@ -8964,7 +9025,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@：%2$@已经有这份存档。"
+            "value": "《%1$@》：%2$@已经有这份存档。"
           }
         }
       }
@@ -8974,7 +9035,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@正在运行，退出游戏后存档就会导入。"
+            "value": "《%@》正在运行，退出游戏后存档就会导入。"
           }
         }
       }
@@ -8994,7 +9055,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@中没有找到存档。"
+            "value": "“%@”中没有找到存档。"
           }
         }
       }
@@ -9004,7 +9065,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@没有导入。"
+            "value": "“%@”没有导入。"
           }
         }
       }
@@ -9014,7 +9075,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@无法导入：%2$@"
+            "value": "“%1$@”无法导入：%2$@"
           }
         }
       }
@@ -9070,6 +9131,7 @@
       }
     },
     "Leave %@?": {
+      "comment": "%@ is a group chat.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -9184,6 +9246,7 @@
       }
     },
     "Can Add People": {
+      "comment": "A role in a group chat: may read, write and add people.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -9194,6 +9257,7 @@
       }
     },
     "Member": {
+      "comment": "A role in a group chat.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -9204,6 +9268,7 @@
       }
     },
     "Can Only Read": {
+      "comment": "A role in a group chat.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -9214,6 +9279,7 @@
       }
     },
     "Role": {
+      "comment": "What a member of a group chat may do.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -9258,7 +9324,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "邀请一起玩%@"
+            "value": "邀请一起玩《%@》"
           }
         }
       }
@@ -9334,41 +9400,45 @@
       }
     },
     "Persimmon": {
+      "comment": "An accent color.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "柿子"
+            "value": "柿子色"
           }
         }
       }
     },
     "Plum": {
+      "comment": "An accent color.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "李子"
+            "value": "梅子色"
           }
         }
       }
     },
     "Rose": {
+      "comment": "An accent color.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "玫瑰"
+            "value": "玫瑰色"
           }
         }
       }
     },
     "Graphite": {
+      "comment": "An accent color, as in System Settings.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "石墨"
+            "value": "石墨色"
           }
         }
       }
@@ -9498,7 +9568,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 玩了 %2$@"
+            "value": "%1$@ 玩了《%2$@》"
           }
         }
       }
@@ -9508,7 +9578,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ 和 %3$@ 一起玩了 %2$@"
+            "value": "%1$@ 和 %3$@ 一起玩了《%2$@》"
           }
         }
       }
@@ -9574,6 +9644,7 @@
       }
     },
     "With %@ · %@ · %@": {
+      "comment": "The people played with, how long, and when it ended.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -9584,6 +9655,7 @@
       }
     },
     "Build Activity": {
+      "comment": "A pane of the build host window: what is building now and recently.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9752,6 +9824,7 @@
       }
     },
     "Playing for %@": {
+      "comment": "%@ is how long they have been playing, such as “25 min”.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -9822,6 +9895,7 @@
       }
     },
     "Host Room Short": {
+      "comment": "Short button: open a room for this game.",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -9982,6 +10056,7 @@
       }
     },
     "Week": {
+      "comment": "Read by VoiceOver in a chart: the horizontal axis.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -9992,6 +10067,7 @@
       }
     },
     "Hours Played": {
+      "comment": "Read by VoiceOver in a chart: the vertical axis.",
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
@@ -10006,7 +10082,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这里已退出，但主设备的列表里还有这台设备。请在主设备的“设备与主机”里移除。"
+            "value": "这里已退出登录，但主设备的列表里还有这台设备。请在主设备的“设备与主机”里移除。"
           }
         }
       }
@@ -10121,26 +10197,6 @@
         }
       }
     },
-    "Named by you": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你起的名字"
-          }
-        }
-      }
-    },
-    "Named by %@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 起的名字"
-          }
-        }
-      }
-    },
     "You set which score is best": {
       "localizations": {
         "zh-Hans": {
@@ -10166,7 +10222,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "游戏不会提供排行榜的名称。你起的名字，和你分享成绩的好友也能看到，并会注明是你起的。"
+            "value": "游戏不会提供排行榜的名称。你起的名字，能看到你成绩的好友也能看到，并会注明是你起的。"
           }
         }
       }
@@ -10277,6 +10333,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "游戏的在线功能为你保存的成绩和其他内容，不包括存档。"
+          }
+        }
+      }
+    },
+    "Named by you · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由你命名 · %@"
+          }
+        }
+      }
+    },
+    "Named by %@ · %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由%1$@命名 · %2$@"
           }
         }
       }

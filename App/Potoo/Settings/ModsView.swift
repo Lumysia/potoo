@@ -111,7 +111,7 @@ struct ModsView: View {
             } else if !model.fits(item) {
                 Text("Made for another version of this game")
             } else {
-                Text(verbatim: model.kinds(of: item).map { $0.name.resolved(for: Locale.preferredLanguages) }.formatted(.list(type: .and, width: .narrow)))
+                Text(verbatim: model.kinds(of: item).map { $0.name.shown }.formatted(.list(type: .and, width: .narrow)))
             }
         }
         .disabled(model.build == nil || item.problem != nil || (!model.fits(item) && !model.isEnabled(item)))

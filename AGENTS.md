@@ -55,14 +55,14 @@ Each rule has its reason; break one only after changing the design in `docs/arch
 - Nothing about signing goes in the repo: no team ID, certificates, provisioning profiles or API secrets. Signing settings come from an untracked `Local.xcconfig` (a `Local.xcconfig.example` is committed).
 - Every permission has an honest usage string, and the privacy manifest lists every required-reason API the app and its packages use, updated in the same change that adds the API.
 - The interface follows Apple's Human Interface Guidelines, especially for games: works with a game controller on every screen, Dynamic Type up to the accessibility sizes, light and dark mode, VoiceOver labels on every control, on the smallest and largest supported iPhone, iPad and Mac windows.
-- User-facing strings go in a String Catalog (`Localizable.xcstrings`) from the start.
+- Every user-facing string has a row in a String Catalog, in every language, in the change that adds it: `Localizable` for the app's own, `RegisteredText` for what packages and the engine register, `BuildSteps` for build steps. Outside views use `LocalizedStringResource` or `String(localized:)`. A string is one whole sentence with placeholders, never glued from parts; counts use plural forms; dates, numbers, sizes and durations go through formatters. `python3 .github/scripts/strings-check.py` checks the rows.
 - macOS CI minutes are expensive: package tests run on Linux; the macOS job builds what only builds there.
 
 ## Working on the project
 
 - Examples, fixtures, tests and docs use made-up data only: nothing from a real person's notes, messages, queries or life, and no summaries of private data sets.
 - Everything in the repo (code, docs, commits) is English, except translations and files deliberately in another language.
-- User-facing text is written in English and Simplified Chinese, both complete, each in its own natural wording; French follows later as a real translation. Core terms come from `docs/glossary.md`.
+- User-facing text is written in English and translated into every language of the catalogs, all complete, each in its own natural wording. Core terms come from `docs/glossary.md`.
 - Ordinary implementation choices are yours: decide, write the choice and its one-line reason under the right group of `docs/decisions.md` (replacing any line it supersedes, no dates), and mention it in your report. Product decisions (what players get, direction, scope, taste) belong to the maintainers and live in `docs/roadmap.md` only; ask about those.
 - If a requested approach looks weaker than an alternative, say so with the reason before building it.
 - Report each state separately: implemented, tested (which checks, which real run), committed, pushed, CI. Say plainly what was not verified.
