@@ -22,11 +22,13 @@ private struct UpdateAllButton: View {
     let library: LibraryModel
     @Binding var failure: Reason?
     @Environment(\.horizontalSizeClass) private var width
+    @State private var isConfirming = false
 
     var body: some View {
         let waiting = library.updates
+        let batch = library.updateBatch
         AsyncButton {
-            failure = await library.updateAll()
+            if batch.needsConfirmation { isConfirming = true } else { failure = await library.updateAll() }
         } label: {
             let label = Label(waiting.count == 1 ? "Update" : "Update All", systemImage: "arrow.down.circle")
             if width == .regular {
@@ -36,6 +38,16 @@ private struct UpdateAllButton: View {
             }
         }
         .help(waiting.map(\.name).formatted(.list(type: .and)))
+        .confirmationDialog("Update \(batch.games) Games?", isPresented: $isConfirming, titleVisibility: .visible) {
+            AsyncButton(batch.games == 1 ? "Update" : "Update All") { failure = await library.updateAll() }
+        } message: {
+            let size = batch.download.formatted(.byteCount(style: .file))
+            if batch.isComplete {
+                Text("About \(size) to download. \(batch.large) games have large updates: all of their shaders are prepared again, so it takes longer than usual.")
+            } else {
+                Text("At least \(size) to download. \(batch.large) games have large updates: all of their shaders are prepared again, so it takes longer than usual.")
+            }
+        }
     }
 }
 

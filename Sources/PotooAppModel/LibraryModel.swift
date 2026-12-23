@@ -131,6 +131,9 @@ public final class LibraryModel {
         games.filter(\.hasUpdate).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
+    /// What `updateAll()` would take on now.
+    public var updateBatch: UpdateBatch { UpdateBatch(updates.compactMap(\.install.update)) }
+
     /// Asks for the newer build of every game that has one; each keeps playing its installed
     /// build until its new one is in. Returns the first reason one couldn't start.
     public func updateAll() async -> Reason? {
