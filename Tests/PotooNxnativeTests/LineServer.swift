@@ -16,6 +16,8 @@ final class LineServer: @unchecked Sendable {
         withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: path.utf8) }
         #if canImport(Darwin)
         let listening = socket(AF_UNIX, SOCK_STREAM, 0)
+        var on: Int32 = 1
+        setsockopt(listening, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
         #else
         let listening = socket(AF_UNIX, Int32(SOCK_STREAM.rawValue), 0)
         #endif
@@ -34,8 +36,6 @@ final class LineServer: @unchecked Sendable {
                 while recv(client, &byte, 1, 0) == 1, byte != 10 { line.append(byte) }
                 let reply = Array((answer(String(decoding: line, as: UTF8.self)) + "\n").utf8)
                 #if canImport(Darwin)
-                var on: Int32 = 1
-                setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
                 let flags: Int32 = 0
                 #else
                 let flags = Int32(MSG_NOSIGNAL)
