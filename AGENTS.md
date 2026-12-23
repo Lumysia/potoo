@@ -111,6 +111,7 @@ Do the work yourself, in your own session, by default: design, code, fixes and r
 - Conventional Commits, one-line subjects, a body only when the why isn't obvious. The repo's local author identity is set on purpose; commits use it as configured.
 - PR titles are Conventional Commit subjects (`feat: ...`, `fix(scope): ...`), because a squash merge makes the title the commit on the default branch.
 - Squash merges by default. Whoever merges a branch deletes it, local and remote, in the same step (`gh pr merge --squash --delete-branch`) and runs `git fetch --prune`; only `main` and the current release branch stay.
+- Right before merging, rebase on the newest `main`. If it moved since your last build, run `swift build --build-tests` again, so two branches that each build don't break `main` together.
 - In GitHub Actions, reference well-known actions by major tag (`@v5`), not by commit SHA.
 - Releases: move the `Unreleased` part of `CHANGELOG.md` under the new version's heading, bump the version, squash-merge to `main` with a Conventional Commit subject (`feat: <summary> (vX.Y.Z)`), and once CI is green on that commit push the tag `vX.Y.Z`. Don't name a working branch exactly like the tag.
 - Versions follow semver, and the bump comes from the commit types since the last tag: below 1.0, `feat` or a breaking change is a minor bump and `fix`/`perf` a patch; docs/ci/chore/test alone need no release. `.github/workflows/release-check.yml` fails a tag whose bump is too small; run `python3 .github/scripts/release-bump-check.py vX.Y.Z` before tagging.
