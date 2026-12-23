@@ -26,8 +26,7 @@ public actor NxnativeRuntime: EngineRuntime {
     let saves: any SaveCalls
     var running: [SessionID: Running] = [:]
     private var starting: TitleID?
-    private var saveWork: Set<TitleID> = []
-    private var waitingForSaveWork: [CheckedContinuation<Void, Never>] = []
+    private let saveWork = Turns<TitleID>()
     private var savesApart: [GameCode: Bool] = [:]
 
     public init(places: NxnativePlaces) {
@@ -49,7 +48,7 @@ public actor NxnativeRuntime: EngineRuntime {
         guard running.isEmpty, starting == nil else { throw Reason.busy }
         starting = plan.build.title
         defer { starting = nil }
-        await saveWorkEnds(of: plan.build.title)
+        await saveWork.take(plan.build.title) {}
         let layout = GameLayout(folder: plan.build.folder)
         try await checkCloud(plan)
         #if os(macOS)
@@ -197,23 +196,9 @@ public actor NxnativeRuntime: EngineRuntime {
     /// waits for both, and work is refused once a start began. The engine's own lock keeps other
     /// processes out, not this one from itself.
     func workingOnSave<T: Sendable>(of title: TitleID, _ work: @escaping @Sendable () throws(Reason) -> T) async throws(Reason) -> T {
-        await saveWorkEnds(of: title)
-        guard starting != title, !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
-        saveWork.insert(title)
-        defer { saveWorkEnded(of: title) }
-        return try await offThePool(work)
-    }
-
-    private func saveWorkEnded(of title: TitleID) {
-        saveWork.remove(title)
-        let waiting = waitingForSaveWork
-        waitingForSaveWork = []
-        for continuation in waiting { continuation.resume() }
-    }
-
-    private func saveWorkEnds(of title: TitleID) async {
-        while saveWork.contains(title) {
-            await withCheckedContinuation { waitingForSaveWork.append($0) }
+        try await saveWork.take(title) { () async throws(Reason) in
+            guard starting != title, !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }
+            return try await offThePool(work)
         }
     }
 

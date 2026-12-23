@@ -28,8 +28,9 @@ public actor RecordsModule: GameRecords {
     private let accounts: Accounts
     private var person: Person?
     private var following: [Task<Void, Never>] = []
-    private var isWriting = false
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    /// Writes go one at a time: a move reads both kinds and writes them over several steps, and a
+    /// score stored in between would be undone.
+    private let writing = Turns<Everything>()
     private let hub = EventHub<TitleID>()
 
     public init(server: any RoomServer, settings: any SettingsStore, accounts: @escaping Accounts) {
@@ -97,33 +98,33 @@ public actor RecordsModule: GameRecords {
 
     public func delete(of title: TitleID) async throws(Reason) {
         let data = try connected().data
-        await beginWriting()
-        defer { endWriting() }
-        do {
-            for (key, record) in try await data.values(in: Self.shared) where record.title == title { try await data.set(nil, for: key, in: Self.shared) }
-            for (key, record) in try await data.values(in: Self.unshared) where record.record.title == title { try await data.set(nil, for: key, in: Self.unshared) }
-        } catch {
-            throw Reason(error)
+        try await writing.take(.everything) { () async throws(Reason) in
+            do {
+                for (key, record) in try await data.values(in: Self.shared) where record.title == title { try await data.set(nil, for: key, in: Self.shared) }
+                for (key, record) in try await data.values(in: Self.unshared) where record.record.title == title { try await data.set(nil, for: key, in: Self.unshared) }
+            } catch {
+                throw Reason(error)
+            }
+            Self.log.note("delete title=\(title.rawValue)")
+            hub.send(title)
         }
-        Self.log.note("delete title=\(title.rawValue)")
-        hub.send(title)
     }
 
     public func label(_ board: ScoreBoard.ID, of title: TitleID, name: String?, order: ScoreOrder?) async throws(Reason) {
         let data = try connected().data
         let known = await boards(of: title).first { $0.id == board }
-        let shares = await shares(title)
-        await beginWriting()
-        defer { endWriting() }
-        let key = BoardLabel.recordKey(title: title, board: board)
-        let label = name == nil && order == nil ? nil : BoardLabel(title: title, board: board, gameName: known?.gameName, name: name, order: order)
-        do {
-            try await data.set(shares ? label : nil, for: key, in: Self.sharedLabels)
-            try await data.set(shares ? nil : label.map(Unshared.init), for: key, in: Self.unsharedLabels)
-        } catch {
-            throw Reason(error)
+        try await writing.take(.everything) { () async throws(Reason) in
+            let shares = await shares(title)
+            let key = BoardLabel.recordKey(title: title, board: board)
+            let label = name == nil && order == nil ? nil : BoardLabel(title: title, board: board, gameName: known?.gameName, name: name, order: order)
+            do {
+                try await data.set(shares ? label : nil, for: key, in: Self.sharedLabels)
+                try await data.set(shares ? nil : label.map(Unshared.init), for: key, in: Self.unsharedLabels)
+            } catch {
+                throw Reason(error)
+            }
+            hub.send(title)
         }
-        hub.send(title)
     }
 
     /// What the game's server on this device should hold: the person's records and their
@@ -144,16 +145,16 @@ public actor RecordsModule: GameRecords {
 
     func store(_ record: KeptRecord, of title: TitleID, session: SessionID?) async {
         guard let data = person?.data else { return }
-        let shares = await shares(title)
-        await beginWriting()
-        defer { endWriting() }
-        let key = GameRecord.recordKey(title: title, account: record.account, key: record.key)
-        let stored = record.value.map { GameRecord(title: title, account: record.account, key: record.key, value: $0, made: Date(), session: session) }
-        do {
-            try await data.set(shares ? stored : nil, for: key, in: Self.shared)
-            try await data.set(shares ? nil : stored.map(Unshared.init), for: key, in: Self.unshared)
-        } catch {
-            Self.log.problem("phase=store bytes=\(record.value?.count ?? 0) reason=\(Reason(error).code)")
+        await writing.take(.everything) {
+            let shares = await shares(title)
+            let key = GameRecord.recordKey(title: title, account: record.account, key: record.key)
+            let stored = record.value.map { GameRecord(title: title, account: record.account, key: record.key, value: $0, made: Date(), session: session) }
+            do {
+                try await data.set(shares ? stored : nil, for: key, in: Self.shared)
+                try await data.set(shares ? nil : stored.map(Unshared.init), for: key, in: Self.unshared)
+            } catch {
+                Self.log.problem("phase=store bytes=\(record.value?.count ?? 0) reason=\(Reason(error).code)")
+            }
         }
     }
 
@@ -231,13 +232,13 @@ public actor RecordsModule: GameRecords {
     /// where it goes before it leaves where it was, so a stop in between loses nothing.
     private func placeAll() async {
         guard let data = person?.data else { return }
-        await beginWriting()
-        defer { endWriting() }
-        do {
-            try await place(in: data, shared: Self.shared, unshared: Self.unshared, title: \.title, made: \.made)
-            try await place(in: data, shared: Self.sharedLabels, unshared: Self.unsharedLabels, title: \.title, made: \.made)
-        } catch {
-            Self.log.problem("phase=place reason=\(Reason(error).code)")
+        await writing.take(.everything) {
+            do {
+                try await place(in: data, shared: Self.shared, unshared: Self.unshared, title: \.title, made: \.made)
+                try await place(in: data, shared: Self.sharedLabels, unshared: Self.unsharedLabels, title: \.title, made: \.made)
+            } catch {
+                Self.log.problem("phase=place reason=\(Reason(error).code)")
+            }
         }
     }
 
@@ -272,15 +273,5 @@ public actor RecordsModule: GameRecords {
         guard let data = person?.data else { return }
         let records = (try? await data.of(friend).values(in: Self.shared)) ?? [:], labels = (try? await data.of(friend).values(in: Self.sharedLabels)) ?? [:]
         changed(Set(records.values.map(\.title)).union(labels.values.map(\.title)))
-    }
-
-    /// Writes go one at a time: a move reads both kinds and writes them over several steps, and a
-    /// score stored in between would be undone.
-    private func beginWriting() async {
-        if isWriting { await withCheckedContinuation { waiting.append($0) } } else { isWriting = true }
-    }
-
-    private func endWriting() {
-        if waiting.isEmpty { isWriting = false } else { waiting.removeFirst().resume() }
     }
 }
