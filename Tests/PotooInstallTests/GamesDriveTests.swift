@@ -16,6 +16,7 @@ struct GamesDriveTests {
         #expect(folder.unavailable?.code == Reason.gamesLocationDisconnected.code)
         #expect(folder.unavailable?.details["volume"] == "Drive")
         #expect(throws: Reason.gamesLocationDisconnected.with(["volume": "Drive"])) { try folder.startDownload("fake:a") }
+        #expect(throws: Reason.gamesLocationDisconnected.with(["volume": "Drive"])) { try folder.writeCableWants(CableWantList(wants: [])) }
         folder.collect(keeping: InstallFolder.Protected())
         #expect(try FileManager.default.contentsOfDirectory(atPath: volumes.path).isEmpty)
 
