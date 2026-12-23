@@ -133,7 +133,7 @@ let package = Package(
         .executableTarget(name: "potoo-convert", dependencies: ["PotooConvert", "PotooAssembly", "PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "PotooConvertTests", dependencies: ["PotooConvert", "PotooFakes"], resources: [.copy("Fixtures")], swiftSettings: concurrency),
         .target(name: "PotooSaves", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "GRDB", package: "GRDB.swift")], swiftSettings: concurrency),
-        .testTarget(name: "PotooSavesTests", dependencies: ["PotooSaves", "PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")], swiftSettings: concurrency),
+        .testTarget(name: "PotooSavesTests", dependencies: ["PotooTestSupport", "PotooSaves", "PotooPlay", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")], swiftSettings: concurrency),
         .target(name: "PotooWorkshop", dependencies: ["PotooInterface", "PotooBurrow", .product(name: "BurrowCore", package: "burrow"), .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .testTarget(name: "PotooWorkshopTests", dependencies: ["PotooTestSupport", "PotooWorkshop", "PotooBurrow", "PotooConsole", "PotooFakes", "PotooInterface", .product(name: "BurrowCore", package: "burrow"), .product(name: "BurrowFake", package: "burrow"), .product(name: "ZIPFoundation", package: "ZIPFoundation")], swiftSettings: concurrency),
         .target(name: "PotooICloud", dependencies: ["PotooInterface"], swiftSettings: concurrency),

@@ -2,6 +2,7 @@ import Foundation
 import PotooFakes
 import PotooInterface
 import PotooPlay
+import PotooTestSupport
 import Testing
 @testable import PotooSaves
 
@@ -64,7 +65,7 @@ import Testing
         var commits: [SaveCommit] = []
         for day in 1...SavesModule.keptCommits + 1 {
             commits.append(try #require(await session.commitSave(Data("day \(day)".utf8))))
-            if day == 1 { try await Task.sleep(for: .milliseconds(20)) }
+            if day == 1 { try await eventually { try await phone.snapshots().count == 1 } }
         }
         await session.kill()
         await phone.sessions.waitUntilSettled(id)

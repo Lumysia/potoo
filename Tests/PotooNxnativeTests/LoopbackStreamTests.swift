@@ -1,6 +1,7 @@
 import Foundation
 import PotooInterface
 import PotooLoopback
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -10,7 +11,7 @@ struct LoopbackStreamTests {
         defer { _ = Loopback.close(far) }
         let stream = LoopbackStream(fd: near, queue: DispatchQueue(label: "loopback-stream-tests"))
         let sending = Task { try await stream.send(Data(count: 32 << 20)) }
-        try await Task.sleep(for: .milliseconds(50))
+        try await eventually { hasArrivals(far) }
         await stream.close()
         await #expect(throws: Reason.sessionEnded) { try await sending.value }
     }
@@ -24,7 +25,7 @@ struct LoopbackStreamTests {
             try await sender.send(sent)
             await sender.finish()
         }
-        try await Task.sleep(for: .milliseconds(50))
+        try await eventually { hasArrivals(far) }
         let reader = LoopbackStream(fd: far, queue: queue)
         var received = Data()
         while let chunk = await reader.receive() { received.append(chunk) }
@@ -32,6 +33,11 @@ struct LoopbackStreamTests {
         #expect(received == sent)
         await sender.close()
         await reader.close()
+    }
+
+    private func hasArrivals(_ fd: Int32) -> Bool {
+        var byte: UInt8 = 0
+        return recv(fd, &byte, 1, Int32(MSG_PEEK) | Int32(MSG_DONTWAIT)) == 1
     }
 
     private func pair() throws -> (Int32, Int32) {
