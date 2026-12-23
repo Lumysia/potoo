@@ -108,8 +108,6 @@ final class TestEngine: EngineBuilder {
         Toolchain(["compiler": state.withLock { $0.toolchainVersion }])
     }
 
-    func plannedSteps(for manifest: BuildManifest) -> [String] { ["unpack", "compile"] }
-
     func describe(_ files: [URL], control art: URL) async throws(Reason) -> [SourceDescription?] {
         state.withLock { $0.described += files.map(\.lastPathComponent) }
         return files.enumerated().map { index, file in
@@ -161,7 +159,6 @@ final class TestEngine: EngineBuilder {
         let data = job.outputFolder.appending(path: "data.img")
         _ = FileManager.default.createFile(atPath: data.path, contents: Data("data of \(job.manifest.base)".utf8))
         events(.stepEnded(StepOutcome(name: "unpack", ok: true, summary: reused ? "reused" : "unpacked", elapsed: .seconds(1), reused: reused)))
-        events(.partReady(EnginePart(role: .gameData, file: data, path: "data.img")))
         if state.withLock({ $0.holding }) {
             await withTaskCancellationHandler {
                 await withCheckedContinuation { continuation in state.withLock { $0.gate = continuation } }

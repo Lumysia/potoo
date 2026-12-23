@@ -29,7 +29,7 @@ struct ProgressEvent: Decodable, Equatable {
         return try? JSONDecoder().decode(ProgressEvent.self, from: Data(line.utf8))
     }
 
-    var isError: Bool {
-        ev == "say" && (msg?.hasPrefix("[RED] ") ?? false)
+    var isWorthKeeping: Bool {
+        ["[NOTE] ", "[RED] "].contains { msg?.hasPrefix($0) ?? false }
     }
 }

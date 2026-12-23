@@ -90,7 +90,6 @@ public enum DigestTag: IdentifierTag {}
 public enum SettingTag: IdentifierTag {}
 public enum WorkshopEntryTag: IdentifierTag {}
 public enum WorkshopKindTag: IdentifierTag {}
-public enum CaptureTag: IdentifierTag {}
 
 /// A game, as the engine names it (for nxnative, the 16-digit title id).
 public typealias TitleID = Identifier<TitleTag>
@@ -120,5 +119,3 @@ public typealias SettingID = Identifier<SettingTag>
 public typealias WorkshopEntryID = Identifier<WorkshopEntryTag>
 /// A kind of workshop content, such as `resource-mod`.
 public typealias WorkshopKindID = Identifier<WorkshopKindTag>
-/// A host's request that a device run a capture session.
-public typealias CaptureID = Identifier<CaptureTag>

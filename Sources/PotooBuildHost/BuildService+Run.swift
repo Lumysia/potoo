@@ -37,7 +37,6 @@ extension BuildService {
             try? conclude(job, state: .failed, result: .failed(step: "prepare", logTail: [], reason: reason), started: started, usageBefore: usageBefore)
         }
         if interrupted == job { interrupted = nil }
-        readyChunks[job] = nil
         progress = nil
         await publishStatus(force: true)
     }
@@ -188,14 +187,6 @@ extension BuildService {
             let row = StepRow(job: job.rawValue, idx: cursor.index, name: outcome.name, startedAt: cursor.startedAt, elapsedSeconds: outcome.elapsed.seconds, ok: outcome.ok, warning: outcome.warning, reused: outcome.reused, summary: cursor.summary(outcome.summary))
             try? database.writing { db in try row.insert(db) }
             cursor.end()
-        case let .partReady(part):
-            guard let chunk = try? await ingest(part) else { return }
-            readyChunks[job, default: []].append(chunk)
-            let waiting = waitingRequests(of: job)
-            try? database.writing { db in
-                for request in waiting { try Self.queue(BuildChunkReady(request: BuildRequestID(request.id), chunk: chunk), to: PersonID(request.person), in: db) }
-            }
-            await flush()
         case let .note(text):
             cursor.keep(text)
         }
@@ -342,10 +333,8 @@ struct StepCursor {
     var started = ContinuousClock.now
     var notes: [String] = []
 
-    /// Keeps what the engine said while the step ran about a result it could not reuse or a
-    /// problem it went on from, so the step's row says why, not only how long.
     mutating func keep(_ text: String) {
-        guard text.hasPrefix("[NOTE] ") || text.hasPrefix("[RED] "), notes.count < Self.notesPerStep else { return }
+        guard notes.count < Self.notesPerStep else { return }
         notes.append(String(text.prefix(300)))
     }
 

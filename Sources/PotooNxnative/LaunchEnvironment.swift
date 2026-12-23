@@ -142,7 +142,7 @@ enum LaunchEnvironment {
         switches[.addOnContent] = layout.addOnContent?.path
         switches[.shaders] = layout.shaders?.path
         switches[.pipelineArchive] = layout.pipelineArchive?.path
-        if case .play = plan.purpose { switches[.grownPipelines] = places.pipelineArchive(of: plan.build.title).path }
+        switches[.grownPipelines] = places.pipelineArchive(of: plan.build.title).path
         switches.merge(saves(plan, places: places, folder: folder)) { $1 }
         switches.merge(overlays(plan.overlays)) { $1 }
         switches[.networkAccount] = plan.onlineIdentity.map(networkAccount)
@@ -150,7 +150,7 @@ enum LaunchEnvironment {
         if hasFriendList(plan) { switches[.onlineFriends] = folder.friends.path }
         if let online = plan.online, let relay { switches.merge(room(online, relay: relay)) { $1 } }
         switches[.control] = control
-        if case .play = plan.purpose { switches[.album] = places.screenshots?.path }
+        switches[.album] = places.screenshots?.path
         let own = Dictionary(uniqueKeysWithValues: switches.map { ($0.key.rawValue, $0.value) })
         return settings.environment(plan.settings).filter { !owned.contains($0.key) }.merging(own) { $1 }
     }
@@ -170,8 +170,7 @@ enum LaunchEnvironment {
 
     /// The playing user's picture, for the game's own user picture.
     static func picture(of plan: SessionPlan) -> Data? {
-        guard case .play = plan.purpose else { return nil }
-        return plan.users[plan.userSlot]?.picture
+        plan.users[plan.userSlot]?.picture
     }
 
     private static func room(_ online: OnlineParameters, relay: UInt16) -> [Switch: String] {
@@ -189,13 +188,7 @@ enum LaunchEnvironment {
     }
 
     private static func saves(_ plan: SessionPlan, places: NxnativePlaces, folder: SessionFolder) -> [Switch: String] {
-        let root: URL
-        switch plan.purpose {
-        case .capture:
-            root = folder.url.appendingPathComponent("capture", isDirectory: true)
-        case .play:
-            root = places.title(plan.build.title)
-        }
+        let root = places.title(plan.build.title)
         var switches: [Switch: String] = [
             .root: root.path,
             .save: root.appendingPathComponent("save", isDirectory: true).path,
@@ -204,7 +197,6 @@ enum LaunchEnvironment {
             .saveSync: "0",
             .saveSyncUsers: SaveStems.users([:]),
         ]
-        guard case .play = plan.purpose else { return switches }
         switches[.saveSnapshots] = folder.snapshots.path
         guard let cloud = plan.saves.cloud else { return switches }
         switches[.saveSync] = cloud.folder.path

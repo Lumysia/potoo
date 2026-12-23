@@ -14,7 +14,6 @@ public actor FakeBuildServiceClient: BuildServiceClient {
     private var lastPaused: [BuildRequestID: Reason] = [:]
     private var scanning = false
     private var rescan = false
-    private let captureLog = ReplayLog<CaptureRequest>()
     private let pipelineLog = ReplayLog<PipelineUpdate>()
     private var onlyByRelay = false
     private var relayAllowed: Set<BuildRequestID> = []
@@ -132,20 +131,6 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         try await world.send(chunks, from: person, to: [host])
     }
 
-    public nonisolated func captureRequests() -> AsyncStream<CaptureRequest> {
-        captureLog.stream()
-    }
-
-    public func submit(_ result: CaptureResult, files: [URL]) async throws(Reason) {
-        guard let host = await world.messages(CaptureRequest.self, for: person).first(where: { $0.content.id == result.capture })?.from else { throw .notFound }
-        var attached: [Digest] = []
-        for url in files {
-            guard let data = FileManager.default.contents(atPath: url.path) else { throw .notFound }
-            attached.append(await world.put(data))
-        }
-        try await world.send(result, from: person, to: [host], attachments: attached)
-    }
-
     public func removeBuildFolder(_ host: PersonID) async throws(Reason) {
         guard case .buildFolder = hostActors[host]?.origin else { throw .unknownHost }
         hostActors[host] = nil
@@ -197,9 +182,6 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         for message in await world.messages(BuildAccepted.self, for: person) where seenMessages.insert(message.id).inserted {
             log(of: message.content.request).append(.accepted(message.content))
         }
-        for message in await world.messages(BuildChunkReady.self, for: person) where seenMessages.insert(message.id).inserted {
-            log(of: message.content.request).append(.chunkReady(message.content.chunk))
-        }
         for status in await world.statuses(HostStatus.self) where hostActors[status.person] != nil {
             for request in logs.keys where hostOf[request] == status.person {
                 if lastPaused[request] != status.status.paused {
@@ -222,9 +204,6 @@ public actor FakeBuildServiceClient: BuildServiceClient {
         }
         for message in await world.messages(PipelineFailed.self, for: person) where seenMessages.insert(message.id).inserted {
             pipelineLog.append(.failed(request: message.content.request, reason: message.content.reason))
-        }
-        for message in await world.messages(CaptureRequest.self, for: person) where seenMessages.insert(message.id).inserted {
-            captureLog.append(message.content)
         }
     }
 }

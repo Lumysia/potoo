@@ -30,7 +30,6 @@ public enum BuildUpdate: Hashable, Sendable {
     case standing(BuildStanding)
     /// The host holds its work back for this reason; nil once it goes on.
     case paused(Reason?)
-    case chunkReady(Chunk)
     case finished(BuildFinished.Result)
 }
 
@@ -64,8 +63,7 @@ public protocol BuildServiceClient: Sendable {
     func cancel(_ request: BuildRequestID) async throws(Reason)
 
     /// A new stream of a request's updates. It first replays what is already known (accepted,
-    /// ready chunks, where it stands, the result), so a device that reconnects resumes by
-    /// request id. The stream finishes after `finished`.
+    /// where it stands, the result), so a device that reconnects resumes by request id. The stream finishes after `finished`.
     func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate>
 
     /// Pipeline archives for this device's requests as hosts send them, hours after the build.
@@ -90,12 +88,6 @@ public protocol BuildServiceClient: Sendable {
 
     /// Tells a host which chunks this device keeps, so it doesn't clean them up.
     func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason)
-
-    /// Requests from hosts to run a capture session on this device.
-    func captureRequests() -> AsyncStream<CaptureRequest>
-
-    /// Returns a capture's files to the host that asked.
-    func submit(_ result: CaptureResult, files: [URL]) async throws(Reason)
 
     /// Deletes a build folder this device holds, so it is a host no more. A host that is a person
     /// is no folder and throws `unknownHost`; it stops building for this one when unfriended.

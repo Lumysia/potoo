@@ -260,7 +260,6 @@ public actor FakeInstaller: Installer {
                 case .paused(let reason):
                     paused = reason
                     set(title, .building(standing, paused: paused))
-                case .chunkReady: break
                 case .finished(.failed(let step, _, let reason)):
                     set(title, .failed(reason.with(["step": step])))
                     return

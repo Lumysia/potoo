@@ -30,7 +30,6 @@ public actor BurrowBuildClient: BuildServiceClient {
     let pipelineLog = ReplayLog<PipelineUpdate>()
     var relayAllowed: Set<BuildRequestID> = []
     var directOnly: [BuildRequestID: [UUID: any FileFetch]] = [:]
-    let captureLog = ReplayLog<CaptureRequest>()
     let hub = EventHub<BuildClientChange>()
 
     /// `roots` are the Burrow file roots the app registered, by name, so a destination folder
@@ -205,15 +204,6 @@ public actor BurrowBuildClient: BuildServiceClient {
         try await send(chunks, to: host)
     }
 
-    public nonisolated func captureRequests() -> AsyncStream<CaptureRequest> {
-        captureLog.stream()
-    }
-
-    public func submit(_ result: CaptureResult, files: [URL]) async throws(Reason) {
-        guard let host = captureHosts[result.capture] else { throw .notFound }
-        try await send(result, to: host, attachments: files.map { AttachmentDraft(source: .copy($0), name: $0.lastPathComponent, mediaType: "application/octet-stream") })
-    }
-
     public func removeBuildFolder(_ host: PotooInterface.PersonID) async throws(Reason) {
         throw .unknownHost
     }
@@ -222,7 +212,6 @@ public actor BurrowBuildClient: BuildServiceClient {
         hub.subscribe()
     }
 
-    var captureHosts: [CaptureID: PotooInterface.PersonID] = [:]
     var awaitingConnection: [UUID: CheckedContinuation<Burrow, any Error>] = [:]
     let transferLog = Log("transfer")
 }
@@ -367,9 +356,6 @@ extension BurrowBuildClient {
                 hostOf[accepted.request] = host
                 log(of: accepted.request).append(.accepted(accepted))
                 tellStatus(accepted.request)
-            case BuildChunkReady.descriptor.name where fromHost:
-                let ready = try BuildChunkReady.decoded(from: payload.bytes, version: payload.version)
-                log(of: ready.request).append(.chunkReady(ready.chunk))
             case BuildFinished.descriptor.name where fromHost:
                 let finished = try BuildFinished.decoded(from: payload.bytes, version: payload.version)
                 hostOf[finished.request] = host
@@ -382,10 +368,6 @@ extension BurrowBuildClient {
             case PipelineFailed.descriptor.name where fromHost:
                 let failed = try PipelineFailed.decoded(from: payload.bytes, version: payload.version)
                 pipelineLog.append(.failed(request: failed.request, reason: failed.reason))
-            case CaptureRequest.descriptor.name where fromHost:
-                let capture = try CaptureRequest.decoded(from: payload.bytes, version: payload.version)
-                captureHosts[capture.id] = host
-                captureLog.append(capture)
             default:
                 break
             }

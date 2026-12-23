@@ -79,8 +79,7 @@ public enum EngineBuildEvent: Sendable {
     case stepStarted(name: String, index: Int, count: Int)
     case stepProgress(EngineStepProgress)
     case stepEnded(StepOutcome)
-    /// A part that is final before the build ends; it may be delivered at once.
-    case partReady(EnginePart)
+    /// A result the engine could not reuse or a problem it went on from, kept with the running step.
     case note(String)
 }
 
@@ -186,9 +185,6 @@ public protocol EngineBuilder: Sendable {
     /// Writes the game's wide key art (16:9) to `file`; false when there is none to find. Throws
     /// only when the answer is unknown (no network), so the host asks again later.
     func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool
-
-    /// The steps a build runs, as far as the engine knows them up front.
-    func plannedSteps(for manifest: BuildManifest) -> [String]
 
     /// Builds `job`; cancelling the calling task stops the engine.
     func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput

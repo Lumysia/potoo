@@ -151,29 +151,12 @@ public struct BuildAccepted: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.build-accepted", version: 1, category: .message(.app), retention: .days(30))
 
     public var request: BuildRequestID
+    /// The job that builds it; requests for the same manifest share one.
     public var job: BuildJobID
-    public var steps: [BuildStep]
-    /// True when the request joined a job already running for the same manifest.
-    public var joinedRunningJob: Bool
 
-    public init(request: BuildRequestID, job: BuildJobID, steps: [BuildStep], joinedRunningJob: Bool = false) {
+    public init(request: BuildRequestID, job: BuildJobID) {
         self.request = request
         self.job = job
-        self.steps = steps
-        self.joinedRunningJob = joinedRunningJob
-    }
-}
-
-/// Message from a host: one chunk is ready to fetch before the whole build ends.
-public struct BuildChunkReady: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.build-chunk-ready", version: 1, category: .message(.app), retention: .days(30))
-
-    public var request: BuildRequestID
-    public var chunk: Chunk
-
-    public init(request: BuildRequestID, chunk: Chunk) {
-        self.request = request
-        self.chunk = chunk
     }
 }
 
@@ -236,35 +219,6 @@ public struct HeldChunks: DataKind {
     public init(device: DeviceID, chunks: [Digest]) {
         self.device = device
         self.chunks = chunks
-    }
-}
-
-/// Message from a host asking the requesting device to run a capture session with a temporary
-/// build, because the host can't capture this game itself.
-public struct CaptureRequest: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.capture-request", version: 1, category: .message(.app), maximumBytes: DataKindDescriptor.largestBytes, retention: .days(30))
-
-    public var id: CaptureID
-    public var request: BuildRequestID
-    public var artifact: ArtifactManifest
-
-    public init(id: CaptureID = .random(), request: BuildRequestID, artifact: ArtifactManifest) {
-        self.id = id
-        self.request = request
-        self.artifact = artifact
-    }
-}
-
-/// Message from a device returning what a capture session caught; the files are attachments.
-public struct CaptureResult: DataKind {
-    public static let descriptor = DataKindDescriptor(name: "potoo.capture-result", version: 1, category: .message(.app), retention: .days(30))
-
-    public var capture: CaptureID
-    public var files: [Digest]
-
-    public init(capture: CaptureID, files: [Digest]) {
-        self.capture = capture
-        self.files = files
     }
 }
 
@@ -383,10 +337,6 @@ public struct HostStatus: DataKind {
 public protocol FileCarrying: DataKind {
     /// The files the message names, by the transport's file id.
     var files: [Digest] { get }
-}
-
-extension BuildChunkReady: FileCarrying {
-    public var files: [Digest] { [chunk.digest] }
 }
 
 extension BuildFinished: FileCarrying {

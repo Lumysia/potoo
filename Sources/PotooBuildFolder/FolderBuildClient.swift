@@ -121,14 +121,6 @@ public actor FolderBuildClient: BuildServiceClient {
 
     public func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason) {}
 
-    public nonisolated func captureRequests() -> AsyncStream<CaptureRequest> {
-        AsyncStream { $0.finish() }
-    }
-
-    public func submit(_ result: CaptureResult, files: [URL]) async throws(Reason) {
-        throw .unsupported
-    }
-
     public nonisolated func changes() -> AsyncStream<BuildClientChange> {
         hub.subscribe()
     }

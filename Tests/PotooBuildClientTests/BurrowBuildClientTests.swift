@@ -68,7 +68,7 @@ struct BurrowBuildClientTests {
         try await eventually { await client.hosts().first?.status?.paused == .hostPlaying }
         let request = request()
         try await client.submit(request, to: hostID, attachments: [])
-        try fromHost(BuildAccepted(request: request.id, job: "job", steps: []))
+        try fromHost(BuildAccepted(request: request.id, job: "job"))
         var updates = client.updates(of: request.id).makeAsyncIterator()
         guard case .accepted = await updates.next() else { Issue.record("not accepted"); return }
         guard case .paused(.hostPlaying) = await updates.next() else { Issue.record("not paused"); return }
@@ -89,7 +89,7 @@ struct BurrowBuildClientTests {
         try fake.setStatus(status, in: StatusKind(HostStatus.self), from: peer)
         try await eventually { await client.hosts().first?.status?.queue?.count == 2 }
         try await client.submit(request, to: hostID, attachments: [])
-        try fromHost(BuildAccepted(request: request.id, job: "job", steps: []))
+        try fromHost(BuildAccepted(request: request.id, job: "job"))
         var updates = client.updates(of: request.id).makeAsyncIterator()
         guard case .accepted = await updates.next() else { Issue.record("not accepted"); return }
         #expect(await updates.next() == .standing(.queued(ahead: 2)))
@@ -114,7 +114,7 @@ struct BurrowBuildClientTests {
         let first = try #require(sent.first)
         #expect(try BuildRequest.decoded(from: first.bytes, version: first.version).id == request.id)
 
-        let accepted = BuildAccepted(request: request.id, job: "job", steps: [])
+        let accepted = BuildAccepted(request: request.id, job: "job")
         try fromHost(accepted)
         try fromHost(BuildFinished(request: request.id, result: .failed(step: "pack", logTail: ["no space"], reason: .notEnoughSpace)))
         var updates: [BuildUpdate] = []

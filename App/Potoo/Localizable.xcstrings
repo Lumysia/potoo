@@ -7230,46 +7230,6 @@
         }
       }
     },
-    "Adding games from a build host arrives in a later version of Potoo.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spiele von einem Build-Host kannst du in einer späteren Version von Potoo hinzufügen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podrás añadir juegos desde un host de compilación en una próxima versión de Potoo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’ajout de jeux depuis un hôte de compilation arrivera dans une prochaine version de Potoo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ビルドホストからのゲームの追加は、今後のバージョンのPotooで使えるようになります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从构建主机添加游戏将在 Potoo 之后的版本中提供。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "從建置主機加入遊戲的功能將在之後的 Potoo 版本中提供。"
-          }
-        }
-      }
-    },
     "Address": {
       "localizations": {
         "de": {
@@ -20293,46 +20253,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在玩《%@》"
-          }
-        }
-      }
-    },
-    "Playing together arrives in a later version of Potoo.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zusammen spielen kannst du in einer späteren Version von Potoo."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podrás jugar en compañía en una próxima versión de Potoo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le jeu à plusieurs arrivera dans une prochaine version de Potoo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一緒にプレイする機能は、今後のバージョンのPotooで使えるようになります。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一起玩将在 Potoo 之后的版本中提供。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一起玩的功能將在之後的 Potoo 版本中提供。"
           }
         }
       }

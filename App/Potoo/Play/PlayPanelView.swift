@@ -181,11 +181,7 @@ private struct PlayTogetherView: View {
 
     var body: some View {
         SettingsForm {
-            if !app.services.isAvailable(.rooms) {
-                Section {
-                    Text("Playing together arrives in a later version of Potoo.")
-                }
-            } else if case .unavailable(let reason) = panel.options.together {
+            if case .unavailable(let reason) = panel.options.together {
                 Section {
                     Text(reason.message)
                     if reason.code == Reason.noOnlineIdentity.code {

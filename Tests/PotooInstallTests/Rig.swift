@@ -275,12 +275,6 @@ actor Switchboard: BuildServiceClient {
         try await base.reportHeld(chunks, to: host)
     }
 
-    nonisolated func captureRequests() -> AsyncStream<CaptureRequest> { base.captureRequests() }
-
-    func submit(_ result: CaptureResult, files: [URL]) async throws(Reason) {
-        try await base.submit(result, files: files)
-    }
-
     func removeBuildFolder(_ host: PersonID) async throws(Reason) { try await base.removeBuildFolder(host) }
     nonisolated func changes() -> AsyncStream<BuildClientChange> { base.changes() }
 }
