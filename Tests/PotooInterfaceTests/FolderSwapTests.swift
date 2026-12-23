@@ -22,6 +22,26 @@ struct FolderSwapTests {
         }
     }
 
+    @Test func thePlaceIsNeverEmptyWhileFoldersAreSwapped() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let place = try folder("place", holding: "first")
+        let watching = Task.detached {
+            var gone = 0
+            while !Task.isCancelled {
+                if !FileManager.default.fileExists(atPath: place.path) { gone += 1 }
+            }
+            return gone
+        }
+        defer { watching.cancel() }
+        try await Task.detached {
+            for round in 0..<500 {
+                try FolderSwap.put(folder("new", holding: "\(round)"), at: place)
+            }
+        }.value
+        watching.cancel()
+        #expect(await watching.value == 0)
+    }
+
     @Test func aNewFolderThatIsntThereLeavesTheOldOne() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let place = try folder("place", holding: "first")
