@@ -82,6 +82,9 @@ public actor BurrowBuildClient: BuildServiceClient {
 
     /// The app starts its modules before Burrow opens, so calls made before `connect` wait for it.
     public func submit(_ request: BuildRequest, to host: PersonRef, attachments: [URL]) async throws(Reason) {
+        try BuildRequest.checkAttachments(attachments.map { file in
+            UInt64((try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+        })
         _ = log(of: request.id)
         hostOf[request.id] = host
         try await send(request, to: host, attachments: attachments.map { AttachmentDraft(source: .copy($0), name: $0.lastPathComponent, mediaType: "application/octet-stream") })

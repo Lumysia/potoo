@@ -33,7 +33,7 @@ import Testing
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }
         fixture.engine.hold()
-        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base"))), from: "alice")
+        try await fixture.host.receive(fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))), from: "alice")
         try await eventually { fixture.engine.isHeld }
         try await fixture.host.database.write { db in
             try db.execute(sql: "CREATE TRIGGER full BEFORE INSERT ON outbox BEGIN SELECT RAISE(ABORT, 'full'); END")

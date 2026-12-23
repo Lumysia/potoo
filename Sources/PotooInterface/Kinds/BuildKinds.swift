@@ -134,6 +134,9 @@ public struct LongHostCatalog: DataKind {
 /// attachments, visible only to the sender and the host.
 public struct BuildRequest: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.build-request", version: 1, category: .message(.app), retention: .days(30))
+    /// What a request's files may take together. Code mods patch a game's program, which is tens
+    /// of megabytes; a device sends no more, and a host fetches none of a request that brings more.
+    public static let largestAttachments: UInt64 = 128 * 1024 * 1024
 
     public var id: BuildRequestID
     public var manifest: BuildManifest
@@ -146,6 +149,15 @@ public struct BuildRequest: DataKind {
         self.manifest = manifest
         self.device = device
         self.heldChunks = heldChunks
+    }
+
+    /// Throws `tooLarge` when files of these sizes are more than a request may bring.
+    public static func checkAttachments(_ sizes: [UInt64]) throws(Reason) {
+        var room = largestAttachments
+        for size in sizes {
+            guard size <= room else { throw Reason.tooLarge.with(["limit": "\(largestAttachments)"]) }
+            room -= size
+        }
     }
 }
 
