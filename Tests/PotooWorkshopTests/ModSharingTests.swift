@@ -128,6 +128,43 @@ struct ModSharingTests {
         #expect(try Data(contentsOf: root.appendingPathComponent("phone/Mods/\(Self.title.rawValue)/Night Sky/romfs/night.bin")) == Data("stars".utf8))
     }
 
+    @Test("a mod's id stays its author's: a friend who knows it can't put a mod of their own in its place")
+    func anIDStaysItsAuthors() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("mod-sharing-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let incoming = root.appendingPathComponent("incoming", isDirectory: true)
+        try FileManager.default.createDirectory(at: incoming, withIntermediateDirectories: true)
+        let fake = await FakeBurrow(.fresh("Mira"))
+        let author = await fake.requestFriendship(from: Profile(name: "Author")), other = await fake.requestFriendship(from: Profile(name: "Other"))
+        for friend in [author, other] { try await fake.burrow.friends.accept(friend) }
+        let phone = try workshop(in: root.appendingPathComponent("phone"))
+        await phone.connect(fake.burrow, incoming: "temporary", at: incoming)
+
+        let picked = root.appendingPathComponent("picked/Night Sky", isDirectory: true)
+        try FileManager.default.createDirectory(at: picked.appendingPathComponent("romfs"), withIntermediateDirectories: true)
+        try Data("stars".utf8).write(to: picked.appendingPathComponent("romfs/night.bin"))
+        let mine = try #require(try await phone.add(from: picked, to: Self.title).first)
+
+        let file = try await fake.burrow.files.add(.copy(picked.appendingPathComponent("romfs/night.bin")), readers: .ownDevices)
+        func share(_ id: WorkshopEntryID, _ name: String, by friend: BurrowCore.PersonID) async throws {
+            let entry = WorkshopEntry(id: id, parts: [WorkshopPart(kind: .resourceMod, files: [Digest("sha256:\(name)")])], author: PotooInterface.PersonID(friend.description), name: LocalizedText(["en": name]), games: [Self.title], published: Date())
+            let content = MessageContent.app(AppPayload(kind: KindName(WorkshopEntry.descriptor.name), version: WorkshopEntry.descriptor.version, bytes: try entry.encoded()))
+            let archive = Attachment(file: file, name: "mod.zip", mediaType: "application/zip")
+            _ = await fake.receive(content, from: friend, attachments: [archive])
+        }
+        func offered() async -> [String] {
+            await phone.items(for: Self.title).filter { !$0.onDevice }.compactMap { $0.entry.name.values["en"] }.sorted()
+        }
+        try await share(mine.id, "Not Yours", by: other)
+        try await share("lantern", "Lantern", by: author)
+        try await share("lantern", "Fake Lantern", by: other)
+        try await share("lantern", "Lantern 2", by: author)
+        try await share("last", "Last", by: author)
+        for _ in 0..<1000 where await !offered().contains("Last") { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(await offered() == ["Lantern 2", "Last"])
+        await phone.disconnect()
+    }
+
     @Test("two readers of one conversation at the same time both get all of it")
     @MainActor
     func twoReadersFinish() async throws {

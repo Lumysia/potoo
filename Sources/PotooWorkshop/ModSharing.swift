@@ -10,6 +10,8 @@ struct SharedMod {
     var archive: Attachment
     var message: MessageID
     var sent: Date
+    /// When its author first shared it here, which another author's mod of the same id can't be before.
+    var first: Date
 }
 
 /// The player's Burrow, while their part of the app is open.
@@ -107,7 +109,8 @@ extension WorkshopModule {
     }
 
     /// Keeps the newest message of each entry, taking only an entry its sender wrote, and drops
-    /// one whose message was taken back.
+    /// one whose message was taken back. Whoever is sent a mod knows its id, so an id stays its
+    /// author's: the one of the copy on this device, or else the one who shared it first.
     @discardableResult
     private func absorb(_ message: Message) -> Bool {
         if let known = shared.first(where: { $0.value.message == message.id }), message.content == .retracted {
@@ -117,11 +120,26 @@ extension WorkshopModule {
         guard case .app(let payload) = message.content, payload.kind.rawValue == WorkshopEntry.descriptor.name,
               let entry = try? WorkshopEntry.decoded(from: payload.bytes, version: payload.version),
               entry.author?.rawValue == message.sender.description,
-              message.attachments.count == 1,
-              (shared[entry.id]?.sent ?? .distantPast) <= message.sentAt
+              message.attachments.count == 1
         else { return false }
-        shared[entry.id] = SharedMod(entry: entry, archive: message.attachments[0], message: message.id, sent: message.sentAt)
+        let known = shared[entry.id]
+        var first = message.sentAt
+        if let known, known.entry.author == entry.author {
+            first = min(first, known.first)
+            shared[entry.id]?.first = first
+            guard known.sent <= message.sentAt else { return false }
+        } else {
+            let owner = author(of: entry.id) ?? known.flatMap { $0.first <= first ? $0.entry.author : nil }
+            guard owner == nil || owner == entry.author else { return false }
+        }
+        shared[entry.id] = SharedMod(entry: entry, archive: message.attachments[0], message: message.id, sent: message.sentAt, first: first)
         return true
+    }
+
+    /// Whose mod the copy on this device is, when there is one: what the player added is theirs.
+    private func author(of id: WorkshopEntryID) -> PotooInterface.PersonID? {
+        guard let mod = mods(of: nil).first(where: { $0.identity.id == id }) else { return nil }
+        return mod.identity.author ?? sharing.map { PotooInterface.PersonID($0.burrow.identity.me.description) }
     }
 
     /// The mod's folder as one archive, under the mod's name, without the file this device
