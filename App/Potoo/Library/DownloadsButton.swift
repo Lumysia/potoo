@@ -2,39 +2,52 @@ import PotooAppModel
 import SwiftUI
 
 /// Where downloads show: a button in the toolbar of Home and the Library while any game is being
-/// prepared, drawing the progress as a ring around its arrow as Safari's downloads button does.
+/// prepared or its list is open, drawing the progress as a ring around its arrow as Safari's downloads button does.
 /// It opens the list as a popover where there is room for one and as a sheet where there is not.
 struct DownloadsToolbarItem: ToolbarContent {
-    let downloads: DownloadsModel
+    let app: AppModel
+    let section: AppSection
 
     var body: some ToolbarContent {
-        if !downloads.tasks.isEmpty {
+        if !app.downloads.tasks.isEmpty || app.downloadsSection == section {
             ToolbarItem {
-                DownloadsButton()
+                DownloadsButton(section: section)
             }
         }
     }
 }
 
 private struct DownloadsButton: View {
+    let section: AppSection
     @Environment(AppModel.self) private var app
     @Environment(\.horizontalSizeClass) private var width
 
     private var isRegular: Bool { width == .regular }
 
+    private var isShown: Binding<Bool> {
+        Binding {
+            app.downloadsSection == section
+        } set: { shows in
+            if shows {
+                app.downloadsSection = section
+            } else if app.downloadsSection == section {
+                app.downloadsSection = nil
+            }
+        }
+    }
+
     var body: some View {
-        @Bindable var app = app
         Button {
-            app.isShowingDownloads = true
+            app.downloadsSection = section
         } label: {
             DownloadsRing(downloads: app.downloads)
         }
         .help("Downloads")
         .accessibilityLabel("Downloads")
-        .popover(isPresented: isRegular ? $app.isShowingDownloads : .constant(false), arrowEdge: .bottom) {
+        .popover(isPresented: isRegular ? isShown : .constant(false), arrowEdge: .bottom) {
             DownloadsView(model: app.downloads, showsDone: false).popoverSize()
         }
-        .sheet(isPresented: isRegular ? .constant(false) : $app.isShowingDownloads) {
+        .sheet(isPresented: isRegular ? .constant(false) : isShown) {
             DownloadsView(model: app.downloads, showsDone: true).sheetSize()
         }
     }

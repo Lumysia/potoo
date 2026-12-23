@@ -33,6 +33,15 @@ struct AppRouteTests {
         #expect(model.section == .activity)
     }
 
+    @Test func downloadsOpenInTheLibraryAloneOverItsFirstPage() async throws {
+        let model = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPad))
+        model.open(.game("0100f00d00010000"))
+        model.open(.downloads)
+        #expect(model.section == .library)
+        #expect(model.downloadsSection == .library)
+        #expect(model.paths[.library] == [])
+    }
+
     @Test func aGameOpenedFromASectionStaysInThatSection() async throws {
         let model = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
         model.push(.game("0100f00d00010000"))

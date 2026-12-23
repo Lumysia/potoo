@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Downloads opens and closes as often as you like. Once you had been to both Home and the Library, its panel could flash and vanish, and the buttons at the top then did nothing until you restarted Potoo.
 - A Mac that builds games uses all of its processor for it. The system had been holding the build host back, mostly to the slower cores, so preparing a game's shaders took more than twice as long as it needs to. The app in front stays as smooth as before.
 - Potoo speaks Japanese, Traditional Chinese, French, Spanish and German, besides English and Simplified Chinese. It follows the device's language, and Settings can give it one of its own.
 - Update All asks first when it includes a large update, and says how much it downloads in total and how many games have one. Small updates start right away as before.

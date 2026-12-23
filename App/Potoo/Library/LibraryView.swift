@@ -32,7 +32,7 @@ struct LibraryView: View {
         .navigationTitle("Library")
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
-            DownloadsToolbarItem(downloads: app.downloads)
+            DownloadsToolbarItem(app: app, section: .library)
             UpdatesToolbarItem(library: model, failure: $updateFailure)
             if app.services.isAvailable(.buildHosts), !isEmpty {
                 ToolbarItem {
