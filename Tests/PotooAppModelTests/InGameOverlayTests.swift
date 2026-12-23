@@ -31,6 +31,19 @@ struct InGameOverlayTests {
         #expect(await game.received.last == .overlay(.hidden))
     }
 
+    @Test func theControllersChordOpensTheSameOverlayOnlyWhileAGameRuns() async throws {
+        let device = try await FakeScenario.standard().device
+        let model = PlayModel(services: TestWorld.services(on: device))
+        await model.openOverlay()
+        #expect(model.overlay == nil)
+        let id = try await device.sessions.start(LaunchRequest(title: lantern.title), decisions: FakeLaunchDecisions())
+        let game = try #require(await device.engine.session(id))
+
+        await model.openOverlay()
+        #expect(model.overlay?.gameName == "Lantern Valley")
+        #expect(await game.received.last == .overlay(.shown(suspendsGame: true)))
+    }
+
     @Test func adjustingASettingKeepsItForTheGameAndAppliesItAtOnce() async throws {
         let device = try await FakeScenario.standard().device
         await device.engine.setLiveSettings([frameRate])

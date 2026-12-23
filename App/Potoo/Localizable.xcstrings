@@ -43814,6 +43814,47 @@
           }
         }
       }
+    },
+    "Hold %@ and %@ together to open this menu with a controller.": {
+      "comment": "The in-game menu's last line, shown while a controller is connected. Each placeholder is one of the controller's buttons, drawn as its symbol or, for VoiceOver, its name.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte %@ und %@ gleichzeitig gedrückt, um dieses Menü mit dem Controller zu öffnen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsados %@ y %@ a la vez para abrir este menú con el mando."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez %@ et %@ enfoncés en même temps pour ouvrir ce menu avec la manette."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントローラで%@と%@を同時に長押しすると、このメニューを開けます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用手柄同时按住 %@ 和 %@，就能打开这个菜单。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用控制器時，同時按住 %@ 和 %@ 就能打開這個選單。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

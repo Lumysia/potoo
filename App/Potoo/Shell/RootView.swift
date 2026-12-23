@@ -42,9 +42,7 @@ struct RootView: View {
         .controllerCommands(switchSection)
         #if os(iOS)
         .background { WindowInput().accessibilityHidden(true) }
-        .onChange(of: play.now?.isRunning == true, initial: true) { _, running in
-            ControllerInput.shared.isGameInFront = running
-        }
+        .onChange(of: play.now?.isRunning == true, initial: true) { _, running in follow(running: running) }
         #endif
         .gameConfirmations(onScreen == .popover ? .constant(nil) : $model.confirming)
         .choicePanelHost()
@@ -58,6 +56,17 @@ struct RootView: View {
         #endif
         .launchFeedback(play, inFront: model.presented == nil)
     }
+
+    #if os(iOS)
+    private func follow(running: Bool) {
+        guard running else {
+            ControllerInput.shared.openingGameMenu = nil
+            return
+        }
+        let play = model.play
+        ControllerInput.shared.openingGameMenu = { Task { await play.openOverlay() } }
+    }
+    #endif
 
     private func switchSection(_ command: InputCommand) -> Bool {
         switch command {

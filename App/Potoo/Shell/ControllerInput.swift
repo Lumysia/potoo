@@ -26,14 +26,21 @@ import UIKit.UIGestureRecognizerSubclass
         self.source = source
     }
 
-    /// Whether a game covers the app's window, so only the in-game menu takes commands.
-    @ObservationIgnored var isGameInFront = false {
+    /// What opens the in-game menu over the game that covers the app's window, nil while none
+    /// does. While a game covers it only the in-game menu takes commands, and holding the
+    /// controller's `OverlayChord` opens the menu.
+    @ObservationIgnored var openingGameMenu: (@MainActor () -> Void)? {
         didSet { follow() }
     }
+
+    /// The buttons of the overlay chord on the first controller that has one, as it draws and
+    /// names them, for the in-game menu to say how it opens. Nil without such a controller.
+    private(set) var overlayChord: ChordButtons?
 
     @ObservationIgnored private var targets = CommandTargets<UUID>()
     @ObservationIgnored private var handlers: [UUID: (InputCommand) -> Bool] = [:]
     @ObservationIgnored private var reader = GamepadReader()
+    @ObservationIgnored private var chord = OverlayChordReader()
     @ObservationIgnored private var reading: Task<Void, Never>?
     @ObservationIgnored private var isAppActive = true
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -80,6 +87,8 @@ import UIKit.UIGestureRecognizerSubclass
         follow()
     }
 
+    private var isGameInFront: Bool { openingGameMenu != nil }
+
     private var minimumLayer: Int {
         isGameInFront ? InputLayer.overlay : InputLayer.window
     }
@@ -95,11 +104,14 @@ import UIKit.UIGestureRecognizerSubclass
     private func follow() {
         let pads = GCController.controllers().compactMap(\.extendedGamepad)
         if pads.isEmpty, source == .controller { used(.pointer) }
+        let shown = pads.compactMap(Self.chordButtons).first
+        if shown != overlayChord { overlayChord = shown }
         let targets = answering.count
-        let reads = !pads.isEmpty && isAppActive && targets > 0
+        let reads = !pads.isEmpty && isAppActive && (targets > 0 || isGameInFront)
         if reads, reading == nil {
             log.note("reading pads=\(pads.count) targets=\(targets) \(layerNote)")
             reader = GamepadReader()
+            chord = OverlayChordReader()
             reading = Task { [weak self] in await self?.read() }
         } else if !reads, let reading {
             log.note("stopped pads=\(pads.count) active=\(isAppActive) targets=\(targets)")
@@ -110,9 +122,16 @@ import UIKit.UIGestureRecognizerSubclass
 
     private func read() async {
         while !Task.isCancelled {
-            let state = Self.state(of: GCController.controllers())
-            for command in reader.read(state, at: ProcessInfo.processInfo.systemUptime) {
-                send(command)
+            let controllers = GCController.controllers()
+            let time = ProcessInfo.processInfo.systemUptime
+            let commands = reader.read(Self.state(of: controllers), at: time)
+            if !answering.isEmpty {
+                for command in commands { send(command) }
+            }
+            let held = controllers.compactMap(\.extendedGamepad).contains(where: Self.holdsChord)
+            if chord.read(isHeld: held, at: time), let openingGameMenu {
+                log.note("chord opens the game menu")
+                openingGameMenu()
             }
             try? await Task.sleep(for: Self.interval)
         }
@@ -148,6 +167,24 @@ import UIKit.UIGestureRecognizerSubclass
         return state
     }
 
+    private static func chordInputs(of pad: GCExtendedGamepad) -> [GCControllerButtonInput]? {
+        let sticks = [pad.leftThumbstickButton, pad.rightThumbstickButton].compactMap(\.self)
+        switch OverlayChord.of(hasStickClicks: sticks.count == 2, hasMinus: pad.buttonOptions != nil) {
+        case .stickClicks: return sticks
+        case .minusAndPlus: return [pad.buttonOptions, pad.buttonMenu].compactMap(\.self)
+        case nil: return nil
+        }
+    }
+
+    private static func chordButtons(of pad: GCExtendedGamepad) -> ChordButtons? {
+        guard let inputs = chordInputs(of: pad), inputs.count == 2, let first = ChordButton(inputs[0]), let second = ChordButton(inputs[1]) else { return nil }
+        return ChordButtons(first: first, second: second)
+    }
+
+    private static func holdsChord(_ pad: GCExtendedGamepad) -> Bool {
+        chordInputs(of: pad)?.allSatisfy(\.isPressed) ?? false
+    }
+
     #if os(macOS)
     private static let didBecomeActive = NSApplication.didBecomeActiveNotification
     private static let didResignActive = NSApplication.didResignActiveNotification
@@ -155,6 +192,24 @@ import UIKit.UIGestureRecognizerSubclass
     private static let didBecomeActive = UIApplication.didBecomeActiveNotification
     private static let didResignActive = UIApplication.willResignActiveNotification
     #endif
+}
+
+/// The two buttons of a controller's overlay chord.
+struct ChordButtons: Equatable {
+    let first: ChordButton
+    let second: ChordButton
+}
+
+/// A button of a controller as the system draws and names it.
+struct ChordButton: Equatable {
+    let symbol: String
+    let name: String
+
+    init?(_ button: GCControllerButtonInput) {
+        guard let symbol = button.sfSymbolsName, let name = button.localizedName else { return nil }
+        self.symbol = symbol
+        self.name = name
+    }
 }
 
 enum InputSource {
