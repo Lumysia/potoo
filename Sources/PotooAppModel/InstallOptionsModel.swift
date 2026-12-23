@@ -7,6 +7,8 @@ public final class InstallOptionsModel {
     public let title: TitleID
     public private(set) var install: InstallState?
     public private(set) var storage: GameStorage?
+    /// The player's own records in the game's online services.
+    public private(set) var records: StoredGameRecords?
     public private(set) var chosen: InstallPlan?
     /// Where the game comes from now, nil once that host is gone (a removed build folder), and
     /// the other hosts that offer the same game, each at the version a switch would bring.
@@ -85,6 +87,11 @@ public final class InstallOptionsModel {
         await reloadInstall()
     }
 
+    public func deleteRecords() async {
+        failure = await attempt { try await self.services.records.delete(of: self.title) }
+        records = await services.records.stored(of: title)
+    }
+
     public func clearCaches() async {
         guard let offer = storage?.caches else { return }
         failure = await attempt { try await self.services.installer.reclaim(offer) }
@@ -122,6 +129,7 @@ public final class InstallOptionsModel {
 
     private func reloadInstall() async {
         install = await services.installer.state(of: title)
+        records = await services.records.stored(of: title)
         storage = GameStorage(offers: await services.installer.reclaimable().filter { $0.title == title })
     }
 }

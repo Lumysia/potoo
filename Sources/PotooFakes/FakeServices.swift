@@ -114,6 +114,8 @@ public actor FakeRoomServer: RoomServer {
     public private(set) var clients: [any LANStream] = []
     private var matchedAccounts: Set<String> = []
     public private(set) var held: [KeptRecord] = []
+    /// The accounts whose boards hold only their own scores.
+    public private(set) var seeingOwnOnly: Set<String> = []
     private let hub = EventHub<RoomServerLog>()
     private let changes = EventHub<KeptRecord>(keepingNewest: 4096)
 
@@ -129,6 +131,7 @@ public actor FakeRoomServer: RoomServer {
         configuration = nil
         matchedAccounts = []
         held = []
+        seeingOwnOnly = []
         hub.send(RoomServerLog(at: Date(), event: "stopped"))
     }
 
@@ -173,6 +176,24 @@ public actor FakeRoomServer: RoomServer {
     private func hold(_ record: KeptRecord) {
         held.removeAll { $0.account == record.account && $0.key == record.key }
         if record.value != nil { held.append(record) }
+    }
+
+    public func showOwnScoresOnly(_ ownOnly: Bool, account: String) {
+        guard configuration != nil else { return }
+        if ownOnly { seeingOwnOnly.insert(account) } else { seeingOwnOnly.remove(account) }
+    }
+
+    /// A record this fake reads as a score, on a board that says which end wins or doesn't.
+    public static func score(_ value: Int64, on board: String, account: String, order: ScoreOrder? = nil) -> KeptRecord {
+        KeptRecord(account: account, key: "score/\(board)", value: Data("\(value) \(order?.rawValue ?? "")".utf8))
+    }
+
+    public nonisolated func score(in record: KeptRecord) -> RecordedScore? {
+        guard record.key.hasPrefix("score/"), let value = record.value else { return nil }
+        let board = String(record.key.dropFirst("score/".count))
+        let parts = String(decoding: value, as: UTF8.self).split(separator: " ")
+        guard let score = parts.first.flatMap({ Int64($0) }) else { return nil }
+        return RecordedScore(board: board, name: board, value: score, order: parts.count > 1 ? ScoreOrder(rawValue: String(parts[1])) : nil)
     }
 
     public nonisolated func kept() -> AsyncStream<KeptRecord> {

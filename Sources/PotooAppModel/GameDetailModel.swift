@@ -20,6 +20,7 @@ public final class GameDetailModel {
     public private(set) var playsTogether = false
     public private(set) var friendRooms: [FriendRoomEntry] = []
     public private(set) var isLoaded = false
+    public let scores: ScoresModel
     public var failure: Reason?
 
     private let services: AppServices
@@ -27,6 +28,7 @@ public final class GameDetailModel {
     public init(title: TitleID, services: AppServices) {
         self.title = title
         self.services = services
+        scores = ScoresModel(title: title, services: services)
     }
 
     public var canUpdate: Bool {
@@ -59,6 +61,7 @@ public final class GameDetailModel {
                     if case .ended(let record) = change, record.title == self.title { await self.reload() }
                 }
             }
+            group.addTask { await self.scores.follow() }
             group.addTask { for await _ in client { await self.reload() } }
             group.addTask { for await _ in covers { await self.reload() } }
             group.addTask { for await change in rooms where change == .friendRooms { await self.reloadFriendRooms() } }

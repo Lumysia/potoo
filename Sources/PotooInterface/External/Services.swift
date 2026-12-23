@@ -42,6 +42,27 @@ public struct KeptRecord: Codable, Hashable, Sendable {
     }
 }
 
+/// The score in a `KeptRecord`: which of the game's boards it is on and what the server knows
+/// of it.
+public struct RecordedScore: Hashable, Sendable {
+    /// The same for one board on every device and in every room.
+    public var board: String
+    /// What the game calls the board; games send no title.
+    public var name: String
+    public var value: Int64
+    /// Nil when the game doesn't say which end wins.
+    public var order: ScoreOrder?
+    public var made: Date?
+
+    public init(board: String, name: String, value: Int64, order: ScoreOrder? = nil, made: Date? = nil) {
+        self.board = board
+        self.name = name
+        self.value = value
+        self.order = order
+        self.made = made
+    }
+}
+
 /// The game's official online services, played on the host's device for one room at a time,
 /// and the answers every member's device gives its own game (`responder`). Only one server can
 /// run per process; on iOS it starts before the game. The server trusts whoever reaches it:
@@ -66,6 +87,11 @@ public protocol RoomServer: Sendable {
     /// Every change the games make to a kept record while a server runs, under the account
     /// that owns it.
     func kept() -> AsyncStream<KeptRecord>
+    /// The score a kept record holds, server running or not; nil for any other record.
+    func score(in record: KeptRecord) -> RecordedScore?
+    /// Whether the boards the running server answers this account with hold only its own
+    /// scores; every account sees everyone's until told otherwise.
+    func showOwnScoresOnly(_ ownOnly: Bool, account: String) async
     func logs() -> AsyncStream<RoomServerLog>
 }
 

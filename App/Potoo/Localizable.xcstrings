@@ -10060,6 +10060,226 @@
           }
         }
       }
+    },
+    "Scores": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "成绩"
+          }
+        }
+      }
+    },
+    "All Boards": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部排行榜"
+          }
+        }
+      }
+    },
+    "No Scores Yet": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有成绩"
+          }
+        }
+      }
+    },
+    "Rename Board": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名排行榜"
+          }
+        }
+      }
+    },
+    "Board %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "排行榜 %@"
+          }
+        }
+      }
+    },
+    "When you or a friend sets a score in this game’s online rankings, it appears here.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你或好友在这款游戏的在线排行榜上留下成绩后，会显示在这里。"
+          }
+        }
+      }
+    },
+    "Named by you": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你起的名字"
+          }
+        }
+      }
+    },
+    "Named by %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 起的名字"
+          }
+        }
+      }
+    },
+    "You set which score is best": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由你设定哪种成绩更好"
+          }
+        }
+      }
+    },
+    "%@ set which score is best": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 %@ 设定哪种成绩更好"
+          }
+        }
+      }
+    },
+    "Games don’t say what their boards are called. Friends you share scores with see the name you give, marked as yours.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏不会提供排行榜的名称。你起的名字，和你分享成绩的好友也能看到，并会注明是你起的。"
+          }
+        }
+      }
+    },
+    "Best Score": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最好成绩"
+          }
+        }
+      }
+    },
+    "Highest": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最高"
+          }
+        }
+      }
+    },
+    "Lowest": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最低"
+          }
+        }
+      }
+    },
+    "This game doesn’t say which score is best.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这款游戏没有说明哪种成绩更好。"
+          }
+        }
+      }
+    },
+    "Online Records": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在线记录"
+          }
+        }
+      }
+    },
+    "Records": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "记录"
+          }
+        }
+      }
+    },
+    "Last Changed": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次更改"
+          }
+        }
+      }
+    },
+    "Delete Online Records": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除在线记录"
+          }
+        }
+      }
+    },
+    "Delete Your Online Records for This Game?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除你在这款游戏里的在线记录？"
+          }
+        }
+      }
+    },
+    "Your scores go from all your devices and from your friends’ boards. You can’t undo this.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的成绩会从你的所有设备和好友的排行榜上移除，无法撤销。"
+          }
+        }
+      }
+    },
+    "Scores and other things the game’s online play keeps for you. Your saves aren’t part of this.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏的在线功能为你保存的成绩和其他内容，不包括存档。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

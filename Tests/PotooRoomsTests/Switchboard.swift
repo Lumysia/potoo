@@ -10,6 +10,9 @@ final class Switchboard: Sendable {
     let rooms = Mutex<[RoomID: TestHostedRoom]>([:])
     let listings = Mutex<[PublicRoom]>([])
 
+    /// The account each device's person plays under, which every other device can work out.
+    let accounts = Mutex<[String: String]>([:])
+
     func live(for me: PeerDevice) -> TestLive {
         TestLive(me: me, board: self)
     }

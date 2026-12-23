@@ -12,10 +12,10 @@ struct PersonNameText: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Text(verbatim: name)
+        Text(verbatim: Self.name(of: person, fallback: fallback, in: app))
     }
 
-    private var name: String {
+    static func name(of person: PotooInterface.PersonID, fallback: String? = nil, in app: AppModel) -> String {
         guard let id = BurrowCore.PersonID(person.rawValue), let directory = app.identity.burrow?.friends.directory else {
             return fallback ?? person.rawValue
         }

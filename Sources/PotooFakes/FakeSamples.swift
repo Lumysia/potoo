@@ -100,7 +100,7 @@ public enum FakeSamples {
         ),
     ] + [ActivityKind.startedPlaying, .finishedGame].map { kind in
         SettingDefinition(id: kind.setting, kind: .toggle, title: LocalizedText(["en": "Show friends: \(kind.rawValue)"]), group: "Friends", defaultValue: Varying(.bool(true)), scope: .global, effect: .immediately, delivery: .module)
-    }
+    } + GameRecordSettings.definitions
 
     public static func catalog(published: Date = Date()) -> HostCatalog {
         HostCatalog(

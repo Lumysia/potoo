@@ -6,6 +6,7 @@ import SwiftUI
 struct GameStorageSections: View {
     let model: InstallOptionsModel
     @State private var isConfirmingPreviousVersion = false
+    @State private var isConfirmingRecords = false
 
     var body: some View {
         if let storage = model.storage, !storage.isEmpty {
@@ -54,6 +55,30 @@ struct GameStorageSections: View {
                         Text("Frees \(previous.bytes, format: .byteCount(style: .file)). The game can’t go back to its previous version afterwards.")
                     }
                 }
+            }
+        }
+        records
+    }
+
+    @ViewBuilder
+    private var records: some View {
+        if let records = model.records {
+            Section {
+                LabeledContent("Records", value: records.count, format: .number)
+                LabeledContent("Size") { size(records.bytes) }
+                if let changed = records.changed {
+                    LabeledContent("Last Changed") { Text(changed, format: .dateTime.year().month().day()) }
+                }
+                Button("Delete Online Records", role: .destructive) { isConfirmingRecords = true }
+                    .confirmationDialog("Delete Your Online Records for This Game?", isPresented: $isConfirmingRecords, titleVisibility: .visible) {
+                        Button("Delete", role: .destructive) { Task { await model.deleteRecords() } }
+                    } message: {
+                        Text("Your scores go from all your devices and from your friends’ boards. You can’t undo this.")
+                    }
+            } header: {
+                Text("Online Records")
+            } footer: {
+                Text("Scores and other things the game’s online play keeps for you. Your saves aren’t part of this.")
             }
         }
     }

@@ -50,7 +50,7 @@ private func registeredByEveryone() async throws -> SettingsModule {
     @Test func theGlobalPageDrawsEveryGlobalSettingByKind() async throws {
         let page = await SettingsPage.build(from: try await registeredByEveryone(), for: nil)
         let rows = (page.sections + page.more).flatMap(\.rows)
-        #expect((page.sections + page.more).map(\.group) == ["Saves", "Friends"])
+        #expect((page.sections + page.more).map(\.group) == ["Scores", "Saves", "Friends"])
         #expect(!rows.isEmpty && rows.allSatisfy { $0.editor == .toggle })
     }
 
@@ -81,12 +81,12 @@ private func registeredByEveryone() async throws -> SettingsModule {
         let all = (page.sections + page.more).flatMap(\.rows)
         let ids = Set(all.map(\.definition.id))
         #expect(ids.isSuperset(of: Set(FakeSamples.engineSettings.map(\.id))))
-        #expect(ids.isDisjoint(with: Set(FakeSamples.appSettings.map(\.id))))
+        #expect(ids.isDisjoint(with: Set(FakeSamples.appSettings.filter { $0.scope == .global }.map(\.id))))
         #expect(ids.contains("mod.brighter-lanterns.variant"))
         #expect(!ids.contains("mod.brighter-lanterns.glow"))
 
         let shown = Set(page.sections.flatMap(\.rows).map(\.definition.id))
-        #expect(shown == ["engine.fake.frame-rate", "engine.fake.render-scale"])
+        #expect(shown == ["engine.fake.frame-rate", "engine.fake.render-scale", GameRecordSettings.showScores, GameRecordSettings.shareScores])
         let changed = all.first { $0.definition.id == "engine.fake.render-scale" }
         #expect(changed?.changedForGame == true)
         #expect(changed?.resettable == true)

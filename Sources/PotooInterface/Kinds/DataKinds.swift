@@ -28,6 +28,9 @@ public enum DataKinds {
         SettingChoice.self,
         FriendActivity.self,
         GameRecord.self,
+        Unshared<GameRecord>.self,
+        BoardLabel.self,
+        Unshared<BoardLabel>.self,
         DeviceDetails.self,
     ]
 

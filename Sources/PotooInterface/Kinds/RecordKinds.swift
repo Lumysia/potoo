@@ -195,12 +195,18 @@ public struct GameRecord: RecordKind {
     public var account: String
     public var key: String
     public var value: Data
+    /// When and in which session the player's device stored it, which nothing can tell later:
+    /// the session leads to the save and the build it was played with.
+    public var made: Date?
+    public var session: SessionID?
 
-    public init(title: TitleID, account: String, key: String, value: Data) {
+    public init(title: TitleID, account: String, key: String, value: Data, made: Date? = nil, session: SessionID? = nil) {
         self.title = title
         self.account = account
         self.key = key
         self.value = value
+        self.made = made
+        self.session = session
     }
 
     public var recordKey: String { Self.recordKey(title: title, account: account, key: key) }
@@ -210,6 +216,61 @@ public struct GameRecord: RecordKind {
     }
 
     public var kept: KeptRecord { KeptRecord(account: account, key: key, value: value) }
+}
+
+/// What a person called one of a game's boards, which the games themselves never name.
+public struct BoardLabel: RecordKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.board-label", version: 1, category: .record(.latestPerKey, .ownAndFriends))
+
+    public var title: TitleID
+    public var board: String
+    /// What the game calls it, kept for a board that has no scores left to say so.
+    public var gameName: String?
+    public var name: String?
+    /// Which end wins, where the game doesn't say.
+    public var order: ScoreOrder?
+    public var made: Date
+
+    public init(title: TitleID, board: String, gameName: String? = nil, name: String?, order: ScoreOrder?, made: Date = Date()) {
+        self.title = title
+        self.board = board
+        self.gameName = gameName
+        self.name = name
+        self.order = order
+        self.made = made
+    }
+
+    public var recordKey: String { Self.recordKey(title: title, board: board) }
+
+    public static func recordKey(title: TitleID, board: String) -> String {
+        "\(title.rawValue)/\(board)"
+    }
+}
+
+/// A record its person doesn't share: the same one, under a kind only their own devices read.
+/// Burrow fixes a kind's readers, so sharing is moving a record between the two.
+public struct Unshared<Record: RecordKind>: RecordKind {
+    public static var descriptor: DataKindDescriptor {
+        let shared = Record.descriptor
+        guard case .record(let rule, _) = shared.category else { preconditionFailure("\(shared.name) is not a record kind") }
+        return DataKindDescriptor(name: "\(shared.name).own", version: shared.version, category: .record(rule, .own), maximumBytes: shared.maximumBytes)
+    }
+
+    public var record: Record
+
+    public init(_ record: Record) {
+        self.record = record
+    }
+
+    public var recordKey: String { record.recordKey }
+
+    public init(from decoder: any Decoder) throws {
+        record = try Record(from: decoder)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        try record.encode(to: encoder)
+    }
 }
 
 public enum ActivityKindTag {}
