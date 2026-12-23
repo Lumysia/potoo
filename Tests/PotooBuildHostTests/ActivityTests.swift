@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import PotooBuildHost
 import PotooInterface
 import Testing
@@ -101,6 +102,30 @@ struct ActivityTests {
         #expect(try await fixture.host.activity().builds.isEmpty)
         #expect(try FileManager.default.contentsOfDirectory(atPath: chunks.path).filter { !$0.hasPrefix(".") }.isEmpty)
         #expect(((try? FileManager.default.contentsOfDirectory(atPath: fixture.host.layout.snapshots.path)) ?? []).isEmpty)
+    }
+
+    @Test(arguments: ["UPDATE build SET artifact = x'00' WHERE buildKey = ?", "UPDATE control SET covers = x'00' WHERE ? != ''"])
+    func aBuildIsNotDeletedWhileWhatOthersNeedCantBeRead(damage: String) async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let manifest = fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0"))
+        try await fixture.host.receive(fixture.request(manifest), from: "alice")
+        await fixture.host.waitUntilIdle()
+        fixture.engine.setToolchain("2")
+        try await fixture.host.receive(fixture.request(manifest, device: "tablet"), from: "alice")
+        await fixture.host.waitUntilIdle()
+        let builds = try await fixture.host.activity().builds.sorted { $0.finished < $1.finished }
+        let chunks = fixture.host.layout.chunks.folder.path
+        let before = try FileManager.default.contentsOfDirectory(atPath: chunks).sorted()
+        let damaged = try await DatabaseQueue(path: fixture.host.layout.database.path).write { db in
+            try db.execute(sql: damage, arguments: [builds[1].id])
+            return db.changesCount
+        }
+        #expect(damaged > 0)
+
+        await #expect { try await fixture.host.carryOut(.delete(build: builds[0].id)) } throws: { ($0 as? Reason)?.code == Reason.unreadableData.code }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: chunks).sorted() == before)
+        #expect(try await fixture.host.activity().builds.map(\.id).contains(builds[0].id))
     }
 
     @Test func aGameBuiltAheadIsReadyForTheDeviceThatAsksNext() async throws {

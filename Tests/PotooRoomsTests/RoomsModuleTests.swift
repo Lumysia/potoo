@@ -274,6 +274,19 @@ import Testing
         try await eventually { !FileManager.default.fileExists(atPath: file.path) }
     }
 
+    @Test func aListOfInvitationsThatCantBeReadIsKept() async throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("sent-invites-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let damaged = Data("[{".utf8)
+        try damaged.write(to: file)
+        let host = await Device(Switchboard(), name: "Mira", scenario: .sample, sentInvites: file)
+        let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
+        let room = try await host.rooms.open(Self.spec, as: Self.mira)
+        _ = try await host.rooms.invite(.person(PotooInterface.PersonID(friend.description)), to: room.id)
+        #expect(try Data(contentsOf: file) == damaged)
+        await host.rooms.close(room.id)
+    }
+
     private static func invite(in message: Message?) -> RoomInvite? {
         guard case .app(let payload)? = message?.content else { return nil }
         return try? RoomInvite.decoded(from: payload.bytes, version: payload.version)

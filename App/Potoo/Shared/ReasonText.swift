@@ -15,6 +15,12 @@ extension Reason {
         case Reason.notEnoughSpace.code:
             if let volume = details["volume"] { "There isn’t enough free space on “\(volume)”." } else { "There isn’t enough free space on this device." }
         case Reason.damagedFile.code: "Some of the game’s files are damaged. Verifying the files fetches them again."
+        case Reason.unreadableData.code:
+            if let file = details["file"] {
+                "Potoo can’t read “\(file)”, where it keeps this. The file was left as it is, and nothing was changed."
+            } else {
+                "Potoo can’t read something it saved earlier. It was left as it is, and nothing was changed."
+            }
         case Reason.unknownHost.code: "This build host isn’t available to you anymore."
         case Reason.noPlayChoice.code: "Choose a version of this game first."
         case Reason.notInstalled.code: "This game isn’t on this device."

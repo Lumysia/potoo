@@ -19,6 +19,30 @@ struct MechanismTests {
         #expect(registry.all.map(\.key) == ["a", "c"])
     }
 
+    @Test func aTitleFromOutsideNeverLeadsToAnotherFolder() throws {
+        #expect(try Wire.decode([TitleID].self, from: Data(#"["0100AAAA00010000", "game-1"]"#.utf8)) == ["0100AAAA00010000", "game-1"])
+        for title in ["", ".", "..", "../0100AAAA00010000", "a/b", "a\\\\b", ".hidden"] {
+            #expect(throws: Reason.malformed) { try Wire.decode([TitleID].self, from: Data("[\"\(title)\"]".utf8)) }
+            #expect(throws: Reason.malformed) { try Wire.decode([TitleID: Int].self, from: Data("{\"\(title)\": 1}".utf8)) }
+        }
+        #expect(try Wire.decode([SettingID].self, from: Data(#"["mod.x/y"]"#.utf8)) == ["mod.x/y"])
+    }
+
+    @Test func aStoredFileThatCantBeReadIsNeverReplaced() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("stored-file-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let stored = StoredFile<LocalHostSettings>(folder.appendingPathComponent("home/settings.json"))
+        #expect(try stored.read() == nil)
+        try stored.change(from: LocalHostSettings()) { $0.gameFolders = ["/Games"] }
+        try stored.change(from: LocalHostSettings()) { $0.pipelineArchives = true }
+        #expect(try stored.read() == LocalHostSettings(pipelineArchives: true, gameFolders: ["/Games"]))
+
+        let damaged = Data(#"{"gameFolders":["/Games"]"#.utf8)
+        try damaged.write(to: stored.url)
+        #expect { try stored.change(from: LocalHostSettings()) { $0.pipelineArchives = false } } throws: { ($0 as? Reason)?.code == Reason.unreadableData.code }
+        #expect(try Data(contentsOf: stored.url) == damaged)
+    }
+
     @Test func settingsResolveByLayer() {
         let definition = SettingDefinition(id: "engine.x.fps", kind: .range(lower: 0, upper: 120, step: 1), title: "FPS", group: "Display", defaultValue: Varying(.int(30), exceptions: [.mac: .int(60)]), layers: [.person, .device, .session], delivery: .engine)
         #expect(definition.resolve([:], on: .iPhone) == ResolvedSetting(value: .int(30), layer: .registered))

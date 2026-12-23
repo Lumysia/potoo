@@ -75,6 +75,9 @@ extension Reason {
     /// `needed` and `available` in bytes; `volume` names the drive when it isn't the start-up disk.
     public static let notEnoughSpace = declare("not-enough-space")
     public static let damagedFile = declare("damaged-file")
+    /// Something saved on this machine can't be read; it was kept and nothing was changed. `file`
+    /// names it when it is a file of its own.
+    public static let unreadableData = declare("unreadable-data")
     public static let missingCapability = declare("missing-capability")
 
     public static let unknownEngine = declare("unknown-engine")

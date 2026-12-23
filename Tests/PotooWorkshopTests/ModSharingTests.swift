@@ -7,6 +7,7 @@ import PotooFakes
 import PotooInterface
 import PotooWorkshop
 import Testing
+import ZIPFoundation
 
 @Suite("Mods shared through conversations", .timeLimit(.minutes(1)))
 struct ModSharingTests {
@@ -55,6 +56,43 @@ struct ModSharingTests {
         #expect(fetched.first?.entry.id == added.id && fetched.first?.entry.parts == added.parts)
         #expect(fetched.first?.entry.name.values["en"] == "Night Sky")
         #expect(patch?.map(\.lastPathComponent) == ["A1B2C3D4E5F60718293A4B5C6D7E8F90.ips"])
+    }
+
+    @Test("a shared mod whose name or game leads out of its folder touches nothing outside it")
+    func aHostileNameStaysInside() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("mod-sharing-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let documents = root.appendingPathComponent("app/Documents", isDirectory: true)
+        let incoming = root.appendingPathComponent("app/tmp", isDirectory: true)
+        for folder in [documents, incoming] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
+        let own = documents.appendingPathComponent("library.sqlite")
+        try Data("everything".utf8).write(to: own)
+        let fake = await FakeBurrow(.fresh("Mira"))
+        await MainActor.run { fake.fileRoots = ["temporary": incoming] }
+        let burrow = await fake.burrow
+        let phone = try workshop(in: root.appendingPathComponent("phone"))
+
+        let packed = root.appendingPathComponent("packed/Night Sky", isDirectory: true)
+        try FileManager.default.createDirectory(at: packed.appendingPathComponent("romfs"), withIntermediateDirectories: true)
+        try Data("stars".utf8).write(to: packed.appendingPathComponent("romfs/night.bin"))
+        let archive = root.appendingPathComponent("packed.zip")
+        try FileManager.default.zipItem(at: packed, to: archive, shouldKeepParent: true)
+        let author = PotooInterface.PersonID(burrow.identity.me.description)
+        let named = WorkshopEntry(parts: [WorkshopPart(kind: .resourceMod, files: ["sha256:00"])], author: author, name: LocalizedText(["en": "../../../Documents/x"]), games: [Self.title], published: Date())
+        let placed = WorkshopEntry(parts: named.parts, author: author, name: LocalizedText(["en": "Night Sky"]), games: ["../../app"], published: Date())
+        for entry in [placed, named] {
+            let content = MessageContent.app(AppPayload(kind: KindName(WorkshopEntry.descriptor.name), version: WorkshopEntry.descriptor.version, bytes: try entry.encoded()))
+            _ = try await burrow.conversations.send(Draft(content, attachments: [AttachmentDraft(source: .copy(archive), name: "mod.zip", mediaType: "application/zip")]), to: .own)
+        }
+        await phone.connect(burrow, incoming: "temporary", at: incoming)
+        for _ in 0..<1000 where await phone.items(for: Self.title).isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(await phone.items(for: nil).map(\.entry.id) == [named.id])
+        await #expect(throws: Reason.self) { try await phone.subscribe(named.id) }
+        await phone.disconnect()
+        #expect(try Data(contentsOf: own) == Data("everything".utf8))
+        #expect(try FileManager.default.contentsOfDirectory(atPath: incoming.appendingPathComponent("mods").path).isEmpty)
     }
 
     @Test("two readers of one conversation at the same time both get all of it")

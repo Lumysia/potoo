@@ -309,6 +309,8 @@ extension DatabaseQueue {
     func reading<T>(_ body: (Database) throws -> T) throws(Reason) -> T {
         do {
             return try read(body)
+        } catch let reason as Reason {
+            throw reason
         } catch {
             throw Reason.unexpected.with(["operation": "database-read", "error": String(describing: error)])
         }
@@ -318,6 +320,8 @@ extension DatabaseQueue {
     func writing<T>(_ body: (Database) throws -> T) throws(Reason) -> T {
         do {
             return try write(body)
+        } catch let reason as Reason {
+            throw reason
         } catch {
             throw Reason.unexpected.with(["operation": "database-write", "error": String(describing: error)])
         }

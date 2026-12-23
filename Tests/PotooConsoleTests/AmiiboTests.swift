@@ -125,6 +125,10 @@ struct AmiiboTests {
         let own = files.root.appendingPathComponent("Made-Up Hero - Winter.bin")
         try #require(AmiiboDump.make(figure: "0123000100460702")).write(to: own)
         #expect(try await library.add(file: own).id == "Made-Up Hero - Winter (0123000100460702).bin")
-        #expect(await library.collection().count == 3)
+        #expect(try await library.add(file: own).id == "Made-Up Hero - Winter (0123000100460702) 2.bin")
+        try Data("my own".utf8).write(to: folder.appendingPathComponent("Made-Up Hero - Winter (0123000100460702) 3.bin"))
+        #expect(try await library.add(file: own).id == "Made-Up Hero - Winter (0123000100460702) 4.bin")
+        #expect(try Data(contentsOf: folder.appendingPathComponent("Made-Up Hero - Winter (0123000100460702) 3.bin")) == Data("my own".utf8))
+        #expect(await library.collection().count == 5)
     }
 }

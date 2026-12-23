@@ -42,7 +42,7 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     func state() async -> ThisMacHostState {
-        guard Self.settings() != nil else { return .off }
+        guard LocalHostSettings.stored.exists else { return .off }
         switch Self.agent.status {
         case .enabled: return .on(card: Self.card())
         case .requiresApproval: return .needsApproval
@@ -83,7 +83,7 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     func folders() async -> HostFolders {
-        let settings = Self.settings() ?? LocalHostSettings()
+        let settings = (try? LocalHostSettings.stored.read()) ?? LocalHostSettings()
         let found = Dictionary((Self.report()?.folders ?? []).map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
         let output = settings.outputFolder
         var standing = output
@@ -125,6 +125,11 @@ actor LocalBuildHost: ThisMacHost {
 
     func problem() async -> Reason? {
         guard case .on = await state() else { return nil }
+        do throws(Reason) {
+            _ = try LocalHostSettings.stored.read()
+        } catch {
+            return error
+        }
         return Self.report()?.problem
     }
 
@@ -175,7 +180,7 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     func makesPipelineArchives() async -> Bool {
-        Self.settings()?.pipelineArchives ?? false
+        (try? LocalHostSettings.stored.read())?.pipelineArchives ?? false
     }
 
     func setMakesPipelineArchives(_ on: Bool) async throws(Reason) {
@@ -185,15 +190,11 @@ actor LocalBuildHost: ThisMacHost {
     /// Writes the settings with `edit` applied. The running host follows its game folders from
     /// the file; what it reads only when it starts needs `restarting`.
     private func change(_ operation: String, restarting: Bool = false, startingIfOff: Bool = false, _ edit: (inout LocalHostSettings) -> Void) async throws(Reason) {
-        var settings = Self.settings() ?? LocalHostSettings()
-        edit(&settings)
+        try LocalHostSettings.stored.change(from: LocalHostSettings(), edit)
+        guard restarting, startingIfOff || Self.agent.status == .enabled else { return }
         do {
-            try FileManager.default.createDirectory(at: LocalHostSettings.home, withIntermediateDirectories: true)
-            try Self.save(settings)
-            if restarting, startingIfOff || Self.agent.status == .enabled {
-                try? await Self.agent.unregister()
-                try Self.agent.register()
-            }
+            try? await Self.agent.unregister()
+            try Self.agent.register()
         } catch {
             throw Reason.unexpected.with(["operation": operation, "error": String(describing: error)])
         }
@@ -217,26 +218,15 @@ actor LocalBuildHost: ThisMacHost {
     /// player and no network, so whatever keeps the rest of the app from opening doesn't keep
     /// an old host running.
     static func registerUpdatedProgram() async {
-        guard let settings = settings(), agent.status == .enabled, let program, settings.program != program else { return }
         do {
+            guard let settings = try LocalHostSettings.stored.read(), agent.status == .enabled, let program, settings.program != program else { return }
             try? await agent.unregister()
             try agent.register()
-            guard var settings = Self.settings() else { return }
-            settings.program = program
-            try save(settings)
+            try LocalHostSettings.stored.change(from: settings) { $0.program = program }
             log.note("the updated app's host registered")
         } catch {
             log.problem("the updated app's host not registered: \(error)")
         }
-    }
-
-    private static func save(_ settings: LocalHostSettings) throws {
-        try JSONEncoder().encode(settings).write(to: LocalHostSettings.file, options: .atomic)
-    }
-
-    private static func settings() -> LocalHostSettings? {
-        guard let data = try? Data(contentsOf: LocalHostSettings.file) else { return nil }
-        return try? JSONDecoder().decode(LocalHostSettings.self, from: data)
     }
 
     static func card() -> HostCard? {

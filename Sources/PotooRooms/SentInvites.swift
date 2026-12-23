@@ -11,28 +11,32 @@ struct SentInvites: Sendable {
         var invite: RoomInvite
     }
 
-    let file: URL
+    private let file: StoredFile<[Entry]>
 
-    func read() -> [Entry] {
-        guard let data = try? Data(contentsOf: file) else { return [] }
-        return (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
+    init(file: URL) {
+        self.file = StoredFile(file)
     }
 
-    func write(_ entries: [Entry]) {
-        if entries.isEmpty {
-            try? FileManager.default.removeItem(at: file)
-        } else if let data = try? JSONEncoder().encode(entries) {
-            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: file, options: .atomic)
-        }
+    func read() throws(Reason) -> [Entry] {
+        try file.read() ?? []
     }
 
-    func add(_ entry: Entry) {
-        write(read().filter { $0.message != entry.message } + [entry])
+    func add(_ entry: Entry) throws(Reason) {
+        try write(read().filter { $0.message != entry.message } + [entry])
     }
 
-    func remove(_ messages: Set<MessageID>) {
+    func remove(_ messages: Set<MessageID>) throws(Reason) {
         guard !messages.isEmpty else { return }
-        write(read().filter { !messages.contains($0.message) })
+        try write(read().filter { !messages.contains($0.message) })
+    }
+
+    private func write(_ entries: [Entry]) throws(Reason) {
+        guard entries.isEmpty else { return try file.write(entries) }
+        do {
+            try FileManager.default.removeItem(at: file.url)
+        } catch CocoaError.fileNoSuchFile {
+        } catch {
+            throw Reason(error)
+        }
     }
 }

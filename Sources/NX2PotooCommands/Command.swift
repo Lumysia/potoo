@@ -48,7 +48,7 @@ struct HostOptions: ParsableArguments {
 
     func places() throws -> HostPlaces {
         if app {
-            guard let data = try? Data(contentsOf: LocalHostSettings.file), let settings = try? JSONDecoder().decode(LocalHostSettings.self, from: data) else {
+            guard let settings = try LocalHostSettings.stored.read() else {
                 throw ValidationError("the Potoo app hasn't set up a build host on this Mac")
             }
             return HostPlaces(home: LocalHostSettings.home, output: settings.outputFolder, settings: settings)
