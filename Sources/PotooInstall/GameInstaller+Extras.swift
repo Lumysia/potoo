@@ -21,10 +21,6 @@ extension GameInstaller {
     /// A build is laid out again only while no session runs it, otherwise at the next cleanup
     /// point.
     func joinArchives() async {
-        await joining.run { await joinWaitingArchives() }
-    }
-
-    private func joinWaitingArchives() async {
         guard let (archives, records, preparations) = try? await transact({ db in
             (try InstallTables.archives(db), try InstallTables.records(db), try InstallTables.preparations(db))
         }) else { return }
@@ -36,9 +32,17 @@ extension GameInstaller {
                 }
                 continue
             }
-            guard !inUse.contains(request), let host = record.builds.first(where: { $0.request == request })?.host else { continue }
-            try? await join(chunk, to: request, of: record.title, from: host)
+            guard !Task.isCancelled, joins[request] == nil, !inUse.contains(request), let host = record.builds.first(where: { $0.request == request })?.host else { continue }
+            joins[request] = Task { [weak self] in
+                try? await self?.join(chunk, to: request, of: record.title, from: host)
+                await self?.joinEnded(request)
+            }
         }
+    }
+
+    private func joinEnded(_ request: BuildRequestID) {
+        joins[request] = nil
+        ended.yield()
     }
 
     private func join(_ chunk: Chunk, to request: BuildRequestID, of title: TitleID, from host: PersonRef) async throws(Reason) {

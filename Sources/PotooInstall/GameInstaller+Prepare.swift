@@ -21,8 +21,13 @@ extension GameInstaller {
         board.begin(title, for: preparation.request.id)
         preparations[title] = Preparing(request: preparation.request.id, task: Task { [weak self] in
             await self?.run(preparation)
-            self?.ended.yield()
+            await self?.preparationEnded(preparation)
         })
+    }
+
+    private func preparationEnded(_ preparation: PreparationRecord) {
+        if preparations[preparation.title]?.request == preparation.request.id { preparations[preparation.title] = nil }
+        ended.yield()
     }
 
     private func run(_ preparation: PreparationRecord) async {
@@ -162,7 +167,6 @@ extension GameInstaller {
                 try InstallTables.save(record, db)
                 try InstallTables.deletePreparation(title, db)
             }
-            self.preparations[title] = nil
             self.rollbacks.removeValue(forKey: title)?.cancel()
             self.board.end(title, for: build.request)
         }
@@ -182,7 +186,6 @@ extension GameInstaller {
                 return true
             }
             guard failed else { return }
-            self.preparations[title] = nil
             self.board.end(title, for: request)
         }
         board.changed(title)

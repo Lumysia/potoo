@@ -55,13 +55,13 @@ struct ArchiveAndCacheTests {
         try await eventually { await rig.client.gate.isHolding(.fetch) }
         let session = try await rig.engine.start(SessionPlan(build: build, saves: .localOnly))
         await rig.client.gate.release(.fetch)
-        await rig.installer.joinArchives()
+        await rig.joinArchives()
         #expect(await rig.state().current?.files.count == build.files.count)
         #expect(FileManager.default.fileExists(atPath: build.folder.appending(path: "placed").path))
         #expect(!FileManager.default.fileExists(atPath: folder.placing(build.request).path))
 
         await (session as? FakeEngineSession)?.end(.exited)
-        await rig.installer.joinArchives()
+        await rig.joinArchives()
         #expect(await rig.state().current?.files.count == build.files.count + 1)
         #expect(await rig.engine.placements[build.request] != placements)
         await rig.finish()
@@ -113,6 +113,11 @@ struct ArchiveAndCacheTests {
 extension Rig {
     func archive(of build: InstalledBuild) async -> Chunk? {
         await world.messages(PipelineReady.self, for: Rig.person).first { $0.content.request == build.request }?.content.chunk
+    }
+
+    func joinArchives() async {
+        await installer.joinArchives()
+        for join in await installer.joins.values { await join.value }
     }
 
     func joined(_ build: InstalledBuild) async throws -> InstalledBuild {

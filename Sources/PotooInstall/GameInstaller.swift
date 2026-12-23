@@ -24,11 +24,11 @@ public actor GameInstaller: Installer {
     let log = Log("install")
 
     let turns = Turns<TitleID>()
-    let joining = Rounds()
     var preparations: [TitleID: Preparing] = [:]
     var withdrawn: [TitleID: BuildRequestID] = [:]
     var restores: [TitleID: Task<Void, Never>] = [:]
     var rollbacks: [TitleID: Task<Void, Never>] = [:]
+    var joins: [BuildRequestID: Task<Void, Never>] = [:]
     var listeners: [Task<Void, Never>] = []
     var following: Task<Void, Never>?
     var folderOpen = false
