@@ -1050,16 +1050,6 @@
         }
       }
     },
-    "Join %@’s Room": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "加入 %@ 的房间"
-          }
-        }
-      }
-    },
     "Last seen %@": {
       "localizations": {
         "zh-Hans": {
@@ -1469,16 +1459,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "回复给"
-          }
-        }
-      }
-    },
-    "Room Open": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "房间已开"
           }
         }
       }
@@ -4730,16 +4710,6 @@
         }
       }
     },
-    "Make Main": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "设为主设备"
-          }
-        }
-      }
-    },
     "Make Main Device": {
       "localizations": {
         "zh-Hans": {
@@ -5515,16 +5485,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "中继"
-          }
-        }
-      }
-    },
-    "Relays connect your devices and friends when a direct path isn’t possible. Keep at least one.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法直连时，中继负责连接你的设备和好友。至少保留一个。"
           }
         }
       }
@@ -8097,16 +8057,6 @@
         }
       }
     },
-    "Step %lld of %lld: %@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "第 %1$lld 步（共 %2$lld 步）：%3$@"
-          }
-        }
-      }
-    },
     "Update": {
       "localizations": {
         "zh-Hans": {
@@ -10353,6 +10303,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "由%1$@命名 · %2$@"
+          }
+        }
+      }
+    },
+    "Size": {
+      "comment": "Label: how much space the online records take.",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小"
           }
         }
       }
