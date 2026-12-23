@@ -49,19 +49,16 @@ struct PlayPanelView: View {
             play.cancelLaunch()
             return true
         }
-        .alert(
-            "You Already Have a Room Open",
-            isPresented: Binding(get: { play.roomInTheWay != nil }, set: { if !$0 { play.roomInTheWay = nil } }),
-            presenting: play.roomInTheWay
-        ) { room in
-            Button("Show Room") { path.show(room.id) }
-            Button("Close Room", role: .destructive) { Task { await play.closeHostedRoom(room.id) } }
-            Button("Cancel", role: .cancel) {}
-        } message: { room in
-            Text("Your room for \(room.spec.gameName) is still open. Close it before you create another one.")
-        }
+        .question(Binding(get: { play.roomInTheWay }, set: { play.roomInTheWay = $0 }), style: .alert, roomInTheWay)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+    }
+
+    private func roomInTheWay(_ room: RoomState) -> ChoiceList {
+        ChoiceList(id: "room-in-the-way-\(room.id)", title: Text("You Already Have a Room Open"), message: Text("Your room for \(room.spec.gameName) is still open. Close it before you create another one."), choices: [
+            Choice(id: "show", title: Text("Show Room")) { path.show(room.id) },
+            Choice(id: "close", title: Text("Close Room"), role: .destructive) { Task { await play.closeHostedRoom(room.id) } },
+        ])
     }
 
     private var choices: some View {
