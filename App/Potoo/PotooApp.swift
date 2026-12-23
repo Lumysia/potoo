@@ -6,6 +6,7 @@ import SwiftUI
 @main
 struct PotooApp: App {
     @State private var startup = Startup.starting
+    @State private var waitingLinks: [URL] = []
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -35,6 +36,9 @@ struct PotooApp: App {
             .frame(minWidth: PresentationSize.mainWindowMinimum.width, minHeight: PresentationSize.mainWindowMinimum.height)
             #endif
             .task { await start() }
+            .onOpenURL { url in
+                if case .ready(let players) = startup { players.open(url) } else { waitingLinks.append(url) }
+            }
         }
         .commands { AppCommands() }
         #if os(macOS)
@@ -73,6 +77,8 @@ struct PotooApp: App {
         do throws(Reason) {
             let players = PlayersModel(stacks: try Assembly.live(root: Assembly.defaultRoot, deviceClass: .current, firstPlayerName: String(localized: "Player 1"), pictures: PlayerPictureRenderer()))
             startup = .ready(players)
+            waitingLinks.forEach(players.open)
+            waitingLinks = []
             WorkKeeper.shared.follow(players)
             await players.start(resuming: LaunchOptions().route)
         } catch {
@@ -98,7 +104,6 @@ struct PlayersRoot: View {
             RootView(model: app)
                 .id(ObjectIdentifier(app))
                 .task { await app.run() }
-                .onOpenURL { app.open($0) }
                 .saveImports(app.saveImport)
                 .appModels(app, players: players)
                 .playerSwitching(players, isInFront: !app.isShowingMe)

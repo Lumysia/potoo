@@ -1,14 +1,14 @@
 import Foundation
 import PotooInterface
 
-public enum AppSection: String, Hashable, Sendable, CaseIterable {
+nonisolated public enum AppSection: String, Hashable, Sendable, CaseIterable {
     case home
     case friends
     case activity
     case library
 }
 
-public enum LibraryDestination: Hashable, Sendable {
+nonisolated public enum LibraryDestination: Hashable, Sendable {
     case game(TitleID)
     case playRecord(TitleID)
     case scores(TitleID)
@@ -24,7 +24,7 @@ public enum LibraryDestination: Hashable, Sendable {
 
 /// A game's settings opened over the window, where they are one sheet and not pages in a stack,
 /// and the part of them to show first.
-public struct GameSettingsRequest: Hashable, Identifiable, Sendable {
+nonisolated public struct GameSettingsRequest: Hashable, Identifiable, Sendable {
     public enum Pane: Hashable, Sendable {
         case settings, storage, saves, mods, cheats, valueSearch, amiibo
     }
@@ -40,7 +40,7 @@ public struct GameSettingsRequest: Hashable, Identifiable, Sendable {
     }
 }
 
-public enum AppRoute: Hashable, Sendable {
+nonisolated public enum AppRoute: Hashable, Sendable {
     case section(AppSection)
     case me
     case game(TitleID)
@@ -96,6 +96,14 @@ public enum AppRoute: Hashable, Sendable {
         switch self {
         case .addGame, .addFriend, .newMoment, .join, .friend, .chat: true
         case .section, .me, .game, .downloads, .play: false
+        }
+    }
+
+    /// Whether opening it does something for the player rather than show a page.
+    public var actsAtOnce: Bool {
+        switch self {
+        case .play, .join: true
+        case .section, .me, .game, .downloads, .addGame, .addFriend, .newMoment, .friend, .chat: false
         }
     }
 

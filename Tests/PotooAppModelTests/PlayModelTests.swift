@@ -40,6 +40,23 @@ struct PlayModelTests {
         #expect(await services.sessions.current() == nil)
     }
 
+    @Test func aLinkFromOutsideNeverStartsAGameOrJoinsARoomOnItsOwn() async throws {
+        let app = AppModel(services: try await TestWorld.services(.standard, deviceClass: .iPhone))
+        await app.library.reload()
+        let pass = RoomPass(room: "a-strangers", ticket: Data(), title: lantern.title, gameName: "Anything", compatibility: try await app.services.roomCompatibility(of: lantern.title))
+        for route in [AppRoute.play(lantern.title), .join(pass)] {
+            app.confirming = nil
+            app.open(route.url)
+            #expect(app.confirming == .linked(route))
+            try await Task.sleep(for: .milliseconds(50))
+            #expect(app.play.panel == nil)
+            #expect(app.play.failure == nil)
+            #expect(await app.services.sessions.current() == nil)
+        }
+        app.open(.play(lantern.title))
+        try await waitUntil { app.play.panel != nil }
+    }
+
     @Test func aGameNotOnThisDeviceSaysWhyInsteadOfStarting() async throws {
         let model = PlayModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         await model.play(FakeSamples.harborRacers.title)
