@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Potoo speaks Japanese, Traditional Chinese, French, Spanish and German, besides English and Simplified Chinese. It follows the device's language, and Settings can give it one of its own.
+- Update All asks first when it includes a large update, and says how much it downloads in total and how many games have one. Small updates start right away as before.
 - Devices find each other at once after an app update restarts them together, and messages left while you were offline arrive sooner when a public server doesn't answer. Both devices need this version for the faster start.
 - Game settings, their headings and options, and the steps of a build that name a file or a chip are translated into Chinese now. They were in English before. Chinese wording is also more even across the app.
 - A game's play record shows which device you played on: each bar and each day is split by device, in the colour and under the name it has in your Devices list. Play from before this version counts too, once each device has opened it.

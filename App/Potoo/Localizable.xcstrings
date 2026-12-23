@@ -31966,6 +31966,482 @@
         }
       }
     },
+    "Update %lld Games?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Update %lld Game?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Update %lld Games?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "更新 %lld 款游戏？"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld本のゲームをアップデートしますか?"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "要更新 %lld 款遊戲嗎？"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mettre à jour %lld jeu ?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mettre à jour %lld jeux ?"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "¿Actualizar %lld juego?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "¿Actualizar %lld juegos?"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Spiel aktualisieren?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Spiele aktualisieren?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "About %@ to download. %lld games have large updates: all of their shaders are prepared again, so it takes longer than usual.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %1$@ to download. %#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg game has a large update: all of its shaders are prepared again, so it takes longer than usual."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg games have large updates: all of their shaders are prepared again, so it takes longer than usual."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共约 %1$@。%#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "其中 %arg 款是大更新，着色器要全部重新准备，所以比平时更久。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードは合計約%1$@です。%#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "うち%arg本は大きなアップデートで、シェーダをすべて準備し直すため、普段より時間がかかります。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共約 %1$@。%#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "其中 %arg 款是大型更新，所有著色器都要重新準備，所以會比平常久。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environ %1$@ à télécharger. %#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jeu a une mise à jour volumineuse : tous ses shaders sont préparés de nouveau, c’est donc plus long que d’habitude."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jeux ont une mise à jour volumineuse : tous leurs shaders sont préparés de nouveau, c’est donc plus long que d’habitude."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se descargarán unos %1$@. %#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg juego tiene una actualización grande: se vuelven a preparar todos sus shaders, así que tarda más de lo habitual."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg juegos tienen actualizaciones grandes: se vuelven a preparar todos sus shaders, así que tarda más de lo habitual."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etwa %1$@ zu laden. %#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Spiel hat ein großes Update: Alle seine Shader werden neu vorbereitet, daher dauert es länger als sonst."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Spiele haben große Updates: Alle ihre Shader werden neu vorbereitet, daher dauert es länger als sonst."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "At least %@ to download. %lld games have large updates: all of their shaders are prepared again, so it takes longer than usual.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At least %1$@ to download. %#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg game has a large update: all of its shaders are prepared again, so it takes longer than usual."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg games have large updates: all of their shaders are prepared again, so it takes longer than usual."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至少 %1$@。%#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "其中 %arg 款是大更新，着色器要全部重新准备，所以比平时更久。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダウンロードは合計%1$@以上です。%#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "うち%arg本は大きなアップデートで、シェーダをすべて準備し直すため、普段より時間がかかります。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "至少 %1$@。%#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "其中 %arg 款是大型更新，所有著色器都要重新準備，所以會比平常久。"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au moins %1$@ à télécharger. %#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jeu a une mise à jour volumineuse : tous ses shaders sont préparés de nouveau, c’est donc plus long que d’habitude."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg jeux ont une mise à jour volumineuse : tous leurs shaders sont préparés de nouveau, c’est donc plus long que d’habitude."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se descargarán al menos %1$@. %#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg juego tiene una actualización grande: se vuelven a preparar todos sus shaders, así que tarda más de lo habitual."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg juegos tienen actualizaciones grandes: se vuelven a preparar todos sus shaders, así que tarda más de lo habitual."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mindestens %1$@ zu laden. %#@large@"
+          },
+          "substitutions": {
+            "large": {
+              "argNum": 2,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Spiel hat ein großes Update: Alle seine Shader werden neu vorbereitet, daher dauert es länger als sonst."
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg Spiele haben große Updates: Alle ihre Shader werden neu vorbereitet, daher dauert es länger als sonst."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Update Available": {
       "localizations": {
         "de": {
