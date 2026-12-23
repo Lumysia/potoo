@@ -46,27 +46,30 @@ extension GameInstaller {
 
     private func join(_ chunk: Chunk, to request: BuildRequestID, of title: TitleID, from host: PersonID) async throws(Reason) {
         let key = "archive/" + request.rawValue
+        var joined = false
         try await chunks.holding(key, missing: folder.has(chunk.digest) ? [] : [chunk], from: host, layout: 0) { () async throws(Reason) in
             try await chunks.obtain(chunk, from: host, for: request)
             let kept = try await transact { db in try InstallTables.record(title, db) }
             guard var build = kept?.builds.first(where: { $0.request == request }) else { return }
             build.add(chunk)
             try await chunks.place(build)
-            try await record(chunk, with: request, of: title)
+            joined = try await record(chunk, with: request, of: title)
             try await write { db in try InstallTables.deleteArchive(request, db) }
             board.changed(title)
             reportHeld()
         }
+        if !joined { await collect() }
     }
 
-    /// Adds a chunk to the build made for `request`, if the game still has it.
-    private func record(_ chunk: Chunk, with request: BuildRequestID, of title: TitleID) async throws(Reason) {
-        try await turn(title) { () async throws(Reason) in
-            try await self.write { db in
-                guard var record = try InstallTables.record(title, db) else { return }
+    /// Adds a chunk to the build made for `request`; says whether the game still has it.
+    private func record(_ chunk: Chunk, with request: BuildRequestID, of title: TitleID) async throws(Reason) -> Bool {
+        try await turn(title) { () async throws(Reason) -> Bool in
+            try await self.transact { db in
+                guard var record = try InstallTables.record(title, db), record.builds.contains(where: { $0.request == request }) else { return false }
                 if record.current?.request == request { record.current?.add(chunk) }
                 if record.fallback?.request == request { record.fallback?.add(chunk) }
                 try InstallTables.save(record, db)
+                return true
             }
         }
     }

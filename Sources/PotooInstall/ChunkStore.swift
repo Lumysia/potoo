@@ -35,6 +35,11 @@ actor ChunkStore {
     /// Moves whenever files join the store, so a cleanup that read the records before then
     /// reads them again.
     var epoch = 0
+    /// Whether a cleanup left files only because work in flight still used them.
+    var owesCleanup = false
+    /// Fires when work ended that an earlier cleanup had to spare files for.
+    nonisolated let cleanupsDue: AsyncStream<Void>
+    private let cleanupDue: AsyncStream<Void>.Continuation
 
     init(folder: InstallFolder, device: DeviceInfo, storage: any AppStorage, client: any BuildServiceClient, engines: EngineRegistry, thisMacChunks: (any ThisMacChunks)?, board: PreparationBoard, now: @escaping @Sendable () -> Date, announceCableWants: (@Sendable () -> Void)?) {
         self.folder = folder
@@ -46,6 +51,7 @@ actor ChunkStore {
         self.board = board
         self.now = now
         self.announceCableWants = announceCableWants
+        (cleanupsDue, cleanupDue) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
     }
 
     func stop() {
@@ -80,6 +86,7 @@ actor ChunkStore {
     private func release(_ key: String) {
         reservations[key] = nil
         wantsChanged()
+        workEnded()
     }
 
     /// Runs `work` with the space it needs promised to it until it ends.
@@ -159,6 +166,13 @@ actor ChunkStore {
         waiters[digest] = nil
         cableFrom[digest] = nil
         wantsChanged()
+        workEnded()
+    }
+
+    private func workEnded() {
+        guard owesCleanup else { return }
+        owesCleanup = false
+        cleanupDue.yield()
     }
 
     private func abandon(_ digest: Digest, _ waiter: UUID) {
