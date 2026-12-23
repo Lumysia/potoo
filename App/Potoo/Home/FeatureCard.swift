@@ -331,9 +331,8 @@ private struct FeatureActions: View {
             Text("New on This Device")
         case .preparing:
             if let preparation = feature.game.install.preparation {
-                CompactPreparation(preparation: preparation)
-                    .multilineTextAlignment(isInline ? .leading : .center)
-                    .frame(width: isInline ? 320 : nil, alignment: isInline ? .leading : .center)
+                CompactPreparation(preparation: preparation, alignment: isInline ? .leading : .center)
+                    .frame(width: isInline ? 320 : nil)
                     .frame(maxWidth: 380)
             }
         case .now(let now):

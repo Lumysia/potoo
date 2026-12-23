@@ -6,7 +6,8 @@ import SwiftUI
 /// number and moving when there isn't, and the line under it always keeps its place, so a row
 /// never changes height while the host goes from one step to the next. The line says what is
 /// going on and how far: the step, what it has counted and how long it still needs while the
-/// host builds, how many builds come first while it waits for its turn, the bytes with the speed and the time left while the game downloads. Where the
+/// host builds, how many builds come first while it waits for its turn, the bytes with the
+/// speed and the time left while the game downloads. Where the
 /// whole line doesn't fit, the time goes first, then the step's number or the speed.
 struct PreparationProgress: View {
     let preparation: InstallState.Preparation
@@ -29,9 +30,10 @@ struct PreparationProgress: View {
 /// what is going on and how far on lines of their own.
 struct CompactPreparation: View {
     let preparation: InstallState.Preparation
+    let alignment: HorizontalAlignment
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(alignment: alignment, spacing: 6) {
             if preparation.isUnderWay {
                 PreparationBar(fraction: preparation.fraction)
             }
