@@ -103,7 +103,7 @@ private struct SettingSections: View {
 
     var body: some View {
         ForEach(sections, id: \.group) { section in
-            Section(section.group) {
+            Section(LocalizedStringKey(section.group)) {
                 ForEach(section.rows, id: \.definition.id) { row in
                     SettingRow(row: row, model: model)
                 }

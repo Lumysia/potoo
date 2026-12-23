@@ -123,18 +123,18 @@ import Testing
         var spec = Self.spec
         spec.services = []
         let room = try await host.rooms.open(spec, as: Self.mira)
-        _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "a1", compatibility: Self.build))
+        _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", compatibility: Self.build))
         let pass = try #require(room.pass)
         let other = RoomCompatibility(gameBuild: "lantern-2")
-        await #expect(throws: Reason.buildMismatch.with(["part": "game-version", "needed": "lantern-1"])) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: other)) }
+        await #expect(throws: Reason.buildMismatch.with(["part": "game-version", "needed": "lantern-1"])) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", compatibility: other)) }
 
-        let seated = try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: Self.build))
+        let seated = try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", compatibility: Self.build))
         #expect(seated.lan.server == nil)
         #expect(await host.rooms.diagnostics(of: room.id)?.matched == nil)
         try await host.rooms.block(seat: seated.seat, in: room.id)
         try await eventually { await guest.rooms.state(of: room.id) == nil }
         #expect(await host.rooms.state(of: room.id)?.seats.seats.count == 1)
-        await #expect(throws: Reason.roomNotAllowed) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: Self.build)) }
+        await #expect(throws: Reason.roomNotAllowed) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", compatibility: Self.build)) }
 
         let renewed = try await host.rooms.renewTicket(of: room.id)
         #expect(renewed.ticket != pass.ticket)
@@ -151,11 +151,11 @@ import Testing
         await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(Self.spec, as: Self.mira, consented: false) }
         let room = try await host.rooms.openPublic(Self.spec, as: Self.mira, consented: true)
         #expect(room.pass == nil)
-        let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "a1", compatibility: Self.build))
+        let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", compatibility: Self.build))
 
         let listing = try #require(await guest.rooms.publicRooms(title: Self.spec.title, gameBuild: Self.build.gameBuild).first)
         #expect(listing.details.gameName == "Lantern")
-        let joining = Task { try await guest.rooms.enter(.publicRoom(listing, consented: true), as: SeatRequest(userSlot: .primary, account: "b2", compatibility: Self.build)) }
+        let joining = Task { try await guest.rooms.enter(.publicRoom(listing, consented: true), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", compatibility: Self.build)) }
         try await eventually { await host.rooms.state(of: room.id)?.requests.count == 1 }
         let request = try #require(await host.rooms.state(of: room.id)?.requests.first)
         try await host.rooms.approve(request, in: room.id)
@@ -198,55 +198,6 @@ import Testing
         await host.rooms.close(second.id)
     }
 
-    @Test func aPlayersRecordIsStoredByItsOwnDeviceAndTheNextHostsServerHasIt() async throws {
-        let board = Switchboard()
-        let host = await Device(board, name: "Mira")
-        let guest = await Device(board, name: "Ines")
-        let records = RoomsModule.gameRecords
-        try await host.burrow.burrow.data.register([records])
-        try await guest.burrow.burrow.data.register([records])
-        let (mira, ines) = ("00000000000000a1", "00000000000000b2")
-        let room = try await host.rooms.open(Self.spec, as: Self.mira)
-        _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: mira, name: "Mira", compatibility: Self.build))
-        _ = try await guest.rooms.enter(.pass(try #require(room.pass)), as: SeatRequest(userSlot: .primary, account: ines, name: "Ines", compatibility: Self.build))
-
-        await host.server.change(KeptRecord(account: mira, key: "board/rank", value: Data([15])))
-        await host.server.change(KeptRecord(account: ines, key: "board/rank", value: Data([17])))
-        await host.server.change(KeptRecord(account: "00000000000000c3", key: "board/rank", value: Data([9])))
-        try await eventually { try! await guest.burrow.burrow.data.values(in: records).values.map(\.value) == [Data([17])] }
-        let hosts = try await host.burrow.burrow.data.values(in: records)
-        #expect(hosts.values.map(\.account) == [mira])
-        #expect(hosts.values.first?.title == Self.spec.title)
-        await host.rooms.close(room.id)
-
-        let friend = await guest.burrow.requestFriendship(from: Profile(name: "Mira"))
-        try await guest.burrow.burrow.friends.accept(friend)
-        try await guest.burrow.share(hosts, in: records, from: friend)
-        let other = GameRecord(title: "0100000000020000", account: mira, key: "board/rank", value: Data([1]))
-        try await guest.burrow.burrow.data.set(other, for: other.recordKey, in: records)
-        _ = try await guest.rooms.open(Self.spec, as: SeatRequest(userSlot: .primary, account: ines, name: "Ines", compatibility: Self.build))
-        #expect(Set(await guest.server.held) == [KeptRecord(account: ines, key: "board/rank", value: Data([17])), KeptRecord(account: mira, key: "board/rank", value: Data([15]))])
-
-        await guest.server.change(KeptRecord(account: ines, key: "board/rank", value: nil))
-        try await eventually { try! await guest.burrow.burrow.data.values(in: records).values.map(\.title) == ["0100000000020000"] }
-    }
-
-    @Test func aGuestBringsItsOwnRecordsToAHostWhoHasNone() async throws {
-        let board = Switchboard()
-        let host = await Device(board, name: "Mira")
-        let guest = await Device(board, name: "Ines")
-        let records = RoomsModule.gameRecords
-        try await host.burrow.burrow.data.register([records])
-        try await guest.burrow.burrow.data.register([records])
-        let ines = "00000000000000b2"
-        for record in [GameRecord(title: Self.spec.title, account: ines, key: "board/rank", value: Data([17])), GameRecord(title: Self.spec.title, account: "00000000000000a1", key: "board/rank", value: Data([99]))] {
-            try await guest.burrow.burrow.data.set(record, for: record.recordKey, in: records)
-        }
-        let room = try await host.rooms.open(Self.spec, as: Self.mira)
-        _ = try await guest.rooms.enter(.pass(try #require(room.pass)), as: SeatRequest(userSlot: .primary, account: ines, name: "Ines", compatibility: Self.build))
-        try await eventually { await host.server.held == [KeptRecord(account: ines, key: "board/rank", value: Data([17]))] }
-    }
-
     @Test func aHostedRoomFreesTheRoomServerHoweverItEnds() async throws {
         let host = await Device(Switchboard(), name: "Mira")
         let closed = try await host.rooms.open(Self.spec, as: Self.mira)
@@ -267,7 +218,7 @@ import Testing
         let server = FakeRoomServer()
         let (lines, written) = AsyncStream.makeStream(of: String.self)
         let device = await Device(Switchboard(), name: "Mira")
-        let rooms = RoomsModule(server: server, serverLog: { written.yield($0) })
+        let rooms = RoomsModule(server: server, records: device.records, serverLog: { written.yield($0) })
         await rooms.connect(device.parts(on: Switchboard()))
         let room = try await rooms.open(Self.spec, as: Self.mira)
 
@@ -301,7 +252,7 @@ import Testing
         let chat = await host.burrow.burrow.conversations.open(.pair(friend))
         try await eventually { await MainActor.run { Self.invite(in: chat.messages.last)?.state == .open(players: 1, capacity: Self.spec.capacity) } }
 
-        let startedAgain = RoomsModule(server: FakeRoomServer(), sentInvites: file)
+        let startedAgain = RoomsModule(server: FakeRoomServer(), records: host.records, sentInvites: file)
         await startedAgain.connect(await host.parts(on: board))
         try await eventually { await MainActor.run { Self.invite(in: chat.messages.last)?.state == .closed } }
         try await eventually { !FileManager.default.fileExists(atPath: file.path) }
@@ -329,7 +280,8 @@ import Testing
     }
 
     @Test func roomsWaitForABurrow() async {
-        let rooms = RoomsModule(server: FakeRoomServer())
+        let device = await Device(Switchboard(), name: "Mira")
+        let rooms = RoomsModule(server: FakeRoomServer(), records: device.records)
         await #expect(throws: Reason.noOnlineIdentity) { try await rooms.open(Self.spec, as: Self.mira) }
         #expect(await rooms.friendRooms(title: nil).isEmpty)
         #expect(await !rooms.server.isRunning())
@@ -355,12 +307,21 @@ struct Device {
     let burrow: FakeBurrow
     let me: PeerDevice
     let server = FakeRoomServer()
+    let settings = FakeSettings(world: FakeWorld(), person: "player", deviceClass: .iPhone)
+    let records: RecordsModule
     let rooms: RoomsModule
+
+    static let accounts = ["Mira": "00000000000000a1", "Ines": "00000000000000b2"]
 
     @MainActor init(_ board: Switchboard, name: String, scenario: BurrowFake.FakeScenario? = nil, sentInvites: URL? = nil) async {
         burrow = FakeBurrow(scenario ?? .fresh(name))
         me = PeerDevice(person: burrow.me, device: burrow.thisDevice)
-        rooms = RoomsModule(server: server, sentInvites: sentInvites)
+        records = RecordsModule(server: server, settings: settings, accounts: { [weak board] _, person in board?.accounts.withLock { $0[person.rawValue] } })
+        rooms = RoomsModule(server: server, records: records, sentInvites: sentInvites)
+        board.accounts.withLock { $0[me.person.description] = Self.accounts[name] }
+        await settings.register(GameRecordSettings.definitions, from: "scores", for: nil)
+        try! await burrow.burrow.data.register(DataKinds.all)
+        await records.connect(burrow.burrow.data, directory: burrow.burrow.friends.directory, as: me.person)
         await rooms.connect(parts(on: board))
     }
 

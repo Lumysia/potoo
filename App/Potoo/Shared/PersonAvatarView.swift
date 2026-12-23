@@ -87,6 +87,10 @@ struct PersonIconView: View {
         return app.identity.burrow?.friends.directory.person(id)
     }
 
+    static func isMe(_ person: PotooInterface.PersonID, in app: AppModel) -> Bool {
+        app.identity.burrow?.identity.me.description == person.rawValue
+    }
+
     static func isKnown(_ person: PotooInterface.PersonID, in app: AppModel) -> Bool {
         known(person, in: app) != nil
     }

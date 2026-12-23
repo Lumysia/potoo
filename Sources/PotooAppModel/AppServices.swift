@@ -15,6 +15,7 @@ public struct AppServices: Sendable {
     public var sessions: any PlaySessions
     public var saves: any Saves
     public var rooms: any Rooms
+    public var records: any GameRecords
     public var workshop: any Workshop
     public var workshopKinds: Registry<WorkshopKind>
     public var settings: any SettingsStore
@@ -43,6 +44,7 @@ public struct AppServices: Sendable {
         sessions: any PlaySessions,
         saves: any Saves,
         rooms: any Rooms,
+        records: any GameRecords,
         workshop: any Workshop,
         workshopKinds: Registry<WorkshopKind>,
         settings: any SettingsStore,
@@ -64,6 +66,7 @@ public struct AppServices: Sendable {
         self.sessions = sessions
         self.saves = saves
         self.rooms = rooms
+        self.records = records
         self.workshop = workshop
         self.workshopKinds = workshopKinds
         self.settings = settings

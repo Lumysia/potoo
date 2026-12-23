@@ -35,6 +35,9 @@ extension RoomsModule {
         case .records(let records):
             guard let sender else { return }
             await offered(records, by: sender, in: id)
+        case .ownScoresOnly(let ownOnly):
+            guard entry.state.isHost, let account = sender.flatMap({ entry.state.seats.seat($0) })?.account else { return }
+            await server.showOwnScoresOnly(ownOnly, account: account)
         case .kept(let record):
             guard sender == Self.hostSeat else { return }
             await told(record, in: id)
@@ -54,6 +57,7 @@ extension RoomsModule {
         guard !entry.state.isClosed else { return await refuse(.roomClosed) }
         guard !entry.blocked.contains(guest.person) else { return await refuse(.roomNotAllowed) }
         if let mismatch = compatibility.mismatch(with: entry.state.spec.compatibility) { return await refuse(mismatch) }
+        guard await isOwnAccount(account, of: guest, in: entry) else { return await refuse(.roomNotAllowed) }
         let device = PotooInterface.DeviceID(guest.device.description)
         let taken = Set(entry.state.seats.seats.map(\.number))
         let number = entry.state.seats.seat(of: device)?.number ?? (2...RoomAddresses.highestSeat).first { !taken.contains($0) }!
@@ -62,6 +66,7 @@ extension RoomsModule {
         try? await place(seat, in: id)
         try? await rooms[id]?.link.send(.notice(.seated(number)), to: number)
         rooms[id]?.present.insert(guest)
+        await deliver(to: number, in: id)
     }
 
     /// The host writes a seat into the table and tells everyone.

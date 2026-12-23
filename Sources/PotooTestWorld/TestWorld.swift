@@ -35,6 +35,7 @@ public enum TestWorld {
             sessions: device.sessions,
             saves: device.saves,
             rooms: device.rooms,
+            records: FakeGameRecords(me: FakeScenario.player),
             workshop: device.workshop,
             workshopKinds: device.workshopKinds,
             settings: device.settings,

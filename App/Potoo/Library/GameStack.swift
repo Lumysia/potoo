@@ -23,6 +23,8 @@ struct GameStack<Root: View>: View {
                                 #endif
                         case .playRecord(let title):
                             PlayRecordPage(model: app.detail(of: title))
+                        case .scores(let title):
+                            ScoresPage(model: app.detail(of: title).scores)
                         case .installOptions(let title):
                             InstallOptionsView(model: app.installOptions(of: title))
                         case .gameSettings(let title):

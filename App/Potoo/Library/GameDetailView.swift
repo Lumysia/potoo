@@ -46,13 +46,14 @@ struct GameDetailView: View {
     private var isWide: Bool { width == .regular }
 
     /// The game's page, the same on every screen: its art blurred behind the game across the
-    /// top, then the rooms friends have open for it while there are any, its details, and its play record once it has been played.
+    /// top, then the rooms friends have open for it while there are any, its details, its scores once anyone has one, and its play record once it has been played.
     private func page(_ game: Game) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: isWide ? 28 : 20) {
                 header(game)
                 if !model.friendRooms.isEmpty { roomsCard }
                 detailsCard(game)
+                if !model.scores.played.isEmpty { ScoresCard(model: model.scores) }
                 if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
             }
             .frame(maxWidth: isWide ? 1080 : .infinity, alignment: .leading)

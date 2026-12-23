@@ -56,10 +56,13 @@ public actor RoomsModule: Rooms {
         var matched: Set<Int> = []
         var seatAnswer: CheckedContinuation<Result<Int, Reason>, Never>?
         var sessions: [SessionID: any EngineSession] = [:]
+        /// Records of players who weren't there to take them, by account and key.
+        var undelivered: [String: [String: KeptRecord]] = [:]
         var tasks: [Task<Void, Never>] = []
     }
 
     let server: any RoomServer
+    let records: RecordsModule
     private let serverLog: @Sendable (String) -> Void
     let sentInvites: SentInvites?
     var parts: Parts?
@@ -81,8 +84,10 @@ public actor RoomsModule: Rooms {
     /// `sentInvites` is the file that remembers this device's open invitations between starts;
     /// without one, an invitation whose room ended with the app stays as it was.
     /// `serverLog` takes the lines the room server writes while this device hosts.
-    public init(server: any RoomServer, sentInvites: URL? = nil, serverLog: @escaping @Sendable (String) -> Void = Log("room-server").note) {
+    /// `records` keeps what the games' online play leaves behind.
+    public init(server: any RoomServer, records: RecordsModule, sentInvites: URL? = nil, serverLog: @escaping @Sendable (String) -> Void = Log("room-server").note) {
         self.server = server
+        self.records = records
         self.serverLog = serverLog
         self.sentInvites = sentInvites.map(SentInvites.init(file:))
     }
@@ -187,6 +192,7 @@ public actor RoomsModule: Rooms {
                 for await request in publicRoom.requests { await self?.asked(request, in: id) }
             })
         }
+        if serving { entry.tasks.append(followScores(in: id, of: spec.title)) }
         rooms[id] = entry
         Self.log.note("open room=\(id.rawValue) kind=\(kind.logName) services=\(spec.services.count) capacity=\(spec.capacity)")
         hub.send(.state(id))
@@ -284,6 +290,7 @@ public actor RoomsModule: Rooms {
             await rooms[id]?.network.seated(seat, host: Self.hostSeat)
             hub.send(.state(id))
             await offerRecords(as: request.account, in: id)
+            if let services = rooms[id]?.state.spec.services, !services.isEmpty { rooms[id]?.tasks.append(followScores(in: id, of: spec.title)) }
             return try parameters(in: id)
         case .failure(let reason):
             Self.log.problem("seat room=\(id.rawValue) phase=failed reason=\(reason.code) ms=\((ContinuousClock.now - asked).milliseconds)")

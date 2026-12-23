@@ -42,7 +42,7 @@ import Testing
         let mac = await Device(board, name: "Mira")
         let other = PeerDevice(person: mac.me.person, device: await Fresh.peer().device)
         try await mac.burrow.burrow.data.register(DataKinds.all)
-        let tablet = RoomsModule(server: FakeRoomServer())
+        let tablet = RoomsModule(server: FakeRoomServer(), records: mac.records)
         await tablet.connect(mac.parts(on: board, as: other))
 
         let room = try await mac.rooms.open(RoomsModuleTests.spec, as: RoomsModuleTests.mira)
@@ -58,7 +58,7 @@ import Testing
         #expect(await mac.rooms.friendRooms(title: nil).isEmpty)
 
         _ = try await mac.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mac", compatibility: RoomsModuleTests.build))
-        let online = try await tablet.enter(.pass(listed.pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "iPad", compatibility: RoomsModuleTests.build))
+        let online = try await tablet.enter(.pass(listed.pass), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "iPad", compatibility: RoomsModuleTests.build))
         #expect(online.seat == 2)
 
         await mac.rooms.close(room.id)

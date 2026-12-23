@@ -33,6 +33,7 @@ public struct OpenedApp: Sendable {
     let thisMac: LocalBuildHost
     #endif
     let rooms: RoomsModule
+    let records: RecordsModule
     let connected = ConnectedBurrow()
 
     #if os(iOS)
@@ -73,7 +74,12 @@ public struct OpenedApp: Sendable {
             storage: parts.storage,
             settings: settings
         )
-        let rooms = RoomsModule(server: EmbeddedRoomServer(), sentInvites: place.folder.appendingPathComponent("sent-invites.json"))
+        let server = EmbeddedRoomServer()
+        let records = RecordsModule(server: server, settings: settings, accounts: { [engine = parts.engine] title, person in
+            let build = await installer.state(of: title).current
+            return await (build.flatMap { try? engines.runtime(for: $0) } ?? engine).onlineAccount(for: person)
+        })
+        let rooms = RoomsModule(server: server, records: records, sentInvites: place.folder.appendingPathComponent("sent-invites.json"))
         let sessions = try PlaySessionsModule(
             database: try Assembly.database("play", in: place.databases),
             device: parts.device,
@@ -82,12 +88,12 @@ public struct OpenedApp: Sendable {
         #if os(macOS)
         return OpenedApp(
             player: player, engine: parts.engine, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
-            settings: settings, parts: parts, buildClient: client, thisMac: thisMac, rooms: rooms
+            settings: settings, parts: parts, buildClient: client, thisMac: thisMac, rooms: rooms, records: records
         )
         #else
         return OpenedApp(
             player: player, engine: parts.engine, device: parts.device, library: library, installer: installer, saves: saves, sessions: sessions,
-            settings: settings, parts: parts, buildClient: client, rooms: rooms
+            settings: settings, parts: parts, buildClient: client, rooms: rooms, records: records
         )
         #endif
     }
@@ -111,6 +117,7 @@ public struct OpenedApp: Sendable {
     func registerModuleSettings() async {
         await settings.register(SavesModule.settings, from: "saves", for: nil)
         await settings.register([AccentTheme.definition], from: "appearance", for: nil)
+        await settings.register(GameRecordSettings.definitions, from: "scores", for: nil)
     }
 
     func connect(_ burrow: Burrow) async throws(BurrowError) {
@@ -125,6 +132,7 @@ public struct OpenedApp: Sendable {
         let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
         await sessions.attach(data, as: me, directory: burrow.friends.directory, events: burrow.events)
         await sessions.showRing { await MainActor.run { burrow.identity.devices.thisDevice?.color } }
+        await records.connect(data, directory: burrow.friends.directory, as: burrow.identity.me)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))
         try? await OwnDevice.announce(device, to: burrow)
         await buildClient.burrow.connect(burrow)
@@ -165,6 +173,7 @@ public struct OpenedApp: Sendable {
             sessions: sessions,
             saves: saves,
             rooms: rooms,
+            records: records,
             workshop: parts.workshop,
             workshopKinds: parts.workshopKinds,
             settings: settings,

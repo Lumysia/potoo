@@ -38,6 +38,8 @@ enum RoomNotice: Codable, Equatable {
     case heard(seat: Int, from: [Int: Int], matched: Set<Int>)
     /// A guest's own kept records of the game, for the host's room server.
     case records([KeptRecord])
+    /// Whether a guest's boards should hold only its own scores, for the host's room server.
+    case ownScoresOnly(Bool)
     /// From the host: the receiving player's record changed on the room server.
     case kept(KeptRecord)
 }

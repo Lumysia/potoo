@@ -64,6 +64,16 @@ public actor EmbeddedRoomServer: PotooInterface.RoomServer {
         }
     }
 
+    public nonisolated func score(in record: PotooInterface.KeptRecord) -> RecordedScore? {
+        guard let account = UInt64(record.account, radix: 16), let score = KeptScore(RoomServerKit.KeptRecord(account: account, key: record.key, value: record.value)) else { return nil }
+        return RecordedScore(board: score.board, name: score.name, value: score.value, order: score.lowerIsBetter.map { $0 ? .lowestFirst : .highestFirst }, made: score.time)
+    }
+
+    public func showOwnScoresOnly(_ ownOnly: Bool, account: String) async {
+        guard running != nil, let account = UInt64(account, radix: 16) else { return }
+        _ = RoomServerKit.RoomServer.showOwnScoresOnly(ownOnly, account: account)
+    }
+
     public nonisolated func kept() -> AsyncStream<PotooInterface.KeptRecord> {
         changes.subscribe()
     }
