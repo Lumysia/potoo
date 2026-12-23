@@ -197,6 +197,17 @@ struct BurrowBuildClientTests {
         #expect(try await sentKinds() == [HostCatalog.descriptor.name, BuildRequest.descriptor.name])
     }
 
+    @Test func anAnswerFromANewerHostEndsTheRequestAndSaysWhy() async throws {
+        await client.connect(fake.burrow)
+        let request = request()
+        try await client.submit(request, to: hostID, attachments: [])
+        let bytes = Data(#"{"request":"\#(request.id.rawValue)","result":{"unheard":{}}}"#.utf8)
+        fake.receive(.app(AppPayload(kind: KindName(BuildFinished.descriptor.name), version: BuildFinished.descriptor.version + 1, bytes: bytes)), from: host)
+        var last: BuildUpdate?
+        for await update in client.updates(of: request.id) { last = update }
+        #expect(last == .finished(.failed(step: "receive", logTail: [], reason: .needsNewerApp)))
+    }
+
     @Test func anOlderCatalogDoesNotReplaceANewerOne() async throws {
         await client.connect(fake.burrow)
         let newer = catalog(published: Date(timeIntervalSince1970: 2000))
