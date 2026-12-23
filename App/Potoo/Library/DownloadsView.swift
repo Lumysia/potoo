@@ -5,10 +5,11 @@ import SwiftUI
 struct DownloadsView: View {
     @Bindable var model: DownloadsModel
     let showsDone: Bool
+    @State private var path: [TitleID] = []
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if model.tasks.isEmpty {
                     ContentUnavailableView("Nothing Downloading", systemImage: "arrow.down.circle")
@@ -17,6 +18,7 @@ struct DownloadsView: View {
                         NavigationLink(value: task.id) {
                             DownloadRow(task: task)
                         }
+                        .controllerFocus { path.append(task.id) }
                     }
                     .reportsContentHeight()
                 }
@@ -25,12 +27,14 @@ struct DownloadsView: View {
             .toolbarTitleDisplayMode(.inline)
             .navigationDestination(for: TitleID.self) { title in
                 DownloadDetailView(model: model, title: title)
+                    .controllerBack()
             }
             .toolbar {
                 if showsDone {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Done") { dismiss() }
                             .defaultButton { dismiss() }
+                            .controllerFocus(isInBar: true) { dismiss() }
                     }
                 }
             }
@@ -125,17 +129,19 @@ private struct DownloadDetail: View {
             Section {
                 if case .failed = task.preparation {
                     AsyncButton("Try Again") { await model.retry(task) }
+                        .controllerFocus()
                 } else {
                     Button("Stop Preparing", role: .destructive) { isConfirmingCancel = true }
+                        .controllerFocus { isConfirmingCancel = true }
                 }
             }
         }
         .busyScope()
         .navigationTitle(task.name)
-        .confirmationDialog("Stop Preparing This Game?", isPresented: $isConfirmingCancel, titleVisibility: .visible) {
-            AsyncButton("Stop Preparing", role: .destructive) { await model.cancel(task) }
-        } message: {
-            Text("Only this device stops. What’s already installed stays as it is.")
+        .question(isPresented: $isConfirmingCancel) {
+            ChoiceList(id: "stop-\(task.id)", title: Text("Stop Preparing This Game?"), message: Text("Only this device stops. What’s already installed stays as it is."), choices: [
+                Choice(id: "stop", title: Text("Stop Preparing"), role: .destructive) { Task { await model.cancel(task) } },
+            ], startsOnCancel: true)
         }
     }
 }
@@ -150,6 +156,7 @@ private struct RelayOffer: View {
                 let estimate = transfer.relayEstimate
                 Section {
                     AsyncButton("Download Through Relay") { await allow() }
+                        .controllerFocus()
                 } footer: {
                     Text("This device reaches the build host only through a relay right now. The remaining \(estimate.bytes.formatted(.byteCount(style: .file))) would take about \(estimate.duration.formatted(.units(allowed: [.hours, .minutes], width: .wide))) that way.")
                 }

@@ -8,6 +8,7 @@ struct ScoresCard: View {
     private static let boardsShown = 2
     private static let scoresShown = 3
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         GameInfoCard(title: "Scores") {
@@ -20,6 +21,7 @@ struct ScoresCard: View {
                 NavigationLink(value: LibraryDestination.scores(model.title)) {
                     Label("All Boards", systemImage: "list.number")
                 }
+                .controllerFocus { app.push(.scores(model.title)) }
             }
         }
     }
@@ -64,6 +66,7 @@ struct ScoresPage: View {
                         Button("Rename Board", systemImage: "pencil") { renaming = board }
                             .labelStyle(.iconOnly)
                             .buttonStyle(.borderless)
+                            .controllerFocus(shape: .circle) { renaming = board }
                     }
                 } footer: {
                     BoardOrigin(board: board)
@@ -165,15 +168,16 @@ struct BoardLabelEditor: View {
                 Section {
                     TextField("Name", text: $name, prompt: Text(board.gameTitle))
                         .focused($isNaming)
+                        .controllerField($isNaming)
                 } footer: {
                     Text("Games don’t say what their boards are called. Friends you share scores with see the name you give, marked as yours.")
                 }
                 if board.gameOrder == nil {
                     Section {
                         Picker("Best Score", selection: $order) {
-                            Text("Highest").tag(ScoreOrder.highestFirst)
-                            Text("Lowest").tag(ScoreOrder.lowestFirst)
+                            ForEach(ScoreOrder.allCases, id: \.self) { $0.name.tag($0) }
                         }
+                        .controllerPicker($order, options: ScoreOrder.allCases, title: Text("Best Score")) { $0.name }
                     } footer: {
                         Text("This game doesn’t say which score is best.")
                     }
@@ -184,21 +188,34 @@ struct BoardLabelEditor: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", role: .cancel) { dismiss() }
+                        .controllerFocus(isInBar: true) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     AsyncButton("Save") {
                         await save(name, order)
                         dismiss()
                     }
+                    .defaultButton()
+                    .controllerFocus(isInBar: true)
                 }
             }
         }
         .onAppear { isNaming = true }
+        .inputLayer()
         #if os(macOS)
         .frame(width: 420, height: 300)
         #else
         .presentationDetents([.medium, .large])
         #endif
+    }
+}
+
+private extension ScoreOrder {
+    var name: Text {
+        switch self {
+        case .highestFirst: Text("Highest")
+        case .lowestFirst: Text("Lowest")
+        }
     }
 }
 

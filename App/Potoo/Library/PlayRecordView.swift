@@ -6,6 +6,7 @@ import SwiftUI
 /// The last weeks of a game as bars, with the way to every day it was played.
 struct PlayRecordCard: View {
     let model: GameDetailModel
+    @Environment(AppModel.self) private var app
     private static let weeksShown = 12
 
     var body: some View {
@@ -15,6 +16,7 @@ struct PlayRecordCard: View {
                 NavigationLink(value: LibraryDestination.playRecord(model.title)) {
                     Label("Play Time by Day", systemImage: "calendar")
                 }
+                .controllerFocus { app.push(.playRecord(model.title)) }
             }
         }
     }
