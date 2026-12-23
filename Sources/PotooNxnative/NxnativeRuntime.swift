@@ -27,7 +27,7 @@ public actor NxnativeRuntime: EngineRuntime {
     var running: [SessionID: Running] = [:]
     private var starting: TitleID?
     private let saveWork = Turns<TitleID>()
-    private var savesApart: [GameCode: Bool] = [:]
+    private var known: [GameCode: [LaunchEnvironment.Switch: Bool]] = [:]
 
     public init(places: NxnativePlaces) {
         #if os(iOS)
@@ -50,6 +50,9 @@ public actor NxnativeRuntime: EngineRuntime {
         defer { starting = nil }
         await saveWork.take(plan.build.title) {}
         let layout = GameLayout(folder: plan.build.folder)
+        if plan.online != nil {
+            guard await knows(.vlanPorts, layout.code) else { throw Reason.engineTooOldForRooms }
+        }
         try await checkCloud(plan)
         #if os(macOS)
         try? await offThePool { () throws(Reason) in try GameIdentity(app: layout.app).apply() }
@@ -155,18 +158,18 @@ public actor NxnativeRuntime: EngineRuntime {
         let layout = GameLayout(folder: build.folder)
         let start = device.deviceClass == .mac ? layout.launcher : layout.framework.appendingPathComponent("DmGame")
         guard FileManager.default.fileExists(atPath: start.path) else { return Reason.notInstalled.with(["missing": "code"]) }
-        guard await keepsSavesApart(layout.code) else { return .engineTooOld }
+        // An engine without it would read and write every player's save and the device's as the first player's.
+        guard await knows(.saveSyncUsers, layout.code) else { return .engineTooOld }
         return nil
     }
 
-    /// Whether the game's engine gives each player's save and the device's a place of its own. An
-    /// older one would read and write them all as the first player's, so it must not start.
-    private func keepsSavesApart(_ file: URL) async -> Bool {
+    /// Whether the game's engine reads a switch this app can't do without.
+    private func knows(_ name: LaunchEnvironment.Switch, _ file: URL) async -> Bool {
         let code = GameCode(file)
-        if let known = savesApart[code] { return known }
-        let apart = (try? await offThePool { () throws(Reason) in code.names(LaunchEnvironment.Switch.saveSyncUsers.rawValue) }) ?? false
-        savesApart[code] = apart
-        return apart
+        if let known = known[code]?[name] { return known }
+        let named = (try? await offThePool { () throws(Reason) in code.names(name.rawValue) }) ?? false
+        known[code, default: [:]][name] = named
+        return named
     }
 
     public func capabilities(of build: InstalledBuild, on device: DeviceInfo) async -> Set<Capability> {

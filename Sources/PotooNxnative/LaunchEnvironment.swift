@@ -111,6 +111,7 @@ enum LaunchEnvironment {
         case networkAccount = "DM_NSA_ID"
         case vlanAddress = "DM_VLAN_IP"
         case vlanRelay = "DM_VLAN_RELAY"
+        case vlanPorts = "DM_VLAN_PORTS"
         case roomServer = "DM_ROOM_SERVER"
         case natCheck = "DM_ROOM_NAT"
         case natCheckSecond = "DM_ROOM_NAT_ALT"
@@ -178,6 +179,7 @@ enum LaunchEnvironment {
             .network: "vlan",
             .vlanAddress: "\(online.lan.address)/\(online.lan.prefixLength)",
             .vlanRelay: "127.0.0.1:\(relay)",
+            .vlanPorts: "1",
         ]
         switches[.roomServer] = online.lan.server?.description
         switches[.natCheck] = online.lan.natCheck.first?.description

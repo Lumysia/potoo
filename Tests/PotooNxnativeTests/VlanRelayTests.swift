@@ -21,6 +21,7 @@ import Glibc
         defer { relay.stop() }
         setenv("DM_VLAN_IP", "\(Self.me)/16", 1)
         setenv("DM_VLAN_RELAY", "127.0.0.1:\(relay.port)", 1)
+        setenv("DM_VLAN_PORTS", "1", 1)
         #expect(dm_vlan_config(nil, nil) == 0)
 
         let udp = Game.open(Loopback.datagram)
@@ -55,6 +56,7 @@ import Glibc
         defer { _ = close(listener) }
         #expect(dm_vlan_bind(listener, 0) == 0)
         #expect(listen(listener, 4) == 0)
+        dm_vlan_open(listener)
         let port = Loopback.localPort(of: listener)
         let arrival = Task.detached { Game.take(listener) }
         let inbound = try await relay.connect(from: LANEndpoint(Self.other, 5555), to: LANEndpoint(Self.me, port))
@@ -67,7 +69,20 @@ import Glibc
         #expect(await inbound.receive() == Data("come in".utf8))
         await inbound.close()
 
-        await #expect(throws: Reason.notFound) { try await relay.connect(from: LANEndpoint(Self.other, 5555), to: LANEndpoint(Self.me, 1)) }
+        let service = try #require(Loopback.bound(Loopback.stream, port: 0))
+        defer { _ = close(service) }
+        #expect(listen(service, 4) == 0)
+        await #expect(throws: Reason.notFound) { try await relay.connect(from: LANEndpoint(Self.other, 5555), to: LANEndpoint(Self.me, Loopback.localPort(of: service))) }
+        let socket = try #require(Loopback.bound(Loopback.datagram, port: 0))
+        defer { _ = close(socket) }
+        await relay.deliver(LANDatagram(from: LANEndpoint(Self.other, 9100), to: LANEndpoint(Self.me, Loopback.localPort(of: socket)), payload: Data("spam".utf8)))
+        await relay.deliver(LANDatagram(from: LANEndpoint(Self.other, 9100), to: out.from, payload: Data("last".utf8)))
+        #expect(Game.receive(udp)?.bytes == Data("last".utf8))
+        var one: UInt8 = 0
+        #expect(recv(socket, &one, 1, Int32(MSG_DONTWAIT)) < 0, "only the game's own ports hear the room")
+
+        dm_vlan_close(listener)
+        await #expect(throws: Reason.notFound, "nor one the game has closed") { try await relay.connect(from: LANEndpoint(Self.other, 5555), to: LANEndpoint(Self.me, port)) }
     }
 
     @Test func theFriendListIsEveryOtherSeatThenTheFriendsNotSeated() {
