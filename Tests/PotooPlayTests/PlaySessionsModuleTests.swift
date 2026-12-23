@@ -423,11 +423,11 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         try await burrow.burrow.data.register(DataKinds.all)
         let phone = try module(on: scenario.device, database: try DatabaseQueue())
         await phone.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
-        let id = try await phone.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
-        await scenario.device.engine.session(id)?.becomePlayable()
-
         let tablet = try module(on: scenario.device, database: try DatabaseQueue())
         await tablet.attach(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(Identifier<DeviceKind>(burrow.me.description))), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+
+        let id = try await phone.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
+        await scenario.device.engine.session(id)?.becomePlayable()
         try await eventually { await tablet.presence.playingElsewhere(lantern) }
         await #expect(throws: Reason.cancelled) {
             try await tablet.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
@@ -435,6 +435,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 
         await scenario.device.engine.session(id)?.end(.exited)
         await phone.waitUntilSettled(id)
+        try await eventually { await !tablet.presence.playingElsewhere(lantern) }
         let left = try await tablet.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions(proceeds: false))
         #expect(await tablet.current()?.id == left)
     }
