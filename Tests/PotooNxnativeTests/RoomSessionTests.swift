@@ -13,6 +13,8 @@ import Testing
         var plan = game.plan("start frame go end:quit exit:0")
         plan.online = online
         plan.offline = false
+        await #expect(throws: Reason.engineTooOldForRooms, "an engine that doesn't name its ports would open the whole device to the room") { try await game.runtime.start(plan) }
+        try game.engine(names: .vlanPorts)
         let session = try await game.runtime.start(plan)
         let lan = try #require(await session.lan())
         let friends = game.root.appendingPathComponent("engine/sessions/\(plan.id.rawValue)/friends.tsv")
@@ -27,7 +29,7 @@ import Testing
         for await _ in stream {}
         let environment = try game.launchEnvironment(plan.id)
         let relay = try #require((lan as? VlanRelay)?.port)
-        for line in ["DM_NETWORK=vlan", "DM_VLAN_IP=10.13.0.2/16", "DM_VLAN_RELAY=127.0.0.1:\(relay)", "DM_ROOM_SERVER=10.13.255.252",
+        for line in ["DM_NETWORK=vlan", "DM_VLAN_IP=10.13.0.2/16", "DM_VLAN_RELAY=127.0.0.1:\(relay)", "DM_VLAN_PORTS=1", "DM_ROOM_SERVER=10.13.255.252",
                      "DM_ROOM_NAT=10.13.255.253", "DM_ROOM_NAT_ALT=10.13.255.254", "DM_NSA_ID=00000000000000b2", "DM_ROOM_NICK=Wren", "DM_ONLINE_FRIENDS=\(friends.path)"] {
             #expect(environment.contains(line + "\n"), "\(line)")
         }

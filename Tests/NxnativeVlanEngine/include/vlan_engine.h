@@ -8,3 +8,5 @@ ssize_t dm_vlan_recvfrom(int fd, void *buf, size_t len, int flags, uint32_t *add
 int dm_vlan_connect(int fd, uint32_t address, uint16_t port);
 int dm_vlan_accepted(int fd, uint32_t *address, uint16_t *port);
 int dm_vlan_bind(int fd, uint16_t port);
+void dm_vlan_open(int fd);
+void dm_vlan_close(int fd);

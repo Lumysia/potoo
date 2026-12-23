@@ -87,6 +87,9 @@ extension Reason {
     public static let noFallback = declare("no-fallback")
     /// The installed build's engine can't do what this app asks of every session; a newer build of the game can.
     public static let engineTooOld = declare("engine-too-old")
+    /// The installed build's engine can't keep a room's other players away from the rest of this
+    /// device; a newer build of the game can. It still plays outside rooms.
+    public static let engineTooOldForRooms = declare("engine-too-old-for-rooms")
     public static let firstLaunchFailed = declare("first-launch-failed")
     public static let signatureExpired = declare("signature-expired")
     public static let buildFailed = declare("build-failed")

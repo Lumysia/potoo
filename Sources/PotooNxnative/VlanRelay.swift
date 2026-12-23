@@ -10,7 +10,8 @@ import Glibc
 /// The engine's room hook (`DM_NETWORK=vlan`, `dm/host/net_vlan.h`): one UDP and one TCP port on
 /// 127.0.0.1 that every game socket on the virtual LAN talks to, with a 12-byte header naming
 /// the far end. This relay is the session's `LANPort`: it turns the header protocol into LAN
-/// datagrams and streams and back.
+/// datagrams and streams and back. Every other local service on the device listens on the same
+/// 127.0.0.1, so what comes from the room goes only to the ports the game says it has open.
 final class VlanRelay: LANPort, @unchecked Sendable {
     enum Kind: UInt8 {
         case data = 0
@@ -52,6 +53,25 @@ final class VlanRelay: LANPort, @unchecked Sendable {
         }
     }
 
+    /// A port the game bound (UDP) or listens on (TCP): three bytes in its hello.
+    struct OpenPort: Hashable {
+        static let size = 3
+
+        var transport: Int32
+        var port: UInt16
+
+        static func list(_ bytes: ArraySlice<UInt8>) -> Set<OpenPort> {
+            Set(stride(from: bytes.startIndex, through: bytes.endIndex - size, by: size).compactMap { start in
+                let transport: Int32? = switch bytes[start] {
+                case 6: Loopback.stream
+                case 17: Loopback.datagram
+                default: nil
+                }
+                return transport.map { OpenPort(transport: $0, port: UInt16(bytes[start + 1]) << 8 | UInt16(bytes[start + 2])) }
+            })
+        }
+    }
+
     static let announcementWait: TimeInterval = 2
 
     let plan: LANPlan
@@ -61,6 +81,7 @@ final class VlanRelay: LANPort, @unchecked Sendable {
     private let listener: Int32
     private var sources: [DispatchSourceRead] = []
     private var inbox: UInt16 = 0
+    private var open: Set<OpenPort> = []
     private var announced: [UInt16: LANEndpoint] = [:]
     private var accepted: [UInt16: Int32] = [:]
     private var stopped = false
@@ -124,13 +145,13 @@ final class VlanRelay: LANPort, @unchecked Sendable {
     func deliver(_ datagram: LANDatagram) async {
         let bytes = Header(.data, address: datagram.from.address.value, port: datagram.from.port).bytes + datagram.payload
         queue.async { [self] in
-            guard !stopped else { return }
+            guard reaches(datagram.to.port, by: Loopback.datagram) else { return }
             Loopback.send(bytes, on: udp, to: datagram.to.port)
         }
     }
 
     func connect(from: LANEndpoint, to: LANEndpoint) async throws(Reason) -> any LANStream {
-        let inbox = queue.sync { stopped ? 0 : self.inbox }
+        let inbox = queue.sync { reaches(to.port, by: Loopback.stream) ? self.inbox : 0 }
         guard inbox != 0, let fd = Loopback.bound(Loopback.stream, port: 0) else { throw .notFound }
         let announcement = Header(.connect, address: from.address.value, port: from.port, localPort: Loopback.localPort(of: fd)).bytes
         queue.sync { Loopback.send(announcement, on: udp, to: inbox) }
@@ -139,6 +160,13 @@ final class VlanRelay: LANPort, @unchecked Sendable {
             throw .notFound
         }
         return LoopbackStream(fd: fd, queue: queue)
+    }
+
+    /// Whether the game has this port open now, with what it said last already read.
+    private func reaches(_ port: UInt16, by transport: Int32) -> Bool {
+        guard !stopped else { return false }
+        readDatagrams()
+        return open.contains(OpenPort(transport: transport, port: port))
     }
 
     private func readDatagrams() {
@@ -163,6 +191,7 @@ final class VlanRelay: LANPort, @unchecked Sendable {
                 }
             case .hello:
                 inbox = fromPort
+                open = OpenPort.list(buffer[Header.size..<size])
             case .log, nil:
                 continue
             }

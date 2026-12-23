@@ -32,6 +32,7 @@ extension Reason {
         case Reason.engineVersionMissing.code: "This Mac can’t get version \(details["commit"] ?? "") of the game engine, so it can’t build games for now. It keeps trying."
         case Reason.launchFailed.code: "The game couldn’t start."
         case Reason.engineTooOld.code: "This copy of the game is too old to keep each player’s save apart. Update the game, then play."
+        case Reason.engineTooOldForRooms.code: "This copy of the game is too old for rooms. Update the game, then join again."
         case Reason.playingElsewhere.code: "You’re playing this game on another device."
         case Reason.noOnlineIdentity.code: "This needs an online identity."
         case Reason.gamesLocationDisconnected.code: "Connect “\(details["volume"] ?? "")” to play the games kept on it."

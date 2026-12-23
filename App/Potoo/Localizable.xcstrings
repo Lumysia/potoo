@@ -39532,6 +39532,46 @@
         }
       }
     },
+    "This copy of the game is too old for rooms. Update the game, then join again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Version des Spiels ist zu alt für Räume. Aktualisiere das Spiel und tritt dann wieder bei."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta copia del juego es demasiado antigua para las salas. Actualiza el juego y vuelve a unirte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette version du jeu est trop ancienne pour les salons. Mettez le jeu à jour, puis rejoignez à nouveau."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このゲームは古いバージョンのため、ルームでは遊べません。ゲームをアップデートしてからもう一度参加してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个游戏版本太旧，不能进房间玩。请先更新游戏再加入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個遊戲版本太舊，不能進房間玩。請先更新遊戲再加入。"
+          }
+        }
+      }
+    },
     "This copy of the game is too old to keep each player’s save apart. Update the game, then play.": {
       "localizations": {
         "de": {
