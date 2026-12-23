@@ -147,6 +147,21 @@ struct CheatTests {
     }
 
     @Test
+    func cheatsBehindTheOtherDevicesStillPlayAndAreNeverWrittenOver() async throws {
+        let files = FakeSharedFiles()
+        defer { try? FileManager.default.removeItem(at: files.root) }
+        let cheats = ConsoleCheats(files: files, web: Server().source)
+        try await cheats.save(CheatDraft(name: "Big Wallet", code: "04000000 00000050 0000270F"), replacing: nil, of: Self.title, build: Self.build)
+        files.fallBehind()
+
+        await #expect(throws: Reason.cloudUnavailable) { try await cheats.turn("Big Wallet", on: true, of: Self.title, build: Self.build) }
+        await #expect(throws: Reason.cloudUnavailable) { try await cheats.remove("Big Wallet", of: Self.title, build: Self.build) }
+        await #expect(throws: Reason.cloudUnavailable) { try await cheats.fetch(Self.title, anew: true) }
+        #expect(await cheats.cheats(of: Self.title, build: Self.build).cheats.map(\.isOn) == [false])
+        #expect(try await cheats.overlays(for: Self.title, build: Self.build).count == 1)
+    }
+
+    @Test
     func keepsTheOrderMembersWereWrittenIn() throws {
         let value = try #require(OrderedValue(json: Data(#"{"b": "1", "a": {"z": "é\n", "y": [1, {"k": null}]}, "c": true}"#.utf8)))
         #expect(value.members.map(\.key) == ["b", "a", "c"])

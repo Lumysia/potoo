@@ -2,24 +2,34 @@
 import Foundation
 import PotooInterface
 
-/// Shared files in the app's iCloud container, beside the saves: `Documents/Console/<name>`,
-/// the same for every person on the Apple account, as a console's amiibo and cheats are the
-/// console's. Without iCloud the same folders are kept on this device, and they move into the
-/// container the first time it is there.
 public actor ICloudSharedFiles: SharedFiles {
     static let folderName = "Console"
+    static let readingPatience: Duration = .seconds(5)
+    private static let log = Log("shared-files")
 
     private let container: String?
     private let local: URL
 
-    /// `container` is the iCloud container identifier; nil takes the app's first one. `local` is
-    /// where the folders are while the account has no iCloud.
     public init(container: String?, local: URL) {
         self.container = container
         self.local = local
     }
 
     public func folder(_ name: String) async throws(Reason) -> URL {
+        let (folder, isShared) = try await place(name)
+        if isShared, await !CloudFiles.bringHere(CloudFiles.files(under: folder), patience: Self.readingPatience) {
+            Self.log.problem("folder=\(name) phase=read-without-every-file")
+        }
+        return folder
+    }
+
+    public func folderToChange(_ name: String) async throws(Reason) -> URL {
+        let (folder, isShared) = try await place(name)
+        if isShared { try await CloudFiles.bringDown(CloudFiles.files(under: folder)) }
+        return folder
+    }
+
+    private func place(_ name: String) async throws(Reason) -> (folder: URL, isShared: Bool) {
         let here = local.appendingPathComponent(name, isDirectory: true)
         guard let documents = await CloudFiles.documents(in: container) else {
             do {
@@ -27,17 +37,18 @@ public actor ICloudSharedFiles: SharedFiles {
             } catch {
                 throw Reason(error)
             }
-            return here
+            return (here, false)
         }
         let folder = documents.appendingPathComponent(Self.folderName, isDirectory: true).appendingPathComponent(name, isDirectory: true)
-        try CloudFiles.coordinated(writing: folder) { url in
-            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        if !FileManager.default.fileExists(atPath: folder.path) {
+            try CloudFiles.coordinated(writing: folder) { url in
+                try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            }
         }
         SharedFolder.moveIn(here, to: folder) { file, target in
             try FileManager.default.setUbiquitous(true, itemAt: file, destinationURL: target)
         }
-        try await CloudFiles.bringDown(CloudFiles.files(under: folder))
-        return folder
+        return (folder, true)
     }
 }
 #endif

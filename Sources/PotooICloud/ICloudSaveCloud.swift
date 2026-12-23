@@ -2,11 +2,6 @@
 import Foundation
 import PotooInterface
 
-/// The save cloud on Apple devices: in the app's iCloud container, one folder per game under
-/// `Saves`, where the engine keeps a file per person and one for the device's own save, so two
-/// people signed in to one Apple account never share a player's save. The engine's own sync reads
-/// and writes the save files; this type only finds the folder, brings its files down, keeps this
-/// device's lineage file and reports changes.
 public actor ICloudSaveCloud: SaveCloud {
     static let accountMarker = ".potoo-account"
     static let savesFolder = "Saves"
@@ -15,10 +10,9 @@ public actor ICloudSaveCloud: SaveCloud {
     private let device: DeviceID
     private let person: PersonID
     private let hub = EventHub<TitleID>()
-    private var watch: CloudWatch?
+    private var watch: Task<Void, Never>?
     private var isWatchWanted = false
 
-    /// `container` is the iCloud container identifier; nil takes the app's first one.
     public init(container: String?, device: DeviceID, person: PersonID) {
         self.container = container
         self.device = device
@@ -96,8 +90,20 @@ public actor ICloudSaveCloud: SaveCloud {
     private func watchIfWanted(_ saves: URL) async {
         guard isWatchWanted else { return }
         isWatchWanted = false
-        let hub = hub
-        watch = await CloudWatch(saves: saves) { title in hub.send(title) }
+        let root = saves.standardizedFileURL.pathComponents
+        watch = Task { [hub] in
+            for await files in CloudWatch.changes() {
+                Self.titles(of: files, under: root).forEach(hub.send)
+            }
+        }
+    }
+
+    private static func titles(of files: [URL], under root: [String]) -> Set<TitleID> {
+        let folders = files.compactMap { file -> String? in
+            let parts = file.standardizedFileURL.pathComponents
+            return parts.count > root.count && parts.starts(with: root) ? parts[root.count] : nil
+        }
+        return Set(folders.filter { !$0.hasPrefix(".") }.map { TitleID($0) })
     }
 
     private func documents() async throws(Reason) -> URL {
@@ -111,8 +117,6 @@ public actor ICloudSaveCloud: SaveCloud {
         return saves
     }
 
-    /// An id every device signed in to the same iCloud account reads alike: a marker file the
-    /// first device writes into the container.
     private func account() async throws(Reason) -> String {
         let marker = try await documents().appendingPathComponent(Self.accountMarker)
         var account = ""
@@ -126,34 +130,6 @@ public actor ICloudSaveCloud: SaveCloud {
             }
         }
         return account
-    }
-}
-
-/// Watches the saves folder for changes iCloud brings in and names the game folders
-/// they touched. NSMetadataQuery needs the main run loop.
-@MainActor
-final class CloudWatch {
-    private let query = NSMetadataQuery()
-    private var observers: [NSObjectProtocol] = []
-
-    init(saves: URL, changed: @escaping @Sendable (TitleID) -> Void) {
-        query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
-        query.predicate = NSPredicate(value: true)
-        let root = saves.standardizedFileURL.pathComponents
-        let report: @Sendable (Notification) -> Void = { note in
-            let keys = [NSMetadataQueryUpdateAddedItemsKey, NSMetadataQueryUpdateChangedItemsKey, NSMetadataQueryUpdateRemovedItemsKey]
-            let items = keys.flatMap { (note.userInfo?[$0] as? [NSMetadataItem]) ?? [] }
-            var titles: Set<String> = []
-            for item in items {
-                guard let url = item.value(forAttribute: NSMetadataItemURLKey) as? URL else { continue }
-                let parts = url.standardizedFileURL.pathComponents
-                guard parts.count > root.count, Array(parts.prefix(root.count)) == root else { continue }
-                titles.insert(parts[root.count])
-            }
-            titles.filter { !$0.hasPrefix(".") }.forEach { changed(TitleID($0)) }
-        }
-        observers.append(NotificationCenter.default.addObserver(forName: .NSMetadataQueryDidUpdate, object: query, queue: .main, using: report))
-        query.start()
     }
 }
 #endif

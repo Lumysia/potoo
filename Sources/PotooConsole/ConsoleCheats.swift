@@ -44,7 +44,7 @@ public actor ConsoleCheats: CheatLibrary {
     }
 
     public func fetch(_ title: TitleID, anew: Bool) async throws(Reason) {
-        let folder = try await folder(of: title)
+        let folder = try await folderToChange(of: title)
         let due = CheatCollection.all.flatMap { collection in
             CheatCollection.Document.allCases.map { (collection: collection, document: $0, stamp: SourceStamp.read(Self.stampFile($0, of: collection, in: folder))) }
         }.filter { anew || $0.stamp?.isFresh(at: now()) != true }
@@ -89,7 +89,7 @@ public actor ConsoleCheats: CheatLibrary {
     }
 
     public func turn(_ cheat: Cheat.ID, on: Bool, of title: TitleID, build: GameBuildID) async throws(Reason) {
-        let folder = try await folder(of: title)
+        let folder = try await folderToChange(of: title)
         let name = BuildName.of(build)
         let known = Self.joined(name, in: folder).choices.map(\.key)
         guard known.contains(cheat) else { throw .notFound }
@@ -100,7 +100,7 @@ public actor ConsoleCheats: CheatLibrary {
 
     public func save(_ draft: CheatDraft, replacing: Cheat.ID?, of title: TitleID, build: GameBuildID) async throws(Reason) {
         var entry = try CheatFile.entry(name: draft.name, code: draft.code)
-        let folder = try await folder(of: title)
+        let folder = try await folderToChange(of: title)
         let name = BuildName.of(build)
         var own = Self.read(name, in: Self.ownFolder(folder))
         let current = Self.joined(name, in: folder)
@@ -127,7 +127,7 @@ public actor ConsoleCheats: CheatLibrary {
     }
 
     public func remove(_ cheat: Cheat.ID, of title: TitleID, build: GameBuildID) async throws(Reason) {
-        let folder = try await folder(of: title)
+        let folder = try await folderToChange(of: title)
         let name = BuildName.of(build)
         var own = Self.read(name, in: Self.ownFolder(folder))
         guard let choice = Self.joined(name, in: folder).choices.first(where: { $0.key == cheat }), let index = own.entries.firstIndex(of: choice.entry) else { throw .notFound }
@@ -145,7 +145,11 @@ public actor ConsoleCheats: CheatLibrary {
     }
 
     private func folder(of title: TitleID) async throws(Reason) -> URL {
-        try await files.folder("\(Self.folderName)/\(title.rawValue.uppercased())")
+        try await files.folder("\(Self.folderName)/\(title)")
+    }
+
+    private func folderToChange(of title: TitleID) async throws(Reason) -> URL {
+        try await files.folderToChange("\(Self.folderName)/\(title)")
     }
 
     /// When every collection's files were last compared; nil while one never was.
