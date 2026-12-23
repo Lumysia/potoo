@@ -4,7 +4,6 @@ import PotooBurrow
 import PotooInterface
 
 extension RoomsModule {
-    static let statusRefresh: Duration = .seconds(25)
     static let roomStatus = StatusKind<RoomStatus>(RoomStatus.self)
     static let roomTicket = StatusKind<RoomTicketStatus>(RoomTicketStatus.self)
 
@@ -27,31 +26,16 @@ extension RoomsModule {
         entry.state.pass.map { RoomTicketStatus(room: entry.state.id, ticket: $0.ticket) }
     }
 
-    /// Publishes the hosted room's status and ticket when either changed, or withdraws them, and
-    /// keeps them fresh while the room is open.
+    /// Publishes the hosted room's status and ticket, or withdraws them, and keeps them fresh
+    /// while the room is open.
     func showRoom() async {
-        guard let data = parts?.data else { return }
+        guard let shownRoom, let shownTicket else { return }
         let entry = hostedEntry()
         let status = entry.map(Self.status(of:))
-        let ticket = entry.flatMap(Self.ticket(of:))
-        guard status != shownRoom || ticket != shownTicket else { return }
-        shownRoom = status
-        shownTicket = ticket
-        roomKeeper?.cancel()
-        roomKeeper = nil
-        try? await data.publish(status, as: Self.roomStatus)
-        try? await data.publish(ticket, as: Self.roomTicket)
+        await shownTicket.show(entry.flatMap(Self.ticket(of:)))
+        guard await shownRoom.show(status) else { return }
         if let status {
             Self.log.note("status room=\(status.room.rawValue) phase=\(status.phase.rawValue) players=\(status.players) capacity=\(status.capacity)")
-            roomKeeper = Task { [weak self] in
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: Self.statusRefresh)
-                    guard !Task.isCancelled, let current = await self?.shownRoom else { return }
-                    let shown = await self?.shownTicket
-                    try? await data.publish(current, as: Self.roomStatus)
-                    try? await data.publish(shown, as: Self.roomTicket)
-                }
-            }
         } else {
             Self.log.note("status withdrawn")
         }

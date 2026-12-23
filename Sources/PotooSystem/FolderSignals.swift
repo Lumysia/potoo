@@ -1,6 +1,7 @@
 #if os(macOS)
 import CoreServices
 import Foundation
+import PotooInterface
 
 /// One wake-up for whatever can change what a set of folders holds: a change anywhere below
 /// `trees`, or an entry coming or going directly in one of `directories` (a drive among the
@@ -9,20 +10,12 @@ public final class FolderSignals: @unchecked Sendable {
     private let changes: AsyncStream<Void>
     private let continuation: AsyncStream<Void>.Continuation
     private let queue = DispatchQueue(label: "io.github.lumysia.potoo.folder-signals")
-    private var sources: [any DispatchSourceFileSystemObject] = []
+    private var watches: [PathWatch] = []
     private var events: FSEventStreamRef?
 
     public init(trees: [URL] = [], directories: [URL]) {
         (changes, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
-        for directory in directories {
-            let descriptor = open(directory.path, O_EVTONLY)
-            guard descriptor >= 0 else { continue }
-            let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: [.write, .delete, .rename, .revoke], queue: queue)
-            source.setEventHandler { [continuation] in continuation.yield() }
-            source.setCancelHandler { close(descriptor) }
-            source.resume()
-            sources.append(source)
-        }
+        watches = directories.compactMap { PathWatch($0, on: queue) { [continuation] _ in continuation.yield() } }
         guard !trees.isEmpty else { return }
         var context = FSEventStreamContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
         let callback: FSEventStreamCallback = { _, info, _, _, _, _ in
@@ -44,8 +37,7 @@ public final class FolderSignals: @unchecked Sendable {
 
     public func cancel() {
         queue.sync {
-            sources.forEach { $0.cancel() }
-            sources = []
+            watches = []
             if let events {
                 FSEventStreamStop(events)
                 FSEventStreamInvalidate(events)

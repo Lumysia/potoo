@@ -10,7 +10,6 @@ import PotooInterface
 public actor BuildHostServer {
     /// The Burrow file root code mods a device attaches to its request are fetched into.
     public static let incomingRoot = "incoming"
-    static let statusInterval: Duration = .seconds(30)
 
     let service: BuildService
     let burrow: Burrow
@@ -46,7 +45,7 @@ public actor BuildHostServer {
             while !Task.isCancelled {
                 await service.flush()
                 await service.announce()
-                try? await Task.sleep(for: Self.statusInterval)
+                try? await Task.sleep(for: StatusFreshness.interval)
             }
         }
         defer { ticker.cancel() }
