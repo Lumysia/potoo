@@ -32,16 +32,16 @@ struct BuildHostServerTests {
         BuildRequest(manifest: BuildManifest(title: "0100000000010000", engine: "test-engine", engineCommit: "abc1234", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "base", codeMods: mods), device: DeviceInfo(id: "phone", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "applegpu_g17p"))
     }
 
-    func send<Kind: PotooInterface.DataKind>(_ message: Kind, with attachments: [Attachment] = []) throws {
+    func send<Kind: PotooInterface.DataKind>(_ message: Kind, with attachments: [BurrowCore.Attachment] = []) throws {
         fake.receive(.app(AppPayload(kind: KindName(Kind.descriptor.name), version: Kind.descriptor.version, bytes: try message.encoded())), from: friend, attachments: attachments)
     }
 
-    func mod(_ contents: String, isReachable: Bool = true) async throws -> (digest: Digest, attachment: Attachment) {
+    func mod(_ contents: String, isReachable: Bool = true) async throws -> (digest: Digest, attachment: BurrowCore.Attachment) {
         let file = root.appending(path: "mod-\(UUID().uuidString)")
         try Data(contents.utf8).write(to: file)
         let stored = try await fake.burrow.files.add(.copy(file), readers: .messageReaders)
         if !isReachable { await fake.burrow.files.stopOffering(stored) }
-        return (try Digest.sha256(ofFile: file), Attachment(file: stored, name: "mod.ips", mediaType: "application/octet-stream"))
+        return (try Digest.sha256(ofFile: file), BurrowCore.Attachment(file: stored, name: "mod.ips", mediaType: "application/octet-stream"))
     }
 
     func answers<Kind: PotooInterface.DataKind>(_ kind: Kind.Type) async throws -> [Kind] {
@@ -86,8 +86,8 @@ struct BuildHostServerTests {
             try send(later)
             try await isAnswered(later)
         }
-        let answers = try await answers(BuildFinished.self).filter { $0.request == lost.id }
-        #expect(answers.map(\.result) == [.failed(step: "receive", logTail: [], reason: .notFound)])
+        let refusals = try await answers(BuildFinished.self).filter { $0.request == lost.id }
+        #expect(refusals.map(\.result) == [.failed(step: "receive", logTail: [], reason: .notFound)])
     }
 
     @Test func aRequestTakenBackWhileItsFilesComeIsNeverBuilt() async throws {
