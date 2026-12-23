@@ -12,42 +12,9 @@ extension View {
 private struct LaunchPromptsAsker: ViewModifier {
     let prompts: LaunchPrompts
     let inFront: Bool
-    @State private var presentation = QuestionPresentation<LaunchPrompts.Prompt>()
 
     func body(content: Content) -> some View {
-        let current = inFront ? prompts.current : nil
-        let usesPanel = presentation.usesPanel(for: current)
-        return content.alert(
-            current.map { Text($0.title) } ?? Text(verbatim: ""),
-            isPresented: Binding(get: { current != nil && !usesPanel }, set: { if !$0 { prompts.dismiss() } }),
-            presenting: current
-        ) { prompt in
-            switch prompt {
-            case .save(let question, _):
-                ForEach(question.offers, id: \.choice) { offer in
-                    if question.prefersFirstOffer, offer.choice == question.offers.first?.choice {
-                        Button { prompts.choose(offer.choice) } label: { Text(offer.label) }
-                            .keyboardShortcut(.defaultAction)
-                    } else {
-                        Button { prompts.choose(offer.choice) } label: { Text(offer.label) }
-                    }
-                }
-                Button(role: .cancel) { prompts.choose(nil) } label: {
-                    switch question.cancelStyle {
-                    case .wait: Text("Wait")
-                    case .cancel: Text("Cancel")
-                    case .notNow: Text("Not Now")
-                    }
-                }
-            case .warning(let reason):
-                Button { prompts.decide(true) } label: { Text(reason.goOnLabel) }
-                Button("Cancel", role: .cancel) { prompts.decide(false) }
-            }
-        } message: { prompt in
-            Text(prompt.message(holder: prompts.holder))
-        }
-        .choicePanel(Binding(get: { usesPanel ? current?.panel(prompts) : nil }, set: { if $0 == nil { prompts.dismiss() } }))
-        .asking(current, in: $presentation)
+        content.question(inFront ? prompts.current?.question(prompts) : nil, style: .alert) { prompts.dismiss() }
     }
 }
 
@@ -57,11 +24,11 @@ private struct SaveOffer {
 }
 
 private extension LaunchPrompts.Prompt {
-    func panel(_ prompts: LaunchPrompts) -> ChoiceList {
+    func question(_ prompts: LaunchPrompts) -> ChoiceList {
         switch self {
         case .save(let question, _):
-            let choices = question.offers.map { offer in
-                Choice(id: String(describing: offer.choice), title: Text(offer.label)) { prompts.choose(offer.choice) }
+            let choices = question.offers.enumerated().map { index, offer in
+                Choice(id: String(describing: offer.choice), title: Text(offer.label), isDefault: question.prefersFirstOffer && index == 0) { prompts.choose(offer.choice) }
             }
             let cancel: Text = switch question.cancelStyle {
             case .wait: Text("Wait")
