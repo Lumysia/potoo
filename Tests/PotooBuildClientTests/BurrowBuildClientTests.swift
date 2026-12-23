@@ -23,7 +23,16 @@ struct BurrowBuildClientTests {
     var hostID: PotooInterface.PersonID { PotooInterface.PersonID(host.description) }
 
     func fromHost<Kind: PotooInterface.DataKind>(_ message: Kind) throws {
-        fake.receive(.app(AppPayload(kind: KindName(Kind.descriptor.name), version: Kind.descriptor.version, bytes: try message.encoded())), from: host)
+        try receive(message, from: host)
+    }
+
+    func receive<Kind: PotooInterface.DataKind>(_ message: Kind, from friend: BurrowCore.PersonID) throws {
+        fake.receive(.app(AppPayload(kind: KindName(Kind.descriptor.name), version: Kind.descriptor.version, bytes: try message.encoded())), from: friend)
+    }
+
+    /// The player's own request in the host's conversation, as one of their other devices or an earlier run sent it.
+    func asked(_ request: BuildRequest) throws {
+        fake.receive(.app(AppPayload(kind: KindName(BuildRequest.descriptor.name), version: BuildRequest.descriptor.version, bytes: try request.encoded())), from: fake.burrow.identity.me, in: .pair(host))
     }
 
     func catalog(published: Date = Date()) -> HostCatalog {
@@ -140,6 +149,7 @@ struct BurrowBuildClientTests {
     @Test func aClientStartedLaterReadsWhatTheHostAlreadySent() async throws {
         let request = request()
         try fromHost(catalog())
+        try asked(request)
         try fromHost(BuildFinished(request: request.id, result: .failed(step: "pack", logTail: [], reason: .notEnoughSpace)))
         try fromHost(PipelineFailed(request: request.id, reason: .unsupported))
         await client.connect(fake.burrow)
@@ -150,6 +160,58 @@ struct BurrowBuildClientTests {
         #expect(updates == [.finished(.failed(step: "pack", logTail: [], reason: .notEnoughSpace))])
         var pipelines = client.pipelineUpdates().makeAsyncIterator()
         #expect(await pipelines.next() == .failed(request: request.id, reason: .unsupported))
+    }
+
+    @Test func onlyTheHostThatWasAskedAnswersARequest() async throws {
+        let stranger = fake.requestFriendship(from: Profile(name: "Someone Else"))
+        try await fake.burrow.friends.accept(stranger)
+        await client.connect(fake.burrow)
+        let request = request()
+        try await client.submit(request, to: hostID, attachments: [])
+        try receive(BuildAccepted(request: request.id, job: "forged"), from: stranger)
+        try receive(PipelineReady(request: request.id, chunk: Chunk(role: .pipelines, digest: "forged", size: 1)), from: stranger)
+        try receive(BuildFinished(request: request.id, result: .failed(step: "forged", logTail: [], reason: .unsupported)), from: stranger)
+        try receive(catalog(), from: stranger)
+        try await eventually { await client.hosts().count == 1 }
+
+        let accepted = BuildAccepted(request: request.id, job: "job")
+        try fromHost(accepted)
+        try fromHost(PipelineFailed(request: request.id, reason: .unsupported))
+        try fromHost(BuildFinished(request: request.id, result: .failed(step: "pack", logTail: [], reason: .notEnoughSpace)))
+        var updates: [BuildUpdate] = []
+        for await update in client.updates(of: request.id) { updates.append(update) }
+        #expect(updates == [.accepted(accepted), .finished(.failed(step: "pack", logTail: [], reason: .notEnoughSpace))])
+        var pipelines = client.pipelineUpdates().makeAsyncIterator()
+        #expect(await pipelines.next() == .failed(request: request.id, reason: .unsupported))
+        try await client.cancel(request.id)
+        #expect(try await sentKinds().last == BuildCancel.descriptor.name, "it is still the host's request")
+    }
+
+    @Test func anAnswerThatArrivesBeforeTheRequestFromAnotherDeviceStillCounts() async throws {
+        await client.connect(fake.burrow)
+        let request = request()
+        let accepted = BuildAccepted(request: request.id, job: "job")
+        try fromHost(accepted)
+        try fromHost(catalog())
+        try await eventually { await client.catalog(of: hostID) != nil }
+        try asked(request)
+        var updates = client.updates(of: request.id).makeAsyncIterator()
+        #expect(await updates.next() == .accepted(accepted))
+    }
+
+    @Test func aRemovedHostLeavesNothingBehind() async throws {
+        await client.connect(fake.burrow)
+        let device = BurrowCore.DeviceID(host.description)
+        let peer = PeerDevice(person: host, device: try #require(device))
+        try fromHost(catalog())
+        try fake.setStatus(HostStatus(engine: "nxnative", engineCommit: "abc1234", targets: [], freeBytes: 1), in: StatusKind(HostStatus.self), from: peer)
+        try await eventually {
+            let catalog = await client.catalog(of: hostID)
+            let status = await client.hosts().first?.status
+            return catalog != nil && status != nil
+        }
+        await client.absorb(.friendRemoved(host))
+        #expect(await client.hosts().isEmpty)
     }
 
     func sentKinds() async throws -> [String] {

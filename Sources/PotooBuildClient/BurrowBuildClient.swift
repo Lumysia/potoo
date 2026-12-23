@@ -8,7 +8,8 @@ import PotooInterface
 /// sent a catalog; requests, cancels and kept-chunk reports go to the host's pair conversation,
 /// its answers come back there, and chunks are Burrow files fetched into the app's folders.
 /// The conversations are the record: on connect the client reads every friend's conversation,
-/// then follows new messages, so a restarted app resumes each request by its id.
+/// then follows new messages, so a restarted app resumes each request by its id. A friend's
+/// answer counts only for a request that was sent to that friend.
 public actor BurrowBuildClient: BuildServiceClient {
     struct Connection {
         let burrow: Burrow
@@ -288,9 +289,9 @@ extension BurrowBuildClient {
     func read(_ friend: BurrowCore.PersonID) async {
         guard let burrow = connection?.burrow else { return }
         do {
-            for message in try await burrow.conversations.appMessages(in: .pair(friend)) {
-                await absorb(message, in: friend)
-            }
+            let messages = try await burrow.conversations.appMessages(in: .pair(friend))
+            for message in messages where message.sender != friend { await absorb(message, in: friend) }
+            for message in messages where message.sender == friend { await absorb(message, in: friend) }
         } catch {
             transferLog.problem("phase=read-host-messages reason=\(Reason(burrow: error).logged)")
         }
@@ -300,7 +301,9 @@ extension BurrowBuildClient {
         switch event {
         case .appMessageReceived(let message, _):
             guard case .pair(let friend) = message.id.scope else { return }
+            let asked = hostOf.count
             await absorb(message, in: friend)
+            if message.sender != friend, hostOf.count > asked { await read(friend) }
         case .friendAccepted(let friend):
             await read(friend)
         case .friendRemoved(let friend):
@@ -354,34 +357,36 @@ extension BurrowBuildClient {
                 fetch(try LongHostCatalog.decoded(from: payload.bytes, version: payload.version), in: message.attachments.first?.file, from: friend)
             case BuildAccepted.descriptor.name where fromHost:
                 let accepted = try BuildAccepted.decoded(from: payload.bytes, version: payload.version)
-                hostOf[accepted.request] = host
+                guard answers(accepted.request, from: host, in: message.id) else { return }
                 log(of: accepted.request).append(.accepted(accepted))
                 tellStatus(accepted.request)
             case BuildFinished.descriptor.name where fromHost:
                 let finished = try BuildFinished.decoded(from: payload.bytes, version: payload.version)
-                hostOf[finished.request] = host
+                guard answers(finished.request, from: host, in: message.id) else { return }
                 let log = log(of: finished.request)
                 log.append(.finished(finished.result))
                 log.finish()
             case PipelineReady.descriptor.name where fromHost:
                 let ready = try PipelineReady.decoded(from: payload.bytes, version: payload.version)
+                guard answers(ready.request, from: host, in: message.id) else { return }
                 pipelineLog.append(.ready(request: ready.request, chunk: ready.chunk))
             case PipelineFailed.descriptor.name where fromHost:
                 let failed = try PipelineFailed.decoded(from: payload.bytes, version: payload.version)
+                guard answers(failed.request, from: host, in: message.id) else { return }
                 pipelineLog.append(.failed(request: failed.request, reason: failed.reason))
             default:
                 break
             }
         } catch {
             transferLog.problem("phase=read-host-message kind=\(payload.kind.rawValue) version=\(payload.version) reason=\(error.logged)")
-            if fromHost, error.code == Reason.needsNewerApp.code { end(payload, from: host, because: error) }
+            if fromHost, error.code == Reason.needsNewerApp.code { end(payload, from: host, in: message.id, because: error) }
         }
     }
 
     /// Ends the request a newer host's last word is about, which this app can't read, so nothing
     /// waits for it forever.
-    func end(_ payload: AppPayload, from host: PotooInterface.PersonID, because reason: Reason) {
-        guard let request = try? Wire.decode(AnsweredRequest.self, from: payload.bytes).request, hostOf[request] == host else { return }
+    func end(_ payload: AppPayload, from host: PotooInterface.PersonID, in message: MessageID, because reason: Reason) {
+        guard let request = try? Wire.decode(AnsweredRequest.self, from: payload.bytes).request, answers(request, from: host, in: message) else { return }
         switch payload.kind.rawValue {
         case BuildFinished.descriptor.name:
             let log = log(of: request)
@@ -397,6 +402,16 @@ extension BurrowBuildClient {
     /// What every answer of a host has, whatever its version.
     private struct AnsweredRequest: Decodable {
         var request: BuildRequestID
+    }
+
+    /// Whether `host` was asked for this request. An answer ahead of the request it belongs to
+    /// (another of the player's devices asked) stays unread until that request turns up.
+    func answers(_ request: BuildRequestID, from host: PotooInterface.PersonID, in message: MessageID) -> Bool {
+        guard let asked = hostOf[request] else {
+            seen.remove(message)
+            return false
+        }
+        return asked == host
     }
 
     func name(_ person: BurrowCore.PersonID) async {
