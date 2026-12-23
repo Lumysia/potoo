@@ -16,14 +16,20 @@ struct ActivitySection: View {
                     } description: {
                         Text("Activity needs an online identity.")
                     } actions: {
-                        Button("Set Up Online Identity") { app.identity.begin(resuming: .section(.activity)) }
+                        Button("Set Up Online Identity", action: setUp)
                             .buttonStyle(.borderedProminent)
+                            .controllerFocus(isDefault: true, shape: .capsule, action: setUp)
                     }
                     .navigationTitle("Activity")
                     .meButton()
+                    .controllerFocusGroup()
                 }
             }
         }
+    }
+
+    private func setUp() {
+        app.identity.begin(resuming: .section(.activity))
     }
 }
 
@@ -98,14 +104,14 @@ private struct ActivityFeed: View {
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
             ToolbarItem {
-                Button {
-                    app.isComposingMoment = true
-                } label: {
+                Button(action: compose) {
                     Label("New Post", systemImage: "square.and.pencil")
                 }
+                .controllerFocus(isInBar: true, shape: .circle, action: compose)
             }
             .sheetOrigin(.newMoment, in: origins)
         }
+        .controllerBar()
         .sheet(isPresented: $app.isComposingMoment) {
             MomentComposer(model: model, mode: .post(.text))
                 .sheetSize()
@@ -120,6 +126,10 @@ private struct ActivityFeed: View {
         .navigationDestination(item: $opened) { MomentPage(id: $0, model: model).controllerBack() }
         .navigationDestination(isPresented: $isShowingPlayingNow) { PlayingNowPage(activity: activity, model: model).controllerBack() }
         .failureAlert(model.failure, covered: composing != nil || opened != nil || app.isComposingMoment) { model.failure = nil }
+    }
+
+    private func compose() {
+        app.isComposingMoment = true
     }
 
     private func posts(_ shown: [Moment]) -> some View {

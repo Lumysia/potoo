@@ -338,6 +338,45 @@ struct FocusLayoutTests {
         layout.add("done", isInBar: true)
         #expect(layout.focused == "done")
     }
+
+    private func toolbar() -> FocusLayout<String> {
+        var layout = FocusLayout<String>(waitsToBeEntered: true)
+        layout.add("downloads", isInBar: true)
+        layout.setFrame("downloads", CGRect(x: 448, y: 8, width: 80, height: 36))
+        layout.add("me", isInBar: true)
+        layout.setFrame("me", CGRect(x: 536, y: 8, width: 36, height: 36))
+        return layout
+    }
+
+    @Test func aToolbarHoldsNoFocusUntilItIsEntered() {
+        var layout = toolbar()
+        #expect(layout.focused == nil)
+        let movedBeforeEntering = layout.move(.right)
+        #expect(!movedBeforeEntering)
+        let entered = layout.enter()
+        #expect(entered)
+        #expect(layout.focused == "downloads")
+        _ = layout.move(.right)
+        #expect(layout.focused == "me")
+        layout.leave()
+        #expect(layout.focused == nil)
+        _ = layout.enter()
+        #expect(layout.focused == "downloads")
+    }
+
+    @Test func aToolbarLeftWithoutItemsWaitsAgain() {
+        var layout = toolbar()
+        _ = layout.enter()
+        layout.remove("downloads")
+        #expect(layout.focused == "me")
+        layout.remove("me")
+        #expect(layout.focused == nil)
+        layout.add("me", isInBar: true)
+        #expect(layout.focused == nil)
+        var empty = FocusLayout<String>(waitsToBeEntered: true)
+        let enteredEmpty = empty.enter()
+        #expect(!enteredEmpty)
+    }
 }
 
 struct ControllerAdjustTests {

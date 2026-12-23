@@ -39,6 +39,7 @@ private struct HomeView: View {
                 DownloadsToolbarItem(app: app, section: .home)
                 UpdatesToolbarItem(library: model.library, failure: $updateFailure)
             }
+            .controllerBar()
             .failureAlert($updateFailure)
     }
 

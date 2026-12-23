@@ -12,6 +12,12 @@ extension EnvironmentValues {
     @Entry var hasControllerFocus = false
     /// What a controller's Menu button opens on the stops here: the choices of their context menu.
     @Entry var controllerMenu: ChoiceList?
+    /// The toolbar of the section page the views here are on or were presented from
+    /// (`controllerBar`).
+    @Entry var controllerBar: ControllerFocusGroup?
+    /// Whether the views here belong to their page's toolbar, so they answer a controller while
+    /// focus is up there and the rest of the page doesn't.
+    @Entry var isInControllerBar = false
 }
 
 extension View {
@@ -48,6 +54,16 @@ extension View {
         modifier(FocusStop(isDefault: isDefault, isInBar: isInBar, shape: shape, answer: answer))
     }
 
+    /// Makes the bar stops in this section page's toolbar reachable from the page's own focus,
+    /// which a section moves itself (Home's games, the Library's grid, the feed): moving up past
+    /// its top enters the toolbar, the d-pad goes along it, A presses the button there, and B, or
+    /// down from its lowest stop, goes back to where focus was on the page. While focus is in the
+    /// toolbar nothing else on the page answers the controller or shows focus. Typing in a search
+    /// field is left to the keyboard.
+    func controllerBar() -> some View {
+        modifier(BarOwner())
+    }
+
     /// A stop that A presses by running `action`.
     func controllerFocus(isDefault: Bool = false, isInBar: Bool = false, shape: FocusRingShape = .rounded(12), action: @escaping () -> Void) -> some View {
         controllerFocus(isDefault: isDefault, isInBar: isInBar, shape: shape) { command in
@@ -62,7 +78,21 @@ extension View {
 @MainActor @Observable final class ControllerFocusGroup {
     private(set) var focused: UUID?
 
-    @ObservationIgnored private var layout = FocusLayout<UUID>()
+    @ObservationIgnored private var layout: FocusLayout<UUID>
+
+    init(waitsToBeEntered: Bool = false) {
+        layout = FocusLayout(waitsToBeEntered: waitsToBeEntered)
+    }
+
+    /// Whether a group that waits to be entered, a toolbar, has focus.
+    var isEntered: Bool { focused != nil }
+
+    /// Whether focus in this toolbar quiets a view at `layer`: the page under the toolbar answers
+    /// the controller and shows focus only while focus isn't up there, and the sheets and alerts
+    /// above the page aren't touched.
+    func quiets(layer: Int, isInBar: Bool) -> Bool {
+        isEntered && !isInBar && layer == InputLayer.window
+    }
 
     func add(_ id: UUID, isDefault: Bool, isInBar: Bool, isEnabled: Bool) {
         change { $0.add(id, isDefault: isDefault, isInBar: isInBar, isEnabled: isEnabled) }
@@ -85,6 +115,16 @@ extension View {
         var moved = false
         change { moved = $0.move(direction) }
         return moved
+    }
+
+    func enter() -> Bool {
+        var entered = false
+        change { entered = $0.enter() }
+        return entered
+    }
+
+    func leave() {
+        change { $0.leave() }
     }
 
     private func change(_ update: (inout FocusLayout<UUID>) -> Void) {
@@ -127,13 +167,40 @@ private struct FocusGroupOwner: ViewModifier {
     }
 }
 
+private struct BarOwner: ViewModifier {
+    @State private var bar = ControllerFocusGroup(waitsToBeEntered: true)
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.controllerBar, bar)
+            .controllerCommands(isFallback: true, answer)
+            .onDisappear { bar.leave() }
+    }
+
+    private func answer(_ command: InputCommand) -> Bool {
+        guard bar.isEntered else { return command == .move(.up) && bar.enter() }
+        switch command {
+        case .back:
+            bar.leave()
+        case .move(.down):
+            if !bar.handle(command) { bar.leave() }
+        case .move:
+            _ = bar.handle(command)
+        default:
+            break
+        }
+        return true
+    }
+}
+
 private struct FocusStop: ViewModifier {
     let isDefault: Bool
     let isInBar: Bool
     let shape: FocusRingShape
     let answer: (InputCommand) -> Bool
     @State private var id = UUID()
-    @Environment(\.controllerFocus) private var group
+    @Environment(\.controllerFocus) private var pageGroup
+    @Environment(\.controllerBar) private var bar
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.controllerMenu) private var menu
     @Environment(\.showChoices) private var showChoices
@@ -155,10 +222,20 @@ private struct FocusStop: ViewModifier {
                     showChoices(menu)
                     return true
                 }
+                .environment(\.isInControllerBar, isInPageBar)
+                .transformEnvironment(\.showsInputFocus) { if isInPageBar { $0 = ControllerInput.shared.isControllerInUse } }
         } else {
             content
         }
     }
+
+    /// The group the stop is in: its sheet's or page's, else, for a button in a section page's
+    /// toolbar, that toolbar.
+    private var group: ControllerFocusGroup? {
+        pageGroup ?? (isInBar ? bar : nil)
+    }
+
+    private var isInPageBar: Bool { pageGroup == nil && isInBar && bar != nil }
 
     /// A stop that is off stays reachable while it has a menu, so its actions (a mod's Delete)
     /// still are.

@@ -55,6 +55,7 @@ private struct KeyCommands: ViewModifier {
     let perform: (InputCommand) -> Bool
     let keys: (KeyPress) -> KeyPress.Result
     @FocusState private var hasFocus: Bool
+    @Environment(\.controllerBar) private var bar
 
     func body(content: Content) -> some View {
         content
@@ -64,16 +65,22 @@ private struct KeyCommands: ViewModifier {
             .focusEffectDisabled()
             .onKeyPress(phases: [.down, .repeat]) { press in
                 if keys(press) == .handled {
-                    ControllerInput.shared.used(.keys)
+                    usedKeys()
                     return .handled
                 }
                 guard press.modifiers.isEmpty, let command = Self.command(for: press.key), perform(command) else { return .ignored }
-                ControllerInput.shared.used(.keys)
+                usedKeys()
                 return .handled
             }
             .defaultFocus($hasFocus, true)
             .onAppear { hasFocus = true }
             .controllerCommands(perform)
+    }
+
+    /// The keys move the page's own focus, so a controller's focus leaves the toolbar.
+    private func usedKeys() {
+        ControllerInput.shared.used(.keys)
+        bar?.leave()
     }
 
     private static func command(for key: KeyEquivalent) -> InputCommand? {
@@ -96,6 +103,8 @@ private struct ControllerTarget: ViewModifier {
     let perform: (InputCommand) -> Bool
     @Environment(\.inputLayer) private var inherited
     @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.controllerBar) private var bar
+    @Environment(\.isInControllerBar) private var isInBar
     @State private var id = UUID()
     @State private var isShown = false
     @State private var handler = LatestHandler()
@@ -115,7 +124,12 @@ private struct ControllerTarget: ViewModifier {
             }
     }
 
-    private var isAnswering: Bool { isShown && isEnabled && appearsActive }
+    /// While focus is in the page's toolbar only the toolbar answers on the page; sheets and
+    /// alerts above it are layers of their own.
+    private var isAnswering: Bool {
+        let isQuieted = bar?.quiets(layer: layer ?? inherited, isInBar: isInBar) == true
+        return isShown && isEnabled && appearsActive && !isQuieted
+    }
 }
 
 /// The handler a view gave with its latest update, so a command never reaches values it has

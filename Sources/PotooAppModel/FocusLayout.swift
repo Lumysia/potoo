@@ -3,7 +3,8 @@ import Foundation
 /// Where a game controller's focus is among a page's buttons and rows, found by where they sit
 /// on screen, so the d-pad goes the way it points whatever the layout. Focus starts on the
 /// default item, else the first on screen outside the bars (a sheet's Cancel or Done), which are
-/// reached by moving to them.
+/// reached by moving to them. A layout that waits to be entered (a page's toolbar) holds no focus
+/// until `enter` and again after `leave`.
 public struct FocusLayout<ID: Hashable> {
     public private(set) var focused: ID?
 
@@ -17,8 +18,13 @@ public struct FocusLayout<ID: Hashable> {
 
     private var items: [ID: Item] = [:]
     private var wasMoved = false
+    private let waitsToBeEntered: Bool
+    private var isEntered: Bool
 
-    public init() {}
+    public init(waitsToBeEntered: Bool = false) {
+        self.waitsToBeEntered = waitsToBeEntered
+        isEntered = !waitsToBeEntered
+    }
 
     public mutating func add(_ id: ID, isDefault: Bool = false, isInBar: Bool = false, isEnabled: Bool = true) {
         items[id, default: Item()].isShown = true
@@ -51,13 +57,32 @@ public struct FocusLayout<ID: Hashable> {
         return true
     }
 
+    /// Puts focus on where the layout starts, saying whether an item took it.
+    public mutating func enter() -> Bool {
+        isEntered = true
+        wasMoved = false
+        place()
+        return focused != nil
+    }
+
+    /// Takes focus away from a layout that waits to be entered, until it is entered again.
+    public mutating func leave() {
+        isEntered = !waitsToBeEntered
+        place()
+    }
+
     private var reachable: [ID: Item] {
         items.filter { $0.value.isShown && $0.value.isEnabled }
     }
 
     /// Keeps focus on an item that can take it: the default one until the player moves, and
-    /// otherwise the one first on screen, outside the bars while there is one.
+    /// otherwise the one first on screen, outside the bars while there is one. A layout waiting
+    /// to be entered keeps none, and one entered with nothing left to focus waits again.
     private mutating func place() {
+        guard isEntered else {
+            focused = nil
+            return
+        }
         let reachable = self.reachable
         if let focused, reachable[focused] != nil, wasMoved || reachable[focused]?.isDefault == true {
             return
@@ -65,7 +90,10 @@ public struct FocusLayout<ID: Hashable> {
         let start = reachable.first { $0.value.isDefault }?.key
             ?? reachable.min { Self.startsBefore($0.value, $1.value) }?.key
         if focused != start { focused = start }
-        if start == nil { wasMoved = false }
+        if start == nil {
+            wasMoved = false
+            isEntered = !waitsToBeEntered
+        }
     }
 
     private static func startsBefore(_ a: Item, _ b: Item) -> Bool {

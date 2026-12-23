@@ -53,8 +53,9 @@ extension View {
 
     /// Makes this menu a stop that A or the Menu button opens as the controller's menu panel of
     /// `list`, for a menu that holds what a panel can't show, such as Share or a second line.
-    func controllerOpens(_ list: ChoiceList, shape: FocusRingShape = .rounded(12)) -> some View {
-        modifier(MenuStop(list: list, shape: shape))
+    /// A menu among a page's toolbar buttons is in its bar (`controllerFocus`).
+    func controllerOpens(_ list: ChoiceList, isInBar: Bool = false, shape: FocusRingShape = .rounded(12)) -> some View {
+        modifier(MenuStop(list: list, isInBar: isInBar, shape: shape))
     }
 
     /// Gives this view `list` as its context menu, and as what a controller's Menu button opens
@@ -83,11 +84,12 @@ struct ChoicesMenu<Label: View>: View {
 
 private struct MenuStop: ViewModifier {
     let list: ChoiceList
+    let isInBar: Bool
     let shape: FocusRingShape
     @Environment(\.showChoices) private var showChoices
 
     func body(content: Content) -> some View {
-        content.controllerFocus(shape: shape) { command in
+        content.controllerFocus(isInBar: isInBar, shape: shape) { command in
             guard command == .activate || command == .menu else { return false }
             showChoices(list)
             return true

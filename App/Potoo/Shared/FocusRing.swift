@@ -20,6 +20,7 @@ enum FocusRingShape {
 extension View {
     /// Shows that focus is on this view while the screen shows its focus (`showsInputFocus`):
     /// only after the keys or a controller were used, and gone at the next click, scroll or touch.
+    /// While a controller's focus is in the page's toolbar, only the toolbar shows it.
     func inputFocus(_ isFocused: Bool, _ look: FocusLook) -> some View {
         modifier(InputFocus(isFocused: isFocused, look: look))
     }
@@ -30,12 +31,15 @@ private struct InputFocus: ViewModifier {
     let look: FocusLook
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.showsInputFocus) private var showsInputFocus
+    @Environment(\.controllerBar) private var bar
+    @Environment(\.isInControllerBar) private var isInBar
+    @Environment(\.inputLayer) private var layer
 
     private static let gap: CGFloat = 3
     private static let width: CGFloat = 2.5
     private static let growth: CGFloat = 14
 
-    private var isShown: Bool { isFocused && showsInputFocus }
+    private var isShown: Bool { isFocused && showsInputFocus && bar?.quiets(layer: layer, isInBar: isInBar) != true }
 
     func body(content: Content) -> some View {
         switch look {

@@ -37,9 +37,7 @@ private struct DownloadsButton: View {
     }
 
     var body: some View {
-        Button {
-            app.downloadsSection = section
-        } label: {
+        Button(action: open) {
             DownloadsRing(downloads: app.downloads)
         }
         .help("Downloads")
@@ -50,6 +48,11 @@ private struct DownloadsButton: View {
         .sheet(isPresented: isRegular ? .constant(false) : isShown) {
             DownloadsView(model: app.downloads, showsDone: true).sheetSize()
         }
+        .controllerFocus(isInBar: true, shape: .circle, action: open)
+    }
+
+    private func open() {
+        app.downloadsSection = section
     }
 }
 
