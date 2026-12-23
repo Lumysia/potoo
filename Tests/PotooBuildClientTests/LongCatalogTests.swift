@@ -37,7 +37,7 @@ struct LongCatalogTests {
         try Wire.encode(catalog).write(to: source)
         let file = try await fake.burrow.files.add(.copy(source), readers: .messageReaders)
         let message = try LongHostCatalog(offer: catalog.offer, published: catalog.published)
-        let attachment = AttachmentDraft(source: .copy(source), name: "catalog.json", mediaType: "application/json").attachment(file: file, original: nil)
+        let attachment = BurrowCore.Attachment(file: file, name: "catalog.json", mediaType: "application/json")
         fake.receive(.app(AppPayload(kind: KindName(LongHostCatalog.descriptor.name), version: LongHostCatalog.descriptor.version, bytes: try message.encoded())), from: host, attachments: [attachment])
         return file
     }

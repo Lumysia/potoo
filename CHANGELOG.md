@@ -19,6 +19,7 @@
 - Restoring an old save, or bringing in one from years ago, works when the game's list of kept saves is full. The save could be dropped from the list before it was put back.
 - Moving the games folder never deletes the old folder while the new one can't be found.
 - One game whose files can't be read no longer keeps the others from being brought back after Potoo was closed in the middle of something.
+- When a Mac that builds games runs a newer Potoo than your device and sends something the device can't read, the game says it needs a newer version of Potoo instead of waiting forever.
 - A Mac that builds games shows all of them to your devices and friends, however many it has. With a few dozen games the list became too long to send, and devices kept an old one or saw no games at all. Both sides need this version.
 - A Mac that builds games no longer stops answering everyone when a friend asks for a game with mods and then goes offline. The mods are fetched on the side, and once is enough.
 - Potoo no longer loses files when something goes wrong while it saves them. Cheats and amiibo that can't move into iCloud, because it is full for example, stay on the device and move the next time. A list of game folders that can't be read is kept instead of being replaced by an empty one, a build host deletes no files while it can't tell which ones other games need, and a new amiibo never takes the place of another with the same name.

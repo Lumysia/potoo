@@ -373,8 +373,30 @@ extension BurrowBuildClient {
                 break
             }
         } catch {
-            return
+            transferLog.problem("phase=read-host-message kind=\(payload.kind.rawValue) version=\(payload.version) reason=\(error.logged)")
+            if fromHost, error.code == Reason.needsNewerApp.code { end(payload, from: host, because: error) }
         }
+    }
+
+    /// Ends the request a newer host's last word is about, which this app can't read, so nothing
+    /// waits for it forever.
+    func end(_ payload: AppPayload, from host: PotooInterface.PersonID, because reason: Reason) {
+        guard let request = try? Wire.decode(AnsweredRequest.self, from: payload.bytes).request, hostOf[request] == host else { return }
+        switch payload.kind.rawValue {
+        case BuildFinished.descriptor.name:
+            let log = log(of: request)
+            log.append(.finished(.failed(step: "receive", logTail: [], reason: reason)))
+            log.finish()
+        case PipelineReady.descriptor.name, PipelineFailed.descriptor.name:
+            pipelineLog.append(.failed(request: request, reason: reason))
+        default:
+            break
+        }
+    }
+
+    /// What every answer of a host has, whatever its version.
+    private struct AnsweredRequest: Decodable {
+        var request: BuildRequestID
     }
 
     func name(_ person: BurrowCore.PersonID) async {
