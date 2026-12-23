@@ -103,7 +103,7 @@ struct FrameworkControl: GameControl {
     }
 }
 
-struct GameFramework: @unchecked Sendable, EndableGame {
+struct GameFramework: @unchecked Sendable {
     private typealias Api = @convention(c) () -> Int32
     private typealias Start = @convention(c) () -> UnsafePointer<CChar>?
     private typealias View = @convention(c) () -> UnsafeMutableRawPointer?
@@ -228,6 +228,8 @@ struct GameFramework: @unchecked Sendable, EndableGame {
         }
     }
 }
+
+extension GameFramework: EndableGame {}
 
 private final class MainThreadCall: @unchecked Sendable {
     let run: @MainActor () -> Void
