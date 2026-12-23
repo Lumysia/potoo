@@ -7,6 +7,7 @@
 - Linking a device again right after cancelling works. The cancelled attempt could end the new one.
 - A large save or archive you import no longer freezes Potoo while it is copied and unpacked, and a link's preview that couldn't be loaded is tried again the next time you see it.
 - The chat's message bar and the small symbols on posts and build host requests grow with the text size you picked.
+- A name typed for a friend, a group or a build source is kept when you leave the page without pressing Done.
 - Friends see that you started a game also when Potoo was closed while you played.
 - The number of free seats shown for an open room is the one the room has now.
 - With VoiceOver on, a game's buttons are always there, not only while a pointer rests on its tile. At the largest text sizes, the choices under a post stack instead of running off the side.
