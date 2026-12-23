@@ -73,74 +73,27 @@ struct LibraryView: View {
                     .accessibilityAddTraits(.isHeader)
                 #endif
                 if !model.games.isEmpty {
-                VStack(spacing: 14) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 3) {
-                            (model.filter == .installed ? Text("Installed") : Text("Your Games"))
-                                .font(.title2.bold())
-                                .accessibilityAddTraits(.isHeader)
-                            Text("\(games.count) Total")
-                                .font(.headline.weight(.regular))
-                                .foregroundStyle(.secondary)
-                                .contentTransition(.numericText())
+                    VStack(spacing: 14) {
+                        HStack {
+                            SectionHeading(title: model.filter == .installed ? Text("Installed") : Text("Your Games"), count: Text("\(games.count) Total"))
+                            LibraryViewOptions(model: model)
+                                .labelStyle(.iconOnly)
+                                .menuIndicator(.hidden)
+                                .menuStyle(.button)
+                                .buttonStyle(.glass)
+                                .buttonBorderShape(.circle)
+                                .controlSize(.large)
                         }
-                        Spacer()
-                        LibraryViewOptions(model: model)
-                            .labelStyle(.iconOnly)
-                            .menuIndicator(.hidden)
-                            .menuStyle(.button)
-                            .buttonStyle(.glass)
-                            .buttonBorderShape(.circle)
-                            .controlSize(.large)
+                        installed(games)
                     }
-                    if games.isEmpty, !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        ContentUnavailableView.search(text: model.searchText)
-                    } else if games.isEmpty {
-                        ContentUnavailableView("No Installed Games", systemImage: "arrow.down.circle", description: Text("Games installed on this device appear here."))
-                    } else if isWide {
-                        LazyVGrid(columns: LibraryGrid.columns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
-                            ForEach(games) { game in
-                                GameTile(game: game, primary: actions, isSelected: model.selection == game.id)
-                                    .id(game.id)
-                                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
-                            }
-                        }
-                    } else {
-                        LazyVStack(spacing: 22) {
-                            ForEach(games) { game in
-                                GameRow(game: game, primary: actions, isSelected: model.selection == game.id)
-                                    .id(game.id)
-                                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97)))
-                            }
-                        }
-                    }
-                }
                 }
                 ForEach(model.shelves) { shelf in
                     VStack(spacing: 14) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("Available from \(shelf.host.name)")
-                                .font(.title2.bold())
-                                .accessibilityAddTraits(.isHeader)
-                            Text("\(shelf.offers.count) Not Installed")
-                                .font(.headline.weight(.regular))
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        if isWide {
-                            LazyVGrid(columns: LibraryGrid.columns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
-                                ForEach(shelf.offers) { offer in
-                                    OfferTile(offer: offer, isSelected: model.selection == offer.id) { getting = offer }
-                                        .id(offer.id)
-                                }
-                            }
-                        } else {
-                            LazyVStack(spacing: 22) {
-                                ForEach(shelf.offers) { offer in
-                                    OfferRow(offer: offer, isSelected: model.selection == offer.id) { getting = offer }
-                                        .id(offer.id)
-                                }
-                            }
+                        SectionHeading(title: Text("Available from \(shelf.host.name)"), count: Text("\(shelf.offers.count) Not Installed"))
+                        CoverLayout(shelf.offers, isWide: isWide) { offer in
+                            OfferTile(offer: offer, isSelected: model.selection == offer.id) { getting = offer }
+                        } row: { offer in
+                            OfferRow(offer: offer, isSelected: model.selection == offer.id) { getting = offer }
                         }
                     }
                 }
@@ -151,6 +104,21 @@ struct LibraryView: View {
             .padding(.vertical, 12)
             .animation(reduceMotion ? nil : .snappy(duration: 0.32), value: model.filter)
             .animation(reduceMotion ? nil : .smooth(duration: 0.32), value: model.order)
+        }
+    }
+
+    @ViewBuilder
+    private func installed(_ games: [Game]) -> some View {
+        if !games.isEmpty {
+            CoverLayout(games, isWide: isWide) { game in
+                GameTile(game: game, primary: actions, isSelected: model.selection == game.id)
+            } row: { game in
+                GameRow(game: game, primary: actions, isSelected: model.selection == game.id)
+            }
+        } else if !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            ContentUnavailableView.search(text: model.searchText)
+        } else {
+            ContentUnavailableView("No Installed Games", systemImage: "arrow.down.circle", description: Text("Games installed on this device appear here."))
         }
     }
 
@@ -204,7 +172,62 @@ struct LibraryView: View {
     }
 }
 
-/// What Home and the Library say before the device has any game.
+/// The name of a part of the Library over how many games it has.
+private struct SectionHeading: View {
+    let title: Text
+    let count: Text
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            title
+                .font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+            count
+                .font(.headline.weight(.regular))
+                .foregroundStyle(.secondary)
+                .contentTransition(.numericText())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Games as a grid of tiles where there is width for one, else as a list of rows.
+private struct CoverLayout<Item: Identifiable, Tile: View, Row: View>: View {
+    let items: [Item]
+    let isWide: Bool
+    @ViewBuilder let tile: (Item) -> Tile
+    @ViewBuilder let row: (Item) -> Row
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(_ items: [Item], isWide: Bool, @ViewBuilder tile: @escaping (Item) -> Tile, @ViewBuilder row: @escaping (Item) -> Row) {
+        self.items = items
+        self.isWide = isWide
+        self.tile = tile
+        self.row = row
+    }
+
+    private var transition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.97))
+    }
+
+    var body: some View {
+        if isWide {
+            LazyVGrid(columns: LibraryGrid.columns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
+                ForEach(items) { item in
+                    tile(item).id(item.id).transition(transition)
+                }
+            }
+        } else {
+            LazyVStack(spacing: 22) {
+                ForEach(items) { item in
+                    row(item).id(item.id).transition(transition)
+                }
+            }
+        }
+    }
+}
+
+/// What the Library says when the games on this device couldn’t be read.
 private struct UnreadableLibrary: View {
     let reason: Reason
     let model: LibraryModel
@@ -220,6 +243,7 @@ private struct UnreadableLibrary: View {
     }
 }
 
+/// What Home and the Library say before the device has any game.
 struct NoGamesYet: View {
     @Environment(AppModel.self) private var app
 
@@ -277,127 +301,5 @@ private struct LibraryViewOptions: View {
 
     private func choice<Value: Hashable>(_ option: (value: Value, name: Text), _ setting: ReferenceWritableKeyPath<LibraryModel, Value>) -> Choice {
         Choice(id: "\(option.value)", title: option.name, isChecked: model[keyPath: setting] == option.value) { model[keyPath: setting] = option.value }
-    }
-}
-
-/// The picture of a game a host offers and this device doesn't have yet.
-private struct OfferCover: View {
-    let offer: LibraryModel.Offer
-    @State private var artwork = GameArtwork()
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: GameCover.defaultRadius, style: .continuous)
-        shape
-            .fill(Theme.placeholder.gradient)
-            .aspectRatio(1, contentMode: .fit)
-            .overlay {
-                if let image = artwork.image(for: offer.cover) {
-                    Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFill()
-                } else {
-                    Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(Theme.onFill.opacity(0.9))
-                }
-            }
-            .clipShape(shape)
-            .gameArtwork(offer.cover, into: $artwork)
-            .accessibilityHidden(true)
-    }
-}
-
-/// A host's offer in the grid, with Get where a game's tile has Play.
-private struct OfferTile: View {
-    let offer: LibraryModel.Offer
-    let isSelected: Bool
-    let get: () -> Void
-    @State private var isHovered = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            OfferCover(offer: offer)
-                .inputFocus(isSelected, .lift)
-                .overlay(alignment: .bottomTrailing) {
-                    TileAction(isShown: showsAction, action: get) { Text("Get") }
-                        .accessibilityLabel(Text("Get \(offer.game.name.resolved())"))
-                }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(offer.game.name.resolved()).font(.headline).lineLimit(2)
-                if let version = offer.game.versions.last {
-                    Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
-                }
-                OfferHosts(offer: offer)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .onHover { isHovered = $0 }
-    }
-
-    private var showsAction: Bool {
-        #if os(macOS)
-        isHovered
-        #else
-        true
-        #endif
-    }
-}
-
-private struct OfferRow: View {
-    let offer: LibraryModel.Offer
-    let isSelected: Bool
-    let get: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            OfferCover(offer: offer)
-                .frame(width: 62)
-                .inputFocus(isSelected, .lift)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(offer.game.name.resolved()).font(.headline).lineLimit(3)
-                if let version = offer.game.versions.last {
-                    Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
-                }
-                OfferHosts(offer: offer)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: get) {
-                Text("Get").fontWeight(.semibold).frame(minWidth: 48)
-            }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .accessibilityLabel(Text("Get \(offer.game.name.resolved())"))
-        }
-    }
-}
-
-private struct GetGameSheet: View {
-    let offer: LibraryModel.Offer
-    let model: LibraryModel
-    @Environment(\.dismiss) private var dismiss
-    @State private var failure: Reason?
-
-    var body: some View {
-        NavigationStack {
-            InstallPlanView(sources: offer.sources) { plan in
-                failure = await model.get(plan)
-                if failure == nil { dismiss() }
-            }
-            .toolbarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-            }
-            .failureAlert($failure)
-        }
-    }
-}
-
-private struct OfferHosts: View {
-    let offer: LibraryModel.Offer
-
-    var body: some View {
-        if !offer.otherHosts.isEmpty {
-            Text("Also on \(offer.otherHosts.map(\.name).formatted(.list(type: .and)))")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        }
     }
 }

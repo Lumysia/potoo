@@ -45,6 +45,23 @@ struct ThisMacHostPage: View {
     }
 
     @ViewBuilder private var sections: some View {
+        service
+        if case .on(let card?) = model.state {
+            sharing(card)
+        }
+        if !model.people.isEmpty {
+            people
+        }
+        if let folders = model.folders {
+            gameFolders(folders)
+            buildFolder(folders)
+        }
+        if case .on = model.state {
+            pipelineArchives
+        }
+    }
+
+    private var service: some View {
         Section {
             LabeledContent("Status") { model.statusText(since: true) }
             if model.started != nil {
@@ -75,100 +92,107 @@ struct ThisMacHostPage: View {
         } footer: {
             Text("Runs while Potoo is closed and starts when you log in, until you stop it.")
         }
-        if case .on(let card?) = model.state {
-            Section {
-                LabeledContent("Name") { Text(verbatim: card.name) }
-                LabeledContent("Friend Code") {
-                    Text(verbatim: card.friendCode).font(.body.monospaced())
-                }
-                .copyable(card.friendCode, sharing: true)
-                VStack(spacing: 12) {
-                    if let image = QRCode.image(for: Data(card.friendCode.utf8)) {
-                        image
-                            .interpolation(.none)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxWidth: 120)
-                            .accessibilityLabel(Text("Code to scan"))
-                    }
-                    ShareLink(item: card.friendCode) {
-                        Label("Share Friend Code", systemImage: "square.and.arrow.up")
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 4)
-            } header: {
-                Text("Share This Mac")
-            } footer: {
-                Text("Show this code to the person who wants to use this Mac, or send it to them.")
+    }
+
+    private func sharing(_ card: HostCard) -> some View {
+        Section {
+            LabeledContent("Name") { Text(verbatim: card.name) }
+            LabeledContent("Friend Code") {
+                Text(verbatim: card.friendCode).font(.body.monospaced())
             }
-        }
-        if !model.people.isEmpty {
-            Section("People") {
-                ForEach(model.people) { person in
-                    HostPersonRow(person: person) { allow in await model.answer(person, allow: allow) }
+            .copyable(card.friendCode, sharing: true)
+            VStack(spacing: 12) {
+                if let image = QRCode.image(for: Data(card.friendCode.utf8)) {
+                    image
+                        .interpolation(.none)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 120)
+                        .accessibilityLabel(Text("Code to scan"))
+                }
+                ShareLink(item: card.friendCode) {
+                    Label("Share Friend Code", systemImage: "square.and.arrow.up")
                 }
             }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+        } header: {
+            Text("Share This Mac")
+        } footer: {
+            Text("Show this code to the person who wants to use this Mac, or send it to them.")
         }
-        if let folders = model.folders {
-            Section {
-                ForEach(folders.games) { folder in
-                    GameFolderRow(folder: folder, hostIsOn: model.isOn) {
-                        Task { await model.removeGameFolder(folder.folder) }
-                    }
+    }
+
+    private var people: some View {
+        Section("People") {
+            ForEach(model.people) { person in
+                HostPersonRow(person: person) { allow in await model.answer(person, allow: allow) }
+            }
+        }
+    }
+
+    private func gameFolders(_ folders: HostFolders) -> some View {
+        Section {
+            ForEach(folders.games) { folder in
+                GameFolderRow(folder: folder, hostIsOn: model.isOn) {
+                    Task { await model.removeGameFolder(folder.folder) }
                 }
-                Button("Add Folder…") { choose(.games) }
-                    .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder], allowsMultipleSelection: choice == .games) { result in
-                        guard case .success(let folders) = result, let first = folders.first else { return }
-                        Task {
-                            switch choice {
-                            case .games: await model.addGameFolders(folders)
-                            case .builds: await model.setOutput(first)
-                            }
+            }
+            Button("Add Folder…") { choose(.games) }
+                .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder], allowsMultipleSelection: choice == .games) { result in
+                    guard case .success(let folders) = result, let first = folders.first else { return }
+                    Task {
+                        switch choice {
+                        case .games: await model.addGameFolders(folders)
+                        case .builds: await model.setOutput(first)
                         }
                     }
-            } header: {
-                Text("Game Folders")
-            } footer: {
-                Text("Potoo finds NSP and XCI game files in these folders and their subfolders, however they’re arranged, and matches updates and add-on content to their games. Your files are never moved or changed.")
-            }
-            Section {
-                LabeledContent("Build Folder") {
-                    Text(verbatim: folders.output.abbreviatedPath)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .help(Text(verbatim: folders.output.path))
                 }
-                if !folders.outputConnected {
-                    Label("This folder’s drive isn’t connected. Building waits until it is.", systemImage: "externaldrive.badge.exclamationmark")
-                        .foregroundStyle(.secondary)
-                } else if let available = folders.outputAvailableBytes {
-                    LabeledContent("Available") { Text(available, format: .byteCount(style: .file)) }
-                }
-                HStack {
-                    Button("Choose…") { choose(.builds) }
-                    if !folders.outputIsDefault {
-                        Button("Use Default") { Task { await model.setOutput(nil) } }
-                    }
-                    Spacer()
-                    if FileManager.default.fileExists(atPath: folders.output.path) {
-                        Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folders.output]) }
-                    }
-                }
-            } header: {
-                Text("Builds for Your Devices")
-            } footer: {
-                Text("What this Mac builds for your devices to download is kept here, apart from the games you play on this Mac, and each can take tens of gigabytes. Changing the folder restarts the build host; builds already made stay where they are.")
-            }
+        } header: {
+            Text("Game Folders")
+        } footer: {
+            Text("Potoo finds NSP and XCI game files in these folders and their subfolders, however they’re arranged, and matches updates and add-on content to their games. Your files are never moved or changed.")
         }
-        if case .on = model.state {
-            Section {
-                Toggle("Make Pipeline Archives", isOn: Binding(get: { model.makesPipelineArchives }, set: { on in
-                    Task { await model.setMakesPipelineArchives(on) }
-                }))
-            } footer: {
-                Text("Compiling takes a long time for big games. With it off, each device builds its own pipelines the first time it plays.")
+    }
+
+    private func buildFolder(_ folders: HostFolders) -> some View {
+        Section {
+            LabeledContent("Build Folder") {
+                Text(verbatim: folders.output.abbreviatedPath)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(Text(verbatim: folders.output.path))
             }
+            if !folders.outputConnected {
+                Label("This folder’s drive isn’t connected. Building waits until it is.", systemImage: "externaldrive.badge.exclamationmark")
+                    .foregroundStyle(.secondary)
+            } else if let available = folders.outputAvailableBytes {
+                LabeledContent("Available") { Text(available, format: .byteCount(style: .file)) }
+            }
+            HStack {
+                Button("Choose…") { choose(.builds) }
+                if !folders.outputIsDefault {
+                    Button("Use Default") { Task { await model.setOutput(nil) } }
+                }
+                Spacer()
+                if FileManager.default.fileExists(atPath: folders.output.path) {
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folders.output]) }
+                }
+            }
+        } header: {
+            Text("Builds for Your Devices")
+        } footer: {
+            Text("What this Mac builds for your devices to download is kept here, apart from the games you play on this Mac, and each can take tens of gigabytes. Changing the folder restarts the build host; builds already made stay where they are.")
+        }
+    }
+
+    private var pipelineArchives: some View {
+        Section {
+            Toggle("Make Pipeline Archives", isOn: Binding(get: { model.makesPipelineArchives }, set: { on in
+                Task { await model.setMakesPipelineArchives(on) }
+            }))
+        } footer: {
+            Text("Compiling takes a long time for big games. With it off, each device builds its own pipelines the first time it plays.")
         }
     }
 
