@@ -26,7 +26,9 @@ public final class AppModel {
     /// Each section's own stack of game pages, so a game opened from Home stays in Home.
     public var paths: [AppSection: [LibraryDestination]] = [:]
     public var isShowingMe = false
-    public var isShowingDownloads = false
+    /// The section whose Downloads button has its list open. Home and the Library each have one and
+    /// both stay loaded, and a window presents only one thing at a time.
+    public var downloadsSection: AppSection?
     public var isAddingGame = false
     public var isAddingFriend = false
     public var isComposingMoment = false
@@ -105,7 +107,8 @@ public final class AppModel {
             paths[.library] = [.game(title)]
         case .downloads:
             section = .library
-            isShowingDownloads = true
+            paths[.library] = []
+            downloadsSection = .library
         case .addGame:
             section = .library
             isAddingGame = true

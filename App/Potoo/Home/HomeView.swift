@@ -36,7 +36,7 @@ private struct HomeView: View {
             .navigationTitle(model.features.isEmpty ? Text("Home") : Text(""))
             .toolbarTitleDisplayMode(.inline)
             .toolbarWithMeButton {
-                DownloadsToolbarItem(downloads: app.downloads)
+                DownloadsToolbarItem(app: app, section: .home)
                 UpdatesToolbarItem(library: model.library, failure: $updateFailure)
             }
             .failureAlert($updateFailure)
