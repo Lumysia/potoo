@@ -48,11 +48,20 @@ jobs:
               - 'App/**'
               - 'Package.swift'
               - 'Package.resolved'
+              - 'Sources/NX2PotooCommands/**'
+              - 'Sources/NXNativeBuild/**'
               - 'Sources/PotooAppModel/**'
               - 'Sources/PotooAssembly/**'
+              - 'Sources/PotooBuildClient/**'
+              - 'Sources/PotooBuildHost/**'
+              - 'Sources/PotooCable/**'
+              - 'Sources/PotooConsole/**'
               - 'Sources/PotooICloud/**'
+              - 'Sources/PotooInstall/**'
               - 'Sources/PotooInterface/**'
+              - 'Sources/PotooLoopback/**'
               - 'Sources/PotooNxnative/**'
+              - 'Sources/PotooRoomServer/**'
               - 'Sources/PotooSettings/**'
               - 'Sources/PotooSystem/**'
               - '.github/workflows/ci.yml'
@@ -81,11 +90,17 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: apt-get update && apt-get install -y libsqlite3-dev zlib1g-dev
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
         with:
           path: .build
-          key: linux-${{ needs.changes.outputs.swift }}-${{ hashFiles('Package.resolved') }}
+          key: linux-${{ needs.changes.outputs.swift }}-${{ hashFiles('Package.resolved') }}-${{ github.sha }}
+          restore-keys: linux-${{ needs.changes.outputs.swift }}-${{ hashFiles('Package.resolved') }}-
       - run: swift build --build-tests
+      - uses: actions/cache/save@v6
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        with:
+          path: .build
+          key: linux-${{ needs.changes.outputs.swift }}-${{ hashFiles('Package.resolved') }}-${{ github.sha }}
       - run: swift test --skip-build --event-stream-output-path test-events.jsonl --event-stream-version 0
         timeout-minutes: 10
         env:

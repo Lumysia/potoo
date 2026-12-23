@@ -1,6 +1,7 @@
 name: Potoo
 options:
   developmentLanguage: en
+  postGenCommand: mkdir -p Potoo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm && cp ../Package.resolved Potoo.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
   deploymentTarget:
     iOS: "26.0"
     macOS: "26.0"
