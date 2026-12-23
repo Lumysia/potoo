@@ -69,18 +69,42 @@ private struct TrackpadSwipes: ViewModifier {
     let moved: (CGFloat) -> Void
     let ended: (CGFloat, CGFloat) -> Void
     let stepped: (Int) -> Void
-    @State private var reader = ScrollWheelReader()
+    @State private var isOver = false
 
     func body(content: Content) -> some View {
-        reader.moved = moved
-        reader.ended = ended
-        reader.stepped = stepped
-        return content
+        content
             .onContinuousHover { phase in
-                if case .active = phase { reader.isOver = true } else { reader.isOver = false }
+                if case .active = phase { isOver = true } else { isOver = false }
             }
-            .onAppear { reader.start() }
-            .onDisappear { reader.stop() }
+            .onDisappear { isOver = false }
+            .background(ScrollWheel(isOver: isOver, moved: moved, ended: ended, stepped: stepped))
+    }
+}
+
+/// Keeps the reader of the window's scroll events for as long as the row is in the window, with
+/// the row's latest actions.
+private struct ScrollWheel: NSViewRepresentable {
+    let isOver: Bool
+    let moved: (CGFloat) -> Void
+    let ended: (CGFloat, CGFloat) -> Void
+    let stepped: (Int) -> Void
+
+    func makeCoordinator() -> ScrollWheelReader { ScrollWheelReader() }
+
+    func makeNSView(context: Context) -> NSView {
+        context.coordinator.start()
+        return NSView()
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        context.coordinator.isOver = isOver
+        context.coordinator.moved = moved
+        context.coordinator.ended = ended
+        context.coordinator.stepped = stepped
+    }
+
+    static func dismantleNSView(_ view: NSView, coordinator: ScrollWheelReader) {
+        coordinator.stop()
     }
 }
 

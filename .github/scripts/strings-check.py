@@ -108,6 +108,12 @@ def registered_texts():
                     yield path.relative_to(ROOT), text
 
 
+def reasons_without_text():
+    declared = (ROOT / "Sources/PotooInterface/Foundation/Reason.swift").read_text(encoding="utf-8")
+    texts = (ROOT / "App/Potoo/Shared/ReasonText.swift").read_text(encoding="utf-8")
+    return [name for name in re.findall(r"static let (\w+) = declare\(", declared) if f"Reason.{name}.code" not in texts]
+
+
 def extracted_keys(folders):
     keys = {}
     files = [file for folder in folders for file in Path(folder).rglob("*.stringsdata")]
@@ -136,6 +142,7 @@ def main():
     for path, text in registered_texts():
         if text not in CATALOGS["RegisteredText"]["strings"]:
             problems.append(f"RegisteredText: {text!r} has no row ({path})")
+    problems += [f"ReasonText.swift: Reason.{name} has no text" for name in reasons_without_text()]
     if folders := sys.argv[1:]:
         extracted = extracted_keys(folders)
         for (table, key), place in sorted(extracted.items()):

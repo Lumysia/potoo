@@ -197,6 +197,7 @@ private struct ChatHeader: View {
     static func overhang(in height: UserInterfaceSizeClass?) -> CGFloat { 0 }
     #else
     @Environment(\.verticalSizeClass) private var height
+    @ScaledMetric(relativeTo: .caption) private var chevron: CGFloat = 8
 
     @ViewBuilder
     private var label: some View {
@@ -227,7 +228,7 @@ private struct ChatHeader: View {
                 .lineLimit(1)
             if open != nil {
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.system(size: chevron, weight: .bold))
                     .foregroundStyle(.secondary)
             }
         }

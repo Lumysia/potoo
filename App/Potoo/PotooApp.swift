@@ -70,6 +70,7 @@ struct PotooApp: App {
             WorkKeeper.shared.follow(players)
             await players.start(resuming: LaunchOptions().route)
         } catch {
+            Log("startup").problem("phase=open reason=\(error)")
             startup = .failed(error)
         }
     }
@@ -129,7 +130,7 @@ struct StartFailure: View {
     let reason: Reason
 
     var body: some View {
-        ContentUnavailableView("Potoo Couldn’t Start", systemImage: "exclamationmark.triangle", description: Text(verbatim: reason.description))
+        ContentUnavailableView("Potoo Couldn’t Start", systemImage: "exclamationmark.triangle", description: Text(reason.message))
     }
 }
 

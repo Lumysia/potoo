@@ -11,8 +11,6 @@ import SwiftUI
 /// goes above the field (the message being answered or edited, the picked photos) flows out of the
 /// field's glass and back into it.
 struct Composer: View {
-    static let height: CGFloat = 40
-
     let friends: FriendsModel
     @Bindable var model: ComposerModel
     let picker: MediaPicker
@@ -21,7 +19,9 @@ struct Composer: View {
     let isFocused: FocusState<Bool>.Binding
     let send: (ComposerModel.Outgoing, MediaSelection) async -> Bool
     @Namespace private var glass
+    @ScaledMetric(relativeTo: .body) private var scaledHeight: CGFloat = 40
 
+    private var height: CGFloat { min(scaledHeight, 56) }
     private var canSend: Bool { friends.canSend(text: model.text, media: picker.selection) && !picker.isImporting }
 
     var body: some View {
@@ -48,14 +48,14 @@ struct Composer: View {
                     .font(.footnote)
                 }
                 HStack(alignment: .bottom, spacing: 8) {
-                    AttachMenu(picker: picker, chat: chat)
-                        .frame(width: Self.height, height: Self.height)
+                    AttachMenu(side: height, picker: picker, chat: chat)
+                        .frame(width: height, height: height)
                     field
                 }
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            SendButton(isVisible: canSend, action: submit)
+            SendButton(side: height - 8, isVisible: canSend, action: submit)
                 .padding(4)
         }
         .padding(.horizontal)
@@ -73,9 +73,9 @@ struct Composer: View {
             .lineLimit(1...5)
             .textFieldStyle(.plain)
             .padding(.leading, 14)
-            .padding(.trailing, 44)
+            .padding(.trailing, height + 4)
             .padding(.vertical, 9)
-            .frame(minHeight: Self.height)
+            .frame(minHeight: height)
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
             .glassEffectID("field", in: glass)
             .onSubmit(submit)
@@ -105,6 +105,7 @@ struct Composer: View {
 /// into the room the player hosts or, without one, through a game picked here. Over a running
 /// game only the hosted room is offered, since picking a game would leave the one being played.
 private struct AttachMenu: View {
+    let side: CGFloat
     let picker: MediaPicker
     let chat: InviteChat?
     @Environment(AppModel.self) private var app
@@ -135,7 +136,7 @@ private struct AttachMenu: View {
             Label("Attach", systemImage: "plus")
         }
         .font(.title3.weight(.semibold))
-        .glassCircle(side: Composer.height)
+        .glassCircle(side: side)
         .picksMedia(into: picker, isPresented: $isPickingMedia)
         .picksFiles(into: picker, isPresented: $isPickingFiles)
         .findsGamesToPlayTogether($games)
@@ -178,6 +179,7 @@ private struct ModeBanner: View {
 }
 
 private struct SendButton: View {
+    let side: CGFloat
     let isVisible: Bool
     let action: () -> Void
 
@@ -186,9 +188,9 @@ private struct SendButton: View {
     var body: some View {
         Button(action: action) {
             Label("Send", systemImage: "arrow.up")
-                .font(.system(size: 17, weight: .bold))
+                .font(.system(size: side * 17 / 32, weight: .bold))
         }
-        .glassCircle(side: 32, look: .prominent)
+        .glassCircle(side: side, look: .prominent)
         .keyboardShortcut(.return, modifiers: .command)
         .disabled(!isVisible)
         .allowsHitTesting(isVisible)

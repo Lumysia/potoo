@@ -49,6 +49,7 @@ public final class SaveImportModel {
     public private(set) var outcomes: [Outcome] = []
     public private(set) var isWorking = false
 
+    private static let log = Log("saves.import")
     private let services: AppServices
     private var hints: [String: TitleID] = [:]
     private var answering: CheckedContinuation<Answer?, Never>?
@@ -64,10 +65,10 @@ public final class SaveImportModel {
     public func bring(_ urls: [URL], for title: TitleID? = nil) async {
         for url in urls {
             do {
-                let name = try copyIn(url)
+                let name = try await copyIn(url)
                 if let title { hints[name] = title }
             } catch {
-                outcomes.append(.failed(item: url.lastPathComponent, Reason(error)))
+                outcomes.append(failed(url.lastPathComponent, Reason(error)))
             }
         }
         await pickUp()
@@ -109,9 +110,9 @@ public final class SaveImportModel {
         let name = item.lastPathComponent
         let unpacked: URL?
         do {
-            unpacked = try unpack(item)
+            unpacked = try await unpack(item)
         } catch {
-            outcomes.append(.failed(item: name, Reason(error)))
+            outcomes.append(failed(name, Reason(error)))
             file(item, into: Self.notImportedFolder)
             return
         }
@@ -120,7 +121,7 @@ public final class SaveImportModel {
         do throws(Reason) {
             found = try await services.saves.findSaves(in: unpacked ?? item, of: hints[name])
         } catch {
-            outcomes.append(.failed(item: name, error))
+            outcomes.append(failed(name, error))
             file(item, into: Self.notImportedFolder)
             return
         }
@@ -168,8 +169,13 @@ public final class SaveImportModel {
             return .imported(game: game, player: player.name)
         } catch {
             if error == .busy { return .waitsForGame(game: game) }
-            return .failed(item: item, error)
+            return failed(item, error)
         }
+    }
+
+    private func failed(_ item: String, _ reason: Reason) -> Outcome {
+        Self.log.problem("import reason=\(reason)")
+        return .failed(item: item, reason)
     }
 
     private func ask(_ question: Question) async -> Answer? {
@@ -179,20 +185,46 @@ public final class SaveImportModel {
         }
     }
 
-    private func copyIn(_ url: URL) throws -> String {
-        let scoped = url.startAccessingScope()
-        defer { if scoped { url.stopAccessingScope() } }
+    /// Copies the file beside the Import folder first and moves it in whole, so an import that
+    /// runs meanwhile never sees half of it.
+    private func copyIn(_ url: URL) async throws -> String {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         if url.standardizedFileURL.deletingLastPathComponent().path == folder.standardizedFileURL.path { return url.lastPathComponent }
+        let work = workFolder()
+        defer { try? FileManager.default.removeItem(at: work) }
+        let copy = work.appendingPathComponent(url.lastPathComponent)
+        try await Self.copy(url, to: copy)
         let target = Self.free(url.lastPathComponent, in: folder)
-        try FileManager.default.copyItem(at: url, to: target)
+        try FileManager.default.moveItem(at: copy, to: target)
         return target.lastPathComponent
     }
 
-    private func unpack(_ item: URL) throws -> URL? {
+    private func unpack(_ item: URL) async throws -> URL? {
         guard item.pathExtension.lowercased() == "zip" else { return nil }
-        let root = services.system.storage.folder(.temporary).appendingPathComponent("import-\(UUID().uuidString)", isDirectory: true)
-        let target = root.appendingPathComponent(item.deletingPathExtension().lastPathComponent, isDirectory: true)
+        let work = workFolder()
+        do {
+            return try await Self.unzip(item, into: work)
+        } catch {
+            try? FileManager.default.removeItem(at: work)
+            throw error
+        }
+    }
+
+    private func workFolder() -> URL {
+        services.system.storage.folder(.temporary).appendingPathComponent("import-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    @concurrent
+    private nonisolated static func copy(_ url: URL, to copy: URL) async throws {
+        let scoped = url.startAccessingScope()
+        defer { if scoped { url.stopAccessingScope() } }
+        try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: url, to: copy)
+    }
+
+    @concurrent
+    private nonisolated static func unzip(_ item: URL, into work: URL) async throws -> URL {
+        let target = work.appendingPathComponent(item.deletingPathExtension().lastPathComponent, isDirectory: true)
         try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
         try FileManager.default.unzipItem(at: item, to: target)
         return target
@@ -217,7 +249,7 @@ public final class SaveImportModel {
     }
 }
 
-private extension URL {
+private nonisolated extension URL {
     func startAccessingScope() -> Bool {
         #if canImport(Darwin)
         startAccessingSecurityScopedResource()

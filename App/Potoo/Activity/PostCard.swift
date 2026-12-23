@@ -11,6 +11,7 @@ struct PostCard: View {
     let view: (MediaViewing) -> Void
     let delete: (Moment) -> Void
     @State private var deletingComment: MomentComment?
+    @ScaledMetric(relativeTo: .caption2) private var likeBadge: CGFloat = 18
     @Environment(PlayersModel.self) private var players
 
     private var ownName: String? { players.active?.name }
@@ -135,9 +136,9 @@ struct PostCard: View {
             HStack(spacing: 6) {
                 if !moment.likes.isEmpty {
                     Image(systemName: "heart.fill")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(.system(size: likeBadge / 2, weight: .bold))
                         .foregroundStyle(Theme.onFill)
-                        .frame(width: 18, height: 18)
+                        .frame(width: likeBadge, height: likeBadge)
                         .background(Theme.like, in: .circle)
                     likersText
                         .lineLimit(1)

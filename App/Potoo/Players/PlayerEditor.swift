@@ -110,12 +110,12 @@ struct PlayerEditor: View {
 
     private func save() async {
         guard let keptName else { return }
-        if let editing {
+        let isSaved = if let editing {
             await players.edit(editing.id, name: keptName, avatar: avatar)
         } else {
-            _ = await players.add(name: keptName, avatar: avatar)
+            await players.add(name: keptName, avatar: avatar) != nil
         }
-        if players.failure == nil { dismiss() }
+        if isSaved { dismiss() }
     }
 }
 

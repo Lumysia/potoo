@@ -51,4 +51,15 @@ struct InviteStandingTests {
         #expect(play.missedRooms[room.pass.room] == .inviteExpired)
         #expect(InviteStanding(RoomInvite(pass: room.pass, expires: .distantFuture, state: invite.state), hostIsOnline: true, tried: play.missedRooms[room.pass.room]) == .over(.inviteExpired))
     }
+
+    @Test func aJoinThatFailsWhileTheGameStartsSaysWhy() async throws {
+        let scenario = try await FakeScenario.preview()
+        let services = TestWorld.services(on: scenario.device)
+        let room = try #require(await services.rooms.friendRooms(title: FakeSamples.lanternValley.title).first)
+        await scenario.device.engine.failNextNetwork()
+
+        let play = PlayModel(services: services)
+        #expect(await play.join(room.pass) == .unsupported)
+        #expect(await services.sessions.current() == nil)
+    }
 }

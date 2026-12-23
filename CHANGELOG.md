@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- When something fails, Potoo says what in more cases, in your language: a save in iCloud that just changed, a file too large to send, something only a room's host can do. These all said "Something went wrong.", and saves that couldn't be imported and a failed start showed an internal code.
+- Joining a room that fails while the game starts says why. The message could disappear before it was shown.
+- Linking a device again right after cancelling works. The cancelled attempt could end the new one.
+- A large save or archive you import no longer freezes Potoo while it is copied and unpacked, and a link's preview that couldn't be loaded is tried again the next time you see it.
+- The chat's message bar and the small symbols on posts and build host requests grow with the text size you picked.
 - Potoo no longer loses files when something goes wrong while it saves them. Cheats and amiibo that can't move into iCloud, because it is full for example, stay on the device and move the next time. A list of game folders that can't be read is kept instead of being replaced by an empty one, a build host deletes no files while it can't tell which ones other games need, and a new amiibo never takes the place of another with the same name.
 - Getting a mod a friend shared only ever touches that mod's own folder, whatever the mod is called.
 - On iPhone and iPad, leaving a game brings Potoo back at once. When the game took long to shut down, its blank window stayed over the app and the screen was black until Potoo was closed.
