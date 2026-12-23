@@ -63,10 +63,18 @@ public final class LiveLog: LogSink {
 
     private func setAside(_ file: inout Current) {
         try? file.handle?.close()
-        let archive = folder.appendingPathComponent("potoo.\(Date().formatted(Self.fileStamp)).log")
-        try? FileManager.default.moveItem(at: folder.appendingPathComponent(Self.name), to: archive)
+        try? FileManager.default.moveItem(at: folder.appendingPathComponent(Self.name), to: freeArchive())
         Self.prune(folder, retention, now: Date())
         file = Self.open(folder)
+    }
+
+    private func freeArchive() -> URL {
+        var time = Date()
+        while true {
+            let archive = folder.appendingPathComponent("potoo.\(time.formatted(Self.fileStamp)).log")
+            guard FileManager.default.fileExists(atPath: archive.path) else { return archive }
+            time += 0.001
+        }
     }
 
     private static func open(_ folder: URL) -> Current {
