@@ -12,7 +12,7 @@ import enum BurrowCore.IdentityStatus
 /// One person's page: who they are, what they are doing, how to reach them and what the player can
 /// change about them. It reads the person from Burrow's directory, so every change shows at once.
 @Observable
-public final class FriendProfileModel {
+public final class FriendProfileModel: BurrowActing {
     public let burrow: Burrow
     public let id: PotooInterface.PersonID
     public private(set) var room: FriendRoom?
@@ -149,15 +149,5 @@ public final class FriendProfileModel {
         }
         if hosted != hostedRoom { isInvited = false }
         hostedRoom = hosted
-    }
-
-    @discardableResult
-    private func perform<T>(function: String = #function, _ action: () async throws(BurrowError) -> T) async -> T? {
-        switch await outcome(function: function, action) {
-        case .success(let value): return value
-        case .failure(let error):
-            failure = error
-            return nil
-        }
     }
 }
