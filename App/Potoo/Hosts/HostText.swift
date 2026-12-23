@@ -1,6 +1,7 @@
 import Foundation
 import PotooAppModel
 import PotooInterface
+import SwiftUI
 
 extension HostEntry {
     var text: String {
@@ -46,7 +47,7 @@ extension BuildSource {
 
     var removeTitle: String {
         switch kind {
-        case .thisMac: String(localized: "Turn Off This Mac’s Build Host?")
+        case .thisMac: String(localized: "Stop This Mac’s Build Host?")
         case .host, .asked, .folder: String(localized: "Remove “\(name)”?")
         }
     }
@@ -54,7 +55,7 @@ extension BuildSource {
     var removeLabel: String {
         switch kind {
         case .host: String(localized: "Remove Build Host")
-        case .thisMac: String(localized: "Turn Off Build Host")
+        case .thisMac: String(localized: "Stop Build Host")
         case .asked: String(localized: "Withdraw Request")
         case .folder: String(localized: "Delete Build Folder")
         }
@@ -62,7 +63,7 @@ extension BuildSource {
 
     var moveAndRemoveLabel: String {
         switch kind {
-        case .thisMac: String(localized: "Move Games and Turn Off")
+        case .thisMac: String(localized: "Move Games and Stop")
         case .folder: String(localized: "Move Games and Delete")
         case .host, .asked: String(localized: "Move Games and Remove")
         }
@@ -88,5 +89,34 @@ extension SourceRemoval {
             sentences.append(String(localized: "\(moves.count) of them can move to another source that has them."))
         }
         return sentences.joined(separator: " ")
+    }
+}
+
+extension ThisMacHostModel {
+    func statusText(since: Bool) -> Text {
+        switch state {
+        case .off: Text("Stopped")
+        case .needsApproval: Text("Waiting for Approval")
+        case .on:
+            if let started {
+                since ? Text("Running since \(started, format: Date.FormatStyle(date: Calendar.current.isDateInToday(started) ? .omitted : .abbreviated, time: .shortened))") : Text("Running")
+            } else {
+                Text("Not Running")
+            }
+        }
+    }
+
+    var activityText: Text {
+        if isPaused {
+            Text("Paused while a game plays · \(unfinished.count) waiting")
+        } else if let building, waiting > 0 {
+            Text("Building \(building.name) · \(waiting) waiting")
+        } else if let building {
+            Text("Building \(building.name)")
+        } else if waiting > 0 {
+            Text("\(waiting) waiting")
+        } else {
+            Text("Idle")
+        }
     }
 }

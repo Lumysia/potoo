@@ -57,7 +57,7 @@ struct BuildHostsView: View {
                         ThisMacHostPage(hosts: model, model: thisMac)
                     } label: {
                         LabeledContent {
-                            thisMac.isOn ? Text("On") : Text("Off")
+                            thisMac.statusText(since: false)
                         } label: {
                             Label("This Mac as a Build Host", systemImage: "hammer")
                         }

@@ -9,6 +9,8 @@ public actor FakeThisMacHost: ThisMacHost {
     public private(set) var current: ThisMacHostState = .off
     public var refusal: Reason?
     public private(set) var archives = false
+    public private(set) var restarts = 0
+    private var startedAt: Date?
     private var kept = HostFolders(output: FakeThisMacHost.defaultOutput, outputAvailableBytes: 412_000_000_000)
     private var followers: [UUID: AsyncStream<Void>.Continuation] = [:]
 
@@ -32,12 +34,25 @@ public actor FakeThisMacHost: ThisMacHost {
     public func turnOn() async throws(Reason) {
         if let refusal { throw refusal }
         current = .on(card: HostCard(person: "fake-host", friendCode: "FAKE-HOST-CODE-0001", name: "Fake build host"))
+        startedAt = Date()
         changed()
     }
 
     public func turnOff() async throws(Reason) {
         current = .off
+        startedAt = nil
         changed()
+    }
+
+    public func restart() async throws(Reason) {
+        guard case .on = current else { return }
+        restarts += 1
+        startedAt = Date()
+        changed()
+    }
+
+    public func started() async -> Date? {
+        startedAt
     }
 
     public func folders() async -> HostFolders {

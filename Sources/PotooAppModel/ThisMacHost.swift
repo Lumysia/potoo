@@ -9,6 +9,9 @@ public final class ThisMacHostModel {
     public private(set) var people: [HostPerson] = []
     public private(set) var problem: Reason?
     public private(set) var makesPipelineArchives = false
+    public private(set) var started: Date?
+    public private(set) var unfinished: [HostJob] = []
+    public private(set) var isPaused = false
     public var failure: Reason?
     private let host: any ThisMacHost
 
@@ -20,20 +23,38 @@ public final class ThisMacHostModel {
         if case .off = state { false } else { true }
     }
 
+    public var building: HostJob? {
+        unfinished.first { $0.state == .running }
+    }
+
+    public var waiting: Int {
+        unfinished.count(where: { $0.state == .queued })
+    }
+
     public func reload() async {
         state = await host.state()
         folders = await host.folders()
         people = await host.people()
         problem = await host.problem()
         makesPipelineArchives = await host.makesPipelineArchives()
+        started = await host.started()
+        await reloadActivity()
+    }
+
+    private func reloadActivity() async {
+        let activity = await host.activity()
+        unfinished = activity.jobs.filter(\.state.isOpen)
+        isPaused = !unfinished.isEmpty && activity.paused != nil
     }
 
     /// Keeps the page current while it is shown: the host reports as it reads the folders.
     public func follow() async {
         let changes = await host.changes()
+        let activity = await host.activityChanges()
         await reload()
-        for await _ in changes {
-            await reload()
+        await withTaskGroup { group in
+            group.addTask { for await _ in changes { await self.reload() } }
+            group.addTask { for await _ in activity { await self.reloadActivity() } }
         }
     }
 
@@ -49,6 +70,11 @@ public final class ThisMacHostModel {
 
     public func turnOff() async {
         failure = await attempt { try await self.host.turnOff() }
+        await reload()
+    }
+
+    public func restart() async {
+        failure = await attempt { try await self.host.restart() }
         await reload()
     }
 

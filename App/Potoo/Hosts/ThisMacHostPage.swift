@@ -11,10 +11,15 @@ struct ThisMacHostPage: View {
         case games, builds
     }
 
+    private enum Halt {
+        case stop, restart
+    }
+
     let hosts: BuildHostsModel
     let model: ThisMacHostModel
     @State private var choosing = false
     @State private var choice = Choice.games
+    @State private var halting: Halt?
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -25,37 +30,53 @@ struct ThisMacHostPage: View {
         .navigationTitle("This Mac")
         .task { await hosts.follow() }
         .failureAlert(Binding(get: { model.failure }, set: { model.failure = $0 }))
+        .confirmationDialog(halting == .restart ? Text("Restart the Build Host?") : Text("Stop the Build Host?"), isPresented: Binding(get: { halting != nil }, set: { if !$0 { halting = nil } }), presenting: halting) { halt in
+            switch halt {
+            case .stop: AsyncButton("Stop", role: .destructive) { await model.turnOff() }
+            case .restart: AsyncButton("Restart") { await model.restart() }
+            }
+        } message: { halt in
+            switch halt {
+            case .stop: Text("\(model.unfinished.count) jobs aren’t finished. They start again when you start the build host.")
+            case .restart: Text("\(model.unfinished.count) jobs aren’t finished. They start again when the build host is back.")
+            }
+        }
     }
 
     @ViewBuilder private var sections: some View {
         Section {
-            Toggle("Use This Mac to Build Games", isOn: Binding(get: { model.isOn }, set: { on in
-                Task { if on { await model.turnOn() } else { await model.turnOff() } }
-            }))
-            switch model.state {
-            case .off:
-                EmptyView()
-            case .on(let card):
-                LabeledContent("Name") {
-                    if let card { Text(verbatim: card.name) } else { Text("Starting…") }
-                }
-                if let entry = hosts.thisMacEntry {
-                    LabeledContent("Status") { Text(verbatim: entry.text) }
-                }
-                if let problem = model.problem {
-                    Label { Text(problem.message) } icon: { Image(systemName: "exclamationmark.triangle") }
-                        .foregroundStyle(.secondary)
-                }
-                Button("Show Jobs and Builds…") { openWindow(id: BuildHostWindow.id) }
-            case .needsApproval:
+            LabeledContent("Status") { model.statusText(since: true) }
+            if model.started != nil {
+                LabeledContent("Activity") { model.activityText }
+            }
+            if let problem = model.problem {
+                Label { Text(problem.message) } icon: { Image(systemName: "exclamationmark.triangle") }
+                    .foregroundStyle(.secondary)
+            }
+            if case .needsApproval = model.state {
                 Text("Allow Potoo in System Settings › General › Login Items & Extensions so it can build in the background.")
                 Button("Open System Settings") { SMAppService.openSystemSettingsLoginItems() }
             }
+            HStack {
+                if model.isOn {
+                    AsyncButton("Restart") { await halt(.restart) }
+                    AsyncButton("Stop") { await halt(.stop) }
+                } else {
+                    AsyncButton("Start") { await model.turnOn() }
+                }
+                Spacer()
+                if model.isOn {
+                    Button("Show Jobs and Builds…") { openWindow(id: BuildHostWindow.id) }
+                }
+            }
+        } header: {
+            Text("Background Service")
         } footer: {
-            Text("Keeps building while Potoo is closed.")
+            Text("Runs while Potoo is closed and starts when you log in, until you stop it.")
         }
         if case .on(let card?) = model.state {
             Section {
+                LabeledContent("Name") { Text(verbatim: card.name) }
                 LabeledContent("Friend Code") {
                     Text(verbatim: card.friendCode).font(.body.monospaced())
                 }
@@ -147,6 +168,17 @@ struct ThisMacHostPage: View {
             } footer: {
                 Text("Compiling takes a long time for big games. With it off, each device builds its own pipelines the first time it plays.")
             }
+        }
+    }
+
+    private func halt(_ halt: Halt) async {
+        guard model.unfinished.isEmpty else {
+            halting = halt
+            return
+        }
+        switch halt {
+        case .stop: await model.turnOff()
+        case .restart: await model.restart()
         }
     }
 
