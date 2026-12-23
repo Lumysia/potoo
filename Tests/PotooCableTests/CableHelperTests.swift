@@ -31,7 +31,7 @@ struct CableHelperTests {
     @Test
     func aHelperThatCrashesIsStartedAgainAndItsQuestionsAnswered() async throws {
         let record = FileManager.default.temporaryDirectory.appending(path: "cable-helper-\(UUID())")
-        let script = #"echo held; read answer; echo "$answer" >> "$0"; kill -s BUS $$"#
+        let script = #"echo held; read answer; echo "$answer" >> "$0"; kill -s KILL $$"#
         let supervisor = CableSupervisor(
             executable: URL(fileURLWithPath: "/bin/sh"),
             arguments: ["-c", script, record.path],

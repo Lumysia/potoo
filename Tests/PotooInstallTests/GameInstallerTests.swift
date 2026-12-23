@@ -95,7 +95,7 @@ struct GameInstallerTests {
     @Test("an update fetches only the chunks whose digest changed and reports the rest as reused")
     func updateFetchesOnlyChangedChunks() async throws {
         let rig = try await Rig.make()
-        let first = try await rig.install()
+        let first = try await rig.joined(try await rig.install())
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
         let fetchedBefore = await rig.client.fetched.count
         await rig.client.setFetchDelay(.milliseconds(30))
@@ -261,7 +261,7 @@ struct GameInstallerTests {
     @Test("files lost while the app was closed (a restore to a new device) are noticed and fetched again")
     func reconcilesMissingFiles() async throws {
         let rig = try await Rig.make()
-        let build = try await rig.install()
+        let build = try await rig.joined(try await rig.install())
         let lost = try #require(build.artifact.chunks(for: rig.device).first { $0.role == .gameData })
         try FileManager.default.removeItem(at: build.files[lost.digest]!)
         #expect(await rig.installer.launchAvailability(of: rig.title) == .unavailable(.damagedFile))

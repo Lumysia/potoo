@@ -65,11 +65,11 @@ struct SafeguardTests {
     @Test("an update proven while the old build still runs keeps the old build's files until it ends")
     func updateUnderARunningSession() async throws {
         let rig = try await Rig.make()
-        let first = try await rig.install()
+        let first = try await rig.joined(try await rig.install())
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
         let session = try await rig.engine.start(SessionPlan(build: first, saves: .localOnly))
 
-        let second = try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
+        let second = try await rig.joined(try await rig.choose(Rig.choice(update: Rig.game.versions[1].update)))
         await rig.installer.firstLaunchEnded(rig.title, request: second.request, playable: true)
         #expect(await rig.state().fallback == nil)
         #expect(first.files.values.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
@@ -101,9 +101,9 @@ struct SafeguardTests {
 extension Rig {
     /// A proven build A, then an update B awaiting its first launch, with A's own chunks gone.
     func updateWithBrokenFallback() async throws -> (InstalledBuild, InstalledBuild) {
-        let first = try await install()
+        let first = try await joined(try await install())
         await installer.firstLaunchEnded(title, request: first.request, playable: true)
-        let second = try await choose(Rig.choice(update: Rig.game.versions[1].update))
+        let second = try await joined(try await choose(Rig.choice(update: Rig.game.versions[1].update)))
         let shared = Set(second.files.keys)
         for (digest, url) in first.files where !shared.contains(digest) {
             try FileManager.default.removeItem(at: url)

@@ -16,6 +16,9 @@ permissions:
   contents: read
   pull-requests: read
 
+env:
+  SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH: 8
+
 jobs:
   changes:
     name: detect changes
@@ -107,6 +110,20 @@ jobs:
         with:
           name: test-events-apple
           path: test-events.jsonl
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: wait for the crash report
+        if: failure()
+        run: |
+          for _ in {1..30}; do
+            compgen -G "$HOME/Library/Logs/DiagnosticReports/swiftpm-testing-helper*.ips" && break
+            sleep 2
+          done
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: crash-reports-apple
+          path: ~/Library/Logs/DiagnosticReports
           retention-days: 14
           if-no-files-found: ignore
       - name: build every library that ships in the app for iOS

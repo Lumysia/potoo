@@ -227,9 +227,9 @@ import Testing
     }
 
     static func twoBuilds(on rig: Rig) async throws -> (installed: Reclaimable, previous: Reclaimable) {
-        let first = try await rig.install()
+        let first = try await rig.joined(try await rig.install())
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
-        try await rig.choose(Rig.choice(update: Rig.game.versions[1].update))
+        _ = try await rig.joined(try await rig.choose(Rig.choice(update: Rig.game.versions[1].update)))
         let offers = await rig.installer.reclaimable()
         return (try #require(offers.first { $0.kind == .installed }), try #require(offers.first { $0.kind == .fallback }))
     }
