@@ -57,12 +57,23 @@ struct BuildHostsView: View {
                         ThisMacHostPage(hosts: model, model: thisMac)
                     } label: {
                         LabeledContent {
-                            thisMac.statusText(since: false)
+                            HStack(spacing: 8) {
+                                thisMac.statusText(since: false)
+                                let asking = thisMac.people.count(where: { !$0.isAllowed })
+                                if asking > 0 {
+                                    Text(asking, format: .number)
+                                        .font(.caption.weight(.semibold))
+                                        .monospacedDigit()
+                                        .foregroundStyle(Theme.onFill)
+                                        .padding(.horizontal, 6)
+                                        .frame(minWidth: 20, minHeight: 20)
+                                        .background(.red, in: .capsule)
+                                }
+                            }
                         } label: {
                             Label("This Mac as a Build Host", systemImage: "hammer")
                         }
                     }
-                    .badge(thisMac.people.count(where: { !$0.isAllowed }))
                 } footer: {
                     Text("Lets this Mac build games for your devices and the people you allow.")
                 }
