@@ -36,6 +36,7 @@ struct GameStorageSections: View {
             if storage.caches != nil {
                 Section {
                     AsyncButton("Clear Caches") { await model.clearCaches() }
+                        .controllerFocus()
                 } footer: {
                     Text("Shaders the game has built are kept here so it starts faster, along with its logs. Clearing them makes the next start slower while the shaders are built again. Saves aren’t touched.")
                 }
@@ -43,10 +44,11 @@ struct GameStorageSections: View {
             if let previous = storage.previousVersion {
                 Section {
                     Button("Remove Previous Version", role: .destructive) { isConfirmingPreviousVersion = true }
-                        .confirmationDialog("Remove the Previous Version?", isPresented: $isConfirmingPreviousVersion, titleVisibility: .visible) {
-                            Button("Remove", role: .destructive) { Task { await model.removePreviousVersion() } }
-                        } message: {
-                            Text("You can’t go back to it afterwards.")
+                        .controllerFocus { isConfirmingPreviousVersion = true }
+                        .question(isPresented: $isConfirmingPreviousVersion) {
+                            ChoiceList(id: "remove-previous", title: Text("Remove the Previous Version?"), message: Text("You can’t go back to it afterwards."), choices: [
+                                Choice(id: "remove", title: Text("Remove"), role: .destructive) { Task { await model.removePreviousVersion() } },
+                            ], startsOnCancel: true)
                         }
                 } footer: {
                     if model.canRollBack {
@@ -70,10 +72,11 @@ struct GameStorageSections: View {
                     LabeledContent("Last Changed") { Text(changed, format: .dateTime.year().month().day()) }
                 }
                 Button("Delete Online Records", role: .destructive) { isConfirmingRecords = true }
-                    .confirmationDialog("Delete Your Online Records for This Game?", isPresented: $isConfirmingRecords, titleVisibility: .visible) {
-                        Button("Delete", role: .destructive) { Task { await model.deleteRecords() } }
-                    } message: {
-                        Text("Your scores go from all your devices and from your friends’ boards. You can’t undo this.")
+                    .controllerFocus { isConfirmingRecords = true }
+                    .question(isPresented: $isConfirmingRecords) {
+                        ChoiceList(id: "delete-records", title: Text("Delete Your Online Records for This Game?"), message: Text("Your scores go from all your devices and from your friends’ boards. You can’t undo this."), choices: [
+                            Choice(id: "delete", title: Text("Delete"), role: .destructive) { Task { await model.deleteRecords() } },
+                        ], startsOnCancel: true)
                     }
             } header: {
                 Text("Online Records")

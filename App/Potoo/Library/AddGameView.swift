@@ -171,6 +171,7 @@ struct InstallPlanFields: View {
                         Text(version.shown).tag(Optional(version))
                     }
                 }
+                .controllerPicker($plan.version, options: plan.game.versions.reversed().map(Optional.some), title: Text("Version")) { Text($0?.shown ?? "") }
             }
         }
         if !plan.game.dlc.isEmpty {

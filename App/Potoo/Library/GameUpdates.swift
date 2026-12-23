@@ -38,16 +38,19 @@ private struct UpdateAllButton: View {
             }
         }
         .help(waiting.map(\.name).formatted(.list(type: .and)))
-        .confirmationDialog("Update \(batch.games) Games?", isPresented: $isConfirming, titleVisibility: .visible) {
-            AsyncButton(batch.games == 1 ? "Update" : "Update All") { failure = await library.updateAll() }
-        } message: {
-            let size = batch.download.formatted(.byteCount(style: .file))
-            if batch.isComplete {
-                Text("About \(size) to download. \(batch.large) games have large updates: all of their shaders are prepared again, so it takes longer than usual.")
-            } else {
-                Text("At least \(size) to download. \(batch.large) games have large updates: all of their shaders are prepared again, so it takes longer than usual.")
-            }
-        }
+        .question(isPresented: $isConfirming) { confirmation(batch) }
+    }
+}
+
+private extension UpdateAllButton {
+    func confirmation(_ batch: UpdateBatch) -> ChoiceList {
+        let size = batch.download.formatted(.byteCount(style: .file))
+        let message = batch.isComplete
+            ? Text("About \(size) to download. \(batch.large) games have large updates: all of their shaders are prepared again, so it takes longer than usual.")
+            : Text("At least \(size) to download. \(batch.large) games have large updates: all of their shaders are prepared again, so it takes longer than usual.")
+        return ChoiceList(id: "update-all", title: Text("Update \(batch.games) Games?"), message: message, choices: [
+            Choice(id: "update", title: batch.games == 1 ? Text("Update") : Text("Update All")) { Task { failure = await library.updateAll() } },
+        ])
     }
 }
 

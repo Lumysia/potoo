@@ -32,9 +32,8 @@ struct GameDetailView: View {
         .toolbar {
             if model.game != nil {
                 ToolbarItem {
-                    Button("Game Settings", systemImage: "gearshape") {
-                        app.showGameSettings(model.title)
-                    }
+                    Button("Game Settings", systemImage: "gearshape", action: showSettings)
+                        .controllerFocus(isInBar: true, action: showSettings)
                 }
             }
         }
@@ -43,6 +42,14 @@ struct GameDetailView: View {
     }
 
     private var isWide: Bool { width == .regular }
+
+    private func showSettings() {
+        app.showGameSettings(model.title)
+    }
+
+    private func showStorage() {
+        app.showGameSettings(model.title, pane: .storage)
+    }
 
     /// The game's page, the same on every screen: the game, then the rooms friends have open for
     /// it while there are any, its details, its scores once anyone has one, and its play record
@@ -137,15 +144,14 @@ struct GameDetailView: View {
     }
 
     private var storageRow: some View {
-        Button {
-            app.showGameSettings(model.title, pane: .storage)
-        } label: {
+        Button(action: showStorage) {
             #if os(macOS)
             Label("Version and Storage…", systemImage: "internaldrive")
             #else
             Label("Version and Storage", systemImage: "internaldrive")
             #endif
         }
+        .controllerFocus(action: showStorage)
     }
 
     @ViewBuilder
@@ -169,6 +175,10 @@ struct GameDetailView: View {
         .controlSize(.large)
     }
 
+    private func stop() {
+        app.confirmStop(model.title)
+    }
+
     /// The main button first, then what else the game offers. While a preparation runs the main
     /// button is its control and Play waits until it ends, as in every place a game's main
     /// button is shown.
@@ -185,13 +195,16 @@ struct GameDetailView: View {
                         .padding(.horizontal, 8)
                 }
                 .buttonStyle(.borderedProminent)
+                .controllerFocus(isDefault: true, shape: .capsule)
             case .install:
                 AsyncButton("Install") { await model.install() }
                     .buttonStyle(.borderedProminent)
+                    .controllerFocus(isDefault: true, shape: .capsule)
             case .stop(let isStoppable):
-                Button("Stop", systemImage: "stop.fill") { app.confirmStop(model.title) }
+                Button("Stop", systemImage: "stop.fill", action: stop)
                     .labelStyle(.titleAndIcon)
                     .buttonStyle(.borderedProminent)
+                    .controllerFocus(isDefault: true, shape: .capsule, action: stop)
                     .disabled(!isStoppable)
             case .view:
                 EmptyView()
@@ -199,10 +212,12 @@ struct GameDetailView: View {
             if model.canUpdate {
                 AsyncButton("Update") { await model.install() }
                     .buttonStyle(.bordered)
+                    .controllerFocus(shape: .capsule)
             }
             if model.canRetry {
                 AsyncButton("Try Again") { await model.install() }
                     .buttonStyle(.borderedProminent)
+                    .controllerFocus(shape: .capsule)
             }
         }
     }

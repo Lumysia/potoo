@@ -17,6 +17,7 @@ struct InstallOptionsView: View {
                 if model.hasChanges {
                     Section {
                         AsyncButton("Prepare This Version") { await model.apply() }
+                            .controllerFocus()
                     } footer: {
                         Text("Your other devices switch too.")
                     }
@@ -40,6 +41,7 @@ struct InstallOptionsView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+                        .controllerFocus()
                         .disabled(other.blocker != nil)
                     }
                 } header: {
@@ -51,6 +53,7 @@ struct InstallOptionsView: View {
             if model.canRollBack {
                 Section {
                     AsyncButton("Use Previous Version") { await model.rollBack() }
+                        .controllerFocus()
                 } footer: {
                     Text("Goes back to the version you played before this update. It’s offered until the new version has started once.")
                 }
@@ -58,9 +61,7 @@ struct InstallOptionsView: View {
             GameStorageSections(model: model)
             if model.install?.current != nil {
                 Section {
-                    Button {
-                        Task { await model.verify() }
-                    } label: {
+                    Button(action: verify) {
                         HStack {
                             Text("Verify Files")
                             if model.isVerifying {
@@ -69,12 +70,14 @@ struct InstallOptionsView: View {
                             }
                         }
                     }
+                    .controllerFocus(action: verify)
                     .disabled(model.isVerifying)
                 }
             }
             if let game = app.library.games.first(where: { $0.id == model.title }) {
                 Section {
                     Button("Remove from This Device", role: .destructive) { confirming = .remove(game) }
+                        .controllerFocus { confirming = .remove(game) }
                 } footer: {
                     Text("Only this device. Your saves stay.")
                 }
@@ -84,6 +87,10 @@ struct InstallOptionsView: View {
         .task { await model.load() }
         .failureAlert($model.failure)
         .gameConfirmations($confirming)
+    }
+
+    private func verify() {
+        Task { await model.verify() }
     }
 
     private func detail(of source: InstallOptionsModel.Source) -> String {
