@@ -7,9 +7,13 @@ import Testing
 struct PlayedDevicesTests {
     private typealias Records = PotooInterface.DeviceID
 
-    private let mac = Device(id: .random(), name: "Mac", color: "teal", isThisDevice: true, isKeeper: true)
-    private let phone = Device(id: .random(), name: "iPhone", color: "orange", isThisDevice: false, isKeeper: false)
-    private let secondPhone = Device(id: .random(), name: "iPhone", color: "pink", isThisDevice: false, isKeeper: false)
+    private let mac = Device(id: Self.id("a"), name: "Mac", color: "teal", isThisDevice: true, isKeeper: true)
+    private let phone = Device(id: Self.id("b"), name: "iPhone", color: "orange", isThisDevice: false, isKeeper: false)
+    private let secondPhone = Device(id: Self.id("c"), name: "iPhone", color: "pink", isThisDevice: false, isKeeper: false)
+
+    private static func id(_ first: Character) -> Device.ID {
+        Device.ID(String(first) + String(repeating: "0", count: 51))!
+    }
 
     private func details(_ records: Records?) -> DeviceDetails {
         DeviceDetails(deviceClass: .iPhone, os: OSVersion(26), linked: .distantPast, recordsAs: records)

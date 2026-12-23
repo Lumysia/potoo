@@ -30,17 +30,24 @@ struct PlayRecordCard: View {
     private func chart(_ shown: (bars: [PlayedPeriod], range: ClosedRange<Date>)) -> some View {
         let played = model.playedDevices
         let devices = played.devices(in: shown.bars)
+        let isShared = devices.count > 1
         return Chart(shown.bars) { week in
-            ForEach(played.shares(of: week), id: \.device) { share in
-                BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Hours Played", share.played / .seconds(3600)))
-                    .foregroundStyle(by: .value("Device", share.device.label))
-                    .cornerRadius(devices.count > 1 ? 0 : 4)
-                    .accessibilityLabel(devices.count > 1 ? Text("\(week.start, format: .dateTime.month().day()), \(share.device.label)") : Text(week.start, format: .dateTime.month().day()))
-                    .accessibilityValue(share.played.playedText)
+            if isShared {
+                ForEach(played.shares(of: week), id: \.device) { share in
+                    BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Hours Played", share.played / .seconds(3600)))
+                        .foregroundStyle(by: .value("Device", share.device.label))
+                        .accessibilityLabel(Text("\(week.start, format: .dateTime.month().day()), \(share.device.label)"))
+                        .accessibilityValue(share.played.playedText)
+                }
+            } else {
+                BarMark(x: .value("Week", week.start, unit: .weekOfYear), y: .value("Hours Played", week.played / .seconds(3600)))
+                    .cornerRadius(4)
+                    .accessibilityLabel(Text(week.start, format: .dateTime.month().day()))
+                    .accessibilityValue(week.played.playedText)
             }
         }
-        .chartForegroundStyleScale(domain: devices.map(\.label), range: devices.count > 1 ? devices.map { AnyShapeStyle($0.shownColor) } : [AnyShapeStyle(.tint)])
-        .chartLegend(devices.count > 1 ? .visible : .hidden)
+        .chartForegroundStyleScale(domain: devices.map(\.label), range: devices.map(\.shownColor))
+        .chartLegend(isShared ? .visible : .hidden)
         .chartXScale(domain: shown.range)
         .chartYAxis {
             AxisMarks(values: .automatic(desiredCount: 3)) { mark in
@@ -52,7 +59,7 @@ struct PlayRecordCard: View {
                 }
             }
         }
-        .frame(height: devices.count > 1 ? 170 : 140)
+        .frame(height: isShared ? 170 : 140)
     }
 }
 
