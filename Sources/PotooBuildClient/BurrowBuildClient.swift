@@ -87,6 +87,8 @@ public actor BurrowBuildClient: BuildServiceClient {
         try BuildRequest.checkAttachments(attachments.map { file in
             UInt64((try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
         })
+        let burrow = try await connected()
+        guard let friend = PersonID(host), await MainActor.run(body: { burrow.friends.directory.person(friend)?.relation == .friend }) else { throw .unknownHost }
         _ = log(of: request.id)
         hostOf[request.id] = host
         try await send(request, to: host, attachments: attachments.map { AttachmentDraft(source: .copy($0), name: $0.lastPathComponent, mediaType: "application/octet-stream") })

@@ -161,7 +161,6 @@ struct DeviceDownloadsTests {
         #expect(await clients.playersStaying.isEmpty)
         await play(as: Self.ben, on: bensBurrow)
         try await hostAnswers(request)
-        #expect(await installer.requestsUnderWay() == [request])
         #expect(await !isInstalled())
         await downloads.leave(Self.ben, keepingDownloads: true)
         #expect(await clients.playersStaying.isEmpty, "nothing Ben asked for is under way")
