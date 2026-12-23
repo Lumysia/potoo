@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A Mac that builds games uses all of its processor for it. The system had been holding the build host back, mostly to the slower cores, so preparing a game's shaders took more than twice as long as it needs to. The app in front stays as smooth as before.
 - Potoo speaks Japanese, Traditional Chinese, French, Spanish and German, besides English and Simplified Chinese. It follows the device's language, and Settings can give it one of its own.
 - Update All asks first when it includes a large update, and says how much it downloads in total and how many games have one. Small updates start right away as before.
 - Home shows how far a game is while it is prepared, under its name: the build host's step or the download with a progress bar, where it said "Starts with its new version next time" before the new version was there. A game that waits for its turn says how many builds come first, on Home, in the Library, in Downloads and on its page. The place in line needs the build host's Mac on this version too.
