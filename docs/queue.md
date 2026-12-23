@@ -17,7 +17,7 @@ Known leftovers, each with what would close it.
 - `ReplayLog` keeps a buffer per subscriber without a bound; a stream that stops being read holds elements until the log finishes.
 - The installer waits for the whole build before it downloads anything. A host telling a device about the game data image as soon as it is final would let the longest download overlap the build; it needs the engine to say when that file is done.
 - Build-affecting settings (`SettingDelivery.build`) aren't put into the manifest yet; the installer needs the settings module's resolved values to fill `BuildManifest.options`.
-- `RecordOutbox.pump` deletes a row after Burrow took it; a crash between the two resends the write, which for a latest-per-key record can replace a newer value from another device. Rare; closing it needs Burrow to take a caller-supplied write id.
+- `OutboxSender` deletes a row after Burrow took it; a crash between the two resends the write, which for a latest-per-key record can replace a newer value from another device. Rare; closing it needs Burrow to take a caller-supplied write id.
 - `Reclaimable.lastPlayed` is always nil from the installer; the app layer fills it from play records when it lists what can go.
 - The real build client must turn URLs under the installs folder into Burrow `FileLocation(root: AppFolder.installs.rawValue, path:)` (the assembly registers every `AppFolder` by its name), so Burrow's file index survives app updates.
 - The install flow has run only on fakes; one real run on a device against the first real build host is still to do.

@@ -2,10 +2,10 @@ import BurrowCore
 import Foundation
 import GRDB
 import PotooInterface
+import PotooOutbox
 
 /// A module's queue of personal-record writes waiting for Burrow. The module enqueues a write in
-/// the same transaction as its local fact; `pump` hands the queue to Burrow in order and drops
-/// each row once Burrow took it. Works without Burrow: rows wait until there is one.
+/// the same transaction as its local fact, and its `RecordSync` hands them over.
 ///
 /// Values coming back from Burrow are adopted through a `Fence`: take one, read Burrow's current
 /// values, then adopt a key only if `mayAdopt` says no local write was waiting at the fence or
@@ -76,33 +76,20 @@ public struct RecordOutbox: Sendable {
         "\(kind)\u{0}\(key)"
     }
 
+    var queue: OutboxTable<QueuedRecord> { OutboxTable(table) }
+
+    func apply(_ record: QueuedRecord, to data: AppData) async throws(Reason) {
+        guard let handler = kinds[record.kind] else { throw .unsupported }
+        try await handler.apply(record.operation, record.payload, data)
+    }
+
     /// Hands every queued write to Burrow, oldest first.
-    public func pump(_ database: any DatabaseWriter, to data: AppData) async throws(Reason) {
-        while let row = try await next(database) {
-            guard let handler = kinds[row.kind] else { throw Reason.unsupported }
-            try await handler.apply(row.operation, row.payload, data)
-            do {
-                try await database.write { db in try db.execute(sql: "DELETE FROM \(table) WHERE id = ?", arguments: [row.id]) }
-            } catch {
-                throw Reason(error)
-            }
-        }
+    public func pump(_ database: any DatabaseWriter, to data: AppData) async {
+        await OutboxSender(queue, in: database).send { record in try await apply(record, to: data) }
     }
 
     public func isEmpty(in db: Database) throws -> Bool {
         try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)") == 0
-    }
-
-    private func next(_ database: any DatabaseWriter) async throws(Reason) -> (id: Int64, kind: String, operation: Operation, payload: Data)? {
-        do {
-            return try await database.read { db in
-                guard let row = try Row.fetchOne(db, sql: "SELECT id, kind, operation, payload FROM \(table) ORDER BY id LIMIT 1") else { return nil }
-                guard let operation = Operation(rawValue: row["operation"]) else { throw Reason.malformed }
-                return (row["id"], row["kind"], operation, row["payload"])
-            }
-        } catch {
-            throw Reason(error)
-        }
     }
 
     private func enqueue<Kind: RecordKind>(_ record: Kind, _ operation: Operation, in db: Database) throws {
@@ -121,6 +108,22 @@ public struct RecordOutbox: Sendable {
 enum Operation: String, Sendable {
     case write
     case remove
+}
+
+struct QueuedRecord: OutboxItem {
+    let id: Int64
+    let kind: String
+    let operation: Operation
+    let payload: Data
+    let lane = ""
+
+    init(row: Row) throws {
+        id = row["id"]
+        kind = row["kind"]
+        guard let operation = Operation(rawValue: row["operation"]) else { throw Reason.malformed }
+        self.operation = operation
+        payload = row["payload"]
+    }
 }
 
 private struct KindHandler: Sendable {

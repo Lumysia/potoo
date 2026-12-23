@@ -13,12 +13,13 @@ public actor SettingsModule: SettingsStore {
     private let database: any DatabaseWriter
     private let deviceClass: DeviceClass
     private let hub = EventHub<SettingID>()
-    private var burrow: AppData?
+    private let records: RecordSync
     private var inbound: Task<Void, Never>?
 
     public init(database: any DatabaseWriter, deviceClass: DeviceClass) throws(Reason) {
         self.database = database
         self.deviceClass = deviceClass
+        records = RecordSync(SettingsTables.outbox, in: database)
         do {
             try SettingsTables.migrator().migrate(database)
         } catch {
@@ -115,52 +116,44 @@ public actor SettingsModule: SettingsStore {
             throw Reason(error)
         }
         hub.send(setting)
-        if synced != nil { await pump() }
+        if synced != nil { await records.send() }
     }
 
     /// Starts syncing the person and device-class layers through Burrow: hands over what waited
     /// and takes in the other devices' choices from then on.
     public func attach(_ data: AppData) async {
-        burrow = data
+        records.connect(data)
         inbound?.cancel()
         inbound = Task { [weak self] in
             for await _ in data.changes(in: LatestRecords<String, SettingChoice>(SettingChoice.self)) {
                 await self?.absorb()
             }
         }
-        await pump()
+        await records.send()
         await absorb()
     }
 
-    private func pump() async {
-        guard let burrow else { return }
-        try? await SettingsTables.outbox.pump(database, to: burrow)
-    }
-
-    /// Takes in the other devices' choices. Burrow's change is only a nudge: its merged values
-    /// are read afresh after a fence, and a key is adopted only when no local write of it could
-    /// be newer than what Burrow returned.
+    /// Takes in the other devices' choices.
     private func absorb() async {
-        guard let burrow else { return }
-        let outbox = SettingsTables.outbox
-        guard let fence = try? await database.read({ db in try outbox.fence(in: db) }),
-              let choices = try? await burrow.values(in: LatestRecords<String, SettingChoice>(SettingChoice.self))
-        else { return }
-        let changed = (try? await database.write { db -> [SettingID] in
-            var changed: [SettingID] = []
-            for (key, choice) in choices where key == choice.recordKey {
-                guard try outbox.mayAdopt(SettingChoice.self, key: key, since: fence, in: db) else { continue }
-                let layerClass: DeviceClass? = if case .deviceClass(let deviceClass) = choice.layer { deviceClass } else { nil }
-                if let value = choice.value {
-                    try StoredValue(setting: choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, value: value).write(db)
-                } else {
-                    try StoredValue.delete(choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, in: db)
+        await records.receive { data in
+            try await data.values(in: LatestRecords<String, SettingChoice>(SettingChoice.self))
+        } adopt: { choices, fence in
+            let changed = try await database.write { db in
+                var changed: Set<SettingID> = []
+                for (key, choice) in choices where key == choice.recordKey {
+                    guard try SettingsTables.outbox.mayAdopt(SettingChoice.self, key: key, since: fence, in: db) else { continue }
+                    let layerClass: DeviceClass? = if case .deviceClass(let deviceClass) = choice.layer { deviceClass } else { nil }
+                    if let value = choice.value {
+                        try StoredValue(setting: choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, value: value).write(db)
+                    } else {
+                        try StoredValue.delete(choice.setting, title: choice.title, layer: choice.layer.layer, deviceClass: layerClass, in: db)
+                    }
+                    if db.changesCount > 0 { changed.insert(choice.setting) }
                 }
-                if db.changesCount > 0 { changed.append(choice.setting) }
+                return changed
             }
-            return changed
-        }) ?? []
-        Set(changed).forEach { hub.send($0) }
+            changed.forEach { hub.send($0) }
+        }
     }
 
     private static func synced(_ layer: SettingLayer, deviceClass: DeviceClass) -> SyncedSettingLayer? {
