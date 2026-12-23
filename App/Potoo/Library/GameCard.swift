@@ -358,7 +358,7 @@ extension TitleID {
     }
 }
 
-/// Where a game stands. The game's own page leaves out what its Details already say (when it was last played) and the ready state its Play button shows.
+/// Where a game stands. The game's own page leaves out what its Details already say (when it was last played), the ready state its Play button shows and the update's size, which it says beside Update.
 struct GameStatus: View {
     let game: Game
     var isHeader = false
@@ -372,8 +372,12 @@ struct GameStatus: View {
                     Text("Not on This Device")
                 } else if game.install.blocked != nil {
                     Text("Can’t Play on This Device")
-                } else if game.hasUpdate {
-                    Text("Update Available")
+                } else if let update = game.install.update {
+                    if !isHeader, let estimate = update.estimate {
+                        Text("Update Available · \(estimate.download, format: .byteCount(style: .file))")
+                    } else {
+                        Text("Update Available")
+                    }
                 } else if !isHeader, let lastPlayed = game.lastPlayed {
                     Text("Played \(lastPlayed, format: .relative(presentation: .named))")
                 } else if !isHeader {

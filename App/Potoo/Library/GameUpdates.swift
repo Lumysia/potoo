@@ -39,6 +39,26 @@ private struct UpdateAllButton: View {
     }
 }
 
+/// What a game's update means for the player, under its Update button: how much it downloads, and
+/// whether the game's shaders are made again, which is what makes one large and slow.
+struct UpdateNote: View {
+    let estimate: GameUpdate.Estimate
+
+    var body: some View {
+        let size = estimate.download.formatted(.byteCount(style: .file))
+        Group {
+            if estimate.remakesShaders {
+                Text("Large update, about \(size). All of this game’s shaders are prepared again, so it takes longer than usual.")
+            } else {
+                Text("About \(size). Only what changed is downloaded.")
+            }
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// The mark on a game's picture that a newer build of it is waiting: the arrow the App Store
 /// draws on a download, on the accent colour.
 struct UpdateBadge: View {

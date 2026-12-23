@@ -91,6 +91,10 @@ struct GameDetailView: View {
                 failure(of: game)
                 Spacer(minLength: isWide ? 14 : 8)
                 actions(game)
+                if model.canUpdate, let estimate = game.install.update?.estimate {
+                    UpdateNote(estimate: estimate)
+                        .padding(.top, 4)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: isStacked ? nil : side, alignment: .topLeading)
         }
