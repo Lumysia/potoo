@@ -6,6 +6,11 @@ public struct PhraseTable: Sendable {
     public struct Match: Equatable, Sendable {
         public var phrase: String
         public var values: [String]
+
+        public init(phrase: String, values: [String]) {
+            self.phrase = phrase
+            self.values = values
+        }
     }
 
     private let fixed: Set<String>
