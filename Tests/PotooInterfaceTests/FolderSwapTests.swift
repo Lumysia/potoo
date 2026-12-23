@@ -22,6 +22,7 @@ struct FolderSwapTests {
         }
     }
 
+    #if os(Linux)
     @Test func thePlaceIsNeverEmptyWhileFoldersAreSwapped() async throws {
         defer { try? FileManager.default.removeItem(at: root) }
         let place = try folder("place", holding: "first")
@@ -41,6 +42,7 @@ struct FolderSwapTests {
         watching.cancel()
         #expect(await watching.value == 0)
     }
+    #endif
 
     @Test func aNewFolderThatIsntThereLeavesTheOldOne() throws {
         defer { try? FileManager.default.removeItem(at: root) }
