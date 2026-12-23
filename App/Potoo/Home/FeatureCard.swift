@@ -270,12 +270,7 @@ private struct FeatureActions: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(isInline ? 1 : nil)
-                if feature.game.hasUpdate, feature.game.install.preparation == nil {
-                    Label("Update Available", systemImage: "arrow.down.circle.fill")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
+                underReason
             }
             .frame(maxWidth: isInline ? 320 : 580, alignment: isInline ? .leading : .center)
             .fixedSize(horizontal: isInline, vertical: false)
@@ -331,14 +326,33 @@ private struct FeatureActions: View {
             Text("New on This Device")
         case .preparing:
             if let preparation = feature.game.install.preparation {
-                CompactPreparation(preparation: preparation, alignment: isInline ? .leading : .center)
-                    .frame(width: isInline ? 320 : nil)
-                    .frame(maxWidth: 380)
+                PreparationLine(preparation: preparation)
+                    .frame(maxWidth: isInline ? 320 : 380, alignment: isInline ? .leading : .center)
             }
         case .now(let now):
             NowLine(now: now)
         }
     }
+
+    /// The update that waits or the bar of a preparation, in a line every game keeps, so nothing
+    /// moves from one game to the next.
+    private var underReason: some View {
+        let isUpdateShown = feature.game.hasUpdate && feature.game.install.preparation == nil
+        return Label("Update Available", systemImage: "arrow.down.circle.fill")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .opacity(isUpdateShown ? 1 : 0)
+            .accessibilityHidden(!isUpdateShown)
+            .overlay(alignment: isInline ? .leading : .center) {
+                if feature.reason == .preparing, let preparation = feature.game.install.preparation, preparation.isUnderWay {
+                    PreparationBar(fraction: preparation.fraction)
+                        .frame(width: Self.barWidth)
+                }
+            }
+    }
+
+    private static let barWidth: CGFloat = 240
 
     private var buttonTitle: LocalizedStringKey {
         switch feature.action {
