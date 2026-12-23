@@ -8,7 +8,7 @@ import SwiftUI
 /// service, its name and friend code to share, who may use it, the folders it reads and keeps,
 /// and what it makes.
 struct ThisMacHostPage: View {
-    private enum Choice {
+    private enum Picking {
         case games, builds
     }
 
@@ -19,7 +19,7 @@ struct ThisMacHostPage: View {
     let hosts: BuildHostsModel
     let model: ThisMacHostModel
     @State private var choosing = false
-    @State private var choice = Choice.games
+    @State private var choice = Picking.games
     @State private var halting: Halt?
     @Environment(\.openWindow) private var openWindow
 
@@ -31,16 +31,19 @@ struct ThisMacHostPage: View {
         .navigationTitle("This Mac")
         .task { await hosts.follow() }
         .failureAlert(Binding(get: { model.failure }, set: { model.failure = $0 }))
-        .confirmationDialog(halting == .restart ? Text("Restart the Build Host?") : Text("Stop the Build Host?"), isPresented: Binding(get: { halting != nil }, set: { if !$0 { halting = nil } }), presenting: halting) { halt in
-            switch halt {
-            case .stop: AsyncButton("Stop", role: .destructive) { await model.turnOff() }
-            case .restart: AsyncButton("Restart") { await model.restart() }
-            }
-        } message: { halt in
-            switch halt {
-            case .stop: Text("\(model.unfinished.count) jobs aren’t finished. They start again when you start the build host.")
-            case .restart: Text("\(model.unfinished.count) jobs aren’t finished. They start again when the build host is back.")
-            }
+        .question($halting, question)
+    }
+
+    private func question(_ halt: Halt) -> ChoiceList {
+        switch halt {
+        case .stop:
+            ChoiceList(id: "stop", title: Text("Stop the Build Host?"), message: Text("\(model.unfinished.count) jobs aren’t finished. They start again when you start the build host."), choices: [
+                Choice(id: "stop", title: Text("Stop"), role: .destructive) { Task { await model.turnOff() } },
+            ], startsOnCancel: true)
+        case .restart:
+            ChoiceList(id: "restart", title: Text("Restart the Build Host?"), message: Text("\(model.unfinished.count) jobs aren’t finished. They start again when the build host is back."), choices: [
+                Choice(id: "restart", title: Text("Restart")) { Task { await model.restart() } },
+            ])
         }
     }
 
@@ -73,18 +76,23 @@ struct ThisMacHostPage: View {
             }
             if case .needsApproval = model.state {
                 Text("Allow Potoo in System Settings › General › Login Items & Extensions so it can build in the background.")
-                Button("Open System Settings") { SMAppService.openSystemSettingsLoginItems() }
+                Button("Open System Settings", action: openLoginItems)
+                    .controllerFocus(action: openLoginItems)
             }
             HStack {
                 if model.isOn {
                     AsyncButton("Restart") { await halt(.restart) }
+                        .controllerFocus()
                     AsyncButton("Stop") { await halt(.stop) }
+                        .controllerFocus()
                 } else {
                     AsyncButton("Start") { await model.turnOn() }
+                        .controllerFocus(isDefault: true)
                 }
                 Spacer()
                 if model.isOn {
-                    Button("Show Jobs and Builds…") { openWindow(id: BuildHostWindow.id) }
+                    Button("Show Jobs and Builds…", action: showJobs)
+                        .controllerFocus(action: showJobs)
                 }
             }
         } header: {
@@ -172,11 +180,13 @@ struct ThisMacHostPage: View {
             HStack {
                 Button("Choose…") { choose(.builds) }
                 if !folders.outputIsDefault {
-                    Button("Use Default") { Task { await model.setOutput(nil) } }
+                    Button("Use Default") { useDefault() }
+                        .controllerFocus(action: useDefault)
                 }
                 Spacer()
                 if FileManager.default.fileExists(atPath: folders.output.path) {
-                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folders.output]) }
+                    Button("Show in Finder") { showInFinder(folders.output) }
+                        .controllerFocus { showInFinder(folders.output) }
                 }
             }
         } header: {
@@ -207,7 +217,23 @@ struct ThisMacHostPage: View {
         }
     }
 
-    private func choose(_ choice: Choice) {
+    private func openLoginItems() {
+        SMAppService.openSystemSettingsLoginItems()
+    }
+
+    private func showJobs() {
+        openWindow(id: BuildHostWindow.id)
+    }
+
+    private func useDefault() {
+        Task { await model.setOutput(nil) }
+    }
+
+    private func showInFinder(_ folder: URL) {
+        NSWorkspace.shared.activateFileViewerSelecting([folder])
+    }
+
+    private func choose(_ choice: Picking) {
         self.choice = choice
         choosing = true
     }
@@ -234,11 +260,14 @@ private struct HostPersonRow: View {
             if person.isAllowed {
                 AsyncButton("Remove", role: .destructive) { await answer(false) }
                     .buttonStyle(.bordered)
+                    .controllerFocus()
             } else {
                 AsyncButton("Decline") { await answer(false) }
                     .buttonStyle(.bordered)
+                    .controllerFocus()
                 AsyncButton("Allow") { await answer(true) }
                     .buttonStyle(.borderedProminent)
+                    .controllerFocus()
             }
         }
     }
@@ -274,12 +303,17 @@ private struct GameFolderRow: View {
                 Image(systemName: folder.presence == .connected ? "folder" : "folder.badge.questionmark")
             }
         }
-        .contextMenu {
-            if folder.presence == .connected {
-                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([folder.folder]) }
-            }
-            Button("Remove Folder", role: .destructive, action: remove)
+        .contextMenu { ChoiceMenu(sections: choices.sections) }
+        .controllerOpens(choices)
+    }
+
+    private var choices: ChoiceList {
+        var choices: [Choice] = []
+        if folder.presence == .connected {
+            choices.append(Choice(id: "show", title: Text("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([folder.folder]) })
         }
+        choices.append(Choice(id: "remove", title: Text("Remove Folder"), role: .destructive, perform: remove))
+        return ChoiceList(id: "folder-\(folder.folder.path)", title: Text(verbatim: folder.folder.lastPathComponent), choices: choices)
     }
 
     @ViewBuilder private var status: some View {
