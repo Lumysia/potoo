@@ -53,7 +53,8 @@ public actor BuildService {
 
     /// What this host can build now, as the catalog message every allowed person gets: the games
     /// whose files it can read, so a game on a drive that isn't connected is left out until it is.
-    public func catalog(settings: [SettingDefinition] = []) throws(Reason) -> HostCatalog {
+    public func catalog(settings: [SettingDefinition] = []) async throws(Reason) -> HostCatalog {
+        let next = try await nextBuilds()
         let readable = try readableSources()
         let sources = try database.reading { db in try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db) }.filter { readable.contains($0.digest) }
         let art = try covers()
@@ -64,7 +65,7 @@ public actor BuildService {
             let updates = rows.filter { $0.kind == .update }.map { HostGame.Version(update: Digest($0.digest), number: $0.version ?? 0, display: shown[$0.digest]) }
             let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: Self.displayName(of: $0.name)) }
             let newest = (rows.filter { $0.kind == .update }.reversed() + [base]).lazy.compactMap { art[$0.digest] }.first { !$0.isEmpty }
-            return HostGame(title: TitleID(title), name: Self.displayName(of: base.name), base: Digest(base.digest), versions: [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest])] + updates, dlc: dlc, covers: newest ?? [:], banner: banners[title])
+            return HostGame(title: TitleID(title), name: Self.displayName(of: base.name), base: Digest(base.digest), versions: [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest])] + updates, dlc: dlc, covers: newest ?? [:], banner: banners[title], next: next[title])
         }
         return HostCatalog(games: games, engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, settings: settings, published: Date())
     }

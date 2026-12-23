@@ -26,6 +26,13 @@ final class TestEngine: EngineBuilder {
         var bannersOffline = false
         var bannerAsks: [TitleID] = []
         var described: [String] = []
+        var remade: Set<ChunkRole>? = [.code]
+    }
+
+    func setRemade(_ roles: Set<ChunkRole>?) { state.withLock { $0.remade = roles } }
+
+    func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? {
+        artifact.engineCommit == commit ? [] : state.withLock { $0.remade }
     }
 
     var described: [String] { state.withLock { $0.described } }

@@ -91,7 +91,7 @@ extension BuildService {
     }
 
     func buildAhead(_ title: TitleID, for platform: Platform) async throws(Reason) {
-        guard let game = try catalog().games.first(where: { $0.title == title }), let target = offer.targets.first(where: { $0.platform == platform }) else {
+        guard let game = try await catalog().games.first(where: { $0.title == title }), let target = offer.targets.first(where: { $0.platform == platform }) else {
             throw Reason.notFound.with(["title": title.rawValue])
         }
         let manifest = BuildManifest(title: title, engine: offer.engine, engineCommit: offer.engineCommit, target: target, base: game.base, update: game.versions.last?.update, dlc: game.dlc.map(\.digest))

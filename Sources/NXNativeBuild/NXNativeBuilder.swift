@@ -18,10 +18,12 @@ public struct NXNativeBuilder: EngineBuilder {
     public var engine: EngineID { Self.id }
     let config: NXNativeConfig
     private let checkouts: EngineCheckouts
+    private let shaderChain: ShaderChain
 
     public init(config: NXNativeConfig, root: URL) {
         self.config = config
         checkouts = EngineCheckouts(repository: config.repository, folder: root.appending(path: "engines"), environment: config.environment)
+        shaderChain = ShaderChain(checkouts: checkouts, python: config.python, environment: config.environment)
     }
 
     public func prepare() async throws(Reason) {
@@ -134,6 +136,16 @@ public struct NXNativeBuilder: EngineBuilder {
         } catch {
             throw EngineFailure(step: "collect", logTail: run.tail, reason: Reason(error))
         }
+    }
+
+    public func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? {
+        if artifact.engineCommit == commit { return [] }
+        guard let libraries = try? NxnativeArtifact(engineData: artifact.engineData).entries.filter({ $0.path.hasPrefix("shaders/") }) else { return nil }
+        if libraries.isEmpty { return [.code] }
+        guard libraries.allSatisfy({ $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }),
+              let made = await shaderChain.version(for: artifact.title, at: artifact.engineCommit),
+              let offered = await shaderChain.version(for: artifact.title, at: commit) else { return nil }
+        return made == offered ? [.code] : [.code, .shaderLibrary]
     }
 
     public func makesPipelines(_ artifact: ArtifactManifest) -> Bool {

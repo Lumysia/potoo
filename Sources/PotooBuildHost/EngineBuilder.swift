@@ -186,6 +186,11 @@ public protocol EngineBuilder: Sendable {
     /// Builds `job`; cancelling the calling task stops the engine.
     func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput
 
+    /// Which parts of `artifact` a build at `commit` makes again when it starts from that build's
+    /// folder; the others come out the same. Nil when the engine can't tell. Answers from what is
+    /// on the host, without fetching anything.
+    func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>?
+
     /// Whether a finished build gets a pipeline archive per GPU architecture.
     func makesPipelines(_ artifact: ArtifactManifest) -> Bool
 

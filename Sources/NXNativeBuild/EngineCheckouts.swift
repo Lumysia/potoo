@@ -31,9 +31,15 @@ actor EngineCheckouts {
         return try made.get()
     }
 
-    private func make(_ commit: String) async throws(Reason) -> URL {
+    /// The worktree of `commit` when it is already here.
+    nonisolated func existing(_ commit: String) -> URL? {
         let checkout = folder.appending(path: commit)
-        if FileManager.default.fileExists(atPath: checkout.appending(path: "scripts").path) { return checkout }
+        return FileManager.default.fileExists(atPath: checkout.appending(path: "scripts").path) ? checkout : nil
+    }
+
+    private func make(_ commit: String) async throws(Reason) -> URL {
+        if let checkout = existing(commit) { return checkout }
+        let checkout = folder.appending(path: commit)
         let full = try await revision(commit)
         _ = try await git(["worktree", "add", "--detach", checkout.path, full])
         return checkout

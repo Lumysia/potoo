@@ -23,7 +23,7 @@ nonisolated public struct Game: Identifiable, Hashable, Sendable {
     public var isInstalled: Bool { install.current != nil }
 
     /// Whether the game's host now makes a newer build than the one installed.
-    public var hasUpdate: Bool { install.updateAvailable }
+    public var hasUpdate: Bool { install.update != nil }
 
     /// What a game's main button does wherever one is shown: Home, the Library, the game's page
     /// and the Game menu all follow it.

@@ -169,7 +169,7 @@ extension GameInstaller {
     /// cursor, or the host's catalog now builds with another engine commit than a preparation
     /// under way or than a request that installed nothing yet. A host that moved on from an
     /// installed, playable build starts nothing: that is an update the player asks for
-    /// (`InstallState.updateAvailable`).
+    /// (`InstallState.update`).
     private func isBehind(_ choice: PlayChoice, cursor: PlayChoice?, record: InstallRecord?, preparation: PreparationRecord?) async -> Bool {
         guard let cursor, buildInputs(of: choice) == buildInputs(of: cursor) else { return true }
         guard record?.current == nil || preparation?.isRunning == true else { return false }

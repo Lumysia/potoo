@@ -128,11 +128,16 @@ public struct BuildFolder: Sendable {
         narrowed.engineCommit = engineCommit
         narrowed.targets = Array(Set(builds.map(\.manifest.target))).sorted { "\($0)" < "\($1)" }
         narrowed.games = catalog.games.compactMap { game in
-            let made = builds.map(\.manifest).filter { $0.title == game.title && $0.base == game.base }
+            let held = builds.filter { $0.manifest.title == game.title && $0.manifest.base == game.base }
+            let made = held.map(\.manifest)
             guard !made.isEmpty else { return nil }
             var game = game
             game.versions = game.versions.filter { version in made.contains { $0.update == version.update } }
             game.dlc = game.dlc.filter { content in made.contains { $0.dlc.contains(content.digest) } }
+            game.next = held.map { build in
+                let manifest = build.manifest
+                return NextBuild(after: build.artifact, platform: manifest.target.platform, sources: Set([manifest.base] + manifest.dlc + [manifest.update].compactMap(\.self)))
+            }
             return game
         }
         return narrowed
