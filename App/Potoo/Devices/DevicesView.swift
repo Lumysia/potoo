@@ -85,7 +85,7 @@ struct DevicesView: View {
     }
 
     private func actions(for device: Device) -> [Choice] {
-        let rename = Choice(id: "rename", title: Text("Rename"), systemImage: "pencil") { rename(device) }
+        let rename = Choice(id: "rename", title: Text("Rename"), systemImage: "pencil") { self.rename(device) }
         guard model.canManage(device) else { return [rename] }
         return [
             rename,
