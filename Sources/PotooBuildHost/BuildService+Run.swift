@@ -28,8 +28,7 @@ extension BuildService {
             for request in answered {
                 await planPipelines(for: request.id, person: request.person, device: request.device, artifact: artifact, manifest: manifest)
             }
-        } catch let failure as EngineFailure where failure.reason == .cancelled && interrupted == job {
-            try? update(job) { $0.state = .queued }
+        } catch where requeued(job) {
         } catch let failure as EngineFailure {
             let state: JobState = failure.reason == .cancelled ? .cancelled : .failed
             try? conclude(job, state: state, result: .failed(step: failure.step, logTail: failure.logTail, reason: failure.reason), started: started, usageBefore: usageBefore)
@@ -272,9 +271,10 @@ extension BuildService {
         guard force || ContinuousClock.now - lastStatus >= .seconds(1) else { return }
         lastStatus = ContinuousClock.now
         activityChanged.yield()
-        let queued = (try? database.reading { db in try JobRow.filter(Column("state") == JobState.queued.rawValue).fetchCount(db) }) ?? 0
+        let waitingStates: [JobState] = paused == nil ? [.queued] : [.queued, .running]
+        let queued = (try? database.reading { db in try JobRow.filter(waitingStates.map(\.rawValue).contains(Column("state"))).fetchCount(db) }) ?? 0
         let free = (try? FileManager.default.attributesOfFileSystem(forPath: layout.root.path)[.systemFreeSize] as? NSNumber)?.int64Value ?? 0
-        let status = HostStatus(engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, freeBytes: free, queued: queued, jobs: progress.map { [$0] } ?? [])
+        let status = HostStatus(engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, freeBytes: free, queued: queued, jobs: paused == nil ? progress.map { [$0] } ?? [] : [], paused: queued > 0 ? paused : nil)
         try? await transport.publish(status)
     }
 }

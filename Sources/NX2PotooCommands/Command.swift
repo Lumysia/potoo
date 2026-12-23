@@ -126,17 +126,22 @@ struct BuildOptions: ParsableArguments {
     }
 }
 
-/// Asks `host` for `requests` as a device would and returns once it is idle, stopping it cleanly
-/// on an interrupt or a termination signal. The signal handlers run on Dispatch's queue, so they
-/// are formed here, outside the host's isolation, and reach it only through `stop()`.
-func serve(_ host: BuildService, _ requests: [BuildRequest]) async throws {
-    let signals = [SIGINT, SIGTERM].map { number in
+/// Runs `action` on an interrupt or a termination signal, for as long as the sources are kept.
+/// The signal handlers run on Dispatch's queue, so they are formed here, outside any isolation.
+func onTermination(_ action: @escaping @Sendable () async -> Void) -> [any DispatchSourceSignal] {
+    [SIGINT, SIGTERM].map { number in
         signal(number, SIG_IGN)
         let source = DispatchSource.makeSignalSource(signal: number)
-        source.setEventHandler { @Sendable in Task { await host.stop() } }
+        source.setEventHandler { @Sendable in Task { await action() } }
         source.resume()
         return source
     }
+}
+
+/// Asks `host` for `requests` as a device would and returns once it is idle, stopping it cleanly
+/// on an interrupt or a termination signal.
+func serve(_ host: BuildService, _ requests: [BuildRequest]) async throws {
+    let signals = onTermination { await host.stop() }
     defer { signals.forEach { $0.cancel() } }
     try await host.resume()
     for request in requests {

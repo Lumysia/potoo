@@ -24,6 +24,7 @@ public actor BurrowBuildClient: BuildServiceClient {
     var hostOf: [BuildRequestID: PotooInterface.PersonID] = [:]
     var logs: [BuildRequestID: ReplayLog<BuildUpdate>] = [:]
     var lastProgress: [BuildRequestID: BuildProgress] = [:]
+    var lastPaused: [BuildRequestID: Reason] = [:]
     var seen: Set<MessageID> = []
     var followers: [Task<Void, Never>] = []
     let pipelineLog = ReplayLog<PipelineUpdate>()
@@ -284,7 +285,10 @@ extension BurrowBuildClient {
     func log(of request: BuildRequestID) -> ReplayLog<BuildUpdate> {
         if let log = logs[request] { return log }
         let log = ReplayLog<BuildUpdate>(supersedes: { new, old in
-            if case .progress = new, case .progress = old { true } else { false }
+            switch (new, old) {
+            case (.progress, .progress), (.paused, .paused): true
+            default: false
+            }
         })
         logs[request] = log
         return log
@@ -324,6 +328,7 @@ extension BurrowBuildClient {
             if let id = BurrowCore.PersonID(person.rawValue) { await name(id) }
         }
         statuses = fresh
+        for request in logs.keys { tellPaused(request) }
         for status in fresh.values {
             for progress in status.jobs {
                 for request in progress.requests where logs[request] != nil && lastProgress[request] != progress {
@@ -333,6 +338,15 @@ extension BurrowBuildClient {
             }
         }
         hub.send(.hosts)
+    }
+
+    /// Adds to a request's updates why its host holds it back, when that changed.
+    func tellPaused(_ request: BuildRequestID) {
+        guard let host = hostOf[request] else { return }
+        let reason = statuses[host]?.paused
+        guard lastPaused[request] != reason else { return }
+        lastPaused[request] = reason
+        log(of: request).append(.paused(reason))
     }
 
     func absorb(_ message: Message, in friend: BurrowCore.PersonID) async {
@@ -354,6 +368,7 @@ extension BurrowBuildClient {
                 let accepted = try BuildAccepted.decoded(from: payload.bytes, version: payload.version)
                 hostOf[accepted.request] = host
                 log(of: accepted.request).append(.accepted(accepted))
+                tellPaused(accepted.request)
             case BuildChunkReady.descriptor.name where fromHost:
                 let ready = try BuildChunkReady.decoded(from: payload.bytes, version: payload.version)
                 log(of: ready.request).append(.chunkReady(ready.chunk))

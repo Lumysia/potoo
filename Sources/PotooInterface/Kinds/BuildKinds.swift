@@ -356,14 +356,17 @@ public struct HostStatus: DataKind {
     public var freeBytes: Int64
     public var queued: Int
     public var jobs: [BuildProgress]
+    /// Why the host works on none of the jobs that wait for it; nil while it works or nothing waits.
+    public var paused: Reason?
 
-    public init(engine: EngineID, engineCommit: String, targets: [BuildTarget], freeBytes: Int64, queued: Int = 0, jobs: [BuildProgress] = []) {
+    public init(engine: EngineID, engineCommit: String, targets: [BuildTarget], freeBytes: Int64, queued: Int = 0, jobs: [BuildProgress] = [], paused: Reason? = nil) {
         self.engine = engine
         self.engineCommit = engineCommit
         self.targets = targets
         self.freeBytes = freeBytes
         self.queued = queued
         self.jobs = jobs
+        self.paused = paused
     }
 }
 

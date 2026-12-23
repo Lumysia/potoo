@@ -353,6 +353,64 @@ struct BuildServiceTests {
         #expect(try await restarted.steps(of: try await restarted.jobs()[0].id).contains { $0.name == "unpack" && $0.reused == true })
     }
 
+    @Test func aGameOnTheHostsMacPutsTheBuildOffUntilItEnds() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let game = URL(filePath: "/Applications/Game.app"), other = URL(filePath: "/Applications/Notes.app")
+        fixture.engine.hold()
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        try await fixture.host.receive(request, from: "alice")
+        try await eventually { fixture.engine.isHeld }
+        await fixture.host.makeWay(for: [other])
+        #expect(fixture.engine.isHeld)
+
+        await fixture.host.makeWay(for: [other, game])
+        await fixture.host.waitUntilIdle()
+        #expect(try await fixture.host.jobs().map(\.state) == ["queued"])
+        #expect(fixture.transport.messages(BuildFinished.self).isEmpty)
+        #expect(fixture.transport.statuses.last?.paused == .hostPlaying)
+        #expect(fixture.transport.statuses.last?.queued == 1)
+        #expect(fixture.transport.statuses.last?.jobs.isEmpty == true)
+        #expect(try await fixture.host.activity().paused == .hostPlaying)
+
+        let second = fixture.request(fixture.manifest(base: try await fixture.source("second.nsp", "second")))
+        try await fixture.host.receive(second, from: "bob")
+        await fixture.host.waitUntilIdle()
+        #expect(fixture.engine.builds.count == 1)
+        #expect(fixture.transport.messages(BuildAccepted.self).map(\.request) == [request.id, second.id])
+        #expect(fixture.transport.statuses.last?.queued == 2)
+
+        await fixture.host.makeWay(for: [other])
+        await fixture.host.waitUntilIdle()
+        #expect(fixture.transport.messages(BuildFinished.self).map(\.request) == [request.id, second.id])
+        #expect(try await fixture.host.jobs().map(\.state) == ["built", "built"])
+        #expect(fixture.transport.statuses.last?.paused == nil)
+        #expect(try await fixture.host.activity().paused == nil)
+    }
+
+    @Test func aPausedHostWithNothingToBuildSaysNothing() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        await fixture.host.makeWay(for: [URL(filePath: "/Applications/Game.app")])
+        #expect(fixture.transport.statuses.last?.paused == nil)
+    }
+
+    @Test func cancellingAJobThatIsMakingWayEndsIt() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.hold()
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "base")))
+        try await fixture.host.receive(request, from: "alice")
+        try await eventually { fixture.engine.isHeld }
+        await fixture.host.pause(for: .hostPlaying)
+        try await fixture.host.cancel(request.id, from: "alice")
+        await fixture.host.waitUntilIdle()
+        await fixture.host.pause(for: nil)
+        await fixture.host.waitUntilIdle()
+        #expect(try await fixture.host.jobs().map(\.state) == ["cancelled"])
+        #expect(fixture.engine.builds.count == 1)
+    }
+
     @Test func aMissingSourceFailsBeforeTheEngineRuns() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

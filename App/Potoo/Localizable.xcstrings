@@ -11,6 +11,16 @@
         }
       }
     },
+    "Build Host Paused for a Game": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机上有人在玩游戏，已暂停"
+          }
+        }
+      }
+    },
     "Close This Room?": {
       "localizations": {
         "zh-Hans": {
@@ -681,6 +691,36 @@
         }
       }
     },
+    "Paused while a game plays": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在玩游戏，构建已暂停"
+          }
+        }
+      }
+    },
+    "Paused while a game plays on this Mac.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台 Mac 上正在玩游戏，构建已暂停。"
+          }
+        }
+      }
+    },
+    "Paused while a game plays · %lld waiting": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在玩游戏，构建已暂停 · %lld 个在排队"
+          }
+        }
+      }
+    },
     "Players": {
       "localizations": {
         "zh-Hans": {
@@ -807,6 +847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示全部动态"
+          }
+        }
+      }
+    },
+    "Someone is playing a game on the build host’s Mac. Your game goes on by itself when they finish.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机那台 Mac 上正在玩游戏，玩完后会自动继续准备。"
           }
         }
       }

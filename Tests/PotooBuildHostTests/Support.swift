@@ -44,6 +44,7 @@ final class TestEngine: EngineBuilder {
 
     func setToolchain(_ version: String) { state.withLock { $0.toolchainVersion = version } }
     func prepare() async throws(Reason) {}
+    func isGame(_ application: URL) -> Bool { application.lastPathComponent == "Game.app" }
     func hold() { state.withLock { $0.holding = true } }
     func failNext(at step: String) { state.withLock { $0.failAt = step } }
     func noteNext(_ text: String) { state.withLock { $0.note = text } }
@@ -82,6 +83,7 @@ final class TestEngine: EngineBuilder {
         let kept = job.workFolder.appending(path: "archive-work-\(architecture)")
         state.withLock { $0.pipelineRuns.append(architecture); $0.pipelineWorkFound.append(FileManager.default.fileExists(atPath: kept.path)) }
         #expect(FileManager.default.fileExists(atPath: job.workFolder.appending(path: "unpacked").path))
+        _ = FileManager.default.createFile(atPath: kept.path, contents: Data("batches".utf8))
         events(.stepStarted(name: "pipelines", index: 0, count: 1))
         if state.withLock({ $0.holdingPipelines }) {
             await withTaskCancellationHandler {
@@ -95,7 +97,6 @@ final class TestEngine: EngineBuilder {
             _ = FileManager.default.createFile(atPath: job.workFolder.appending(path: "batches").path, contents: Data("half done".utf8))
             throw EngineFailure(step: "pipelines", logTail: ["metal-tt failed"], reason: .buildFailed)
         }
-        _ = FileManager.default.createFile(atPath: kept.path, contents: Data("batches".utf8))
         try? FileManager.default.createDirectory(at: job.outputFolder, withIntermediateDirectories: true)
         let archive = job.outputFolder.appending(path: "\(architecture).mtl4a")
         _ = FileManager.default.createFile(atPath: archive.path, contents: Data("pipelines for \(architecture)".utf8))

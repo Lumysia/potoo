@@ -56,12 +56,15 @@ public enum Tool {
             throw Reason.unexpected.with(["tool": program, "log": log.path, "error": String(describing: error)])
         }
         defer { try? descriptor.close() }
+        var options = PlatformOptions()
+        options.teardownSequence = [.gracefulShutDown(allowedDurationToNextStep: .seconds(5))]
         do {
             let result = try await Subprocess.run(
                 .path(FilePath(program)),
                 arguments: Arguments(arguments),
                 environment: .custom(Dictionary(uniqueKeysWithValues: environment.all.map { (Environment.Key(rawValue: $0.key)!, $0.value) })),
                 workingDirectory: folder.map { FilePath($0.path) },
+                platformOptions: options,
                 output: .fileDescriptor(descriptor, closeAfterSpawningProcess: false),
                 error: .fileDescriptor(descriptor, closeAfterSpawningProcess: false)
             )

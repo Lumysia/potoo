@@ -7,6 +7,7 @@ extension BuildService {
     /// are named by their ids; whoever shows it puts names to them.
     public func activity(recent: Int = 40) throws(Reason) -> HostActivity {
         let running = progress
+        let paused = paused
         let commit = offer.engineCommit
         return try database.reading { db in
             let open = try JobRow.filter([JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).order(Column("createdAt")).fetchAll(db)
@@ -33,7 +34,7 @@ extension BuildService {
                 for chunk in artifact.chunks { sizes[chunk.digest.rawValue] = chunk.size }
                 return StoredBuild(id: row.buildKey, title: TitleID(row.title), name: names[row.title] ?? row.title, platform: platform, engineCommit: row.engineCommit, bytes: artifact.chunks.map(\.size).reduce(0, +), finished: row.finishedAt, lastUsed: row.lastUsedAt)
             }
-            return HostActivity(jobs: jobs, builds: builds, engineCommit: commit, storedBytes: sizes.values.reduce(0, +))
+            return HostActivity(jobs: jobs, builds: builds, engineCommit: commit, storedBytes: sizes.values.reduce(0, +), paused: paused)
         }
     }
 
@@ -46,7 +47,7 @@ extension BuildService {
     public func carryOut(_ order: HostOrder) async throws(Reason) {
         switch order {
         case .cancel(let job): try await cancel(job: BuildJobID(job))
-        case .buildAgain(let job): try buildAgain(BuildJobID(job))
+        case .buildAgain(let job): try await buildAgain(BuildJobID(job))
         case .build(let title, let platform): try await buildAhead(title, for: platform)
         case .delete(let build): try delete(build: Digest(build))
         case .answer: break
@@ -55,10 +56,7 @@ extension BuildService {
     }
 
     func cancel(job: BuildJobID) async throws(Reason) {
-        if let running, running.job == job {
-            running.task.cancel()
-            return
-        }
+        if abandon(job) { return }
         try database.writing { db in
             guard var row = try JobRow.fetchOne(db, key: job.rawValue), row.state == .queued else { return }
             row.state = .cancelled
@@ -79,7 +77,7 @@ extension BuildService {
         await publishStatus(force: true)
     }
 
-    func buildAgain(_ job: BuildJobID) throws(Reason) {
+    func buildAgain(_ job: BuildJobID) async throws(Reason) {
         let queued = try database.writing { db -> Bool in
             guard let row = try JobRow.fetchOne(db, key: job.rawValue), row.kind == .build, !row.state.isOpen, row.state != .built else { return false }
             let open = try JobRow.filter(Column("kind") == JobKind.build.rawValue && Column("manifestDigest") == row.manifestDigest && [JobState.queued.rawValue, JobState.running.rawValue].contains(Column("state"))).fetchCount(db)
@@ -87,7 +85,7 @@ extension BuildService {
             try JobRow(id: BuildJobID.random().rawValue, manifestDigest: row.manifestDigest, manifest: row.manifest, buildKey: nil, state: .queued, createdAt: Date()).insert(db)
             return true
         }
-        if queued { startWorker() }
+        if queued { await takeUpWork() }
     }
 
     func buildAhead(_ title: TitleID, for platform: Platform) async throws(Reason) {
@@ -101,7 +99,7 @@ extension BuildService {
         try database.writing { db in
             try JobRow(id: BuildJobID.random().rawValue, manifestDigest: digest.rawValue, manifest: bytes, buildKey: nil, state: .queued, createdAt: Date()).insert(db)
         }
-        startWorker()
+        await takeUpWork()
     }
 
     /// Forgets a stored build and removes its kept folder and every stored file nothing else

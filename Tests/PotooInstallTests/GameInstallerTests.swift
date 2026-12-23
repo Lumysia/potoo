@@ -187,6 +187,21 @@ struct GameInstallerTests {
         await rig.finish()
     }
 
+    @Test("a build the host holds back says why, and goes on when the host does")
+    func pausedOnTheHost() async throws {
+        let rig = try await Rig.make()
+        await rig.host.hold(true)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { await rig.world.messages(BuildAccepted.self, for: Rig.person).count == 1 }
+        try await rig.host.pause(for: .hostPlaying)
+        try await eventually { if case .building(_, paused: .hostPlaying) = await rig.state().preparation { true } else { false } }
+        try await rig.host.pause(for: nil)
+        try await eventually { if case .building(_, paused: nil) = await rig.state().preparation { true } else { false } }
+        try await rig.host.release()
+        try await eventually { await rig.state().current != nil }
+        await rig.finish()
+    }
+
     @Test("cancelling a first install means the game isn't wanted here any more")
     func cancelFirstInstall() async throws {
         let rig = try await Rig.make()

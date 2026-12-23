@@ -26,6 +26,10 @@ public struct NXNativeBuilder: EngineBuilder {
         shaderChain = ShaderChain(checkouts: checkouts, python: config.python, environment: config.environment)
     }
 
+    public func isGame(_ application: URL) -> Bool {
+        MainModule.title(of: application) != nil
+    }
+
     public func prepare() async throws(Reason) {
         _ = try await checkout(config.engineCommit)
     }

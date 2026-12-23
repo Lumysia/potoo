@@ -140,7 +140,7 @@ struct ActivityFile {
 
         func write() async {
             let activity = await server.activity()
-            awake.set(activity.jobs.contains { $0.state.isOpen })
+            awake.set(activity.paused == nil && activity.jobs.contains { $0.state.isOpen })
             if let store = try? await service.storeIndex(), store != writtenStore, let data = try? JSONEncoder().encode(store) {
                 try? data.write(to: storeFile, options: .atomic)
                 writtenStore = store

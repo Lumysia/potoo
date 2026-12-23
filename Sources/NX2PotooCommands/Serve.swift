@@ -7,6 +7,7 @@ import PotooBurrow
 import PotooCable
 import PotooHostBurrow
 import PotooInterface
+import PotooSystem
 
 struct Serve: AsyncParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Build for the host's friends through Burrow, as a person of its own.")
@@ -65,7 +66,16 @@ struct Serve: AsyncParsableCommand {
         let readiness = Task { await EngineReadiness(service: service, server: server, report: report).run() }
         let activity = Task { await ActivityFile(server: server, service: service, home: places.home).run() }
         let cable = Task { [service] in await Self.serveCable(for: service) }
+        let applications = Task { [service] in
+            for await open in OpenApplications.stream() { await service.makeWay(for: open) }
+        }
+        let signals = onTermination { [service] in
+            await service.stop()
+            Foundation.exit(0)
+        }
         defer {
+            signals.forEach { $0.cancel() }
+            applications.cancel()
             follower.cancel()
             readiness.cancel()
             activity.cancel()

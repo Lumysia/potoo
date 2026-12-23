@@ -20,6 +20,7 @@ public actor FakeBuildHost {
     private var archives: [String: Chunk] = [:]
     private var pipelineFailure: Reason?
     private var holdsJobs = false
+    private var paused: Reason?
     private var failure: (step: String, reason: Reason)?
     private var jobs: [Digest: Job] = [:]
     private var built: [Digest: ArtifactManifest] = [:]
@@ -69,6 +70,12 @@ public actor FakeBuildHost {
     }
 
     /// Makes the next build fail at `step`.
+    /// Says that the jobs held by `hold` wait for this reason; nil says they no longer do.
+    public func pause(for reason: Reason?) async throws(Reason) {
+        paused = reason
+        try await publishStatus()
+    }
+
     public func fail(at step: String, _ reason: Reason) {
         failure = (step, reason)
     }
@@ -189,7 +196,7 @@ public actor FakeBuildHost {
     }
 
     private func publishStatus(jobs progress: [BuildProgress] = []) async throws(Reason) {
-        let status = HostStatus(engine: catalog.engine, engineCommit: catalog.engineCommit, targets: catalog.targets, freeBytes: 500_000_000_000, queued: waiting.count, jobs: progress)
+        let status = HostStatus(engine: catalog.engine, engineCommit: catalog.engineCommit, targets: catalog.targets, freeBytes: 500_000_000_000, queued: waiting.count, jobs: progress, paused: paused)
         try await world.setStatus(status, of: DeviceID(id.rawValue), person: id)
     }
 }

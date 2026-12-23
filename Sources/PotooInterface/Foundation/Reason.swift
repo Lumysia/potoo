@@ -92,6 +92,8 @@ extension Reason {
 
     /// The build host can't get the engine version it is set to build with, `commit`.
     public static let engineVersionMissing = declare("engine-version-missing")
+    /// Someone plays a game on the build host's machine; its work goes on when they stop.
+    public static let hostPlaying = declare("host-playing")
 
     public static let sessionEnded = declare("session-ended")
     public static let launchFailed = declare("launch-failed")
