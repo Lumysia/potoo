@@ -2,16 +2,11 @@ import Foundation
 import Observation
 import PotooInterface
 
-/// A game's saves page: where the save syncs and how it stands against this device's copy, the
-/// backups kept of it, and putting one of them back. A game that keeps a save for the player and
-/// one for the device shows both.
 @Observable
 public final class SavesModel {
-    /// One of the saves the game keeps for the playing player: their own, or the device's.
     public struct Save: Identifiable, Sendable {
         public let part: SavePart
         public let standing: SaveStanding?
-        /// Newest first.
         public let backups: [SaveSnapshot]
 
         public var id: SavePart { part }
@@ -30,7 +25,7 @@ public final class SavesModel {
     }
 
     public var slot: UserSlot { services.player.slot }
-    public var thisDevice: DeviceID { services.system.device.device.id }
+    public var thisDevice: DeviceRef { services.system.device.device.id }
 
     public func follow() async {
         let changes = services.saves.changes()

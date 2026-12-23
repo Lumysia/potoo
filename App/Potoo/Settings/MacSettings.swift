@@ -3,10 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The Mac's Settings window. Its panes stay put whatever the app is doing, as Apple asks of a
-/// settings window: a pane that belongs to the player who plays says why it's empty while no
-/// player's part is open, and Storage shows a move of the games where it was started. The window
-/// takes the size of the pane in front.
 struct MacSettings: View {
     let players: PlayersModel
     @State private var shown = Pane.games
@@ -81,7 +77,6 @@ struct MacSettings: View {
     }
 }
 
-/// What a pane of the player who plays shows while no player's part is open.
 private struct PlayerSettingsUnavailable: View {
     let phase: PlayersModel.Phase
 
@@ -99,8 +94,6 @@ private struct PlayerSettingsUnavailable: View {
     }
 }
 
-/// The Settings window before the app has started: the same window, waiting or saying why it
-/// couldn't start.
 struct MacSettingsStarting: View {
     let failure: Reason?
 

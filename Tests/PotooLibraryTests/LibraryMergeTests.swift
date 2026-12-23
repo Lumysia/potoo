@@ -5,7 +5,7 @@ import PotooLibrary
 import Testing
 
 struct LibraryMergeTests {
-    let host: PersonID = "host-1"
+    let host: PersonRef = "host-1"
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("library-merge-\(UUID().uuidString)", isDirectory: true)
 
     var device: URL { folder.appendingPathComponent("Databases/library.sqlite") }
@@ -17,7 +17,7 @@ struct LibraryMergeTests {
     private struct OldEntry: Encodable {
         var title: TitleID
         var name: String
-        var host: PersonID
+        var host: PersonRef
         var added: Date
         var removed: Bool
     }

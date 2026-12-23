@@ -4,9 +4,8 @@ import Foundation
 import NxnativeSaveSync
 import PotooInterface
 
-/// Saves from before each had a place of its own. `save` then held the first player's, with the
-/// device's in `save_device`; a game that keeps only a device save had it in `save`. The cloud
-/// had both in one file.
+/// `save` then held the first player's, with the device's in `save_device`; a game that keeps only
+/// a device save had it in `save`. The cloud had both in one file.
 extension SaveStore {
     private static let jointBundle = "save.dmsync"
 
@@ -71,8 +70,6 @@ extension SaveStore {
         return joint
     }
 
-    /// The pieces of the save a start would play from: what is in place, or this device's own when
-    /// a session or a pull of the cloud's left something unfinished there. Nil for no save.
     private func settled(_ live: URL) throws(Reason) -> [String: URL]? {
         if let pull = UnfinishedPull.read(beside: live) { return try pull.original(of: live) }
         var save = live
@@ -83,7 +80,7 @@ extension SaveStore {
         return Dictionary(uniqueKeysWithValues: SaveCopy.pieces.map { ($0, SaveCopy.piece($0, of: save)) })
     }
 
-    /// Copies a save to a place that has none; the folder comes last, so a copy cut short is made again.
+    /// The folder comes last, so a copy cut short is made again.
     private func place(_ pieces: [String: URL], at target: URL) throws(Reason) {
         guard !SaveCopy.holdsFiles(target) else { return }
         let manager = FileManager.default

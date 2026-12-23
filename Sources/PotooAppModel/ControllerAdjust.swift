@@ -1,8 +1,5 @@
 import Foundation
 
-/// How left and right on a controller change a value in place, as on a console's settings: a
-/// choice goes to the option beside it and a number by its step. Both stop at the ends and give
-/// nil there, and for up and down, so that press moves focus instead.
 public enum ControllerAdjust {
     public static func option<Value: Equatable>(after value: Value, in options: [Value], _ direction: GridDirection) -> Value? {
         guard let step = step(direction), !options.isEmpty else { return nil }
@@ -19,8 +16,6 @@ public enum ControllerAdjust {
         return value > range.lowerBound ? max(value.advanced(by: -stride), range.lowerBound) : nil
     }
 
-    /// The tab or pane `step` places along from `value` among `options`, as a controller's
-    /// shoulder buttons go, staying at the first or last at the ends.
     public static func neighbour<Value: Equatable>(of value: Value, in options: [Value], _ step: Int) -> Value {
         guard let index = options.firstIndex(of: value) else { return options.first ?? value }
         return options[min(options.count - 1, max(0, index + step))]

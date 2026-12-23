@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A Mac build host that turns on and off and keeps its folders in memory; `refusal` makes the
-/// next turn-on fail, and `find` plays the host reporting what a folder holds.
 public actor FakeThisMacHost: ThisMacHost {
     public static let defaultOutput = URL(fileURLWithPath: "/Fake/Builds", isDirectory: true)
 
@@ -81,7 +79,6 @@ public actor FakeThisMacHost: ThisMacHost {
 
     private var asking: [HostPerson] = []
 
-    /// Plays a person asking the host to be its friend.
     public func ask(_ person: HostPerson) {
         asking.append(person)
         changed()
@@ -93,7 +90,6 @@ public actor FakeThisMacHost: ThisMacHost {
 
     private var trouble: Reason?
 
-    /// Plays the host saying why it can't build, or that it can again.
     public func report(problem: Reason?) {
         trouble = problem
         changed()
@@ -105,7 +101,6 @@ public actor FakeThisMacHost: ThisMacHost {
 
     private var shown = HostActivity()
 
-    /// Plays the host reporting what it does and holds.
     public func report(_ activity: HostActivity) {
         shown = activity
         changed()

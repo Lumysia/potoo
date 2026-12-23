@@ -4,19 +4,17 @@ import PotooInterface
 
 @Observable
 public final class RoomModel {
-    public let id: RoomID
+    public let id: RoomRef
     public private(set) var state: RoomState?
     public private(set) var diagnostics: RoomDiagnostics?
     public private(set) var link: URL?
-    /// The seats, the room's one-line state and whether it can start, for the page.
     public private(set) var lobby: RoomLobby?
-    /// Friends invited from this page while it is open.
-    public private(set) var invited: Set<PersonID> = []
+    public private(set) var invited: Set<PersonRef> = []
     public var failure: Reason?
 
     private let services: AppServices
 
-    public init(id: RoomID, services: AppServices) {
+    public init(id: RoomRef, services: AppServices) {
         self.id = id
         self.services = services
     }
@@ -53,7 +51,6 @@ public final class RoomModel {
         }
     }
 
-    /// A room the page showed and the module has since dropped is closed, never loading again.
     public func reload() async {
         if let current = await services.rooms.state(of: id) {
             state = current
@@ -67,14 +64,12 @@ public final class RoomModel {
         lobby = state.map { RoomLobby(state: $0, diagnostics: diagnostics, session: session) }
     }
 
-    /// Whether Invite is offered for this friend: the host of a friend room offers it to those
-    /// not in the room and not yet invited from this page.
-    public func canInvite(_ person: PersonID) -> Bool {
+    public func canInvite(_ person: PersonRef) -> Bool {
         guard let state, state.isHost, case .friends = state.kind, !invited.contains(person) else { return false }
         return !state.seats.seats.contains { $0.person == person }
     }
 
-    public func invite(_ person: PersonID) async {
+    public func invite(_ person: PersonRef) async {
         do throws(Reason) {
             _ = try await services.rooms.invite(.person(person), to: id)
             invited.insert(person)

@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Signs code bundles with the team's development certificate, once per build, so every device
-/// of the team loads the same bytes. The certificate and key stay on the host as a PKCS#12 file.
 public struct CodeSigner: Codable, Sendable {
     public var rcodesign: String
     public var p12: String
@@ -18,7 +16,6 @@ public struct CodeSigner: Codable, Sendable {
         _ = try await Tool.output(rcodesign, ["sign", "--p12-file", p12, "--p12-password-file", passwordFile, bundle.path], environment: environment)
     }
 
-    /// When the certificate, and with it every signature made now, stops being valid.
     public func expiry(environment: ToolEnvironment) async throws(Reason) -> Date {
         let pem = try await Tool.output("/usr/bin/openssl", ["pkcs12", "-in", p12, "-nokeys", "-clcerts", "-passin", "file:\(passwordFile)"], environment: environment)
         let certificate = FileManager.default.temporaryDirectory.appending(path: "signer-\(UUID().uuidString).pem")

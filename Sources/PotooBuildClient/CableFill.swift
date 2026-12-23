@@ -3,10 +3,6 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// While a Mac on the cable writes a chunk into its download folder, the cable is the chunk's only
-/// source: the fetch pauses, and what the cable wrote is fed to it once the cable reaches the end,
-/// or has written nothing for `quiet` (unplugged, or the Mac asleep). The fetch then takes those
-/// blocks and asks its sources only for the rest; when the cable writes again, it pauses again.
 /// Every step runs in `run`'s one loop, so a pause for a new write never lands between a feed and
 /// its resume.
 actor CableFill {
@@ -33,8 +29,6 @@ actor CableFill {
     private let wakes: AsyncStream<Void>
     private let wake: AsyncStream<Void>.Continuation
 
-    /// `locations` are where the fetch finds the two files `files` names in its download folder;
-    /// `quiet` returns once the cable has had its time to write again.
     init(job: any FileFetch, files: (part: URL, whole: URL), locations: (part: FileLocation, whole: FileLocation), quiet: @escaping @Sendable () async -> Void = { try? await Task.sleep(for: CableFill.quiet) }, share: CableShare, note: @escaping @Sendable (String) -> Void = { _ in }, report: @escaping @Sendable (TransferProgress) -> Void) {
         self.job = job
         (part, whole) = files
@@ -46,7 +40,6 @@ actor CableFill {
         (wakes, wake) = AsyncStream.makeStream(bufferingPolicy: .bufferingNewest(1))
     }
 
-    /// Follows the download folder until the cable has written the whole chunk or `changes` ends.
     func run(_ changes: AsyncStream<Void>) async {
         async let _: Void = forward(changes)
         await look()
@@ -112,8 +105,8 @@ actor CableFill {
         wake.yield()
     }
 
-    /// What the device holds while the cable writes: the cable starts where the fetch held every
-    /// byte from the start, so the two together hold the cable file's length from the start.
+    /// The cable starts where the fetch held every byte from the start, so the two together hold
+    /// the cable file's length.
     static func progress(_ paused: TransferProgress, cable size: Int64) -> TransferProgress {
         var progress = paused
         progress.downloaded = min(max(paused.downloaded, size - paused.reused), paused.toDownload)
@@ -127,8 +120,6 @@ actor CableFill {
     }
 }
 
-/// A fetch's latest progress from its sources, and whether the cable has the chunk now, in which
-/// case the cable's progress is what the player sees.
 final class CableShare: Sendable {
     private let state: Mutex<(latest: TransferProgress, cabled: Bool)>
 
@@ -145,7 +136,6 @@ final class CableShare: Sendable {
         set { state.withLock { $0.cabled = newValue } }
     }
 
-    /// Keeps `progress` from the sources and says whether to show it.
     func fromSources(_ progress: TransferProgress) -> Bool {
         state.withLock { state in
             state.latest = progress

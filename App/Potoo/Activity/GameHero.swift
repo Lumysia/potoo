@@ -1,17 +1,17 @@
+import BurrowCore
 import PotooAppModel
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
 struct GameHero: View {
     let game: MomentGame
-    let author: BurrowCore.PersonID
+    let author: PersonID
     let model: MomentsModel
     @Environment(AppModel.self) private var app
     @State private var width: CGFloat = 0
 
     private var owned: Game? { app.library.games.first { $0.id == game.title } }
-    private var players: [BurrowCore.PersonID] { model.players(of: game, postedBy: author) }
+    private var players: [PersonID] { model.players(of: game, postedBy: author) }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: ActivityStyle.mediaRadius, style: .continuous)

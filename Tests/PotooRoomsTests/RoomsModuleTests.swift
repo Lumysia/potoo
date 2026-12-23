@@ -1,6 +1,7 @@
 import BurrowCore
 import BurrowFake
 import Foundation
+import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooTestSupport
@@ -86,10 +87,10 @@ import Testing
         let group = try #require(await MainActor.run { host.burrow.burrow.friends.directory.myGroups.first?.id })
         let room = try await host.rooms.open(Self.spec, as: Self.mira)
 
-        let sent = try await host.rooms.invite(.group(PotooInterface.GroupID(group.description)), to: room.id)
+        let sent = try await host.rooms.invite(.group(GroupRef(group)), to: room.id)
         let chat = await host.burrow.burrow.conversations.open(.group(group))
         try await eventually { await MainActor.run { Self.invite(in: chat.messages.last)?.pass == sent.pass } }
-        await #expect(throws: Reason.notFound) { try await host.rooms.invite(.group(PotooInterface.GroupID("not a group")), to: room.id) }
+        await #expect(throws: Reason.notFound) { try await host.rooms.invite(.group(GroupRef("not a group")), to: room.id) }
     }
 
     @Test func anInvitationSentInAChatCarriesThePassThatLetsTheFriendIn() async throws {
@@ -100,7 +101,7 @@ import Testing
         let room = try await host.rooms.open(Self.spec, as: Self.mira)
         _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: Self.build))
 
-        let sent = try await host.rooms.invite(.person(PotooInterface.PersonID(friend.description)), to: room.id)
+        let sent = try await host.rooms.invite(.person(PersonRef(friend)), to: room.id)
         #expect(sent.pass == room.hosting?.pass)
         #expect(sent.expires > Date(timeIntervalSinceNow: 23 * 3600))
         let chat = await host.burrow.burrow.conversations.open(.pair(friend))
@@ -285,7 +286,7 @@ import Testing
         let host = await Device(board, name: "Mira", scenario: .sample, sentInvites: file)
         let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
         let room = try await host.rooms.open(Self.spec, as: Self.mira)
-        _ = try await host.rooms.invite(.person(PotooInterface.PersonID(friend.description)), to: room.id)
+        _ = try await host.rooms.invite(.person(PersonRef(friend)), to: room.id)
         let chat = await host.burrow.burrow.conversations.open(.pair(friend))
         try await eventually { await MainActor.run { Self.invite(in: chat.messages.last)?.state == .open(players: 1, capacity: Self.spec.capacity) } }
 
@@ -302,7 +303,7 @@ import Testing
         let host = await Device(board, name: "Mira", scenario: .sample, sentInvites: file)
         let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
         let room = try await host.rooms.open(Self.spec, as: Self.mira)
-        _ = try await host.rooms.invite(.person(PotooInterface.PersonID(friend.description)), to: room.id)
+        _ = try await host.rooms.invite(.person(PersonRef(friend)), to: room.id)
         #expect(FileManager.default.fileExists(atPath: file.path))
         let chat = await host.burrow.burrow.conversations.open(.pair(friend))
 
@@ -319,7 +320,7 @@ import Testing
         let host = await Device(Switchboard(), name: "Mira", scenario: .sample, sentInvites: file)
         let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
         let room = try await host.rooms.open(Self.spec, as: Self.mira)
-        _ = try await host.rooms.invite(.person(PotooInterface.PersonID(friend.description)), to: room.id)
+        _ = try await host.rooms.invite(.person(PersonRef(friend)), to: room.id)
         #expect(try Data(contentsOf: file) == damaged)
         await host.rooms.close(room.id)
     }

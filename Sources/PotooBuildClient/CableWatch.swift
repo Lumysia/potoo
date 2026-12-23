@@ -2,8 +2,6 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// A wake-up whenever an entry of a download folder comes, goes or is renamed, or the cable file
-/// in it grows.
 public enum CableWatch {
     public static func changes(in folder: URL) -> AsyncStream<Void> {
         let (stream, continuation) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))

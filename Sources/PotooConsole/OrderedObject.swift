@@ -1,8 +1,5 @@
 import Foundation
 
-/// A JSON value whose objects keep the order their members were written in, which Foundation's
-/// readers drop. A cheat source lists a build's cheats as members, and their order is the
-/// author's.
 indirect enum OrderedValue: Equatable {
     case string(String)
     case object([(key: String, value: OrderedValue)])

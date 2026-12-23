@@ -2,14 +2,12 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// What the cheat editor was opened for: a new cheat, or one to change.
 struct CheatEditing: Identifiable {
     let id = UUID()
     let replacing: Cheat?
     var draft: CheatDraft
 }
 
-/// Writes or changes one cheat: a name and its code, checked when saved.
 struct CheatEditor: View {
     let model: CheatsModel
     private let replacing: Cheat?

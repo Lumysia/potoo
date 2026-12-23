@@ -2,10 +2,11 @@ import BurrowCore
 import BurrowFake
 import Foundation
 import PotooAppModel
+import PotooBurrow
 import PotooFakes
 import PotooInterface
-import PotooTestWorld
 import PotooTestSupport
+import PotooTestWorld
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -14,7 +15,7 @@ struct FriendProfileModelTests {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let burrow = try #require(app.identity.burrow)
         let friend = try #require(burrow.friends.directory.friends.first { $0.profile.name == name })
-        return (app.profile(of: PotooInterface.PersonID(friend.id.description), on: burrow), burrow, app)
+        return (app.profile(of: PersonRef(friend.id), on: burrow), burrow, app)
     }
 
     @Test func aNicknameReplacesTheNameAndEmptyingItBringsTheNameBack() async throws {

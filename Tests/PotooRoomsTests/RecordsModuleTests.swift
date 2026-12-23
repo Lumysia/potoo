@@ -4,9 +4,9 @@ import Foundation
 import PotooBurrow
 import PotooFakes
 import PotooInterface
-@testable import PotooRooms
 import PotooTestSupport
 import Testing
+@testable import PotooRooms
 
 @Suite(.timeLimit(.minutes(1)))
 struct RecordsModuleTests {
@@ -17,8 +17,7 @@ struct RecordsModuleTests {
         SeatRequest(userSlot: .primary, account: account, name: name, compatibility: RoomsModuleTests.build)
     }
 
-    /// A room Mira hosts with Ines in it.
-    private func room() async throws -> (host: Device, guest: Device, id: PotooInterface.RoomID, pass: RoomPass) {
+    private func room() async throws -> (host: Device, guest: Device, id: RoomRef, pass: RoomPass) {
         let board = Switchboard()
         let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines")
         let room = try await host.rooms.open(RoomsModuleTests.spec, as: seat(mira, "Mira"))
@@ -28,8 +27,7 @@ struct RecordsModuleTests {
         return (host, guest, room.id, pass)
     }
 
-    /// Makes `name`, who plays under `account`, a friend of `device` who shares `records`.
-    private func befriend(_ name: String, account: String, on device: Device, board: Switchboard, sharing records: [KeptRecord]) async throws -> BurrowCore.PersonID {
+    private func befriend(_ name: String, account: String, on device: Device, board: Switchboard, sharing records: [KeptRecord]) async throws -> PersonID {
         let friend = await device.burrow.requestFriendship(from: Profile(name: name))
         try await device.burrow.burrow.friends.accept(friend)
         board.accounts.withLock { $0[friend.description] = account }
@@ -156,7 +154,7 @@ struct RecordsModuleTests {
         ])
         await device.records.store(FakeRoomServer.score(500, on: "2", account: ines), of: title, session: nil)
         await device.records.store(FakeRoomServer.score(52, on: "10", account: ines, order: .lowestFirst), of: title, session: nil)
-        let me = PotooInterface.PersonID(device.me.person.description), her = PotooInterface.PersonID(friend.description)
+        let me = PersonRef(device.me.person), her = PersonRef(friend)
 
         let boards = await device.records.boards(of: title)
         #expect(boards.map(\.id) == ["2", "10"])

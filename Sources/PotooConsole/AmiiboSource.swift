@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// The public amiibo database each device fetches: the list of figures, and which games read
-/// which figure.
 enum AmiiboSource {
     static let base = URL(string: "https://raw.githubusercontent.com/8bitDream/AmiiboAPI/master/")!
     static let figures = "database/amiibo.json"
@@ -12,9 +10,7 @@ enum AmiiboSource {
         base.appendingPathComponent("images/icon_\(figure.prefix(8))-\(figure.suffix(8)).png")
     }
 
-    /// The figures in the database's list, by name. A figure's id holds its kind (figure, card),
-    /// its number and, at the end, the number of its series. Figures that share a name and a
-    /// series carry kind and number after the series, so two rows never read the same.
+    /// A figure's id holds its kind, its number and, at the end, the number of its series.
     static func figures(in list: Data) -> [AmiiboFigure] {
         guard let root = try? JSONSerialization.jsonObject(with: list) as? [String: Any], let amiibos = root["amiibos"] as? [String: Any] else { return [] }
         let series = root["amiibo_series"] as? [String: String] ?? [:]
@@ -43,7 +39,6 @@ enum AmiiboSource {
         }
     }
 
-    /// The figures the console's games read, by game, and each game's name.
     static func uses(in games: Data) -> Uses {
         guard let root = try? JSONSerialization.jsonObject(with: games) as? [String: Any], let amiibos = root["amiibos"] as? [String: Any] else { return Uses() }
         var uses = Uses()

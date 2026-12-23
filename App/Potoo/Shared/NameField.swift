@@ -1,12 +1,9 @@
 import SwiftUI
 
-/// A name edited in place on a page: kept with Done, and also when the player goes on to
-/// something else or leaves the page.
 struct NameField: View {
     let title: LocalizedStringKey
     let placeholder: String
     let stored: String
-    /// False when the name can't be used; the field then shows the stored one again.
     let save: (String) async -> Bool
     @State private var text = ""
     @State private var saving: String?

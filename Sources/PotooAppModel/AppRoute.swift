@@ -22,8 +22,6 @@ nonisolated public enum LibraryDestination: Hashable, Sendable {
     }
 }
 
-/// A game's settings opened over the window, where they are one sheet and not pages in a stack,
-/// and the part of them to show first.
 nonisolated public struct GameSettingsRequest: Hashable, Identifiable, Sendable {
     public enum Pane: Hashable, Sendable {
         case settings, storage, saves, mods, cheats, valueSearch, amiibo
@@ -50,8 +48,8 @@ nonisolated public enum AppRoute: Hashable, Sendable {
     case newMoment
     case play(TitleID)
     case join(RoomPass)
-    case friend(PersonID)
-    case chat(PersonID)
+    case friend(PersonRef)
+    case chat(PersonRef)
 
     public static let scheme = RoomPass.linkScheme
 
@@ -62,8 +60,8 @@ nonisolated public enum AppRoute: Hashable, Sendable {
         case ("game", 1): self = .game(TitleID(path[0]))
         case ("play", 1): self = .play(TitleID(path[0]))
         case ("join", 1): self = .join(try RoomPass(link: url))
-        case ("friend", 1): self = .friend(PersonID(path[0]))
-        case ("chat", 1): self = .chat(PersonID(path[0]))
+        case ("friend", 1): self = .friend(PersonRef(path[0]))
+        case ("chat", 1): self = .chat(PersonRef(path[0]))
         case ("downloads", 0): self = .downloads
         case ("add-game", 0): self = .addGame
         case ("add-friend", 0): self = .addFriend
@@ -99,7 +97,6 @@ nonisolated public enum AppRoute: Hashable, Sendable {
         }
     }
 
-    /// Whether opening it does something for the player rather than show a page.
     public var actsAtOnce: Bool {
         switch self {
         case .play, .join: true

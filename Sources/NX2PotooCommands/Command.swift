@@ -5,7 +5,6 @@ import PotooBuildFolder
 import PotooBuildHost
 import PotooInterface
 
-/// The `nx2potoo` command line, a library so the Mac app can carry the same tool for its build host.
 public struct NX2Potoo: AsyncParsableCommand {
     public static let configuration = CommandConfiguration(
         commandName: "nx2potoo",
@@ -15,15 +14,11 @@ public struct NX2Potoo: AsyncParsableCommand {
 
     public init() {}
 
-    /// Parses the process's arguments and runs the command they name.
     public static func run() async {
         await main()
     }
 }
 
-/// Where a host keeps what it is (its engine setup, its Burrow identity, its log) and where it
-/// builds. A host started with `--root` keeps both in that one folder; the Potoo app's host
-/// keeps the first in the app's own folder and builds where the person chose.
 struct HostPlaces {
     var home: URL
     var output: URL
@@ -123,12 +118,10 @@ struct BuildOptions: ParsableArguments {
     }
 
     func device(_ index: Int) -> DeviceInfo {
-        DeviceInfo(id: DeviceID("cli-device-\(index + 1)"), deviceClass: mac ? .mac : .iPhone, os: OSVersion(26), gpuArchitecture: gpu)
+        DeviceInfo(id: DeviceRef("cli-device-\(index + 1)"), deviceClass: mac ? .mac : .iPhone, os: OSVersion(26), gpuArchitecture: gpu)
     }
 }
 
-/// Runs `action` on an interrupt or a termination signal, for as long as the sources are kept.
-/// The signal handlers run on Dispatch's queue, so they are formed here, outside any isolation.
 func onTermination(_ action: @escaping @Sendable () async -> Void) -> [any DispatchSourceSignal] {
     [SIGINT, SIGTERM].map { number in
         signal(number, SIG_IGN)
@@ -139,14 +132,12 @@ func onTermination(_ action: @escaping @Sendable () async -> Void) -> [any Dispa
     }
 }
 
-/// Asks `host` for `requests` as a device would and returns once it is idle, stopping it cleanly
-/// on an interrupt or a termination signal.
 func serve(_ host: BuildService, _ requests: [BuildRequest]) async throws {
     let signals = onTermination { await host.stop() }
     defer { signals.forEach { $0.cancel() } }
     try await host.resume()
     for request in requests {
-        try await host.receive(request, from: PersonID("cli"))
+        try await host.receive(request, from: PersonRef("cli"))
     }
     await host.waitUntilIdle()
 }

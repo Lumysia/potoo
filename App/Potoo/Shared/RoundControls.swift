@@ -1,33 +1,21 @@
 import SwiftUI
 
-/// How a round glass control looks, the one rule for all of them: a bar's control (a chat's "+"
-/// and "⋯") has its symbol in the text colour; an action done once has it in the accent colour,
-/// all alike, with none singled out; a setting is a toggle that looks like an action while off and
-/// is filled with its colour while on; the one main action of a bar (Send) is filled with the
-/// accent. Anything that ends something is a red row in a list, never a circle, and a disabled
-/// control is dimmed.
 enum GlassCircleLook: Equatable {
     case bar, action, prominent
 }
 
 extension View {
-    /// Draws the buttons, menus and toggles inside as the system's round glass controls `side`
-    /// wide: the glass button styles with a circle border, so all of the circle takes a click or a
-    /// tap. The Mac draws a menu's label without the glass button style, so there a menu gets its
-    /// glass from its own style.
+    /// The Mac draws a menu's label without the glass button style, so there a menu gets its glass
+    /// from its own style.
     func glassCircle(side: CGFloat, look: GlassCircleLook = .bar) -> some View {
         modifier(GlassCircle(side: side, look: look))
     }
 
-    /// The style of a menu whose look is its label alone, with no border or indicator, on every
-    /// platform; the whole label, its content shape included, opens it.
     func bareMenu() -> some View {
         menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
     }
 
-    /// Makes the buttons inside a form's rows read as rows on the Mac too: the name across the
-    /// row in the accent colour, or red for one that ends something, as iOS draws them. The
-    /// Mac's own form button is a small push button inside the row that draws no role.
+    /// The Mac's own form button is a small push button that draws no role.
     @ViewBuilder
     func formRowButtons() -> some View {
         #if os(macOS)
@@ -38,9 +26,7 @@ extension View {
     }
 }
 
-/// A setting as a round glass toggle filled with `color` while on. On iPhone and iPad it is the
-/// system's button toggle; the Mac's button toggle draws its on state as a white disc whatever
-/// the tint, so there it is a glass button that turns prominent.
+/// The Mac's button toggle draws its on state as a white disc whatever the tint.
 struct GlassCircleToggleStyle: ToggleStyle {
     let side: CGFloat
     let color: Color

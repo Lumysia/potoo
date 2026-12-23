@@ -4,9 +4,6 @@ import PotooCable
 import PotooHostBurrow
 import PotooInterface
 
-/// The helper `serve` runs for the cable: it writes the chunks devices on this Mac's cable
-/// still need, asking its host on standard input and output which file holds each, and ends
-/// when the host's end closes.
 struct Cable: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "cable",
@@ -25,7 +22,6 @@ struct Cable: AsyncParsableCommand {
     }
 }
 
-/// Log lines on standard error, which `serve` points at its log file.
 struct StandardErrorLog: LogSink {
     func write(area: String, line: String, problem: Bool) {
         BuildHostServer.log("\(area)\(problem ? " problem" : "") \(line)")

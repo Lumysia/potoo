@@ -1,8 +1,6 @@
 import BurrowCore
 import Foundation
 
-/// A message with what the chat needs to draw it: where it sits in a run of messages by the same
-/// sender, and which of the optional parts (sender name, picture, delivery status) it shows.
 public struct Bubble: Hashable, Sendable {
     public enum Position: Hashable, Sendable {
         case single, first, middle, last
@@ -36,11 +34,7 @@ public enum ConversationRow: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Turns a chat's messages into rows the way Messages shows them: a time heading at the start, on
-/// a new day and after a pause; messages by one sender in a run with tight spacing; names and
-/// pictures only in groups; delivery status only under the latest message sent.
 public enum ConversationLayout {
-    /// A pause this long puts a time heading before the next message.
     public static let pause: TimeInterval = 60 * 60
 
     public static func rows(for messages: [Message], me: PersonID, isGroup: Bool, calendar: Calendar = .current) -> [ConversationRow] {

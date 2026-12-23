@@ -1,6 +1,5 @@
+import BurrowCore
 import Foundation
-import struct BurrowCore.AppData
-import struct BurrowCore.LatestRecords
 import GRDB
 import PotooBurrow
 import PotooInterface
@@ -24,8 +23,6 @@ extension SavesModule {
         await records.send()
     }
 
-    /// Starts syncing title policies through Burrow: hands over what waited and takes in the
-    /// person's other devices' choices.
     public func connect(_ data: AppData, as device: String) async {
         records.connect(data)
         peer = device

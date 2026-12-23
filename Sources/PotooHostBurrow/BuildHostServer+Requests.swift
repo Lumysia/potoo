@@ -5,16 +5,15 @@ import PotooBurrow
 import PotooInterface
 
 extension BuildHostServer {
-    /// A request whose files are still on their way from the device that asked.
     struct Arrival {
         let request: BuildRequest
-        let person: PotooInterface.PersonID
+        let person: PersonRef
         let task: Task<Void, Never>
     }
 
     func handle(_ message: Message) async {
         guard case .app(let payload) = message.content else { return }
-        let person = PotooInterface.PersonID(message.sender.description)
+        let person = PersonRef(message.sender)
         do {
             switch payload.kind.rawValue {
             case BuildRequest.descriptor.name:
@@ -31,9 +30,8 @@ extension BuildHostServer {
         }
     }
 
-    /// Takes a request the host doesn't know yet. One that brings files arrives in its own time,
-    /// so a device that stops sending holds up nobody else.
-    private func take(_ request: BuildRequest, from person: PotooInterface.PersonID, with attachments: [Attachment]) async throws(Reason) {
+    /// Files arrive in their own time, so a device that stops sending holds up nobody else.
+    private func take(_ request: BuildRequest, from person: PersonRef, with attachments: [Attachment]) async throws(Reason) {
         guard try await !service.knows(request.id), arrivals[request.id] == nil else { return }
         Self.log("request \(request.id) for \(request.manifest.title) \(request.manifest.target.platform)")
         guard !attachments.isEmpty else { return await admit(request, from: person, with: []) }
@@ -43,8 +41,7 @@ extension BuildHostServer {
         })
     }
 
-    /// A host that stops while files arrive says nothing: it takes the request again on its next start.
-    private func admit(_ request: BuildRequest, from person: PotooInterface.PersonID, with attachments: [Attachment]) async {
+    private func admit(_ request: BuildRequest, from person: PersonRef, with attachments: [Attachment]) async {
         do {
             try await importMods(of: request, from: attachments)
             try await service.receive(request, from: person)
@@ -59,7 +56,7 @@ extension BuildHostServer {
         }
     }
 
-    private func withdraw(_ request: BuildRequestID, from person: PotooInterface.PersonID) async throws(Reason) {
+    private func withdraw(_ request: BuildRequestID, from person: PersonRef) async throws(Reason) {
         if let arrival = arrivals[request], arrival.person == person {
             arrivals[request] = nil
             arrival.task.cancel()
@@ -69,16 +66,13 @@ extension BuildHostServer {
         try await service.cancel(request, from: person)
     }
 
-    /// Ends every request still on its way, or only those of `person`.
-    func stopArrivals(from person: PotooInterface.PersonID? = nil) {
+    func stopArrivals(from person: PersonRef? = nil) {
         for (id, arrival) in arrivals where person == nil || arrival.person == person {
             arrival.task.cancel()
             arrivals[id] = nil
         }
     }
 
-    /// Fetches the code mod files a request carries and keeps them for its build. Only a file
-    /// whose bytes the manifest names as a code mod is kept.
     private func importMods(of request: BuildRequest, from attachments: [Attachment]) async throws(Reason) {
         guard !attachments.isEmpty else { return }
         let own = try ContentStore.fileName(of: .sha256(of: Data(request.id.rawValue.utf8)))

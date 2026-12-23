@@ -47,7 +47,6 @@ public final class ThisMacHostModel {
         isPaused = !unfinished.isEmpty && activity.paused != nil
     }
 
-    /// Keeps the page current while it is shown: the host reports as it reads the folders.
     public func follow() async {
         let changes = await host.changes()
         let activity = await host.activityChanges()
@@ -88,8 +87,6 @@ public final class ThisMacHostModel {
         await reload()
     }
 
-    /// The owner's answer about someone at the host: allow a request, or decline it or remove
-    /// a person allowed before.
     public func answer(_ person: HostPerson, allow: Bool) async {
         failure = await attempt { try await self.host.order(.answer(person: person.id, allow: allow)) }
         await reload()
@@ -101,7 +98,6 @@ public final class ThisMacHostModel {
     }
 }
 
-/// The Build Host window: what this Mac's host is doing, what it did lately and what it keeps.
 @Observable
 public final class BuildHostActivityModel {
     public private(set) var isOn = false
@@ -109,7 +105,6 @@ public final class BuildHostActivityModel {
     public private(set) var builds: [StoredBuild] = []
     public private(set) var storedBytes: Int64 = 0
     public private(set) var engineCommit = ""
-    /// What the open jobs wait for; nil while the host works on them or has none.
     public private(set) var paused: Reason?
     public private(set) var availableBytes: Int64?
     public var failure: Reason?
@@ -119,12 +114,9 @@ public final class BuildHostActivityModel {
         self.host = host
     }
 
-    /// Running first, then waiting ones in the order they will run.
     public var open: [HostJob] { jobs.filter(\.state.isOpen) }
     public var recent: [HostJob] { jobs.filter { !$0.state.isOpen } }
 
-    /// Whether the host still offers this build: one made with an earlier engine is kept but no
-    /// device asks for it anymore.
     public func isCurrent(_ build: StoredBuild) -> Bool {
         build.engineCommit == engineCommit
     }

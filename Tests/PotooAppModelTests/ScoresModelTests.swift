@@ -45,7 +45,7 @@ import Testing
     }
 
     @Test func equalScoresShareAPlace() {
-        let board = ScoreBoard(id: "1", gameName: "1", scores: [("a", 9), ("b", 7), ("c", 7), ("d", 1)].map { BoardScore(person: PersonID($0.0), value: Int64($0.1)) })
+        let board = ScoreBoard(id: "1", gameName: "1", scores: [("a", 9), ("b", 7), ("c", 7), ("d", 1)].map { BoardScore(person: PersonRef($0.0), value: Int64($0.1)) })
         #expect(board.ranked.map(\.rank) == [1, 2, 2, 4])
     }
 

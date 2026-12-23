@@ -3,8 +3,6 @@ import PotooInterface
 import SwiftUI
 
 extension AppModel {
-    /// Opens a game's settings: one sheet over the window on a Mac, the next page of the stack on
-    /// an iPhone or iPad.
     func showGameSettings(_ title: TitleID, pane: GameSettingsRequest.Pane = .settings) {
         #if os(macOS)
         present(.gameSettings(GameSettingsRequest(title: title, pane: pane)))
@@ -15,8 +13,6 @@ extension AppModel {
 }
 
 #if os(macOS)
-/// Everything about a game that is set and not played, on a Mac: one sheet with its parts in a
-/// sidebar, where an iPhone pushes page after page. The window behind keeps the game's page.
 struct GameSettingsSheet: View {
     private let title: TitleID
     private let app: AppModel

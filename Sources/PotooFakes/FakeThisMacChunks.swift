@@ -1,14 +1,12 @@
 import Foundation
 import PotooInterface
 
-/// The chunk files of a build host this Mac runs, kept in a table the test fills: `hold` plays
-/// the host storing a file, `drop` the host cleaning it up.
 public actor FakeThisMacChunks: ThisMacChunks {
-    public let host: PersonID
+    public let host: PersonRef
     public private(set) var asked: [Digest] = []
     private var held: [Digest: URL] = [:]
 
-    public init(host: PersonID) {
+    public init(host: PersonRef) {
         self.host = host
     }
 
@@ -20,7 +18,7 @@ public actor FakeThisMacChunks: ThisMacChunks {
         held[digest] = nil
     }
 
-    public func storedFiles(of chunks: [Chunk], from host: PersonID) async -> [Digest: URL] {
+    public func storedFiles(of chunks: [Chunk], from host: PersonRef) async -> [Digest: URL] {
         asked.append(contentsOf: chunks.map(\.digest))
         guard host == self.host else { return [:] }
         return Dictionary(chunks.compactMap { chunk in held[chunk.digest].map { (chunk.digest, $0) } }, uniquingKeysWith: { first, _ in first })

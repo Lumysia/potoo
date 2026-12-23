@@ -4,11 +4,8 @@ import PotooBurrow
 import PotooInterface
 
 enum SnapshotKind: String, Sendable {
-    /// A save the game committed.
     case commit
-    /// The copy a session's decision replaced, the cloud's or this device's.
     case replaced
-    /// A save carried over from outside the app's history.
     case outside
 }
 
@@ -16,15 +13,12 @@ enum SavesTables {
     static let snapshot = "saves_snapshot"
     static let lineage = "saves_lineage"
     static let current = "saves_current"
-    /// Which of each game's saves from before players had saves of their own were brought over,
-    /// and by whose part of the app.
     static let separated = "saves_separated"
     static let policy = "saves_policy"
     static let outbox = RecordOutbox(module: "saves", kinds: [SavePolicy.self])
 
-    /// The device's store: every save on it with its history and backups, whoever plays. A device
-    /// that had the app before it had players has a store of the same name from then, which
-    /// nothing reads; its tables make room and keep what they hold.
+    /// A device that had the app before it had players has a store of the same name, which nothing
+    /// reads; its tables make room and keep what they hold.
     static func deviceMigrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("saves.device.v1") { db in
@@ -40,8 +34,7 @@ enum SavesTables {
         return migrator
     }
 
-    /// The player's store: their policy for each game. Its history tables are from before the
-    /// device kept them.
+    /// Its history tables are from before the device kept them.
     static func playerMigrator() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
         migrator.registerMigration("saves.v1") { db in
@@ -117,7 +110,6 @@ enum SavesTables {
         try setCurrent(entry, in: db)
     }
 
-    /// Adds an entry to the history without making it the save's current version.
     static func record(_ entry: SaveLineageEntry, kept: Bool, in db: Database) throws {
         try db.execute(
             sql: "INSERT OR IGNORE INTO \(lineage) (id, title, slot, entry, appended, kept) VALUES (?, ?, ?, ?, 0, ?)",
@@ -159,7 +151,6 @@ enum SavesTables {
         try db.execute(sql: "INSERT OR IGNORE INTO \(separated) (title, player, place) VALUES (?, ?, ?)", arguments: [title.rawValue, player.rawValue, place.rawValue])
     }
 
-    /// Forgets everything kept of a slot's saves and returns the backup folders to delete.
     static func erase(_ slot: UserSlot, in db: Database) throws -> [String] {
         let folders = try String.fetchAll(db, sql: "SELECT folder FROM \(snapshot) WHERE slot = ?", arguments: [slot.rawValue])
         for table in [snapshot, lineage, current] {

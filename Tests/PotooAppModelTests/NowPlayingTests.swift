@@ -1,10 +1,10 @@
 import Foundation
-@testable import PotooAppModel
 import PotooFakes
 import PotooInterface
-import PotooTestWorld
 import PotooTestSupport
+import PotooTestWorld
 import Testing
+@testable import PotooAppModel
 
 @Suite(.timeLimit(.minutes(1)))
 struct NowPlayingTests {
@@ -148,12 +148,12 @@ struct NowPlayingTests {
         #expect(play.failure == nil)
     }
 
-    private func session(in room: RoomID? = nil) -> ActiveSession {
+    private func session(in room: RoomRef? = nil) -> ActiveSession {
         ActiveSession(id: "session", title: lantern.title, started: started, room: room)
     }
 
-    private func seat(_ number: Int, _ person: PersonID) -> Seat {
-        Seat(number: number, person: person, device: DeviceID("device-\(number)"), userSlot: UserSlot(rawValue: 1)!, account: "account-\(number)", name: person.rawValue)
+    private func seat(_ number: Int, _ person: PersonRef) -> Seat {
+        Seat(number: number, person: person, device: DeviceRef("device-\(number)"), userSlot: UserSlot(rawValue: 1)!, account: "account-\(number)", name: person.rawValue)
     }
 
     private func room(seats: [Seat], capacity: Int?, isHost: Bool = true, isClosed: Bool = false, mine: Int?) -> RoomState {

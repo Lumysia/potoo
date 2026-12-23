@@ -1,6 +1,6 @@
 extension Task where Failure == Never {
-    /// The task's value, or nil once the waiting task is cancelled. Awaiting `value` directly
-    /// ignores the waiter's cancellation, so a stuck task would hold its waiter forever.
+    /// Awaiting `value` directly ignores the waiter's cancellation, so a stuck task would hold its
+    /// waiter forever.
     func valueUnlessCancelled() async -> Success? {
         let (stream, continuation) = AsyncStream.makeStream(of: Success.self)
         let forward = Task<Void, Never> {

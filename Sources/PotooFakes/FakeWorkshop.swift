@@ -1,12 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// The workshop on one device: a mod is one file, added from a file or fetched from the fake
-/// world after a friend shared it as a message, and the library's play choice decides which
-/// overlays a launch gets.
 public actor FakeWorkshop: Workshop {
     private let world: FakeWorld
-    private let person: PersonID
+    private let person: PersonRef
     private let platform: Platform
     private let kinds: Registry<WorkshopKind>
     private let storage: any AppStorage
@@ -16,7 +13,7 @@ public actor FakeWorkshop: Workshop {
 
     private static let patchExtensions: Set<String> = ["ips", "pchtxt"]
 
-    public init(world: FakeWorld, person: PersonID, platform: Platform, kinds: Registry<WorkshopKind>, storage: any AppStorage) {
+    public init(world: FakeWorld, person: PersonRef, platform: Platform, kinds: Registry<WorkshopKind>, storage: any AppStorage) {
         self.world = world
         self.person = person
         self.platform = platform
@@ -24,7 +21,6 @@ public actor FakeWorkshop: Workshop {
         self.storage = storage
     }
 
-    /// The library whose play choices decide the launch overlays.
     public func use(_ library: any GameLibrary) {
         self.library = library
     }
@@ -106,7 +102,6 @@ public actor FakeWorkshop: Workshop {
         hub.subscribe()
     }
 
-    /// The latest message of each entry friends shared with this person, from its own author.
     private func sharedEntries() async -> [WorkshopEntry] {
         var latest: [WorkshopEntryID: WorkshopEntry] = [:]
         for message in await world.messages(WorkshopEntry.self, for: person) where message.content.author == message.from && message.from != person {

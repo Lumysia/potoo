@@ -2,16 +2,11 @@ import Crypto
 import Foundation
 import PotooInterface
 
-/// The ids a game knows its users by, 32 hex digits each: the console's half, then the user's.
-/// Games keep them in their saves (Animal Crossing's residents), so a player whose save follows
-/// them needs the same one on every device and in any slot.
+/// Games keep these ids in their saves, so a player needs the same one on every device and in any
+/// slot.
 enum DeviceUID {
-    /// The user's half of the first slot; each slot after it adds one.
     private static let firstUser: UInt64 = 0x7862_6c00_0000_0001
 
-    /// The engine's list of user ids for a session, one entry per slot with nothing for the ones
-    /// that keep this device's; nil when all do. Only the player who plays can have another: the
-    /// one the game's save already names, or the one that follows who they are.
     static func users(of plan: SessionPlan, device: String) -> String? {
         guard let console = console(of: plan) else { return nil }
         let mine = console + userHalf(of: .primary)
@@ -30,7 +25,7 @@ enum DeviceUID {
         hex(withUnsafeBytes(of: (firstUser + UInt64(slot.rawValue - 1)).bigEndian) { Array($0) })
     }
 
-    static func derived(from person: PersonID) -> String {
+    static func derived(from person: PersonRef) -> String {
         hex(SHA256.hash(data: Data("nxnative-device-uid:\(person.rawValue)".utf8)).prefix(8))
     }
 

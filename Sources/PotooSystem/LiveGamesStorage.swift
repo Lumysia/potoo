@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// The games folder on this device, and moving it whole to another folder or drive. Games go in a
-/// folder of their own inside the folder the person chooses, so choosing a drive itself is fine.
 public actor LiveGamesStorage: GamesStorage {
     static let folderName = "Potoo Games"
 
@@ -61,10 +59,7 @@ public actor LiveGamesStorage: GamesStorage {
         return GamesMove(chosen: chosen, folder: target, volumeName: volume, bytes: bytes, copies: holding && !sameVolume)
     }
 
-    /// Copies to a hidden folder beside the target and renames it into place, so the target is
-    /// whole or absent; then notes the new folder with the old one as left behind, and lets the
-    /// record finish: on one drive that renames the old folder into place, otherwise it deletes it.
-    /// When the games didn't get there, the record names their old folder again.
+    /// Copied beside the target and renamed into place, so the target is whole or absent.
     public func move(to chosen: URL?, progress: @escaping @Sendable (Int64) -> Void) async throws(Reason) {
         guard let plan = try await plan(to: chosen) else { return }
         let current = games.folder
@@ -108,7 +103,6 @@ public actor LiveGamesStorage: GamesStorage {
         DriveChanges.stream()
     }
 
-    /// Whether a folder's volume can give a file a second name, by trying it.
     static func holdsHardLinks(_ folder: URL) throws(Reason) -> Bool {
         let probe = folder.appendingPathComponent(".potoo-link-probe-\(UUID().uuidString)")
         let link = probe.appendingPathExtension("link")

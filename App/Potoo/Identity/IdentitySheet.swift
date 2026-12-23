@@ -294,7 +294,6 @@ enum DeviceName {
 }
 
 extension View {
-    /// Setting up, linking or recovering an online identity over this page.
     func identitySheet(_ model: IdentityModel) -> some View {
         sheet(isPresented: Binding(get: { model.step != nil }, set: { if !$0 { model.cancel() } })) {
             IdentitySheet(model: model)

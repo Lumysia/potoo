@@ -7,11 +7,9 @@ import Darwin
 import Glibc
 #endif
 
-/// The engine's room hook (`DM_NETWORK=vlan`, `dm/host/net_vlan.h`): one UDP and one TCP port on
-/// 127.0.0.1 that every game socket on the virtual LAN talks to, with a 12-byte header naming
-/// the far end. This relay is the session's `LANPort`: it turns the header protocol into LAN
-/// datagrams and streams and back. Every other local service on the device listens on the same
-/// 127.0.0.1, so what comes from the room goes only to the ports the game says it has open.
+/// `DM_NETWORK=vlan`, `dm/host/net_vlan.h`: each datagram and stream has a 12-byte header naming
+/// the far end. Every other local service on the device listens on the same 127.0.0.1, so what
+/// comes from the room goes only to the ports the game says it has open.
 final class VlanRelay: LANPort, @unchecked Sendable {
     enum Kind: UInt8 {
         case data = 0
@@ -53,7 +51,6 @@ final class VlanRelay: LANPort, @unchecked Sendable {
         }
     }
 
-    /// A port the game bound (UDP) or listens on (TCP): three bytes in its hello.
     struct OpenPort: Hashable {
         static let size = 3
 
@@ -99,7 +96,6 @@ final class VlanRelay: LANPort, @unchecked Sendable {
         (opened, openedContinuation) = AsyncStream.makeStream(of: LANConnection.self)
     }
 
-    /// Binds the relay's UDP and TCP port (the same number) and starts listening.
     static func start(_ plan: LANPlan) throws(Reason) -> VlanRelay {
         for _ in 0..<16 {
             guard let udp = Loopback.bound(Loopback.datagram, port: 0) else { break }
@@ -162,7 +158,6 @@ final class VlanRelay: LANPort, @unchecked Sendable {
         return LoopbackStream(fd: fd, queue: queue)
     }
 
-    /// Whether the game has this port open now, with what it said last already read.
     private func reaches(_ port: UInt16, by transport: Int32) -> Bool {
         guard !stopped else { return false }
         readDatagrams()

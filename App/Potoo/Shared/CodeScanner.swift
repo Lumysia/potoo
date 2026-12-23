@@ -2,7 +2,6 @@
 import SwiftUI
 import VisionKit
 
-/// The camera page that reads a QR code: it hands over the first code `accepts` and stops.
 struct ScanCodeView: View {
     let prompt: LocalizedStringKey
     let accepts: (String) -> Bool

@@ -11,10 +11,6 @@ enum DividedRowMetrics {
     static let spacing: CGFloat = 11
 }
 
-/// Rows one under another with a hairline between each two, as a grouped form draws them, for a
-/// box that isn't a form: a `GameInfoCard`. The box already keeps its rows off its edges, on a
-/// Mac only by a few points, so `inset` adds what it lacks there; a phone's title sits right on
-/// the first row without `underTitle`.
 struct DividedRows<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -36,8 +32,6 @@ struct DividedRows<Content: View>: View {
     }
 }
 
-/// A fact's name at the leading edge and its value at the trailing one, as a form row has them,
-/// for rows outside a form.
 struct SpreadLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(alignment: .firstTextBaseline) {
@@ -50,8 +44,6 @@ struct SpreadLabeledContentStyle: LabeledContentStyle {
     }
 }
 
-/// A fact's name small above its value, for facts laid out in a wrapping grid where there is
-/// width for several side by side.
 struct InfoCellLabeledContentStyle: LabeledContentStyle {
     func makeBody(configuration: Configuration) -> some View {
         VStack(alignment: .leading, spacing: 3) {

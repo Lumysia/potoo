@@ -1,4 +1,4 @@
-import struct BurrowCore.LatestRecords
+import BurrowCore
 import BurrowFake
 import Foundation
 import GRDB

@@ -1,5 +1,4 @@
-import struct BurrowCore.AppData
-import struct BurrowCore.LatestRecords
+import BurrowCore
 import BurrowFake
 import Foundation
 import PotooBurrow
@@ -357,7 +356,6 @@ struct GameInstallerTests {
     }
 }
 
-/// Every preparation phase a game passes through while the test watches.
 actor Watched {
     private var seen: [InstallState.Preparation] = []
     private var task: Task<Void, Never>?

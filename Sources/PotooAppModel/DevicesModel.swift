@@ -1,17 +1,9 @@
+import BurrowCore
 import Foundation
 import Observation
-import PotooInterface
-import class BurrowCore.Burrow
-import enum BurrowCore.BurrowError
-import struct BurrowCore.Device
-import struct BurrowCore.PerDeviceRecords
 import PotooBurrow
-import struct BurrowCore.DeviceRequest
-import struct BurrowCore.LinkCode
-import protocol BurrowCore.Linking
+import PotooInterface
 
-/// One of the person's devices as the list shows it: Burrow's name, ring colour and last seen,
-/// with what the device itself said about its kind and system.
 public struct DeviceEntry: Identifiable, Hashable, Sendable {
     public var device: Device
     public var details: DeviceDetails?
@@ -42,7 +34,6 @@ public final class DevicesModel: BurrowActing {
 
     public var devices: [Device] { burrow.identity.devices.all }
 
-    /// This device first, then the main device, then the others by when they were last seen.
     public var entries: [DeviceEntry] {
         devices
             .sorted { lhs, rhs in
@@ -56,7 +47,6 @@ public final class DevicesModel: BurrowActing {
 
     public var isMainDevice: Bool { burrow.identity.devices.thisDevice?.isKeeper == true }
     public var mainDevice: Device? { burrow.identity.devices.keeper }
-    /// Only the main device removes devices and hands the role over, and never for itself.
     public func canManage(_ device: Device) -> Bool { isMainDevice && !device.isThisDevice }
     public static let limit = 12
 
@@ -75,7 +65,6 @@ public final class DevicesModel: BurrowActing {
         }
     }
 
-    /// Starts adding the device that shows this link, scanned from its code or pasted.
     public func add(link payload: String) async {
         guard let code = LinkPayload.code(from: payload.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             failure = .invalid
@@ -144,7 +133,6 @@ public final class DevicesModel: BurrowActing {
         if !requests.contains(where: { $0.id == request.id }) { requests.append(request) }
     }
 
-    /// Gives the device a ring colour; the ring is how it looks in rooms and games.
     public func setRing(_ color: String, of device: Device) async {
         guard color != device.color else { return }
         await perform { () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: device.name, color: color) }

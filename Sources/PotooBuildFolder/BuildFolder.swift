@@ -1,15 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// Finished builds a host exported into a plain folder, for a device that takes builds as files
-/// (over a cable, Finder or the Files app) rather than from the host over Burrow. The index file
-/// says what the folder holds; every chunk sits in `chunks/` under its SHA-256, which is also its
-/// digest in the artifact, so a device checks each one the same way it checks a download.
 public struct BuildFolder: Sendable {
     public struct Index: Codable, Hashable, Sendable {
-        /// The host's name, shown as the shelf the games are on.
         public var host: String
-        /// The host's catalog, narrowed to what the folder holds.
         public var catalog: HostCatalog
         public var builds: [Build]
 
@@ -19,7 +13,6 @@ public struct BuildFolder: Sendable {
             self.builds = builds
         }
 
-        /// The build a device's request asks for, if the folder holds it.
         public func build(for manifest: BuildManifest) -> Build? {
             builds.first { $0.manifest == manifest }
         }
@@ -28,7 +21,6 @@ public struct BuildFolder: Sendable {
     public struct Build: Codable, Hashable, Sendable {
         public var manifest: BuildManifest
         public var artifact: ArtifactManifest
-        /// Pipeline archives made for this build, one per GPU architecture (the chunk's variant).
         public var pipelines: [Chunk]
 
         public init(manifest: BuildManifest, artifact: ArtifactManifest, pipelines: [Chunk]) {
@@ -37,7 +29,6 @@ public struct BuildFolder: Sendable {
             self.pipelines = pipelines
         }
 
-        /// The archive for a GPU architecture, if one was exported.
         public func pipeline(for architecture: String) -> Chunk? {
             pipelines.first { $0.variant == nil || $0.variant == architecture }
         }
@@ -67,7 +58,6 @@ public struct BuildFolder: Sendable {
 
     public var exists: Bool { FileManager.default.fileExists(atPath: index.path) }
 
-    /// What the folder's files take on disk.
     public var bytes: Int64 {
         let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isRegularFileKey])
         var total: Int64 = 0
@@ -83,11 +73,7 @@ public struct BuildFolder: Sendable {
         return try Wire.decode(Index.self, from: data)
     }
 
-    /// Adds a build, replacing one for the same manifest. The catalog keeps only the games,
-    /// versions and DLC some build in the folder was made from, under the newest build's engine
-    /// commit; builds of an older commit leave, since no device could ask for them any more.
-    /// `source` gives the file of each chunk and cover image to clone in; files no build or kept
-    /// game names are removed.
+    /// Builds of an older engine commit leave, since no device could ask for them any more.
     public func add(_ build: Build, host: String, catalog: HostCatalog, source: (Digest) throws(Reason) -> URL) throws(Reason) {
         var builds = exists ? try read().builds : []
         builds.removeAll { $0.manifest == build.manifest || $0.manifest.engineCommit != build.manifest.engineCommit }

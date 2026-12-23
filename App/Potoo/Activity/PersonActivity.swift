@@ -1,10 +1,10 @@
+import BurrowCore
 import PotooAppModel
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
 struct PersonActivityLink: View {
-    let person: BurrowCore.PersonID
+    let person: PersonID
     let model: MomentsModel
 
     var body: some View {
@@ -86,7 +86,7 @@ private struct PersonActivityPreview: View {
 }
 
 struct PersonActivityPage: View {
-    let person: BurrowCore.PersonID
+    let person: PersonID
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -97,7 +97,7 @@ struct PersonActivityPage: View {
 }
 
 private struct PersonActivityFeed: View {
-    let person: BurrowCore.PersonID
+    let person: PersonID
     @State private var model: MomentsModel
     @State private var activity: FriendsActivity
     @State private var composing: MomentComposer.Mode?
@@ -106,7 +106,7 @@ private struct PersonActivityFeed: View {
     @State private var opened: Moment.ID?
     @Environment(PlayersModel.self) private var players
 
-    init(person: BurrowCore.PersonID, model: MomentsModel, activity: FriendsActivity) {
+    init(person: PersonID, model: MomentsModel, activity: FriendsActivity) {
         self.person = person
         _model = State(initialValue: model)
         _activity = State(initialValue: activity)
@@ -186,7 +186,7 @@ private struct PersonActivityFeed: View {
 }
 
 private struct PersonActivityHeader: View {
-    let person: BurrowCore.PersonID
+    let person: PersonID
     let name: String
     let now: FriendsActivity.Now?
     let model: MomentsModel

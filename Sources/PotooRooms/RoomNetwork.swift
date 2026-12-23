@@ -1,16 +1,11 @@
 import Foundation
 import PotooInterface
 
-/// How a room's network reaches the other seats: Burrow's room, addressed by seat.
 protocol RoomLink: Sendable {
-    /// Sends a frame to one seat, or to every other seat with nil.
     func send(_ frame: RoomFrame, to seat: Int?) async throws(Reason)
     func send(_ datagram: RoomDatagram, to seat: Int?)
 }
 
-/// One room's virtual LAN on this device: the game's datagrams and streams to and from the other
-/// seats, streams to the room server on the host, and the NAT check and relay answers for the
-/// game. It lives as long as the device is in the room; a game attaches while it runs.
 actor RoomNetwork {
     private struct StreamKey: Hashable {
         var opener: Int
@@ -27,7 +22,6 @@ actor RoomNetwork {
     private(set) var heard: [Int: Int] = [:]
     private(set) var sent: [Int: Int] = [:]
 
-    /// `server` is the room server when this device hosts the room and runs one.
     init(link: any RoomLink, server: (any RoomServer)?) {
         self.link = link
         self.server = server
@@ -93,7 +87,6 @@ actor RoomNetwork {
         }
     }
 
-    /// A datagram from another seat, which the caller has already checked isn't blocked.
     func received(_ datagram: RoomDatagram, from sender: Int) async {
         heard[sender, default: 0] += 1
         guard let game else { return }
@@ -141,7 +134,6 @@ actor RoomNetwork {
         Task { await Splice.run(game, upstream) }
     }
 
-    /// A stream frame from another seat.
     func received(_ frame: RoomFrame, from sender: Int) async {
         switch frame {
         case .notice:
@@ -192,7 +184,6 @@ actor RoomNetwork {
     }
 }
 
-/// A stream to another seat, carried in the room's messages.
 final class RoomStream: LANStream {
     private let id: UInt32
     private let peer: Int
@@ -233,7 +224,6 @@ final class RoomStream: LANStream {
     }
 }
 
-/// Copies two streams into each other until both ends finished, then closes both.
 enum Splice {
     static func run(_ a: any LANStream, _ b: any LANStream) async {
         await withTaskGroup(of: Void.self) { group in

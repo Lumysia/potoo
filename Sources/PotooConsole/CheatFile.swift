@@ -1,19 +1,14 @@
 import Foundation
 import PotooInterface
 
-/// A cheat file as the engine reads it: `[Name]` and `{Name}` headers, each followed by lines of
-/// eight-digit hex words. Read here as far as choosing and editing cheats needs: the entries in
-/// order, which of them a player can turn on, and the name each goes by in the build's file of
-/// choices.
 struct CheatFile {
     struct Entry: Equatable {
         var name: String
         /// A `{Name}` entry: always on, never a choice.
         var isAlways = false
-        /// The lines under the header that hold anything, without the space around them.
         var lines: [String] = []
 
-        /// An entry without code is a label (credits, a section mark), never a cheat.
+        /// An entry without code is a label, never a cheat.
         var hasCode: Bool {
             lines.contains { CheatFile.words(in: $0) == .code }
         }
@@ -26,8 +21,6 @@ struct CheatFile {
             ([isAlways ? "{\(name)}" : "[\(name)]"] + lines).joined(separator: "\n") + "\n"
         }
 
-        /// What makes two entries the same cheat: the same code, however each names it and
-        /// spaces its words; a label is the same as another of its name.
         var sameness: String {
             guard hasCode else { return "label " + name }
             let words = lines.map { $0.split { $0 == " " || $0 == "\t" }.joined(separator: " ").uppercased() }
@@ -36,7 +29,6 @@ struct CheatFile {
     }
 
     struct Choice: Equatable {
-        /// The entry's line in the choices file: its name, or `Name #2` for a second entry of that name.
         var key: String
         var entry: Entry
     }
@@ -63,7 +55,6 @@ struct CheatFile {
         self.entries = entries
     }
 
-    /// Entries the player can turn on and off, in the file's order, each under its key.
     var choices: [Choice] {
         var seen: [String: Int] = [:]
         var choices: [Choice] = []
@@ -80,8 +71,6 @@ struct CheatFile {
         entries.map(\.text).joined(separator: "\n")
     }
 
-    /// Several collections' files for one build as one: each file's entries in turn, leaving out
-    /// any entry that is the same cheat as one already taken.
     static func merged(_ files: [CheatFile]) -> CheatFile {
         var seen: Set<String> = []
         var merged = CheatFile("")
@@ -89,9 +78,6 @@ struct CheatFile {
         return merged
     }
 
-    /// The file the engine reads for a build: the collection's entries with the player's own in
-    /// place of the ones they stand for (the first of the same name), and the rest of the
-    /// player's own after them.
     static func joined(collection: CheatFile, own: CheatFile) -> CheatFile {
         var left = own.entries
         var entries = collection.entries.map { entry -> Entry in
@@ -104,16 +90,12 @@ struct CheatFile {
         return joined
     }
 
-    /// Whether a line holds whole code words, the way the engine cuts them: tokens of hex digits
-    /// whose lengths are multiples of eight.
     static func words(in line: String) -> Words {
         let tokens = line.split { $0 == " " || $0 == "\t" }
         if tokens.isEmpty { return .none }
         return tokens.allSatisfy { $0.utf8.count.isMultiple(of: 8) && $0.allSatisfy(\.isHexDigit) } ? .code : .other
     }
 
-    /// An entry from what a player typed, or why the engine wouldn't take it: `cheatNameInvalid`,
-    /// `cheatCodeInvalid` with the line that isn't code.
     static func entry(name: String, code: String) throws(Reason) -> Entry {
         let name = name.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty, name.utf8.count <= longestName, !name.contains(where: { "[]{}".contains($0) || $0.isNewline }) else { throw .cheatNameInvalid }
@@ -129,7 +111,6 @@ struct CheatFile {
         return Entry(name: name, lines: lines)
     }
 
-    /// A name as the engine keeps it: at most 127 bytes, cut on a character boundary.
     private static func cut(_ name: Substring) -> String {
         var bytes = Array(name.utf8)
         guard bytes.count > longestName else { return String(name) }

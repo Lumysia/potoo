@@ -2,11 +2,7 @@ import BurrowCore
 import Foundation
 import PotooInterface
 
-/// This device's part in the person's devices list: it tells the others what it is and takes a
-/// ring colour no other device of the person wears.
 public enum OwnDevice {
-    /// Writes this device's details, keeping the date it first did, and gives it a ring colour
-    /// when it has none. Called each time Burrow opens, so a system update shows.
     public static func announce(_ info: DeviceInfo, to burrow: Burrow, now: Date = Date()) async throws(Reason) {
         let kind = PerDeviceRecords<DeviceDetails>(DeviceDetails.self)
         do {

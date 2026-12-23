@@ -1,7 +1,8 @@
+import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
 struct FriendsSection: View {
     @Environment(AppModel.self) private var app
@@ -164,9 +165,8 @@ private struct FriendsView: View {
         return true
     }
 
-    /// Hidden while a chat fills the screen, its message field where the bar would be, and back
-    /// as the list of chats starts to return. Both columns say the same, since a bar hidden by
-    /// the chat alone comes back only once the chat has left.
+    /// Both columns say the same, since a bar hidden by the chat alone comes back only once the
+    /// chat has left.
     private var tabBar: Visibility {
         fillsScreenWithChat && !isReturningToChats ? .hidden : .visible
     }
@@ -256,7 +256,6 @@ private struct FriendsView: View {
         }
     }
 
-    /// The rows a controller moves through, in the list's order.
     private var rows: [FriendsDestination] {
         var rows: [FriendsDestination] = []
         if model.showsSavedMessages(titled: ChatTitle.saved.text) { rows.append(.chat(.own)) }
@@ -267,8 +266,8 @@ private struct FriendsView: View {
         return rows
     }
 
-    /// A controller moves its own highlight through the list and A opens the row, since on an
-    /// iPhone the list's selection is the open chat.
+    /// On an iPhone the list's selection is the open chat, so a controller moves a highlight of its
+    /// own.
     private func handle(_ command: InputCommand) -> Bool {
         switch command {
         case .move(let direction):
@@ -302,7 +301,7 @@ private struct FriendsView: View {
     private func showInfo(_ scope: Scope) {
         switch scope {
         case .own: break
-        case .pair(let person): app.open(.friend(PotooInterface.PersonID(person.description)))
+        case .pair(let person): app.open(.friend(PersonRef(person)))
         case .group(let group): groupInfo = GroupInfoTarget(id: group)
         }
     }
@@ -311,9 +310,6 @@ private struct FriendsView: View {
         app.chatEnded(scope, by: action, in: model)
     }
 
-    /// New Group and Add Friend. On the Mac they sit in the window's toolbar with the player's
-    /// picture, since the strip above the sidebar has no room for them; on iPhone and iPad they
-    /// are in the list's own bar, and the picture moves to the chat's side once both show.
     @ToolbarContentBuilder
     private var actions: some ToolbarContent {
         ToolbarItem {
@@ -343,15 +339,12 @@ private struct FriendsView: View {
 }
 
 private extension View {
-    /// A row of the list of chats, tagged with what it opens and ringed while a controller is on it.
     func listRow(_ destination: FriendsDestination, controllerRow: FriendsDestination?) -> some View {
         inputFocus(controllerRow == destination, .ring(.rounded(10)))
             .id(destination)
             .tag(destination)
     }
 
-    /// A plain list of chats when it fills an iPhone-width screen, as Messages has it, and the
-    /// sidebar's own style beside an open chat.
     @ViewBuilder
     func chatListStyle(isCompact: Bool) -> some View {
         #if os(iOS)
@@ -363,5 +356,5 @@ private extension View {
 }
 
 private struct GroupInfoTarget: Identifiable {
-    let id: BurrowCore.GroupID
+    let id: GroupID
 }

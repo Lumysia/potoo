@@ -1,13 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// What a room's page shows at a glance, worked out from the room, its connection checks and
-/// the session this device runs: the seats with the open ones after them, one line for where
-/// the room stands, and whether the host can start the game now.
 public struct RoomLobby: Hashable, Sendable {
     public enum Place: Hashable, Sendable, Identifiable {
         case taken(Seat, link: RoomDiagnostics.Link?)
-        /// A seat nobody has taken yet, numbered among the open ones.
         case open(Int)
 
         public var id: String {
@@ -19,19 +15,13 @@ public struct RoomLobby: Hashable, Sendable {
     }
 
     public enum Status: Hashable, Sendable {
-        /// This device hasn't taken its seat yet.
         case connecting
-        /// Only the host is in, and the game hasn't started.
         case waitingForPlayers
-        /// Others are in, and the game hasn't started here.
         case ready(players: Int)
-        /// While the game runs, the other seats some seat hasn't heard from yet, by name.
         case reaching([String])
-        /// The game runs but hasn't found its session on the room server yet.
         case findingSession
         case playing(players: Int)
 
-        /// Whether the line names something still settling, so the page offers its details.
         public var isSettling: Bool {
             switch self {
             case .connecting, .reaching, .findingSession: true
@@ -41,9 +31,7 @@ public struct RoomLobby: Hashable, Sendable {
     }
 
     public enum Start: Hashable, Sendable {
-        /// A guest's room is started by its host.
         case hostStarts
-        /// The game already runs in this room on this device.
         case running
         case ready
         case notYet(Blocker)
@@ -51,13 +39,11 @@ public struct RoomLobby: Hashable, Sendable {
 
     public enum Blocker: Hashable, Sendable {
         case connecting
-        /// Another game runs on this device.
         case otherGame
     }
 
     public let places: [Place]
     public let players: Int
-    /// The room's size; nil on a guest's device until the host said it.
     public let capacity: Int?
     public let status: Status
     public let start: Start

@@ -2,11 +2,9 @@ import Foundation
 import Observation
 import PotooInterface
 
-/// A game's own online boards as its page shows them, unless the player hides scores.
 @Observable
 public final class ScoresModel {
     public let title: TitleID
-    /// Every board with a score or a label; empty while scores are hidden.
     public private(set) var boards: [ScoreBoard] = []
     public private(set) var isLoaded = false
     public var failure: Reason?
@@ -20,7 +18,6 @@ public final class ScoresModel {
         settings = services.settings
     }
 
-    /// The boards worth a place on the game's own page: those someone has a score on.
     public var played: [ScoreBoard] { boards.filter { !$0.scores.isEmpty } }
 
     public func follow() async {

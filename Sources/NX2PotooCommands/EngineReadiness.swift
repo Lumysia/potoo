@@ -2,8 +2,6 @@ import PotooBuildHost
 import PotooHostBurrow
 import PotooInterface
 
-/// Gets a serving host ready to build: its engine and what it reads with it. While that fails
-/// the host goes on serving the builds it has, tells the app why, and tries again.
 struct EngineReadiness {
     static let pause: Duration = .seconds(300)
 

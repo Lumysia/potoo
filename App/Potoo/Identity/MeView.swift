@@ -1,9 +1,8 @@
+import BurrowCore
 import PotooAppModel
 import PotooInterface
 import SwiftUI
-import class BurrowCore.Burrow
 
-/// The player who plays now, their online identity, and the device's other players.
 struct MeView: View {
     let identity: IdentityModel
     @Environment(AppModel.self) private var app
@@ -97,8 +96,6 @@ struct MeView: View {
     }
 }
 
-/// The player's own picture, large and centred as Apple's account pages show it; it opens the
-/// editor for their picture and name.
 private struct PlayerHeader: View {
     let player: Player
     let edit: () -> Void
@@ -176,8 +173,6 @@ private struct PlayersSection: View {
     }
 }
 
-/// A player's picture, name and action side by side, or one under another when text is too
-/// large for a row.
 private struct PlayerRowLayout<Content: View>: View {
     let stacked: Bool
     let spacing: CGFloat
@@ -189,8 +184,6 @@ private struct PlayerRowLayout<Content: View>: View {
     }
 }
 
-/// Me over whatever section is shown, as the player's picture in the toolbar opens it. It is
-/// the presentation in front while it shows, so it asks what a switch between players asks.
 struct MeSheet: View {
     let identity: IdentityModel
     @Environment(PlayersModel.self) private var players: PlayersModel?

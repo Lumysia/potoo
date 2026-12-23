@@ -5,10 +5,10 @@ public struct LibraryEntry: Codable, Hashable, Sendable {
     public var title: TitleID
     public var name: LocalizedText
     /// The build host it came from.
-    public var host: PersonID
+    public var host: PersonRef
     public var added: Date
 
-    public init(title: TitleID, name: LocalizedText, host: PersonID, added: Date) {
+    public init(title: TitleID, name: LocalizedText, host: PersonRef, added: Date) {
         self.title = title
         self.name = name
         self.host = host
@@ -21,7 +21,7 @@ public struct LibraryEntry: Codable, Hashable, Sendable {
 /// resolves it into a fixed build manifest for itself.
 public struct PlayChoice: Codable, Hashable, Sendable {
     public var title: TitleID
-    public var host: PersonID
+    public var host: PersonRef
     public var base: Digest
     public var update: Digest?
     /// The update's version number as the host listed it; nil for choices made before it was kept.
@@ -30,7 +30,7 @@ public struct PlayChoice: Codable, Hashable, Sendable {
     public var mods: [ModSelection]
     public var chosen: Date
 
-    public init(title: TitleID, host: PersonID, base: Digest, update: Digest? = nil, versionNumber: Int64? = nil, dlc: [Digest] = [], mods: [ModSelection] = [], chosen: Date) {
+    public init(title: TitleID, host: PersonRef, base: Digest, update: Digest? = nil, versionNumber: Int64? = nil, dlc: [Digest] = [], mods: [ModSelection] = [], chosen: Date) {
         self.title = title
         self.host = host
         self.base = base

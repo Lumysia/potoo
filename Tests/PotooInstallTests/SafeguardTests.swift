@@ -5,8 +5,6 @@ import PotooInterface
 import PotooTestSupport
 import Testing
 
-/// A game the player can launch never goes away on an ordinary path: not by a rollback to a
-/// build that can't be made whole, not by a cleanup under a running session.
 struct SafeguardTests {
     @Test("a failed first launch keeps the new build until the old one is whole again, and rolls back once it is")
     func rollbackWaitsForAWholeFallback() async throws {
@@ -100,7 +98,6 @@ struct SafeguardTests {
 }
 
 extension Rig {
-    /// A proven build A, then an update B awaiting its first launch, with A's own chunks gone.
     func updateWithBrokenFallback() async throws -> (InstalledBuild, InstalledBuild) {
         let first = try await joined(try await install())
         await installer.firstLaunchEnded(title, request: first.request, playable: true)

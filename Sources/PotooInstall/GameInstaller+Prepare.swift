@@ -15,7 +15,6 @@ extension GameInstaller {
         return PreparationRecord(request: BuildRequest(manifest: manifest, device: device, heldChunks: held.sorted()), host: choice.host, choice: choice)
     }
 
-    /// Starts or resumes the work for a stored preparation; called inside a turn.
     func follow(_ preparation: PreparationRecord) {
         let title = preparation.title
         preparations[title]?.cancel()
@@ -73,7 +72,6 @@ extension GameInstaller {
         }
     }
 
-    /// The mods of a choice that go into the build; the others are laid over the game at launch.
     func codeMods(of choice: PlayChoice) -> [ModSelection] {
         choice.mods.filter { workshopKinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
     }
@@ -87,8 +85,6 @@ extension GameInstaller {
         return files
     }
 
-    /// Changes a stored preparation in its game's turn, only while it is still the game's
-    /// preparation; otherwise the work it belongs to was superseded and stops.
     private func commit(_ preparation: PreparationRecord, _ change: @escaping @Sendable (inout PreparationRecord) -> Void) async throws(Reason) {
         let title = preparation.title
         let request = preparation.request.id
@@ -192,7 +188,6 @@ extension GameInstaller {
 }
 
 private extension BuildStanding {
-    /// How the log names it, nil when only the count inside a step moved.
     func logged(after last: BuildStanding?) -> String? {
         switch (self, last) {
         case (.queued(let ahead), _): "phase=queued ahead=\(ahead)"

@@ -1,8 +1,6 @@
 import LinkPresentation
 import SwiftUI
 
-/// Link metadata, fetched once per address while the app runs. Every view that shows an address
-/// shares one fetch, and one that failed is tried again the next time the address shows.
 @MainActor
 final class LinkPreviewCache {
     static let shared = LinkPreviewCache()
@@ -24,8 +22,6 @@ final class LinkPreviewCache {
     }
 }
 
-/// The system's link card for an address once its metadata is in, `fallback` until then and when
-/// there is none.
 struct LinkPreviewView<Fallback: View>: View {
     let url: URL
     @ViewBuilder let fallback: () -> Fallback

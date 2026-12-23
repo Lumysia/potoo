@@ -165,13 +165,11 @@ private struct ActivityFeed: View {
         .padding(.vertical, ActivityStyle.gap / 2)
     }
 
-    /// Whether friends playing show beside the feed or above it, which opens the whole list.
     private var showsPlayingNow: Bool {
         if hasSidebar { return !activity.playingNow.isEmpty || !activity.playedThisWeek().isEmpty }
         return !isSearching && (!activity.playingNow.isEmpty || app.play.now != nil)
     }
 
-    /// The feed's cards in the order a keyboard or a controller moves through them.
     private var items: [FeedItem] {
         (showsPlayingNow ? [.playingNow] : [])
             + (isSearching ? [] : [.composer])
@@ -233,7 +231,6 @@ private struct ActivityFeed: View {
     }
 }
 
-/// A card of the feed a keyboard's or a controller's focus can be on.
 private enum FeedItem: Hashable {
     case playingNow
     case composer
@@ -246,8 +243,6 @@ private struct ComposerCard: View {
     let roomGames: [Game]
     let compose: (MomentComposer.Start) -> Void
 
-    /// What the card's buttons under its field do, for a controller's menu panel: the room
-    /// asks for its game in a panel of its own.
     static func choices(roomGames: [Game], app: AppModel, compose: @escaping (MomentComposer.Start) -> Void, showChoices: @escaping (ChoiceList) -> Void) -> ChoiceList {
         ChoiceList(id: "composer", title: Text("New Post"), choices: [
             Choice(id: "photo", title: Text("Photo"), systemImage: "photo.fill") { compose(.photo) },

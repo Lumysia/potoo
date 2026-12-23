@@ -2,8 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// A game's cheats: one switch each. The list comes from public collections this device fetches
-/// itself, each named under it.
 struct CheatsView: View {
     @State private var model: CheatsModel
     @State private var editing: CheatEditing?

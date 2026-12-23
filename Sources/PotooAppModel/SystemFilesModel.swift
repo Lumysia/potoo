@@ -2,11 +2,9 @@ import Foundation
 import Observation
 import PotooInterface
 
-/// The settings page for the files of the player's own console.
 @Observable
 public final class SystemFilesModel {
     public private(set) var state = SystemFilesState()
-    /// System data is being read out of the chosen folder.
     public private(set) var isImporting = false
     public var failure: Reason?
     private let files: any SystemFiles

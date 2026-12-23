@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// The top of a person's or a group's page, as a contact card has it: the picture, the name under
-/// it, a line or two about them, and a row of round buttons for what to do with them.
 struct ProfileTop<Picture: View, Details: View, Actions: View>: View {
     let name: String
     @ViewBuilder let picture: Picture
@@ -35,9 +33,6 @@ struct ProfileTop<Picture: View, Details: View, Actions: View>: View {
     }
 }
 
-/// One round glass button of a page's top with its name underneath, for something done once:
-/// the icon in the accent colour on clear glass, as a contact card's buttons are. The picture
-/// gives way to a spinner while the action runs, so the circle keeps its size.
 struct ProfileAction: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -57,8 +52,6 @@ struct ProfileAction: View {
     }
 }
 
-/// A round glass button of a page's top that opens a menu of `list`, drawn and named like the
-/// others.
 struct ProfileMenu: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -75,9 +68,6 @@ struct ProfileMenu: View {
     }
 }
 
-/// A setting as a page's round button, the way Control Center and a call's buttons show one: off
-/// it looks like the other actions, on it is filled with `color` and its symbol is filled, and its
-/// name stays the same, so a tap visibly changes it. It is a toggle to VoiceOver.
 struct ProfileToggle: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -123,7 +113,6 @@ private struct ProfileActionName<Control: View>: View {
     }
 }
 
-/// Mute as a page's round toggle, filled in the colour a chat's Mute swipe has while muted.
 struct MuteAction: View {
     let isMuted: Bool
     let setMuted: (Bool) async -> Void

@@ -1,20 +1,16 @@
 import Crypto
 import Foundation
 
-/// One content archive (NCA) of a console's system software, opened far enough to read the
-/// file system image of a data archive. Only what system data needs is read: version 3
-/// archives, sections that are plain or in counter mode.
+/// Only what system data needs is read: version 3 archives, sections that are plain or in counter
+/// mode.
 struct ContentArchive {
     enum Failure: Error, Equatable {
-        /// Not a content archive these keys open.
         case unreadable
-        /// The archive needs a key generation the keys file doesn't have.
         case missingKey(generation: Int)
     }
 
     static let headerSize = 0xC00
     static let sectorSize = 0x200
-    /// The content types that hold system data: data, and the data a console lets every program read.
     static let dataContents: Set<UInt8> = [4, 5]
 
     let contentType: UInt8
@@ -70,7 +66,6 @@ struct ContentArchive {
 
     var imageSize: UInt64 { image?.size ?? 0 }
 
-    /// Bytes of the file system image, decrypted.
     func read(_ offset: UInt64, _ count: Int) throws -> Data {
         guard let image, count >= 0, offset <= image.size, UInt64(count) <= image.size - offset else { throw Failure.unreadable }
         let block = UInt64(BlockCipher.blockSize)
@@ -91,7 +86,6 @@ struct ContentArchive {
 }
 
 extension Collection where Element == UInt8, Index == Int {
-    /// A little-endian integer at `offset` from the start.
     func integer<Value: FixedWidthInteger>(at offset: Int) -> Value {
         var value: Value = 0
         for index in 0..<MemoryLayout<Value>.size {

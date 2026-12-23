@@ -3,10 +3,8 @@ import GRDB
 import PotooInterface
 
 extension BuildService {
-    /// Reads the host's game folders: every game file in them is read once where it is and
-    /// described from its own content, a changed file is read again, and a file gone from a
-    /// folder that is there is forgotten. A folder that isn't there or can't be listed keeps what
-    /// was read from it, so a drive that comes back costs nothing. `progress` gets the folders' counts as they grow.
+    /// A folder that can't be listed keeps what was read from it, so a drive that comes back costs
+    /// nothing.
     @discardableResult
     public func scan(_ folders: [URL], excluding: [URL] = [], progress: (@Sendable ([GameFolderReport]) -> Void)? = nil) async throws(Reason) -> [GameFolderReport] {
         let paths = folders.map { GameFolderList.normalized($0.path) }
@@ -81,7 +79,6 @@ extension BuildService {
         }
     }
 
-    /// Where a source's bytes can be read now: the host's frozen copy, else a game folder's file.
     func location(of source: Digest) throws(Reason) -> URL {
         if layout.sources.contains(source) { return try layout.sources.url(of: source) }
         let files = try database.reading { db in try SourceFileRow.filter(Column("digest") == source.rawValue).order(Column("path")).fetchAll(db) }
@@ -91,7 +88,6 @@ extension BuildService {
         return URL(filePath: file.path)
     }
 
-    /// The sources whose bytes can be read now; the rest are known and wait for their drive.
     func readableSources() throws(Reason) -> Set<String> {
         let frozen = (try? FileManager.default.contentsOfDirectory(atPath: layout.sources.folder.path)) ?? []
         let files = try database.reading { db in try SourceFileRow.fetchAll(db) }
@@ -100,9 +96,8 @@ extension BuildService {
         return Set(frozen.map { "sha256:" + $0 }).union(inFolders)
     }
 
-    /// Freezes the game-folder files a build is about to use, so the build reads exactly the
-    /// bytes its manifest names whatever happens to the folder meanwhile. A file that changed
-    /// since it was read is forgotten, and the next look at its folder reads it again.
+    /// Frozen, so the build reads exactly the bytes its manifest names whatever happens to the
+    /// folder meanwhile.
     func freeze(_ sources: Set<Digest>) throws(Reason) {
         for source in sources where !layout.sources.contains(source) {
             let files = try database.reading { db in try SourceFileRow.filter(Column("digest") == source.rawValue).order(Column("path")).fetchAll(db) }

@@ -1,9 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// A game's memory as a handful of named numbers, searched the way an engine's value search
-/// searches the real thing: places are kept with the value they last matched, and at most
-/// `keeps` of them.
 public actor FakeValueSearch: ValueSearch {
     private struct Kept {
         var id: String
@@ -23,7 +20,6 @@ public actor FakeValueSearch: ValueSearch {
         self.keeps = keeps
     }
 
-    /// The game changes a value, as play does; a held place takes its value back at the next frame.
     public func set(_ place: String, to value: Double?) {
         memory[place] = value
         for hold in holds.values where memory[hold.id] != nil {

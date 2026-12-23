@@ -9,12 +9,12 @@ public struct BuildSource: Identifiable, Hashable, Sendable {
         case folder(name: String, bytes: Int64)
     }
 
-    public var id: PersonID
+    public var id: PersonRef
     public var name: String
     public var kind: Kind
     public var games: [LibraryEntry]
 
-    public init(id: PersonID, name: String, kind: Kind, games: [LibraryEntry]) {
+    public init(id: PersonRef, name: String, kind: Kind, games: [LibraryEntry]) {
         self.id = id
         self.name = name
         self.kind = kind
@@ -26,7 +26,7 @@ public struct SourceRemoval: Identifiable, Hashable, Sendable {
     public var source: BuildSource
     public var moves: [PlayChoice]
 
-    public var id: PersonID { source.id }
+    public var id: PersonRef { source.id }
 
     public init(source: BuildSource, moves: [PlayChoice]) {
         self.source = source

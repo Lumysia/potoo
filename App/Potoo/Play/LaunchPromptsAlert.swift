@@ -3,8 +3,6 @@ import PotooInterface
 import SwiftUI
 
 extension View {
-    /// A launch's questions and its failure, shown by the presentation in front: on the Mac a
-    /// window queues an alert behind a sheet it already shows, so only the front one may ask.
     func launchFeedback(_ play: PlayModel, inFront: Bool) -> some View {
         modifier(LaunchPromptsAsker(prompts: play.prompts, inFront: inFront))
             .failureAlert(Binding(get: { inFront ? play.failure : nil }, set: { play.failure = $0 }))
@@ -59,7 +57,6 @@ private struct SaveOffer {
 }
 
 private extension LaunchPrompts.Prompt {
-    /// The same question as a controller's panel, with the same answers and the same way out.
     func panel(_ prompts: LaunchPrompts) -> ChoiceList {
         switch self {
         case .save(let question, _):
@@ -100,7 +97,6 @@ private extension LaunchPrompts.Prompt {
 }
 
 private extension Reason {
-    /// What the player presses to launch despite this.
     var goOnLabel: LocalizedStringResource {
         code == Reason.playingElsewhere.code ? "Play Here" : "Play"
     }

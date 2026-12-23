@@ -11,8 +11,6 @@ struct ControlRow: Codable, FetchableRecord, PersistableRecord {
     var names: Data
 }
 
-/// A game's wide key art as the engine found it: `stored` names the image in the chunk store,
-/// nil when the engine said there is none.
 struct BannerRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "banner"
 
@@ -33,16 +31,14 @@ struct SourceRow: Codable, FetchableRecord, PersistableRecord {
 
 extension SourceDescription.Kind: DatabaseValueConvertible {}
 
-/// A code mod somebody attached to a request. It is kept apart from the game sources, so nothing
-/// a friend sends is ever read as a game, offered to anyone, or built as one.
+/// Kept apart from the game sources, so nothing a friend sends is ever read as a game, offered to
+/// anyone, or built as one.
 struct CodeModRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "codeMod"
     var digest: String
     var name: String
 }
 
-/// A game file in one of the host's game folders, read where it is: `digest` is what its bytes
-/// were when it had this size and date.
 struct SourceFileRow: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "sourceFile"
     var path: String
@@ -67,7 +63,7 @@ struct BuildRow: Codable, FetchableRecord, PersistableRecord {
     var lastUsedAt: Date
 }
 
-/// What a job makes; queued jobs run in this order, so a build never waits behind an archive.
+/// Queued jobs run in this order, so a build never waits behind an archive.
 enum JobKind: String, Codable, CaseIterable, DatabaseValueConvertible {
     case build, pipelines
 }

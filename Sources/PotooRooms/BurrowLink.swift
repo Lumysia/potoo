@@ -1,16 +1,14 @@
 import BurrowCore
 import Foundation
+import PotooBurrow
 import PotooInterface
 import Synchronization
 
-/// A room's Burrow side addressed by seat: the host is reached as Burrow's room host, everyone
-/// else as the device their seat names.
 final class BurrowLink: RoomLink {
     private let room: any BurrowCore.Room
     private let host: PeerDevice?
     private let peers = Mutex<[Int: PeerDevice]>([:])
 
-    /// `host` is the room's host as a guest sees it; nil on the host itself.
     init(room: any BurrowCore.Room, host: PeerDevice?, hostSeat: Int) {
         self.room = room
         self.host = host
@@ -54,7 +52,7 @@ final class BurrowLink: RoomLink {
     }
 
     static func peer(of seat: Seat) -> PeerDevice? {
-        guard let person = BurrowCore.PersonID(seat.person.rawValue), let device = BurrowCore.DeviceID(seat.device.rawValue) else { return nil }
+        guard let person = PersonID(seat.person), let device = DeviceID(seat.device) else { return nil }
         return PeerDevice(person: person, device: device)
     }
 }

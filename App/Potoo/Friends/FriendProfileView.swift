@@ -1,11 +1,10 @@
+import BurrowCore
 import PotooAppModel
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
 extension View {
-    /// Shows a person's page over this view while `person` is set.
-    func friendProfile(_ person: Binding<PotooInterface.PersonID?>) -> some View {
+    func friendProfile(_ person: Binding<PersonRef?>) -> some View {
         sheet(item: Binding(get: { person.wrappedValue.map(ShownProfile.init) }, set: { person.wrappedValue = $0?.id })) { shown in
             FriendProfileSheet(person: shown.id)
                 .sheetSize()
@@ -14,15 +13,11 @@ extension View {
 }
 
 private struct ShownProfile: Identifiable {
-    let id: PotooInterface.PersonID
+    let id: PersonRef
 }
 
-/// A button that opens a person's page. On iPhone and iPad the page grows out of the person's
-/// picture in the label and returns into it. Inside the in-game menu it is only its label: the
-/// page belongs to the app's window, which lies under the game. A controller's focus rings it
-/// in `ring`.
 struct ProfileButton<Label: View>: View {
-    let person: PotooInterface.PersonID
+    let person: PersonRef
     var ring = FocusRingShape.circle
     @ViewBuilder let label: Label
     @Environment(AppModel.self) private var app
@@ -48,7 +43,7 @@ struct ProfileButton<Label: View>: View {
 }
 
 struct FriendProfileSheet: View {
-    let person: PotooInterface.PersonID
+    let person: PersonRef
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -65,9 +60,8 @@ struct FriendProfileSheet: View {
     }
 }
 
-/// A person's page, for a sheet of its own or pushed onto another page's stack.
 struct FriendProfilePage: View {
-    let person: PotooInterface.PersonID
+    let person: PersonRef
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -182,9 +176,6 @@ private struct FriendProfileView: View {
     }
 }
 
-/// What the player can do with a friend, as a contact card offers it: Message; Join while the
-/// friend hosts a room with a free seat, Invite while the player hosts one, otherwise Play, the
-/// games to open a room for them in; and Mute.
 private struct Actions: View {
     let person: Person
     let model: FriendProfileModel

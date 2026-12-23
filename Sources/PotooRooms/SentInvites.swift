@@ -2,9 +2,8 @@ import BurrowCore
 import Foundation
 import PotooInterface
 
-/// The invitations this device sent for rooms it hosts that it hasn't marked closed yet, kept in
-/// a file so the list outlives the app. A room ends with the app that hosts it, however the app
-/// ended, and the host's next start closes the invitations that room left open.
+/// Kept in a file: a room ends with the app that hosts it, and the host's next start closes the
+/// invitations it left open.
 struct SentInvites: Sendable {
     struct Entry: Codable, Hashable, Sendable {
         var message: MessageID

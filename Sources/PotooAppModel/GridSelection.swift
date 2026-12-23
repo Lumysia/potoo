@@ -32,11 +32,6 @@ public enum GridSelection {
         }
     }
 
-    /// Moves through rows of items laid out in sections one under another, each `columns` wide
-    /// (a list is one column): left and right stay inside a section, up from a section's first row
-    /// goes to the same column of the last row above, and down from its last row to the same
-    /// column of the first row below. With nothing selected, or the selection gone, it starts at
-    /// the first item.
     public static func moved<ID: Hashable>(from id: ID?, _ direction: GridDirection, columns: Int, sections: [[ID]]) -> ID? {
         let sections = sections.filter { !$0.isEmpty }
         guard let first = sections.first?.first else { return nil }

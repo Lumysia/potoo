@@ -3,8 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// Where installed games are kept, and moving them to another folder or drive. Choosing a folder
-/// moves the games there at once, and the move's progress shows here while it runs.
 struct GamesLocationSettings: View {
     @Bindable var model: GamesLocationModel
     let moving: GamesMoving?

@@ -15,7 +15,6 @@ import Glibc
     static let other = LANAddress(10, 13, 0, 3)
     static let plan = LANPlan(address: me, prefixLength: 16, server: LANAddress(10, 13, 255, 252), natCheck: [LANAddress(10, 13, 255, 253), LANAddress(10, 13, 255, 254)])
 
-    /// The engine reads its room settings once per process, so one game plays every exchange in turn.
     @Test func theEnginesOwnHookTalksToTheRelayBothWays() async throws {
         let relay = try VlanRelay.start(Self.plan)
         defer { relay.stop() }
@@ -107,7 +106,6 @@ import Glibc
     }
 }
 
-/// A game's side, through the engine's own functions where it has them.
 private enum Game {
     static func open(_ type: Int32) -> Int32 {
         let fd = socket(AF_INET, type, 0)

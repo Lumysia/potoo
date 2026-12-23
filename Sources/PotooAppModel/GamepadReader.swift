@@ -1,6 +1,5 @@
 import Foundation
 
-/// The buttons of a game controller that move through Potoo, each with the command it gives.
 public enum GamepadButton: Hashable, Sendable, CaseIterable {
     case a, b, menu, leftShoulder, rightShoulder
 
@@ -15,8 +14,6 @@ public enum GamepadButton: Hashable, Sendable, CaseIterable {
     }
 }
 
-/// One reading of a controller: where the d-pad and the left stick point (x right, y up, each
-/// from -1 to 1) and which buttons are down.
 public struct GamepadState: Equatable, Sendable {
     public var dpadX: Float
     public var dpadY: Float
@@ -35,10 +32,8 @@ public struct GamepadState: Equatable, Sendable {
     public static let neutral = GamepadState()
 }
 
-/// Turns a controller's readings into commands: a button gives its command when it goes down, and
-/// the d-pad or the stick gives a move when it starts pointing a way, then again and again while
-/// it is held, as a held arrow key does. The stick has to be pushed past `pressThreshold` to start
-/// and drop under `releaseThreshold` to stop, so a stick resting near the edge doesn't flicker.
+/// The stick starts past `pressThreshold` and stops under `releaseThreshold`, so one resting near
+/// the edge doesn't flicker.
 public struct GamepadReader: Sendable {
     public static let pressThreshold: Float = 0.5
     public static let releaseThreshold: Float = 0.3

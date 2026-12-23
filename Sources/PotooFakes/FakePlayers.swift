@@ -1,7 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// The players on one device, in memory.
 public actor FakePlayers: Players {
     private var players: [Player]
     private var activeID: PlayerID
@@ -37,7 +36,7 @@ public actor FakePlayers: Players {
         hub.send(.players)
     }
 
-    public func setIdentity(_ person: PersonID?, of player: PlayerID) throws(Reason) {
+    public func setIdentity(_ person: PersonRef?, of player: PlayerID) throws(Reason) {
         let index = try index(of: player)
         if let person, players.contains(where: { $0.person == person && $0.id != player }) { throw .identityInUse }
         players[index].person = person

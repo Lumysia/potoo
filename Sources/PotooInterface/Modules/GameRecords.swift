@@ -8,14 +8,14 @@ public enum ScoreOrder: String, Codable, Hashable, Sendable, CaseIterable {
 
 /// One player's best score on a board.
 public struct BoardScore: Hashable, Sendable, Identifiable {
-    public var person: PersonID
+    public var person: PersonRef
     public var value: Int64
     /// Nil when the game keeps no time with the score.
     public var made: Date?
 
-    public var id: PersonID { person }
+    public var id: PersonRef { person }
 
-    public init(person: PersonID, value: Int64, made: Date? = nil) {
+    public init(person: PersonRef, value: Int64, made: Date? = nil) {
         self.person = person
         self.value = value
         self.made = made
@@ -33,7 +33,7 @@ public struct ScoreBoard: Hashable, Sendable, Identifiable {
     public var gameOrder: ScoreOrder?
     public var label: BoardLabel?
     /// Who set `label`.
-    public var labelledBy: PersonID?
+    public var labelledBy: PersonRef?
     /// Best first, one per person.
     public var scores: [BoardScore]
 
@@ -52,7 +52,7 @@ public struct ScoreBoard: Hashable, Sendable, Identifiable {
 
     public var order: ScoreOrder { gameOrder ?? label?.order ?? .highestFirst }
 
-    public init(id: String, gameName: String, gameOrder: ScoreOrder? = nil, label: BoardLabel? = nil, labelledBy: PersonID? = nil, scores: [BoardScore]) {
+    public init(id: String, gameName: String, gameOrder: ScoreOrder? = nil, label: BoardLabel? = nil, labelledBy: PersonRef? = nil, scores: [BoardScore]) {
         self.id = id
         self.gameName = gameName
         self.gameOrder = gameOrder

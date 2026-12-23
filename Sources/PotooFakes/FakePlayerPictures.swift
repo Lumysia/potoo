@@ -1,7 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Pictures as bytes that name what was drawn, so a test can see which picture went where.
 public struct FakePlayerPictures: PlayerPictures {
     public init() {}
 

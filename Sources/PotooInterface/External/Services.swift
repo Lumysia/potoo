@@ -2,11 +2,11 @@ import Foundation
 
 /// What a room server needs to run for one room.
 public struct RoomServerConfiguration: Hashable, Sendable {
-    public var room: RoomID
+    public var room: RoomRef
     public var title: TitleID
     public var services: Set<OnlineService>
 
-    public init(room: RoomID, title: TitleID, services: Set<OnlineService>) {
+    public init(room: RoomRef, title: TitleID, services: Set<OnlineService>) {
         self.room = room
         self.title = title
         self.services = services

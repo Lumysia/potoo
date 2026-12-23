@@ -28,9 +28,9 @@ public protocol GameLibrary: Sendable {
     func items() async throws(Reason) -> [LibraryItem]
     func item(_ title: TitleID) async -> LibraryItem?
     /// Adds a game a build host offers.
-    func add(_ game: HostGame, from host: PersonID) async throws(Reason)
+    func add(_ game: HostGame, from host: PersonRef) async throws(Reason)
     /// Takes what `host`'s catalog now says of the games added from it, such as their names.
-    func update(from games: [HostGame], on host: PersonID) async throws(Reason)
+    func update(from games: [HostGame], on host: PersonRef) async throws(Reason)
     func remove(_ title: TitleID) async throws(Reason)
     func setMember(_ title: TitleID, of collection: String, _ isMember: Bool) async throws(Reason)
     func choice(for title: TitleID) async -> PlayChoice?
@@ -95,7 +95,7 @@ public protocol Installer: Sendable {
     func state(of title: TitleID) async -> InstallState
     func states() async -> [InstallState]
     /// Records that `device` (this one when nil) should have the game, and starts preparing it here.
-    func prepare(_ title: TitleID, on device: DeviceID?) async throws(Reason)
+    func prepare(_ title: TitleID, on device: DeviceRef?) async throws(Reason)
     func cancel(_ title: TitleID) async
     /// Lets the game's download continue through a relay (`BuildServiceClient.allowRelay`).
     func allowRelay(_ title: TitleID) async

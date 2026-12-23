@@ -1,8 +1,6 @@
 import PotooAppModel
 import SwiftUI
 
-/// What a game takes on this device, part by part, and for each part the player can free what it
-/// costs to do so, right under its button.
 struct GameStorageSections: View {
     let model: InstallOptionsModel
     @State private var isConfirmingPreviousVersion = false

@@ -1,7 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// What one save held before each had a place of its own: the first player's and the device's.
 public struct FakeJointSave: Sendable {
     public var parts: [SaveKind: Data]
 
@@ -9,12 +8,11 @@ public struct FakeJointSave: Sendable {
         self.parts = parts
     }
 
-    /// One part's own digest while it is the only one, as the engine's is.
     public var digest: Digest {
         FakeDigest.of(SaveKind.allCases.compactMap { parts[$0] }.reduce(Data(), +))
     }
 
-    func joint(modified: Date, device: DeviceID?) -> JointSave {
+    func joint(modified: Date, device: DeviceRef?) -> JointSave {
         JointSave(digest: digest, parts: parts.mapValues { SaveVersion(digest: FakeDigest.of($0), modified: modified, device: device) })
     }
 }
@@ -37,7 +35,6 @@ extension FakeEngineRuntime {
         kinds[title] ?? [.player]
     }
 
-    /// The saves a game keeps; a player's own unless this says otherwise.
     public func setSaveKinds(_ kinds: Set<SaveKind>, of title: TitleID) {
         self.kinds[title] = kinds
     }
@@ -126,12 +123,10 @@ extension FakeEngineRuntime {
         return joint
     }
 
-    /// Leaves a save on this device as an app from before saves were separate did.
     public func setJointSave(_ save: FakeJointSave, of title: TitleID) {
         joint[title] = save
     }
 
-    /// Sets a local save, the first player's unless `part` says another, as if written on this device earlier.
     public func setLocalSave(_ data: Data, of title: TitleID, part: SavePart = .player(.primary), modified: Date = Date()) {
         let key = Self.key(title, part)
         saves[key] = StoredSave(version: SaveVersion(digest: FakeDigest.of(data), modified: modified, device: device), data: data, commits: saves[key]?.commits ?? 0)
@@ -141,7 +136,6 @@ extension FakeEngineRuntime {
         saves[Self.key(title, part)]?.data
     }
 
-    /// Settles which copy each save the plan names starts from.
     func beginSaves(_ plan: SessionPlan) async throws(Reason) {
         let title = plan.build.title
         if let place = plan.saves.cloud, let cloud {

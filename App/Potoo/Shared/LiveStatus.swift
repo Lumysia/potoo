@@ -2,7 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The dot before a status that is going on now, a game being played or a room that is open.
 struct LiveDot: View {
     var body: some View {
         Circle()
@@ -12,7 +11,6 @@ struct LiveDot: View {
     }
 }
 
-/// How long a game has been played, in whole minutes, moving on with the clock.
 struct PlayingFor: View {
     let since: Date
 
@@ -23,7 +21,6 @@ struct PlayingFor: View {
     }
 }
 
-/// Who is in the room this device is in, counted with this device.
 struct RoomCount: View {
     let room: NowPlaying.Room
 

@@ -1,11 +1,10 @@
 import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// A game's mods: one switch each. A mod is a folder or archive the player adds, laid out the
-/// way mods for the console are shared.
 struct ModsView: View {
     @State private var model: ModsModel
     @State private var isChoosing = false
@@ -151,10 +150,9 @@ struct ModsView: View {
         .controllerFocus()
     }
 
-    /// The friend who shared a mod, or nil when it came from the player's own devices.
     private func sender(of item: WorkshopItem) -> String? {
         guard let burrow = app.identity.burrow, let author = item.entry.author, author.rawValue != burrow.identity.me.description,
-              let person = BurrowCore.PersonID(author.rawValue)
+              let person = PersonID(author)
         else { return nil }
         return burrow.friends.directory.name(of: person).text
     }

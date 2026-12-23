@@ -94,12 +94,9 @@ extension BuildService {
         var why: String
     }
 
-    /// The folder to start from, so the engine's own keys reuse the most of what an earlier run made:
-    /// an earlier attempt at the same manifest, else a failed or cancelled attempt at the same game
-    /// files and platform under another engine commit or options (the engine's per-shader cache does
-    /// not depend on the commit, and an hour of finished shaders must not be redone), else the
-    /// finished build sharing the most sources with it (preferring the same platform, then engine
-    /// commit, then the newest).
+    /// An earlier attempt at the same manifest, else an ended attempt at the same files under
+    /// another commit (the engine's per-shader cache doesn't depend on the commit), else the
+    /// finished build sharing the most sources.
     private func nearestWorkFolder(for manifest: BuildManifest, manifestDigest: Digest, excluding job: BuildJobID) throws(Reason) -> WorkStart? {
         let failedStates = [JobState.failed.rawValue, JobState.cancelled.rawValue]
         let attempts = try database.reading { db in
@@ -214,8 +211,8 @@ extension BuildService {
         return Chunk(role: part.role, digest: fileID, size: try layout.chunks.size(of: stored), variant: part.variant)
     }
 
-    /// Ends a build job and tells everyone who waits for it, all or nothing: a host that stops in
-    /// between never has an ended job somebody still waits for.
+    /// All or nothing, so a host that stops in between never has an ended job somebody still waits
+    /// for.
     @discardableResult
     private func conclude(_ job: BuildJobID, _ state: JobState, _ result: BuildFinished.Result, _ cost: JobCost) throws(Reason) -> [AnsweredRequest] {
         try database.writing { db in
@@ -233,7 +230,6 @@ extension BuildService {
         try row.update(db)
     }
 
-    /// Marks `job` as running, unless it was cancelled just before.
     func begin(_ job: BuildJobID, _ change: (inout JobRow) -> Void = { _ in }) throws(Reason) {
         try update(job) { row in
             if row.state.isOpen { row.state = .running }
@@ -254,8 +250,6 @@ extension BuildService {
         log.attempt("waiting-requests") { try database.reading { db in try RequestRow.filter(Column("job") == job.rawValue && Column("state") == RequestState.waiting.rawValue).fetchAll(db) } } ?? []
     }
 
-    /// The builds someone waits for in the order the host makes them, `shown` left out because
-    /// its progress is told instead.
     private func queue(without shown: BuildJobID?) -> [QueuedBuild] {
         let open = log.attempt("open-jobs") {
             try database.reading { db in
@@ -284,7 +278,6 @@ extension BuildService {
 }
 
 extension BuildService {
-    /// Runs one of the host's own steps and logs its time beside the engine's.
     func timed<T>(_ name: String, job: BuildJobID, summary: (T) -> String = { _ in "host" }, _ body: () async throws(Reason) -> T) async throws(Reason) -> T {
         let startedAt = Date()
         let started = ContinuousClock.now
@@ -301,7 +294,6 @@ extension BuildService {
     }
 }
 
-/// What a job has cost the machine since it began.
 struct JobCost {
     private let started = ContinuousClock.now
     private let before = ChildUsage.now()
@@ -312,9 +304,6 @@ struct JobCost {
     }
 }
 
-/// How far a whole job is, each of its planned steps weighing the same. It only ever grows
-/// while the same job runs, whatever the engine reports next: a step count that grows, a
-/// count that restarts inside a step, or a step the engine runs outside its numbered ones.
 struct OverallProgress {
     private var job: BuildJobID?
     private var reached: Double?

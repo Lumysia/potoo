@@ -2,7 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// Shown in place of the app while the games move to another folder.
 struct GamesMovingView: View {
     let moving: GamesMoving
 
@@ -27,7 +26,6 @@ struct GamesMovingView: View {
     }
 }
 
-/// Where the games are going.
 struct GamesMoveTitle: View {
     let plan: GamesMove
 
@@ -40,7 +38,6 @@ struct GamesMoveTitle: View {
     }
 }
 
-/// How much of the games has moved, or a spinner when the move only renames a folder.
 struct GamesMoveProgress: View {
     let moving: GamesMoving
 
@@ -58,7 +55,6 @@ struct GamesMoveProgress: View {
     }
 }
 
-/// Stops the move; the games stay where they were.
 struct GamesMoveCancelButton: View {
     let moving: GamesMoving
 

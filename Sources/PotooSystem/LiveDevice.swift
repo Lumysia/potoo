@@ -75,15 +75,15 @@ public final class LiveDeviceStatus: DeviceStatus {
         #endif
     }
 
-    private static func stableID(at file: URL) throws(Reason) -> DeviceID {
+    private static func stableID(at file: URL) throws(Reason) -> DeviceRef {
         do {
             if let text = try? String(contentsOf: file, encoding: .utf8), !text.isEmpty {
-                return DeviceID(text.trimmingCharacters(in: .whitespacesAndNewlines))
+                return DeviceRef(text.trimmingCharacters(in: .whitespacesAndNewlines))
             }
             let id = UUID().uuidString.lowercased()
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
             try Data(id.utf8).write(to: file, options: .atomic)
-            return DeviceID(id)
+            return DeviceRef(id)
         } catch {
             throw Reason(error)
         }

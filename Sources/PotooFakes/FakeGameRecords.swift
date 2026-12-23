@@ -1,15 +1,13 @@
 import Foundation
 import PotooInterface
 
-/// Boards held in memory: `boards` is what the person and their friends have, `stored` the
-/// person's own records.
 public actor FakeGameRecords: GameRecords {
-    private let me: PersonID
+    private let me: PersonRef
     private var boards: [TitleID: [ScoreBoard]]
     private var stored: [TitleID: StoredGameRecords]
     private let hub = EventHub<TitleID>()
 
-    public init(me: PersonID, boards: [TitleID: [ScoreBoard]] = [:], stored: [TitleID: StoredGameRecords] = [:]) {
+    public init(me: PersonRef, boards: [TitleID: [ScoreBoard]] = [:], stored: [TitleID: StoredGameRecords] = [:]) {
         self.me = me
         self.boards = boards
         self.stored = stored

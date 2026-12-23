@@ -6,12 +6,8 @@ import PotooSettings
 @Observable
 public final class SettingsModel {
     public let title: TitleID?
-    /// The settings the running game takes at once, when this page adjusts it: only these show,
-    /// and each change also goes to the game.
     public let live: Set<SettingID>?
     public private(set) var page: SettingsPage?
-    /// The latest point at which the changes made on this page take effect, once one of them
-    /// doesn't apply at once.
     public private(set) var pendingEffect: SettingEffect?
     public var failure: Reason?
 
@@ -24,36 +20,25 @@ public final class SettingsModel {
         amiibo = live == nil ? title.flatMap { title in services.amiibo.map { AmiiboModel(title: title, library: $0, games: services.library) } } : nil
     }
 
-    /// The game's cheats page, on a game's own settings where cheats exist. In a running game
-    /// the in-game menu has it as a row of its own, not among the adjustments.
     public var cheats: CheatsModel? {
         guard live == nil, let title, let library = services.cheats else { return nil }
         return CheatsModel(title: title, library: library, services: services)
     }
 
-    /// The game's saves page, on a game's own settings outside a game.
     public var saves: SavesModel? {
         guard let title, live == nil else { return nil }
         return SavesModel(title: title, services: services)
     }
 
-    /// The game's mods page, on a game's own settings outside a game: a mod takes effect at the
-    /// next start at the earliest.
     public var mods: ModsModel? {
         guard let title, live == nil else { return nil }
         return ModsModel(title: title, services: services)
     }
 
-    /// The amiibo page with this game's figures first, on a game's own settings outside a game.
-    /// While the game runs beside the app (a game in its own window) the page holds amiibo to its
-    /// reader; in a game that fills the screen its menu has Scan Amiibo, and a game in its own window lists the collection in its Amiibo menu.
     public let amiibo: AmiiboModel?
 
-    /// Find a Value for this game while it runs beside the app (a game in its own window); in a
-    /// game that fills the screen its menu has the page.
     public private(set) var valueSearch: ValueSearchModel?
 
-    /// Keeps `valueSearch` and the amiibo page's reader to whether this game is the one running now.
     public func followSession() async {
         guard let title, live == nil else { return }
         let changes = services.sessions.changes()

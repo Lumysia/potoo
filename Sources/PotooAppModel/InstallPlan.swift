@@ -3,12 +3,12 @@ import PotooInterface
 
 public struct InstallPlan: Hashable, Sendable {
     public let game: HostGame
-    public let host: PersonID
+    public let host: PersonRef
     public var version: HostGame.Version?
     public var addOns: Set<Digest>
     private let mods: [ModSelection]
 
-    public init(game: HostGame, host: PersonID) {
+    public init(game: HostGame, host: PersonRef) {
         self.game = game
         self.host = host
         version = game.versions.last
@@ -16,7 +16,7 @@ public struct InstallPlan: Hashable, Sendable {
         mods = []
     }
 
-    public init?(game: HostGame, current choice: PlayChoice, on host: PersonID? = nil) {
+    public init?(game: HostGame, current choice: PlayChoice, on host: PersonRef? = nil) {
         guard choice.title == game.title else { return nil }
         self.game = game
         self.host = host ?? choice.host
@@ -39,11 +39,10 @@ public struct InstallPlan: Hashable, Sendable {
     }
 }
 
-/// One build host's copy of a game.
 public struct GameSource: Identifiable, Hashable, Sendable {
     public var host: BuildHost
     public var game: HostGame
-    public var id: PersonID { host.id }
+    public var id: PersonRef { host.id }
     public var plan: InstallPlan { InstallPlan(game: game, host: host.id) }
 
     public init(host: BuildHost, game: HostGame) {
@@ -53,7 +52,6 @@ public struct GameSource: Identifiable, Hashable, Sendable {
 }
 
 extension [GameSource] {
-    /// The host with the newest version first, then by name.
     var newestFirst: [GameSource] {
         sorted { a, b in
             let (x, y) = (a.game.versions.last?.number ?? 0, b.game.versions.last?.number ?? 0)

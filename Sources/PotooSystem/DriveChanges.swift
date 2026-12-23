@@ -4,8 +4,6 @@ import AppKit
 import Foundation
 #endif
 
-/// Says when a drive was connected or ejected, so what lives on a drive can follow it. Only a
-/// Mac mounts drives; elsewhere the stream stays silent.
 public enum DriveChanges {
     public static func stream() -> AsyncStream<Void> {
         #if os(macOS)

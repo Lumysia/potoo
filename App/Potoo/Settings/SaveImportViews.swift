@@ -3,7 +3,6 @@ import PotooInterface
 import SwiftUI
 
 extension View {
-    /// Asks what imported files don't say and tells how each import went.
     func saveImports(_ model: SaveImportModel) -> some View {
         modifier(SaveImportPresenter(model: model))
     }

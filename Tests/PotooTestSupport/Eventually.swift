@@ -1,9 +1,5 @@
-/// Waits until `condition` holds and throws `NeverHeld`, which names the line, when it doesn't in
-/// time. For state that nothing announces; a test that can await an event does that instead.
-///
-/// The limit is only there to end a broken test, so it is generous: a passing one stops waiting as
-/// soon as the condition holds. It throws instead of recording an issue because a target outside
-/// the test bundles can't import `Testing`.
+/// For state that nothing announces; a test that can await an event does that instead. Throws
+/// instead of recording an issue because a target outside the test bundles can't import `Testing`.
 nonisolated(nonsending) public func eventually(
     within limit: Duration = .seconds(30), file: String = #fileID, line: Int = #line, _ condition: () async throws -> Bool
 ) async throws {

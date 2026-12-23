@@ -73,8 +73,6 @@ struct CablePusherTests {
     }
 }
 
-/// A host whose chunks are offered under Burrow file ids, which differ from the SHA-256 digests
-/// its store files them by, as on a real host.
 private struct Rig {
     let folder = FileManager.default.temporaryDirectory.appending(path: "cable-store-\(UUID())")
     let pusher: CablePusher

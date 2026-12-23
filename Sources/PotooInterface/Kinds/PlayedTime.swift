@@ -3,12 +3,12 @@ import Foundation
 /// The time played in one day, week or other calendar period, by the device it was played on.
 public struct PlayedPeriod: Hashable, Sendable, Identifiable {
     public var start: Date
-    public var byDevice: [DeviceID: Duration]
+    public var byDevice: [DeviceRef: Duration]
 
     public var id: Date { start }
     public var played: Duration { byDevice.values.reduce(.zero, +) }
 
-    public init(start: Date, byDevice: [DeviceID: Duration]) {
+    public init(start: Date, byDevice: [DeviceRef: Duration]) {
         self.start = start
         self.byDevice = byDevice
     }
@@ -17,7 +17,7 @@ public struct PlayedPeriod: Hashable, Sendable, Identifiable {
 extension Collection where Element == PlayRecord {
     /// When the game was being played and where, earliest first and never overlapping: time played
     /// on two devices at once belongs to the one that began first.
-    private var playedStretches: [(device: DeviceID, time: DateInterval)] {
+    private var playedStretches: [(device: DeviceRef, time: DateInterval)] {
         let spans = compactMap { record in
             record.playable.flatMap { $0 < record.ended ? (device: record.device, time: DateInterval(start: $0, end: record.ended)) : nil }
         }.sorted { ($0.time.start, $0.device) < ($1.time.start, $1.device) }
@@ -38,7 +38,7 @@ extension Collection where Element == PlayRecord {
     /// The periods with play in them, latest first. A stretch that crosses into the next period
     /// counts in each for its part.
     public func playTime(by period: Calendar.Component, in calendar: Calendar) -> [PlayedPeriod] {
-        var totals: [Date: [DeviceID: TimeInterval]] = [:]
+        var totals: [Date: [DeviceRef: TimeInterval]] = [:]
         for (device, time) in playedStretches {
             var from = time.start
             while from < time.end, let whole = calendar.dateInterval(of: period, for: from), whole.end > from {

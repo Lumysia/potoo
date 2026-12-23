@@ -21,7 +21,6 @@ enum PlayTables {
         return migrator
     }
 
-    /// Stores a settled session once; false when it was already settled.
     static func insert(_ record: PlayRecord, in db: Database) throws -> Bool {
         try db.execute(
             sql: "INSERT OR IGNORE INTO \(PlayTables.record) (session, title, ended, record) VALUES (?, ?, ?, ?)",

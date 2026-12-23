@@ -2,16 +2,12 @@ import Foundation
 import PotooInterface
 
 extension ChunkStore {
-    /// The files of the host this Mac runs that this device's store can link in place of fetching
-    /// the chunks: the host holds them whole and they are on the store's volume.
-    func linkable(_ chunks: [Chunk], from host: PersonID) async -> [Digest: URL] {
+    func linkable(_ chunks: [Chunk], from host: PersonRef) async -> [Digest: URL] {
         guard let thisMacChunks else { return [:] }
         return await thisMacChunks.storedFiles(of: chunks, from: host).filter { folder.canLink($0.value) }
     }
 
-    /// Fills a chunk's download from the host's file on this Mac and checks it as a fetch is
-    /// checked. Any failure leaves nothing behind and the chunk is fetched.
-    func handOver(_ chunk: Chunk, from host: PersonID) async -> Bool {
+    func handOver(_ chunk: Chunk, from host: PersonRef) async -> Bool {
         let digest = chunk.digest
         guard let file = await linkable([chunk], from: host)[digest] else { return false }
         do throws(Reason) {
@@ -30,11 +26,8 @@ extension ChunkStore {
         return true
     }
 
-    /// Replaces stored chunks that are copies of what the host on this Mac holds by links to its
-    /// files, so each is on the disk once, while no session runs a game and never a chunk being
-    /// fetched. Each is checked as a download is, one at a time, and swapped in whole, so an app
-    /// that quits halfway leaves every chunk either as it was or linked; the next start goes on.
-    /// Builds laid out from the replaced files are laid out again by `relink`.
+    /// Chunks are swapped in whole, one at a time, so an app that quits halfway leaves each as it
+    /// was or linked.
     func shareWithThisMac(_ builds: [InstallRecord.Build]) async {
         guard thisMacChunks != nil else { return }
         for build in builds {
@@ -72,8 +65,6 @@ extension ChunkStore {
         transfers[digest] == nil && !reservations.values.contains { $0.digests.contains(digest) }
     }
 
-    /// The chunks of these builds that the host on this Mac holds as the same file: freeing
-    /// them frees no space.
     func sharedWithThisMac(_ builds: [InstallRecord.Build]) async -> Set<Digest> {
         var shared: Set<Digest> = []
         for build in builds {

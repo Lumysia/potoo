@@ -8,9 +8,8 @@ import PotooTestSupport
 import Synchronization
 import Testing
 
-/// One person's device with a build host, the real library and installer over fakes for the rest.
 struct Rig {
-    static let person: PersonID = "player"
+    static let person: PersonRef = "player"
     static let game = FakeSamples.lanternValley
 
     let world: FakeWorld
@@ -56,7 +55,6 @@ struct Rig {
         try GameInstaller(database: database, device: device, library: library, client: client, engines: engines, storage: storage, workshopKinds: try Registry(WorkshopKind.standard), thisMacChunks: thisMacChunks, volumes: volumes, now: { clock.now }, announceCableWants: announceCableWants)
     }
 
-    /// The same device after the app was killed and opened again: same tables and files, a fresh installer.
     func reopened(client: (any BuildServiceClient)? = nil, volumes: URL = FolderPresence.volumes, thisMacChunks: (any ThisMacChunks)? = nil) async throws -> GameInstaller {
         await finish()
         let installer = try Rig.makeInstaller(database: installDatabase, device: device, library: library, client: client ?? FakeBuildServiceClient(world: world, person: Rig.person, hosts: [host]), engines: engines, storage: storage, clock: clock, volumes: volumes, thisMacChunks: thisMacChunks)
@@ -71,7 +69,6 @@ struct Rig {
 
     var title: TitleID { Rig.game.title }
 
-    /// Stops every installer the test opened, so nothing keeps the fake storage folder alive.
     func finish() async {
         await installer.stop()
         for installer in opened.all {
@@ -83,7 +80,6 @@ struct Rig {
         await installer.state(of: title)
     }
 
-    /// Prepares the game and waits until the new build is installed and awaiting its first launch.
     @discardableResult
     func install(on installer: GameInstaller? = nil) async throws -> InstalledBuild {
         let installer = installer ?? self.installer
@@ -96,15 +92,12 @@ struct Rig {
         return try #require(await installer.state(of: title).current)
     }
 
-    /// Runs `change` and returns once the installer has decided what it means for the game, also
-    /// when that is to do nothing.
     func decided(after change: () async throws -> Void) async throws {
         var decisions = installer.changes().makeAsyncIterator()
         try await change()
         while let title = await decisions.next(), title != self.title {}
     }
 
-    /// Changes the play choice and waits for the installer to switch to the build it asked for.
     @discardableResult
     func choose(_ choice: PlayChoice) async throws -> InstalledBuild {
         let before = await state().current?.request
@@ -116,7 +109,6 @@ struct Rig {
         return try #require(await state().current)
     }
 
-    /// True once a build other than `request` is installed and nothing is being prepared.
     func settled(after request: BuildRequestID) async -> Bool {
         let state = await state()
         return state.preparation == nil && state.current != nil && state.current?.request != request
@@ -128,7 +120,6 @@ struct Rig {
     }
 }
 
-/// The installers a test opened after the first.
 final class Opened: Sendable {
     private let installers = Mutex<[GameInstaller]>([])
 
@@ -141,8 +132,6 @@ final class Opened: Sendable {
     }
 }
 
-/// Holds one chosen call to the build client until the test lets it go, to replay an exact
-/// interleaving of the installer's steps.
 actor Gate {
     enum Call: Hashable, Sendable {
         case cancel
@@ -155,7 +144,6 @@ actor Gate {
     private var traps: [Call: Int] = [:]
     private var held: [Call: CheckedContinuation<Void, Never>] = [:]
 
-    /// Holds the call that comes `after` more calls of this kind have gone through.
     func trap(_ call: Call, after: Int = 0) {
         traps[call] = counts[call, default: 0] + after + 1
     }
@@ -176,7 +164,6 @@ actor Gate {
     }
 }
 
-/// The time the installer sees, which a test can move forward.
 final class TestClock: Sendable {
     private let offset = Mutex<TimeInterval>(0)
 
@@ -187,7 +174,6 @@ final class TestClock: Sendable {
     }
 }
 
-/// The fake build client with a switch to cut the network, and a count of the chunks fetched.
 actor Switchboard: BuildServiceClient {
     private let base: FakeBuildServiceClient
     let gate = Gate()
@@ -210,20 +196,18 @@ actor Switchboard: BuildServiceClient {
         isOffline = offline
     }
 
-    /// Makes each fetch take a while, so a watcher sees the download in progress.
     func setFetchDelay(_ delay: Duration) {
         fetchDelay = delay
     }
 
     func hosts() async -> [BuildHost] { await base.hosts() }
-    /// Answers as a client whose hosts' catalogs haven't arrived yet.
     func hideCatalogs(_ hidden: Bool) {
         hidesCatalogs = hidden
     }
 
-    func catalog(of host: PersonID) async -> HostCatalog? { hidesCatalogs ? nil : await base.catalog(of: host) }
+    func catalog(of host: PersonRef) async -> HostCatalog? { hidesCatalogs ? nil : await base.catalog(of: host) }
 
-    func submit(_ request: BuildRequest, to host: PersonID, attachments: [URL]) async throws(Reason) {
+    func submit(_ request: BuildRequest, to host: PersonRef, attachments: [URL]) async throws(Reason) {
         guard !isOffline else { throw .offline }
         try await base.submit(request, to: host, attachments: attachments)
     }
@@ -237,7 +221,7 @@ actor Switchboard: BuildServiceClient {
         await base.allowRelay(for: request)
     }
 
-    func fetchCover(_ cover: CoverImage, from host: PersonID, to destination: URL) async throws(Reason) {
+    func fetchCover(_ cover: CoverImage, from host: PersonRef, to destination: URL) async throws(Reason) {
         try await base.fetchCover(cover, from: host, to: destination)
     }
 
@@ -284,11 +268,11 @@ actor Switchboard: BuildServiceClient {
         return try await base.verify(chunk, at: file)
     }
 
-    func reportHeld(_ chunks: HeldChunks, to host: PersonID) async throws(Reason) {
+    func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {
         guard !isOffline else { throw .offline }
         try await base.reportHeld(chunks, to: host)
     }
 
-    func removeBuildFolder(_ host: PersonID) async throws(Reason) { try await base.removeBuildFolder(host) }
+    func removeBuildFolder(_ host: PersonRef) async throws(Reason) { try await base.removeBuildFolder(host) }
     nonisolated func changes() -> AsyncStream<BuildClientChange> { base.changes() }
 }

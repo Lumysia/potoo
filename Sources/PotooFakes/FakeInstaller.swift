@@ -1,13 +1,9 @@
 import Foundation
 import PotooInterface
 
-/// Installs on one device: turns the library's play choice into a fixed request, follows the
-/// build, fetches only missing chunks, switches atomically and keeps the previous build until
-/// the new one has played once. A preparation that fails leaves the installed build as it was.
-/// Every preparation step is kept for tests to read.
 public actor FakeInstaller: Installer {
     private let world: FakeWorld
-    private let person: PersonID
+    private let person: PersonRef
     private let device: DeviceInfo
     private let library: any GameLibrary
     private let client: any BuildServiceClient
@@ -19,14 +15,14 @@ public actor FakeInstaller: Installer {
     private var installs: [TitleID: InstallState] = [:]
     private var history: [TitleID: [InstallState.Preparation]] = [:]
     private var running: [TitleID: Task<Void, Never>] = [:]
-    private var active: [TitleID: (request: BuildRequestID, host: PersonID)] = [:]
+    private var active: [TitleID: (request: BuildRequestID, host: PersonRef)] = [:]
     private var owners: [TitleID: UUID] = [:]
     private var archives: [BuildRequestID: Chunk] = [:]
     private var prepared: [TitleID: PlayChoice] = [:]
     private let hub = EventHub<TitleID>()
     private let moves = EventHub<InstallProgress>()
 
-    public init(world: FakeWorld, person: PersonID, device: DeviceInfo, library: any GameLibrary, client: any BuildServiceClient, engines: EngineRegistry, storage: any AppStorage, kinds: Registry<WorkshopKind>, workshop: (any Workshop)? = nil, minimumOS: OSVersion = OSVersion(26)) {
+    public init(world: FakeWorld, person: PersonRef, device: DeviceInfo, library: any GameLibrary, client: any BuildServiceClient, engines: EngineRegistry, storage: any AppStorage, kinds: Registry<WorkshopKind>, workshop: (any Workshop)? = nil, minimumOS: OSVersion = OSVersion(26)) {
         self.world = world
         self.person = person
         self.device = device
@@ -39,7 +35,6 @@ public actor FakeInstaller: Installer {
         self.minimumOS = minimumOS
     }
 
-    /// Prepares a new build whenever the play choice of a game this device wants changes.
     public func follow() {
         let changes = library.changes()
         Task { [weak self] in
@@ -77,17 +72,15 @@ public actor FakeInstaller: Installer {
         return states
     }
 
-    /// Every preparation step a game passed through, in order.
     public func preparations(of title: TitleID) -> [InstallState.Preparation] {
         history[title] ?? []
     }
 
-    /// Waits for the game's current preparation to finish.
     public func waitUntilIdle(_ title: TitleID) async {
         _ = await running[title]?.valueUnlessCancelled()
     }
 
-    public func prepare(_ title: TitleID, on target: DeviceID?) async throws(Reason) {
+    public func prepare(_ title: TitleID, on target: DeviceRef?) async throws(Reason) {
         let target = target ?? device.id
         try await world.write(InstallIntent(device: target, title: title, wanted: true, at: Date()), for: person)
         if target == device.id {
@@ -281,7 +274,7 @@ public actor FakeInstaller: Installer {
         guard owners[title] == owner else { throw .cancelled }
     }
 
-    private func makeRequest(_ title: TitleID) async throws(Reason) -> (request: BuildRequest, host: PersonID, attachments: [URL]) {
+    private func makeRequest(_ title: TitleID) async throws(Reason) -> (request: BuildRequest, host: PersonRef, attachments: [URL]) {
         guard let choice = await library.choice(for: title) else { throw .noPlayChoice }
         prepared[title] = choice
         guard let catalog = await client.catalog(of: choice.host) else { throw .unknownHost }
@@ -300,7 +293,7 @@ public actor FakeInstaller: Installer {
         return (BuildRequest(manifest: manifest, device: device, heldChunks: held), choice.host, attachments)
     }
 
-    private func install(_ artifact: ArtifactManifest, request: BuildRequestID, host: PersonID, owner: UUID) async throws(Reason) {
+    private func install(_ artifact: ArtifactManifest, request: BuildRequestID, host: PersonRef, owner: UUID) async throws(Reason) {
         let title = artifact.title
         let needed = artifact.chunks(for: device)
         let folder = storage.folder(.installs)

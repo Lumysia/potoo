@@ -16,8 +16,6 @@ import PotooSaves
 import PotooSettings
 import PotooSystem
 
-/// One player's part of the app: their stores, and the services that act for them. Opened for
-/// the player who plays and closed whole before another one's opens.
 public struct OpenedApp: Sendable {
     public let player: Player
     public let engine: NxnativeRuntime
@@ -109,14 +107,11 @@ public struct OpenedApp: Sendable {
         try await saves(of: player, on: parts, settings: settings).eraseSaves(of: player.slot)
     }
 
-    /// Registers the settings the running app offers: each module's own and every installed
-    /// build's, for a tool that opens the stores without starting the app.
     public func registerSettings() async {
         await registerModuleSettings()
         await EngineSettings.register(installer: installer, engines: parts.engines, settings: settings)
     }
 
-    /// Gives the device's workshop this player's library and what each installed game can do.
     func attachWorkshop() async {
         let installed = parts.installed, engines = parts.engines, device = parts.device
         await parts.workshop.use(library) { title in
@@ -153,8 +148,6 @@ public struct OpenedApp: Sendable {
         #endif
     }
 
-    /// Ends everything this player's part runs: rooms are left (a hosted one closes for its
-    /// guests), the installer's work stops where it can resume, and Burrow closes.
     func close(following: [Task<Void, Never>]) async {
         for room in await rooms.joined() {
             await rooms.leave(room)
@@ -208,8 +201,6 @@ public struct OpenedApp: Sendable {
     }
 }
 
-/// The Burrow a player's part connected, whenever that happened: at open, or later when the
-/// player set up an identity. Closing the part closes it.
 actor ConnectedBurrow {
     private var burrow: Burrow?
 

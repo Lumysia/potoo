@@ -1,8 +1,6 @@
 import ImageIO
 import SwiftUI
 
-/// A game's decoded picture, shared by every view that shows the same file, so a cover is on
-/// screen at once when its page opens and never decoded twice.
 @MainActor
 struct GameArtwork {
     private static let images: NSCache<NSURL, CGImage> = {

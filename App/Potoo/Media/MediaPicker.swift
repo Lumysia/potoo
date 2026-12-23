@@ -21,7 +21,6 @@ final class MediaPicker {
         picked = []
     }
 
-    /// Adds files chosen in the system's file browser, of any kind.
     func importFiles(_ files: [URL]) async {
         await add { await MediaImport.drafts(fromFiles: files) }
     }
@@ -34,7 +33,6 @@ final class MediaPicker {
         isImporting = false
     }
 
-    /// Brings back what couldn't be sent, before anything picked since.
     func putBack(_ unsent: MediaSelection) {
         let later = selection.items
         selection = unsent
@@ -79,14 +77,10 @@ extension MediaPicker {
 }
 
 extension View {
-    /// The system's photo picker for photos and videos, shown while `isPresented` is true;
-    /// what is picked goes into `picker`.
     func picksMedia(into picker: MediaPicker, isPresented: Binding<Bool>) -> some View {
         modifier(PicksMedia(picker: picker, isPresented: isPresented))
     }
 
-    /// The system's file browser for files of any kind, shown while `isPresented` is true; what
-    /// is chosen goes into `picker`.
     func picksFiles(into picker: MediaPicker, isPresented: Binding<Bool>) -> some View {
         fileImporter(isPresented: isPresented, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard case .success(let files) = result, !files.isEmpty else { return }

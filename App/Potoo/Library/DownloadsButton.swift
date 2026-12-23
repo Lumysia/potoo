@@ -1,9 +1,6 @@
 import PotooAppModel
 import SwiftUI
 
-/// Where downloads show: a button in the toolbar of Home and the Library while any game is being
-/// prepared or its list is open, drawing the progress as a ring around its arrow as Safari's downloads button does.
-/// It opens the list as a popover where there is room for one; the window shows it as a sheet where there is not.
 struct DownloadsToolbarItem: ToolbarContent {
     let app: AppModel
     let section: AppSection
@@ -69,8 +66,6 @@ private struct DownloadsRing: View {
 }
 
 extension DownloadsModel {
-    /// How far along the games being prepared are, together: the mean of those that have a
-    /// number, nil while none does, as when a host is still starting to build.
     var fraction: Double? {
         let known = tasks.filter(\.isWorking).compactMap(\.preparation.fraction)
         return known.isEmpty ? nil : known.reduce(0, +) / Double(known.count)

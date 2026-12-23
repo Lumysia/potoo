@@ -1,4 +1,4 @@
-import struct BurrowCore.StatusKind
+import BurrowCore
 import Foundation
 import PotooBurrow
 import PotooInterface
@@ -7,8 +7,6 @@ extension RoomsModule {
     static let roomStatus = StatusKind<RoomStatus>(RoomStatus.self)
     static let roomTicket = StatusKind<RoomTicketStatus>(RoomTicketStatus.self)
 
-    /// The all-friends room this device hosts, as friends should see it; the one opened last
-    /// when there are several.
     func hostedEntry() -> Entry? {
         rooms.values
             .filter { $0.state.hosting?.access == .allFriends && !$0.state.isClosed }
@@ -27,8 +25,6 @@ extension RoomsModule {
         entry.state.hosting?.pass.map { RoomTicketStatus(room: entry.state.id, ticket: $0.ticket) }
     }
 
-    /// Publishes the hosted room's status and ticket, or withdraws them, and keeps them fresh
-    /// while the room is open.
     func showRoom() async {
         guard let shownRoom, let shownTicket else { return }
         let entry = hostedEntry()

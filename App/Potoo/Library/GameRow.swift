@@ -2,8 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// A game in the Library's list: its cover, name and where it stands, and one button for what
-/// to do with it next.
 struct GameRow: View {
     let game: Game
     let primary: GameActions
@@ -58,7 +56,6 @@ struct GameRow: View {
     }
 }
 
-/// Where a game stands. The game's own page leaves out what its Details already say (when it was last played), the ready state its Play button shows and the update's size, which it says beside Update.
 struct GameStatus: View {
     let game: Game
     var isHeader = false

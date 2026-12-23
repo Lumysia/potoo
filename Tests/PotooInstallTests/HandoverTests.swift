@@ -5,9 +5,8 @@ import PotooTestSupport
 import Testing
 
 @Suite struct HandoverTests {
-    static let host: PersonID = "build-host"
+    static let host: PersonRef = "build-host"
 
-    /// A build installed on one device, and the files a host on this Mac would store for its chunks.
     struct Source {
         let digests: [Digest]
         let folder: URL

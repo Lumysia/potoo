@@ -7,9 +7,6 @@ import PotooInterface
 import PotooSystem
 import ServiceManagement
 
-/// This Mac as a build host: the app's own nx2potoo runs as a launch agent of the app, reading
-/// the game folders and building in the folder the person chose with the person as owner, and
-/// the app takes the host's friend request itself, so nobody edits a file or types a code.
 actor LocalBuildHost: ThisMacHost {
     static let agentPlist = "io.github.lumysia.potoo.build-host.plist"
     static let engineSetup = "nxnative.json"
@@ -27,14 +24,12 @@ actor LocalBuildHost: ThisMacHost {
                 await self?.welcome(introduction.person)
             }
         }
-        if let card = Self.card(), let host = BurrowCore.PersonID(card.person) {
+        if let card = Self.card(), let host = PersonID(card.person) {
             let relation = await MainActor.run { burrow.friends.directory.person(host)?.relation }
             if relation == .requestReceived { await welcome(host) }
         }
     }
 
-    /// Stops following the player's Burrow when their part of the app closes; the agent keeps
-    /// serving the owner it has.
     func disconnect() {
         follower?.cancel()
         follower = nil
@@ -187,8 +182,6 @@ actor LocalBuildHost: ThisMacHost {
         try await change("set-pipeline-archives", restarting: true) { $0.pipelineArchives = on }
     }
 
-    /// Writes the settings with `edit` applied. The running host follows its game folders from
-    /// the file; what it reads only when it starts needs `restarting`.
     private func change(_ operation: String, restarting: Bool = false, startingIfOff: Bool = false, _ edit: (inout LocalHostSettings) -> Void) async throws(Reason) {
         try LocalHostSettings.stored.change(from: LocalHostSettings(), edit)
         guard restarting, startingIfOff || Self.agent.status == .enabled else { return }
@@ -200,7 +193,7 @@ actor LocalBuildHost: ThisMacHost {
         }
     }
 
-    private func welcome(_ person: BurrowCore.PersonID) async {
+    private func welcome(_ person: PersonID) async {
         guard let burrow, Self.card()?.person == person.description else { return }
         try? await burrow.friends.accept(person)
     }
@@ -214,9 +207,8 @@ actor LocalBuildHost: ThisMacHost {
         return "\(size.int64Value)-\(modified.timeIntervalSince1970)"
     }
 
-    /// Has the system run this app's own host in place of an earlier version's. It needs no
-    /// player and no network, so whatever keeps the rest of the app from opening doesn't keep
-    /// an old host running.
+    /// Needs no player and no network, so whatever keeps the rest of the app from opening doesn't
+    /// keep an old host running.
     static func registerUpdatedProgram() async {
         do {
             guard let settings = try LocalHostSettings.stored.read(), agent.status == .enabled, let program, settings.program != program else { return }

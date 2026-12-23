@@ -7,7 +7,6 @@ import Darwin
 import Glibc
 #endif
 
-/// Sockets on 127.0.0.1, the only place the engine's virtual LAN hook talks to.
 public enum Loopback {
     #if canImport(Darwin)
     public static let datagram = SOCK_DGRAM
@@ -36,8 +35,7 @@ public enum Loopback {
         withUnsafeMutablePointer(to: &address) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { body($0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
     }
 
-    /// A socket of `type` bound to `port` on 127.0.0.1 (0 for any), close-on-exec, so a game
-    /// the app starts doesn't inherit it.
+    /// Close-on-exec, so a game the app starts doesn't inherit it.
     public static func bound(_ type: Int32, port: UInt16, reuse: Bool = false) -> Int32? {
         let fd = socket(AF_INET, type, 0)
         guard fd >= 0 else { return nil }
@@ -83,7 +81,6 @@ public enum Loopback {
         } == 0
     }
 
-    /// A stream to a TCP listener on 127.0.0.1, or nil when nothing listens on `port`.
     public static func connect(to port: UInt16, queue: DispatchQueue) -> LoopbackStream? {
         guard let fd = bound(stream, port: 0) else { return nil }
         guard dial(fd, port: port) else {
@@ -110,8 +107,6 @@ public enum Loopback {
     }
 }
 
-/// A TCP connection on 127.0.0.1 as a LAN stream. Reads arrive through a dispatch source;
-/// writes wait, off any thread, for room in the socket's buffer, which the game empties.
 public final class LoopbackStream: LANStream, @unchecked Sendable {
     private let fd: Int32
     private let queue: DispatchQueue

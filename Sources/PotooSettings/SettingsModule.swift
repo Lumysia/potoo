@@ -1,14 +1,11 @@
-import struct BurrowCore.AppData
-import struct BurrowCore.LatestRecords
+import BurrowCore
 import Foundation
 import GRDB
 import PotooBurrow
 import PotooInterface
 
-/// The settings registry and layered values of one device, kept in the module's own tables.
 /// Registrations persist, so a game's settings stay listed after a restart until its registrant
-/// replaces them. The person and device-class layers sync to the person's devices once Burrow
-/// is attached; until then their writes wait in the outbox.
+/// replaces them.
 public actor SettingsModule: SettingsStore {
     private static let log = Log("settings")
 
@@ -120,8 +117,6 @@ public actor SettingsModule: SettingsStore {
         if synced != nil { await records.send() }
     }
 
-    /// Starts syncing the person and device-class layers through Burrow: hands over what waited
-    /// and takes in the other devices' choices from then on.
     public func connect(_ data: AppData) async {
         records.connect(data)
         inbound?.cancel()
@@ -140,7 +135,6 @@ public actor SettingsModule: SettingsStore {
         records.disconnect()
     }
 
-    /// Takes in the other devices' choices.
     private func absorb() async {
         await records.receive { data in
             try await data.values(in: LatestRecords<String, SettingChoice>(SettingChoice.self))

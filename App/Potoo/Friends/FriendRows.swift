@@ -1,7 +1,8 @@
+import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
 extension FriendSection.Status {
     var title: LocalizedStringKey {
@@ -14,7 +15,6 @@ extension FriendSection.Status {
     }
 }
 
-/// A chat that isn't with a friend: a group, or someone who is no longer one.
 struct ChatRow: View {
     let chat: ChatListItem
     @Environment(AppModel.self) private var app
@@ -47,13 +47,11 @@ struct FriendRowView: View {
     }
 }
 
-/// A friend in a list: their picture, which opens their page, their name, and what they play,
-/// their last message or how lately they were around.
 struct FriendRowContent<Accessory: View>: View {
     let row: FriendRow
     @ViewBuilder var accessory: Accessory
 
-    private var profile: PotooInterface.PersonID { PotooInterface.PersonID(row.person.id.description) }
+    private var profile: PersonRef { PersonRef(row.person.id) }
 
     var body: some View {
         ChatListRow(title: row.person.displayName, chat: row.chat) {

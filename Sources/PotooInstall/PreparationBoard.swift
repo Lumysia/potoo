@@ -2,10 +2,8 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// What every preparation shows now, and the two streams that say so. A preparation belongs to
-/// the request that started it: a report from any other request is stale and changes nothing, and
-/// a repair or rollback shows its failure only where no request is under way. Reports go out in
-/// the order they were made, since they are sent before the next one can be.
+/// A report from any other request than the one that started the preparation is stale and changes
+/// nothing.
 final class PreparationBoard: Sendable {
     fileprivate struct Entry {
         var owner: BuildRequestID?
@@ -62,7 +60,6 @@ final class PreparationBoard: Sendable {
         }
     }
 
-    /// Takes a chunk's progress for every download that waits for it.
     func moved(_ digest: Digest, _ progress: TransferProgress, at now: Date) {
         entries.withLock { entries in
             for (title, var entry) in entries where entry.download?.update(digest, progress, at: now) == true {
@@ -72,8 +69,6 @@ final class PreparationBoard: Sendable {
         }
     }
 
-    /// Has a download's rate fall or rise by itself, so one that went quiet shows it without
-    /// waiting for the next report.
     func refreshRate(of title: TitleID, for request: BuildRequestID, at now: Date) {
         entries.withLock { entries in
             guard var entry = entries[title], entry.owner == request, entry.download != nil else { return }
@@ -86,7 +81,6 @@ final class PreparationBoard: Sendable {
         remove(title) { $0.owner == request }
     }
 
-    /// Drops the failure of a repair or rollback, which no request owns.
     func dropFailure(of title: TitleID) {
         remove(title) { $0.owner == nil }
     }

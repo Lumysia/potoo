@@ -2,9 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The picture of who plays now at the trailing end of a section's toolbar, as Apple's Games
-/// shows the account: a standard toolbar button, so the bar draws its glass and takes its taps.
-/// It opens Me, where the player edits their picture and switches to another player.
 private struct MeButton: View {
     @Environment(AppModel.self) private var app
     @Environment(PlayersModel.self) private var players: PlayersModel?
@@ -14,7 +11,6 @@ private struct MeButton: View {
     #else
     private static let size: CGFloat = 32
     #endif
-    /// The width of a symbol, for which the bar draws a circle; a wider label gets an oval.
     private static let symbolWidth: CGFloat = 24
 
     var body: some View {
@@ -35,15 +31,10 @@ private struct MeButton: View {
 }
 
 extension View {
-    /// Puts the player's picture, which opens Me, at the trailing end of this view's toolbar.
-    /// A page that shares the screen with another one passes whether it is the one to carry it.
     func meButton(_ isShown: Bool = true) -> some View {
         modifier(MeToolbar(isShown: isShown))
     }
 
-    /// Adds a section's own toolbar items and the player's picture, with the picture at the
-    /// trailing end on every platform: the Mac lays out an outer view's items first, iPhone and
-    /// iPad an inner view's.
     func toolbarWithMeButton(@ToolbarContentBuilder items: () -> some ToolbarContent) -> some View {
         #if os(macOS)
         meButton().toolbar(content: items)
@@ -52,7 +43,6 @@ extension View {
         #endif
     }
 
-    /// What a switch between players asks or reports: leaving a room first, or why it can't.
     /// Only the presentation in front asks, since a question under a sheet waits unseen.
     func playerSwitching(_ players: PlayersModel, isInFront: Bool = true) -> some View {
         modifier(PlayerSwitching(players: players, isInFront: isInFront))

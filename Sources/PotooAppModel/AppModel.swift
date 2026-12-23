@@ -1,11 +1,9 @@
+import BurrowCore
 import Foundation
 import Observation
+import PotooBurrow
 import PotooInterface
-import class BurrowCore.Burrow
-import enum BurrowCore.Scope
-import typealias BurrowCore.PersonID
 
-/// A page of Friends: a chat, or the people asking to be friends, or those blocked.
 nonisolated public enum FriendsDestination: Hashable, Sendable {
     case chat(Scope)
     case requests
@@ -15,14 +13,9 @@ nonisolated public enum FriendsDestination: Hashable, Sendable {
 @Observable
 public final class AppModel {
     public var section = AppSection.home
-    /// Each section's own stack of game pages, so a game opened from Home stays in Home.
     public var paths: [AppSection: [LibraryDestination]] = [:]
-    /// The game Home leads with, which its banners follow and the Game menu acts on.
     public var featured: TitleID?
-    /// What the player opened over the window. The Play panel and an identity's setup go over
-    /// it, and it is back once they close.
     private var opened: AppPresentation?
-    /// What Friends shows beside or over its list, if anything.
     public var friendsDestination: FriendsDestination?
     public let library: LibraryModel
     public let downloads: DownloadsModel
@@ -32,8 +25,6 @@ public final class AppModel {
     public let hostPeople: BuildHostPeople
     public let saveImport: SaveImportModel
     public let appearance: AppearanceModel
-    /// Opens this player's part of the app again and then goes to the route; set by whoever
-    /// opened it, so an identity set up here takes effect everywhere.
     public var reopen: ((AppRoute?) -> Void)?
     @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
     @ObservationIgnored private var playingFriends: [ObjectIdentifier: FriendsPlaying] = [:]
@@ -56,19 +47,16 @@ public final class AppModel {
         }
     }
 
-    /// What the window shows over its sections now. Me shows an identity's setup itself.
     public var presented: AppPresentation? {
         if let panel = play.panel { return .play(panel) }
         if identity.step != nil, opened != .me { return .identity }
         return opened
     }
 
-    /// Shows this over the window, in place of what the player had open.
     public func present(_ presentation: AppPresentation) {
         opened = presentation
     }
 
-    /// Closes this if it is what the window shows; what has taken its place stays.
     public func dismiss(_ presentation: AppPresentation) {
         guard presentation == presented else { return }
         switch presentation {
@@ -78,7 +66,6 @@ public final class AppModel {
         }
     }
 
-    /// The question the window asks, if that is what it shows.
     public var confirming: GameConfirmation? {
         get {
             if case .confirmation(let question) = presented { question } else { nil }
@@ -92,8 +79,8 @@ public final class AppModel {
         }
     }
 
-    /// Opens a file or link that came from outside the app. Anyone can write a link and put it
-    /// on a web page, so one that would start a game or take the player into a room asks first.
+    /// Anyone can write a link and put it on a web page, so one that would start a game or take the
+    /// player into a room asks first.
     public func open(_ url: URL) {
         if url.isFileURL {
             Task { await saveImport.bring([url]) }
@@ -107,7 +94,6 @@ public final class AppModel {
         }
     }
 
-    /// What waits for the player in Friends: unread messages and friend requests.
     public var friendsBadge: Int {
         guard let burrow = identity.burrow else { return 0 }
         let unread = burrow.conversations.list.items.filter { !$0.isMuted }.map(\.unread).reduce(0, +)
@@ -147,15 +133,13 @@ public final class AppModel {
         case .friend(let person):
             present(.profile(person))
         case .chat(let person):
-            guard let id = BurrowCore.PersonID(person.rawValue) else { return }
+            guard let id = PersonID(person) else { return }
             if case .profile = opened { opened = nil }
             section = .friends
             friendsDestination = .chat(.pair(id))
         }
     }
 
-    /// Opens the Play panel on Play Together for a game, its next room inviting the chat if there
-    /// is one. The person's page it was asked from doesn't come back after it.
     public func playTogether(_ title: TitleID, inviting chat: InviteChat? = nil) async {
         let page = opened
         await play.playTogether(title, inviting: chat)
@@ -178,8 +162,6 @@ public final class AppModel {
         confirming = library.games.first { $0.id == title }.map(GameConfirmation.remove)
     }
 
-    /// The game the section in front is about: the one whose page is open, else the one Home
-    /// leads with or the Library has selected; what the Game menu acts on.
     public var currentGame: Game? {
         let title: TitleID? = switch section {
         case .home: paths[section]?.last?.title ?? featured
@@ -189,13 +171,10 @@ public final class AppModel {
         return title.flatMap { title in library.games.first { $0.id == title } }
     }
 
-    /// Opens a page on top of the section shown now.
     public func push(_ destination: LibraryDestination) {
         paths[section, default: []].append(destination)
     }
 
-    /// Takes a game off this device and closes every page and sheet that was about it; returns
-    /// why it couldn't.
     public func remove(_ title: TitleID) async -> Reason? {
         let failure = await library.remove(title)
         if failure == nil {
@@ -234,7 +213,7 @@ public final class AppModel {
         FriendsModel(burrow: burrow, services: services, attachments: attachments(on: burrow), playing: playing(on: burrow), hosts: hostPeople)
     }
 
-    public func profile(of person: PotooInterface.PersonID, on burrow: Burrow) -> FriendProfileModel {
+    public func profile(of person: PersonRef, on burrow: Burrow) -> FriendProfileModel {
         FriendProfileModel(id: person, burrow: burrow, services: services, playing: playing(on: burrow))
     }
 
@@ -254,7 +233,6 @@ public final class AppModel {
         return store
     }
 
-    /// What friends are playing now, read once per Burrow for every page that shows it.
     public func playing(on burrow: Burrow) -> FriendsPlaying {
         let key = ObjectIdentifier(burrow)
         if let known = playingFriends[key] { return known }
@@ -271,7 +249,6 @@ public final class AppModel {
         services.thisMac.map { BuildHostActivityModel(host: $0) }
     }
 
-    /// The amiibo collection as settings keeps it, outside any game.
     public func amiibo() -> AmiiboModel? {
         services.amiibo.map { AmiiboModel(title: nil, library: $0, games: services.library) }
     }

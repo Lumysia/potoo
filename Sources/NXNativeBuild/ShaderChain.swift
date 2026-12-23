@@ -2,9 +2,7 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// What decides a game's shader library besides the game itself: the engine's translation chain
-/// and the shader inputs of the game's profile, both as the engine's own `dmsh_chain.py` states
-/// them. A commit never changes, so each answer is asked for once.
+/// A commit never changes, so each answer is asked for once.
 actor ShaderChain {
     struct Version: Hashable {
         var chain: String
@@ -27,7 +25,6 @@ actor ShaderChain {
         self.environment = environment
     }
 
-    /// Nil when the engine at `commit` isn't on this host or has no profile of the game.
     func version(for title: TitleID, at commit: String) async -> Version? {
         let question = Question(title: title, commit: commit)
         if let known = answers[question] { return known }

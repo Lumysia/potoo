@@ -255,7 +255,7 @@ sequenceDiagram
 
 Three things are stored apart, each with one owner: the **play choice** (library; how the game is played on this device, the same for every player on it), the **install intent** (install; which device installs which choice, keyed by device, so deleting on one device is never undone by another), and the **concrete request** (install; the choice resolved for this device's platform and chosen host into a fixed build manifest, never changed once sent; a later choice makes a new request). A device only switches to a request whose artifacts are downloaded, verified and signed; a late result for an older choice stays in the cache.
 
-The install state (`InstallState`) keeps the installed build and a preparation in progress apart, so a failed update never touches the build that launches. How installs are stored, switched, rolled back and cleaned up is in `docs/decisions.md` under "Library and install".
+The install state (`InstallState`) keeps the installed build and a preparation in progress apart, so a failed update never touches the build that launches. How installs are stored, switched, rolled back and cleaned up is in `docs/decisions/` under "Library and install".
 
 | Failure | Recovery |
 |---|---|

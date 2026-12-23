@@ -5,8 +5,8 @@ import PotooAppModel
 import PotooBurrow
 import PotooFakes
 import PotooInterface
-import PotooTestWorld
 import PotooTestSupport
+import PotooTestWorld
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -29,9 +29,9 @@ struct MomentsModelTests {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPhone))
         let burrow = try #require(app.identity.burrow)
         let model = app.moments(on: burrow)
-        let me = PotooInterface.PersonID(burrow.identity.me.description)
+        let me = PersonRef(burrow.identity.me)
         let friend = try #require(burrow.friends.directory.friends.first).id
-        let game = MomentGame(title: "0100aaaa00010000", gameName: "Lantern Valley", players: [me, PotooInterface.PersonID(friend.description)], played: .seconds(5400), ended: Date(timeIntervalSince1970: 1_800_000_000))
+        let game = MomentGame(title: "0100aaaa00010000", gameName: "Lantern Valley", players: [me, PersonRef(friend)], played: .seconds(5400), ended: Date(timeIntervalSince1970: 1_800_000_000))
         #expect(model.canSend(text: "", media: MediaSelection(limit: MediaLimits.momentItems), game: game))
         #expect(await model.post("", media: MediaSelection(limit: MediaLimits.momentItems), game: game))
         try await eventually { model.moments.contains { model.game(of: $0) != nil } }
@@ -49,7 +49,7 @@ struct MomentsModelTests {
         let items = try await services.library.items().prefix(2).map(\.entry)
         try #require(items.count == 2)
         let start = Date(timeIntervalSince1970: 1_800_000_000)
-        func record(_ id: String, _ title: TitleID, hoursAgo: Double, minutes: Double, with people: Set<PotooInterface.PersonID>? = nil) -> PlayRecord {
+        func record(_ id: String, _ title: TitleID, hoursAgo: Double, minutes: Double, with people: Set<PersonRef>? = nil) -> PlayRecord {
             let from = start.addingTimeInterval(-hoursAgo * 3600)
             return PlayRecord(session: SessionID(id), title: title, device: "phone", gameBuild: "build", started: from, playable: minutes > 0 ? from : nil, ended: from.addingTimeInterval(minutes * 60), outcome: .exited, playedWith: people)
         }

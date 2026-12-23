@@ -2,12 +2,10 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// Prints what a host sends: each message as one JSON line on standard output, status as a
-/// short line on standard error.
 struct PrintTransport: HostTransport {
     let started = ContinuousClock.now
 
-    func deliver(kind: String, payload: Data, files: [URL], to person: PersonID) async throws(Reason) {
+    func deliver(kind: String, payload: Data, files: [URL], to person: PersonRef) async throws(Reason) {
         let message = String(decoding: payload, as: UTF8.self)
         FileHandle.standardError.write(Data("\(kind) after \(Int((ContinuousClock.now - started).seconds)) s\n".utf8))
         print("{\"kind\":\"\(kind)\",\"to\":\"\(person.rawValue)\",\"message\":\(message)}")

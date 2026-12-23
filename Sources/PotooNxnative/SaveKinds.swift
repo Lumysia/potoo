@@ -1,12 +1,10 @@
 import Foundation
 import PotooInterface
 
-/// The kinds of save a game's control data asks the console to make room for.
 enum SaveKinds {
     private static let playerSize = 0x3080
     private static let deviceSize = 0x3090
 
-    /// A game that tells nothing keeps a save per player, as most do.
     static func read(_ control: Data) -> Set<SaveKind> {
         var kinds: Set<SaveKind> = []
         if size(in: control, at: playerSize) > 0 { kinds.insert(.player) }

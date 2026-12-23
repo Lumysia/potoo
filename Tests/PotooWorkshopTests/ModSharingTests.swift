@@ -7,7 +7,6 @@ import PotooFakes
 import PotooInterface
 import PotooTestSupport
 import PotooWorkshop
-import PotooTestSupport
 import Testing
 import ZIPFoundation
 
@@ -77,7 +76,7 @@ struct ModSharingTests {
         try Data("stars".utf8).write(to: packed.appendingPathComponent("romfs/night.bin"))
         let archive = root.appendingPathComponent("packed.zip")
         try FileManager.default.zipItem(at: packed, to: archive, shouldKeepParent: true)
-        let author = PotooInterface.PersonID(burrow.identity.me.description)
+        let author = PersonRef(burrow.identity.me)
         let named = WorkshopEntry(parts: [WorkshopPart(kind: .resourceMod, files: ["sha256:00"])], author: author, name: LocalizedText(["en": "../../../Documents/x"]), games: [Self.title], published: Date())
         let placed = WorkshopEntry(parts: named.parts, author: author, name: LocalizedText(["en": "Night Sky"]), games: ["../../app"], published: Date())
         for entry in [placed, named] {
@@ -110,7 +109,7 @@ struct ModSharingTests {
         try Data("half a st".utf8).write(to: picked.appendingPathComponent("romfs/night.bin"))
         let archive = root.appendingPathComponent("packed.zip")
         try FileManager.default.zipItem(at: picked, to: archive, shouldKeepParent: true)
-        let entry = WorkshopEntry(id: added.id, parts: [WorkshopPart(kind: .resourceMod, files: ["sha256:00"])], author: PotooInterface.PersonID(burrow.identity.me.description), name: LocalizedText(["en": "Night Sky"]), games: [Self.title], published: Date())
+        let entry = WorkshopEntry(id: added.id, parts: [WorkshopPart(kind: .resourceMod, files: ["sha256:00"])], author: PersonRef(burrow.identity.me), name: LocalizedText(["en": "Night Sky"]), games: [Self.title], published: Date())
         let content = MessageContent.app(AppPayload(kind: KindName(WorkshopEntry.descriptor.name), version: WorkshopEntry.descriptor.version, bytes: try entry.encoded()))
         _ = try await burrow.conversations.send(Draft(content, attachments: [AttachmentDraft(source: .copy(archive), name: "mod.zip", mediaType: "application/zip")]), to: .own)
         await phone.connect(burrow, incoming: "temporary", at: incoming)
@@ -143,8 +142,8 @@ struct ModSharingTests {
         let mine = try #require(try await phone.add(from: picked, to: Self.title).first)
 
         let file = try await fake.burrow.files.add(.copy(picked.appendingPathComponent("romfs/night.bin")), readers: .ownDevices)
-        func share(_ id: WorkshopEntryID, _ name: String, by friend: BurrowCore.PersonID) async throws {
-            let entry = WorkshopEntry(id: id, parts: [WorkshopPart(kind: .resourceMod, files: [Digest("sha256:\(name)")])], author: PotooInterface.PersonID(friend.description), name: LocalizedText(["en": name]), games: [Self.title], published: Date())
+        func share(_ id: WorkshopEntryID, _ name: String, by friend: PersonID) async throws {
+            let entry = WorkshopEntry(id: id, parts: [WorkshopPart(kind: .resourceMod, files: [Digest("sha256:\(name)")])], author: PersonRef(friend), name: LocalizedText(["en": name]), games: [Self.title], published: Date())
             let content = MessageContent.app(AppPayload(kind: KindName(WorkshopEntry.descriptor.name), version: WorkshopEntry.descriptor.version, bytes: try entry.encoded()))
             let archive = Attachment(file: file, name: "mod.zip", mediaType: "application/zip")
             _ = await fake.receive(content, from: friend, attachments: [archive])

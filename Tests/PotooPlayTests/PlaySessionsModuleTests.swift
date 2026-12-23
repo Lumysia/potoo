@@ -1,8 +1,4 @@
-import struct BurrowCore.GrowingSet
-import struct BurrowCore.PeerDevice
-import struct BurrowCore.Profile
-import enum BurrowCore.DeviceKind
-import struct BurrowCore.Identifier
+import BurrowCore
 import BurrowFake
 import Foundation
 import GRDB
@@ -23,7 +19,7 @@ private func module(on device: FakeDevice, database: DatabaseQueue) throws -> Pl
     ))
 }
 
-private func record(_ session: String, on device: DeviceID, from start: Date, minutes: Double) -> PlayRecord {
+private func record(_ session: String, on device: DeviceRef, from start: Date, minutes: Double) -> PlayRecord {
     PlayRecord(session: SessionID(session), title: lantern, device: device, gameBuild: "build", started: start, playable: start, ended: start.addingTimeInterval(minutes * 60), outcome: .exited)
 }
 
@@ -340,7 +336,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
 
         let id = try await sessions.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         let engine = try #require(await scenario.device.engine.session(id))
-        let friend = PotooInterface.PersonID(ines.description)
+        let friend = PersonRef(ines)
         #expect(engine.plan.friends == [SessionFriend(person: friend, name: "Ines", online: false)])
 
         try burrow.setPresence(.online(nil), of: ines)
@@ -423,7 +419,7 @@ private func record(_ session: String, on device: DeviceID, from start: Date, mi
         let phone = try module(on: scenario.device, database: try DatabaseQueue())
         await phone.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: burrow.thisDevice), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
         let tablet = try module(on: scenario.device, database: try DatabaseQueue())
-        await tablet.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(Identifier<DeviceKind>(burrow.me.description))), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
+        await tablet.connect(burrow.burrow.data, as: PeerDevice(person: burrow.me, device: try #require(DeviceID(burrow.me.description))), directory: burrow.burrow.friends.directory, events: burrow.burrow.events)
 
         let id = try await phone.start(LaunchRequest(title: lantern), decisions: FakeLaunchDecisions())
         await scenario.device.engine.session(id)?.becomePlayable()

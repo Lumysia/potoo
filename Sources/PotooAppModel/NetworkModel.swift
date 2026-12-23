@@ -1,10 +1,6 @@
+import BurrowCore
 import Foundation
 import Observation
-import class BurrowCore.Burrow
-import enum BurrowCore.BurrowError
-import enum BurrowCore.ProbeResult
-import struct BurrowCore.Server
-import enum BurrowCore.ServerList
 
 @Observable
 public final class NetworkModel: BurrowActing {
@@ -37,7 +33,6 @@ public final class NetworkModel: BurrowActing {
         if tested?.url == url, tested?.list == list { tested?.result = result }
     }
 
-    /// What testing this very address for this list gave; nil until it was tested.
     public func result(of url: URL?, for list: ServerList) -> ProbeResult? {
         tested?.url == url && tested?.list == list ? tested?.result : nil
     }

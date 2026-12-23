@@ -2,50 +2,30 @@ import PotooAppModel
 import SwiftUI
 
 extension EnvironmentValues {
-    /// The layer of commands the views here belong to (`InputLayer`): a sheet's is one above what
-    /// presented it.
     @Entry var inputLayer = InputLayer.window
-    /// Whether the screen these views are on has a keyboard's or a controller's attention, so they
-    /// show where its focus is.
     @Entry var showsInputFocus = false
 }
 
 extension View {
-    /// Makes a screen answer the arrow keys, Return, Space and Escape while it has keyboard focus,
-    /// and a game controller while it is the screen in front, through one handler that says
-    /// whether it did something with the command. The screen takes keyboard focus when it
-    /// appears, and its views read `showsInputFocus` to draw their focus. `keys` sees each key
-    /// first, for keys a screen gives a meaning of its own, such as Delete.
     func inputCommands(_ perform: @escaping (InputCommand) -> Bool, keys: @escaping (KeyPress) -> KeyPress.Result = { _ in .ignored }) -> some View {
         modifier(KeyCommands(perform: perform, keys: keys))
     }
 
-    /// Answers a game controller only, for what takes no keyboard focus of its own (the window's
-    /// tabs, an alert), at `layer` or else the layer it is in. A fallback (what a whole sheet
-    /// does, such as closing or confirming it) answers only after everything else in its layer.
     func controllerCommands(layer: Int? = nil, isEnabled: Bool = true, isFallback: Bool = false, _ perform: @escaping (InputCommand) -> Bool) -> some View {
         modifier(ControllerTarget(layer: layer, isEnabled: isEnabled, isFallback: isFallback, perform: perform))
     }
 
-    /// Makes a page pushed onto a stack a controller focus group (`controllerFocusGroup`) that B
-    /// goes back from, as the back button does.
     func controllerBack() -> some View {
         modifier(BackDismisses())
             .controllerFocusGroup()
     }
 
-    /// Makes what this view presents a layer of its own above what presented it, so a controller
-    /// moves nothing behind it, and B closes it as Escape does. It is a controller focus group
-    /// (`controllerFocusGroup`) with a menu panel of its own (`choicePanelHost`). Every sheet's
-    /// content applies it.
     func inputLayer() -> some View {
         controllerFocusGroup()
             .choicePanelHost()
             .commandLayer()
     }
 
-    /// Makes what this view presents a layer of commands above what presented it, which B
-    /// closes, for what moves its own focus, as the menu panel does.
     func commandLayer() -> some View {
         modifier(PresentedLayer())
     }
@@ -123,15 +103,13 @@ private struct ControllerTarget: ViewModifier {
             }
     }
 
-    /// While focus is in the page's toolbar or pane only that answers on the page
-    /// (`ControllerRegions`).
     private var isAnswering: Bool {
         isShown && isEnabled && appearsActive && !regions.quiets(layer: layer ?? inherited)
     }
 }
 
-/// The handler a view gave with its latest update, so a command never reaches values it has
-/// since replaced.
+/// The handler from the view's latest update, so a command never reaches values it has since
+/// replaced.
 private final class LatestHandler {
     var perform: (InputCommand) -> Bool = { _ in false }
 }

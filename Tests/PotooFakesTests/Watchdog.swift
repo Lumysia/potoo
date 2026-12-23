@@ -2,10 +2,8 @@ import Dispatch
 import Foundation
 import Testing
 
-/// Ends the test process when one test runs past `limit`, after recording an issue that names it. It runs on its own
-/// thread, so it fires even when no task can run any more, and the abort makes the Swift runtime
-/// print every thread's backtrace. A time limit can't do either: it only cancels, and needs a
-/// running executor to notice.
+/// On its own thread, so it fires even when no task can run any more: a time limit only cancels,
+/// and needs a running executor to notice.
 struct Watchdog: TestTrait, SuiteTrait, TestScoping {
     var limit: Duration
 

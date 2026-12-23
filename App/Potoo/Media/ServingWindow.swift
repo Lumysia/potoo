@@ -2,10 +2,8 @@
 import UIKit
 #endif
 
-/// Time for a photo or video just sent to reach its readers. Burrow hands a file over from the
-/// device that sent it, so an iPhone or iPad that leaves the app right after posting would take
-/// the file with it; the app asks the system for its short stretch of background time, enough
-/// for friends who are online to fetch it. A Mac keeps running and needs nothing.
+/// Burrow hands a file over from the device that sent it, so an iPhone that leaves the app right
+/// after posting would take the file with it.
 @MainActor enum ServingWindow {
     #if os(iOS)
     private static let length: Duration = .seconds(180)

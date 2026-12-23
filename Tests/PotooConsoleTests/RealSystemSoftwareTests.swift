@@ -3,9 +3,8 @@ import PotooInterface
 import Testing
 @testable import PotooConsole
 
-/// Runs the import on a real console's system software, kept outside the repo:
-/// `POTOO_REAL_SYSTEM_SOFTWARE=<folder> POTOO_REAL_KEYS=<keys file> POTOO_REAL_SYSTEM_OUT=<empty folder>`.
-/// The unpacked archives stay in the output folder to compare with another tool's.
+/// Needs `POTOO_REAL_SYSTEM_SOFTWARE=<folder> POTOO_REAL_KEYS=<keys file>
+/// POTOO_REAL_SYSTEM_OUT=<empty folder>`, all kept outside the repo.
 enum RealSystemSoftware {
     static let environment = ProcessInfo.processInfo.environment
     static let software = environment["POTOO_REAL_SYSTEM_SOFTWARE"].map { URL(fileURLWithPath: $0, isDirectory: true) }

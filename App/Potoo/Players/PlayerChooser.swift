@@ -2,8 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// Who's playing, asked when the app opens on a device set to ask: every player as a large
-/// picture with their name, like a console's user picker.
 struct PlayerChooser: View {
     let players: PlayersModel
 

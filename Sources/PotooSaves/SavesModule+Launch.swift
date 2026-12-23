@@ -83,7 +83,6 @@ extension SavesModule {
         return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced)
     }
 
-    /// Keeps the copy a start replaces and records what the session goes on from.
     private func begin(_ start: Start, of title: TitleID, _ runtime: any EngineRuntime, in place: SaveCloudPlace?) async throws(Reason) {
         let part = start.part, history = start.history, report = start.report
         if let place, start.decision.choice == .local, let replaced = report.cloud, replaced.digest != report.local?.digest {
@@ -103,9 +102,8 @@ extension SavesModule {
         try await record(start.decision, chosen: chosen, of: title, part: part, history: history)
     }
 
-    /// Has another player's save start from its newest version, since a game can let them join and
-    /// the engine asks nobody then. False when only that player can say which copy goes on: the
-    /// save stays as it is and out of this session's sync.
+    /// A game can let other players join and the engine asks nobody then, so their saves start from
+    /// the newest version.
     private func bringUp(_ title: TitleID, _ part: SavePart, _ runtime: any EngineRuntime, in place: SaveCloudPlace) async -> Bool {
         do throws(Reason) {
             let compared = try await compare(title, part, expected: nil)
@@ -122,9 +120,6 @@ extension SavesModule {
         }
     }
 
-    /// Where the session starts in the lineage: a choice entry when the decision settles heads or
-    /// takes content whose history hasn't arrived here, else the version itself, or nothing when
-    /// it starts without a save.
     private func record(_ decision: SaveDecision, chosen: Digest?, of title: TitleID, part: SavePart, history: SaveLineage) async throws(Reason) {
         let start = chosen.flatMap { history.version(of: $0) }
         var written: SaveLineageEntry?

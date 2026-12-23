@@ -2,11 +2,7 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// How a build's output folder becomes chunks: each large file is a chunk of its own, each
-/// folder is packed as one archive, and the layout tells the runtime where every chunk goes. The
-/// placed folder looks the same on every platform: the code bundle, `shaders/`, `pipelines/`, `data/`.
 struct BuildOutput {
-    /// Where nxnative leaves each part in its output folder for one platform.
     struct Layout {
         var code: String
         var infoPlist: String
@@ -15,9 +11,7 @@ struct BuildOutput {
         var pipelines: String?
     }
 
-    /// `--platform ios-framework -o <folder>` (nxnative docs/frontends.md, "A game framework on iOS").
     static let framework = Layout(code: "DmGame.framework", infoPlist: "DmGame.framework/Info.plist", shaders: "shaders", data: "data", pipelines: "pipelines")
-    /// `--platform mac-app --romfs separate --shaders separate --pipelines separate -o <folder>/Game.app` ("A Mac app without its game files").
     static let macApp = Layout(code: "Game.app", infoPlist: "Game.app/Contents/Info.plist", shaders: "Game.shaders", data: "Game.data", pipelines: "Game.pipelines")
     static let layouts = [framework, macApp]
     static let nvnShaderLibraries = "shaders/b-"
@@ -44,8 +38,6 @@ struct BuildOutput {
         return parts
     }
 
-    /// The pipelines folder a `--gpu <architecture>` build left (that GPU's archive and the tables the
-    /// host reads beside it), packed as the chunk for that architecture.
     func pipelines(for architecture: String) throws(Reason) -> EnginePart {
         guard let folder = layout.pipelines else { throw Reason.unsupported.with(["pipelines": architecture]) }
         guard !(try children(folder)).isEmpty else { throw Reason.notFound.with(["pipelines": architecture]) }

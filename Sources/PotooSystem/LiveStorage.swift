@@ -1,9 +1,7 @@
 import Foundation
 import PotooInterface
 
-/// The app's folders under one root, except installed games, which may be kept on another drive
-/// (`GamesFolderRecord`). The games folder isn't made here: the installer makes it once its drive
-/// is there, so nothing is ever created where a drive isn't connected.
+/// The games folder isn't made here, so nothing is ever created where a drive isn't connected.
 public struct LiveStorage: AppStorage {
     public let root: URL
     let games: GamesFolderRecord

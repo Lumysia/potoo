@@ -1,6 +1,6 @@
+import BurrowCore
 import Foundation
 import PotooInterface
-import enum BurrowCore.Opened
 
 public struct AppServices: Sendable {
     public var library: any GameLibrary
@@ -16,19 +16,12 @@ public struct AppServices: Sendable {
     public var settings: any SettingsStore
     public var system: SystemServices
     public var burrow: Opened
-    /// Who plays now; the services above are theirs.
     public var player: Player
     public var players: any Players
-    /// This Mac as a build host; nil where the app can't run one.
     public var thisMac: (any ThisMacHost)?
-    /// The player's own console files; nil where no engine reads any.
     public var systemFiles: (any SystemFiles)?
-    /// Cheats for the engine's games; nil where no engine takes any.
     public var cheats: (any CheatLibrary)?
-    /// The player's amiibo; nil where no engine reads any.
     public var amiibo: (any AmiiboLibrary)?
-    /// Where save files brought from elsewhere wait to be taken in: the Files app's Potoo folder
-    /// on iPhone and iPad.
     public var importFolder: URL
 
     public init(
@@ -76,14 +69,12 @@ public struct AppServices: Sendable {
 }
 
 extension AppServices {
-    /// What decides whether this device's installed build can play in a room for the game with others.
     public func roomCompatibility(of title: TitleID) async throws(Reason) -> RoomCompatibility {
         guard let build = await installer.state(of: title).current else { throw .notInstalled }
         let mods = await library.choice(for: title)?.mods ?? []
         return build.compatibility(gameplayMods: try mods.gameplayDigest())
     }
 
-    /// The game as the host the library chose it from lists it, while that host's catalog is known.
     func offer(of choice: PlayChoice, title: TitleID) async -> HostGame? {
         await buildClient.catalog(of: choice.host)?.games.first { $0.title == title }
     }
@@ -100,9 +91,8 @@ extension AppServices {
     }
 }
 
-/// A friend's room for this game and what keeps this device out of it, if anything.
 public struct FriendRoomEntry: Hashable, Sendable {
-    public var room: FriendRoom
+    public var room: PotooInterface.FriendRoom
     public var mismatch: RoomCompatibility.Part?
     public var unavailable: Reason?
     public var isJoinable: Bool { mismatch == nil && unavailable == nil && room.players < room.capacity }

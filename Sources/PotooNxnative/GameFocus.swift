@@ -1,7 +1,5 @@
-/// The focus a game framework is told, made of its window scene's lifecycle and the app's overlay.
 /// An overlay that suspends the game takes it to the background the way leaving the app does, the
-/// path the engine already keeps saves and graphics safe on; the scene's own changes underneath
-/// wait until the overlay goes.
+/// path the engine already keeps saves and graphics safe on.
 struct GameFocus: Sendable, Equatable {
     enum Level: Int, Comparable, Sendable {
         case background
@@ -11,8 +9,6 @@ struct GameFocus: Sendable, Equatable {
         static func < (lhs: Level, rhs: Level) -> Bool { lhs.rawValue < rhs.rawValue }
     }
 
-    /// The framework's lifecycle events: 0 will resign active, 1 entered the background,
-    /// 2 will enter the foreground, 3 became active.
     typealias Event = Int32
 
     private(set) var scene = Level.active
@@ -21,7 +17,6 @@ struct GameFocus: Sendable, Equatable {
 
     var level: Level { suspended ? .background : scene }
 
-    /// Takes a scene lifecycle event and returns the events the framework must get for it.
     mutating func scene(_ event: Event) -> [Event] {
         guard let next = Self.level(after: event) else { return [] }
         return change { $0.scene = next }
@@ -31,7 +26,6 @@ struct GameFocus: Sendable, Equatable {
         change { $0.suspended = on }
     }
 
-    /// An ending game gets no more events, so nothing wakes it while it goes.
     mutating func end() {
         ended = true
     }

@@ -9,9 +9,8 @@ import Darwin
 import Glibc
 #endif
 
-/// The socket a game in its own process takes the app's command lines on. Its path is made from
-/// the session's id alone, so an app that started again finds the game it left running, and it
-/// is short, since a socket's address holds little more than a hundred bytes.
+/// Made from the session's id alone, so an app that started again finds the game it left running,
+/// and short, since a socket's address holds little more than a hundred bytes.
 struct ControlSocket: Sendable {
     let path: String
 
@@ -24,8 +23,7 @@ struct ControlSocket: Sendable {
         path = folder.appendingPathComponent("potoo-\(name).sock").path
     }
 
-    /// Sends one request and returns the game's answer; nil when no game listens there, or one does
-    /// and stays silent for `patience`, as a hung game would.
+    /// Nil also when a game stays silent for `patience`, as a hung one would.
     func ask(_ request: String, patience: Duration = ControlLine.patience) async -> String? {
         let path = path
         return await withCheckedContinuation { continuation in

@@ -3,18 +3,17 @@ import PotooInterface
 import SwiftUI
 
 extension View {
-    /// Shows what the app presents as a sheet over this view. All of it goes through one sheet,
-    /// so the system closes the page in front before it opens the next.
+    /// All sheets go through this one, so the system closes the page in front before it opens the
+    /// next.
     func presentedSheet(of app: AppModel, hasRoomForPopovers: Bool, onScreen: Binding<PresentationStyle?>, profileOrigin: Binding<Namespace.ID?>) -> some View {
         modifier(SheetPresenter(app: app, hasRoomForPopovers: hasRoomForPopovers, onScreen: onScreen, profileOrigin: profileOrigin))
     }
 }
 
 extension EnvironmentValues {
-    /// Whether the window is wide enough that a list opened from a toolbar is a popover.
     @Entry var hasRoomForPopovers = false
-    /// How what is on screen now is shown, until it has gone. The system drops a popover presented
-    /// while a sheet still leaves, and the other way round, so each waits for the other.
+    /// The system drops a popover presented while a sheet still leaves, and the other way round, so
+    /// each waits for the other.
     @Entry var presentationOnScreen: Binding<PresentationStyle?> = .constant(nil)
 }
 

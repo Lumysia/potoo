@@ -4,9 +4,6 @@ import PotooInterface
 import ServiceManagement
 import SwiftUI
 
-/// The host this Mac can run for its owner's devices and the people they allow: its background
-/// service, its name and friend code to share, who may use it, the folders it reads and keeps,
-/// and what it makes.
 struct ThisMacHostPage: View {
     private enum Picking {
         case games, builds

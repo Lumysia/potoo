@@ -2,7 +2,6 @@
 import PotooAppModel
 import PotooSystem
 
-/// Keeps this Mac from sleeping for being idle while a game is being prepared on it.
 @MainActor
 final class WorkKeeper {
     static let shared = WorkKeeper()

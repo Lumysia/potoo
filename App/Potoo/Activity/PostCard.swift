@@ -72,8 +72,6 @@ struct PostCard: View {
         ForEach(choices.filter(\.isDestructive)) { ChoiceButton(choice: $0) }
     }
 
-    /// What can be done with a post, for its context menu and a controller's menu panel; the
-    /// context menu adds Share, which a panel can't offer.
     static func actions(for moment: Moment, model: MomentsModel, compose: @escaping (MomentComposer.Mode) -> Void, delete: @escaping (Moment) -> Void) -> ChoiceList {
         var choices = [Choice(id: "comment", title: Text("Comment"), systemImage: "bubble.right") { compose(.comment(moment)) }]
         if !moment.text.isEmpty {
@@ -242,7 +240,6 @@ struct PostCard: View {
 }
 
 extension View {
-    /// Asks before the post `moment` holds is deleted.
     func momentDeletion(_ moment: Binding<Moment?>, by model: MomentsModel) -> some View {
         question(moment) { moment in
             ChoiceList(id: "delete-\(moment.id)", title: Text("Delete this post?"), message: Text("It disappears for your friends too."), choices: [
@@ -251,7 +248,6 @@ extension View {
         }
     }
 
-    /// Asks before the comment `comment` holds is deleted from `moment`.
     func commentDeletion(_ comment: Binding<MomentComment?>, in moment: Moment?, by model: MomentsModel) -> some View {
         question(comment) { comment in
             ChoiceList(id: "delete-\(comment.id)", title: Text("Delete this comment?"), choices: [
@@ -265,7 +261,6 @@ extension View {
 }
 
 private extension MomentsModel {
-    /// What can be done with a comment, for its context menu and a controller's menu panel.
     func actions(for comment: MomentComment, in moment: Moment, reply: @escaping () -> Void, delete: @escaping () -> Void) -> ChoiceList {
         var choices = [Choice(id: "reply", title: Text("Reply"), systemImage: "arrowshape.turn.up.left", perform: reply)]
         if !comment.text.isEmpty {

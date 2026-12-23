@@ -3,9 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The in-game menu: a panel of Liquid Glass floating over the game, which stays in view around
-/// and through it. The menu is a short list; Room and Adjustments open inside the same panel,
-/// which grows to hold them. A tap beside the panel goes back to the game.
 struct InGameOverlayView: View {
     @Bindable var overlay: InGameOverlayModel
     let play: PlayModel
@@ -124,7 +121,6 @@ struct InGameOverlayView: View {
             .controllerFocus { overlay.path.append(page) }
     }
 
-    /// Asks before quitting, starting on Cancel.
     private func askToQuit() {
         let quit = Choice(id: "quit", title: Text("Quit Game"), role: .destructive) { Task { await overlay.quit() } }
         asking = ChoiceList(id: "quit", title: Text("Quit \(overlay.gameName)?"), message: Text("Anything not saved in the game is lost."), choices: [quit], startsOnCancel: true)
@@ -177,8 +173,6 @@ struct InGameOverlayView: View {
 }
 
 private extension View {
-    /// A page of the panel: its bar and background stay clear, so the glass is all there is
-    /// behind it.
     func onGlassPage(title: Text? = nil) -> some View {
         modifier(GlassPage(title: title))
     }

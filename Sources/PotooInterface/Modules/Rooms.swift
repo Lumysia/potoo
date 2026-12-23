@@ -12,8 +12,8 @@ public enum RoomAccess: String, Codable, Hashable, Sendable {
 /// The chat a room invite goes into: one with a friend, or a group the player is in, whose
 /// members all get it.
 public enum InviteChat: Hashable, Sendable {
-    case person(PersonID)
-    case group(GroupID)
+    case person(PersonRef)
+    case group(GroupRef)
 }
 
 /// What a host chooses when opening a room.
@@ -52,10 +52,10 @@ public struct PublicRoomListing: Hashable, Sendable {
 public struct JoinRequest: Hashable, Sendable {
     public var id: UUID
     /// The temporary identity the guest uses in this room only.
-    public var guest: PersonID
+    public var guest: PersonRef
     public var requested: Date
 
-    public init(id: UUID = UUID(), guest: PersonID, requested: Date) {
+    public init(id: UUID = UUID(), guest: PersonRef, requested: Date) {
         self.id = id
         self.guest = guest
         self.requested = requested
@@ -103,8 +103,8 @@ public struct RoomState: Hashable, Sendable {
         }
     }
 
-    public var id: RoomID
-    public var host: PersonID
+    public var id: RoomRef
+    public var host: PersonRef
     public var title: TitleID
     public var gameName: String
     public var compatibility: RoomCompatibility
@@ -121,7 +121,7 @@ public struct RoomState: Hashable, Sendable {
 
     public var isHost: Bool { hosting != nil }
 
-    public init(id: RoomID, host: PersonID, title: TitleID, gameName: String, compatibility: RoomCompatibility, services: Set<OnlineService> = [], capacity: Int? = nil, kind: Kind, seats: SeatTable, seat: Int? = nil, isClosed: Bool = false, hosting: Hosting? = nil) {
+    public init(id: RoomRef, host: PersonRef, title: TitleID, gameName: String, compatibility: RoomCompatibility, services: Set<OnlineService> = [], capacity: Int? = nil, kind: Kind, seats: SeatTable, seat: Int? = nil, isClosed: Bool = false, hosting: Hosting? = nil) {
         self.id = id
         self.host = host
         self.title = title
@@ -171,7 +171,7 @@ public struct RoomDiagnostics: Hashable, Sendable {
         }
     }
 
-    public var room: RoomID
+    public var room: RoomRef
     public var seatsVersion: Int
     public var entered: Bool
     /// Nil for games without a room server.
@@ -181,7 +181,7 @@ public struct RoomDiagnostics: Hashable, Sendable {
     public var links: [Link]
     public var errors: [String]
 
-    public init(room: RoomID, seatsVersion: Int, entered: Bool, matched: Bool? = nil, flows: [Flow] = [], links: [Link] = [], errors: [String] = []) {
+    public init(room: RoomRef, seatsVersion: Int, entered: Bool, matched: Bool? = nil, flows: [Flow] = [], links: [Link] = [], errors: [String] = []) {
         self.room = room
         self.seatsVersion = seatsVersion
         self.entered = entered
@@ -200,25 +200,25 @@ public struct RoomDiagnostics: Hashable, Sendable {
 }
 
 public enum RoomChange: Hashable, Sendable {
-    case state(RoomID)
-    case diagnostics(RoomID)
+    case state(RoomRef)
+    case diagnostics(RoomRef)
     case publicRooms
     case friendRooms
-    case closed(RoomID)
+    case closed(RoomRef)
 }
 
 /// A friend's all-friends room that can be joined now, from the friend's "playing" status.
 /// Whether this device's build fits is the caller's comparison of `pass.compatibility` with
 /// `InstalledBuild.compatibility(gameplayMods:)`.
 public struct FriendRoom: Hashable, Sendable {
-    public var host: PersonID
+    public var host: PersonRef
     public var pass: RoomPass
     public var phase: RoomStatus.Phase
     public var players: Int
     public var capacity: Int
     public var since: Date
 
-    public init(host: PersonID, pass: RoomPass, phase: RoomStatus.Phase, players: Int, capacity: Int, since: Date) {
+    public init(host: PersonRef, pass: RoomPass, phase: RoomStatus.Phase, players: Int, capacity: Int, since: Date) {
         self.host = host
         self.pass = pass
         self.phase = phase
@@ -242,14 +242,14 @@ public protocol Rooms: Sendable {
     /// `.hostingRoom` like `open`.
     func openPublic(_ spec: RoomSpec, as host: SeatRequest, consented: Bool) async throws(Reason) -> RoomState
     /// Switches a friend room between all friends and invite only.
-    func setAccess(_ access: RoomAccess, of room: RoomID) async throws(Reason)
+    func setAccess(_ access: RoomAccess, of room: RoomRef) async throws(Reason)
     /// Voids the room's ticket and returns a new pass (the UI's "Get New Link"); people already
     /// inside stay, old invites and links stop working.
-    func renewTicket(of room: RoomID) async throws(Reason) -> RoomPass
-    func setCapacity(_ capacity: Int, of room: RoomID) async throws(Reason)
+    func renewTicket(of room: RoomRef) async throws(Reason) -> RoomPass
+    func setCapacity(_ capacity: Int, of room: RoomRef) async throws(Reason)
     /// Sends an invite message into a friend's chat or a group's and returns its content; works
     /// in both friend room modes.
-    func invite(_ chat: InviteChat, to room: RoomID) async throws(Reason) -> RoomInvite
+    func invite(_ chat: InviteChat, to room: RoomRef) async throws(Reason) -> RoomInvite
     /// Whether a pass can still be used, with the reason if not (expired, closed, full, void).
     func availability(of pass: RoomPass) async -> Availability
     /// Public rooms listed for a game build, without the ones hidden on this device.
@@ -259,27 +259,27 @@ public protocol Rooms: Sendable {
     func friendRooms(title: TitleID?) async -> [FriendRoom]
     /// Hides a public room on this device only.
     func hide(_ listing: PublicRoomListing) async
-    func approve(_ request: JoinRequest, in room: RoomID) async throws(Reason)
-    func deny(_ request: JoinRequest, in room: RoomID) async throws(Reason)
+    func approve(_ request: JoinRequest, in room: RoomRef) async throws(Reason)
+    func deny(_ request: JoinRequest, in room: RoomRef) async throws(Reason)
     /// Takes a seat, after the launch has settled install and saves. Friend rooms seat anyone
     /// with a valid ticket and a matching build; public rooms wait for the host's approval. The
     /// host already has its seat, which takes what this request says.
     func enter(_ entry: RoomEntry, as request: SeatRequest) async throws(Reason) -> OnlineParameters
     /// Connects a running session to the room and returns once packets and seat tables flow;
     /// they keep flowing until the session ends, and then a member's seat is freed.
-    func attach(_ session: any EngineSession, to room: RoomID) async throws(Reason)
-    func leave(_ room: RoomID) async
+    func attach(_ session: any EngineSession, to room: RoomRef) async throws(Reason)
+    func leave(_ room: RoomRef) async
     /// Removes a seat (kick); the person can come back only with a ticket they still hold,
     /// so a host who wants them out for good renews the ticket or blocks them.
-    func remove(seat: Int, from room: RoomID) async throws(Reason)
+    func remove(seat: Int, from room: RoomRef) async throws(Reason)
     /// Blocks the person in a seat on this device: the host's room refuses them from now on,
     /// and a member stops receiving their traffic.
-    func block(seat: Int, in room: RoomID) async throws(Reason)
-    func close(_ room: RoomID) async
+    func block(seat: Int, in room: RoomRef) async throws(Reason)
+    func close(_ room: RoomRef) async
     /// The rooms this device is in now, hosted or joined, open or closing.
-    func joined() async -> [RoomID]
-    func state(of room: RoomID) async -> RoomState?
-    func diagnostics(of room: RoomID) async -> RoomDiagnostics?
+    func joined() async -> [RoomRef]
+    func state(of room: RoomRef) async -> RoomState?
+    func diagnostics(of room: RoomRef) async -> RoomDiagnostics?
     func changes() -> AsyncStream<RoomChange>
 }
 

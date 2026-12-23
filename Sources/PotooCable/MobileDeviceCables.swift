@@ -3,9 +3,6 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// iPhones and iPads on this Mac's USB cable, through the system's MobileDevice framework: when
-/// one is plugged in, Potoo's app container on it over house_arrest, and its list changes over
-/// notification_proxy. Devices only paired over Wi-Fi are left to Burrow.
 public final class MobileDeviceCables: CableDevices {
     let log = Log("cable")
 
@@ -26,8 +23,6 @@ public final class MobileDeviceCables: CableDevices {
 }
 
 extension Reason {
-    /// A MobileDevice call that failed, with the framework's code under the call's name, so a log
-    /// line says which call it was.
     static func mobileDevice(_ call: String, _ code: Int32) -> Reason {
         Reason.unexpected.with([call: String(code)])
     }
@@ -38,14 +33,11 @@ private let afcNotFound: Int32 = 8
 
 typealias DeviceRef = UnsafeMutableRawPointer
 
-/// A MobileDevice or CoreFoundation reference handed between threads; MobileDevice's own
-/// references are safe to use from any thread.
 struct Handed<Value>: @unchecked Sendable {
     let value: Value
 }
 
-/// Follows attach and detach events on a thread of its own, since MobileDevice delivers them on
-/// the run loop that subscribed.
+/// MobileDevice delivers events on the run loop that subscribed, so it gets a thread of its own.
 final class AttachWatcher: Sendable {
     let api: MobileDeviceAPI
     let found: AsyncStream<any CableDevice>.Continuation
@@ -116,8 +108,6 @@ private let attachEvent: MobileDeviceAPI.Callback = { info, context in
     watcher.event(info.load(as: DeviceRef.self), info.load(fromByteOffset: 8, as: UInt32.self))
 }
 
-/// One device on the cable. MobileDevice calls block, so each runs on the device's own queue,
-/// which is also the only place its connection pointers are used.
 final class MobileDeviceCable: CableDevice, @unchecked Sendable {
     let name: String
     private let api: MobileDeviceAPI
@@ -270,9 +260,6 @@ final class MobileDeviceCable: CableDevice, @unchecked Sendable {
     }
 }
 
-/// The MobileDevice calls the cable uses, looked up once from the private framework every Mac has.
-/// Nothing checks these signatures, so each follows the framework's 64-bit ABI as tools that
-/// use it declare it: AFC lengths are `size_t`, file refs and open modes 64-bit.
 struct MobileDeviceAPI: @unchecked Sendable {
     typealias Callback = @convention(c) (UnsafeRawPointer, UnsafeMutableRawPointer?) -> Void
 

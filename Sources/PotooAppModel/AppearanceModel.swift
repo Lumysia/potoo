@@ -1,8 +1,6 @@
 import Observation
 import PotooInterface
 
-/// The accent colours a player can give the app. `system` keeps the platform's own: blue on
-/// iPhone and iPad, the accent chosen in System Settings on a Mac.
 public enum AccentTheme: String, CaseIterable, Sendable {
     case system, persimmon, plum, rose, teal, graphite
 
@@ -20,8 +18,7 @@ public enum AccentTheme: String, CaseIterable, Sendable {
         delivery: .module
     )
 
-    /// The theme a stored value names; one this version doesn't know, as a newer app on another
-    /// device may have chosen, is the system's.
+    /// A theme this version doesn't know, chosen in a newer app on another device, is the system's.
     public init(_ value: SettingValue?) {
         guard case .string(let name)? = value, let theme = AccentTheme(rawValue: name) else {
             self = .system
@@ -31,8 +28,6 @@ public enum AccentTheme: String, CaseIterable, Sendable {
     }
 }
 
-/// How the app looks for the player who plays. The accent is their setting, so it follows them
-/// to every device they play on, and each player on a shared device keeps their own.
 @Observable
 public final class AppearanceModel {
     public private(set) var accent: AccentTheme = .system

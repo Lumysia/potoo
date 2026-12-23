@@ -5,14 +5,8 @@ import PotooAppModel
 import PotooInterface
 import UIKit
 
-/// Keeps the work the player started going while the screen is off or Potoo is behind another
-/// app. In front the screen stays on while a game is prepared. Each game being prepared also
-/// gets a continued processing task, which keeps Potoo running in the background and shows the
-/// game, its speed and its time left on the Lock Screen and in the Dynamic Island, with the
-/// system's own Stop button. Stopping it, or the system running out of room, ends only that
-/// continuation: the preparation itself goes on whenever Potoo runs. The system shows a task
-/// as failed when it is ended with an error or with its bar short of full, so only a
-/// preparation that really failed ends that way.
+/// The system shows a task as failed when it ends with an error or with its bar short of full, so
+/// only a preparation that really failed ends that way.
 @MainActor
 final class WorkKeeper {
     static let shared = WorkKeeper()

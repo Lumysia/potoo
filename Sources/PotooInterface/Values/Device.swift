@@ -50,14 +50,14 @@ public struct BuildTarget: Codable, Hashable, Sendable {
 
 /// This device as builds and settings see it.
 public struct DeviceInfo: Codable, Hashable, Sendable {
-    public var id: DeviceID
+    public var id: DeviceRef
     public var deviceClass: DeviceClass
     public var os: OSVersion
     /// The GPU architecture as Metal reports it (`MTLDevice.architecture.name`, such as
     /// `applegpu_g17p`); pipeline archives are made per architecture, which a GPU family can't pick.
     public var gpuArchitecture: String
 
-    public init(id: DeviceID, deviceClass: DeviceClass, os: OSVersion, gpuArchitecture: String) {
+    public init(id: DeviceRef, deviceClass: DeviceClass, os: OSVersion, gpuArchitecture: String) {
         self.id = id
         self.deviceClass = deviceClass
         self.os = os

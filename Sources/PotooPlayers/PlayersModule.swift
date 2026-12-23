@@ -2,8 +2,6 @@ import Foundation
 import GRDB
 import PotooInterface
 
-/// The players on this device and which one plays now, in the device's own database. A device
-/// always has at least one player: the first open makes a local one named `firstName`.
 public actor PlayersModule: Players {
     private let database: any DatabaseWriter
     private let hub = EventHub<PlayersChange>()
@@ -54,7 +52,7 @@ public actor PlayersModule: Players {
         hub.send(.players)
     }
 
-    public func setIdentity(_ person: PersonID?, of player: PlayerID) async throws(Reason) {
+    public func setIdentity(_ person: PersonRef?, of player: PlayerID) async throws(Reason) {
         try await update(player) { stored, players throws(Reason) in
             if let person, players.contains(where: { $0.person == person && $0.id != player }) { throw .identityInUse }
             stored.person = person

@@ -4,13 +4,10 @@ import PotooInterface
 public struct ConversionTarget: Sendable {
     public var person: String
     public var oldDevice: String
-    public var newDevices: [String: DeviceID]
+    public var newDevices: [String: DeviceRef]
     public var slot: UserSlot
 
-    /// One new install taking over an old device: `oldDevice` is the device whose console id it
-    /// keeps, `newDevices` names the new install of each of the person's old devices, so play
-    /// history keeps the device it was played on, and `slot` is the player's user slot there.
-    public init(person: String, oldDevice: String, newDevices: [String: DeviceID], slot: UserSlot) {
+    public init(person: String, oldDevice: String, newDevices: [String: DeviceRef], slot: UserSlot) {
         self.person = person
         self.oldDevice = oldDevice
         self.newDevices = newDevices
@@ -37,8 +34,6 @@ public struct ConversionWriter: Sendable {
         self.plan = plan
     }
 
-    /// Stages every person's chosen save the way `write` does and checks it hashes to the planned
-    /// save, writing nothing anywhere else. One line per save.
     public func checkSaves(scratch: URL) -> [String] {
         plan.people.flatMap { person in
             person.saves.flatMap { save -> [String] in

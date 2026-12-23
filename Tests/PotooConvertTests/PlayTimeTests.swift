@@ -96,7 +96,7 @@ private func counted(_ sessions: [PlannedPlaySession]) -> TimeInterval {
         let snap = Snap(people: [Names.ada], devices: [Names.mac])
         macHistory(snap, [title: ["2026-12-01": 1234.5]])
         let session = try #require(try snap.plan().person("ada").play.sessions.first)
-        let record = session.record(device: DeviceID("new-mac"), gameBuild: GameBuildID("b1"))
+        let record = session.record(device: DeviceRef("new-mac"), gameBuild: GameBuildID("b1"))
         #expect(record.played == .milliseconds(1_234_500))
         #expect(record.title == TitleID(title))
         #expect(record.outcome == .exited)

@@ -1,11 +1,6 @@
 import PotooAppModel
 import SwiftUI
 
-/// A button whose action takes a while. From the tap until the action returns, it shows a
-/// spinner beside its label and is disabled, and so is every other action in the same busy scope
-/// (`busyScope()`), so nothing is started twice or raced by a competing action. A game
-/// controller's A presses it the same way where it is the default button (`defaultButton()`)
-/// or a stop of a controller focus group (`controllerFocus`).
 struct AsyncButton<Content: View>: View {
     private let role: ButtonRole?
     private let action: () async -> Void
@@ -62,8 +57,6 @@ extension AsyncButton where Content == Label<Text, Image> {
     }
 }
 
-/// A button label with a small spinner beside it while its action runs, or in its place where
-/// the button can't grow (`progressReplacesLabel`, a round control).
 struct ProgressLabel<Content: View>: View {
     let isRunning: Bool
     @ViewBuilder let content: () -> Content
@@ -95,7 +88,6 @@ extension EnvironmentValues {
     @Entry var progressReplacesLabel = false
 }
 
-/// The actions on one screen that must not run at the same time.
 @Observable
 final class BusyScope {
     private var running = 0
@@ -107,13 +99,10 @@ final class BusyScope {
 }
 
 extension View {
-    /// Makes the actions inside one busy scope: while one runs, the others wait.
     func busyScope() -> some View {
         modifier(BusyScopeOwner())
     }
 
-    /// Disables a control that isn't an `AsyncButton` (a Cancel button, a text field the action
-    /// reads) while an action in its busy scope runs.
     func disabledWhileBusy() -> some View {
         modifier(DisabledWhileBusy())
     }

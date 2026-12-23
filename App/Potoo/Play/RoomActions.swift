@@ -1,11 +1,8 @@
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
 
-/// The room's two actions. Start Game is the one prominent button, with a line under it when it
-/// can't be pressed yet; the action that ends the room is red, with its own symbol, apart from
-/// it: under it on iPhone and iPad, at the other end of the bar on a Mac, where a sheet's
-/// default button sits at the trailing end.
 struct RoomActionBar: View {
     let lobby: RoomLobby
     let isHost: Bool
@@ -80,7 +77,6 @@ struct RoomActionBar: View {
     }
 }
 
-/// How the host of a friend room brings people in: friends from a list, or anyone with the link.
 struct RoomInviteCard: View {
     let link: URL
     let invite: () -> Void
@@ -114,7 +110,6 @@ struct RoomInviteCard: View {
     }
 }
 
-/// The room's connection step by step, shown while something is still settling.
 struct RoomConnectionCard: View {
     let state: RoomState
     let diagnostics: RoomDiagnostics
@@ -158,8 +153,6 @@ private struct ConnectionRow: View {
     }
 }
 
-/// Friends to invite into the room this device hosts, each with Invite, and the room's link to
-/// share with anyone else.
 struct RoomInviteView: View {
     let model: RoomModel
     @Environment(AppModel.self) private var app
@@ -196,7 +189,7 @@ private struct RoomInviteList: View {
                     Section(section.status.title) {
                         ForEach(section.rows) { row in
                             FriendRowContent(row: row) {
-                                accessory(PotooInterface.PersonID(row.person.id.description))
+                                accessory(PersonRef(row.person.id))
                             }
                         }
                     }
@@ -215,7 +208,7 @@ private struct RoomInviteList: View {
     }
 
     @ViewBuilder
-    private func accessory(_ person: PotooInterface.PersonID) -> some View {
+    private func accessory(_ person: PersonRef) -> some View {
         if model.invited.contains(person) {
             Text("Invited")
                 .font(.subheadline)

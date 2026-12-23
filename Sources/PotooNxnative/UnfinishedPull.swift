@@ -1,9 +1,8 @@
 import Foundation
 import PotooInterface
 
-/// What the engine writes beside a save while the cloud's comes in, `<save>.pull`: where this
-/// device's own save is until that is done. A game's next start puts it back; until then what is
-/// in place may be half the cloud's.
+/// `<save>.pull` holds this device's own save while the cloud's comes in; until that is done, what
+/// is in place may be half the cloud's.
 struct UnfinishedPull {
     private struct Original {
         var had: Int
@@ -34,7 +33,6 @@ struct UnfinishedPull {
         return pull
     }
 
-    /// The pieces of this device's save, wherever the pull left them; nil when it had none.
     func original(of save: URL) throws(Reason) -> [String: URL]? {
         guard let folder else { throw Self.unreadable }
         guard folder.had == Self.hadSave else { return nil }

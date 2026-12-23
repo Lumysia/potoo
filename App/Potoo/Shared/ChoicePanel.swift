@@ -1,8 +1,6 @@
 import PotooAppModel
 import SwiftUI
 
-/// One thing to do in a menu: what a context menu shows as a button and a controller's menu
-/// panel as a row, from the same value, so the two always offer the same.
 struct Choice: Identifiable {
     let id: String
     let title: Text
@@ -10,17 +8,12 @@ struct Choice: Identifiable {
     var role: ButtonRole?
     var isEnabled = true
     var shortcut: KeyEquivalent?
-    /// Whether this choice is the one picked, for a choice among options: a menu shows it as a
-    /// checked item and the panel with a checkmark. Nil for a choice that only does something.
     var isChecked: Bool?
     let perform: () -> Void
 
     var isDestructive: Bool { role == .destructive }
 }
 
-/// What a controller's menu panel shows: a title, perhaps a line under it, the choices in
-/// sections and Cancel, or what stands for it (Not Now, Wait, OK). A question that ends
-/// something starts on Cancel, so A never confirms it by default.
 struct ChoiceList: Identifiable {
     let id: String
     let title: Text
@@ -45,7 +38,6 @@ struct ChoiceList: Identifiable {
     var choices: [Choice] { sections.flatMap(\.self) }
 }
 
-/// A choice as a menu button.
 struct ChoiceButton: View {
     let choice: Choice
 
@@ -71,7 +63,6 @@ struct ChoiceButton: View {
     }
 }
 
-/// Sections of choices as a menu's buttons, with a divider between sections.
 struct ChoiceMenu: View {
     let sections: [[Choice]]
 
@@ -84,34 +75,24 @@ struct ChoiceMenu: View {
 }
 
 extension EnvironmentValues {
-    /// Shows a controller's menu panel over the window or the sheet these views are in.
     @Entry var showChoices: (ChoiceList) -> Void = { _ in }
 }
 
 extension View {
-    /// Presents `list` as a controller's menu panel while it is set. Once the panel is gone it
-    /// runs the choice made, so a choice that presents something of its own finds the way clear,
-    /// and only then sets `list` to nil, so what was asked is answered before it is let go. A
-    /// choice that asks a next question in the same panel (a confirmation) keeps it.
     func choicePanel(_ list: Binding<ChoiceList?>) -> some View {
         modifier(ChoicePanelPresenter(list: list))
     }
 
-    /// Gives the views here `showChoices`, presenting each list it is given as a controller's
-    /// menu panel over this view. The window and every sheet (`inputLayer`) have one.
     func choicePanelHost() -> some View {
         modifier(ChoicePanelHost())
     }
 
-    /// Keeps `presentation` up with `question` and with what the player uses, so the question
-    /// goes to the controller's panel when a controller is used and stays there once it is.
     func asking<ID: Hashable & Sendable>(_ question: ID?, in presentation: Binding<QuestionPresentation<ID>>) -> some View {
         modifier(QuestionFollower(question: question, presentation: presentation))
     }
 }
 
 extension QuestionPresentation {
-    /// Whether the question shows in the controller's panel now.
     @MainActor func usesPanel(for question: ID?) -> Bool {
         usesPanel(for: question, controllerInUse: ControllerInput.shared.isControllerInUse)
     }
@@ -173,8 +154,6 @@ private struct ChoicePanelPresenter: ViewModifier {
     }
 }
 
-/// The panel itself: the title, then each choice as a wide row a keyboard or controller moves
-/// through, Cancel last. A or Return makes the choice, B or Escape cancels.
 private struct ChoicePanel: View {
     let list: ChoiceList
     let choose: (Choice?) -> Void

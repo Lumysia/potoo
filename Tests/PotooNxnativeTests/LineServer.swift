@@ -6,7 +6,6 @@ import Darwin
 import Glibc
 #endif
 
-/// A stand-in for the game's side of its command socket: answers each request line, then an empty line.
 final class LineServer: @unchecked Sendable {
     private let descriptor: Int32
     private let thread: Thread

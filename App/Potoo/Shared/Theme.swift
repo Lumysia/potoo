@@ -1,10 +1,6 @@
 import PotooAppModel
 import SwiftUI
 
-/// Every colour Potoo picks for itself, named by what it means. The accent is not here: views
-/// draw it as `.tint`, which each window's root sets. Colours a person chose (a player's animal
-/// colour, a device's ring) and colours taken from an id (a game without a cover, a group
-/// without a photo) are data and are drawn as they are.
 nonisolated enum Theme {
     static let destructive = Color.red
     static let failure = Color.red
@@ -25,7 +21,6 @@ nonisolated enum Theme {
 }
 
 extension AccentTheme {
-    /// The tint views draw with; nil keeps the platform's own accent.
     var color: Color? {
         switch self {
         case .system: nil
@@ -37,8 +32,8 @@ extension AccentTheme {
         }
     }
 
-    /// How the choice looks among the others. Default shows the platform's own accent, read from
-    /// the system, since `Color.accentColor` follows the tint the chosen theme sets.
+    /// `Color.accentColor` follows the tint the chosen theme sets, so Default reads the platform's
+    /// accent from the system.
     var swatch: Color {
         if let color { return color }
         #if os(macOS)
@@ -61,8 +56,6 @@ extension AccentTheme {
 }
 
 extension View {
-    /// Tints a window's views with the accent the player chose; before a player's part is
-    /// open, the platform's own.
     func chosenAccent(_ appearance: AppearanceModel?) -> some View {
         modifier(ChosenAccent(appearance: appearance))
     }

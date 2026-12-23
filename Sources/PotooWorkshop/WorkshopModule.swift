@@ -2,9 +2,6 @@ import BurrowCore
 import Foundation
 import PotooInterface
 
-/// The mods on this device. The store is the folder itself: one folder per game, one per mod
-/// inside it, in the layout the game's engine reads, so a mod put there by hand counts as much
-/// as one added through the app. Which mods a game uses is the library's play choice.
 public actor WorkshopModule: Workshop {
     private let folder: URL
     let scratch: URL
@@ -25,14 +22,11 @@ public actor WorkshopModule: Workshop {
         self.platform = platform
     }
 
-    /// The library whose play choices decide the launch overlays, and what each game's installed
-    /// build can do, nil while the game isn't installed.
     public func use(_ library: any GameLibrary, capabilities: @escaping @Sendable (TitleID) async -> Set<Capability>?) {
         self.library = library
         self.capabilities = capabilities
     }
 
-    /// Where a game's mods lie, for showing the folder to the player.
     public nonisolated func folder(of title: TitleID) -> URL {
         folder.appendingPathComponent(title.rawValue, isDirectory: true)
     }
@@ -124,8 +118,6 @@ public actor WorkshopModule: Workshop {
         }
     }
 
-    /// Why a mod can't be used on this device at all: a part of a kind nobody registered, or one
-    /// the game's installed build can't take.
     private func problem(of mod: StoredMod) async -> Reason? {
         guard !mod.contents.parts.isEmpty else { return Reason.noModFound }
         let able = await capabilities?(mod.title)
@@ -138,10 +130,7 @@ public actor WorkshopModule: Workshop {
         return nil
     }
 
-    /// Copies a found mod into a game's folder. One of the same name is replaced and keeps its
-    /// id, so a newer copy of a mod stays the mod the game uses; a mod a friend shared arrives
-    /// with the id it has everywhere and replaces the copy of that id once its files are the ones
-    /// the friend's entry names.
+    /// A mod of the same name keeps its id, so a newer copy stays the mod the game uses.
     func place(_ found: FoundMod, of title: TitleID, as shared: WorkshopEntry? = nil) throws(Reason) -> StoredMod {
         let games = folder(of: title)
         let earlier = shared.flatMap { entry in mods(of: title).first { $0.identity.id == entry.id } }

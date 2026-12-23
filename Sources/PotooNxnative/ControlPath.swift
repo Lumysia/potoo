@@ -1,7 +1,6 @@
 import PotooInterface
 
 extension NxnativeRuntime {
-    /// Where a game in its own process takes command lines; nil where the game is in this process.
     static func controlPath(of session: SessionID) -> String? {
         #if os(macOS) || os(Linux)
         ControlSocket(session: session).path

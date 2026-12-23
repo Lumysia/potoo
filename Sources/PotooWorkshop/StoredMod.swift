@@ -1,12 +1,10 @@
 import Foundation
 import PotooInterface
 
-/// What the workshop keeps beside a mod's own files: the id it goes by on this device, and the
-/// digests of its content as of the listing they were taken from, so a mod is hashed once.
 struct ModIdentity: Codable, Equatable {
     var id: WorkshopEntryID
     var added: Date
-    var author: PersonID?
+    var author: PersonRef?
     var listing: String?
     var files: [[Digest]] = []
 
@@ -26,7 +24,6 @@ struct ModIdentity: Codable, Equatable {
     }
 }
 
-/// One mod in the store: a folder under its game's, read through the engine's layout.
 struct StoredMod {
     var title: TitleID
     var folder: URL
@@ -47,8 +44,6 @@ struct StoredMod {
         )
     }
 
-    /// Reads a mod folder, giving it an identity the first time and hashing its content again
-    /// only when its listing changed.
     static func read(_ folder: URL, of title: TitleID, layout: any ModLayout) throws(Reason) -> StoredMod {
         let contents = layout.contents(of: folder)
         var identity = ModIdentity.read(in: folder) ?? ModIdentity(id: .random(), added: Date())
@@ -66,8 +61,6 @@ struct StoredMod {
         var isTree = false
     }
 
-    /// A part's files: the ones under each folder it names, by their paths inside it, and each
-    /// file it names itself.
     private static func files(of part: ModContents.Part) -> PartFiles {
         var found = PartFiles()
         for location in part.locations {
@@ -101,8 +94,6 @@ struct StoredMod {
         return Digest.sha256(of: Data(lines.utf8)).rawValue
     }
 
-    /// A part that is a folder is one digest over its paths and their bytes, the same on every
-    /// device that has the same files; a part of loose files is each file's own digest.
     private static func digests(of part: ModContents.Part) throws(Reason) -> [Digest] {
         let found = files(of: part)
         guard found.isTree else {

@@ -2,18 +2,14 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// One iCloud account's save folders, shared by the fakes of every device signed in to it.
-/// What is inside belongs to the engine; the fake engine reads and writes it through
-/// `stored` and `upload`, as the real one writes files into the folder.
 public actor FakeSaveCloud: SaveCloud {
     private var state: SaveCloudStatus
     private var saves: [String: (version: SaveVersion, data: Data)] = [:]
-    private var lineages: [String: [DeviceID: [SaveLineageEntry]]] = [:]
+    private var lineages: [String: [DeviceRef: [SaveLineageEntry]]] = [:]
     private var joint: [TitleID: (save: FakeJointSave, history: [SaveLineageEntry])] = [:]
-    private var heldDevices: Set<DeviceID> = []
+    private var heldDevices: Set<DeviceRef> = []
     private var refusedHistory: Set<TitleID> = []
     private let hub = EventHub<TitleID>()
-    /// The games whose folder was brought down, as the real cloud does before anything reads it.
     public private(set) var downloaded: [TitleID] = []
 
     public init(account: String = "fake-account") {
@@ -46,7 +42,6 @@ public actor FakeSaveCloud: SaveCloud {
         })
     }
 
-    /// Refuses a game's history, as a file the cloud can't bring down does.
     public func refuseHistory(of title: TitleID, _ refused: Bool) {
         if refused { refusedHistory.insert(title) } else { refusedHistory.remove(title) }
     }
@@ -62,7 +57,6 @@ public actor FakeSaveCloud: SaveCloud {
         return joint[title].map { JointCloudSaves(folder: URL(fileURLWithPath: "/fake-cloud-before/\(title)"), history: $0.history) }
     }
 
-    /// Leaves a save in the cloud as an app from before saves were separate did.
     public func setJointSave(_ save: FakeJointSave, of title: TitleID, history: [SaveLineageEntry]) {
         joint[title] = (save, history)
     }
@@ -75,20 +69,15 @@ public actor FakeSaveCloud: SaveCloud {
         hub.subscribe()
     }
 
-    /// Holds back a device's lineage file, as the cloud can deliver it after the save.
-    public func holdLineage(of device: DeviceID, _ held: Bool) {
+    public func holdLineage(of device: DeviceRef, _ held: Bool) {
         if held { heldDevices.insert(device) } else { heldDevices.remove(device) }
     }
 
-    /// The cloud settles a write conflict on its servers by keeping another device's save, as
-    /// iCloud does when two devices wrote the folder while out of touch.
     public func serverKeeps(_ data: Data, version: SaveVersion, of title: TitleID, owner: SaveOwner) {
         saves[Self.key(title, owner)] = (version, data)
         hub.send(title)
     }
 
-    /// Writes an owner's copy only if the cloud still holds `expected`, checked and written in one
-    /// step, as the engine's conditional upload does.
     func replace(_ title: TitleID, owner: SaveOwner, ifCurrent expected: Digest?, with data: Data, version: SaveVersion) -> Bool {
         guard case .available = state, saves[Self.key(title, owner)]?.version.digest == expected else { return false }
         saves[Self.key(title, owner)] = (version, data)
@@ -96,7 +85,6 @@ public actor FakeSaveCloud: SaveCloud {
         return true
     }
 
-    /// What the cloud holds of an owner's save, as the engine's sync would see it.
     public func stored(_ title: TitleID, owner: SaveOwner) -> (version: SaveVersion, data: Data)? {
         guard case .available = state else { return nil }
         return saves[Self.key(title, owner)]
@@ -110,9 +98,6 @@ public actor FakeSaveCloud: SaveCloud {
     }
 }
 
-/// A room server that records what it was asked to do. Its game port takes streams the test
-/// reads from `clients`; its responder answers a NAT check by echoing the request from the
-/// server it was sent to.
 public actor FakeRoomServer: RoomServer {
     public static let gamePort: UInt16 = 443
     public static let natCheckPort: UInt16 = 10025
@@ -121,7 +106,6 @@ public actor FakeRoomServer: RoomServer {
     public private(set) var clients: [any LANStream] = []
     private var matchedAccounts: Set<String> = []
     public private(set) var held: [KeptRecord] = []
-    /// The accounts whose boards hold only their own scores.
     public private(set) var seeingOwnOnly: Set<String> = []
     private let hub = EventHub<RoomServerLog>()
     private let changes = EventHub<KeptRecord>(keepingNewest: 4096)
@@ -158,12 +142,10 @@ public actor FakeRoomServer: RoomServer {
 
     public func matched() -> Set<String> { matchedAccounts }
 
-    /// Plays games of these accounts finding each other's session.
     public func match(_ accounts: Set<String>) {
         if configuration != nil { matchedAccounts = accounts }
     }
 
-    /// Plays the server writing a line about a game's search.
     public func log(_ event: String) {
         if configuration != nil { hub.send(RoomServerLog(at: Date(), event: event)) }
     }
@@ -173,7 +155,6 @@ public actor FakeRoomServer: RoomServer {
         for record in records { hold(record) }
     }
 
-    /// Plays a game changing a player's record on the running server.
     public func change(_ record: KeptRecord) {
         guard configuration != nil else { return }
         hold(record)
@@ -190,7 +171,6 @@ public actor FakeRoomServer: RoomServer {
         if ownOnly { seeingOwnOnly.insert(account) } else { seeingOwnOnly.remove(account) }
     }
 
-    /// A record this fake reads as a score, on a board that says which end wins or doesn't.
     public static func score(_ value: Int64, on board: String, account: String, order: ScoreOrder? = nil) -> KeptRecord {
         KeptRecord(account: account, key: "score/\(board)", value: Data("\(value) \(order?.rawValue ?? "")".utf8))
     }
@@ -223,7 +203,6 @@ struct FakeResponder: LANResponder {
     func fromRoom(_ datagram: LANDatagram) -> [LANRoute]? { nil }
 }
 
-/// App folders under a fresh temporary directory, with a settable amount of free space.
 public final class FakeStorage: AppStorage {
     private struct Hold {
         var on = false
@@ -254,7 +233,6 @@ public final class FakeStorage: AppStorage {
         return free.withLock { $0 }
     }
 
-    /// Holds space checks until released, so a test can act while an install waits on one.
     public func holdSpaceChecks(_ on: Bool) {
         let released = hold.withLock { hold in
             hold.on = on
@@ -277,7 +255,6 @@ public final class FakeStorage: AppStorage {
     }
 }
 
-/// Keeps the notifications posted, for tests and previews to read.
 public actor FakeNotifier: Notifier {
     public private(set) var posted: [AppNotification] = []
 

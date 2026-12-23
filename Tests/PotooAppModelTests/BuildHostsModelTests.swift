@@ -5,8 +5,8 @@ import PotooAppModel
 import PotooBurrow
 import PotooFakes
 import PotooInterface
-import PotooTestWorld
 import PotooTestSupport
+import PotooTestWorld
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))
@@ -19,50 +19,50 @@ struct BuildHostsModelTests {
         let world: FakeWorld
     }
 
-    func rig(hosts: [BurrowCore.PersonID] = [], fake: FakeBurrow? = nil, thisMac: FakeThisMacHost? = nil, world: FakeWorld = FakeWorld(), extraHosts: [FakeBuildHost] = []) async throws -> Rig {
+    func rig(hosts: [PersonID] = [], fake: FakeBurrow? = nil, thisMac: FakeThisMacHost? = nil, world: FakeWorld = FakeWorld(), extraHosts: [FakeBuildHost] = []) async throws -> Rig {
         let fake = fake ?? FakeBurrow(.fresh("Player"))
         var services = TestWorld.services(on: try await FakeScenario.preview(deviceClass: .mac).device, burrow: .ready(fake.burrow))
-        let known = hosts.map { FakeBuildHost(id: PotooInterface.PersonID($0.description), name: "Studio Mac", world: world, catalog: FakeSamples.catalog()) }
+        let known = hosts.map { FakeBuildHost(id: PersonRef($0), name: "Studio Mac", world: world, catalog: FakeSamples.catalog()) }
         services.buildClient = FakeBuildServiceClient(world: world, person: "player", hosts: known + extraHosts)
         services.thisMac = thisMac
         let app = AppModel(services: services)
         return Rig(app: app, fake: fake, model: app.buildHosts(on: fake.burrow), services: services, world: world)
     }
 
-    func friend(_ fake: FakeBurrow, _ profile: Profile) async throws -> BurrowCore.PersonID {
+    func friend(_ fake: FakeBurrow, _ profile: Profile) async throws -> PersonID {
         let person = fake.requestFriendship(from: profile)
         try await fake.burrow.friends.accept(person)
         return person
     }
 
-    func stranger(_ fake: FakeBurrow, _ profile: Profile) async throws -> BurrowCore.PersonID {
+    func stranger(_ fake: FakeBurrow, _ profile: Profile) async throws -> PersonID {
         let person = try await friend(fake, profile)
         try await fake.burrow.friends.remove(person)
         return person
     }
 
-    func code(of person: BurrowCore.PersonID) -> String {
+    func code(of person: PersonID) -> String {
         FakeBurrow.friendCode(of: person).description
     }
 
     @Test func aHostOnThisMacNeverSaysOfflineWhileItIsOn() {
-        let host = BuildHost(id: PotooInterface.PersonID("host-1"), name: "Oria build host", status: nil)
+        let host = BuildHost(id: PersonRef("host-1"), name: "Oria build host", status: nil)
         let card = HostCard(person: "host-1", friendCode: "AAAA-BBBB-CCCC-DDDD", name: "Oria build host")
         #expect(HostEntry(host: host, thisMac: .on(card: card)).state == .connecting)
         #expect(HostEntry(host: host, thisMac: .on(card: card)).isThisMac)
         #expect(HostEntry(host: host, thisMac: .off).state == .offline)
         #expect(HostEntry(host: host, thisMac: nil).state == .offline)
-        #expect(HostEntry(host: BuildHost(id: PotooInterface.PersonID("host-2"), name: "Friend's", status: nil), thisMac: .on(card: card)).state == .offline)
+        #expect(HostEntry(host: BuildHost(id: PersonRef("host-2"), name: "Friend's", status: nil), thisMac: .on(card: card)).state == .offline)
     }
 
     @Test func aHostSaysWhatItIsBuildingAndWhatWaits() {
         let ready = HostStatus(engine: EngineID("nxnative"), engineCommit: "abc", targets: [], freeBytes: 1)
         var busy = ready
         busy.queued = 2
-        #expect(HostEntry(host: BuildHost(id: PotooInterface.PersonID("h"), name: "H", status: ready), thisMac: nil).state == .ready)
-        #expect(HostEntry(host: BuildHost(id: PotooInterface.PersonID("h"), name: "H", status: busy), thisMac: nil).state == .working(running: 0, waiting: 2))
+        #expect(HostEntry(host: BuildHost(id: PersonRef("h"), name: "H", status: ready), thisMac: nil).state == .ready)
+        #expect(HostEntry(host: BuildHost(id: PersonRef("h"), name: "H", status: busy), thisMac: nil).state == .working(running: 0, waiting: 2))
         busy.paused = .hostPlaying
-        #expect(HostEntry(host: BuildHost(id: PotooInterface.PersonID("h"), name: "H", status: busy), thisMac: nil).state == .paused(waiting: 2))
+        #expect(HostEntry(host: BuildHost(id: PersonRef("h"), name: "H", status: busy), thisMac: nil).state == .paused(waiting: 2))
     }
 
     @Test func exportedBuildFoldersAreSourcesWithTheirSizeAndRemovingOneDeletesIt() async throws {
@@ -114,7 +114,7 @@ struct BuildHostsModelTests {
         let world = FakeWorld()
         let folder = FakeBuildHost(id: "build-folder:shelf", name: "shelf", world: world, catalog: FakeSamples.catalog(), origin: .buildFolder(name: "shelf", bytes: 1_000))
         let rig = try await rig(hosts: [studio], fake: fake, world: world, extraHosts: [folder])
-        let studioID = PotooInterface.PersonID(studio.description)
+        let studioID = PersonRef(studio)
         let lantern = FakeSamples.lanternValley
         try await folder.publish(to: ["player"])
         try await FakeBuildHost(id: studioID, name: "Studio Mac", world: world, catalog: FakeSamples.catalog()).publish(to: ["player"])
@@ -232,7 +232,7 @@ struct BuildHostsModelTests {
         let fake = FakeBurrow(.fresh("Player"))
         let studio = try await friend(fake, HostProfile.marked(Profile(name: "Studio Mac")))
         let rig = try await rig(hosts: [studio], fake: fake)
-        let id = PotooInterface.PersonID(studio.description)
+        let id = PersonRef(studio)
         await rig.model.rename(id, to: "  Den Mac ")
         #expect(fake.burrow.friends.directory.person(studio)?.displayName == "Den Mac")
         await rig.model.rename(id, to: "Studio Mac")

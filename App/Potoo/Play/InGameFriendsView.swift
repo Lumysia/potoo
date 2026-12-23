@@ -1,10 +1,9 @@
 #if os(iOS)
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
 
-/// Friends inside the in-game menu: who is around, each row opening the chat with them in the
-/// same panel, and while this device hosts the game's room, Invite beside those not in it.
 struct InGameFriendsView: View {
     let overlay: InGameOverlayModel
     @State var model: FriendsModel
@@ -25,7 +24,7 @@ struct InGameFriendsView: View {
                 ForEach(model.sections) { section in
                     Section(section.status.title) {
                         ForEach(section.rows) { row in
-                            let person = PotooInterface.PersonID(row.person.id.description)
+                            let person = PersonRef(row.person.id)
                             NavigationLink(value: InGameOverlayModel.Page.chat(row.scope)) {
                                 friend(row, person)
                             }
@@ -58,7 +57,7 @@ struct InGameFriendsView: View {
         .task { await model.follow() }
     }
 
-    private func friend(_ row: FriendRow, _ person: PotooInterface.PersonID) -> some View {
+    private func friend(_ row: FriendRow, _ person: PersonRef) -> some View {
         FriendRowContent(row: row) {
             if overlay.invited.contains(person) {
                 Text("Invited")

@@ -3,8 +3,7 @@ import CryptoExtras
 import Foundation
 import PotooInterface
 
-/// A console's keys file: `name = hex` lines. Values stay in memory only for the import that
-/// needs them and never reach a log or an error.
+/// Values never reach a log or an error.
 struct ConsoleKeys: Sendable {
     enum KeyArea: Int, CaseIterable, Sendable {
         case application, ocean, system
@@ -37,8 +36,6 @@ struct ConsoleKeys: Sendable {
         return (SymmetricKey(data: key.prefix(16)), SymmetricKey(data: key.suffix(16)))
     }
 
-    /// The key that unwraps a content archive's own keys, for the archive's key area and key
-    /// generation: the file's own, or derived from the master key of that generation.
     func keyAreaKey(_ area: KeyArea, generation: Int) -> SymmetricKey? {
         let suffix = String(format: "%02x", generation)
         if let key = values["key_area_key_\(area.name)_\(suffix)"], key.count == 16 { return SymmetricKey(data: key) }

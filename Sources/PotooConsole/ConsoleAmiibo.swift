@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// The amiibo collection as files the engine's reader takes (`Amiibo/<name>.bin` in the shared
-/// files) and the catalog fetched from a public database into this device's caches.
 public actor ConsoleAmiibo: AmiiboLibrary {
     static let folderName = "Amiibo"
     static let fileExtension = "bin"
@@ -13,7 +11,6 @@ public actor ConsoleAmiibo: AmiiboLibrary {
     private let now: @Sendable () -> Date
     private var loaded: (figures: [AmiiboFigure], uses: AmiiboSource.Uses)?
 
-    /// `cache` holds this device's copy of the database; it can be deleted at any time.
     public init(files: any SharedFiles, cache: URL, web: WebSource = .live, now: @escaping @Sendable () -> Date = { Date() }) {
         self.files = files
         self.cache = cache
@@ -104,9 +101,7 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         try? FileManager.default.setAttributes([.modificationDate: now()], ofItemAtPath: folder.appendingPathComponent(amiibo).path)
     }
 
-    /// Keeps an image under the first of `stems` no file in the collection already has: a figure
-    /// is named as players know it, and only a clash with another file adds what tells them apart,
-    /// at last a number. The name is picked and written in one step, so no file is ever replaced.
+    /// The name is picked and written in one step, so no file is ever replaced.
     private func store(_ image: Data, named stems: [String], figure: AmiiboFigure?, shown: String) async throws(Reason) -> StoredAmiibo {
         let folder = try await folder()
         let name: String
@@ -159,7 +154,6 @@ public actor ConsoleAmiibo: AmiiboLibrary {
         copy(name).appendingPathExtension("stamp")
     }
 
-    /// A file name for the collection: the name with what a path or a cloud folder can't hold taken out.
     static func fileName(_ stem: String) -> String {
         let cleaned = String(stem.map { "/\\:".contains($0) || $0.isNewline ? " " : $0 }).trimmingCharacters(in: .whitespaces)
         return "\(cleaned.isEmpty || cleaned.hasPrefix(".") ? "amiibo" + cleaned : cleaned).\(fileExtension)"

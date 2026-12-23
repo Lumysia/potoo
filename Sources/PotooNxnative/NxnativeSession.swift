@@ -5,18 +5,11 @@ import Synchronization
 protocol GameControl: Sendable {
     var processID: Int32? { get }
     func stop()
-    /// Puts the overlay over the game or takes it away; a game with no overlay of the app's own over it ignores this.
     func overlay(_ state: OverlayState) async
-    /// Asks whether the running game takes `env` at once (`value` nil), or applies it; false when it can't.
     func live(_ env: String, value: String?) async -> Bool
-    /// Saves a clean picture of the next frame; false when the game can't.
     func screenshot() async -> Bool
-    /// Puts the amiibo dump at `path` on the game's reader; nil when the game can't.
     func scanAmiibo(_ path: String) async -> AmiiboScan?
-    /// Carries one command line to the game and brings back its answer; nil when the game takes none
-    /// or says nothing for `patience`.
     func command(_ line: String, patience: Duration) async -> String?
-    /// Puts the game's window in front of the app's; false when it can't.
     func bringForward() async -> Bool
 }
 
@@ -41,14 +34,11 @@ extension GameControl {
 
 enum ControlLine {
     static let patience: Duration = .seconds(5)
-    /// A search answers only once it has read all of the game's memory.
     static let searchPatience: Duration = .seconds(120)
 }
 
 protocol GameStarter: Sendable {
-    /// Whether the game runs inside the app, so only its end line says it ended; else its process does.
     var runsInThisProcess: Bool { get }
-    /// Starts the game; `overlayRequested` runs each time the player asks for the app's overlay from inside it.
     func start(_ layout: GameLayout, environment: [String: String], alive: FileHandle, overlayRequested: @escaping @Sendable () -> Void, exited: @escaping @Sendable (ExitRecord) -> Void) async throws(Reason) -> any GameControl
 }
 

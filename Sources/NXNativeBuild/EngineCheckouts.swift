@@ -2,8 +2,6 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-/// The engine at each commit builds ask for: a worktree of the engine repository, made once and
-/// never changed. A commit the repository doesn't have yet is fetched first.
 actor EngineCheckouts {
     private let repository: String
     private let folder: URL
@@ -31,7 +29,6 @@ actor EngineCheckouts {
         return try made.get()
     }
 
-    /// The worktree of `commit` when it is already here.
     nonisolated func existing(_ commit: String) -> URL? {
         let checkout = folder.appending(path: commit)
         return FileManager.default.fileExists(atPath: checkout.appending(path: "scripts").path) ? checkout : nil

@@ -6,8 +6,6 @@ import UniformTypeIdentifiers
 import AppKit
 #endif
 
-/// The player's amiibo and the catalog to add from. While a game that reads amiibo runs, choosing
-/// one holds it to the game's reader; otherwise the page only keeps the collection.
 struct AmiiboView: View {
     @State private var model: AmiiboModel
     @State private var isChoosingFile = false
@@ -53,7 +51,6 @@ struct AmiiboView: View {
         .failureAlert($model.failure)
     }
 
-    /// On a Mac they sit in the page's own bar, so a Settings window's toolbar keeps only its tabs.
     @ViewBuilder
     private var actions: some View {
         Button("Add from File…", systemImage: "doc.badge.plus") { isChoosingFile = true }
@@ -143,8 +140,6 @@ struct AmiiboView: View {
         }
     }
 
-    /// While a game runs it has said it reads amiibo, so an empty list means the database
-    /// doesn't know which; anywhere else the game may simply read none.
     private var noneForGame: Text {
         switch (model.canScan, model.gameName) {
         case (true, let name?): Text("The amiibo database doesn’t say which amiibo \(name) reads. Try any amiibo below.")
@@ -166,8 +161,6 @@ struct AmiiboView: View {
             : Text("Generate makes the amiibo on this device and adds it to My amiibo.")
     }
 
-    /// An amiibo of the collection; `marked` shows that it counts for the page's game. While a game
-    /// runs, choosing it holds it to the reader.
     private func ownedRow(_ amiibo: StoredAmiibo, marked: Bool) -> some View {
         HStack {
             AmiiboRow(name: amiibo.name, series: amiibo.figure?.series ?? "", picture: amiibo.figure?.picture)
@@ -189,8 +182,6 @@ struct AmiiboView: View {
         ])
     }
 
-    /// A figure the collection doesn't hold yet: Generate makes its amiibo on this device, and
-    /// while a game runs holds it to the reader at once.
     private func catalogRow(_ figure: AmiiboFigure) -> some View {
         HStack {
             AmiiboRow(name: figure.name, series: figure.series, picture: figure.picture)

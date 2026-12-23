@@ -1,7 +1,8 @@
+import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
 struct GameBadge: View {
     let title: TitleID
@@ -40,7 +41,7 @@ struct JoinableAction<Label: View>: View {
                 .accessibilityHint(Text("Joins \(now.person.displayName)’s room"))
                 .controllerFocus { app.open(.join(room.pass)) }
         } else {
-            ProfileButton(person: PotooInterface.PersonID(now.person.id.description), ring: .rounded(12)) { label }
+            ProfileButton(person: PersonRef(now.person.id), ring: .rounded(12)) { label }
                 .buttonStyle(.plain)
         }
     }
@@ -62,7 +63,6 @@ struct NowStatus: View {
     }
 }
 
-/// Opens a room for one of `games`, which `findsGamesToPlayTogether` keeps.
 struct HostRoomMenu<Label: View>: View {
     let games: [Game]
     @ViewBuilder let label: Label

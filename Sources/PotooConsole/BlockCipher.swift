@@ -2,7 +2,6 @@ import Crypto
 import CryptoExtras
 import Foundation
 
-/// The AES modes a console's content archives use, built on swift-crypto's block function.
 enum BlockCipher {
     static let blockSize = 16
 
@@ -20,8 +19,6 @@ enum BlockCipher {
 
     enum Direction { case encrypt, decrypt }
 
-    /// XTS over whole sectors as the console does it: the tweak is the sector number written
-    /// big-endian, unlike the little-endian tweak of the standard.
     static func xts(_ data: [UInt8], keys: (data: SymmetricKey, tweak: SymmetricKey), sectorSize: Int, firstSector: UInt64 = 0, _ direction: Direction) throws -> [UInt8] {
         precondition(data.count.isMultiple(of: sectorSize) && sectorSize.isMultiple(of: blockSize))
         var output = data
@@ -50,8 +47,6 @@ enum BlockCipher {
         return output
     }
 
-    /// Counter mode from a byte offset that is a multiple of the block size: the counter's upper
-    /// half is the section's own, its lower half the block number of the offset.
     static func counter(_ data: Data, key: SymmetricKey, upper: [UInt8], offset: UInt64) throws -> Data {
         precondition(upper.count == 8 && offset.isMultiple(of: UInt64(blockSize)))
         var counter = upper

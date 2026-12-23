@@ -4,13 +4,10 @@ import Foundation
 import NxnativeSaveSync
 import PotooInterface
 
-/// The saves of a title on this device, each a folder of its own the engine names, with the
-/// engine's own reading, packing and sending of them.
 struct SaveStore: Sendable {
     let places: NxnativePlaces
     var cloudWait: Duration = .seconds(10)
 
-    /// A folder the engine takes for no cloud at all.
     private static let noCloud = "0"
     private static let anyTitle = "0100000000000000"
 
@@ -114,8 +111,7 @@ struct SaveStore: Sendable {
         return URL(fileURLWithPath: path)
     }
 
-    /// The engine's copy of what a session that never showed a frame started from; nil when it
-    /// started without a save.
+    /// The engine's copy of what a session that never showed a frame started from.
     func startCopy(_ pending: PendingSave, of live: URL) throws(Reason) -> URL? {
         guard let started = pending.version else { return nil }
         guard let start = StartCopies.find(beside: live, hash: started.digest.rawValue) else { throw Reason.damagedFile.with(["save": "start-copy"]) }
@@ -176,8 +172,7 @@ struct SaveStore: Sendable {
         }
     }
 
-    /// Runs an engine call with who plays as each user known to it.
-    static func naming<Result>(_ people: [UserSlot: PersonID], _ call: () -> Result) -> Result {
+    static func naming<Result>(_ people: [UserSlot: PersonRef], _ call: () -> Result) -> Result {
         save_sync_people(SaveStems.users(people))
         defer { save_sync_people(nil) }
         return call()

@@ -1,16 +1,13 @@
 import Foundation
 import PotooInterface
 
-/// Everything a launch settles before the engine starts: install, room, saves, settings and
-/// overlays. Each step's "can't" is the reason its owner gives, so every entry point fails the
-/// same way.
 struct LaunchPreparation: Sendable {
     var plan: SessionPlan
     var followed: Followed
 
     static let log = Log("launch")
 
-    static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], onlineIdentity: PersonID?, friends: [SessionFriend], ring: String?, playingElsewhere: Bool) async throws(Reason) -> LaunchPreparation {
+    static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], onlineIdentity: PersonRef?, friends: [SessionFriend], ring: String?, playingElsewhere: Bool) async throws(Reason) -> LaunchPreparation {
         let started = ContinuousClock.now
         log.note("prepare title=\(request.title.rawValue) room=\(request.room?.logName ?? "none")")
         if case .unavailable(let reason) = await parts.installer.launchAvailability(of: request.title) { throw reason }
@@ -57,8 +54,6 @@ struct LaunchPreparation: Sendable {
         return LaunchPreparation(plan: plan, followed: followed)
     }
 
-    /// What each source lays over the game. Cheats and amiibo that can't be read are left out when
-    /// the player would rather play without them than not at all.
     private static func overlays(for title: TitleID, build: GameBuildID, from sources: [any LaunchOverlays], decisions: any LaunchDecisions) async throws(Reason) -> [LaunchOverlay] {
         var overlays: [LaunchOverlay] = []
         for source in sources {
@@ -72,8 +67,6 @@ struct LaunchPreparation: Sendable {
         return overlays
     }
 
-    /// Asks the saves module about each save the game keeps, lets the player answer, and plans;
-    /// when the cloud changed between a question and the plan, asks once more against the new copy.
     private static func savePlan(for request: LaunchRequest, slot: UserSlot, history: [PlayRecord], saves: any Saves, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {
         let parts = await saves.parts(of: request.title, for: slot)
         let kinds = Set(parts.map(\.kind))
@@ -108,28 +101,21 @@ struct LaunchPreparation: Sendable {
     }
 }
 
-/// What the play module keeps about a session it follows, whether it started it or found it
-/// still running from an earlier run of the app.
 struct Followed: Sendable {
     var id: SessionID
     var slot: UserSlot
     var title: TitleID
     var gameBuild: GameBuildID
-    /// The build request of the installed build the session runs, when known.
     var request: BuildRequestID?
     var runtime: any EngineRuntime
-    var room: RoomID?
+    var room: RoomRef?
     var gameName: String
     var firstLaunch: Bool
-    /// The last save committed after the first frame before following began (an adopted
-    /// session's evidence).
     var lastSave: SaveCommit?
     /// Saves committed before the first frame, which count only once it comes.
     var held: [SaveCommit] = []
-    /// A save of the session couldn't be recorded; later ones wait in the evidence.
     var unrecorded = false
 
-    /// A session found at startup, followed with what its evidence says.
     static func adopting(_ evidence: SessionEvidence, runtime: any EngineRuntime, parts: PlaySessionsModule.Parts) async throws(Reason) -> Followed {
         let install = await parts.installer.state(of: evidence.title)
         let current = install.current.flatMap { $0.request == evidence.buildRequest ? $0 : nil }
@@ -168,14 +154,12 @@ extension PlaySessionsModule.Parts {
         try await players?.all().first { $0.id == player }
     }
 
-    func seat(under identity: PersonID, runtime: any EngineRuntime, compatibility: RoomCompatibility) async throws(Reason) -> SeatRequest {
+    func seat(under identity: PersonRef, runtime: any EngineRuntime, compatibility: RoomCompatibility) async throws(Reason) -> SeatRequest {
         guard let player = try await me() else { throw .notFound }
         return SeatRequest(userSlot: player.slot, account: await runtime.onlineAccount(for: identity), name: player.name, compatibility: compatibility)
     }
 }
 
-/// Who plays and who else the game may offer: the player's slot and every player as the game
-/// sees them, by name and picture.
 struct Users: Sendable {
     var slot: UserSlot
     var users: [UserSlot: SessionUser]

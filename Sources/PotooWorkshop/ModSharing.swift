@@ -4,27 +4,21 @@ import PotooBurrow
 import PotooInterface
 import ZIPFoundation
 
-/// A mod someone shared in a conversation: the entry and its files as one archive.
 struct SharedMod {
     var entry: WorkshopEntry
     var archive: Attachment
     var message: MessageID
     var sent: Date
-    /// When its author first shared it here, which another author's mod of the same id can't be before.
     var first: Date
 }
 
-/// The player's Burrow, while their part of the app is open.
 struct Sharing {
     var burrow: Burrow
-    /// The file root fetched archives land in, by the name Burrow knows it under.
     var incoming: (root: String, folder: URL)
     var followers: [Task<Void, Never>] = []
 }
 
 extension WorkshopModule {
-    /// Starts following the player's conversations for mods shared in them. The conversations
-    /// are the record: every one is read once, then events bring what arrives.
     public func connect(_ burrow: Burrow, incoming root: String, at folder: URL) async {
         guard sharing == nil else { return }
         var sharing = Sharing(burrow: burrow, incoming: (root, folder))
@@ -51,7 +45,7 @@ extension WorkshopModule {
         guard let sharing else { throw .noOnlineIdentity }
         guard let mod = mods(of: nil).first(where: { $0.identity.id == id }) else { throw Reason.unknownMod.with(["entry": id.rawValue]) }
         var entry = mod.entry
-        entry.author = PotooInterface.PersonID(sharing.burrow.identity.me.description)
+        entry.author = PersonRef(sharing.burrow.identity.me)
         entry.published = Date()
         let work = scratch.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: work) }
@@ -110,9 +104,8 @@ extension WorkshopModule {
         }
     }
 
-    /// Keeps the newest message of each entry, taking only an entry its sender wrote, and drops
-    /// one whose message was taken back. Whoever is sent a mod knows its id, so an id stays its
-    /// author's: the one of the copy on this device, or else the one who shared it first.
+    /// Whoever is sent a mod knows its id, so an id stays its author's: the one of the copy on this
+    /// device, or else the one who shared it first.
     @discardableResult
     private func absorb(_ message: Message) -> Bool {
         if let known = shared.first(where: { $0.value.message == message.id }), message.content == .retracted {
@@ -138,14 +131,11 @@ extension WorkshopModule {
         return true
     }
 
-    /// Whose mod the copy on this device is, when there is one: what the player added is theirs.
-    private func author(of id: WorkshopEntryID) -> PotooInterface.PersonID? {
+    private func author(of id: WorkshopEntryID) -> PersonRef? {
         guard let mod = mods(of: nil).first(where: { $0.identity.id == id }) else { return nil }
-        return mod.identity.author ?? sharing.map { PotooInterface.PersonID($0.burrow.identity.me.description) }
+        return mod.identity.author ?? sharing.map { PersonRef($0.burrow.identity.me) }
     }
 
-    /// The mod's folder as one archive, under the mod's name, without the file this device
-    /// keeps beside it.
     private static func pack(_ mod: StoredMod, in work: URL) throws(Reason) -> URL {
         let copy = work.appendingPathComponent(mod.name, isDirectory: true)
         let archive = work.appendingPathComponent("\(mod.name).zip")
@@ -165,11 +155,11 @@ extension WorkshopModule {
         case .ownDevices:
             return [.own]
         case .group(let group):
-            guard let id = BurrowCore.GroupID(group.rawValue) else { throw Reason.malformed.with(["group": group.rawValue]) }
+            guard let id = GroupID(group) else { throw Reason.malformed.with(["group": group.rawValue]) }
             return [.group(id)]
         case .people(let people):
             return try people.map { person throws(Reason) in
-                guard let id = BurrowCore.PersonID(person.rawValue) else { throw Reason.malformed.with(["person": person.rawValue]) }
+                guard let id = PersonID(person) else { throw Reason.malformed.with(["person": person.rawValue]) }
                 return .pair(id)
             }
         }

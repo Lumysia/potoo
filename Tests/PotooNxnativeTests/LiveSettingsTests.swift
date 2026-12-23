@@ -4,7 +4,6 @@ import Synchronization
 import Testing
 @testable import PotooNxnative
 
-/// A game that takes DM_FPS_HOLD and DM_RENDER_SCALE at once, like the iOS framework's dm_setting_live.
 private final class LiveGame: GameControl {
     let processID: Int32? = nil
     let takes: Set<String>

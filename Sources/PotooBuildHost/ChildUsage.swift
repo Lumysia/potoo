@@ -4,8 +4,7 @@ import Darwin
 import Glibc
 #endif
 
-/// CPU time and peak memory of this process's finished children. A host runs one build at a
-/// time, so the difference across a build is that build's.
+/// A host runs one build at a time, so the difference across a build is that build's.
 struct ChildUsage {
     var cpuSeconds: Double
     var peakMemory: Int64

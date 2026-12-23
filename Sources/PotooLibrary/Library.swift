@@ -1,15 +1,9 @@
-import struct BurrowCore.AppData
-import struct BurrowCore.RecordSet
+import BurrowCore
 import Foundation
 import GRDB
 import PotooBurrow
 import PotooInterface
 
-/// The device's games and play choices, which every player shares, and the open player's
-/// collections. The local tables are the truth on this device. Collections are the player's
-/// personal records: every write also goes into the outbox in the same transaction, and once
-/// Burrow is there the outbox is handed over and the player's other devices' changes are
-/// mirrored back.
 public actor Library: GameLibrary {
     private let device: any DatabaseWriter
     private let player: any DatabaseWriter
@@ -20,7 +14,6 @@ public actor Library: GameLibrary {
     private static let log = Log("library")
     static let outbox = RecordOutbox(module: "library", kinds: [CollectionMembership.self])
 
-    /// `device` holds the games on the device, `player` the open player's collections.
     public init(device: any DatabaseWriter, player: any DatabaseWriter) throws(Reason) {
         self.device = device
         self.player = player
@@ -37,9 +30,6 @@ public actor Library: GameLibrary {
         listener?.cancel()
     }
 
-    /// Starts syncing the player's collections through Burrow: hands over what waited and
-    /// follows the other devices. Burrow's change stream only says that something changed; the
-    /// values are read afresh.
     public func connect(_ data: AppData) {
         records.connect(data)
         listener?.cancel()
@@ -75,13 +65,13 @@ public actor Library: GameLibrary {
         await Self.log.attempt("read-item") { try await items() }?.first { $0.entry.title == title }
     }
 
-    public func add(_ game: HostGame, from host: PersonID) async throws(Reason) {
+    public func add(_ game: HostGame, from host: PersonRef) async throws(Reason) {
         let entry = LibraryEntry(title: game.title, name: game.name, host: host, added: Date())
         try await write(device) { db in try Self.store(entry, in: db) }
         changed(.items)
     }
 
-    public func update(from games: [HostGame], on host: PersonID) async throws(Reason) {
+    public func update(from games: [HostGame], on host: PersonRef) async throws(Reason) {
         let names = Dictionary(games.map { ($0.title, $0.name) }, uniquingKeysWith: { first, _ in first })
         let renamed: Bool
         do {

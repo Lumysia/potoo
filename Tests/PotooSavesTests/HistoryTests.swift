@@ -34,7 +34,7 @@ import Testing
         let scenario = try await FakeScenario.standard()
         let cloud = scenario.cloud
         let phone = try Station(scenario.device, cloud: cloud)
-        let oldApp: DeviceID = "old-app"
+        let oldApp: DeviceRef = "old-app"
         let converted = Data("carried over".utf8)
         let digest = FakeDigest.of(converted)
         await cloud.serverKeeps(converted, version: SaveVersion(digest: digest, modified: Date(timeIntervalSince1970: 1_790_000_000), device: oldApp), of: game.title, owner: .person(FakeScenario.player))

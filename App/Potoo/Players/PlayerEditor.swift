@@ -2,8 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// Adds a player, or changes one's name and picture; removing a player is at the bottom, as
-/// deleting is in a console's user settings.
 struct PlayerEditor: View {
     let players: PlayersModel
     let editing: Player?
@@ -146,8 +144,6 @@ private struct AvatarColorPicker: View {
     }
 }
 
-/// A grid of round choices with a ring around the chosen one, as Reminders offers a list's
-/// colour and icon. It fits as many to a row as the width allows.
 struct ChoiceGrid<Choice: Hashable, Label: View>: View {
     let choices: [Choice]
     @Binding var chosen: Choice
@@ -185,7 +181,6 @@ enum ChoiceMetrics {
     static let ring: CGFloat = 3
 }
 
-/// VoiceOver names of the registered animals and colours.
 enum AnimalName {
     static func name(_ animal: String) -> LocalizedStringResource {
         switch animal {

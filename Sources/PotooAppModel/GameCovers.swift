@@ -1,9 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Each library game's cover and wide art on this device. The latest catalog of the game's host
-/// says which images it has; each is fetched once by digest into the covers folder and read
-/// from there.
 public actor GameCovers {
     public typealias ShopFetch = @Sendable (TitleID, URL) async throws(Reason) -> Bool
 
@@ -34,19 +31,15 @@ public actor GameCovers {
         self.languages = languages
     }
 
-    /// The cover's file, or nil while it is fetched or when no host offers one. A finished fetch
-    /// is announced by `changes()`.
     public func cover(of item: LibraryItem) async -> URL? {
         await image(of: item) { [languages] game in game.cover(for: languages) }
     }
 
-    /// The game's wide art (`HostGame.banner`), on the same terms as its cover.
     public func banner(of item: LibraryItem) async -> URL? {
         await image(of: item) { $0.banner }
     }
 
-    /// The cover of a game a host offers that isn't in the library yet, on the same terms.
-    public func cover(of game: HostGame, from host: PersonID) async -> URL? {
+    public func cover(of game: HostGame, from host: PersonRef) async -> URL? {
         guard let cover = game.cover(for: languages) else { return nil }
         return image(cover, from: host)
     }
@@ -56,7 +49,7 @@ public actor GameCovers {
         return image(cover, from: host)
     }
 
-    private func image(_ cover: CoverImage, from host: PersonID) -> URL? {
+    private func image(_ cover: CoverImage, from host: PersonRef) -> URL? {
         let file = folder.appendingPathComponent(Self.name(of: cover.digest))
         if FileManager.default.fileExists(atPath: file.path) { return file }
         if !fetching.contains(cover.digest), !failed.contains(cover.digest) {
@@ -106,7 +99,7 @@ public actor GameCovers {
         hub.subscribe()
     }
 
-    private func offered(_ item: LibraryItem, _ pick: (HostGame) -> CoverImage?) async -> (CoverImage, PersonID)? {
+    private func offered(_ item: LibraryItem, _ pick: (HostGame) -> CoverImage?) async -> (CoverImage, PersonRef)? {
         var hosts = [item.entry.host]
         if let chosen = item.choice?.host, chosen != item.entry.host { hosts.append(chosen) }
         for host in hosts {
@@ -116,7 +109,7 @@ public actor GameCovers {
         return nil
     }
 
-    private func fetch(_ cover: CoverImage, from host: PersonID, to file: URL) async {
+    private func fetch(_ cover: CoverImage, from host: PersonRef, to file: URL) async {
         let partial = file.appendingPathExtension("partial")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

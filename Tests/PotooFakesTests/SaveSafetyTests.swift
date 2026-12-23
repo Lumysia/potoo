@@ -4,8 +4,6 @@ import PotooInterface
 import PotooTestSupport
 import Testing
 
-/// Paths where a save could be lost or wrongly trusted: forks, a cloud that changes under a
-/// decision, a build that never reaches its first frame, and sessions that are already gone.
 @Suite(.watchdog(.seconds(20)))
 struct SaveSafetyTests {
     let game = FakeSamples.lanternValley

@@ -1,18 +1,15 @@
+import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
-import BurrowCore
 
-/// How chats write when something was sent, as Messages does: the time alone today, then
-/// Yesterday, the weekday for the past week and the date after that.
 enum ChatDates {
-    /// Above a stretch of messages: the day, unless it is today, and the time.
     static func heading(for date: Date, now: Date = .now) -> String {
         let time = date.formatted(date: .omitted, time: .shortened)
         return day(of: date, now: now).map { "\($0) \(time)" } ?? time
     }
 
-    /// Beside a chat in the list: the time today, the day before that.
     static func brief(for date: Date, now: Date = .now) -> String {
         day(of: date, now: now) ?? date.formatted(date: .omitted, time: .shortened)
     }
@@ -56,7 +53,6 @@ struct MessageRow: View {
     let friends: FriendsModel
     @Binding var mode: ComposerMode
     let open: (MediaViewing) -> Void
-    /// Whether this is the chat's newest message, where a controller's focus starts.
     var isNewest = false
     @Environment(AppModel.self) private var app
     @State private var confirmsDelete = false
@@ -86,7 +82,7 @@ struct MessageRow: View {
             }
             VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 2) {
                 if bubble.showsSender, case .friend(let name) = sender {
-                    ProfileButton(person: PotooInterface.PersonID(message.sender.description)) {
+                    ProfileButton(person: PersonRef(message.sender)) {
                         Text(verbatim: name)
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -114,8 +110,6 @@ struct MessageRow: View {
         .question(isPresented: $confirmsDelete) { deleteQuestion }
     }
 
-    /// The context menu: the choices a controller's panel offers too, with Share between them,
-    /// which only the menu can hold.
     @ViewBuilder
     private var menu: some View {
         let sections = choiceSections
@@ -130,7 +124,6 @@ struct MessageRow: View {
         ChoiceList(id: "message-\(message.id)", title: Text("Message"), sections: choiceSections)
     }
 
-    /// What can be done with the message, then what takes it back or away.
     private var choiceSections: [[Choice]] {
         let actions = MessageActions(message, me: me)
         var uses: [Choice] = []
@@ -157,7 +150,7 @@ struct MessageRow: View {
         return [uses, ends]
     }
 
-    private var me: BurrowCore.PersonID {
+    private var me: PersonID {
         app.identity.burrow?.identity.me ?? message.sender
     }
 
@@ -174,7 +167,7 @@ struct MessageRow: View {
     @ViewBuilder
     private var avatar: some View {
         if bubble.showsAvatar, let person = app.identity.burrow?.friends.directory.person(message.sender) {
-            ProfileButton(person: PotooInterface.PersonID(person.id.description)) {
+            ProfileButton(person: PersonRef(person.id)) {
                 PersonAvatarView(person: person, size: 28)
             }
             .buttonStyle(.plain)
@@ -228,7 +221,6 @@ struct MessageRow: View {
     }
 }
 
-/// A withdrawn message, written the way Messages writes it: a quiet line, not a bubble.
 private struct UnsentLine: View {
     let sender: PersonName?
 
@@ -247,7 +239,6 @@ private struct UnsentLine: View {
     }
 }
 
-/// The message a reply answers, small and quiet above the reply, as Messages shows it.
 struct QuotedMessage: View {
     let quoted: Message?
     let view: ConversationView
@@ -289,15 +280,11 @@ private struct StatusText: View {
     }
 }
 
-/// An invitation to a room as a card in a chat: the game's own picture and name, how the room
-/// stands, and the one thing its reader can do. A friend joins while there is room; the sender,
-/// on the device that hosts the room, is shown the room, since nobody joins their own. Once
-/// there is nothing to join the card goes quiet: grey, one line saying why, no button.
 struct InviteCard: View {
     let invite: RoomInvite
     let isMine: Bool
-    /// Whether the friend who sent it is online. A room is gone with its host, so for a host
-    /// who isn't, the card says closed without waiting for a message that host can't send.
+    /// A room is gone with its host, so an offline host's card says closed without waiting for a
+    /// message that host can't send.
     var hostIsOnline = true
     @Environment(AppModel.self) private var app
     @State private var problem: Reason?

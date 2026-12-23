@@ -3,8 +3,6 @@ import Foundation
 import PotooInterface
 import RoomServerKit
 
-/// What every member's device answers its own game: the NAT check at the room's two NAT check
-/// addresses, and STUN and TURN at the first one, relayed to the other members.
 struct RoomResponder: LANResponder {
     private let address: LANAddress
     private let natCheck: [LANAddress]

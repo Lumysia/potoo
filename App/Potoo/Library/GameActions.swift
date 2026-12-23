@@ -31,11 +31,9 @@ struct GameActions {
     var showSettings: (TitleID, GameSettingsRequest.Pane) -> Void
     var bringForward: () -> Void
     var quit: (TitleID) -> Void
-    var showRoom: (RoomID) -> Void
-    /// What this device is playing now, so a game's menu offers going back to it.
+    var showRoom: (RoomRef) -> Void
     var now: NowPlaying?
 
-    /// What the game's main button does.
     func primary(for game: Game) {
         switch game.mainAction {
         case .play: play(game.id)
@@ -45,8 +43,6 @@ struct GameActions {
         }
     }
 
-    /// What a press on the game's picture or the Return key does: the main button's action, except
-    /// that stopping a preparation is only ever the button's, and the picture opens the game's page.
     func open(_ game: Game) {
         if case .stop = game.mainAction { showDetail(game.id) } else { primary(for: game) }
     }
@@ -62,8 +58,6 @@ struct GameMenu: View {
 }
 
 extension GameActions {
-    /// A game's menu, in sections: what to do with it now, its settings, and what ends or removes
-    /// it. Its context menu and a controller's menu panel both show it.
     func menu(for game: Game) -> [[Choice]] {
         var now: [Choice] = []
         if let playing = self.now, playing.title == game.id {
@@ -105,7 +99,6 @@ extension GameActions {
         return [now, settings, [ending]]
     }
 
-    /// A game's menu as a controller's menu panel.
     func menuPanel(for game: Game) -> ChoiceList {
         ChoiceList(id: "menu-\(game.id)", title: Text(game.name), choices: menu(for: game).flatMap { $0 })
     }

@@ -1,9 +1,8 @@
+import BurrowCore
 import Foundation
 import Observation
 import PotooBurrow
 import PotooInterface
-import struct BurrowCore.Device
-import struct BurrowCore.PerDeviceRecords
 
 @Observable
 public final class GameDetailModel {
@@ -16,10 +15,8 @@ public final class GameDetailModel {
     public private(set) var game: Game?
     public private(set) var source: Source?
     public private(set) var playTime = Duration.zero
-    /// The weeks and the days with at least a minute of play, latest first.
     public private(set) var weeksPlayed: [PlayedPeriod] = []
     public private(set) var daysPlayed: [PlayedPeriod] = []
-    /// Whether this game can be played with others from this device, so the page offers it.
     public private(set) var playsTogether = false
     public private(set) var friendRooms: [FriendRoomEntry] = []
     public private(set) var isLoaded = false
@@ -35,7 +32,6 @@ public final class GameDetailModel {
         scores = ScoresModel(title: title, services: services)
     }
 
-    /// Which device each part of the play record was played on.
     public var playedDevices: PlayedDevices {
         guard case .ready(let burrow) = services.burrow else {
             return PlayedDevices([], details: [:], this: services.system.device.device.id)

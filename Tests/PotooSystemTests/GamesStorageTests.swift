@@ -24,8 +24,6 @@ struct GamesStorageTests {
         }
     }
 
-    /// A chunk store with one read-only chunk, a build whose file is a link to it, a symbolic link
-    /// and a download in progress.
     private func fillGames(_ folder: URL) throws {
         let manager = FileManager.default
         try manager.createDirectory(at: folder.appendingPathComponent("chunks"), withIntermediateDirectories: true)

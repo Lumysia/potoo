@@ -14,8 +14,6 @@ struct FriendRoomRows: View {
     }
 }
 
-/// A friend's room for a game: who hosts it, how full it is or what keeps this device out, and
-/// Join while nothing does.
 struct FriendRoomRow: View {
     let entry: FriendRoomEntry
     let join: () async -> Void

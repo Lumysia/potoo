@@ -3,8 +3,6 @@ import Foundation
 import PotooInterface
 
 extension KindDescriptor {
-    /// The Burrow descriptor for one of the app's data kinds; startup registers every kind in
-    /// `DataKinds.registry` through this, so both sides always agree.
     public init(_ descriptor: DataKindDescriptor) {
         self.init(
             name: KindName(descriptor.name),
@@ -70,7 +68,6 @@ extension RecordKind {
 }
 
 extension LatestRecords where Key == String, Value: RecordKind {
-    /// The Burrow kind holding the latest value of `Value` under each record key.
     public init(_ kind: Value.Type) {
         self.init(kind.burrowName(expecting: .latestPerKey), readers: kind.burrowReaders, maximumBytes: kind.descriptor.maximumBytes, retention: BurrowCore.Retention(kind.descriptor.retention))
     }
@@ -95,7 +92,6 @@ extension PerDeviceRecords where Value: RecordKind {
 }
 
 extension StatusKind where Value: PotooInterface.DataKind {
-    /// The Burrow kind for one of the app's short-lived statuses.
     public init(_ kind: Value.Type) {
         guard case .status(let readers, let expiry) = kind.descriptor.category else {
             preconditionFailure("\(kind.descriptor.name) is not a status kind")
@@ -109,7 +105,6 @@ struct RegisteredKind: BurrowCore.DataKind {
 }
 
 extension AppData {
-    /// Registers the app's data kinds with Burrow, one to one.
     public func register(_ kinds: [any PotooInterface.DataKind.Type]) async throws(BurrowError) {
         try await register(kinds.map { RegisteredKind(descriptor: KindDescriptor($0.descriptor)) })
     }

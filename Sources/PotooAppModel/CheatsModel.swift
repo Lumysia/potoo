@@ -2,12 +2,8 @@ import Foundation
 import Observation
 import PotooInterface
 
-/// A game's cheats page: the stored list at once, then one look at the sources when the copies
-/// are older than a day.
 @Observable
 public final class CheatsModel {
-    /// A version of the game as the page names it: the name its host gives it when the host has
-    /// that version, its number when a collection gives one, and otherwise only its build.
     public struct VersionName: Hashable, Sendable {
         public var number: Int64?
         public var display: String?
@@ -21,11 +17,8 @@ public final class CheatsModel {
     }
 
     public let title: TitleID
-    /// Nil until the installed build's stored list is read.
     public private(set) var list: CheatList?
-    /// The installed version, while the host it was chosen from is known.
     public private(set) var installedVersion: VersionName?
-    /// The game's other versions the collections have cheats for, newest first.
     public private(set) var otherVersions: [VersionName] = []
     public private(set) var isFetching = false
     public var failure: Reason?
@@ -44,7 +37,6 @@ public final class CheatsModel {
         await fetch(anew: false)
     }
 
-    /// Looks at the source again now, whatever the copy's age.
     public func refresh() async {
         await fetch(anew: true)
     }
@@ -55,8 +47,6 @@ public final class CheatsModel {
         await reload()
     }
 
-    /// Keeps a cheat the player typed, new or in place of `replacing`; returns what is wrong with
-    /// it, for the editor to say beside the field.
     public func save(_ draft: CheatDraft, replacing: Cheat?) async -> Reason? {
         guard let build = await build() else { return .notInstalled }
         let problem = await attempt { try await self.library.save(draft, replacing: replacing?.id, of: self.title, build: build) }
@@ -65,7 +55,6 @@ public final class CheatsModel {
         return problem
     }
 
-    /// Deletes a cheat of the player's own.
     public func delete(_ cheat: Cheat) async {
         guard let build = await build() else { return }
         failure = await attempt { try await self.library.remove(cheat.id, of: self.title, build: build) }

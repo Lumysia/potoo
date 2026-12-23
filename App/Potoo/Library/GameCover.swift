@@ -56,7 +56,6 @@ struct CoverButton: View {
     }
 }
 
-/// How a game's art answers a press wherever it is a button: it gives a little and dims.
 struct ArtworkPressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -68,8 +67,6 @@ struct ArtworkPressStyle: ButtonStyle {
     }
 }
 
-/// A game's cover where only its title is known (an invitation, a room): the library's cover when
-/// the game is here, a controller glyph when it isn't.
 struct TitleArtwork: View {
     let title: TitleID
     var cornerRadius: CGFloat = GameCover.defaultRadius
@@ -92,8 +89,6 @@ struct TitleArtwork: View {
     }
 }
 
-/// A game's image (its cover unless another is given) stretched and blurred to fill a backdrop,
-/// or its tint while it has none.
 struct CoverBackdrop: View {
     let game: Game
     let file: URL?

@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// A message bubble: a rounded body with the small tail Messages draws on the last bubble of a
-/// run. The shape always keeps `tailWidth` free on the sender's side, tail or not, so every
-/// bubble of a run lines up.
+/// Always keeps `tailWidth` free on the sender's side, so every bubble of a run lines up.
 nonisolated struct BubbleShape: Shape {
     static let tailWidth: CGFloat = 6
 

@@ -242,10 +242,10 @@ public struct PipelineFailed: DataKind {
 public struct HeldChunks: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.held-chunks", version: 1, category: .message(.app), maximumBytes: DataKindDescriptor.largestBytes)
 
-    public var device: DeviceID
+    public var device: DeviceRef
     public var chunks: [Digest]
 
-    public init(device: DeviceID, chunks: [Digest]) {
+    public init(device: DeviceRef, chunks: [Digest]) {
         self.device = device
         self.chunks = chunks
     }

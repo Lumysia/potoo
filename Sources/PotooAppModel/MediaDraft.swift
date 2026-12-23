@@ -1,7 +1,5 @@
+import BurrowCore
 import Foundation
-import struct BurrowCore.AttachmentDraft
-import struct BurrowCore.AttachmentKeeping
-import enum BurrowCore.Limits
 
 nonisolated public enum MediaLimits {
     public static let momentItems = 9

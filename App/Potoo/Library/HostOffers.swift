@@ -2,7 +2,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// A host's offer in the grid, with Get where a game's tile has Play.
 struct OfferTile: View {
     let offer: LibraryModel.Offer
     let isSelected: Bool
@@ -66,7 +65,6 @@ struct OfferRow: View {
     }
 }
 
-/// The picture of a game a host offers and this device doesn't have yet.
 private struct OfferCover: View {
     let offer: LibraryModel.Offer
     @State private var artwork = GameArtwork()

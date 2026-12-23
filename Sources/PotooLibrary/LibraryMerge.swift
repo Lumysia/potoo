@@ -2,11 +2,8 @@ import Foundation
 import GRDB
 import PotooInterface
 
-/// Moves a device that kept a library per player to the one library the device's players share:
-/// every player's games join the device's, a game's newest play choice wins, and each player
-/// keeps their collections. A device library from before players is trimmed to the device's
-/// part in place. Each step is one transaction and running it again changes nothing, so a run
-/// cut short finishes at the next launch. Does nothing on a device already moved.
+/// Each step is one transaction and running it again changes nothing, so a run cut short finishes
+/// at the next launch.
 public enum LibraryMerge {
     public static func run(device: URL, players: [URL]) throws(Reason) {
         do {

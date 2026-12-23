@@ -1,11 +1,9 @@
 import BurrowCore
 import PotooAppModel
+import PotooBurrow
 import PotooInterface
 import SwiftUI
 
-/// A group's page, made like a person's: its picture and name with the members counted, Message,
-/// Add and Mute as round buttons, then what an admin can change, who is in it with which role,
-/// and the way out.
 struct GroupInfoView: View {
     @State var model: GroupInfoModel
     @Environment(AppModel.self) private var app
@@ -13,10 +11,10 @@ struct GroupInfoView: View {
     @State private var isAddingPeople = false
     @State private var isLeaving = false
     @State private var isPhotoRejected = false
-    @State private var shownMember: BurrowCore.PersonID?
+    @State private var shownMember: PersonID?
     @State private var removing: GroupMemberRow?
 
-    init(id: BurrowCore.GroupID, friends: FriendsModel, pictures: Pictures) {
+    init(id: GroupID, friends: FriendsModel, pictures: Pictures) {
         _model = State(initialValue: GroupInfoModel(id: id, friends: friends, pictures: pictures))
     }
 
@@ -67,7 +65,7 @@ struct GroupInfoView: View {
                 }
             }
             .navigationDestination(item: $shownMember) { person in
-                FriendProfilePage(person: PotooInterface.PersonID(person.description))
+                FriendProfilePage(person: PersonRef(person))
                     .controllerBack()
             }
             .sheet(isPresented: $isAddingPeople) {
@@ -168,10 +166,6 @@ extension GroupRole {
     }
 }
 
-/// One member: picture, name and role. A tap opens the person's page; for an admin it opens a
-/// menu with the page, the role to give and the way to take them out, the same menu a long
-/// press or a right click shows, and a swipe takes them out too. The Mac draws a menu's label as
-/// a bare title, so there a click opens the page and the menu sits behind a "⋯" at the end.
 private struct MemberRow: View {
     let member: GroupMemberRow
     let permissions: GroupPermissions
@@ -237,7 +231,6 @@ private struct MemberRow: View {
         Button("Remove from Group", systemImage: "person.badge.minus", role: .destructive, action: remove)
     }
 
-    /// The menu's choices, as a controller's menu panel shows them.
     private var choices: ChoiceList {
         let profile = member.known == nil ? [] : [Choice(id: "profile", title: Text("Profile"), systemImage: "person.crop.circle", perform: show)]
         let roles = GroupRole.allCases.reversed().map { role in
@@ -279,11 +272,10 @@ private struct MemberRow: View {
     }
 }
 
-/// The friends who aren't in the group yet, to pick and add as members.
 private struct AddPeopleView: View {
     let model: GroupInfoModel
     @Environment(\.dismiss) private var dismiss
-    @State private var picked: Set<BurrowCore.PersonID> = []
+    @State private var picked: Set<PersonID> = []
 
     var body: some View {
         NavigationStack {

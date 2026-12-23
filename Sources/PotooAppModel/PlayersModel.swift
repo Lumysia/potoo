@@ -1,26 +1,17 @@
+import BurrowCore
 import Foundation
 import Observation
 import PotooBurrow
 import PotooInterface
-import class BurrowCore.Burrow
-import enum BurrowCore.BurrowError
-import enum BurrowCore.BurrowEvent
-import struct BurrowCore.FileLocation
-import struct BurrowCore.FileRef
-import struct BurrowCore.Profile
 
-/// The players on this device and the app of the one who plays. Switching closes the current
-/// player's part of the app and opens the other's, as a console asks who plays before a game.
 @Observable
 public final class PlayersModel {
     private static let events = Log("burrow.events")
     private static let startup = Log("startup")
     public enum Phase {
         case opening
-        /// The app asks who plays before opening anyone's part.
         case choosing
         case ready(AppModel)
-        /// The games move to another folder while no player's part is open.
         case movingGames(GamesMoving)
         case failed(Reason)
     }
@@ -29,13 +20,9 @@ public final class PlayersModel {
     public private(set) var players: [Player] = []
     public private(set) var asksAtLaunch = false
     public var failure: Reason?
-    /// The player chosen while this device is in a room: switching leaves it, so it waits
-    /// for a yes.
     public var awaitingRoomExit: Player?
 
-    /// The photos people use as their pictures, for every screen that draws one.
     public let pictures: Pictures
-    /// Where the device keeps its games, for Settings.
     public let gamesLocation: GamesLocationModel
 
     private let stacks: any PlayerStacks
@@ -56,7 +43,6 @@ public final class PlayersModel {
         if case .ready(let app) = phase { app } else { nil }
     }
 
-    /// The move of the games under way, if one is.
     public var moving: GamesMoving? {
         if case .movingGames(let moving) = phase { moving } else { nil }
     }
@@ -66,8 +52,6 @@ public final class PlayersModel {
         return players.first { $0.id == opened.id } ?? opened
     }
 
-    /// Opens a file or link that came from outside the app, once a player is playing: it can
-    /// arrive while the app starts, asks who plays, or changes players.
     public func open(_ url: URL) {
         guard let app else {
             waitingLinks.append(url)
@@ -76,7 +60,6 @@ public final class PlayersModel {
         app.open(url)
     }
 
-    /// Opens the player who played last, or asks first when the device is set to.
     public func start(resuming route: AppRoute? = nil) async {
         await refresh()
         if asksAtLaunch, players.count > 1 {
@@ -94,39 +77,32 @@ public final class PlayersModel {
         await open(last, resuming: route)
     }
 
-    /// Opens the player who couldn't be opened once more.
     public func openAgain() async {
         guard case .failed = phase else { return }
         phase = .opening
         if let unopened { await open(unopened.player, resuming: unopened.route) } else { await start() }
     }
 
-    /// Asks who plays when one player's part couldn't be opened, so the others can still play.
     public func chooseAfterFailure() {
         guard case .failed = phase, players.count > 1 else { return }
         phase = .choosing
     }
 
-    /// Follows changes to the players made anywhere in the app.
     public func follow() async {
         for await _ in stacks.players.changes() {
             await refresh()
         }
     }
 
-    /// Why switching isn't possible now: a game is running, as on a console where the game is
-    /// closed before another user plays.
     public func switchBlocker() async -> Reason? {
         guard let services = opened?.services else { return nil }
         return await services.sessions.current() == nil ? nil : .gameRunning
     }
 
-    /// The rooms switching would leave, for the question before it.
-    public func roomsSwitchingLeaves() async -> [RoomID] {
+    public func roomsSwitchingLeaves() async -> [RoomRef] {
         await opened?.services.rooms.joined() ?? []
     }
 
-    /// Chooses who plays next: at once, or after a yes when switching would leave a room.
     public func choose(_ player: PlayerID) async {
         guard active?.id != player else { return }
         if let reason = await switchBlocker() {
@@ -140,14 +116,13 @@ public final class PlayersModel {
         }
     }
 
-    /// The yes to that question. It names the player itself, since the question clears
-    /// `awaitingRoomExit` as it closes, before or after its button's action runs.
+    /// Names the player itself, since the question clears `awaitingRoomExit` as it closes, before
+    /// or after its button's action runs.
     public func leaveRoomsAndSwitch(to player: PlayerID) async {
         awaitingRoomExit = nil
         await play(as: player)
     }
 
-    /// Plays as another player: closes the current one's part (leaving rooms) and opens theirs.
     public func play(as player: PlayerID) async {
         if let reason = await switchBlocker() {
             failure = reason
@@ -162,13 +137,10 @@ public final class PlayersModel {
         await attempt { () async throws(Reason) in try await stacks.players.add(name: name, avatar: avatar) }
     }
 
-    /// The picture the next new player gets.
     public var nextAvatar: PlayerAvatar {
         PlayerAvatar.next(after: players.map(\.avatar))
     }
 
-    /// Renames a player or changes their picture. An online player's name and picture are also
-    /// their identity's profile, which friends see, so the change goes there too.
     @discardableResult
     public func edit(_ player: PlayerID, name: String, avatar: PlayerAvatar) async -> Bool {
         let previous = players.first { $0.id == player }?.avatar.photo
@@ -185,18 +157,14 @@ public final class PlayersModel {
         return true
     }
 
-    /// Makes a photo of a picked image for the player being edited, or nil when it can't be read.
     public func choosePhoto(_ image: Data) async -> PlayerPhoto? {
         await pictures.keep(image)
     }
 
-    /// Deletes a chosen photo the editor left without saving.
     public func discardPhoto(_ photo: PlayerPhoto) {
         pictures.release(photo, usedBy: players)
     }
 
-    /// Offers a photo to friends and the person's other devices, and returns the reference that
-    /// goes in the profile.
     private func offer(_ photo: PlayerPhoto?, on burrow: Burrow) async throws(BurrowError) -> FileRef? {
         guard let photo else { return nil }
         return try await burrow.files.add(.inPlace(FileLocation(root: AppFolder.pictures.rawValue, path: photo.fileName)), readers: .messageReaders)
@@ -206,15 +174,11 @@ public final class PlayersModel {
         _ = await attempt { () async throws(Reason) -> Bool in try await stacks.players.setAsksAtLaunch(asks); return true }
     }
 
-    /// Opens the active player's part again, after something that decides how it opens changed
-    /// (an identity set up or signed out), and then goes where the person was headed.
     public func reopen(resuming route: AppRoute?) async {
         guard let active = active else { return }
         await open(players.first { $0.id == active.id } ?? active, resuming: route)
     }
 
-    /// Signs the active player out of their online identity on this device: it stays theirs
-    /// elsewhere, and here they play as a local player from now on.
     public func signOut() async {
         guard let app, case .ready(let burrow) = app.services.burrow else { return }
         let player = app.services.player.id
@@ -231,9 +195,6 @@ public final class PlayersModel {
         if !removed { failure = .stillListed }
     }
 
-    /// Removes a player and everything they had on this device; an online player is signed out
-    /// here first, through Burrow when they are the one playing and quietly when they aren't.
-    /// The last player stays.
     public func remove(_ player: PlayerID) async {
         guard players.count > 1, let target = players.first(where: { $0.id == player }) else {
             failure = .lastPlayer
@@ -278,10 +239,7 @@ public final class PlayersModel {
         }
     }
 
-    /// Moves the games to `folder` (nil: the default) with the player's part closed, since an
-    /// open part reads and writes the games folder, then opens it again. Refused while a game
-    /// runs or while a player's part is opening; returns why it failed, nothing when it moved,
-    /// was cancelled or the games were already there.
+    /// An open part reads and writes the games folder, so the player's part is closed for the move.
     func moveGames(to folder: URL?) async -> Reason? {
         if let reason = await switchBlocker() { return reason }
         guard !opening, let player = active else { return .busy }
@@ -320,7 +278,6 @@ public final class PlayersModel {
         await openPart(player, resuming: route, section: await closePart())
     }
 
-    /// Closes the open player's part and returns the section it showed.
     private func closePart() async -> AppSection? {
         let section = app?.section
         mirroring?.cancel()
@@ -368,8 +325,6 @@ public final class PlayersModel {
         }
     }
 
-    /// A player's name and picture are their identity's profile, which Burrow owns: they are read
-    /// from it when the player opens and again whenever it changes here or on another device.
     private func mirrorProfile(of burrow: Burrow, for player: PlayerID) {
         let events = burrow.events()
         mirroring = Task { [weak self] in
@@ -417,14 +372,12 @@ public final class PlayersModel {
 }
 
 extension PlayerAvatar {
-    /// The field of an identity's profile that carries the picture, so friends draw it too.
     static let profileField = "potoo.avatar"
 
     var profileValue: Data {
         Data("\(animal)/\(color)".utf8)
     }
 
-    /// The picture a person's profile carries, if it carries one.
     public init?(of profile: Profile) {
         guard let value = profile.appFields[Self.profileField] else { return nil }
         self.init(profileValue: value)

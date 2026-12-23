@@ -30,7 +30,6 @@ public struct Feature: Identifiable, Hashable, Sendable {
         case updated
         case added
         case preparing
-        /// The game this device runs now, or the room it hosts for it.
         case now(NowPlaying)
     }
 
@@ -39,7 +38,7 @@ public struct Feature: Identifiable, Hashable, Sendable {
         case stop(isStoppable: Bool)
         case showDetail
         case bringForward
-        case showRoom(RoomID)
+        case showRoom(RoomRef)
     }
 
     public let game: Game
@@ -59,7 +58,6 @@ public struct Feature: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// A game being prepared says so, whatever else is new with it, unless it is the one running.
     private static func reason(_ usual: Reason, for game: Game) -> Reason {
         if case .now = usual { return usual }
         return game.install.preparation == nil ? usual : .preparing
@@ -81,8 +79,6 @@ public struct Feature: Identifiable, Hashable, Sendable {
         return picked
     }
 
-    /// The game Home's lead stays on as its games change: the one chosen while it is still among them,
-    /// the game just started when there is one, and otherwise the first.
     public static func chosen(_ current: TitleID?, in features: [Feature], started: TitleID? = nil) -> TitleID? {
         let ids = features.map(\.id)
         if let started, ids.contains(started) { return started }
@@ -90,7 +86,6 @@ public struct Feature: Identifiable, Hashable, Sendable {
         return ids.first
     }
 
-    /// Where the chosen game stands among Home's lead games, the first when it is not there.
     public static func position(of chosen: TitleID?, in features: [Feature]) -> Int {
         features.firstIndex { $0.id == chosen } ?? 0
     }
@@ -106,8 +101,6 @@ public struct Feature: Identifiable, Hashable, Sendable {
 }
 
 extension Game {
-    /// A new version is installed and waits for its first start, with the previous one kept.
     var isUpdateWaiting: Bool { install.awaitingFirstLaunch && install.fallback != nil }
-    /// Installed and never started on this device.
     var isNewlyInstalled: Bool { isInstalled && install.awaitingFirstLaunch && install.fallback == nil && lastPlayed == nil }
 }

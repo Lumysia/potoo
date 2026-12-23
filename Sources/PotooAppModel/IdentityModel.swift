@@ -1,15 +1,8 @@
+import BurrowCore
 import Foundation
 import Observation
 import PotooBurrow
 import PotooInterface
-import class BurrowCore.Burrow
-import enum BurrowCore.BurrowError
-import protocol BurrowCore.Linking
-import enum BurrowCore.LinkingStep
-import enum BurrowCore.Opened
-import struct BurrowCore.Profile
-import struct BurrowCore.RecoveryPhrase
-import protocol BurrowCore.Setup
 
 @Observable
 public final class IdentityModel {
@@ -23,19 +16,15 @@ public final class IdentityModel {
         case recover
     }
 
-    /// An action under way, from the tap until its result or the next step shows.
     public enum Work: Hashable, Sendable {
         case create
         case link
         case recover
     }
 
-    /// Why setting up an identity didn't finish.
     public enum Failure: Hashable, Sendable {
-        /// The words are no recovery phrase, or one that belongs to nobody.
         case wrongPhrase
         case burrow(BurrowError)
-        /// This device couldn't keep the identity.
         case device(Reason)
     }
 
@@ -43,15 +32,11 @@ public final class IdentityModel {
     public private(set) var step: Step?
     public private(set) var working: Work?
     public var failure: Failure?
-    /// The player on this device who already has the identity just linked or recovered; the
-    /// copy made for this player is forgotten again, since one person plays here as one player.
     public var conflict: Player?
 
     public var isWorking: Bool { working != nil }
 
-    /// Whether the sheet may close now: never while the recovery phrase shows, and never in the
-    /// middle of creating or recovering, which would leave an identity behind the sheet's back.
-    /// Waiting for another device to link can always be cancelled.
+    /// Closing while creating or recovering would leave an identity behind the sheet's back.
     public var canCancel: Bool {
         if case .saveRecoveryPhrase = step { return false }
         return working == nil || working == .link
@@ -159,10 +144,8 @@ public final class IdentityModel {
         resume = nil
     }
 
-    /// Makes the identity this player's. When another player here already has it, this copy is
-    /// forgotten and the player stays local.
     private func claim(_ burrow: Burrow) async -> Bool {
-        let person = PersonID(burrow.identity.me.description)
+        let person = PersonRef(burrow.identity.me)
         do {
             try await players.setIdentity(person, of: player.id)
             self.burrow = burrow

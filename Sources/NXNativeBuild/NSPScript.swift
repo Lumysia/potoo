@@ -8,7 +8,6 @@ import System
 import SystemPackage
 #endif
 
-/// One run of nxnative's NSP script, read through its JSON progress stream.
 enum NSPScript {
     struct Result {
         var tail: [String]
@@ -54,7 +53,6 @@ enum NSPScript {
     }
 }
 
-/// Turns the script's progress lines into engine events, keeping what a failure report needs.
 final class StreamReader: @unchecked Sendable {
     private let events: @Sendable (EngineBuildEvent) -> Void
     private let lock = NSLock()

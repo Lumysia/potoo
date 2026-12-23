@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// The settings registry and layered values on one device. Person and device-class layers sync
-/// through the fake world as `SettingChoice` records; the others stay here.
 public actor FakeSettings: SettingsStore {
     private struct Scope: Hashable {
         var source: String
@@ -10,13 +8,13 @@ public actor FakeSettings: SettingsStore {
     }
 
     private let world: FakeWorld
-    private let person: PersonID
+    private let person: PersonRef
     private let deviceClass: DeviceClass
     private var registered: [Scope: [SettingDefinition]] = [:]
     private var local: [SettingLayer: [String: SettingValue]] = [:]
     private let hub = EventHub<SettingID>()
 
-    public init(world: FakeWorld, person: PersonID, deviceClass: DeviceClass) {
+    public init(world: FakeWorld, person: PersonRef, deviceClass: DeviceClass) {
         self.world = world
         self.person = person
         self.deviceClass = deviceClass

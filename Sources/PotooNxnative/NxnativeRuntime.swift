@@ -12,12 +12,10 @@ public actor NxnativeRuntime: EngineRuntime {
         var tail: EventsTail
         var heartbeat: Task<Void, Never>
         var title: TitleID
-        /// The session's lock, kept here for a game in this process; a child process holds its own.
         var alive: FileHandle?
     }
 
     static let minimumOS = OSVersion(26)
-    /// A game's settings list has this row only when the game reads amiibo and its engine can scan them for the app.
     static let amiiboSwitch = "DM_AMIIBO_RANDOM_UID"
     static let keptLogs = 4
 
@@ -150,7 +148,6 @@ public actor NxnativeRuntime: EngineRuntime {
         return nil
     }
 
-    /// Whether the game's engine reads a switch this app can't do without.
     private func knows(_ name: LaunchEnvironment.Switch, _ file: URL) async -> Bool {
         let code = GameCode(file)
         if let known = known[code]?[name] { return known }
@@ -172,19 +169,15 @@ public actor NxnativeRuntime: EngineRuntime {
         try LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList).definitions
     }
 
-    /// The setting and value an older launcher's switch assignment stands for in `build`, so old
-    /// choices can be carried over; nil when the build doesn't offer that switch or value.
     public func setting(switch name: String, value text: String, of build: InstalledBuild) throws(Reason) -> (setting: SettingID, value: SettingValue)? {
         try LauncherSettings(contentsOf: GameLayout(folder: build.folder).launcherList).setting(name, text: text)
     }
 
-    public nonisolated func onlineAccount(for identity: PersonID) -> String {
+    public nonisolated func onlineAccount(for identity: PersonRef) -> String {
         LaunchEnvironment.networkAccount(of: identity)
     }
 
-    /// Runs work on a title's save folders with nothing else on them: work waits for work, a start
-    /// waits for both, and work is refused once a start began. The engine's own lock keeps other
-    /// processes out, not this one from itself.
+    /// The engine's own lock keeps other processes out, not this one from itself.
     func workingOnSave<T: Sendable>(of title: TitleID, _ work: @escaping @Sendable () throws(Reason) -> T) async throws(Reason) -> T {
         try await saveWork.take(title) { () async throws(Reason) in
             guard starting != title, !running.values.contains(where: { $0.title == title }) else { throw Reason.busy }

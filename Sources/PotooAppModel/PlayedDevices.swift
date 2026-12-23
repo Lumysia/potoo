@@ -1,29 +1,23 @@
+import BurrowCore
 import PotooInterface
-import struct BurrowCore.Device
 
-/// One of the person's devices in a game's play record, by the name and ring colour the Devices
-/// list shows it with.
 public struct PlayedDevice: Hashable, Sendable {
-    /// Two devices of one name are told apart by a number. Nil for `others`.
     public var name: String?
     public var color: String?
 
-    /// Every device the list doesn't name, together: one that was removed, or one that hasn't
-    /// said yet which play records are its own.
     public static let others = PlayedDevice(name: nil, color: nil)
 }
 
-/// Whose play time is whose, in the order of the Devices list with `others` last.
 public struct PlayedDevices: Sendable {
     public struct Share: Hashable, Sendable {
         public var device: PlayedDevice
         public var played: Duration
     }
 
-    private var owners: [DeviceID: PlayedDevice] = [:]
+    private var owners: [DeviceRef: PlayedDevice] = [:]
     private var order: [PlayedDevice] = []
 
-    init(_ devices: [Device], details: [Device.ID: DeviceDetails], this: DeviceID) {
+    init(_ devices: [Device], details: [Device.ID: DeviceDetails], this: DeviceRef) {
         var named: [String: Int] = [:]
         for device in devices {
             named[device.name, default: 0] += 1

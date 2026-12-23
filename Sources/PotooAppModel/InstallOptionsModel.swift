@@ -7,11 +7,8 @@ public final class InstallOptionsModel {
     public let title: TitleID
     public private(set) var install: InstallState?
     public private(set) var storage: GameStorage?
-    /// The player's own records in the game's online services.
     public private(set) var records: StoredGameRecords?
     public private(set) var chosen: InstallPlan?
-    /// Where the game comes from now, nil once that host is gone (a removed build folder), and
-    /// the other hosts that offer the same game, each at the version a switch would bring.
     public private(set) var source: BuildHost?
     public private(set) var otherSources: [Source] = []
     public var plan: InstallPlan?
@@ -22,11 +19,10 @@ public final class InstallOptionsModel {
         public var host: BuildHost
         public var plan: InstallPlan
         public var blocker: Blocker?
-        public var id: PersonID { host.id }
+        public var id: PersonRef { host.id }
         public var version: HostGame.Version? { plan.version }
     }
 
-    /// Why another host's copy can't take over the game.
     public enum Blocker: Hashable, Sendable {
         case olderVersion
         case unknownVersion
@@ -42,7 +38,6 @@ public final class InstallOptionsModel {
 
     public var hasChanges: Bool { plan != nil && plan != chosen }
 
-    /// A new version waits for its first start and the one before it is still kept.
     public var canRollBack: Bool {
         install?.fallback != nil && install?.awaitingFirstLaunch == true
     }
@@ -68,8 +63,6 @@ public final class InstallOptionsModel {
         if failure == nil { chosen = plan }
     }
 
-    /// Switches the game to another host at the same version or a newer one, with every add-on.
-    /// The installer prepares it there like an update and keeps the build in use until the new one has started.
     public func use(_ source: Source) async {
         guard source.blocker == nil else { return }
         failure = await attempt { try await self.services.library.choose(source.plan.choice()) }

@@ -1,10 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Packs a folder into one uncompressed POSIX tar file whose bytes depend only on the folder's
-/// names, contents and executable bits: entries sorted, dates and owners zeroed. Equal folders
-/// give equal archives, and a changed file moves only its own bytes, so content-defined chunking
-/// reuses the rest.
 public enum FolderArchive {
     public static func write(_ folder: URL, to archive: URL) throws(Reason) {
         let entries = try self.entries(of: folder)

@@ -1,4 +1,4 @@
-import struct BurrowCore.LatestRecords
+import BurrowCore
 import BurrowFake
 import Foundation
 import PotooBurrow
@@ -9,8 +9,6 @@ import PotooLibrary
 import PotooTestSupport
 import Testing
 
-/// Interleavings where a step resumes after something newer happened: each must act only for
-/// the decision it was started for.
 struct DecisionIdentityTests {
     @Test("a withdrawal that resumes after the player prepared again never removes the newer install")
     @MainActor

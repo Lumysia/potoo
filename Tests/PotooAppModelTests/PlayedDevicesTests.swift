@@ -5,7 +5,7 @@ import Testing
 @testable import PotooAppModel
 
 struct PlayedDevicesTests {
-    private typealias Records = PotooInterface.DeviceID
+    private typealias Records = DeviceRef
 
     private let mac = Device(id: Self.id("a"), name: "Mac", color: "teal", isThisDevice: true, isKeeper: true)
     private let phone = Device(id: Self.id("b"), name: "iPhone", color: "orange", isThisDevice: false, isKeeper: false)

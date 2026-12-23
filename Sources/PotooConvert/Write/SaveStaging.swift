@@ -5,7 +5,6 @@ import PotooInterface
 import Darwin
 #endif
 
-/// One of the saves a copy held together: the player's, or the device's.
 struct StagedPart {
     var kind: SaveKind
     var folder: URL
@@ -14,8 +13,6 @@ struct StagedPart {
 }
 
 enum SaveStaging {
-    /// Stages a copy checked as a whole, then lays each save it held out alone, the way
-    /// `EngineRuntime.restoreSave` takes one.
     static func parts(of copy: SaveCopy, from snapshot: Snapshot, into folder: URL) throws -> [StagedPart] {
         let manager = FileManager.default
         let joint = folder.appendingPathComponent("joint", isDirectory: true)

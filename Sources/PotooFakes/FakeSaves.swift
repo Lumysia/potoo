@@ -1,16 +1,12 @@
 import Foundation
 import PotooInterface
 
-/// Saves on one device: names both copies through the engine's report, decides from the save
-/// lineage whether they lie on one line of play, records commits and choices in the lineage
-/// (kept on the device for a player without a cloud), and keeps every commit and every replaced copy
-/// as a snapshot whose cleanliness is worked out when it is read.
 public actor FakeSaves: Saves {
     private let engine: FakeEngineRuntime
     private let cloud: any SaveCloud
     private let storage: any AppStorage
-    private let device: DeviceID
-    private var people: [UserSlot: PersonID]
+    private let device: DeviceRef
+    private var people: [UserSlot: PersonRef]
     private var kept: [String: [Kept]] = [:]
     private var localHistory: [String: [SaveLineageEntry]] = [:]
     private var latest: [String: String] = [:]
@@ -19,7 +15,7 @@ public actor FakeSaves: Saves {
     private var policies: [TitleID: SavePolicy] = [:]
     private let hub = EventHub<SaveChange>()
 
-    public init(engine: FakeEngineRuntime, cloud: any SaveCloud, storage: any AppStorage, device: DeviceID, people: [UserSlot: PersonID]) {
+    public init(engine: FakeEngineRuntime, cloud: any SaveCloud, storage: any AppStorage, device: DeviceRef, people: [UserSlot: PersonRef]) {
         self.engine = engine
         self.cloud = cloud
         self.storage = storage

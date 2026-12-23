@@ -2,16 +2,9 @@ import Foundation
 import PotooInterface
 import Synchronization
 
-/// Where this device keeps its games: `games-location.json` beside the device's id, absent while
-/// they are in the default folder. It is read once when the device opens and kept in memory, so
-/// every reader sees a move at once; only a move writes it. A move under way also notes the
-/// folder it leaves, and `finish()` completes what the note says, at the move's end or at the
-/// next open if the app stopped first.
 final class GamesFolderRecord: Sendable {
     struct Stored: Codable, Equatable {
-        /// The games folder's path; nil for the default.
         var folder: String?
-        /// The folder the games left, still to be renamed into place or deleted.
         var leaving: String?
     }
 
@@ -53,7 +46,6 @@ final class GamesFolderRecord: Sendable {
         stored.withLock { $0.leaving }.map(Self.url)
     }
 
-    /// Writes the file first, then the value everyone reads.
     func write(_ new: Stored) throws(Reason) {
         do {
             if new == Stored() {
@@ -69,11 +61,8 @@ final class GamesFolderRecord: Sendable {
         stored.withLock { $0 = new }
     }
 
-    /// Completes a move: renames the folder left behind into place when the games never reached
-    /// their new folder on the same drive, or deletes it once they are in the new one. When the
-    /// new one is gone and can't be reached by a rename, the folder left behind is the games
-    /// folder again. Waits while either drive is away; what fails keeps the note and is tried
-    /// again at the next open.
+    /// Waits while either drive is away; what fails keeps the note and is tried again at the next
+    /// open.
     func finish() throws(Reason) {
         guard let leaving else { return }
         let folder = folder
@@ -103,9 +92,7 @@ final class GamesFolderRecord: Sendable {
     }
 }
 
-/// Facts about the volume a path is on.
 enum Volume {
-    /// Whether two existing paths are on one volume, so one can be renamed into the other.
     static func same(_ one: URL, _ other: URL) -> Bool {
         guard let first = id(of: one), let second = id(of: other) else { return false }
         return first == second
@@ -115,8 +102,6 @@ enum Volume {
         (try? FileManager.default.attributesOfItem(atPath: url.path)[.systemNumber] as? NSNumber)?.intValue
     }
 
-    /// The free space a write can use on the volume `url` is on, measured at its nearest
-    /// existing folder.
     static func freeBytes(at url: URL) throws(Reason) -> Int64 {
         do {
             let attributes = try FileManager.default.attributesOfFileSystem(forPath: existing(url).path)
@@ -126,7 +111,6 @@ enum Volume {
         }
     }
 
-    /// The path itself or its nearest parent that exists.
     static func existing(_ url: URL) -> URL {
         var url = url.standardizedFileURL
         while !FileManager.default.fileExists(atPath: url.path), url.pathComponents.count > 1 {

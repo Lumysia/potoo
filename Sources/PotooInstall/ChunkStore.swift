@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// Space promised to one piece of work until it ends, and the chunks it will fetch, in order.
-/// What it takes shrinks as the chunks counted as its own arrive.
 struct Reservation: Sendable {
     var layout: Int64
     var own: [Chunk]
@@ -11,9 +9,6 @@ struct Reservation: Sendable {
     var digests: Set<Digest> { Set(chunks.map(\.digest)) }
 }
 
-/// The installer's chunks and build folders and every piece of work that writes them: space
-/// promised, chunks fetched once however many games wait for them, builds laid out, and files
-/// nothing refers to collected without taking what is still being written.
 actor ChunkStore {
     let folder: InstallFolder
     let device: DeviceInfo
@@ -32,12 +27,10 @@ actor ChunkStore {
     var cableFrom: [Digest: Int64] = [:]
     let placements = Turns<BuildRequestID>()
     var placing: Set<BuildRequestID> = []
-    /// Moves whenever files join the store, so a cleanup that read the records before then
-    /// reads them again.
+    /// Moves whenever files join the store, so a cleanup that read the records before then reads
+    /// them again.
     var epoch = 0
-    /// Whether a cleanup left files only because work in flight still used them.
     var owesCleanup = false
-    /// Fires when work ended that an earlier cleanup had to spare files for.
     nonisolated let cleanupsDue: AsyncStream<Void>
     private let cleanupDue: AsyncStream<Void>.Continuation
 
@@ -58,11 +51,8 @@ actor ChunkStore {
         for transfer in transfers.values { transfer.cancel() }
     }
 
-    /// Refuses work that wouldn't fit next to everything already promised, saying how much it
-    /// needs and how much there is; otherwise promises it the space. What a
-    /// partial download already holds is no longer free, so only the rest of a chunk counts; one
-    /// another piece of work already fetches is counted once, by that work; one the host on this Mac holds is linked and takes nothing.
-    private func admit(_ key: String, missing: [Chunk], from host: PersonID, layout: Int64) async throws(Reason) {
+    /// What a partial download already holds is no longer free, so only the rest of a chunk counts.
+    private func admit(_ key: String, missing: [Chunk], from host: PersonRef, layout: Int64) async throws(Reason) {
         let free = try await storage.availableBytes(in: .installs)
         let linked = await linkable(missing, from: host)
         let others = reservations.filter { $0.key != key }.values
@@ -77,20 +67,17 @@ actor ChunkStore {
         wantsChanged()
     }
 
-    /// What a promise still takes from the free space.
     private func remaining(_ reservation: Reservation) -> Int64 {
         reservation.own.reduce(reservation.layout) { $0 + folder.missingBytes(of: $1) }
     }
 
-    /// Ends the promise `admit` made to a piece of work.
     private func release(_ key: String) {
         reservations[key] = nil
         wantsChanged()
         workEnded()
     }
 
-    /// Runs `work` with the space it needs promised to it until it ends.
-    nonisolated func holding(_ key: String, missing: [Chunk], from host: PersonID, layout: Int64, _ work: () async throws(Reason) -> Void) async throws(Reason) {
+    nonisolated func holding(_ key: String, missing: [Chunk], from host: PersonRef, layout: Int64, _ work: () async throws(Reason) -> Void) async throws(Reason) {
         try await admit(key, missing: missing, from: host, layout: layout)
         do throws(Reason) {
             try await work()
@@ -101,11 +88,10 @@ actor ChunkStore {
         await release(key)
     }
 
-    /// Makes sure a chunk is in the store. One transfer runs per digest: a second caller waits for
-    /// the first instead of writing the same download, and a transfer stops only when nobody
-    /// waits for it any more. A caller who finds one being stopped waits for its end, since it
-    /// still writes the same download, and starts anew.
-    func obtain(_ chunk: Chunk, from host: PersonID, for request: BuildRequestID) async throws(Reason) {
+    /// One transfer runs per digest: a second caller waits for the first, and it stops only when
+    /// nobody waits for it any more. A caller who finds one being stopped waits for its end, since
+    /// it still writes the same download, and starts anew.
+    func obtain(_ chunk: Chunk, from host: PersonRef, for request: BuildRequestID) async throws(Reason) {
         let digest = chunk.digest
         while let stopping = transfers[digest], stopping.isCancelled {
             _ = await stopping.result
@@ -125,7 +111,7 @@ actor ChunkStore {
         }
     }
 
-    private func startTransfer(_ chunk: Chunk, from host: PersonID, for request: BuildRequestID) -> Task<Void, any Error> {
+    private func startTransfer(_ chunk: Chunk, from host: PersonRef, for request: BuildRequestID) -> Task<Void, any Error> {
         let digest = chunk.digest
         let task = Task<Void, any Error> {
             defer { self.endTransfer(digest) }
@@ -144,7 +130,6 @@ actor ChunkStore {
         return task
     }
 
-    /// Fetches a chunk and returns once every progress it reported, in order, was taken in.
     private func fetch(_ chunk: Chunk, of request: BuildRequestID, to destination: URL) async throws(Reason) {
         let (reports, report) = AsyncStream.makeStream(of: TransferProgress.self)
         let following = Task {

@@ -3,7 +3,6 @@ import PotooInterface
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Draws a player's picture exactly as the app shows it, for games: square, edge to edge, JPEG.
 struct PlayerPictureRenderer: PlayerPictures {
     static let quality = 0.9
 

@@ -32,8 +32,6 @@ extension View {
     }
 }
 
-/// The buttons under a post or the composer: side by side, or one under another when the text is
-/// so large that they wouldn't fit a line.
 struct ActivityChips<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.dynamicTypeSize) private var typeSize

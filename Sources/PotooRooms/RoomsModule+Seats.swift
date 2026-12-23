@@ -1,9 +1,10 @@
 import BurrowCore
 import Foundation
+import PotooBurrow
 import PotooInterface
 
 extension RoomsModule {
-    func received(_ packet: RoomPacket, in id: PotooInterface.RoomID) async {
+    func received(_ packet: RoomPacket, in id: RoomRef) async {
         guard let entry = rooms[id], let frame = RoomFrame(packet.bytes) else { return }
         let sender = entry.sender(of: packet)
         guard case .notice(let notice) = frame else {
@@ -44,32 +45,31 @@ extension RoomsModule {
         }
     }
 
-    func receivedDatagram(_ packet: RoomPacket, in id: PotooInterface.RoomID) async {
+    func receivedDatagram(_ packet: RoomPacket, in id: RoomRef) async {
         guard let entry = rooms[id], let datagram = RoomDatagram(packet.bytes) else { return }
         guard let sender = entry.sender(of: packet), !entry.blocked.contains(packet.from.person) else { return }
         await entry.network.received(datagram, from: sender)
     }
 
-    private func seat(_ guest: PeerDevice, account: String, name: String, slot: Int, compatibility: RoomCompatibility, in id: PotooInterface.RoomID) async {
+    private func seat(_ guest: PeerDevice, account: String, name: String, slot: Int, compatibility: RoomCompatibility, in id: RoomRef) async {
         guard let entry = rooms[id], let host = entry.host, let capacity = entry.state.capacity else { return }
         let refuse = { (reason: Reason) async in _ = try? await entry.link.send(.notice(.refused(reason)), to: RoomRecipient.member(guest)) }
         guard !entry.state.isClosed else { return await refuse(.roomClosed) }
         guard !entry.blocked.contains(guest.person) else { return await refuse(.roomNotAllowed) }
         if let mismatch = compatibility.mismatch(with: entry.state.compatibility) { return await refuse(mismatch) }
         guard await isOwnAccount(account, of: guest, in: entry) else { return await refuse(.roomNotAllowed) }
-        let device = PotooInterface.DeviceID(guest.device.description)
+        let device = DeviceRef(guest.device)
         let taken = Set(entry.state.seats.seats.map(\.number))
         let number = entry.state.seats.seat(of: device)?.number ?? (2...RoomAddresses.highestSeat).first { !taken.contains($0) }!
         guard taken.contains(number) || taken.count < capacity else { return await refuse(.roomFull) }
-        let seat = Seat(number: number, person: Self.person(guest.person), device: device, userSlot: UserSlot(rawValue: slot) ?? .primary, account: account, name: name)
+        let seat = Seat(number: number, person: PersonRef(guest.person), device: device, userSlot: UserSlot(rawValue: slot) ?? .primary, account: account, name: name)
         try? await place(seat, in: id)
         try? await rooms[id]?.link.send(.notice(.seated(number)), to: number)
         rooms[id]?.host?.present.insert(guest)
         await deliver(to: number, in: id)
     }
 
-    /// The host writes a seat into the table and tells everyone.
-    func place(_ seat: Seat, in id: PotooInterface.RoomID) async throws(Reason) {
+    func place(_ seat: Seat, in id: RoomRef) async throws(Reason) {
         guard var table = rooms[id]?.state.seats else { throw .roomClosed }
         table.seats.removeAll { $0.number == seat.number || $0.device == seat.device }
         table.seats.append(seat)
@@ -78,16 +78,14 @@ extension RoomsModule {
         await publish(table, in: id)
     }
 
-    func unseat(_ number: Int, in id: PotooInterface.RoomID) async {
+    func unseat(_ number: Int, in id: RoomRef) async {
         guard var table = rooms[id]?.state.seats, table.seat(number) != nil else { return }
         table.seats.removeAll { $0.number == number }
         table.version += 1
         await publish(table, in: id)
     }
 
-    /// Takes a new seat table: the link and the network learn it, the host sends it on, and every
-    /// session in the room gets it for its game's friend list.
-    func publish(_ table: SeatTable, in id: PotooInterface.RoomID) async {
+    func publish(_ table: SeatTable, in id: RoomRef) async {
         guard let entry = rooms[id] else { return }
         rooms[id]?.state.seats = table
         entry.link.update(table, hostSeat: Self.hostSeat)
@@ -101,7 +99,7 @@ extension RoomsModule {
         if entry.state.isHost { await showRoom() }
     }
 
-    func members(_ members: [RoomMember], in id: PotooInterface.RoomID) async {
+    func members(_ members: [RoomMember], in id: RoomRef) async {
         guard let entry = rooms[id] else { return }
         let paths = Dictionary(members.compactMap { member in member.path.map { (member.peer, $0) } }, uniquingKeysWith: { $1 })
         if paths != entry.paths {
@@ -118,11 +116,11 @@ extension RoomsModule {
         let gone = host.present.subtracting(now)
         rooms[id]?.host?.present = now
         for peer in gone {
-            if let number = entry.state.seats.seat(of: PotooInterface.DeviceID(peer.device.description))?.number { await unseat(number, in: id) }
+            if let number = entry.state.seats.seat(of: DeviceRef(peer.device))?.number { await unseat(number, in: id) }
         }
     }
 
-    private func logRoutes(in id: PotooInterface.RoomID) {
+    private func logRoutes(in id: RoomRef) {
         guard let entry = rooms[id] else { return }
         for link in Self.links(entry) where entry.loggedRoutes[link.seat] != link.route {
             let first = entry.loggedRoutes[link.seat] == nil
@@ -131,7 +129,7 @@ extension RoomsModule {
         }
     }
 
-    private func logQuiet(_ heard: [Int: Int], in id: PotooInterface.RoomID) {
+    private func logQuiet(_ heard: [Int: Int], in id: RoomRef) {
         guard let entry = rooms[id], !entry.sessions.isEmpty else { return }
         let now = ContinuousClock.now
         for (seat, packets) in heard {
@@ -149,7 +147,7 @@ extension RoomsModule {
         }
     }
 
-    func tellHeard(in id: PotooInterface.RoomID) async {
+    func tellHeard(in id: RoomRef) async {
         guard let entry = rooms[id], let seat = entry.state.seat else { return }
         let heard = await entry.network.heard
         logQuiet(heard, in: id)
@@ -166,7 +164,7 @@ extension RoomsModule {
         return Set(entry.state.seats.seats.filter { accounts.contains($0.account) }.map(\.number))
     }
 
-    public func diagnostics(of id: PotooInterface.RoomID) async -> RoomDiagnostics? {
+    public func diagnostics(of id: RoomRef) async -> RoomDiagnostics? {
         guard let entry = rooms[id] else { return nil }
         var heard = entry.flows
         if let seat = entry.state.seat { heard[seat] = await entry.network.heard }
@@ -176,19 +174,18 @@ extension RoomsModule {
         return RoomDiagnostics(room: id, seatsVersion: entry.state.seats.version, entered: entered, matched: entry.state.services.isEmpty ? nil : entry.state.seat.map(entry.matched.contains) ?? false, flows: flows, links: links)
     }
 
-    /// Each other seat's path as this device knows it. A guest reaches everyone through the host,
-    /// and Burrow tells it that path as its own seat's, so it counts as the link to the host's
-    /// seat unless the host's own entry carries one.
+    /// A guest reaches everyone through the host, and Burrow tells it that path as its own seat's,
+    /// so it counts as the link to the host's seat.
     static func links(_ entry: Entry) -> [RoomDiagnostics.Link] {
         let seats = entry.state.seats
         let hostSeat = seats.seats.first { $0.person == entry.state.host }?.number
         var links: [Int: RoomDiagnostics.Link] = [:]
         for (peer, path) in entry.paths {
-            guard let seat = seats.seat(of: PotooInterface.DeviceID(peer.device.description))?.number, seat == entry.state.seat, !entry.state.isHost, let hostSeat else { continue }
+            guard let seat = seats.seat(of: DeviceRef(peer.device))?.number, seat == entry.state.seat, !entry.state.isHost, let hostSeat else { continue }
             links[hostSeat] = link(hostSeat, path)
         }
         for (peer, path) in entry.paths {
-            guard let seat = seats.seat(of: PotooInterface.DeviceID(peer.device.description))?.number, seat != entry.state.seat else { continue }
+            guard let seat = seats.seat(of: DeviceRef(peer.device))?.number, seat != entry.state.seat else { continue }
             links[seat] = link(seat, path)
         }
         return links.values.sorted { $0.seat < $1.seat }
@@ -198,7 +195,7 @@ extension RoomsModule {
         RoomDiagnostics.Link(seat: seat, route: path.route == .direct ? .direct : .relay, latency: path.latency)
     }
 
-    public func remove(seat number: Int, from id: PotooInterface.RoomID) async throws(Reason) {
+    public func remove(seat number: Int, from id: RoomRef) async throws(Reason) {
         guard let entry = rooms[id] else { throw .notFound }
         guard let host = entry.host else { throw .notHost }
         guard number != Self.hostSeat, let seat = entry.state.seats.seat(number), let peer = BurrowLink.peer(of: seat) else { throw .notFound }
@@ -206,7 +203,7 @@ extension RoomsModule {
         afterward("remove", room: id) { await host.room.remove(peer) }
     }
 
-    public func block(seat number: Int, in id: PotooInterface.RoomID) async throws(Reason) {
+    public func block(seat number: Int, in id: RoomRef) async throws(Reason) {
         guard let entry = rooms[id], number != entry.state.seat, let seat = entry.state.seats.seat(number), let peer = BurrowLink.peer(of: seat) else { throw .notFound }
         rooms[id]?.blocked.insert(peer.person)
         switch entry.role {
@@ -218,14 +215,14 @@ extension RoomsModule {
         }
     }
 
-    func asked(_ request: BurrowCore.JoinRequest, in id: PotooInterface.RoomID) {
+    func asked(_ request: BurrowCore.JoinRequest, in id: RoomRef) {
         guard rooms[id]?.host != nil else { return }
         rooms[id]?.host?.requests[request.id] = request
-        rooms[id]?.state.hosting?.requests.append(PotooInterface.JoinRequest(id: request.id, guest: Self.person(request.guest.person), requested: Date()))
+        rooms[id]?.state.hosting?.requests.append(PotooInterface.JoinRequest(id: request.id, guest: PersonRef(request.guest.person), requested: Date()))
         hub.send(.state(id))
     }
 
-    public func approve(_ request: PotooInterface.JoinRequest, in id: PotooInterface.RoomID) async throws(Reason) {
+    public func approve(_ request: PotooInterface.JoinRequest, in id: RoomRef) async throws(Reason) {
         guard let room = rooms[id]?.host?.room as? any PublicRoomHost, let asked = rooms[id]?.host?.requests.removeValue(forKey: request.id) else { throw .notFound }
         rooms[id]?.state.hosting?.requests.removeAll { $0.id == request.id }
         do {
@@ -236,14 +233,14 @@ extension RoomsModule {
         hub.send(.state(id))
     }
 
-    public func deny(_ request: PotooInterface.JoinRequest, in id: PotooInterface.RoomID) async throws(Reason) {
+    public func deny(_ request: PotooInterface.JoinRequest, in id: RoomRef) async throws(Reason) {
         guard let room = rooms[id]?.host?.room as? any PublicRoomHost, let asked = rooms[id]?.host?.requests.removeValue(forKey: request.id) else { throw .notFound }
         rooms[id]?.state.hosting?.requests.removeAll { $0.id == request.id }
         await room.deny(asked)
         hub.send(.state(id))
     }
 
-    public func setAccess(_ access: PotooInterface.RoomAccess, of id: PotooInterface.RoomID) async throws(Reason) {
+    public func setAccess(_ access: PotooInterface.RoomAccess, of id: RoomRef) async throws(Reason) {
         guard let room = rooms[id]?.host?.room as? any BurrowCore.FriendRoom else { throw .notHost }
         do {
             try await room.setAccess(BurrowCore.RoomAccess(access))
@@ -255,7 +252,7 @@ extension RoomsModule {
         await showRoom()
     }
 
-    public func renewTicket(of id: PotooInterface.RoomID) async throws(Reason) -> RoomPass {
+    public func renewTicket(of id: RoomRef) async throws(Reason) -> RoomPass {
         guard let entry = rooms[id], let room = entry.host?.room as? any BurrowCore.FriendRoom else { throw .notHost }
         let ticket: RoomTicket
         do {
@@ -270,7 +267,7 @@ extension RoomsModule {
         return pass
     }
 
-    public func setCapacity(_ capacity: Int, of id: PotooInterface.RoomID) async throws(Reason) {
+    public func setCapacity(_ capacity: Int, of id: RoomRef) async throws(Reason) {
         guard let room = rooms[id]?.host?.room, capacity >= 2 else { throw .notHost }
         do {
             try await room.setGuestLimit(capacity - 1)

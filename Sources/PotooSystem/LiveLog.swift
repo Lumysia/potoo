@@ -5,9 +5,6 @@ import Synchronization
 import os
 #endif
 
-/// How much of the log is kept: the files together stay under `totalBytes`, and a file
-/// untouched for longer than `age` is deleted. The newest file grows to a tenth of the
-/// total before it is set aside, and the set-aside files fit in the rest.
 public struct LogRetention: Sendable {
     public var totalBytes: Int
     public var age: TimeInterval
@@ -22,10 +19,6 @@ public struct LogRetention: Sendable {
     }
 }
 
-/// The app's log: each line goes to the system log and to `potoo.log` in `folder`, which a
-/// device's files can be copied from. `potoo.log` is appended to across launches; when it
-/// is full it is set aside as `potoo.<time>.log` and the oldest files go first once
-/// `retention` is exceeded.
 public final class LiveLog: LogSink {
     private struct Current {
         var handle: FileHandle?

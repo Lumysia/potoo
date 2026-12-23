@@ -5,17 +5,13 @@ import PotooInterface
 import Testing
 @testable import PotooSaves
 
-/// What an app from before saves were separate left behind for a player: a save holding the
-/// first player's and the device's together, its history and its backups.
 private struct Before {
     var saves: [FakeJointSave]
 
-    func entry(_ index: Int, on device: DeviceID) -> SaveLineageEntry {
+    func entry(_ index: Int, on device: DeviceRef) -> SaveLineageEntry {
         SaveLineageEntry(id: "old-\(index)", title: game.title, part: .player(.primary), digest: saves[index].digest, parents: index == 0 ? [] : ["old-\(index - 1)"], device: device, gameBuild: "old-build", at: Date(timeIntervalSince1970: 1_790_000_000 + Double(index)), origin: .played)
     }
 
-    /// Puts version `index` on the station's device, with the history up to it and a backup of
-    /// every version, and in the cloud as version `cloudIndex`.
     func leave(_ index: Int, on station: Station, cloud cloudIndex: Int? = nil) async throws {
         let device = station.fake.info.id
         await station.fake.engine.setJointSave(saves[index], of: game.title)
@@ -58,7 +54,6 @@ private extension Station {
         await cloud.stored(game.title, owner: owner).map { String(decoding: $0.data, as: UTF8.self) }
     }
 
-    /// Everything the store from before holds, to compare byte for byte.
     func before() async throws -> [String] {
         try await saveDatabase.read { db in
             try ["saves_lineage", "saves_current", "saves_snapshot"].flatMap { table in

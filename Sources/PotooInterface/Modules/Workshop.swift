@@ -2,12 +2,12 @@ import Foundation
 
 public enum GroupTag: IdentifierTag {}
 /// A Burrow group, in Burrow's string form.
-public typealias GroupID = Identifier<GroupTag>
+public typealias GroupRef = Identifier<GroupTag>
 
 /// Who a workshop entry is published to.
 public enum Audience: Hashable, Sendable {
-    case people([PersonID])
-    case group(GroupID)
+    case people([PersonRef])
+    case group(GroupRef)
     /// The person's own other devices.
     case ownDevices
 }

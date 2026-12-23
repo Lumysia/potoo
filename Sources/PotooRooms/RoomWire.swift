@@ -1,8 +1,6 @@
 import Foundation
 import PotooInterface
 
-/// The addresses of a room's virtual LAN: seat n is 10.13.0.n, and the room server and the NAT
-/// check's two servers sit at the top of the network, where no seat reaches.
 enum RoomAddresses {
     static let network = LANAddress(10, 13, 0, 0)
     static let prefixLength = 16
@@ -24,28 +22,17 @@ enum RoomAddresses {
     }
 }
 
-/// What room members tell each other in the room's messages, besides streams.
 enum RoomNotice: Codable, Equatable {
-    /// A device asks the host for a seat.
     case request(account: String, name: String, userSlot: Int, compatibility: RoomCompatibility)
-    /// The host's answer to one device: its seat, or why not.
     case seated(Int)
     case refused(Reason)
-    /// The host's seat table and the room's facts, to everyone.
     case table(SeatTable, services: Set<OnlineService>, capacity: Int)
-    /// What one seat has heard from each other seat, and from the host the seats whose games
-    /// matched on its room server.
     case heard(seat: Int, from: [Int: Int], matched: Set<Int>)
-    /// A guest's own kept records of the game, for the host's room server.
     case records([KeptRecord])
-    /// Whether a guest's boards should hold only its own scores, for the host's room server.
     case ownScoresOnly(Bool)
-    /// From the host: the receiving player's record changed on the room server.
     case kept(KeptRecord)
 }
 
-/// One room message: a notice, or a piece of a stream between two seats. A stream is named by
-/// the seat that opened it and its number there; `fromOpener` says which way a frame goes.
 enum RoomFrame: Equatable {
     case notice(RoomNotice)
     case open(stream: UInt32, to: LANEndpoint, fromPort: UInt16)
@@ -112,8 +99,6 @@ enum RoomFrame: Equatable {
     }
 }
 
-/// A game datagram between seats: the ports, then the payload. Addresses come from the seats:
-/// the sender's, and the receiver's own or the network's broadcast address.
 struct RoomDatagram: Equatable {
     var toPort: UInt16
     var fromPort: UInt16
