@@ -5,6 +5,7 @@ import PotooBurrow
 import PotooFakes
 import PotooInterface
 @testable import PotooRooms
+import PotooTestSupport
 import Testing
 
 @Suite(.timeLimit(.minutes(1)))

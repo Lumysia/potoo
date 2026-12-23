@@ -1,6 +1,7 @@
 import Foundation
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 /// The main flows of the design, end to end on fakes.
@@ -490,16 +491,4 @@ func installedFriend(_ scenario: FakeScenario, deviceClass: DeviceClass = .mac) 
     let friend = try await FakeDevice.make(world: scenario.world, person: FakeScenario.friend, deviceClass: deviceClass, cloud: FakeSaveCloud(account: "friend"), hosts: [scenario.host])
     try await friend.install(game, like: scenario.device)
     return friend
-}
-
-func eventually(timeout: Duration = .seconds(5), _ condition: () async -> Bool) async throws {
-    let clock = ContinuousClock()
-    let deadline = clock.now + timeout
-    while !(await condition()) {
-        guard clock.now < deadline else {
-            Issue.record("condition not met within \(timeout)")
-            return
-        }
-        try await Task.sleep(for: .milliseconds(5))
-    }
 }

@@ -3,6 +3,7 @@ import BurrowFake
 import Foundation
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 @testable import PotooRooms
 
@@ -60,16 +61,16 @@ import Testing
         await toHost.finish()
         #expect(await accepted.stream.receive() == nil)
 
-        try await eventually(seconds: 8) {
+        try await eventually {
             guard let diagnostics = await host.rooms.diagnostics(of: room.id) else { return false }
             return diagnostics.entered && diagnostics.silentPairs(among: [1, 2]).isEmpty
         }
-        try await eventually(seconds: 8) { await guest.rooms.diagnostics(of: room.id)?.silentPairs(among: [1, 2]).isEmpty == true }
+        try await eventually { await guest.rooms.diagnostics(of: room.id)?.silentPairs(among: [1, 2]).isEmpty == true }
         #expect(await host.rooms.diagnostics(of: room.id)?.links == [RoomDiagnostics.Link(seat: 2, route: .relay, latency: .milliseconds(80))])
         #expect(await guest.rooms.diagnostics(of: room.id)?.links == [RoomDiagnostics.Link(seat: 1, route: .direct, latency: .milliseconds(12))])
         #expect(await guest.rooms.diagnostics(of: room.id)?.matched == false)
         await host.server.match(["00000000000000a1", "00000000000000b2"])
-        try await eventually(seconds: 8) { await guest.rooms.diagnostics(of: room.id)?.matched == true }
+        try await eventually { await guest.rooms.diagnostics(of: room.id)?.matched == true }
         #expect(await host.rooms.diagnostics(of: room.id)?.matched == true)
 
         guestGame.end()
@@ -401,13 +402,4 @@ final class TestSession: EngineSession {
         log.append(.ended(.exited, Date()))
         log.finish()
     }
-}
-
-func eventually(seconds: Double = 3, _ condition: () async -> Bool) async throws {
-    let deadline = Date().addingTimeInterval(seconds)
-    while Date() < deadline {
-        if await condition() { return }
-        try await Task.sleep(for: .milliseconds(20))
-    }
-    Issue.record("condition not met in \(seconds) s")
 }

@@ -28,7 +28,7 @@ public actor NxnativeRuntime: EngineRuntime {
     let saves: any SaveCalls
     var running: [SessionID: Running] = [:]
     private var starting: TitleID?
-    private let saveWork = Turns<TitleID>()
+    nonisolated let saveWork = Turns<TitleID>()
     private var known: [GameCode: [LaunchEnvironment.Switch: Bool]] = [:]
 
     public init(places: NxnativePlaces) {

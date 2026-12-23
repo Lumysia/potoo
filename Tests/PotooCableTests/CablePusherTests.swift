@@ -2,6 +2,7 @@ import Foundation
 @testable import PotooCable
 import PotooBuildHost
 import PotooInterface
+import PotooTestSupport
 import Synchronization
 import Testing
 
@@ -42,10 +43,10 @@ struct CablePusherTests {
         let chunk = try rig.chunk(count: 100, seed: 4)
         let device = FakeCableDevice()
         let serving = Task { await rig.pusher.serve(device) }
-        try await until { device.reads > 0 }
+        try await eventually { device.reads > 0 }
         device.wants([want(chunk.digest, 100, from: 0)])
         device.changed()
-        try await until { device.file(whole(chunk.digest)) != nil }
+        try await eventually { device.file(whole(chunk.digest)) != nil }
         device.leave()
         await serving.value
         #expect(device.file(whole(chunk.digest)) == chunk.bytes)
@@ -69,11 +70,6 @@ struct CablePusherTests {
 
     private func whole(_ digest: Digest) -> String {
         CablePusher.path("partial/\(digest.rawValue)/\(CableWantList.wholeName)")
-    }
-
-    private func until(_ condition: @Sendable () -> Bool) async throws {
-        for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(condition())
     }
 }
 

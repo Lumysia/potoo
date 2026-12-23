@@ -1,5 +1,6 @@
 import PotooAppModel
 import PotooInterface
+import PotooTestSupport
 import Testing
 @testable import PotooRooms
 

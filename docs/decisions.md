@@ -518,6 +518,7 @@ What was looked at: the room server logs of real sessions, nxroomserver's servic
 
 ## Testing
 
+- A test awaits what the module announces. State nothing announces is polled with `eventually` from `PotooTestSupport`, the one copy, which throws with its place when the time is up. That something does *not* happen is shown by a later event the same queue handles after it, never by a fixed wait. The install and app-model suites still have helpers of their own.
 - Swift Testing (`@Test`, `#expect`, `#require`, parameterized arguments), part of the toolchain; no XCTest.
 - `PotooFakes` holds an in-memory fake of every protocol and module, wired by `FakeDevice` the way startup wires real parts, plus `FakeScenario.standard()` for previews. A `FakeWorld` stands in for the network between fake devices and the build host; everything passing through it is encoded with the real data kinds.
 - Fake-world suites run under a 20-second watchdog per test (`Watchdog`, a test trait in the fakes' tests). It waits on its own thread, so it fires even when no task can run, names the test, and aborts, which makes the Swift runtime print every thread's backtrace (CI sets `SWIFT_BACKTRACE` and lets the container trace its own processes). A time limit can't do that: it only cancels, and its granularity is minutes. Every wait in the fakes still ends when its waiter is cancelled. SwiftPM writes each test runner's event stream to a temporary file and merges them only when the run ends, so CI uploads those per-runner files too; they survive a run that was killed.

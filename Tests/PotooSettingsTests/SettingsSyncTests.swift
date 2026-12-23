@@ -5,6 +5,7 @@ import GRDB
 import PotooBurrow
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import Testing
 @testable import PotooSettings
 
@@ -19,10 +20,7 @@ private let choices = LatestRecords<String, SettingChoice>(SettingChoice.self)
 }
 
 private func settled(_ settings: SettingsModule, _ setting: SettingID, for title: TitleID?, until expected: SettingValue) async -> ResolvedSetting? {
-    for _ in 0..<1000 {
-        if let value = await settings.value(of: setting, for: title), value.value == expected { return value }
-        try? await Task.sleep(for: .milliseconds(5))
-    }
+    try? await eventually { await settings.value(of: setting, for: title)?.value == expected }
     return await settings.value(of: setting, for: title)
 }
 
@@ -55,8 +53,9 @@ private func settled(_ settings: SettingsModule, _ setting: SettingID, for title
 
         let phoneClass = SettingChoice(setting: renderScale, title: game, layer: .deviceClass(.iPhone), value: .double(0.5))
         try await burrow.burrow.data.set(phoneClass, for: phoneClass.recordKey, in: choices)
-        try await Task.sleep(for: .milliseconds(50))
-        #expect(await settings.value(of: renderScale, for: game)?.value == .double(1.25))
+        let next = SettingChoice(setting: renderScale, title: game, layer: .person, value: .double(1.5))
+        try await burrow.burrow.data.set(next, for: next.recordKey, in: choices)
+        #expect(await settled(settings, renderScale, for: game, until: .double(1.5)) == ResolvedSetting(value: .double(1.5), layer: .person))
 
         let cleared = SettingChoice(setting: renderScale, title: game, layer: .person, value: nil)
         try await burrow.burrow.data.set(cleared, for: cleared.recordKey, in: choices)

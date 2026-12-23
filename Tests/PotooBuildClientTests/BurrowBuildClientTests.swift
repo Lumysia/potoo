@@ -4,6 +4,7 @@ import Foundation
 @testable import PotooBuildClient
 import PotooBurrow
 import PotooInterface
+import PotooTestSupport
 import Synchronization
 import Testing
 
@@ -224,7 +225,7 @@ struct BurrowBuildClientTests {
     @Test func aRequestMadeBeforeBurrowOpensGoesOutOnceItDoes() async throws {
         let request = request()
         let submitting = Task { try await client.submit(request, to: hostID, attachments: []) }
-        try await Task.sleep(for: .milliseconds(50))
+        try await eventually { await !client.awaitingConnection.isEmpty }
         #expect(try await sentKinds().isEmpty)
         await client.connect(fake.burrow)
         try await submitting.value
@@ -233,7 +234,7 @@ struct BurrowBuildClientTests {
 
     @Test func aCallWaitingForBurrowEndsWhenItsTaskIsCancelled() async throws {
         let submitting = Task { try await client.submit(request(), to: hostID, attachments: []) }
-        try await Task.sleep(for: .milliseconds(50))
+        try await eventually { await !client.awaitingConnection.isEmpty }
         submitting.cancel()
         await #expect(throws: Reason.cancelled) { try await submitting.value }
     }
@@ -284,14 +285,6 @@ struct BurrowBuildClientTests {
         for await _ in client.updates(of: next.id) {}
         #expect(await client.catalog(of: hostID)?.engineCommit == "abc1234")
     }
-}
-
-func eventually(_ condition: @escaping () async -> Bool) async throws {
-    for _ in 0..<200 {
-        if await condition() { return }
-        try await Task.sleep(for: .milliseconds(10))
-    }
-    Issue.record("condition never held")
 }
 
 final class ScriptedFetch: FileFetch {

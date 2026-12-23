@@ -1,6 +1,7 @@
 import Foundation
 @testable import PotooCable
 import PotooInterface
+import PotooTestSupport
 import Synchronization
 import Testing
 
@@ -22,7 +23,7 @@ struct CableHelperTests {
         let answers = await [first, second, third]
         #expect(answers.map { $0?.path } == ["/store/held", nil, "/store/held"])
         try toHelper.fileHandleForWriting.close()
-        try await until { closed.isSet }
+        try await eventually { closed.isSet }
         #expect(await files.stored(Digest(rawValue: "held")) == nil)
         try toHost.fileHandleForWriting.close()
         await host.value
@@ -38,7 +39,7 @@ struct CableHelperTests {
             pace: .init(first: .milliseconds(10), longest: .milliseconds(40))
         ) { digest in digest.rawValue == "held" ? URL(fileURLWithPath: "/store/held") : nil }
         let running = Task { await supervisor.run() }
-        try await until { Self.lines(of: record).count >= 3 }
+        try await eventually { Self.lines(of: record).count >= 3 }
         running.cancel()
         await running.value
         #expect(Self.lines(of: record).allSatisfy { $0 == "/store/held" })
@@ -53,7 +54,7 @@ struct CableHelperTests {
             arguments: ["-c", #"echo up > "$0"; exec sleep 30"#, started.path]
         ) { _ in nil }
         let running = Task { await supervisor.run() }
-        try await until { FileManager.default.fileExists(atPath: started.path) }
+        try await eventually { FileManager.default.fileExists(atPath: started.path) }
         let clock = ContinuousClock()
         let stop = clock.now
         running.cancel()
@@ -63,11 +64,6 @@ struct CableHelperTests {
 
     private static func lines(of file: URL) -> [String] {
         ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
-    }
-
-    private func until(_ condition: @Sendable () -> Bool) async throws {
-        for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(condition())
     }
 }
 

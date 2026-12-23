@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 @testable import PotooBuildHost
 import PotooInterface
+import PotooTestSupport
 import Testing
 
 @Suite struct HostOutboxTests {
