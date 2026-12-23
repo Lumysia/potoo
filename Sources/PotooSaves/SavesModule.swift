@@ -1,5 +1,4 @@
 import Foundation
-import struct BurrowCore.AppData
 import GRDB
 import PotooBurrow
 import PotooInterface
@@ -51,7 +50,7 @@ public actor SavesModule: Saves {
     let storage: any AppStorage
     let settings: (any SettingsStore)?
     let hub = EventHub<SaveChange>()
-    var burrow: AppData?
+    let records: RecordSync
     var peer: String?
     var listener: Task<Void, Never>?
     var separating: [String: Task<Result<Void, Reason>, Never>] = [:]
@@ -73,6 +72,7 @@ public actor SavesModule: Saves {
         self.engine = engine
         self.storage = storage
         self.settings = settings
+        records = RecordSync(SavesTables.outbox, in: database)
         do {
             try SavesTables.playerMigrator().migrate(database)
             try SavesTables.deviceMigrator().migrate(store)

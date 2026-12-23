@@ -58,7 +58,7 @@ public actor PlaySessionsModule: PlaySessions {
     private var starting = false
     private var watchers: [SessionID: Task<Void, Never>] = [:]
     private var startedSignals: [SessionID: AsyncStream<Void>] = [:]
-    private var burrow: AppData?
+    private let recordSync: RecordSync
     private var identity: PersonID?
     private var inbound: Task<Void, Never>?
     private var friends: PlayingFriends?
@@ -71,6 +71,7 @@ public actor PlaySessionsModule: PlaySessions {
         self.database = database
         self.device = device
         self.parts = parts
+        recordSync = RecordSync(PlayTables.outbox, in: database)
         do {
             try PlayTables.migrator().migrate(database)
         } catch {
@@ -200,7 +201,7 @@ public actor PlaySessionsModule: PlaySessions {
         } catch {
             throw Reason(error)
         }
-        if added > 0 { await pump() }
+        if added > 0 { await recordSync.send() }
         return added
     }
 
@@ -216,7 +217,7 @@ public actor PlaySessionsModule: PlaySessions {
     }
 
     public func attach(_ data: AppData, as me: PeerDevice, directory: FriendDirectory, events: @escaping @Sendable () -> AsyncStream<BurrowEvent>) async {
-        burrow = data
+        recordSync.connect(data)
         identity = PersonID(me.person.description)
         let friends = PlayingFriends(directory: directory, events: events)
         self.friends = friends
@@ -235,7 +236,7 @@ public actor PlaySessionsModule: PlaySessions {
                 await self?.receive(records)
             }
         }
-        await pump()
+        await recordSync.send()
         if let current = try? await data.elements(in: kind) {
             await receive(current)
         }
@@ -259,11 +260,6 @@ public actor PlaySessionsModule: PlaySessions {
         _ = try? await database.write { db in
             for record in records { _ = try PlayTables.insert(record, in: db) }
         }
-    }
-
-    private func pump() async {
-        guard let burrow else { return }
-        try? await PlayTables.outbox.pump(database, to: burrow)
     }
 
     private func follow(_ connection: any EngineSession, _ followed: Followed, summary: ActiveSession) {
@@ -444,7 +440,7 @@ public actor PlaySessionsModule: PlaySessions {
             await presence.publish(nil)
         }
         guard inserted else { return true }
-        await pump()
+        await recordSync.send()
         hub.send(.ended(record))
         return true
     }

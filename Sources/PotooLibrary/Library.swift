@@ -14,12 +14,8 @@ public actor Library: GameLibrary {
     private let device: any DatabaseWriter
     private let player: any DatabaseWriter
     private let hub = EventHub<LibraryChange>()
-    private var burrow: AppData?
+    private let records: RecordSync
     private var listener: Task<Void, Never>?
-    private var pumping = false
-    private var refreshing = false
-    private var refreshAgain = false
-    private var pumpAgain = false
 
     static let outbox = RecordOutbox(module: "library", kinds: [CollectionMembership.self])
 
@@ -27,6 +23,7 @@ public actor Library: GameLibrary {
     public init(device: any DatabaseWriter, player: any DatabaseWriter) throws(Reason) {
         self.device = device
         self.player = player
+        records = RecordSync(Self.outbox, in: player)
         do {
             try Self.deviceMigrator.migrate(device)
             try Self.playerMigrator.migrate(player)
@@ -43,11 +40,11 @@ public actor Library: GameLibrary {
     /// follows the other devices. Burrow's change stream only says that something changed; the
     /// values are read afresh.
     public func connect(_ data: AppData) {
-        burrow = data
+        records.connect(data)
         listener?.cancel()
         let memberships = data.changes(in: RecordSet<CollectionMembership>(CollectionMembership.self))
         listener = Task { [weak self] in for await _ in memberships { await self?.refresh() } }
-        pump()
+        Task { await records.send() }
     }
 
     public func items() async -> [LibraryItem] {
@@ -145,58 +142,29 @@ public actor Library: GameLibrary {
 
     private func changed(_ change: LibraryChange) {
         hub.send(change)
-        pump()
-    }
-
-    private func pump() {
-        guard let burrow else { return }
-        guard !pumping else {
-            pumpAgain = true
-            return
-        }
-        pumping = true
-        Task {
-            repeat {
-                pumpAgain = false
-                try? await Self.outbox.pump(player, to: burrow)
-            } while pumpAgain
-            pumping = false
-        }
+        Task { await records.send() }
     }
 
     private func refresh() async {
-        guard !refreshing else {
-            refreshAgain = true
-            return
-        }
-        refreshing = true
-        repeat {
-            refreshAgain = false
-            await absorbBurrow()
-        } while refreshAgain
-        refreshing = false
-    }
-
-    private func absorbBurrow() async {
-        guard let burrow else { return }
-        guard let fence = try? await player.read({ db in try Self.outbox.fence(in: db) }),
-              let memberships = try? await burrow.elements(in: RecordSet<CollectionMembership>(CollectionMembership.self))
-        else { return }
-        let changed = (try? await player.write { db -> Bool in
-            var changed = false
-            let local = try Self.memberships(db)
-            for membership in memberships.symmetricDifference(local) {
-                guard try Self.outbox.mayAdopt(CollectionMembership.self, key: membership.recordKey, since: fence, in: db) else { continue }
-                if memberships.contains(membership) {
-                    try db.execute(sql: "INSERT OR IGNORE INTO library_memberships (collection, title) VALUES (?, ?)", arguments: [membership.collection, membership.title.rawValue])
-                } else {
-                    try db.execute(sql: "DELETE FROM library_memberships WHERE collection = ? AND title = ?", arguments: [membership.collection, membership.title.rawValue])
+        await records.receive { data in
+            try await data.elements(in: RecordSet<CollectionMembership>(CollectionMembership.self))
+        } adopt: { memberships, fence in
+            let changed = try await player.write { db in
+                var changed = false
+                let local = try Self.memberships(db)
+                for membership in memberships.symmetricDifference(local) {
+                    guard try Self.outbox.mayAdopt(CollectionMembership.self, key: membership.recordKey, since: fence, in: db) else { continue }
+                    if memberships.contains(membership) {
+                        try db.execute(sql: "INSERT OR IGNORE INTO library_memberships (collection, title) VALUES (?, ?)", arguments: [membership.collection, membership.title.rawValue])
+                    } else {
+                        try db.execute(sql: "DELETE FROM library_memberships WHERE collection = ? AND title = ?", arguments: [membership.collection, membership.title.rawValue])
+                    }
+                    changed = true
                 }
-                changed = true
+                return changed
             }
-            return changed
-        }) ?? false
-        if changed { hub.send(.items) }
+            if changed { hub.send(.items) }
+        }
     }
 
     static var deviceMigrator: DatabaseMigrator {
