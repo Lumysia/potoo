@@ -13,7 +13,7 @@ One rule runs through the whole design: each kind of thing has one mechanism. Ev
 - Games are prepared by a build service on any reachable host (Mac first; Linux and Windows once a cross-built package installs and runs on a real device), and devices download the result.
 - One thin build service per engine that follows the engine's own pipeline, caches every step by its exact inputs, rewrites game code once, shares one unsigned output across compatible devices, and times every step with the reason it reran.
 - Steam-like features (workshop, mods) have their data flow and layer ownership decided now, so adding them later changes no architecture.
-- No migration code while the app has no outside users.
+- No migration code while the app has no outside users, except one-time moves of data already on devices that run the app. Those are deleted at 1.0.
 
 ## 2. Hard constraints
 

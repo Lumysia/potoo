@@ -100,7 +100,7 @@ Do the work yourself, in your own session, by default: design, code, fixes and r
 
 ## Code
 
-- No backward compatibility while the project has no users: when a format or name changes, change it everywhere and delete the old one. No migrations, no old-format readers; unreadable state fails closed with a clear error.
+- No backward compatibility while the project has no users: when a format or name changes, change it everywhere and delete the old one. The one exception until 1.0 is a one-time move of saves and app data already on devices that run the app: keep it small, and note it in `docs/queue.md`, because 1.0 deletes all of them and starts from one clean data layout. Anything else unreadable fails closed with a clear error.
 - Few general mechanisms, no special cases. When something breaks, fix the shared layer or the data, not the one call site. No hard-coded lists of names, no matching on error text, hostnames or model names as a substitute for a real signal.
 - Define each list, limit or constant once and derive variants from it.
 - Reproduce a bug before fixing it; a confident guess from reading code is often wrong. If two fixes built on one assumption fail, the assumption is the bug.
