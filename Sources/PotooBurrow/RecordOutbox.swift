@@ -83,11 +83,6 @@ public struct RecordOutbox: Sendable {
         try await handler.apply(record.operation, record.payload, data)
     }
 
-    /// Hands every queued write to Burrow, oldest first.
-    public func pump(_ database: any DatabaseWriter, to data: AppData) async {
-        await OutboxSender(queue, in: database).send { record in try await apply(record, to: data) }
-    }
-
     public func isEmpty(in db: Database) throws -> Bool {
         try Int.fetchOne(db, sql: "SELECT COUNT(*) FROM \(table)") == 0
     }
