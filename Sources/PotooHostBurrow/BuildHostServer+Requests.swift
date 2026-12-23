@@ -97,7 +97,7 @@ extension BuildHostServer {
         }
     }
 
-    private static func finish(_ fetch: any FileFetch) async throws(Reason) {
+    static func finish(_ fetch: any FileFetch) async throws(Reason) {
         for await progress in fetch.progress {
             switch progress.state {
             case .done: return

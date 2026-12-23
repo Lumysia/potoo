@@ -99,6 +99,35 @@ public struct HostCatalog: DataKind {
         self.settings = settings
         self.published = published
     }
+
+    /// The same for two catalogs that offer the same, whenever they were published.
+    public var offer: Digest {
+        get throws(Reason) {
+            var undated = self
+            undated.published = Date(timeIntervalSince1970: 0)
+            return .sha256(of: try Wire.encode(undated))
+        }
+    }
+}
+
+/// Message from a build host in place of a `HostCatalog` longer than a message may be. The
+/// catalog, encoded as in its own message, is this one's only attachment.
+public struct LongHostCatalog: DataKind {
+    public static let descriptor = DataKindDescriptor(name: "potoo.long-host-catalog", version: 1, category: .message(.app))
+    /// A longer file is no catalog and isn't fetched.
+    public static let largestFile: UInt64 = 16 * 1024 * 1024
+
+    /// The version of `HostCatalog` the file is written in.
+    public var version: UInt32
+    /// The catalog's `offer`.
+    public var offer: Digest
+    public var published: Date
+
+    public init(offer: Digest, published: Date) {
+        version = HostCatalog.descriptor.version
+        self.offer = offer
+        self.published = published
+    }
 }
 
 /// Message from a device to a build host asking for a build. Code mod files travel as its

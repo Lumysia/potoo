@@ -19,6 +19,7 @@ public actor BurrowBuildClient: BuildServiceClient {
     let cableChanges: @Sendable (URL) -> AsyncStream<Void>
     var connection: Connection?
     var catalogs: [PotooInterface.PersonID: HostCatalog] = [:]
+    var arrivingCatalogs: [PotooInterface.PersonID: ArrivingCatalog] = [:]
     var statuses: [PotooInterface.PersonID: HostStatus] = [:]
     var names: [PotooInterface.PersonID: String] = [:]
     var hostOf: [BuildRequestID: PotooInterface.PersonID] = [:]
@@ -70,7 +71,7 @@ public actor BurrowBuildClient: BuildServiceClient {
         for friend in friends { await read(friend) }
     }
 
-    private var known: Set<PotooInterface.PersonID> { Set(catalogs.keys).union(statuses.keys) }
+    var known: Set<PotooInterface.PersonID> { Set(catalogs.keys).union(statuses.keys) }
 
     public func hosts() async -> [BuildHost] {
         known.map { BuildHost(id: $0, name: names[$0] ?? $0.rawValue, status: statuses[$0]) }.sorted { $0.id < $1.id }
@@ -348,13 +349,9 @@ extension BurrowBuildClient {
             case BuildRequest.descriptor.name where !fromHost:
                 hostOf[try BuildRequest.decoded(from: payload.bytes, version: payload.version).id] = host
             case HostCatalog.descriptor.name where fromHost:
-                let catalog = try HostCatalog.decoded(from: payload.bytes, version: payload.version)
-                if names[host] == nil { await name(friend) }
-                if let last = catalogs[host], last.published > catalog.published { return }
-                let isNew = !known.contains(host)
-                catalogs[host] = catalog
-                if isNew { hub.send(.hosts) }
-                hub.send(.catalog(host))
+                await take(try HostCatalog.decoded(from: payload.bytes, version: payload.version), from: friend)
+            case LongHostCatalog.descriptor.name where fromHost:
+                fetch(try LongHostCatalog.decoded(from: payload.bytes, version: payload.version), in: message.attachments.first?.file, from: friend)
             case BuildAccepted.descriptor.name where fromHost:
                 let accepted = try BuildAccepted.decoded(from: payload.bytes, version: payload.version)
                 hostOf[accepted.request] = host
@@ -403,6 +400,7 @@ extension BurrowBuildClient {
     }
 
     func forget(_ host: PotooInterface.PersonID) {
+        arrivingCatalogs.removeValue(forKey: host)?.task.cancel()
         let catalog = catalogs.removeValue(forKey: host)
         let status = statuses.removeValue(forKey: host)
         guard catalog != nil || status != nil else { return }
