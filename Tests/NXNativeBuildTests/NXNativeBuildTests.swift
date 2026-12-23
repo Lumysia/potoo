@@ -160,7 +160,7 @@ struct ControlArtTests {
     }
 }
 
-struct DisplayVersionTests {
+struct ControlDataTests {
     @Test func theDisplayVersionIsReadFromTheControlDataAndAnEmptyFieldMeansNone() throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "control-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -168,10 +168,10 @@ struct DisplayVersionTests {
         try FileManager.default.createDirectory(at: title, withIntermediateDirectories: true)
         var nacp = Data(count: 0x4000)
         try nacp.write(to: title.appending(path: "control.nacp"))
-        #expect(NXNativeBuilder.displayVersion(in: folder) == nil)
+        #expect(NXNativeBuilder.controlData(in: folder).flatMap(NXNativeBuilder.displayVersion(in:)) == nil)
         nacp.replaceSubrange(0x3060..<0x3066, with: Data("1.2.0\u{0}".utf8))
         try nacp.write(to: title.appending(path: "control.nacp"))
-        #expect(NXNativeBuilder.displayVersion(in: folder) == "1.2.0")
+        #expect(NXNativeBuilder.controlData(in: folder).flatMap(NXNativeBuilder.displayVersion(in:)) == "1.2.0")
     }
 }
 

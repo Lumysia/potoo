@@ -28,7 +28,7 @@ struct SaveImportTests {
         await model.pickUp()
 
         #expect(model.question == nil)
-        #expect(model.outcomes == [.imported(game: lantern.name, player: TestWorld.player.name)])
+        #expect(model.outcomes == [.imported(game: lantern.name.resolved(), player: TestWorld.player.name)])
         #expect(await world.device.engine.localSaveData(of: lantern.title) == Data("a harvest from elsewhere".utf8))
         #expect(items(in: model, SaveImportModel.doneFolder) == [lantern.title.rawValue])
         #expect(items(in: model, "").sorted() == [SaveImportModel.doneFolder])
@@ -46,7 +46,7 @@ struct SaveImportTests {
         model.answer(SaveImportModel.Answer(title: lantern.title, player: ren))
         await picking.value
 
-        #expect(model.outcomes == [.imported(game: lantern.name, player: ren.name)])
+        #expect(model.outcomes == [.imported(game: lantern.name.resolved(), player: ren.name)])
         #expect(await world.device.engine.localSaveData(of: lantern.title, part: .player(ren.slot)) == Data("an evening in the valley".utf8))
 
         model.clearOutcomes()
@@ -56,7 +56,7 @@ struct SaveImportTests {
         #expect(second.games.isEmpty)
         model.answer(SaveImportModel.Answer(player: ren))
         await again.value
-        #expect(model.outcomes == [.alreadyIn(game: lantern.name, player: ren.name)])
+        #expect(model.outcomes == [.alreadyIn(game: lantern.name.resolved(), player: ren.name)])
     }
 
     @Test func aFolderWithNoSaveIsSetAside() async throws {

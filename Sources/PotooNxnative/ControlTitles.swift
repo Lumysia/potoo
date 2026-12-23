@@ -1,7 +1,7 @@
 import Foundation
 import ZIPFoundation
 
-enum ControlTitles {
+package enum ControlTitles {
     enum Format: UInt8 {
         case plain = 0
         case compressed = 1
@@ -13,7 +13,7 @@ enum ControlTitles {
     static let formatOffset = 0x3215
     static let inflatedSize = 32 * entrySize
 
-    static func read(_ control: Data) -> [(tag: String, title: String)] {
+    package static func read(_ control: Data) -> [(tag: String, title: String)] {
         guard let entries = entries(in: [UInt8](control)) else { return [] }
         return zip(ControlLanguages.all, stride(from: 0, to: entries.count, by: entrySize)).compactMap { language, start in
             let field = entries[start..<(start + nameSize)].prefix { $0 != 0 }

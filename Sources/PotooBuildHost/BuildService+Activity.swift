@@ -39,8 +39,11 @@ extension BuildService {
     }
 
     private static func names(_ db: Database) throws -> [String: String] {
-        let bases = try SourceRow.filter(Column("kind") == SourceDescription.Kind.base.rawValue && Column("title") != nil).fetchAll(db)
-        return Dictionary(bases.compactMap { row in row.title.map { ($0, displayName(of: row.name)) } }, uniquingKeysWith: { first, _ in first })
+        let sources = try SourceRow.filter(Column("title") != nil).order(Column("title"), Column("version")).fetchAll(db)
+        let named = try storedNames(db)
+        return Dictionary(grouping: sources) { $0.title ?? "" }.compactMapValues { rows in
+            rows.last { $0.kind == .base }.map { name(of: $0, updates: rows, in: named).resolved() }
+        }
     }
 
     /// Carries out what the owner said about a job or a stored build.

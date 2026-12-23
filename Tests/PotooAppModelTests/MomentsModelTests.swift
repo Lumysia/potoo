@@ -63,7 +63,7 @@ struct MomentsModelTests {
         #expect(mine.map(\.title) == [items[0].title, items[1].title])
         #expect(mine.first?.players == ["juno"])
         #expect(mine.first?.played == .seconds(45 * 60))
-        #expect(mine.first?.gameName == items[0].name)
+        #expect(mine.first?.gameName == items[0].name.resolved())
     }
 
     @Test func searchMatchesTextAndAuthorInFeedOrder() async throws {

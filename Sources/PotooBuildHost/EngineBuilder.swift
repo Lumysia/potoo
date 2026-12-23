@@ -147,13 +147,16 @@ public struct SourceDescription: Codable, Hashable, Sendable {
     public var covers: [String: URL]?
     /// The version the game shows players (`1.2.0`), from the package's control data.
     public var displayVersion: String?
+    /// The package's own name by BCP-47 language tag, from its control data; empty when it has none.
+    public var names: [String: String]
 
-    public init(title: TitleID, kind: Kind, version: Int64, covers: [String: URL]? = nil, displayVersion: String? = nil) {
+    public init(title: TitleID, kind: Kind, version: Int64, covers: [String: URL]? = nil, displayVersion: String? = nil, names: [String: String] = [:]) {
         self.title = title
         self.kind = kind
         self.version = version
         self.covers = covers
         self.displayVersion = displayVersion
+        self.names = names
     }
 }
 
@@ -176,7 +179,7 @@ public protocol EngineBuilder: Sendable {
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain
 
     /// What each file is; nil for a file that is no game package (a code mod). The packages'
-    /// control data (art, display version) is written under `control`, which the caller removes
+    /// control data (art, names, display version) is written under `control`, which the caller removes
     /// once it has taken the files.
     func describe(_ files: [URL], control: URL) async throws(Reason) -> [SourceDescription?]
 

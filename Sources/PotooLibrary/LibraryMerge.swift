@@ -46,7 +46,7 @@ public enum LibraryMerge {
     private static func oldGames(_ db: Database) throws -> ([LibraryEntry], [TitleID: PlayChoice])? {
         guard try db.tableExists("library_entries") else { return nil }
         let payloads = try Data.fetchAll(db, sql: "SELECT payload FROM library_entries")
-        let entries = try payloads.filter { try Wire.decode(Removal.self, from: $0).removed != true }.map { try Wire.decode(LibraryEntry.self, from: $0) }
+        let entries = try payloads.filter { try Wire.decode(Removal.self, from: $0).removed != true }.map { try Wire.decode(LibraryEntry.self, from: Library.localizingName(in: $0)) }
         let kept = Set(entries.map(\.title))
         return (entries, try Library.choices(db).filter { kept.contains($0.key) })
     }

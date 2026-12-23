@@ -37,6 +37,31 @@ struct LibraryTests {
         #expect(await first.item(game.title)?.isFavorite == true)
     }
 
+    @Test func aGameTakesItsHostsNewerNamesAndNoOtherHosts() async throws {
+        let library = try Library(device: try DatabaseQueue(), player: try DatabaseQueue())
+        try await library.add(game, from: host)
+        let added = try #require(await library.item(game.title)).entry.added
+        var renamed = game
+        renamed.name = LocalizedText(["en-US": "Mountain Trail", "zh-Hans": "山径"])
+        try await library.update(from: [renamed], on: "host-2")
+        #expect(await library.item(game.title)?.entry.name == "Mountain Trail")
+        try await library.update(from: [renamed], on: host)
+        let entry = try #require(await library.item(game.title)).entry
+        #expect(entry.name == renamed.name)
+        #expect(entry.added == added)
+    }
+
+    @Test func anEntryStoredWithAPlainNameIsKept() async throws {
+        let device = try DatabaseQueue()
+        _ = try Library(device: device, player: try DatabaseQueue())
+        try await device.write { db in
+            try db.execute(sql: "DELETE FROM grdb_migrations WHERE identifier = 'library.localized-names'")
+            try db.execute(sql: "INSERT INTO library_entries (title, payload) VALUES (?, ?)", arguments: [game.title.rawValue, Data(#"{"added":0,"host":"host-1","name":"Mountain Trail","title":"0100000000010000"}"#.utf8)])
+        }
+        let library = try Library(device: device, player: try DatabaseQueue())
+        #expect(await library.item(game.title)?.entry.name == "Mountain Trail")
+    }
+
     @Test func collectionsWorkWithoutBurrowAndAreHandedOverLater() async throws {
         let player = try DatabaseQueue()
         let library = try Library(device: try DatabaseQueue(), player: player)

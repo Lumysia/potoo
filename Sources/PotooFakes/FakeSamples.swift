@@ -17,11 +17,11 @@ public enum FakeSamples {
     )
 
     public static func coverArt(of game: HostGame) -> Data {
-        coverArt(named: game.name)
+        coverArt(named: game.name.resolved(for: ["en"]))
     }
 
     public static func bannerArt(of game: HostGame) -> Data {
-        bannerArt(named: game.name)
+        bannerArt(named: game.name.resolved(for: ["en"]))
     }
 
     static func image(of data: Data) -> CoverImage {

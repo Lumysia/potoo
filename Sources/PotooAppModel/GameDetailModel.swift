@@ -123,7 +123,7 @@ public final class GameDetailModel {
         let game = await services.offer(of: choice, title: title)
         return Source(
             version: game?.versions.first { $0.update == choice.update },
-            addOns: game?.dlc.filter { choice.dlc.contains($0.digest) }.map(\.name) ?? []
+            addOns: game?.dlc.filter { choice.dlc.contains($0.digest) }.map { $0.name.resolved() } ?? []
         )
     }
 

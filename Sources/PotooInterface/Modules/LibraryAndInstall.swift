@@ -29,6 +29,8 @@ public protocol GameLibrary: Sendable {
     func item(_ title: TitleID) async -> LibraryItem?
     /// Adds a game a build host offers.
     func add(_ game: HostGame, from host: PersonID) async throws(Reason)
+    /// Takes what `host`'s catalog now says of the games added from it, such as their names.
+    func update(from games: [HostGame], on host: PersonID) async throws(Reason)
     func remove(_ title: TitleID) async throws(Reason)
     func setMember(_ title: TitleID, of collection: String, _ isMember: Bool) async throws(Reason)
     func choice(for title: TitleID) async -> PlayChoice?

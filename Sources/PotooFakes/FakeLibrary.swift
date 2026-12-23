@@ -43,6 +43,17 @@ public actor FakeGameLibrary: GameLibrary {
         hub.send(.items)
     }
 
+    public func update(from games: [HostGame], on host: PersonID) async throws(Reason) {
+        var changed = false
+        for game in games {
+            guard var entry = entries[game.title], entry.host == host, entry.name != game.name else { continue }
+            entry.name = game.name
+            entries[game.title] = entry
+            changed = true
+        }
+        if changed { hub.send(.items) }
+    }
+
     public func remove(_ title: TitleID) async throws(Reason) {
         guard entries.removeValue(forKey: title) != nil else { throw .notFound }
         choices[title] = nil

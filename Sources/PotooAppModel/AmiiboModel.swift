@@ -185,7 +185,7 @@ public final class AmiiboModel {
         let inLibrary = Set((await gameLibrary?.items() ?? []).map { $0.entry.title.rawValue.uppercased() })
         games = (catalog.games.filter { inLibrary.contains($0.id.rawValue.uppercased()) }, catalog.games.filter { !inLibrary.contains($0.id.rawValue.uppercased()) })
         if let game {
-            gameName = await gameLibrary?.item(game)?.entry.name ?? catalog.games.first { $0.id.rawValue.uppercased() == game.rawValue.uppercased() }?.name
+            gameName = await gameLibrary?.item(game)?.entry.name.resolved() ?? catalog.games.first { $0.id.rawValue.uppercased() == game.rawValue.uppercased() }?.name
         } else {
             gameName = nil
         }

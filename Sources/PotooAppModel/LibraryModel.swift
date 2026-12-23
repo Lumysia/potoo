@@ -82,7 +82,7 @@ public final class LibraryModel {
     public var shelves: [Shelf] {
         guard filter == .all else { return [] }
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fitting = offers.filter { query.isEmpty || $0.game.name.localizedStandardContains(query) }
+        let fitting = offers.filter { query.isEmpty || $0.game.name.resolved().localizedStandardContains(query) }
         return Dictionary(grouping: fitting, by: \.host).map { Shelf(host: $0.key, offers: $0.value) }
             .sorted { $0.host.name.localizedStandardCompare($1.host.name) == .orderedAscending }
     }
@@ -199,7 +199,7 @@ public final class LibraryModel {
         for sources in found.values.map(\.newestFirst) {
             offers.append(Offer(sources: sources, cover: await services.covers.cover(of: sources[0].game, from: sources[0].host.id)))
         }
-        self.offers = offers.sorted { $0.game.name.localizedStandardCompare($1.game.name) == .orderedAscending }
+        self.offers = offers.sorted { $0.game.name.resolved().localizedStandardCompare($1.game.name.resolved()) == .orderedAscending }
         isLoaded = true
     }
 }
