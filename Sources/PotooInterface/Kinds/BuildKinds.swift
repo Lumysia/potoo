@@ -39,8 +39,11 @@ public struct HostGame: Codable, Hashable, Sendable {
     /// The game's wide key art (16:9) from its shop listing, when the host found one; fetched
     /// like a cover.
     public var banner: CoverImage?
+    /// What the next builds of the game will be made of, for each platform and set of game files
+    /// the host has built; nil from a host that doesn't say.
+    public var next: [NextBuild]?
 
-    public init(title: TitleID, name: String, base: Digest, versions: [Version], dlc: [Content] = [], covers: [String: CoverImage] = [:], banner: CoverImage? = nil) {
+    public init(title: TitleID, name: String, base: Digest, versions: [Version], dlc: [Content] = [], covers: [String: CoverImage] = [:], banner: CoverImage? = nil, next: [NextBuild]? = nil) {
         self.title = title
         self.name = name
         self.base = base
@@ -48,6 +51,7 @@ public struct HostGame: Codable, Hashable, Sendable {
         self.dlc = dlc
         self.covers = covers
         self.banner = banner
+        self.next = next
     }
 
     /// Every image the host offers for the game.

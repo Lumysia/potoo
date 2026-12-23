@@ -10,12 +10,12 @@ import Testing
         let rig = try await Rig.make()
         let first = try await rig.install()
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
-        #expect(await rig.state().updateAvailable == false)
+        #expect(await rig.state().update == nil)
         let builds = await rig.host.buildsRun
 
         await rig.host.moveEngine(to: "engine-2")
         try await rig.host.publish(to: [Rig.person])
-        try await eventually { await rig.state().updateAvailable }
+        try await eventually { await rig.state().update != nil }
         try await Task.sleep(for: .milliseconds(300))
         let offered = await rig.state()
         #expect(offered.current?.request == first.request && offered.preparation == nil)
@@ -26,7 +26,7 @@ import Testing
         let state = await rig.state()
         #expect(state.current?.artifact.engineCommit == "engine-2")
         #expect(state.fallback?.request == first.request && state.awaitingFirstLaunch)
-        #expect(state.updateAvailable == false)
+        #expect(state.update == nil)
 
         let second = try #require(state.current?.request)
         try await rig.host.publish(to: [Rig.person])
@@ -87,6 +87,26 @@ import Testing
         try await rig.host.publish(to: [Rig.person])
         try await eventually { await rig.settled(after: first.request) }
         #expect(await rig.state().current?.artifact.gameBuild == GameBuildID("build-\(Rig.game.versions[1].update!.rawValue)"))
+        await rig.finish()
+    }
+
+    @Test("an update says how much it downloads, and whether the shaders are made again", arguments: [
+        (Set<ChunkRole>([.code]), GameUpdate.Estimate(download: 2048, remakesShaders: false)),
+        (Set<ChunkRole>([.code, .shaderLibrary]), GameUpdate.Estimate(download: 2048 + 1024, remakesShaders: true)),
+    ])
+    func anUpdateSaysHowBigItIs(remade: Set<ChunkRole>, estimate: GameUpdate.Estimate) async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+
+        await rig.host.moveEngine(to: "engine-2", remaking: remade)
+        try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.state().update != nil }
+        #expect(await rig.state().update?.estimate == estimate)
+
+        await rig.host.moveEngine(to: "engine-3")
+        try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.state().update == GameUpdate() }
         await rig.finish()
     }
 

@@ -23,6 +23,7 @@ public actor FakeBuildHost {
     private var failure: (step: String, reason: Reason)?
     private var jobs: [Digest: Job] = [:]
     private var built: [Digest: ArtifactManifest] = [:]
+    private var finished: [(manifest: BuildManifest, artifact: ArtifactManifest)] = []
     private var waiting: [Digest] = []
     private var queuedBuilds = 0
 
@@ -49,12 +50,20 @@ public actor FakeBuildHost {
         try await publishStatus()
     }
 
-    /// Holds new jobs until `release()`, to watch a build in progress.
-    /// Builds with another engine commit from now on; `publish(to:)` tells the host's people.
-    public func moveEngine(to commit: String) {
+    /// Builds with another engine commit from now on; `publish(to:)` tells the host's people, with
+    /// what the next builds make again when `remaking` says it.
+    public func moveEngine(to commit: String, remaking remade: Set<ChunkRole>? = nil) {
         catalog.engineCommit = commit
+        for index in catalog.games.indices {
+            catalog.games[index].next = remade.map { remade in
+                finished.filter { $0.manifest.title == catalog.games[index].title }.map { manifest, artifact in
+                    NextBuild(after: artifact, platform: manifest.target.platform, sources: Set([manifest.base] + manifest.dlc + [manifest.update].compactMap(\.self)), remade: remade)
+                }
+            }
+        }
     }
 
+    /// Holds new jobs until `release()`, to watch a build in progress.
     public func hold(_ holds: Bool) {
         holdsJobs = holds
     }
@@ -135,6 +144,7 @@ public actor FakeBuildHost {
         }
         let artifact = await makeArtifact(for: job.manifest, key: key, gameData: gameData)
         built[key] = artifact
+        finished.append((job.manifest, artifact))
         let finished = jobs.removeValue(forKey: key) ?? job
         try await sendToRequesters(of: finished) { BuildFinished(request: $0, result: .built(artifact)) }
         try await publishStatus()
