@@ -23,7 +23,7 @@ private actor Module {
 }
 
 struct LogTests {
-    @Test func `an actor is back on itself after a step that left it`() async {
+    @Test func anActorIsBackOnItselfAfterAStepThatLeftIt() async {
         #expect(await Module().attempted() == 1)
         #expect(await Module().inTurn(Turns()) == 1)
     }
