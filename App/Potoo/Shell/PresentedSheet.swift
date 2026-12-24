@@ -85,6 +85,11 @@ private struct PresentedSheet: View {
                     .sheetSize()
                     .growsFrom(.newMoment, in: origins)
             }
+        case .gameSigning:
+            if let signing = app.gameSigning {
+                GameSigningSheet(model: signing)
+                    .sheetSize()
+            }
         case .gameSettings(let request):
             #if os(macOS)
             GameSettingsSheet(request: request, app: app)

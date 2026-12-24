@@ -155,7 +155,20 @@ struct GameDetailView: View {
             Text(reason.message)
                 .font(.footnote)
                 .foregroundStyle(Theme.failure)
+        } else if let reason = blocker(of: game) {
+            Text(reason.message)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func blocker(of game: Game) -> Reason? {
+        game.isInstalled && game.install.preparation == nil ? game.install.blocked : nil
+    }
+
+    private func setUpSigning() {
+        app.present(.gameSigning)
     }
 
     private func actions(_ game: Game) -> some View {
@@ -198,6 +211,11 @@ struct GameDetailView: View {
                     .disabled(!isStoppable)
             case .view:
                 EmptyView()
+            }
+            if app.gameSigning != nil, blocker(of: game)?.asksForCertificate == true {
+                Button("Set Up Game Signing", action: setUpSigning)
+                    .buttonStyle(.borderedProminent)
+                    .controllerFocus(isDefault: true, shape: .capsule, action: setUpSigning)
             }
             if model.canUpdate {
                 AsyncButton("Update") { await model.install() }

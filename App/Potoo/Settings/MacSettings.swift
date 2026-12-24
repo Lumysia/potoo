@@ -37,7 +37,7 @@ struct MacSettings: View {
                         pane { ConsoleFilesView(model: console).environment(app) }
                     }
                 }
-                if let signing = app.gameSigning() {
+                if let signing = app.gameSigning {
                     Tab("Signing", systemImage: "signature", value: Pane.signing) {
                         pane { GameSigningView(model: signing).environment(app) }
                     }
@@ -65,7 +65,7 @@ struct MacSettings: View {
         guard let app = players.app else { return [.games, .appearance, .storage] }
         var panes: [Pane] = [.games, .appearance, .storage]
         if app.systemFiles() != nil { panes.append(.console) }
-        if app.gameSigning() != nil { panes.append(.signing) }
+        if app.gameSigning != nil { panes.append(.signing) }
         if app.amiibo() != nil { panes.append(.amiibo) }
         if app.identity.burrow != nil { panes.append(.network) }
         return panes

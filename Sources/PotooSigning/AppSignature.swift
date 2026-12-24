@@ -25,6 +25,9 @@ public struct AppSignature: Sendable {
         self.init(team: certificates.isEmpty ? nil : signature?.team, trusted: Set(plist?["DeveloperCertificates"] as? [Data] ?? []), certificates: certificates)
     }
 
+    /// The developer's certificate, nil when a store signed the app.
+    var signer: Certificate? { team.flatMap { team in certificates.first { $0.team == team } } }
+
     func refusal(of certificate: Certificate, at time: Date) -> Reason? {
         if let team = certificate.team, team != self.team { return Reason.signingCertificateForAnotherApp.with(["team": team]) }
         if !trusted.isEmpty, !trusted.contains(certificate.bytes) { return .signingCertificateForAnotherApp }

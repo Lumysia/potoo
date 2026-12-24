@@ -17,12 +17,15 @@ public struct SigningCertificate: Hashable, Sendable {
 public struct GameSigningState: Hashable, Sendable {
     /// Whether games run on this device only once they are signed with a certificate.
     public var isRequired: Bool
+    /// The certificate this copy of the app was signed with, nil when it isn't signed by a developer.
+    public var app: SigningCertificate?
     public var certificate: SigningCertificate?
     /// Why the certificate can't sign games now, nil when it can or there is none.
     public var problem: Reason?
 
-    public init(isRequired: Bool, certificate: SigningCertificate? = nil, problem: Reason? = nil) {
+    public init(isRequired: Bool, app: SigningCertificate? = nil, certificate: SigningCertificate? = nil, problem: Reason? = nil) {
         self.isRequired = isRequired
+        self.app = app
         self.certificate = certificate
         self.problem = problem
     }
@@ -32,8 +35,8 @@ public struct GameSigningState: Hashable, Sendable {
 /// installed with, and its private key. It is kept in this device's Keychain and never leaves it.
 public protocol GameSigning: Sendable {
     func state() async -> GameSigningState
-    /// Reads a certificate with its private key (a `.p12` file). One that can't sign for this app
-    /// is refused, and the one before it stays.
-    func importCertificate(from file: URL, password: String) async throws(Reason)
+    /// Reads a certificate with its private key (what a `.p12` file holds). One that can't sign for
+    /// this app is refused, and the one before it stays.
+    func importCertificate(_ file: Data, password: String) async throws(Reason)
     func removeCertificate() async throws(Reason)
 }

@@ -1,6 +1,86 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ Didn’t Open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wurde nicht geöffnet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no se abrió"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ne s’est pas ouvert"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@を開けませんでした"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能打开 %@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒能打開 %@"
+          }
+        }
+      }
+    },
+    "App Store and TestFlight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store und TestFlight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store y TestFlight"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store et TestFlight"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App StoreとTestFlight"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 和 TestFlight"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store 和 TestFlight"
+          }
+        }
+      }
+    },
     "Asking to Join": {
       "localizations": {
         "de": {
@@ -77,6 +157,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "有人在玩遊戲，建置主機已暫停"
+          }
+        }
+      }
+    },
+    "Certificate Potoo Was Installed With": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zertifikat, mit dem Potoo installiert wurde"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificado con el que se instaló Potoo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificat avec lequel Potoo a été installé"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooのインストールに使われた証明書"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装 Potoo 时用的证书"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝 Potoo 時用的憑證"
           }
         }
       }
@@ -321,6 +441,246 @@
         }
       }
     },
+    "Games start on this Mac without a certificate. With one, Potoo signs them as it is signed itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Mac starten Spiele auch ohne Zertifikat. Mit einem Zertifikat signiert Potoo sie so, wie es selbst signiert ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este Mac los juegos se inician sin certificado. Con uno, Potoo los firma igual que está firmada la propia app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur ce Mac, les jeux démarrent sans certificat. Avec un certificat, Potoo les signe comme il est lui-même signé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacでは、証明書がなくてもゲームを起動できます。証明書を読み込むと、Potoo自身と同じ署名をゲームに付けます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台 Mac 上，没有证书也能启动游戏。导入证书后，Potoo 会用和自己相同的签名来签游戏。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在這部 Mac 上，沒有憑證也能啟動遊戲。輸入憑證後，Potoo 會用和自己相同的簽署來簽遊戲。"
+          }
+        }
+      }
+    },
+    "Get It from %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus %@ holen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtenerlo de %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’obtenir depuis %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@から取得"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从 %@ 获取"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從 %@ 取得"
+          }
+        }
+      }
+    },
+    "Go back and choose Get It from Feather, or import the .p12 file you added to Feather yourself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geh zurück und wähle „Aus Feather holen“, oder importiere die .p12-Datei, die du selbst zu Feather hinzugefügt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve atrás y elige obtenerlo de Feather, o importa el archivo .p12 que tú añadiste a Feather."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenez en arrière et choisissez de l’obtenir depuis Feather, ou importez le fichier .p12 que vous avez ajouté à Feather."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前のページに戻って「Featherから取得」を選ぶか、Featherに自分で追加した.p12ファイルを読み込みます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到上一页，选“从 Feather 获取”，或者导入你当初加进 Feather 的那个 .p12 文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到上一頁，選「從 Feather 取得」，或者輸入你當初加進 Feather 的那個 .p12 檔案。"
+          }
+        }
+      }
+    },
+    "Go back and choose Get It from SideStore or AltStore, then confirm there. AltStore first asks for a password; any will do. This needs at least SideStore 0.6.2 or AltStore 2.2.1.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geh zurück, wähle „Aus SideStore holen“ oder „Aus AltStore holen“ und bestätige dort. AltStore fragt zuerst nach einem Passwort; jedes ist recht. Dafür brauchst du mindestens SideStore 0.6.2 oder AltStore 2.2.1."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve atrás, elige obtenerlo de SideStore o de AltStore y confirma allí. AltStore pide antes una contraseña; sirve cualquiera. Hace falta al menos SideStore 0.6.2 o AltStore 2.2.1."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenez en arrière, choisissez de l’obtenir depuis SideStore ou AltStore, puis confirmez là-bas. AltStore demande d’abord un mot de passe ; n’importe lequel convient. Il faut au moins SideStore 0.6.2 ou AltStore 2.2.1."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前のページに戻って「SideStoreから取得」か「AltStoreから取得」を選び、開いたアプリで確認します。AltStoreでは先にパスワードを聞かれますが、何でもかまいません。SideStore 0.6.2以降またはAltStore 2.2.1以降が必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到上一页，选“从 SideStore 获取”或“从 AltStore 获取”，再到那边确认。AltStore 会先让你设一个密码，随便设就行。需要 SideStore 0.6.2 或 AltStore 2.2.1 以上的版本。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回到上一頁，選「從 SideStore 取得」或「從 AltStore 取得」，再到那邊確認。AltStore 會先讓你設一個密碼，隨便設就行。需要 SideStore 0.6.2 或 AltStore 2.2.1 以上的版本。"
+          }
+        }
+      }
+    },
+    "If the store makes a new certificate later, Potoo tells you here, and you get it once more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn der Store später ein neues Zertifikat erstellt, sagt Potoo es dir hier, und du holst es noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si la tienda crea más adelante un certificado nuevo, Potoo te avisa aquí y lo obtienes otra vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si le store crée plus tard un nouveau certificat, Potoo vous le signale ici et vous l’obtenez à nouveau."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストアがあとで新しい証明書を作った場合は、ここでお知らせするので、もう一度取得してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "商店以后换了新证书的话，Potoo 会在这里告诉你，再获取一次就好。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "商店以後換了新憑證的話，Potoo 會在這裡告訴你，再取得一次就好。"
+          }
+        }
+      }
+    },
+    "Import Certificate File…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zertifikatdatei importieren …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar archivo de certificado…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer un fichier de certificat…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "証明書ファイルを読み込む…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入证书文件…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入憑證檔案…"
+          }
+        }
+      }
+    },
     "Invite Friends": {
       "localizations": {
         "de": {
@@ -357,6 +717,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "邀請好友"
+          }
+        }
+      }
+    },
+    "iPhone and iPad run only signed games, so Potoo signs each one here with your certificate. Until you import it, games still download and stay, but don’t start.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone und iPad führen nur signierte Spiele aus, deshalb signiert Potoo jedes hier mit deinem Zertifikat. Bis du es importierst, werden Spiele geladen und bleiben da, starten aber nicht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El iPhone y el iPad solo ejecutan juegos firmados, así que Potoo firma cada uno aquí con tu certificado. Hasta que lo importes, los juegos se descargan y se conservan, pero no se inician."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’iPhone et l’iPad n’exécutent que des jeux signés ; Potoo signe donc chacun ici avec votre certificat. Tant que vous ne l’avez pas importé, les jeux se téléchargent et restent là, mais ne démarrent pas."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhoneとiPadでは署名されたゲームだけが動くため、Potooがこのデバイスであなたの証明書を使って署名します。読み込むまでの間も、ゲームはダウンロードされて残りますが、起動はできません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 和 iPad 只运行签过名的游戏，所以 Potoo 会在这台设备上用你的证书给每款游戏签名。导入证书之前，游戏照样能下载，也会保留，只是不能启动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone 和 iPad 只執行簽署過的遊戲，所以 Potoo 會在這部裝置上用你的憑證簽署每款遊戲。輸入憑證之前，遊戲照樣能下載，也會保留，只是不能啟動。"
+          }
+        }
+      }
+    },
+    "It isn’t on this device, or its version can’t share its certificate yet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die App ist nicht auf diesem Gerät, oder ihre Version kann ihr Zertifikat noch nicht weitergeben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La app no está en este dispositivo o su versión aún no puede compartir su certificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’app n’est pas sur cet appareil, ou sa version ne peut pas encore partager son certificat."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスにないか、証明書を渡せないバージョンです。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备上没有它，或者它的版本还不能分享证书。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這部裝置上沒有它，或者它的版本還不能分享憑證。"
           }
         }
       }
@@ -437,6 +877,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 人"
+          }
+        }
+      }
+    },
+    "Matches this copy of Potoo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passt zu diesem Potoo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coincide con esta copia de Potoo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correspond à cette copie de Potoo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このPotooと一致しています"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "与这份 Potoo 匹配"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "與這份 Potoo 相符"
           }
         }
       }
@@ -1486,46 +1966,6 @@
         }
       }
     },
-    "Certificate Password": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zertifikatpasswort"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contraseña del certificado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mot de passe du certificat"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "証明書のパスワード"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "证书密码"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "憑證密碼"
-          }
-        }
-      }
-    },
     "Choose another photo.": {
       "localizations": {
         "de": {
@@ -2326,46 +2766,6 @@
         }
       }
     },
-    "Games start on this Mac without a certificate. With one, Potoo signs them as it is signed itself. It stays in this Mac’s Keychain and is never sent anywhere.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf diesem Mac starten Spiele auch ohne Zertifikat. Mit einem Zertifikat signiert Potoo sie so, wie es selbst signiert ist. Es bleibt im Schlüsselbund dieses Mac und wird nirgendwohin gesendet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En este Mac los juegos se inician sin certificado. Con uno, Potoo los firma igual que está firmada la propia app. Se guarda en el llavero de este Mac y nunca se envía a ningún sitio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sur ce Mac, les jeux démarrent sans certificat. Avec un certificat, Potoo les signe comme il est lui-même signé. Il reste dans le trousseau de ce Mac et n’est jamais envoyé."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このMacでは、証明書がなくてもゲームを起動できます。証明書を読み込むと、Potoo自身と同じ署名をゲームに付けます。証明書はこのMacのキーチェーンに保存され、どこにも送信されません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在这台 Mac 上，没有证书也能启动游戏。导入证书后，Potoo 会用和自己相同的签名来签游戏。证书只保存在这台 Mac 的钥匙串里，不会发送到任何地方。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在這部 Mac 上，沒有憑證也能啟動遊戲。輸入憑證後，Potoo 會用和自己相同的簽署來簽遊戲。憑證只保存在這部 Mac 的鑰匙圈裡，不會傳送到任何地方。"
-          }
-        }
-      }
-    },
     "Getting Your Data": {
       "localizations": {
         "de": {
@@ -2603,6 +3003,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "比你現有的版本舊"
+          }
+        }
+      }
+    },
+    "On the Mac that installed Potoo, open Xcode › Settings › Accounts, choose your team and then Manage Certificates. Control-click your certificate, choose Export Certificate and set a password.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne auf dem Mac, der Potoo installiert hat, Xcode › Einstellungen › Accounts, wähle dein Team und dann „Manage Certificates“. Klicke bei gedrückter Ctrl-Taste auf dein Zertifikat, wähle „Export Certificate“ und lege ein Passwort fest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el Mac que instaló Potoo, abre Xcode › Settings › Accounts, elige tu equipo y luego Manage Certificates. Haz clic en tu certificado con la tecla Control pulsada, elige Export Certificate y pon una contraseña."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur le Mac qui a installé Potoo, ouvrez Xcode › Settings › Accounts, choisissez votre équipe, puis Manage Certificates. Cliquez sur votre certificat en maintenant la touche Contrôle, choisissez Export Certificate et définissez un mot de passe."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PotooをインストールしたMacでXcode › Settings › Accountsを開き、チームを選んでManage Certificatesを選びます。Controlキーを押しながら証明書をクリックし、Export Certificateを選んでパスワードを設定します。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在安装 Potoo 的那台 Mac 上，打开 Xcode › Settings › Accounts，选你的团队，再选 Manage Certificates。按住 Control 点按你的证书，选 Export Certificate，然后设一个密码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在安裝 Potoo 的那部 Mac 上，打開 Xcode › Settings › Accounts，選你的團隊，再選 Manage Certificates。按住 Control 點按你的憑證，選 Export Certificate，然後設一個密碼。"
           }
         }
       }
@@ -2967,6 +3407,46 @@
         }
       }
     },
+    "Potoo signs each game with this certificate before it starts. When it changes, import the new one and your games are signed again by themselves.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo signiert jedes Spiel vor dem Start mit diesem Zertifikat. Wenn es sich ändert, importiere das neue; deine Spiele werden dann von selbst neu signiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo firma cada juego con este certificado antes de iniciarlo. Si cambia, importa el nuevo y tus juegos se volverán a firmar solos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo signe chaque jeu avec ce certificat avant son démarrage. S’il change, importez le nouveau et vos jeux seront signés à nouveau automatiquement."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooは起動前にこの証明書で各ゲームに署名します。証明書が変わったら新しいものを読み込んでください。ゲームは自動で署名し直されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每款游戏启动前，Potoo 都会用这张证书签名。证书换了之后导入新的，游戏会自动重新签名。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每款遊戲啟動前，Potoo 都會用這張憑證簽署。憑證換了之後輸入新的，遊戲會自動重新簽署。"
+          }
+        }
+      }
+    },
     "Quit the game that’s running to start this one.": {
       "localizations": {
         "de": {
@@ -3287,6 +3767,86 @@
         }
       }
     },
+    "Send the file here with AirDrop or iCloud Drive and save it in Files, then import it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schicke die Datei per AirDrop oder iCloud Drive hierher, sichere sie in „Dateien“ und importiere sie dann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envía el archivo aquí con AirDrop o iCloud Drive, guárdalo en Archivos y luego impórtalo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyez le fichier ici avec AirDrop ou iCloud Drive, enregistrez-le dans Fichiers, puis importez-le."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルをAirDropかiCloud Driveでこのデバイスに送り、「ファイル」に保存してから読み込みます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用隔空投送或 iCloud 云盘把文件传到这里，存进“文件”，然后导入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 AirDrop 或 iCloud 雲碟把檔案傳到這裡，存進「檔案」，然後輸入。"
+          }
+        }
+      }
+    },
+    "Set Up Game Signing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signieren einrichten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar la firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurer la signature"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームの署名を設定"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置游戏签名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定遊戲簽署"
+          }
+        }
+      }
+    },
     "Shown around your picture for this device in rooms and games.": {
       "localizations": {
         "de": {
@@ -3363,6 +3923,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "顯示所有貼文"
+          }
+        }
+      }
+    },
+    "Sideloadly doesn’t offer the certificate it makes for you. Let it sign Potoo with a .p12 file of your own instead, then import the same file here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sideloadly gibt das Zertifikat, das es für dich erstellt, nicht heraus. Lass es Potoo stattdessen mit einer eigenen .p12-Datei signieren und importiere dieselbe Datei hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sideloadly no ofrece el certificado que crea para ti. Haz que firme Potoo con un archivo .p12 tuyo e importa aquí ese mismo archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sideloadly ne propose pas le certificat qu’il crée pour vous. Faites-lui signer Potoo avec un fichier .p12 à vous, puis importez ce même fichier ici."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sideloadlyは、自動で作った証明書を書き出せません。代わりに自分の.p12ファイルでPotooに署名し、同じファイルをここで読み込んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sideloadly 不提供它替你生成的证书。请改用你自己的 .p12 文件让它给 Potoo 签名，再把同一个文件导入这里。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sideloadly 不提供它替你產生的憑證。請改用你自己的 .p12 檔案讓它簽署 Potoo，再把同一個檔案輸入這裡。"
+          }
+        }
+      }
+    },
+    "SideStore and AltStore": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore und AltStore"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore y AltStore"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore et AltStore"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStoreとAltStore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore 和 AltStore"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SideStore 和 AltStore"
           }
         }
       }
@@ -3448,6 +4088,46 @@
         }
       }
     },
+    "The certificate Potoo was installed with, together with its private key: one .p12 file, protected with a password. Another certificate won’t work, even one of your own.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat, mit dem Potoo installiert wurde, zusammen mit seinem privaten Schlüssel: eine .p12-Datei, geschützt mit einem Passwort. Ein anderes Zertifikat funktioniert nicht, auch kein eigenes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El certificado con el que se instaló Potoo, junto con su clave privada: un archivo .p12 protegido con contraseña. Otro certificado no sirve, aunque sea tuyo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat avec lequel Potoo a été installé, avec sa clé privée, dans un seul fichier .p12 protégé par un mot de passe. Un autre certificat ne convient pas, même s’il est à vous."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooのインストールに使われた証明書とその秘密鍵を、パスワード付きの1つの.p12ファイルにまとめたものです。ほかの証明書は、自分のものでも使えません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装 Potoo 时用的证书，连同它的私钥，放在一个有密码保护的 .p12 文件里。别的证书不行，就算也是你自己的。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝 Potoo 時用的憑證，連同它的私密金鑰，放在一個有密碼保護的 .p12 檔案裡。別的憑證不行，就算也是你自己的。"
+          }
+        }
+      }
+    },
     "The game is finding its session…": {
       "localizations": {
         "de": {
@@ -3484,6 +4164,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "遊戲正在尋找連線對象…"
+          }
+        }
+      }
+    },
+    "There is no certificate to export for a copy installed this way, so it can’t run games on iPhone or iPad. Install Potoo in one of the ways above.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für ein so installiertes Potoo gibt es kein Zertifikat zum Exportieren, deshalb kann es auf iPhone und iPad keine Spiele ausführen. Installiere Potoo auf einem der Wege oben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una copia instalada así no tiene un certificado que se pueda exportar, por lo que no puede ejecutar juegos en el iPhone ni el iPad. Instala Potoo de una de las formas anteriores."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une copie installée ainsi n’a pas de certificat à exporter ; elle ne peut donc pas exécuter de jeux sur iPhone ou iPad. Installez Potoo de l’une des façons ci-dessus."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この方法でインストールしたPotooには書き出せる証明書がないため、iPhoneやiPadでゲームを動かせません。上のいずれかの方法でPotooをインストールしてください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这样装的 Potoo 没有可以导出的证书，所以在 iPhone 和 iPad 上不能运行游戏。请用上面的某一种方式安装 Potoo。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這樣裝的 Potoo 沒有可以輸出的憑證，所以在 iPhone 和 iPad 上不能執行遊戲。請用上面的某一種方式安裝 Potoo。"
           }
         }
       }
@@ -3564,6 +4284,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "這部主機上還沒有遊戲。"
+          }
+        }
+      }
+    },
+    "This is the one to import, with its private key.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importiere genau dieses, mit seinem privaten Schlüssel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este es el que debes importar, con su clave privada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est celui à importer, avec sa clé privée."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この証明書を秘密鍵と一緒に読み込んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要导入的就是这一张，连同它的私钥。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要輸入的就是這一張，連同它的私密金鑰。"
           }
         }
       }
@@ -9553,6 +10313,46 @@
         }
       }
     },
+    "What You Need": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du brauchst"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que necesitas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qu’il vous faut"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必要なもの"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要什么"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要什麼"
+          }
+        }
+      }
+    },
     "What you post appears here.": {
       "localizations": {
         "de": {
@@ -9589,6 +10389,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "你發佈的貼文會顯示在這裡。"
+          }
+        }
+      }
+    },
+    "Where to Get the File": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woher die Datei kommt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De dónde sacar el archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Où trouver le fichier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルの入手方法"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从哪里拿到文件"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "從哪裡取得檔案"
+          }
+        }
+      }
+    },
+    "You can also choose Export Signing Certificate in their settings and import that file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst auch in ihren Einstellungen „Export Signing Certificate“ wählen und diese Datei importieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También puedes elegir Export Signing Certificate en sus ajustes e importar ese archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez aussi choisir Export Signing Certificate dans leurs réglages et importer ce fichier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "それぞれの設定でExport Signing Certificateを選び、できたファイルを読み込むこともできます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也可以在它们的设置里选 Export Signing Certificate，再导入那个文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也可以在它們的設定裡選 Export Signing Certificate，再輸入那個檔案。"
+          }
+        }
+      }
+    },
+    "You can also drop the .p12 file here. The certificate stays in this Mac’s Keychain and is never sent anywhere.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst die .p12-Datei auch hierher ziehen. Das Zertifikat bleibt im Schlüsselbund dieses Mac und wird nirgendwohin gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También puedes soltar aquí el archivo .p12. El certificado se guarda en el llavero de este Mac y nunca se envía a ningún sitio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez aussi déposer le fichier .p12 ici. Le certificat reste dans le trousseau de ce Mac et n’est jamais envoyé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".p12ファイルをここにドロップすることもできます。証明書はこのMacのキーチェーンに保存され、どこにも送信されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也可以把 .p12 文件拖到这里。证书只保存在这台 Mac 的钥匙串里，不会发送到任何地方。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也可以把 .p12 檔案拖到這裡。憑證只保存在這部 Mac 的鑰匙圈裡，不會傳送到任何地方。"
+          }
+        }
+      }
+    },
+    "You can also open the .p12 file from Files or a share sheet with Potoo. The certificate stays in this device’s Keychain and is never sent anywhere.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst die .p12-Datei auch aus „Dateien“ oder dem Teilen-Menü mit Potoo öffnen. Das Zertifikat bleibt im Schlüsselbund dieses Geräts und wird nirgendwohin gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También puedes abrir el archivo .p12 con Potoo desde Archivos o el menú Compartir. El certificado se guarda en el llavero de este dispositivo y nunca se envía a ningún sitio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez aussi ouvrir le fichier .p12 avec Potoo depuis Fichiers ou le menu Partager. Le certificat reste dans le trousseau de cet appareil et n’est jamais envoyé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「ファイル」や共有メニューから.p12ファイルをPotooで開くこともできます。証明書はこのデバイスのキーチェーンに保存され、どこにも送信されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也可以在“文件”或分享菜单里用 Potoo 打开 .p12 文件。证书只保存在这台设备的钥匙串里，不会发送到任何地方。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "也可以在「檔案」或分享選單裡用 Potoo 打開 .p12 檔案。憑證只保存在這部裝置的鑰匙圈裡，不會傳送到任何地方。"
           }
         }
       }
@@ -16493,46 +17453,6 @@
         }
       }
     },
-    "Import Certificate…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zertifikat importieren …"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importar certificado…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Importer un certificat…"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "証明書を読み込む…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入证书…"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "輸入憑證…"
-          }
-        }
-      }
-    },
     "Last tried at %@": {
       "localizations": {
         "de": {
@@ -21214,46 +22134,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Potoo 這次打開的時間比平常久。它仍在繼續，可以先讓它開著。"
-          }
-        }
-      }
-    },
-    "Potoo signs each game on this device before it can start. Choose the .p12 file of the development certificate this app was installed with. It stays in this device’s Keychain and is never sent anywhere.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo signiert jedes Spiel auf diesem Gerät, bevor es starten kann. Wähle die .p12-Datei des Entwicklungszertifikats, mit dem diese App installiert wurde. Es bleibt im Schlüsselbund dieses Geräts und wird nirgendwohin gesendet."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo firma cada juego en este dispositivo antes de que pueda iniciarse. Elige el archivo .p12 del certificado de desarrollo con el que se instaló esta app. Se guarda en el llavero de este dispositivo y nunca se envía a ningún sitio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potoo signe chaque jeu sur cet appareil avant qu’il puisse démarrer. Choisissez le fichier .p12 du certificat de développement avec lequel cette app a été installée. Il reste dans le trousseau de cet appareil et n’est jamais envoyé."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Potooは、ゲームを起動できるように、このデバイスで1本ずつ署名します。このアプリのインストールに使った開発用証明書の.p12ファイルを選んでください。証明書はこのデバイスのキーチェーンに保存され、どこにも送信されません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每款游戏都要先由 Potoo 在这台设备上签名才能启动。请选择安装这个 App 时所用开发证书的 .p12 文件。证书只保存在这台设备的钥匙串里，不会发送到任何地方。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每款遊戲都要先由 Potoo 在這部裝置上簽署才能啟動。請選擇安裝這個 App 時所用開發憑證的 .p12 檔案。憑證只保存在這部裝置的鑰匙圈裡，不會傳送到任何地方。"
           }
         }
       }

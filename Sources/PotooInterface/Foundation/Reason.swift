@@ -37,6 +37,11 @@ public struct Reason: Error, Hashable, Codable, Sendable, CustomStringConvertibl
 
     private static let passing: Set<String> = Set([offline, notEnoughSpace, noOnlineIdentity, unknownHost, gamesLocationDisconnected].map(\.code))
 
+    /// Whether the signing page is where the player puts this right.
+    public var asksForCertificate: Bool {
+        [Reason.signingCertificateNeeded, .signingCertificateExpired, .signingCertificateForAnotherApp].contains { $0.code == code }
+    }
+
     /// The code with only the details that are numbers (sizes, counts), for log lines, which
     /// carry no names or text.
     public var logged: String {

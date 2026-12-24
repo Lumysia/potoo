@@ -85,13 +85,14 @@ public final class DeviceSigner: GameSigning {
         return game.certificates.contains { $0.team == app.team && app.refusal(of: $0, at: now()) == nil }
     }
 
+    private var signer: SigningCertificate? { app.signer.map { SigningCertificate($0) } }
+
     public func state() async -> GameSigningState {
         do {
             let identity = try kept()
-            let certificate = identity.map { SigningCertificate(name: $0.certificate.name, team: $0.certificate.team ?? "", expires: $0.certificate.expires) }
-            return GameSigningState(isRequired: isRequired, certificate: certificate, problem: identity.flatMap { app.refusal(of: $0.certificate, at: now()) })
+            return GameSigningState(isRequired: isRequired, app: signer, certificate: identity.map { SigningCertificate($0.certificate) }, problem: identity.flatMap { app.refusal(of: $0.certificate, at: now()) })
         } catch {
-            return GameSigningState(isRequired: isRequired, problem: error)
+            return GameSigningState(isRequired: isRequired, app: signer, problem: error)
         }
     }
 
@@ -107,29 +108,30 @@ public final class DeviceSigner: GameSigning {
         held.withLock { $0 = .read(nil) }
     }
 
-    public func importCertificate(from file: URL, password: String) async throws(Reason) {
+    public func importCertificate(_ file: Data, password: String) async throws(Reason) {
         #if canImport(Darwin)
-        try read(file, password: password)
+        try keep(try KeptIdentity(pkcs12: file, password: password))
         #else
         throw .unsupported
         #endif
     }
 
     #if canImport(Darwin)
-    private func read(_ file: URL, password: String) throws(Reason) {
-        guard let data = try? Data(contentsOf: file) else { throw .signingCertificateUnreadable }
-        try keep(try KeptIdentity(pkcs12: data, password: password))
-    }
-
     /// Takes a certificate that whoever installed the app left for it: `certificate.p12` and
     /// `password` in `folder`. Both are deleted, whether or not they were of use.
     public func takeDelivered(from folder: URL) throws(Reason) -> Bool {
         let file = folder.appendingPathComponent("certificate.p12")
-        guard FileManager.default.fileExists(atPath: file.path) else { return false }
+        guard let data = try? Data(contentsOf: file) else { return false }
         defer { try? FileManager.default.removeItem(at: folder) }
         let password = (try? String(contentsOf: folder.appendingPathComponent("password"), encoding: .utf8)) ?? ""
-        try read(file, password: password.trimmingCharacters(in: .newlines))
+        try keep(try KeptIdentity(pkcs12: data, password: password.trimmingCharacters(in: .newlines)))
         return true
     }
     #endif
+}
+
+private extension SigningCertificate {
+    init(_ certificate: Certificate) {
+        self.init(name: certificate.name, team: certificate.team ?? "", expires: certificate.expires)
+    }
 }

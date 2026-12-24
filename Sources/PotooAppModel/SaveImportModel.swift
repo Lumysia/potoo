@@ -242,7 +242,7 @@ public final class SaveImportModel {
     }
 }
 
-private nonisolated extension URL {
+nonisolated extension URL {
     func startAccessingScope() -> Bool {
         #if canImport(Darwin)
         startAccessingSecurityScopedResource()

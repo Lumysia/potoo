@@ -25,6 +25,7 @@ public final class AppModel {
     public let hostPeople: BuildHostPeople
     public let saveImport: SaveImportModel
     public let appearance: AppearanceModel
+    public let gameSigning: GameSigningModel?
     public var reopen: ((AppRoute?) -> Void)?
     @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
     @ObservationIgnored private var playingFriends: [ObjectIdentifier: FriendsPlaying] = [:]
@@ -33,7 +34,9 @@ public final class AppModel {
     public init(services: AppServices) {
         self.services = services
         hostPeople = BuildHostPeople(builds: services.buildClient)
-        library = LibraryModel(services: services)
+        let library = LibraryModel(services: services)
+        self.library = library
+        gameSigning = services.gameSigning.map { GameSigningModel(signing: $0) { await library.reload() } }
         let downloads = DownloadsModel(services: services)
         self.downloads = downloads
         followingDownloads = Task { await downloads.follow() }
@@ -87,6 +90,12 @@ public final class AppModel {
     /// Anyone can write a link and put it on a web page, so one that would start a game or take the
     /// player into a room asks first.
     public func open(_ url: URL) {
+        if CertificateLink.isCertificate(url) {
+            guard let gameSigning else { return }
+            if !gameSigning.isOnScreen { present(.gameSigning) }
+            Task { await gameSigning.receive(url) }
+            return
+        }
         if url.isFileURL {
             Task { await saveImport.bring([url]) }
             return
@@ -260,12 +269,6 @@ public final class AppModel {
 
     public func systemFiles() -> SystemFilesModel? {
         services.systemFiles.map { SystemFilesModel(files: $0) }
-    }
-
-    public func gameSigning() -> GameSigningModel? {
-        services.gameSigning.map { signing in
-            GameSigningModel(signing: signing) { [library] in await library.reload() }
-        }
     }
 
     public func network(on burrow: Burrow) -> NetworkModel {

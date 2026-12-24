@@ -16,6 +16,7 @@ public enum AppPresentation: Hashable, Identifiable, Sendable {
     case addGame
     case addFriend
     case newMoment
+    case gameSigning
     case gameSettings(GameSettingsRequest)
     case profile(PersonRef)
     case confirmation(GameConfirmation)
