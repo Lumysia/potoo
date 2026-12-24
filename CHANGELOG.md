@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A message that is read or delivered while you open its chat shows as Read or Delivered. It could stay at the earlier state until something else happened in the chat.
 - A friend you add sees what you posted on Activity before, for as long as posts are kept, with its comments and likes. They only saw what you posted after adding them.
 - Pokémon Scarlet and Violet rooms match players the way the game expects. A search with a link code only finds the same code, a Multi Battle waits for all four players, the list of public Tera Raid Battles shows your friends' raids, and others can rent a team with the code you share, also after the room was reopened. Whoever opens the room needs this Potoo.
 - Surprise Trade in Pokémon Scarlet and Violet no longer stops before a Pokémon is sent. Two players in the room each send one, and the two are swapped. Whoever opens the room needs this Potoo.
