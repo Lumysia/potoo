@@ -1,4 +1,3 @@
-import CoreImage.CIFilterBuiltins
 import PotooAppModel
 import PotooInterface
 import SwiftUI
@@ -147,14 +146,7 @@ private struct LinkCodeView: View {
         SettingsForm {
             Section {
                 VStack(spacing: 16) {
-                    if let image = QRCode.image(for: Data(link.utf8)) {
-                        image
-                            .interpolation(.none)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(maxWidth: 240)
-                            .accessibilityLabel(Text("Code to scan"))
-                    }
+                    QRCodeImage(text: link, width: 240)
                     Text(verbatim: shortCode)
                         .font(.title2.monospaced())
                         .copyable(shortCode)
@@ -270,16 +262,6 @@ private struct RecoverView: View {
 
     private func recover() {
         Task { await model.recover(phrase: text, deviceName: DeviceName.current) }
-    }
-}
-
-enum QRCode {
-    static func image(for data: Data) -> Image? {
-        let filter = CIFilter.qrCodeGenerator()
-        filter.message = data
-        filter.correctionLevel = "M"
-        guard let output = filter.outputImage, let cgImage = CIContext().createCGImage(output, from: output.extent) else { return nil }
-        return Image(decorative: cgImage, scale: 1)
     }
 }
 

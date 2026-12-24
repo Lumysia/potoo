@@ -73,11 +73,16 @@ private struct PresentedSheet: View {
             AddGameView(model: app.addGame(), hosts: app.identity.burrow.map { app.buildHosts(on: $0) })
                 .sheetSize()
                 .growsFrom(app.library.isEmpty ? nil : .addGame, in: origins)
-        case .addFriend:
+        case .addFriend(let code):
             if let burrow = app.identity.burrow {
-                AddFriendView(model: app.friends(on: burrow))
+                AddFriendView(model: app.friends(on: burrow), code: code)
                     .sheetSize()
                     .growsFrom(.addFriend, in: origins)
+            }
+        case .addBuildHost(let code):
+            if let burrow = app.identity.burrow {
+                AddBuildHostSheet(model: app.buildHosts(on: burrow), code: code)
+                    .sheetSize()
             }
         case .newMoment:
             if let burrow = app.identity.burrow {

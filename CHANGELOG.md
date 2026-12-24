@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Your friend code has a QR code and Share Link, in Me and in Add Friend. Scanning it with the Camera opens Add Friend in Potoo with the code filled in. Add Friend and Add Build Host scan codes on iPhone and iPad and read them from a photo, or on a Mac from an image file, and take a pasted link as well as a code. A build host's QR code opens Add Build Host the same way. Share Invite Link is gone: no Potoo could open those links.
 - A save can be imported before its game is installed, on any of your devices, and the game goes on from it when it first starts. A game with a save for each player and one for the device could lose one of the two, and an Animal Crossing island wasn't found.
 - An Animal Crossing island imported from the older app keeps its resident.
 - A message or post that arrives while you scroll back shows in its place. Some were missing until the chat was opened again.

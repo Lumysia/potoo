@@ -1,3 +1,4 @@
+import BurrowCore
 import Foundation
 import PotooAppModel
 import PotooFakes
@@ -12,7 +13,7 @@ struct AppRouteTests {
         #expect(try AppRoute(url: route.url) == route)
     }
 
-    @Test(arguments: [AppRoute.me, .game("0100f00d00010000"), .downloads, .addGame, .addFriend, .newMoment, .play("0100f00d00010000"), .friend("abcdefgh"), .chat("abcdefgh")])
+    @Test(arguments: [AppRoute.me, .game("0100f00d00010000"), .downloads, .addGame, .addFriend(nil), .addFriend(FriendCode("7QXM4KD2HN9RWC3T")), .addBuildHost(nil), .addBuildHost(FriendCode("7QXM4KD2HN9RWC3T")), .newMoment, .play("0100f00d00010000"), .friend("abcdefgh"), .chat("abcdefgh")])
     func everyDestinationRoundTripsThroughItsLink(_ route: AppRoute) throws {
         #expect(try AppRoute(url: route.url) == route)
     }

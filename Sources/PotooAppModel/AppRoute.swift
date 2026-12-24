@@ -1,3 +1,4 @@
+import BurrowCore
 import Foundation
 import PotooInterface
 
@@ -44,7 +45,8 @@ nonisolated public enum AppRoute: Hashable, Sendable {
     case game(TitleID)
     case downloads
     case addGame
-    case addFriend
+    case addFriend(FriendCode?)
+    case addBuildHost(FriendCode?)
     case newMoment
     case play(TitleID)
     case join(RoomPass)
@@ -64,7 +66,10 @@ nonisolated public enum AppRoute: Hashable, Sendable {
         case ("chat", 1): self = .chat(PersonRef(path[0]))
         case ("downloads", 0): self = .downloads
         case ("add-game", 0): self = .addGame
-        case ("add-friend", 0): self = .addFriend
+        case ("add-friend", 0): self = .addFriend(nil)
+        case ("add-friend", 1): self = .addFriend(try Self.friendCode(path[0]))
+        case ("add-build-host", 0): self = .addBuildHost(nil)
+        case ("add-build-host", 1): self = .addBuildHost(try Self.friendCode(path[0]))
         case ("new-moment", 0): self = .newMoment
         case ("me", 0): self = .me
         case (_, 0):
@@ -81,7 +86,8 @@ nonisolated public enum AppRoute: Hashable, Sendable {
         case .game(let title): Self.link("game", title.rawValue)
         case .downloads: Self.link("downloads")
         case .addGame: Self.link("add-game")
-        case .addFriend: Self.link("add-friend")
+        case .addFriend(let code): code.map { Self.link("add-friend", $0.description) } ?? Self.link("add-friend")
+        case .addBuildHost(let code): code.map { Self.link("add-build-host", $0.description) } ?? Self.link("add-build-host")
         case .newMoment: Self.link("new-moment")
         case .play(let title): Self.link("play", title.rawValue)
         case .join(let pass): (try? pass.link()) ?? Self.link("join")
@@ -92,7 +98,7 @@ nonisolated public enum AppRoute: Hashable, Sendable {
 
     public var needsOnlineIdentity: Bool {
         switch self {
-        case .addGame, .addFriend, .newMoment, .join, .friend, .chat: true
+        case .addGame, .addFriend, .addBuildHost, .newMoment, .join, .friend, .chat: true
         case .section, .me, .game, .downloads, .play: false
         }
     }
@@ -100,8 +106,20 @@ nonisolated public enum AppRoute: Hashable, Sendable {
     public var actsAtOnce: Bool {
         switch self {
         case .play, .join: true
-        case .section, .me, .game, .downloads, .addGame, .addFriend, .newMoment, .friend, .chat: false
+        case .section, .me, .game, .downloads, .addGame, .addFriend, .addBuildHost, .newMoment, .friend, .chat: false
         }
+    }
+
+    public var friendCode: FriendCode? {
+        switch self {
+        case .addFriend(let code), .addBuildHost(let code): code
+        case .section, .me, .game, .downloads, .addGame, .newMoment, .play, .join, .friend, .chat: nil
+        }
+    }
+
+    private static func friendCode(_ text: String) throws(Reason) -> FriendCode {
+        guard let code = FriendCode(text) else { throw .malformed }
+        return code
     }
 
     private static func link(_ host: String, _ path: String...) -> URL {

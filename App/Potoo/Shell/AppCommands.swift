@@ -12,7 +12,7 @@ struct AppCommands: Commands {
             Button("Add Game…") { app?.open(.addGame) }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(app == nil)
-            Button("Add Friend…") { app?.open(.addFriend) }
+            Button("Add Friend…") { app?.open(.addFriend(nil)) }
                 .keyboardShortcut("n", modifiers: [.command, .option])
                 .disabled(app == nil)
         }

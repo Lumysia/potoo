@@ -134,9 +134,12 @@ public final class AppModel {
         case .addGame:
             section = .library
             present(.addGame)
-        case .addFriend:
+        case .addFriend(let code):
             section = .friends
-            present(.addFriend)
+            present(.addFriend(code))
+        case .addBuildHost(let code):
+            section = .library
+            present(.addBuildHost(code))
         case .newMoment:
             section = .activity
             present(.newMoment)

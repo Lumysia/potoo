@@ -6,18 +6,22 @@ import BurrowCore
 struct AddFriendView: View {
     @State private var model: FriendsModel
     @Environment(\.dismiss) private var dismiss
-    @State private var code = ""
+    @State private var code: String
     @State private var found: Introduction?
-    @State private var invite: Invite?
+    @State private var isScanning = false
+    @State private var looksUpAtOnce: Bool
 
-    init(model: FriendsModel) {
+    init(model: FriendsModel, code: FriendCode?) {
         _model = State(initialValue: model)
+        _code = State(initialValue: code?.description ?? "")
+        _looksUpAtOnce = State(initialValue: code != nil)
     }
 
     var body: some View {
         NavigationStack {
             SettingsForm {
                 Section("Friend Code") {
+                    CodeReaderRows(accepts: Self.accepts, scan: { isScanning = true }, found: read)
                     HStack {
                         TextField("Friend Code", text: $code, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX"))
                             .labelsHidden()
@@ -56,17 +60,7 @@ struct AddFriendView: View {
                     }
                 }
                 Section {
-                    FriendCodeRow(title: "Your Friend Code", friends: model.burrow.friends)
-                    if let invite {
-                        ShareLink(item: invite.link) {
-                            Label("Share Invite Link", systemImage: "square.and.arrow.up")
-                        }
-                        .copyable(invite.link.absoluteString)
-                    }
-                } footer: {
-                    if let invite {
-                        Text("The link works until \(invite.expires, format: .dateTime.month().day()).")
-                    }
+                    FriendCodeRows(title: "Your Friend Code", friends: model.burrow.friends)
                 }
             }
             .busyScope()
@@ -78,14 +72,22 @@ struct AddFriendView: View {
                         .controllerFocus(isInBar: true) { dismiss() }
                 }
             }
+            .codeScanner(isPresented: $isScanning, prompt: "Point the camera at your friend’s code.", accepts: Self.accepts, found: read)
             .task {
-                if let current = await model.burrow.friends.invites().first(where: { $0.expires > .now }) {
-                    invite = current
-                } else {
-                    invite = try? await model.burrow.friends.makeInvite(uses: nil, validFor: .seconds(7 * 24 * 3600))
-                }
+                guard looksUpAtOnce else { return }
+                looksUpAtOnce = false
+                await lookUp()
             }
         }
+    }
+
+    private static func accepts(_ text: String) -> Bool {
+        FriendCode(shared: text) != nil
+    }
+
+    private func read(_ text: String) {
+        code = FriendCode(shared: text)?.description ?? text
+        Task { await lookUp() }
     }
 
     private func lookUp() async {

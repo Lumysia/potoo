@@ -5,11 +5,16 @@ import SwiftUI
 struct AddBuildHostView: View {
     let model: BuildHostsModel
     @Environment(\.dismiss) private var dismiss
-    @State private var code = ""
+    @State private var code: String
     @State private var found: BuildHostsModel.Found?
-    #if os(iOS)
     @State private var isScanning = false
-    #endif
+    @State private var looksUpAtOnce: Bool
+
+    init(model: BuildHostsModel, code: FriendCode? = nil) {
+        self.model = model
+        _code = State(initialValue: code?.description ?? "")
+        _looksUpAtOnce = State(initialValue: code != nil)
+    }
 
     var body: some View {
         SettingsForm {
@@ -56,26 +61,17 @@ struct AddBuildHostView: View {
         .navigationTitle("Add Build Host")
         .onChange(of: code) { found = nil }
         .failureAlert(model.failure) { model.failure = nil }
-        #if os(iOS)
-        .navigationDestination(isPresented: $isScanning) {
-            ScanCodeView(prompt: "Point the camera at the friend code on the build host’s Mac.", accepts: { FriendCode($0) != nil }) { payload in
-                isScanning = false
-                code = payload
-                Task { await find() }
-            }
-            .controllerBack()
+        .codeScanner(isPresented: $isScanning, prompt: "Point the camera at the friend code on the build host’s Mac.", accepts: Self.accepts, found: read)
+        .task {
+            guard looksUpAtOnce else { return }
+            looksUpAtOnce = false
+            await find()
         }
-        #endif
     }
 
     private var lookUp: some View {
         Section {
-            #if os(iOS)
-            if ScanCodeView.isSupported {
-                Button("Scan Code", systemImage: "qrcode.viewfinder") { isScanning = true }
-                    .controllerFocus { isScanning = true }
-            }
-            #endif
+            CodeReaderRows(accepts: Self.accepts, scan: { isScanning = true }, found: read)
             HStack {
                 TextField("Friend Code", text: $code, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX"))
                     .labelsHidden()
@@ -98,7 +94,34 @@ struct AddBuildHostView: View {
         }
     }
 
+    private static func accepts(_ text: String) -> Bool {
+        FriendCode(shared: text) != nil
+    }
+
+    private func read(_ text: String) {
+        code = FriendCode(shared: text)?.description ?? text
+        Task { await find() }
+    }
+
     private func find() async {
         found = await model.lookUp(code: code)
+    }
+}
+
+struct AddBuildHostSheet: View {
+    let model: BuildHostsModel
+    let code: FriendCode?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            AddBuildHostView(model: model, code: code)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { dismiss() }
+                            .controllerFocus(isInBar: true) { dismiss() }
+                    }
+                }
+        }
     }
 }

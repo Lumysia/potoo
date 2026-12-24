@@ -1,3 +1,4 @@
+import BurrowCore
 import PotooInterface
 
 nonisolated public enum GameConfirmation: Hashable, Sendable {
@@ -14,7 +15,8 @@ public enum AppPresentation: Hashable, Identifiable, Sendable {
     case play(PlayModel.Panel)
     case downloads(AppSection)
     case addGame
-    case addFriend
+    case addFriend(FriendCode?)
+    case addBuildHost(FriendCode?)
     case newMoment
     case gameSigning
     case gameSettings(GameSettingsRequest)

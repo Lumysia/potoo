@@ -1,4 +1,5 @@
 #if os(macOS)
+import BurrowCore
 import PotooAppModel
 import PotooInterface
 import ServiceManagement
@@ -102,25 +103,7 @@ struct ThisMacHostPage: View {
     private func sharing(_ card: HostCard) -> some View {
         Section {
             LabeledContent("Name") { Text(verbatim: card.name) }
-            LabeledContent("Friend Code") {
-                Text(verbatim: card.friendCode).font(.body.monospaced())
-            }
-            .copyable(card.friendCode, sharing: true)
-            VStack(spacing: 12) {
-                if let image = QRCode.image(for: Data(card.friendCode.utf8)) {
-                    image
-                        .interpolation(.none)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxWidth: 120)
-                        .accessibilityLabel(Text("Code to scan"))
-                }
-                ShareLink(item: card.friendCode) {
-                    Label("Share Friend Code", systemImage: "square.and.arrow.up")
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
+            FriendCodeRows(title: "Friend Code", route: { .addBuildHost($0) }) { [code = card.friendCode] in FriendCode(code) }
         } header: {
             Text("Share This Mac")
         } footer: {
