@@ -34,6 +34,7 @@ struct GameDetailView: View {
                 ToolbarItem {
                     Button("Game Settings", systemImage: "gearshape", action: showSettings)
                         .controllerFocus(isInBar: true, action: showSettings)
+                        .neutralTint()
                 }
             }
         }

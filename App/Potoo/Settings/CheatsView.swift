@@ -55,9 +55,11 @@ struct CheatsView: View {
                 Button("New Cheat", systemImage: "plus", action: newCheat)
                     .controllerFocus(isInBar: true, action: newCheat)
                     .disabled(model.list == nil)
+                    .neutralTint()
                 AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
                     .controllerFocus(isInBar: true)
                     .disabled(model.isFetching)
+                    .neutralTint()
             }
         }
         .presentsSheet(item: $editing) { editing in

@@ -38958,86 +38958,6 @@
         }
       }
     },
-    "Your choice follows you to every device you play on.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Auswahl gilt auf allen Geräten, auf denen du spielst."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu elección te acompaña en todos los dispositivos en los que juegas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre choix vous suit sur tous les appareils où vous jouez."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "選んだカラーは、プレイするすべてのデバイスに反映されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的选择会同步到你玩游戏的每一台设备。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的選擇會套用到你玩遊戲的每部裝置。"
-          }
-        }
-      }
-    },
-    "Default uses the accent color chosen in System Settings. Your choice follows you to every device you play on.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„Standard“ verwendet die Akzentfarbe aus den Systemeinstellungen. Deine Auswahl gilt auf allen Geräten, auf denen du spielst."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“Por omisión” usa el color de contraste elegido en Ajustes del Sistema. Tu elección te acompaña en todos los dispositivos en los que juegas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "« Par défaut » utilise la couleur d’accentuation choisie dans Réglages Système. Votre choix vous suit sur tous les appareils où vous jouez."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“デフォルト”では、システム設定で選んだアクセントカラーを使います。選んだカラーは、プレイするすべてのデバイスに反映されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“默认”跟随系统设置中的强调色。你的选择会同步到你玩游戏的每一台设备。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「預設」會使用「系統設定」中選擇的強調顏色。你的選擇會套用到你玩遊戲的每部裝置。"
-          }
-        }
-      }
-    },
     "No Activity Yet": {
       "localizations": {
         "de": {
@@ -46044,6 +45964,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "將相機對準好友的行動條碼。"
+          }
+        }
+      }
+    },
+    "Change in System Settings…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Systemeinstellungen ändern …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar en Ajustes del Sistema…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier dans Réglages Système…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定で変更…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系统设置中更改…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系統設定中更改…"
           }
         }
       }

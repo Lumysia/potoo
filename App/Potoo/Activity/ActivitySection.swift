@@ -110,6 +110,7 @@ private struct ActivityFeed: View {
                     Label("New Post", systemImage: BarItem.newPost.symbol)
                 }
                 .controllerFocus(isInBar: true, shape: .circle, action: compose)
+                .neutralTint()
             }
             .sheetOrigin(.newMoment, in: origins)
         }

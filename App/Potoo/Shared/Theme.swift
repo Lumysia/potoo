@@ -50,15 +50,8 @@ extension AccentTheme {
         }
     }
 
-    /// `Color.accentColor` follows the tint the chosen theme sets, so Default reads the platform's
-    /// accent from the system.
     var swatch: Color {
-        if let color { return color }
-        #if os(macOS)
-        return Color(nsColor: .controlAccentColor)
-        #else
-        return Color("AccentColor")
-        #endif
+        color ?? Color("AccentColor")
     }
 
     var name: LocalizedStringResource {
@@ -83,14 +76,22 @@ private struct ChosenAccent: ViewModifier {
     let appearance: AppearanceModel?
 
     func body(content: Content) -> some View {
+        #if os(macOS)
+        content
+        #else
         content
             .tint(appearance?.accent.color)
             .listItemTint(appearance?.accent.color)
+        #endif
     }
 }
 
 extension View {
     func neutralButton() -> some View {
-        buttonStyle(.bordered).tint(Theme.neutral)
+        buttonStyle(.bordered).neutralTint()
+    }
+
+    func neutralTint() -> some View {
+        tint(Theme.neutral)
     }
 }

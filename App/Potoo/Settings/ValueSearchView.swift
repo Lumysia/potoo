@@ -80,6 +80,7 @@ struct ValueSearchView: View {
                 if model.state != nil {
                     AsyncButton("Read Again", systemImage: "arrow.clockwise") { await model.refresh() }
                         .controllerFocus(isInBar: true)
+                        .neutralTint()
                 }
             }
         }

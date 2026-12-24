@@ -54,13 +54,16 @@ struct AmiiboView: View {
     @ViewBuilder
     private var actions: some View {
         Button("Add from File…", systemImage: "doc.badge.plus") { isChoosingFile = true }
+            .neutralTint()
         AsyncButton("Check Again", systemImage: "arrow.clockwise") { await model.refresh() }
             .controllerFocus(isInBar: true)
             .disabled(model.isFetching)
+            .neutralTint()
         #if os(macOS)
         if let folder = model.collection.first?.file.deletingLastPathComponent() {
             Button("Show in Finder", systemImage: "folder") { NSWorkspace.shared.open(folder) }
                 .controllerFocus(isInBar: true) { NSWorkspace.shared.open(folder) }
+                .neutralTint()
         }
         #endif
     }

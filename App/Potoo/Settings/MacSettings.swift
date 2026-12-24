@@ -58,7 +58,6 @@ struct MacSettings: View {
         .choicePanelHost()
         .environment(players)
         .environment(players.pictures)
-        .chosenAccent(players.app?.appearance)
     }
 
     private var panes: [Pane] {
