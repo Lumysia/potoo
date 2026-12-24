@@ -55,17 +55,6 @@ struct CoverButton: View {
     }
 }
 
-struct ArtworkPressStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.966 : 1)
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .animation(reduceMotion ? nil : .spring(duration: configuration.isPressed ? 0.16 : 0.32), value: configuration.isPressed)
-    }
-}
-
 struct TitleArtwork: View {
     let title: TitleID
     var cornerRadius: CGFloat = GameCover.defaultRadius

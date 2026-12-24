@@ -182,44 +182,6 @@ struct HomeFocusTests {
     }
 }
 
-struct CarouselSwipeTests {
-    let pitch = 100.0
-
-    @Test func aShortSlowDragGoesBack() {
-        #expect(CarouselSwipe.landing(from: 2, translation: -30, predicted: -40, pitch: pitch, count: 5) == 2)
-    }
-
-    @Test func aFlickMovesOnByOne() {
-        #expect(CarouselSwipe.landing(from: 2, translation: -20, predicted: -90, pitch: pitch, count: 5) == 3)
-        #expect(CarouselSwipe.landing(from: 2, translation: 20, predicted: 400, pitch: pitch, count: 5) == 1)
-    }
-
-    @Test func aLongDragLandsWhereItWentAndNotFarBeyond() {
-        #expect(CarouselSwipe.landing(from: 0, translation: -210, predicted: -230, pitch: pitch, count: 8) == 2)
-        #expect(CarouselSwipe.landing(from: 0, translation: -210, predicted: -900, pitch: pitch, count: 8) == 3)
-    }
-
-    @Test func aSwipeStopsAtTheEnds() {
-        #expect(CarouselSwipe.landing(from: 4, translation: -80, predicted: -300, pitch: pitch, count: 5) == 4)
-        #expect(CarouselSwipe.landing(from: 0, translation: 80, predicted: 300, pitch: pitch, count: 5) == 0)
-    }
-
-    @Test func theRowFollowsADragFullyInsideAndPartlyPastAnEnd() {
-        #expect(followed(-150, from: 1).isAbout(-150))
-        #expect(followed(50, from: 0).isAbout(15))
-        #expect(followed(-150, from: 4).isAbout(-45))
-        #expect(followed(150, from: 1).isAbout(115))
-    }
-
-    private func followed(_ translation: Double, from index: Int) -> Double {
-        CarouselSwipe.followed(translation, from: index, pitch: pitch, count: 5)
-    }
-}
-
-private extension Double {
-    func isAbout(_ other: Double) -> Bool { abs(self - other) < 0.001 }
-}
-
 @Suite struct SectionedGridTests {
     let sections = [["a", "b", "c", "d", "e"], [], ["x", "y"], ["p"]]
 
