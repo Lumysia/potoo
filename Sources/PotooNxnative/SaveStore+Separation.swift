@@ -82,7 +82,7 @@ extension SaveStore {
 
     /// The folder comes last, so a copy cut short is made again.
     private func place(_ pieces: [String: URL], at target: URL) throws(Reason) {
-        guard !SaveCopy.holdsFiles(target) else { return }
+        guard try !SaveCopy.holdsFiles(target) else { return }
         let manager = FileManager.default
         do {
             for suffix in SaveCopy.pieces.reversed() {
@@ -102,8 +102,7 @@ extension SaveStore {
         var meta = ss_meta()
         guard ss_scan(save.path, &meta) == 0 else { throw Reason.damagedFile.with(["save": "joint"]) }
         guard meta.files > 0 else { return nil }
-        let digest = withUnsafeBytes(of: meta.hash) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-        return SaveVersion(digest: Digest(digest), modified: Date(timeIntervalSince1970: TimeInterval(meta.saved)))
+        return SaveVersion(digest: Self.digest(meta), modified: Date(timeIntervalSince1970: TimeInterval(meta.saved)))
     }
 }
 #endif

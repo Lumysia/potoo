@@ -6,9 +6,9 @@ protocol StandInSaves: SaveCalls {}
 
 extension StandInSaves {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport { SaveReport(local: nil, cloud: nil) }
-    func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, to target: URL) throws(Reason) {}
+    func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) {}
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool { true }
-    func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
+    func restore(of title: TitleID, part: SavePart, from source: URL, expecting digest: Digest) throws(Reason) -> SaveVersion { throw Reason.unsupported }
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {}
     func erase(_ title: TitleID, part: SavePart) throws(Reason) {}
     func hash(of save: URL) throws(Reason) -> String? { nil }

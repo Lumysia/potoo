@@ -11,9 +11,9 @@ extension NxnativeRuntime {
         return try await offThePool { () throws(Reason) in try saves.report(of: title, part: part, cloud: cloud) }
     }
 
-    public func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, to folder: URL) async throws(Reason) {
+    public func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {
         let saves = saves
-        try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, part: part, cloud: cloud, to: folder) }
+        try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, part: part, cloud: cloud, expecting: digest, to: folder) }
     }
 
     public func exportLocalSave(of title: TitleID, part: SavePart, to folder: URL) async throws(Reason) {
@@ -42,9 +42,9 @@ extension NxnativeRuntime {
         return nil
     }
 
-    public func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion {
+    public func restoreSave(of title: TitleID, part: SavePart, from folder: URL, expecting digest: Digest) async throws(Reason) -> SaveVersion {
         let saves = saves
-        return try await workingOnSave(of: title) { () throws(Reason) in try saves.restore(of: title, part: part, from: folder) }
+        return try await workingOnSave(of: title) { () throws(Reason) in try saves.restore(of: title, part: part, from: folder, expecting: digest) }
     }
 
     public func eraseSave(of title: TitleID, part: SavePart) async throws(Reason) {

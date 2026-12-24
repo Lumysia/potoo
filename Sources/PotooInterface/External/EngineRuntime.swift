@@ -43,8 +43,9 @@ public protocol EngineRuntime: Sendable {
     func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport
 
     /// Unpacks the cloud copy of a save into `folder`, so the save a session is about to replace
-    /// is kept as a snapshot the player can get back.
-    func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, to folder: URL) async throws(Reason)
+    /// is kept as a snapshot the player can get back. Throws `cloudChanged` when what came out
+    /// isn't the version `digest` names.
+    func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason)
 
     /// Copies a save on this device into `folder` while no session runs, so a local copy that
     /// taking the cloud's replaces is kept as a snapshot too.
@@ -73,9 +74,11 @@ public protocol EngineRuntime: Sendable {
     /// session runs.
     func adoptDeviceIdentity(_ identity: String) async throws(Reason)
 
-    /// Replaces a save with a folder `snapshotSave` made, and returns the save as it is now.
+    /// Replaces a save with a folder `snapshotSave` made, and returns the save as it is now. A
+    /// folder that doesn't hold the version `digest` names is `damagedFile` and replaces nothing;
+    /// cut short at any moment, the save is the one before or the new one, whole.
     /// Throws `busy` while a session of the game runs.
-    func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion
+    func restoreSave(of title: TitleID, part: SavePart, from folder: URL, expecting digest: Digest) async throws(Reason) -> SaveVersion
 
     /// Removes a save from this device with everything the engine kept beside it. Its cloud copy
     /// stays. Throws `busy` while a session of the game runs.

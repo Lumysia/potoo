@@ -76,10 +76,12 @@ extension SavesModule {
             starts.append(Start(part: part, decision: decision, report: report, history: history))
         }
         for start in starts { try await begin(start, of: title, game.runtime, in: place) }
-        guard var synced = place else { return .localOnly }
-        for other in synced.people.keys.sorted() where other != slot {
-            if await !bringUp(title, .player(other), game.runtime, in: synced) { synced.people[other] = nil }
+        var synced = place
+        for other in place?.people.keys.sorted() ?? [] where other != slot {
+            if let place, await !bringUp(title, .player(other), game.runtime, in: place) { synced?.people[other] = nil }
         }
+        await noteWhatIsHere(title, except: Set(decisions.keys), game.runtime)
+        guard let synced else { return .localOnly }
         return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced)
     }
 
@@ -88,7 +90,7 @@ extension SavesModule {
         if let place, start.decision.choice == .local, let replaced = report.cloud, replaced.digest != report.local?.digest {
             let known = history.version(of: replaced.digest)
             try await keep(.replaced, of: title, part: part, digest: replaced.digest, gameBuild: known?.gameBuild, entry: known?.id) { target throws(Reason) in
-                try await runtime.exportCloudSave(of: title, part: part, cloud: place, to: target)
+                try await runtime.exportCloudSave(of: title, part: part, cloud: place, expecting: replaced.digest, to: target)
             }
         }
         if start.decision.choice == .cloud, let replaced = report.local, replaced.digest != report.cloud?.digest {
@@ -96,6 +98,12 @@ extension SavesModule {
             try await keep(.replaced, of: title, part: part, digest: replaced.digest, gameBuild: known?.gameBuild, entry: known?.id) { target throws(Reason) in
                 try await runtime.exportLocalSave(of: title, part: part, to: target)
             }
+        }
+        if let place, start.decision.choice == .cloud, let taken = report.cloud?.digest, taken != report.local?.digest {
+            let folder = storage.folder(.temporary).appendingPathComponent("cloud-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try await runtime.exportCloudSave(of: title, part: part, cloud: place, expecting: taken, to: folder)
+            _ = try await runtime.restoreSave(of: title, part: part, from: folder, expecting: taken)
         }
         let chosen = start.decision.choice == .cloud ? report.cloud?.digest : report.local?.digest
         await trim(title, part)
@@ -109,14 +117,25 @@ extension SavesModule {
             let compared = try await compare(title, part, expected: nil)
             guard case .ready(let decision) = compared.check, decision.choice != .offline, let report = compared.report else { return false }
             try await begin(Start(part: part, decision: decision, report: report, history: try await lineage(of: title, part: part)), of: title, runtime, in: place)
-            guard decision.choice == .cloud else { return true }
-            let folder = storage.folder(.temporary).appendingPathComponent("cloud-\(UUID().uuidString)", isDirectory: true)
-            defer { try? FileManager.default.removeItem(at: folder) }
-            try await runtime.exportCloudSave(of: title, part: part, cloud: place, to: folder)
-            return try await runtime.restoreSave(of: title, part: part, from: folder).digest == decision.against
+            return true
         } catch {
             Self.log.problem("other player title=\(title.rawValue) reason=\(error.code)")
             return false
+        }
+    }
+
+    /// The save another player's commits will go on from is the one in place, also after a
+    /// replacement that ended before it was recorded.
+    private func noteWhatIsHere(_ title: TitleID, except decided: Set<SavePart>, _ runtime: any EngineRuntime) async {
+        await Self.log.attempt("note-saves title=\(title.rawValue)") { () async throws(Reason) in
+            let known = try await reading(store) { db in try SavesTables.parts(in: db).filter { $0.0 == title }.map(\.1) }
+            for part in known where !decided.contains(part) {
+                guard let local = try await runtime.saveReport(of: title, part: part, cloud: nil).local?.digest else { continue }
+                let current = try await reading(store) { db in try SavesTables.currentEntry(of: title, part: part, in: db) }
+                let history = try await knownLineage(of: title, part: part)
+                guard history.entries.first(where: { $0.id == current })?.digest != local, let here = history.version(of: local) else { continue }
+                try await writing(store) { db in try SavesTables.setCurrent(here, in: db) }
+            }
         }
     }
 

@@ -27,8 +27,13 @@ enum SaveCopy {
         }
     }
 
-    static func holdsFiles(_ folder: URL) -> Bool {
-        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-        return names.contains { $0 != ".DS_Store" }
+    static func holdsFiles(_ folder: URL) throws(Reason) -> Bool {
+        do {
+            return try FileManager.default.contentsOfDirectory(atPath: folder.path).contains { $0 != ".DS_Store" }
+        } catch CocoaError.fileReadNoSuchFile {
+            return false
+        } catch {
+            throw Reason(error)
+        }
     }
 }

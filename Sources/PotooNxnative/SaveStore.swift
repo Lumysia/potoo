@@ -27,12 +27,13 @@ struct SaveStore: Sendable {
         return try line.report(pending: PendingSave.read(beside: local))
     }
 
-    func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, to target: URL) throws(Reason) {
+    func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) {
         let bundle = try cloudFile(of: title, part: part, in: cloud)
         try create(target)
         var meta = ss_meta()
         switch ss_read(bundle.path, target.path, &meta) {
-        case Int32(SS_READ_OK): return
+        case Int32(SS_READ_OK):
+            guard Self.digest(meta) == digest else { throw Reason.cloudChanged }
         case Int32(SS_READ_MALFORMED): throw Reason.damagedFile.with(["save": "cloud"])
         default: throw Reason.cloudUnavailable
         }
@@ -62,18 +63,36 @@ struct SaveStore: Sendable {
         }
     }
 
-    func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion {
-        try locked(title, part) { live throws(Reason) in
-            let copy = SaveCopy.save(in: source)
-            guard FileManager.default.fileExists(atPath: copy.path) else { throw Reason.notFound.with(["save": "backup"]) }
+    /// Packed first, so what goes in place is whole and the one asked for, and content and size
+    /// record change together.
+    func restore(of title: TitleID, part: SavePart, from source: URL, expecting digest: Digest) throws(Reason) -> SaveVersion {
+        guard FileManager.default.fileExists(atPath: SaveCopy.save(in: source).path) else { throw Reason.notFound.with(["save": "backup"]) }
+        let work = places.caches.appendingPathComponent("restoring-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: work) }
+        try SaveCopy.clone(source, into: work)
+        let bundle = work.appendingPathComponent("save.dmsync")
+        var meta = ss_meta()
+        guard ss_pack(SaveCopy.save(in: work).path, title.rawValue, bundle.path, &meta) == 0 else { throw Self.failure() }
+        guard Self.digest(meta) == digest else { throw Reason.damagedFile.with(["save": "backup"]) }
+        return try locked(title, part) { live throws(Reason) in
             try? settlePull(of: live, part)
-            for suffix in SaveCopy.pieces {
-                try replace(SaveCopy.piece(suffix, of: live), with: SaveCopy.piece(suffix, of: copy))
+            switch Self.naming([:], { save_sync_replace(live.path, part.engineNumber, bundle.path) }) {
+            case 0: break
+            case -1: throw Self.failure()
+            default: throw UnfinishedPull.unreadable
             }
-            for record in [".pending", ".pull"] { try? FileManager.default.removeItem(at: SaveCopy.piece(record, of: live)) }
+            try? FileManager.default.removeItem(at: SaveCopy.piece(".pending", of: live))
             guard let restored = try version(of: live) else { throw Reason.notFound.with(["save": "restored"]) }
             return restored
         }
+    }
+
+    static func digest(_ meta: ss_meta) -> Digest {
+        Digest(withUnsafeBytes(of: meta.hash) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) })
+    }
+
+    static func failure() -> Reason {
+        Reason(POSIXError(.init(rawValue: errno) ?? .EIO))
     }
 
     func erase(_ title: TitleID, part: SavePart) throws(Reason) {
@@ -149,27 +168,6 @@ struct SaveStore: Sendable {
         }
         guard status == 0 else { throw Reason.damagedFile.with(["save": name]) }
         return SaveReportLine(String(cString: line))
-    }
-
-    private func replace(_ live: URL, with copy: URL) throws(Reason) {
-        let manager = FileManager.default
-        let staging = URL(fileURLWithPath: live.path + ".restoring")
-        do {
-            try? manager.removeItem(at: staging)
-            guard manager.fileExists(atPath: copy.path) else {
-                if manager.fileExists(atPath: live.path) { try manager.removeItem(at: live) }
-                return
-            }
-            try manager.copyItem(at: copy, to: staging)
-            if manager.fileExists(atPath: live.path) {
-                _ = try manager.replaceItemAt(live, withItemAt: staging)
-            } else {
-                try manager.moveItem(at: staging, to: live)
-            }
-        } catch {
-            try? manager.removeItem(at: staging)
-            throw Reason(error)
-        }
     }
 
     static func naming<Result>(_ people: [UserSlot: PersonRef], _ call: () -> Result) -> Result {

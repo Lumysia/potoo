@@ -23,7 +23,7 @@ struct HeldSaves: StandInSaves {
         return SaveReport(local: nil, cloud: nil)
     }
 
-    func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion {
+    func restore(of title: TitleID, part: SavePart, from source: URL, expecting digest: Digest) throws(Reason) -> SaveVersion {
         hold(at: .restore)
         return SaveVersion(digest: "restored", modified: Date())
     }
@@ -57,7 +57,7 @@ private actor Done {
         let runtime = FakeGame.runtime(at: game.root, saves: saves)
         let build = game.build, folder = game.root
         async let worked: Void = {
-            if call == .restore { _ = try await runtime.restoreSave(of: build.title, part: .player(.primary), from: folder) } else { _ = try await runtime.separateSaves(of: build) }
+            if call == .restore { _ = try await runtime.restoreSave(of: build.title, part: .player(.primary), from: folder, expecting: "any") } else { _ = try await runtime.separateSaves(of: build) }
         }()
         await saves.untilHeld()
         let plan = game.plan("start wait-term")
@@ -80,7 +80,7 @@ private actor Done {
         let runtime = FakeGame.runtime(at: game.root, saves: saves)
         let title = game.build.title, folder = game.root, done = Done()
         async let restored: Void = {
-            _ = try await runtime.restoreSave(of: title, part: .player(.primary), from: folder)
+            _ = try await runtime.restoreSave(of: title, part: .player(.primary), from: folder, expecting: "any")
             await done.add("restored")
         }()
         await saves.untilHeld()
@@ -105,7 +105,7 @@ private actor Done {
         let plan = game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [part: SaveStart(choice: .cloud, against: nil)], cloud: SaveCloudPlace(folder: folder, people: [.primary: "ana"])))
         async let started = runtime.start(plan)
         await saves.untilHeld()
-        await #expect(throws: Reason.busy) { _ = try await runtime.restoreSave(of: build.title, part: part, from: folder) }
+        await #expect(throws: Reason.busy) { _ = try await runtime.restoreSave(of: build.title, part: part, from: folder, expecting: "any") }
         await #expect(throws: Reason.busy) { _ = try await runtime.separateSaves(of: build) }
         await #expect(throws: Reason.busy) { try await runtime.eraseSave(of: build.title, part: part) }
         saves.release.signal()

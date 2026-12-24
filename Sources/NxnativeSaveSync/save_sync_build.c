@@ -25,4 +25,10 @@ int save_sync_settle_pull(const char *save, int part) {
     int found = journal_read(save, &journal);
     return found > 0 ? recover_n(save, part_folders(part), &journal) : found;
 }
+
+int save_sync_replace(const char *save, int part, const char *bundle) {
+    ss_meta brought;
+    char kept[PATH_MAX];
+    return replace_n(save, part_folders(part), bundle, "local", &brought, kept, sizeof kept);
+}
 #endif

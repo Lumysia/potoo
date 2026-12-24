@@ -122,7 +122,7 @@ public actor FakeSaves: Saves {
         latest[key] = start?.id
         if let place, decision.choice == .local, let replaced = report.cloud, replaced.digest != report.local?.digest {
             let location = location(title, part, "cloud-\(replaced.digest.rawValue)")
-            try await engine.exportCloudSave(of: title, part: part, cloud: place, to: location)
+            try await engine.exportCloudSave(of: title, part: part, cloud: place, expecting: replaced.digest, to: location)
             keep(replaced, of: title, part, at: location, lineage)
         }
         if decision.choice == .cloud, let replaced = report.local, replaced.digest != report.cloud?.digest {
@@ -196,7 +196,7 @@ public actor FakeSaves: Saves {
             try await engine.exportLocalSave(of: snapshot.title, part: snapshot.part, to: location)
             keep(replaced, of: snapshot.title, snapshot.part, at: location, lineage)
         }
-        let restored = try await engine.restoreSave(of: snapshot.title, part: snapshot.part, from: snapshot.location)
+        let restored = try await engine.restoreSave(of: snapshot.title, part: snapshot.part, from: snapshot.location, expecting: snapshot.digest)
         let entry = SaveLineageEntry(title: snapshot.title, part: snapshot.part, digest: restored.digest, parents: latest[key].map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: Date(), origin: origin, source: source)
         try await append(entry)
         latest[key] = entry.id

@@ -61,8 +61,10 @@ extension FakeEngineRuntime {
         try Self.write(data, to: folder)
     }
 
-    public func exportCloudSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace, to folder: URL) async throws(Reason) {
+    public func exportCloudSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {
+        try await cloudExport?()
         guard let owner = place.owner(of: part), let stored = await cloud?.stored(title, owner: owner) else { throw .notFound }
+        guard stored.version.digest == digest else { throw .cloudChanged }
         try Self.write(stored.data, to: folder)
     }
 
@@ -71,11 +73,12 @@ extension FakeEngineRuntime {
         try Self.write(save.data, to: folder)
     }
 
-    public func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion {
+    public func restoreSave(of title: TitleID, part: SavePart, from folder: URL, expecting digest: Digest) async throws(Reason) -> SaveVersion {
         try await whileNotRunning(title)
         guard let data = Self.contents(of: folder.appendingPathComponent("save")) else { throw .notFound }
         let key = Self.key(title, part)
         let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
+        guard version.digest == digest else { throw Reason.damagedFile.with(["save": "backup"]) }
         saves[key] = StoredSave(version: version, data: data, commits: saves[key]?.commits ?? 0)
         pending.insert(key)
         return version
@@ -121,6 +124,11 @@ extension FakeEngineRuntime {
             _ = await cloud.replace(build.title, owner: owner, ifCurrent: nil, with: data, version: version)
         }
         return joint
+    }
+
+    /// Runs before each cloud copy is unpacked, to change it or fail meanwhile.
+    public func onCloudExport(_ act: (@Sendable () async throws(Reason) -> Void)?) {
+        cloudExport = act
     }
 
     public func setJointSave(_ save: FakeJointSave, of title: TitleID) {
