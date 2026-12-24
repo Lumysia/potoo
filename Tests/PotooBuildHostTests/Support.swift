@@ -15,6 +15,7 @@ final class TestEngine: EngineBuilder {
         var gate: CheckedContinuation<Void, Never>?
         var holding = false
         var failAt: String?
+        var failure: Reason = .buildFailed
         var note: String?
         var pipelineRuns: [String] = []
         var pipelineGate: CheckedContinuation<Void, Never>?
@@ -46,7 +47,7 @@ final class TestEngine: EngineBuilder {
     func prepare() async throws(Reason) {}
     func isGame(_ application: URL) -> Bool { application.lastPathComponent == "Game.app" }
     func hold() { state.withLock { $0.holding = true } }
-    func failNext(at step: String) { state.withLock { $0.failAt = step } }
+    func failNext(at step: String, with reason: Reason = .buildFailed) { state.withLock { $0.failAt = step; $0.failure = reason } }
     func noteNext(_ text: String) { state.withLock { $0.note = text } }
 
     func release() {
@@ -172,8 +173,8 @@ final class TestEngine: EngineBuilder {
         if Task.isCancelled { throw EngineFailure(step: "compile", logTail: [], reason: .cancelled) }
         events(.stepStarted(name: "compile", index: 1, count: 2))
         if let note = state.withLock({ state -> String? in defer { state.note = nil }; return state.note }) { events(.note(note)) }
-        if let step = state.withLock({ state -> String? in defer { state.failAt = nil }; return state.failAt }) {
-            throw EngineFailure(step: step, logTail: ["boom"], reason: .buildFailed)
+        if let (step, reason) = state.withLock({ state -> (String, Reason)? in defer { state.failAt = nil }; return state.failAt.map { ($0, state.failure) } }) {
+            throw EngineFailure(step: step, logTail: ["boom"], reason: reason)
         }
         let code = job.outputFolder.appending(path: "code")
         try? FileManager.default.createDirectory(at: code, withIntermediateDirectories: true)

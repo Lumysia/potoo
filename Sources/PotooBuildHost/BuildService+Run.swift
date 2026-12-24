@@ -27,7 +27,7 @@ extension BuildService {
             for request in answered {
                 await planPipelines(for: request.id, person: request.person, device: request.device, artifact: artifact, manifest: manifest)
             }
-        } catch where requeued(job) {
+        } catch where requeued(job, after: error) {
         } catch let failure as EngineFailure {
             let state: JobState = failure.reason == .cancelled ? .cancelled : .failed
             log.attempt("end-job") { try conclude(job, state, .failed(step: failure.step, logTail: failure.logTail, reason: failure.reason), cost) }

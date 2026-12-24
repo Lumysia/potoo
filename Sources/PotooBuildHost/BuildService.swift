@@ -254,10 +254,14 @@ public actor BuildService {
         return true
     }
 
-    func requeued(_ job: BuildJobID) -> Bool {
-        guard interrupted == job else { return false }
+    func requeued(_ job: BuildJobID, after error: any Error) -> Bool {
+        guard interrupted == job || ((error as? EngineFailure)?.reason == .cancelled && isOpen(job)) else { return false }
         log.attempt("requeue") { try update(job) { if $0.state.isOpen { $0.state = .queued } } }
         return true
+    }
+
+    private func isOpen(_ job: BuildJobID) -> Bool {
+        (try? database.reading { db in try JobRow.fetchOne(db, key: job.rawValue) })??.state.isOpen == true
     }
 
     private func drain() async {
