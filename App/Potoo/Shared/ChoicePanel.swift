@@ -130,7 +130,7 @@ private struct ChoicePanelPresenter: ViewModifier {
     @State private var chosen: Choice?
 
     func body(content: Content) -> some View {
-        content.sheet(item: $shown, onDismiss: {
+        content.presentsSheet(item: $shown, onDismiss: {
             let answered = list?.id
             let choice = chosen
             chosen = nil

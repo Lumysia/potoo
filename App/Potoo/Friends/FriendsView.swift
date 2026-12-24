@@ -179,12 +179,12 @@ private struct FriendsView: View {
             .controllerBar()
             .chatActionConfirmation(menuRunner, title: menuRunner.flatMap { title(of: $0.scope) } ?? "")
             .task { await model.follow() }
-            .sheet(isPresented: $isAddingGroup) {
+            .presentsSheet(isPresented: $isAddingGroup) {
                 NewGroupView(model: model) { app.friendsDestination = .chat($0) }
                     .sheetSize()
                     .growsFrom(.newGroup, in: origins)
             }
-            .sheet(item: $groupInfo) { target in
+            .presentsSheet(item: $groupInfo) { target in
                 GroupInfoView(id: target.id, friends: model, pictures: players.pictures)
                     .sheetSize()
             }

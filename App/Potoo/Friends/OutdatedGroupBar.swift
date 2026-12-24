@@ -21,7 +21,7 @@ struct OutdatedGroupBar: View {
         }
         .frame(maxWidth: .infinity)
         .padding()
-        .sheet(isPresented: $isMakingAgain) {
+        .presentsSheet(isPresented: $isMakingAgain) {
             NewGroupView(model: friends, name: group.name) { app.friendsDestination = .chat($0) }
                 .sheetSize()
         }

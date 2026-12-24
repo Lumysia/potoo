@@ -79,7 +79,7 @@ struct ScoresPage: View {
         .navigationTitle("Scores")
         .task { await model.follow() }
         .failureAlert($model.failure)
-        .sheet(item: $renaming) { board in
+        .presentsSheet(item: $renaming) { board in
             BoardLabelEditor(board: board) { name, order in await model.label(board, name: name, order: order) }
         }
     }

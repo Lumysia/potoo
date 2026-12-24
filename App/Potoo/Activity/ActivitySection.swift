@@ -113,7 +113,7 @@ private struct ActivityFeed: View {
             .sheetOrigin(.newMoment, in: origins)
         }
         .controllerBar()
-        .sheet(item: $composing) { mode in
+        .presentsSheet(item: $composing) { mode in
             MomentComposer(model: model, mode: mode)
                 .sheetSize()
         }

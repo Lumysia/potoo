@@ -90,14 +90,14 @@ struct ConversationScreen: View {
             }
         }
         .mediaViewer(item: $viewing, store: friends.attachments)
-        .sheet(isPresented: $showsGroupInfo) {
+        .presentsSheet(isPresented: $showsGroupInfo) {
             if let activeGroup {
                 GroupInfoView(id: activeGroup, friends: friends, pictures: players.pictures)
                     .sheetSize()
                     .growsFrom(.picture, in: picture)
             }
         }
-        .sheet(item: $info) { target in
+        .presentsSheet(item: $info) { target in
             if let view {
                 MessageInfoView(id: target.id, view: view, friends: friends)
                     .sheetSize()
