@@ -11,7 +11,7 @@ struct InGameOverlayView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let shape = RoundedRectangle(cornerRadius: 34, style: .continuous)
+    private static let shape = ConcentricRectangle(corners: .concentric(minimum: 34), isUniform: true)
     private static let margin: CGFloat = 16
     private static let shade = Theme.scrim.opacity(0.4)
     private static let arrival = Animation.spring(duration: 0.42, bounce: 0.3)
