@@ -6,22 +6,15 @@ struct ScoresCard: View {
     let model: ScoresModel
     private static let boardsShown = 2
     private static let scoresShown = 3
-    @Environment(\.horizontalSizeClass) private var width
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        GameInfoCard(title: "Scores") {
-            DividedRows {
-                if width == .regular {
-                    HStack(alignment: .top, spacing: 32) { boards }
-                } else {
-                    boards
-                }
-                NavigationLink(value: LibraryDestination.scores(model.title)) {
-                    Label("All Boards", systemImage: "list.number")
-                }
-                .controllerFocus { app.push(.scores(model.title)) }
+        Section("Scores") {
+            boards
+            NavigationLink(value: LibraryDestination.scores(model.title)) {
+                Label("All Boards", systemImage: "list.number")
             }
+            .controllerFocus { app.push(.scores(model.title)) }
         }
     }
 

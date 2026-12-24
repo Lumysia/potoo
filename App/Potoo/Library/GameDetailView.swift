@@ -52,20 +52,18 @@ struct GameDetailView: View {
     }
 
     private func page(_ game: Game) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: isWide ? 28 : 20) {
+        SettingsForm {
+            Section {
                 header(game)
-                if !model.friendRooms.isEmpty { roomsCard }
-                detailsCard(game)
-                if !model.scores.played.isEmpty { ScoresCard(model: model.scores) }
-                if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
             }
-            .frame(maxWidth: isWide ? 1080 : .infinity, alignment: .leading)
-            .padding(.horizontal, isWide ? 32 : 16)
-            .padding(.top, isWide ? 20 : 4)
-            .padding(.bottom, 24)
-            .frame(maxWidth: .infinity)
+            if !model.friendRooms.isEmpty { roomsCard }
+            detailsCard(game)
+            if !model.scores.played.isEmpty { ScoresCard(model: model.scores) }
+            if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
         }
+        .scrollContentBackground(.hidden)
         .background {
             GameAtmosphere(game: game)
                 .ignoresSafeArea()
@@ -101,40 +99,18 @@ struct GameDetailView: View {
     }
 
     private var roomsCard: some View {
-        GameInfoCard(title: "Friends’ Rooms") {
-            DividedRows {
-                ForEach(model.friendRooms, id: \.room.pass.room) { entry in
-                    FriendRoomRow(entry: entry) { model.failure = await app.play.join(entry.room.pass, as: model.title) }
-                }
+        Section("Friends’ Rooms") {
+            ForEach(model.friendRooms, id: \.room.pass.room) { entry in
+                FriendRoomRow(entry: entry) { model.failure = await app.play.join(entry.room.pass, as: model.title) }
             }
         }
     }
 
     private func detailsCard(_ game: Game) -> some View {
-        GameInfoCard(title: "Details") {
-            if isWide {
-                DividedRows {
-                    infoGrid(game)
-                    storageRow
-                }
-                .labeledContentStyle(InfoCellLabeledContentStyle())
-            } else {
-                DividedRows {
-                    facts(game)
-                    addOns
-                    storageRow
-                }
-                .labeledContentStyle(SpreadLabeledContentStyle())
-            }
-        }
-    }
-
-    private func infoGrid(_ game: Game) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 24, alignment: .topLeading)], alignment: .leading, spacing: 18) {
-                facts(game)
-            }
+        Section("Details") {
+            facts(game)
             addOns
+            storageRow
         }
     }
 

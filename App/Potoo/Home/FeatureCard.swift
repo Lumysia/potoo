@@ -210,13 +210,7 @@ struct GameAtmosphere: View {
 
     var body: some View {
         CoverBackdrop(game: game, file: game.banner)
-            .overlay {
-                Rectangle()
-                    .fill(.background)
-                    .mask {
-                        LinearGradient(colors: [0.6, 0.35, 0.8, 0.94].map { Color.black.opacity($0) }, startPoint: .top, endPoint: .bottom)
-                    }
-            }
+            .overlay { Rectangle().fill(.ultraThinMaterial) }
             .allowsHitTesting(false)
     }
 }

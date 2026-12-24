@@ -20,19 +20,15 @@ nonisolated enum Theme {
     static let shadow = Color.black
     static let placeholder = Color.gray
 
-    static func card(onGlass: Bool) -> CardFill {
-        CardFill(isOnGlass: onGlass)
-    }
+    static let glassRow = GlassRowFill()
 }
 
-nonisolated struct CardFill: ShapeStyle {
-    let isOnGlass: Bool
-
+nonisolated struct GlassRowFill: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         if environment.accessibilityReduceTransparency || environment.colorSchemeContrast == .increased {
             return AnyShapeStyle(Self.solid)
         }
-        return isOnGlass ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.fill.quaternary)
+        return AnyShapeStyle(.fill.tertiary)
     }
 
     #if os(macOS)

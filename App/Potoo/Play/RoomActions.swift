@@ -83,29 +83,24 @@ struct RoomInviteCard: View {
     let renew: () -> Void
 
     var body: some View {
-        GameInfoCard(title: "Invite") {
-            VStack(alignment: .leading, spacing: 10) {
-                EqualWidthStack {
-                    Button(action: invite) {
-                        Label("Invite Friends", systemImage: "person.badge.plus")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .controllerFocus(shape: .capsule, action: invite)
-                    ShareLink(item: link) {
-                        Label("Share Room Link", systemImage: "square.and.arrow.up")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .copyable(link.absoluteString)
+        Section("Invite") {
+            EqualWidthStack {
+                Button(action: invite) {
+                    Label("Invite Friends", systemImage: "person.badge.plus")
+                        .frame(maxWidth: .infinity)
                 }
-                .neutralButton()
-                .controlSize(.large)
-                .labelStyle(.titleAndIcon)
-                Button("Get New Link", systemImage: "arrow.clockwise", action: renew)
-                    .buttonStyle(.borderless)
-                    .controllerFocus(shape: .rounded(6), action: renew)
-                    .font(.footnote)
+                .controllerFocus(shape: .capsule, action: invite)
+                ShareLink(item: link) {
+                    Label("Share Room Link", systemImage: "square.and.arrow.up")
+                        .frame(maxWidth: .infinity)
+                }
+                .copyable(link.absoluteString)
             }
-            .padding(DividedRowMetrics.inset)
+            .neutralButton()
+            .controlSize(.large)
+            .labelStyle(.titleAndIcon)
+            Button("Get New Link", systemImage: "arrow.clockwise", action: renew)
+                .controllerFocus(shape: .rounded(6), action: renew)
         }
     }
 }
@@ -116,24 +111,21 @@ struct RoomConnectionCard: View {
     let isFlowing: Bool
 
     var body: some View {
-        GameInfoCard(title: "Connection") {
-            DividedRows {
-                ConnectionRow(title: "In the Room", isGood: diagnostics.entered)
-                if let matched = diagnostics.matched {
-                    ConnectionRow(title: "Game Found Its Session", isGood: matched)
-                }
-                if state.seats.seats.count > 1 {
-                    ConnectionRow(title: "Data Flowing Both Ways", isGood: isFlowing)
-                }
-                ForEach(diagnostics.links, id: \.seat) { link in
-                    LabeledContent {
-                        LinkRoute(link: link)
-                    } label: {
-                        Text(verbatim: state.seats.seat(link.seat)?.name ?? "")
-                    }
+        Section("Connection") {
+            ConnectionRow(title: "In the Room", isGood: diagnostics.entered)
+            if let matched = diagnostics.matched {
+                ConnectionRow(title: "Game Found Its Session", isGood: matched)
+            }
+            if state.seats.seats.count > 1 {
+                ConnectionRow(title: "Data Flowing Both Ways", isGood: isFlowing)
+            }
+            ForEach(diagnostics.links, id: \.seat) { link in
+                LabeledContent {
+                    LinkRoute(link: link)
+                } label: {
+                    Text(verbatim: state.seats.seat(link.seat)?.name ?? "")
                 }
             }
-            .labeledContentStyle(SpreadLabeledContentStyle())
         }
     }
 }

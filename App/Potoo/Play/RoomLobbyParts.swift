@@ -17,15 +17,7 @@ struct RoomPage<Content: View, Actions: View>: View {
     @ViewBuilder let actions: Actions
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                content
-            }
-            .padding(20)
-            .frame(maxWidth: RoomLayout.readableWidth)
-            .frame(maxWidth: .infinity)
-        }
-        .reportsContentHeight()
+        SettingsForm { content }
         .safeAreaBar(edge: .bottom) {
             actions
                 .padding(.horizontal, 20)
@@ -42,6 +34,14 @@ struct RoomHeader<Line: View>: View {
     @ViewBuilder let line: Line
 
     var body: some View {
+        Section {
+            row
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 14) {
             TitleArtwork(title: title, cornerRadius: 14)
                 .frame(width: 72, height: 72)
@@ -106,7 +106,7 @@ struct RoomSeatsCard: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        GameInfoCard(title: "Players") {
+        Section("Players") {
             VStack(spacing: 16) {
                 HStack {
                     Group {
@@ -134,7 +134,6 @@ struct RoomSeatsCard: View {
                     }
                 }
             }
-            .padding(DividedRowMetrics.inset)
         }
     }
 
@@ -284,22 +283,20 @@ struct JoinRequestsCard: View {
     let requests: [JoinRequest]
 
     var body: some View {
-        GameInfoCard(title: "Asking to Join") {
-            DividedRows {
-                ForEach(requests, id: \.id) { request in
-                    HStack {
-                        Text("Someone asks to join")
-                        Spacer()
-                        AsyncButton("Deny", systemImage: "xmark") { await model.deny(request) }
-                            .neutralButton()
-                            .controllerFocus(shape: .circle)
-                        AsyncButton("Approve", systemImage: "checkmark") { await model.approve(request) }
-                            .buttonStyle(.borderedProminent)
-                            .controllerFocus(shape: .circle)
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonBorderShape(.circle)
+        Section("Asking to Join") {
+            ForEach(requests, id: \.id) { request in
+                HStack {
+                    Text("Someone asks to join")
+                    Spacer()
+                    AsyncButton("Deny", systemImage: "xmark") { await model.deny(request) }
+                        .neutralButton()
+                        .controllerFocus(shape: .circle)
+                    AsyncButton("Approve", systemImage: "checkmark") { await model.approve(request) }
+                        .buttonStyle(.borderedProminent)
+                        .controllerFocus(shape: .circle)
                 }
+                .labelStyle(.iconOnly)
+                .buttonBorderShape(.circle)
             }
         }
     }
