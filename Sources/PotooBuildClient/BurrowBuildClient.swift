@@ -105,10 +105,10 @@ public actor BurrowBuildClient: BuildServiceClient {
         log(of: request).finish()
     }
 
-    public nonisolated func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate> {
+    public nonisolated func updates(of request: BuildRequest, from host: PersonRef) -> AsyncStream<BuildUpdate> {
         let (stream, continuation) = AsyncStream.makeStream(of: BuildUpdate.self)
         let task = Task {
-            for await update in await self.log(of: request).stream() {
+            for await update in await self.log(of: request.id).stream() {
                 continuation.yield(update)
             }
             continuation.finish()

@@ -80,12 +80,16 @@ public actor FolderBuildClient: BuildServiceClient {
         try save()
     }
 
-    public nonisolated func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate> {
+    /// Whether `host` is a build folder, also one that is gone.
+    public static func isFolder(_ host: PersonRef) -> Bool {
+        host.rawValue.hasPrefix(hostPrefix)
+    }
+
+    /// A request whose record was lost is asked again, so it always gets an answer.
+    public nonisolated func updates(of request: BuildRequest, from host: PersonRef) -> AsyncStream<BuildUpdate> {
         AsyncStream { continuation in
             let task = Task {
-                if let result = await self.result(of: request) {
-                    continuation.yield(.finished(result))
-                }
+                continuation.yield(.finished(await self.answer(request, from: host)))
                 continuation.finish()
             }
             continuation.onTermination = { _ in task.cancel() }
@@ -151,15 +155,15 @@ public actor FolderBuildClient: BuildServiceClient {
         hub.send(.hosts)
     }
 
-    private func result(of request: BuildRequestID) -> BuildFinished.Result? {
-        guard let entry = asked[request] else { return nil }
-        guard let index = try? Self.buildFolder(entry.host, in: folder)?.read() else {
-            return .failed(step: "build folder", logTail: [], reason: .unknownHost)
+    private func answer(_ request: BuildRequest, from host: PersonRef) async -> BuildFinished.Result {
+        do throws(Reason) {
+            try await submit(request, to: host, attachments: [])
+            guard let index = try Self.buildFolder(host, in: folder)?.read() else { throw .unknownHost }
+            guard let build = index.build(for: request.manifest) else { throw Reason.notFound.with(["title": request.manifest.title.rawValue]) }
+            return .built(build.artifact)
+        } catch {
+            return .failed(step: "build folder", logTail: [], reason: error)
         }
-        guard let build = index.build(for: entry.request.manifest) else {
-            return .failed(step: "build folder", logTail: [], reason: Reason.notFound.with(["title": entry.request.manifest.title.rawValue]))
-        }
-        return .built(build.artifact)
     }
 
     private func folders() -> [BuildFolder] {
@@ -180,7 +184,7 @@ public actor FolderBuildClient: BuildServiceClient {
     }
 
     private static func buildFolder(_ host: PersonRef, in folder: URL) -> BuildFolder? {
-        guard host.rawValue.hasPrefix(hostPrefix) else { return nil }
+        guard isFolder(host) else { return nil }
         let name = String(host.rawValue.dropFirst(hostPrefix.count))
         guard !name.isEmpty, !name.contains("/"), name != "..", name != "." else { return nil }
         return BuildFolder(url: folder.appending(path: name, directoryHint: .isDirectory))
