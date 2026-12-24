@@ -248,7 +248,7 @@ public actor FakeInstaller: Installer {
             var standing: BuildStanding?
             var paused: Reason?
             try await client.submit(request.request, to: request.host, attachments: request.attachments)
-            for await update in client.updates(of: request.request.id) {
+            for await update in client.updates(of: request.request, from: request.host) {
                 try claim(title, owner)
                 switch update {
                 case .accepted: break

@@ -71,7 +71,7 @@ struct FolderBuildClientTests {
         let request = BuildRequest(manifest: manifest(update: "sha256:v2"), device: device)
         try await client.submit(request, to: host.id, attachments: [])
         var answers: [BuildUpdate] = []
-        for await update in client.updates(of: request.id) { answers.append(update) }
+        for await update in client.updates(of: request, from: host.id) { answers.append(update) }
         #expect(answers == [.finished(.built(build.artifact))])
 
         let chunk = build.artifact.chunks[0]
@@ -89,7 +89,7 @@ struct FolderBuildClientTests {
         }
         #expect(pipelines == [.ready(request: request.id, chunk: build.pipelines[0])])
         var resumed: [BuildUpdate] = []
-        for await update in restarted.updates(of: request.id) { resumed.append(update) }
+        for await update in restarted.updates(of: request, from: host.id) { resumed.append(update) }
         #expect(resumed == answers)
     }
 
@@ -106,7 +106,7 @@ struct FolderBuildClientTests {
         let request = BuildRequest(manifest: manifest(update: "sha256:v1", commit: "c2"), device: device)
         try await client.submit(request, to: host.id, attachments: [])
         var answers: [BuildUpdate] = []
-        for await update in client.updates(of: request.id) { answers.append(update) }
+        for await update in client.updates(of: request, from: host.id) { answers.append(update) }
         guard case .finished(.failed(_, _, let reason)) = answers.first else {
             Issue.record("expected a failure, got \(answers)")
             return
@@ -128,8 +128,27 @@ struct FolderBuildClientTests {
         let request = BuildRequest(manifest: manifest(), device: device)
         try await client.submit(request, to: host.id, attachments: [])
         var answers: [BuildUpdate] = []
-        for await update in try FolderBuildClient(folder: folder, state: state).updates(of: request.id) { answers.append(update) }
+        for await update in try FolderBuildClient(folder: folder, state: state).updates(of: request, from: host.id) { answers.append(update) }
         #expect(answers == [.finished(.built(build.artifact))])
+    }
+
+    @Test func aRequestWhoseRecordWasLostIsAskedAgain() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let (build, folder) = try export(manifest(), code: "framework")
+        let state = root.appending(path: "requests.json"), builds = root.appending(path: "Builds")
+        let host = try #require(await FolderBuildClient(folder: builds, state: state).hosts().first)
+        let request = BuildRequest(manifest: manifest(), device: device)
+        let client = try FolderBuildClient(folder: builds, state: state)
+        var answers: [BuildUpdate] = []
+        for await update in client.updates(of: request, from: host.id) { answers.append(update) }
+        #expect(answers == [.finished(.built(build.artifact))])
+        try await client.fetch(build.artifact.chunks[0], of: request.id, to: root.appending(path: "installs/chunk")) { _ in }
+
+        try FileManager.default.removeItem(at: folder.url)
+        try FileManager.default.removeItem(at: state)
+        answers = []
+        for await update in try FolderBuildClient(folder: builds, state: state).updates(of: request, from: host.id) { answers.append(update) }
+        #expect(answers == [.finished(.failed(step: "build folder", logTail: [], reason: .unknownHost))])
     }
 
     @Test func removingABuildFolderDeletesItAndItIsAHostNoMore() async throws {

@@ -67,7 +67,8 @@ public protocol BuildServiceClient: Sendable {
 
     /// A new stream of a request's updates. It first replays what is already known (accepted,
     /// where it stands, the result), so a device that reconnects resumes by request id. The stream finishes after `finished`.
-    func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate>
+    /// `host` is whom the request was submitted to: only that source answers.
+    func updates(of request: BuildRequest, from host: PersonRef) -> AsyncStream<BuildUpdate>
 
     /// Pipeline archives for this device's requests as hosts send them, hours after the build.
     /// A new stream first replays every answer already received, so an app that restarted

@@ -99,8 +99,7 @@ actor BuildClients: BuildServiceClient {
     }
 
     func catalog(of host: PersonRef) async -> HostCatalog? {
-        if let catalog = await folders.catalog(of: host) { return catalog }
-        return await playing.client.catalog(of: host)
+        FolderBuildClient.isFolder(host) ? await folders.catalog(of: host) : await playing.client.catalog(of: host)
     }
 
     func submit(_ request: BuildRequest, to host: PersonRef, attachments: [URL]) async throws(Reason) {
@@ -116,11 +115,11 @@ actor BuildClients: BuildServiceClient {
         }
     }
 
-    nonisolated func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate> {
+    nonisolated func updates(of request: BuildRequest, from host: PersonRef) -> AsyncStream<BuildUpdate> {
         let (stream, continuation) = AsyncStream.makeStream(of: BuildUpdate.self)
         let task = Task {
-            let sources = [await client(asking: request).updates(of: request), folders.updates(of: request)]
-            for await update in Self.merged(sources, endsAfter: { if case .finished = $0 { true } else { false } }) {
+            let source: any BuildServiceClient = FolderBuildClient.isFolder(host) ? folders : await client(asking: request.id)
+            for await update in source.updates(of: request, from: host) {
                 continuation.yield(update)
             }
             continuation.finish()
@@ -171,7 +170,7 @@ actor BuildClients: BuildServiceClient {
     }
 
     private func client(reaching host: PersonRef) async -> any BuildServiceClient {
-        if await folders.catalog(of: host) != nil { return folders }
+        if FolderBuildClient.isFolder(host) { return folders }
         for side in [playing] + staying where await side.client.catalog(of: host) != nil { return side.client }
         return playing.client
     }
@@ -180,21 +179,14 @@ actor BuildClients: BuildServiceClient {
         BurrowBuildClient.recognizes(chunk) ? await client(asking: request) : folders
     }
 
-    private static func merged<Element: Sendable>(_ streams: [AsyncStream<Element>], endsAfter last: @escaping @Sendable (Element) -> Bool = { _ in false }) -> AsyncStream<Element> {
+    private static func merged<Element: Sendable>(_ streams: [AsyncStream<Element>]) -> AsyncStream<Element> {
         let (merged, continuation) = AsyncStream.makeStream(of: Element.self)
         let task = Task {
-            await withTaskGroup(of: Bool.self) { group in
+            await withTaskGroup { group in
                 for stream in streams {
                     group.addTask {
-                        for await element in stream {
-                            continuation.yield(element)
-                            if last(element) { return true }
-                        }
-                        return false
+                        for await element in stream { continuation.yield(element) }
                     }
-                }
-                for await ended in group where ended {
-                    group.cancelAll()
                 }
             }
             continuation.finish()

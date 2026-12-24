@@ -238,11 +238,11 @@ actor Switchboard: BuildServiceClient {
         return stream
     }
 
-    nonisolated func updates(of request: BuildRequestID) -> AsyncStream<BuildUpdate> {
+    nonisolated func updates(of request: BuildRequest, from host: PersonRef) -> AsyncStream<BuildUpdate> {
         let (stream, continuation) = AsyncStream.makeStream(of: BuildUpdate.self)
         let task = Task {
             await gate.pass(.updates)
-            for await update in base.updates(of: request) {
+            for await update in base.updates(of: request, from: host) {
                 continuation.yield(update)
             }
             continuation.finish()

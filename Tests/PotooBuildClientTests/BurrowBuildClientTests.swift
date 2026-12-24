@@ -102,7 +102,7 @@ struct BurrowBuildClientTests {
         let request = request()
         try await client.submit(request, to: hostID, attachments: [])
         try fromHost(BuildAccepted(request: request.id, job: "job"))
-        var updates = client.updates(of: request.id).makeAsyncIterator()
+        var updates = client.updates(of: request, from: hostID).makeAsyncIterator()
         guard case .accepted = await updates.next() else { Issue.record("not accepted"); return }
         guard case .paused(.hostPlaying) = await updates.next() else { Issue.record("not paused"); return }
 
@@ -123,7 +123,7 @@ struct BurrowBuildClientTests {
         try await eventually { await client.hosts().first?.status?.queue?.count == 2 }
         try await client.submit(request, to: hostID, attachments: [])
         try fromHost(BuildAccepted(request: request.id, job: "job"))
-        var updates = client.updates(of: request.id).makeAsyncIterator()
+        var updates = client.updates(of: request, from: hostID).makeAsyncIterator()
         guard case .accepted = await updates.next() else { Issue.record("not accepted"); return }
         #expect(await updates.next() == .standing(.queued(ahead: 2)))
 
@@ -151,7 +151,7 @@ struct BurrowBuildClientTests {
         try fromHost(accepted)
         try fromHost(BuildFinished(request: request.id, result: .failed(step: "pack", logTail: ["no space"], reason: .notEnoughSpace)))
         var updates: [BuildUpdate] = []
-        for await update in client.updates(of: request.id) { updates.append(update) }
+        for await update in client.updates(of: request, from: hostID) { updates.append(update) }
         #expect(updates == [.accepted(accepted), .finished(.failed(step: "pack", logTail: ["no space"], reason: .notEnoughSpace))])
     }
 
@@ -165,7 +165,7 @@ struct BurrowBuildClientTests {
 
         #expect(await client.hosts().map(\.id) == [hostID])
         var updates: [BuildUpdate] = []
-        for await update in client.updates(of: request.id) { updates.append(update) }
+        for await update in client.updates(of: request, from: hostID) { updates.append(update) }
         #expect(updates == [.finished(.failed(step: "pack", logTail: [], reason: .notEnoughSpace))])
         var pipelines = client.pipelineUpdates().makeAsyncIterator()
         #expect(await pipelines.next() == .failed(request: request.id, reason: .unsupported))
@@ -188,7 +188,7 @@ struct BurrowBuildClientTests {
         try fromHost(PipelineFailed(request: request.id, reason: .unsupported))
         try fromHost(BuildFinished(request: request.id, result: .failed(step: "pack", logTail: [], reason: .notEnoughSpace)))
         var updates: [BuildUpdate] = []
-        for await update in client.updates(of: request.id) { updates.append(update) }
+        for await update in client.updates(of: request, from: hostID) { updates.append(update) }
         #expect(updates == [.accepted(accepted), .finished(.failed(step: "pack", logTail: [], reason: .notEnoughSpace))])
         var pipelines = client.pipelineUpdates().makeAsyncIterator()
         #expect(await pipelines.next() == .failed(request: request.id, reason: .unsupported))
@@ -204,7 +204,7 @@ struct BurrowBuildClientTests {
         try fromHost(catalog())
         try await eventually { await client.catalog(of: hostID) != nil }
         try asked(request)
-        var updates = client.updates(of: request.id).makeAsyncIterator()
+        var updates = client.updates(of: request, from: hostID).makeAsyncIterator()
         #expect(await updates.next() == .accepted(accepted))
     }
 
@@ -284,7 +284,7 @@ struct BurrowBuildClientTests {
         let bytes = Data(#"{"request":"\#(request.id.rawValue)","result":{"unheard":{}}}"#.utf8)
         fake.receive(.app(AppPayload(kind: KindName(BuildFinished.descriptor.name), version: BuildFinished.descriptor.version + 1, bytes: bytes)), from: host)
         var last: BuildUpdate?
-        for await update in client.updates(of: request.id) { last = update }
+        for await update in client.updates(of: request, from: hostID) { last = update }
         #expect(last == .finished(.failed(step: "receive", logTail: [], reason: .needsNewerApp)))
     }
 
@@ -299,7 +299,7 @@ struct BurrowBuildClientTests {
         try await client.submit(next, to: hostID, attachments: [])
         try fromHost(older)
         try fromHost(BuildFinished(request: next.id, result: .failed(step: "pack", logTail: [], reason: .notEnoughSpace)))
-        for await _ in client.updates(of: next.id) {}
+        for await _ in client.updates(of: next, from: hostID) {}
         #expect(await client.catalog(of: hostID)?.engineCommit == "abc1234")
     }
 }

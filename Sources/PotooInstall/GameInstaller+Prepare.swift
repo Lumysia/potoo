@@ -47,7 +47,7 @@ extension GameInstaller {
             }
             var standing: BuildStanding?
             var paused: Reason?
-            for await update in client.updates(of: request) {
+            for await update in client.updates(of: preparation.request, from: preparation.host) {
                 try Task.checkCancellation(or: .cancelled)
                 switch update {
                 case .accepted:
