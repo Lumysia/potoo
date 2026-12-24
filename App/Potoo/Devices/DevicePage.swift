@@ -54,8 +54,8 @@ struct DevicePage: View {
                     LabeledContent("Kind", value: details.kindText)
                     LabeledContent("System", value: details.systemText)
                     LabeledContent("Added", value: details.linked.formatted(.dateTime.month().day().year()))
-                    if !device.isThisDevice, let seen = device.lastSeen {
-                        LabeledContent("Last Seen", value: seen.formatted(.relative(presentation: .named)))
+                    if !device.isThisDevice {
+                        LabeledContent("Status") { PresenceText(presence: device.presence) }
                     }
                 }
             }

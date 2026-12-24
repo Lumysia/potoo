@@ -2,6 +2,7 @@ import BurrowCore
 import Foundation
 import PotooBurrow
 import PotooInterface
+import PotooTestSupport
 import PotooTestWorld
 import Testing
 
@@ -36,5 +37,17 @@ struct OwnDeviceTests {
         let before = devices.first { $0.isThisDevice }?.color
         try await OwnDevice.announce(info, to: burrow)
         #expect(await MainActor.run { burrow.identity.devices.all.first { $0.isThisDevice }?.color } == before)
+    }
+
+    @Test func aConnectedDeviceTakesARingAgainWhenTheListLeavesItWithout() async throws {
+        let services = try await TestWorld.services(.standard, deviceClass: .iPad)
+        guard case .ready(let burrow) = services.burrow else { Issue.record("no identity"); return }
+        try await burrow.data.register([DeviceDetails.self])
+        let own = OwnDevice()
+        await own.connect(info, to: burrow)
+        let this = try #require(await MainActor.run { burrow.identity.devices.thisDevice })
+        try await burrow.identity.renameDevice(this.id, to: this.name, color: nil)
+        try await eventually { await MainActor.run { burrow.identity.devices.thisDevice?.color } != nil }
+        await own.disconnect()
     }
 }
