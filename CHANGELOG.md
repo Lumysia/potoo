@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A message or post that arrives while you scroll back shows in its place. Some were missing until the chat was opened again.
+- The sender sees that their messages were read when you catch up on very many at once.
+- Photos and files kept on this device stay when Potoo is busy or its disk is full. They could all be deleted and downloaded again.
 - Moving your games to another folder or drive never deletes anything else that is there. A file already named Potoo Games was deleted, and in rare cases a move cut short could delete the games themselves.
 - A game taken from a build folder installs, or says why it can't, after Potoo was closed in the middle of it. It could wait forever.
 - Saving a message to Saved Messages keeps all of its photos and files, with their originals. What hadn't been downloaded yet was left out without a word; now it is fetched first, and if its sender can't be reached, nothing is saved and Potoo says so.
