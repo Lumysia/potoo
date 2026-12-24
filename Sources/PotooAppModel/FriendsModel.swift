@@ -240,13 +240,10 @@ public final class FriendsModel: BurrowActing {
     }
 
     public func saveToSavedMessages(_ message: Message) async {
-        let drafts = message.attachments.compactMap { attachment in
-            localFile(of: attachment).map { file in
-                AttachmentDraft(source: .copy(file), name: attachment.name, mediaType: attachment.mediaType, thumbnail: attachment.thumbnail, original: localOriginal(of: attachment))
-            }
+        _ = await perform { () async throws(BurrowError) in
+            let drafts = try await self.attachments.drafts(of: message.attachments)
+            try await self.burrow.conversations.send(Draft(message.content, attachments: drafts), to: .own)
         }
-        let draft = Draft(message.content, attachments: drafts)
-        _ = await perform { () async throws(BurrowError) in try await self.burrow.conversations.send(draft, to: .own) }
     }
 
     public func files(of message: Message) -> [URL]? {
@@ -285,15 +282,6 @@ public final class FriendsModel: BurrowActing {
     private func matches(_ text: String) -> Bool {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return query.isEmpty || text.localizedStandardContains(query)
-    }
-
-    private func localFile(of attachment: Attachment) -> URL? {
-        if case .ready(let url) = attachments.state(of: attachment) { url } else { nil }
-    }
-
-    private func localOriginal(of attachment: Attachment) -> AttachmentDraft.Original? {
-        guard let original = attachment.original, case .ready(let url) = attachments.originalState(of: attachment) else { return nil }
-        return AttachmentDraft.Original(source: .copy(url), name: original.name, mediaType: original.mediaType)
     }
 }
 

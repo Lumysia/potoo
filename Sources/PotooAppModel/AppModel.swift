@@ -233,7 +233,7 @@ public final class AppModel {
     public func attachments(on burrow: Burrow) -> AttachmentStore {
         let key = ObjectIdentifier(burrow)
         if let known = attachmentStores[key] { return known }
-        let store = AttachmentStore(burrow: burrow, folder: services.system.storage.folder(.attachments))
+        let store = AttachmentStore(files: burrow.files, folder: services.system.storage.folder(.attachments))
         attachmentStores[key] = store
         return store
     }

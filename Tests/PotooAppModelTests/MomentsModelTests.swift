@@ -226,7 +226,7 @@ struct MomentsModelTests {
         let ref = try await fake.burrow.files.add(.copy(source.url), readers: .messageReaders)
         let attachment = Attachment(file: ref, name: "beach.png", mediaType: "image/png", thumbnail: source.preview)
 
-        let store = AttachmentStore(burrow: fake.burrow, folder: folder)
+        let store = AttachmentStore(files: fake.burrow.files, folder: folder)
         #expect(store.state(of: attachment) == .idle)
         store.load(attachment)
         try await eventually { if case .ready = store.state(of: attachment) { true } else { false } }
@@ -270,7 +270,7 @@ struct MomentsModelTests {
         )
         let plain = Attachment(file: attachment.file, name: "cove.heic", mediaType: "image/heic")
 
-        let store = AttachmentStore(burrow: fake.burrow, folder: folder)
+        let store = AttachmentStore(files: fake.burrow.files, folder: folder)
         #expect(store.originalState(of: plain) == nil)
         store.load(attachment)
         try await eventually { if case .ready = store.state(of: attachment) { true } else { false } }
