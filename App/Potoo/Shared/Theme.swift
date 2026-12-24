@@ -18,6 +18,27 @@ nonisolated enum Theme {
     static let scrim = Color.black
     static let shadow = Color.black
     static let placeholder = Color.gray
+
+    static func card(onGlass: Bool) -> CardFill {
+        CardFill(isOnGlass: onGlass)
+    }
+}
+
+nonisolated struct CardFill: ShapeStyle {
+    let isOnGlass: Bool
+
+    func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
+        if environment.accessibilityReduceTransparency || environment.colorSchemeContrast == .increased {
+            return AnyShapeStyle(Self.solid)
+        }
+        return isOnGlass ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.fill.quaternary)
+    }
+
+    #if os(macOS)
+    private static let solid = Color(nsColor: .controlBackgroundColor)
+    #else
+    private static let solid = Color(uiColor: .secondarySystemGroupedBackground)
+    #endif
 }
 
 extension AccentTheme {

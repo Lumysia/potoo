@@ -215,7 +215,7 @@ struct SettingsHome: View {
     let app: AppModel
 
     var body: some View {
-        List {
+        SettingsForm {
             PageLink("Game Defaults") { SettingsView(model: app.settings(for: nil)) }
             PageLink("Appearance") { AppearanceView(model: app.appearance) }
             if let amiibo = app.amiibo() {
@@ -228,7 +228,6 @@ struct SettingsHome: View {
                 PageLink("Network") { NetworkView(model: app.network(on: burrow)) }
             }
         }
-        .pageLinks()
         .navigationTitle("Settings")
     }
 }

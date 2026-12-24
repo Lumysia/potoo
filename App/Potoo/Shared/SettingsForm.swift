@@ -2,11 +2,11 @@ import SwiftUI
 
 struct SettingsForm<Content: View>: View {
     @ViewBuilder let content: Content
-    @Environment(\.isOnGlass) private var isOnGlass
 
     var body: some View {
-        Form { content.listRowBackground(isOnGlass ? Rectangle().fill(.fill.tertiary) : nil) }
+        Form { content.cardRowBackground() }
             .formStyle(.grouped)
+            .cardRowsBackdrop()
             .reportsContentHeight()
             .pageLinks()
     }
@@ -39,4 +39,26 @@ private struct FollowsGlass: ViewModifier {
 
 extension EnvironmentValues {
     @Entry var isOnGlass = false
+}
+
+extension View {
+    func cardRowBackground() -> some View {
+        modifier(CardRowBackground())
+    }
+
+    func cardRowsBackdrop() -> some View {
+        #if os(iOS)
+        scrollContentBackground(.hidden)
+        #else
+        self
+        #endif
+    }
+}
+
+private struct CardRowBackground: ViewModifier {
+    @Environment(\.isOnGlass) private var isOnGlass
+
+    func body(content: Content) -> some View {
+        content.listRowBackground(Rectangle().fill(Theme.card(onGlass: isOnGlass)))
+    }
 }
