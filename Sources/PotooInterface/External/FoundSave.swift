@@ -21,6 +21,9 @@ public struct FoundSave: Hashable, Sendable {
     /// A player's save or a device's, as far as the files tell: a game that keeps only one kind
     /// takes it as that one.
     public var kind: SaveKind
+    /// The upper half of the console user id the save was made under (16 hex digits), when the
+    /// files name it: a save tied to its resident opens only under the same one.
+    public var consoleUser: String?
     /// The digest the engine's save report gives these bytes once they are a save here.
     public var digest: Digest
     /// When the save was last written there.
@@ -28,10 +31,11 @@ public struct FoundSave: Hashable, Sendable {
     public var bytes: Int64
     public var folder: URL
 
-    public init(title: TitleID?, source: Source, player: String?, kind: SaveKind = .player, digest: Digest, saved: Date, bytes: Int64, folder: URL) {
+    public init(title: TitleID?, source: Source, player: String?, kind: SaveKind = .player, consoleUser: String? = nil, digest: Digest, saved: Date, bytes: Int64, folder: URL) {
         self.title = title
         self.source = source
         self.kind = kind
+        self.consoleUser = consoleUser
         self.player = player
         self.digest = digest
         self.saved = saved

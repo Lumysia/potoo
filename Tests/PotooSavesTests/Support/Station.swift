@@ -93,6 +93,11 @@ struct Station {
         }
     }
 
+    static func withoutTheGame(beside scenario: FakeScenario) async throws -> Station {
+        let fake = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .iPad, cloud: scenario.cloud, hosts: [scenario.host])
+        return try Station(fake, cloud: scenario.cloud)
+    }
+
     static func mac(beside scenario: FakeScenario) async throws -> Station {
         let fake = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .mac, cloud: scenario.cloud, hosts: [scenario.host])
         try await fake.install(game, like: scenario.device)

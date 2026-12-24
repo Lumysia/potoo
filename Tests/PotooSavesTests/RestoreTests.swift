@@ -85,6 +85,54 @@ import Testing
         #expect(await scenario.cloud.stored(game.title, owner: .person(FakeScenario.player))?.version.digest == FakeDigest.of(old))
     }
 
+    @Test func anImportBeforeTheGameIsInstalledKeepsThePlayersAndTheDevicesSaveApart() async throws {
+        let phone = try await Station.withoutTheGame(beside: .standard())
+        let folder = try OutsideSaves()
+        defer { folder.remove() }
+        for (kind, data) in [(SaveKind.player, "her cups"), (.device, "the ghosts")] {
+            #expect(try await phone.saves.importSave(try folder.found(data, kind), of: game.title, slot: .primary) != nil)
+        }
+        for (part, data) in [(SavePart.player(.primary), "her cups"), (.device, "the ghosts")] {
+            #expect(try await phone.fake.engine.saveReport(of: game.title, part: part, cloud: nil).local?.digest == FakeDigest.of(Data(data.utf8)))
+        }
+    }
+
+    @Test func aDeviceOnlyGameInstalledLaterElsewhereGoesOnFromTheImport() async throws {
+        let scenario = try await FakeScenario.standard()
+        let tablet = try await Station.withoutTheGame(beside: scenario)
+        let folder = try OutsideSaves()
+        defer { folder.remove() }
+        let island = Data("the island".utf8)
+        #expect(try await tablet.saves.importSave(try folder.found("the island", .player, console: "00112233445566aa"), of: game.title, slot: .primary) != nil)
+        #expect(await tablet.saves.policy(of: game.title).consoleUser == "00112233445566aa")
+
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        await phone.fake.engine.setSaveKinds([.device], of: game.title)
+        let decisions = RecordedDecisions(choosing: nil)
+        try await phone.play(decisions)
+
+        #expect(await decisions.questions.isEmpty)
+        #expect(try await phone.fake.engine.saveReport(of: game.title, part: .device, cloud: nil).local?.digest == FakeDigest.of(island))
+        #expect(await scenario.cloud.stored(game.title, owner: .device)?.version.digest == FakeDigest.of(island))
+        try await phone.play(decisions)
+        #expect(await decisions.questions.isEmpty)
+        #expect(try await phone.saves.lineage(of: game.title, part: .device).entries.count { $0.origin == .converted } == 1)
+    }
+
+    @Test func aDeviceOnlyGameWithItsOwnHistoryIsNotReplacedByAnEarlierImport() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        await phone.fake.engine.setSaveKinds([.device], of: game.title)
+        try await phone.play(saving: "a newer island")
+        let tablet = try await Station.withoutTheGame(beside: scenario)
+        let folder = try OutsideSaves()
+        defer { folder.remove() }
+        let old = try folder.found("the old island", .player)
+        #expect(try await tablet.saves.importSave(old, of: game.title, slot: .primary) != nil)
+        try await phone.play()
+        #expect(try await phone.fake.engine.saveReport(of: game.title, part: .device, cloud: nil).local?.digest == FakeDigest.of(Data("a newer island".utf8)))
+    }
+
     @Test func theOldestKeptSaveCanBeRestoredWhenTheListIsFull() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = try Station(scenario.device, cloud: scenario.cloud)
@@ -164,6 +212,11 @@ private struct OutsideSaves {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try data.write(to: folder.appendingPathComponent("save"))
         return folder
+    }
+
+    func found(_ text: String, _ kind: SaveKind, console: String? = nil) throws -> FoundSave {
+        let data = Data(text.utf8)
+        return FoundSave(title: game.title, source: .nxnative, player: nil, kind: kind, consoleUser: console, digest: FakeDigest.of(data), saved: Date(), bytes: Int64(data.count), folder: try write(data))
     }
 
     func keep(_ text: String, taken: Date, in station: Station) async throws {

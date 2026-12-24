@@ -27,8 +27,16 @@ extension SavesModule {
 
     private func compare(_ title: TitleID, _ part: SavePart, expected: Digest?) async throws(Reason) -> Comparison {
         let game = try await ready(title)
-        guard let cloud, try await owner(of: part) != nil else { return Comparison(check: .ready(SaveDecision(choice: .offline))) }
+        guard let cloud, try await owner(of: part) != nil else {
+            if part == .device { try await takeEarlyImport(of: title, game, from: nil) }
+            return Comparison(check: .ready(SaveDecision(choice: .offline)))
+        }
         let status = await cloud.status()
+        switch status {
+        case .available: break
+        case .signedOut, .unavailable:
+            if part == .device { try await takeEarlyImport(of: title, game, from: nil) }
+        }
         switch status {
         case .available: break
         case .signedOut: return Comparison(cloud: status, check: .ask(.cloudUnavailable(.cloudUnavailable)))
@@ -39,6 +47,7 @@ extension SavesModule {
             try await cloud.download(title)
             place = try await self.place(of: title, in: cloud)
             try await separateCloud(title, game, cloud, into: place)
+            if part == .device { try await takeEarlyImport(of: title, game, from: place) }
         } catch {
             return Comparison(cloud: status, check: .ask(.cloudUnavailable(error)))
         }

@@ -19,6 +19,7 @@ struct SaveFinder {
         var source: FoundSave.Source
         var player: String?
         var kind = SaveKind.player
+        var consoleUser: String?
         var part: Part
     }
 
@@ -40,7 +41,10 @@ struct SaveFinder {
     }
 
     private func nxnative(in source: URL, of title: TitleID?) -> [Candidate] {
-        folders(in: source).filter(Self.isNxnativeBase).flatMap { base -> [Candidate] in
+        let folders = folders(in: source)
+        let consoles = Set(folders.compactMap(DeviceUID.stored))
+        let console = consoles.count == 1 ? consoles.first : nil
+        return folders.filter(Self.isNxnativeBase).flatMap { base -> [Candidate] in
             let named = Self.titleNamed(by: base) ?? title
             let nicknames = UsersRegistry.names(of: base)
             let parent = base.deletingLastPathComponent()
@@ -50,8 +54,8 @@ struct SaveFinder {
                 if let slot = Int(name.dropFirst(prefix.count)), slot > 1 { slots.append((slot, parent.appendingPathComponent(name, isDirectory: true))) }
             }
             let device = URL(fileURLWithPath: base.path + "_device", isDirectory: true)
-            let players = slots.sorted { $0.0 < $1.0 }.map { slot, folder in Candidate(title: named, source: .nxnative, player: nicknames[slot], part: Self.part(folder)) }
-            return players + (Self.hasEntries(device) ? [Candidate(title: named, source: .nxnative, kind: .device, part: Self.part(device))] : [])
+            let players = slots.sorted { $0.0 < $1.0 }.map { slot, folder in Candidate(title: named, source: .nxnative, player: nicknames[slot], consoleUser: slot == 1 ? console : nil, part: Self.part(folder)) }
+            return players + (Self.hasEntries(device) ? [Candidate(title: named, source: .nxnative, kind: .device, consoleUser: console, part: Self.part(device))] : [])
         }
     }
 
@@ -121,7 +125,7 @@ struct SaveFinder {
         }
         let values = files.compactMap { try? $0.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]) }
         return FoundSave(
-            title: candidate.title, source: candidate.source, player: candidate.player, kind: candidate.kind, digest: Digest(digest),
+            title: candidate.title, source: candidate.source, player: candidate.player, kind: candidate.kind, consoleUser: candidate.consoleUser, digest: Digest(digest),
             saved: values.compactMap(\.contentModificationDate).max() ?? Date(),
             bytes: values.reduce(0) { $0 + Int64($1.fileSize ?? 0) }, folder: staged
         )
