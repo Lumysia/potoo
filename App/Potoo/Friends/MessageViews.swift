@@ -52,6 +52,7 @@ struct MessageRow: View {
     let view: ConversationView
     let friends: FriendsModel
     @Binding var mode: ComposerMode
+    let showInfo: (MessageID) -> Void
     let open: (MediaViewing) -> Void
     var isNewest = false
     @Environment(AppModel.self) private var app
@@ -98,9 +99,8 @@ struct MessageRow: View {
                 }
                 .contextMenu { menu }
                 .controllerOpens(choices, isDefault: isNewest, shape: .rounded(18))
-                if bubble.showsStatus, let status = message.status {
-                    StatusText(status: status)
-                        .padding(.horizontal, 4)
+                if bubble.showsStatus, let status = ShownStatus(message) {
+                    StatusButton(status: status) { showInfo(message.id) }
                 }
             }
             if !bubble.isMine { Spacer(minLength: 56) }
@@ -139,6 +139,9 @@ struct MessageRow: View {
         if actions.canEdit {
             uses.append(Choice(id: "edit", title: Text("Edit"), systemImage: "pencil") { mode = .edit(message) })
         }
+        if hasInfo {
+            uses.append(Choice(id: "info", title: Text("Info"), systemImage: "info.circle") { showInfo(message.id) })
+        }
         if actions.canSave {
             uses.append(Choice(id: "save", title: Text("Save to Saved Messages"), systemImage: "bookmark") { Task { await friends.saveToSavedMessages(message) } })
         }
@@ -148,6 +151,10 @@ struct MessageRow: View {
         }
         ends.append(deletion)
         return [uses, ends]
+    }
+
+    private var hasInfo: Bool {
+        bubble.isMine && message.delivery != nil
     }
 
     private var me: PersonID {
@@ -263,20 +270,37 @@ struct QuotedMessage: View {
     }
 }
 
-private struct StatusText: View {
-    let status: MessageStatus
+private struct StatusButton: View {
+    let status: ShownStatus
+    let show: () -> Void
 
     var body: some View {
-        Group {
-            switch status {
-            case .sending: Text("Sending")
-            case .held: Text("Held for Delivery")
-            case .delivered: Text("Delivered")
-            case .read: Text("Read")
-            }
+        Button(action: show) {
+            label
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+                .padding(.vertical, 2)
+                .contentShape(.rect)
         }
-        .font(.caption2)
-        .foregroundStyle(.secondary)
+        .buttonStyle(.plain)
+        .controllerFocus(shape: .capsule, action: show)
+        .contextMenu {
+            Button("Info", systemImage: "info.circle", action: show)
+        }
+        .accessibilityHint(Text("Info"))
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        switch status {
+        case .sending: Text("Sending")
+        case .held: Text("Held for Delivery")
+        case .delivered: Text("Delivered")
+        case .read: Text("Read")
+        case .readBy(let count): Text("Read by \(count)")
+        case .readByEveryone: Text("Read by Everyone")
+        }
     }
 }
 
