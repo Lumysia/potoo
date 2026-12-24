@@ -5,7 +5,7 @@ import PotooInterface
 extension SavesModule {
     /// Everything is copied, so an older version of the app finds all it had.
     func separate(_ title: TitleID, _ engine: GameEngine) async throws(Reason) {
-        try await once(title, .here) { module async throws(Reason) in
+        try await once("\(title.rawValue)/\(JointPlace.here.rawValue)") { module async throws(Reason) in
             guard let build = engine.build, try await module.isWaiting(title, .here) else { return }
             let held = try await engine.runtime.separateSaves(of: build)
             let separation = SaveSeparation(kinds: await engine.runtime.saveKinds(of: build), held: held.map { [$0] } ?? [])
@@ -16,7 +16,7 @@ extension SavesModule {
     }
 
     func separateCloud(_ title: TitleID, _ engine: GameEngine, _ cloud: any SaveCloud, into place: SaveCloudPlace) async throws(Reason) {
-        try await once(title, .cloud) { module async throws(Reason) in
+        try await once("\(title.rawValue)/\(JointPlace.cloud.rawValue)") { module async throws(Reason) in
             guard let build = engine.build, try await module.isWaiting(title, .cloud), let joint = try await cloud.jointSaves(of: title) else { return }
             let here = try await engine.runtime.separateSaves(of: build)
             let there = try await engine.runtime.separateCloudSave(of: build, from: joint.folder, slot: module.slot, into: place)
@@ -51,8 +51,7 @@ extension SavesModule {
         var backups: [OldBackup]
     }
 
-    private func once(_ title: TitleID, _ place: JointPlace, _ work: @escaping @Sendable (isolated SavesModule) async throws(Reason) -> Void) async throws(Reason) {
-        let key = "\(title.rawValue)/\(place.rawValue)"
+    func once(_ key: String, _ work: @escaping @Sendable (isolated SavesModule) async throws(Reason) -> Void) async throws(Reason) {
         let task = separating[key] ?? Task {
             do throws(Reason) {
                 try await work(self)

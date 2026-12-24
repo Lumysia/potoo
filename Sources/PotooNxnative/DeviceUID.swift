@@ -5,6 +5,7 @@ import PotooInterface
 /// Games keep these ids in their saves, so a player needs the same one on every device and in any
 /// slot.
 enum DeviceUID {
+    private static let fileName = "device-uid"
     private static let firstUser: UInt64 = 0x7862_6c00_0000_0001
 
     static func users(of plan: SessionPlan, device: String) -> String? {
@@ -29,19 +30,24 @@ enum DeviceUID {
         hex(SHA256.hash(data: Data("nxnative-device-uid:\(person.rawValue)".utf8)).prefix(8))
     }
 
+    static func stored(in folder: URL) -> String? {
+        guard let text = try? String(contentsOf: folder.appendingPathComponent(fileName), encoding: .utf8) else { return nil }
+        let id = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return valid(id) ? id : nil
+    }
+
     static func device(_ places: NxnativePlaces) -> String {
-        let file = places.root.appendingPathComponent("device-uid")
-        if let text = try? String(contentsOf: file, encoding: .utf8), valid(text) { return text }
+        if let text = stored(in: places.root) { return text }
         let made = hex((0..<8).map { _ in UInt8.random(in: .min ... .max) })
         try? FileManager.default.createDirectory(at: places.root, withIntermediateDirectories: true)
-        try? Data(made.utf8).write(to: file, options: .atomic)
+        try? Data(made.utf8).write(to: places.root.appendingPathComponent(fileName), options: .atomic)
         return made
     }
 
     static func adopt(_ identity: String, places: NxnativePlaces) throws(Reason) {
         do {
             try FileManager.default.createDirectory(at: places.root, withIntermediateDirectories: true)
-            try Data(identity.utf8).write(to: places.root.appendingPathComponent("device-uid"), options: .atomic)
+            try Data(identity.utf8).write(to: places.root.appendingPathComponent(fileName), options: .atomic)
         } catch {
             throw Reason(error)
         }

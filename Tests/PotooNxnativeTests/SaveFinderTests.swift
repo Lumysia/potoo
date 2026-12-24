@@ -47,6 +47,19 @@ struct SaveFinderTests {
         #expect(found[0].digest != found[1].digest)
     }
 
+    @Test func theConsoleUserOfAnOlderAppGoesWithItsFirstPlayersSaves() throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try write("00112233445566AA\n", "Backup/device-uid")
+        try write("island", "Backup/games/0100AAAA0000B000/save/main")
+        try write("guest", "Backup/games/0100AAAA0000B000/save_user2/main")
+        try write("00112233445566bb", "Two/first/device-uid")
+        try write("00112233445566cc", "Two/second/device-uid")
+        try write("island", "Two/second/0100AAAA0000B000/save/main")
+
+        #expect(try find("Backup").map(\.consoleUser) == ["00112233445566AA", nil])
+        #expect(try find("Two").map(\.consoleUser) == [nil])
+    }
+
     @Test func aLibraryFolderNamesEachGameByItsFolder() throws {
         defer { try? FileManager.default.removeItem(at: root) }
         try write("lap 3", "Games/save/0100AAAA0000C000/progress")

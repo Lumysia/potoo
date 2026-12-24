@@ -35,12 +35,47 @@ extension SavesModule {
     public func importSave(_ save: FoundSave, of title: TitleID, slot: UserSlot) async throws(Reason) -> SaveVersion? {
         let game = try await ready(title)
         let kinds = try await kinds(of: title, game)
-        let part = SavePart(kinds.count == 1 ? kinds.first! : save.kind, of: slot)
+        let certain = game.build != nil || kinds == [.device]
+        let part = SavePart(certain && kinds.count == 1 ? kinds.first! : save.kind, of: slot)
         let history = try await knownLineage(of: title, part: part)
         guard history.version(of: save.digest) == nil else { return nil }
         try await copyOutsideSave(save.folder, of: title, part: part, digest: save.digest, taken: save.saved)
         guard let kept = try await snapshots(of: title, part: part).first(where: { $0.digest == save.digest }) else { throw Reason.notFound.with(["save": "outside"]) }
-        return try await put(kept, origin: .converted, gameBuild: nil, source: nil, runtime: game.runtime, history: history)
+        let version = try await put(kept, origin: .converted, gameBuild: nil, source: nil, runtime: game.runtime, history: history)
+        if let console = save.consoleUser, slot == self.slot {
+            var policy = await policy(of: title)
+            policy.consoleUser = console
+            policy.chosen = Date()
+            try await setPolicy(policy)
+        }
+        return version
+    }
+
+    /// Only its build tells that a game keeps nothing but the device's save, so one brought in
+    /// before the game was installed waited as its player's.
+    func takeEarlyImport(of title: TitleID, _ game: GameEngine, from place: SaveCloudPlace?) async throws(Reason) {
+        guard let build = game.build, await game.runtime.saveKinds(of: build) == [.device] else { return }
+        try await once("\(title.rawValue)/early") { module async throws(Reason) in
+            let early = SavePart.player(module.slot)
+            guard try await module.lineage(of: title, part: .device).entries.isEmpty else { return }
+            let history = try await module.lineage(of: title, part: early)
+            guard !history.forked, let tip = history.heads.first else { return }
+            let held = try await game.runtime.saveReport(of: title, part: .device, cloud: place)
+            guard [held.local, held.cloud].compactMap({ $0 }).allSatisfy({ $0.digest == tip.digest }) else { return }
+            let report = try await game.runtime.saveReport(of: title, part: early, cloud: place)
+            let folder = module.storage.folder(.temporary).appendingPathComponent("early-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            if report.local?.digest == tip.digest {
+                try await game.runtime.exportLocalSave(of: title, part: early, to: folder)
+            } else if let place, report.cloud?.digest == tip.digest {
+                try await game.runtime.exportCloudSave(of: title, part: early, cloud: place, expecting: tip.digest, to: folder)
+            } else {
+                return
+            }
+            try await module.copyOutsideSave(folder, of: title, part: .device, digest: tip.digest, taken: tip.at)
+            guard let kept = try await module.snapshots(of: title, part: .device).first(where: { $0.digest == tip.digest }) else { throw Reason.notFound.with(["save": "early"]) }
+            _ = try await module.put(kept, origin: .converted, gameBuild: nil, source: nil, runtime: game.runtime, history: SaveLineage([]))
+        }
     }
 
     private func put(_ snapshot: SaveSnapshot, origin: SaveOrigin, gameBuild: GameBuildID?, source: String?, runtime: any EngineRuntime, history: SaveLineage) async throws(Reason) -> SaveVersion {
