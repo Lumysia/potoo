@@ -259,10 +259,6 @@ public final class FriendsModel: BurrowActing {
         await perform { () async throws(BurrowError) in try await self.burrow.friends.lookUp(typed: text) }
     }
 
-    public func lookUp(link: URL) async -> Introduction? {
-        await perform { () async throws(BurrowError) in try await self.burrow.friends.lookUp(invite: link) }
-    }
-
     public func sendRequest(to introduction: Introduction) async -> Bool {
         await perform { () async throws(BurrowError) in try await self.burrow.friends.sendRequest(to: introduction) } != nil
     }

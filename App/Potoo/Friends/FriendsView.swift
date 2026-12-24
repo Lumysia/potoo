@@ -337,7 +337,7 @@ private struct FriendsView: View {
     }
 
     private func addFriend() {
-        app.open(.addFriend)
+        app.open(.addFriend(nil))
     }
 }
 

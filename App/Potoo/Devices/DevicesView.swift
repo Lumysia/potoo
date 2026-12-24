@@ -135,6 +135,10 @@ private struct AddDeviceSheet: View {
         Task { await model.add(link: link) }
     }
 
+    private static func isLink(_ text: String) -> Bool {
+        text.hasPrefix(LinkPayload.prefix)
+    }
+
     private func finish() {
         model.finishAdding()
         dismiss()
@@ -205,7 +209,7 @@ private struct AddDeviceSheet: View {
             }
             #if os(iOS)
             .navigationDestination(for: AddDevicePage.self) { _ in
-                ScanCodeView(prompt: "Point the camera at the code on the new device.", accepts: { $0.hasPrefix(LinkPayload.prefix) }) { payload in
+                ScanCodeView(prompt: "Point the camera at the code on the new device.", accepts: Self.isLink) { payload in
                     path = []
                     Task { await model.add(link: payload) }
                 }
@@ -217,14 +221,9 @@ private struct AddDeviceSheet: View {
     @ViewBuilder
     private var methods: some View {
         Section {
-            #if os(iOS)
-            if ScanCodeView.isSupported {
-                NavigationLink(value: AddDevicePage.scan) {
-                    Label("Scan Code", systemImage: "qrcode.viewfinder")
-                }
-                .controllerFocus { path.append(.scan) }
+            CodeReaderRows(accepts: Self.isLink, scan: { path.append(.scan) }) { payload in
+                Task { await model.add(link: payload) }
             }
-            #endif
             TextField("Link from the New Device", text: $link)
                 .font(.body.monospaced())
                 .controllerField()

@@ -72,7 +72,7 @@ struct MeView: View {
     private var onlineIdentity: some View {
         if let burrow = identity.burrow {
             Section("Online Identity") {
-                FriendCodeRow(title: "Friend Code", friends: burrow.friends)
+                FriendCodeRows(title: "Friend Code", friends: burrow.friends)
                 PageLink {
                     DevicesView(model: app.devices(on: burrow))
                 } label: {

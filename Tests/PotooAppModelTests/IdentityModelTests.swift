@@ -69,8 +69,8 @@ struct IdentityModelTests {
         await app.identity.confirmRecoveryPhraseSaved()
         #expect(app.presented == .newMoment)
         #expect(app.section == .activity)
-        app.open(.addFriend)
-        #expect(app.presented == .addFriend)
+        app.open(.addFriend(nil))
+        #expect(app.presented == .addFriend(nil))
         #expect(app.section == .friends)
     }
 
