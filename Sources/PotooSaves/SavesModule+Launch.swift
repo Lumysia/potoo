@@ -127,7 +127,7 @@ extension SavesModule {
     /// The save another player's commits will go on from is the one in place, also after a
     /// replacement that ended before it was recorded.
     private func noteWhatIsHere(_ title: TitleID, except decided: Set<SavePart>, _ runtime: any EngineRuntime) async {
-        await Self.log.attempt("note-saves title=\(title.rawValue)") { () async throws(Reason) in
+        await Self.log.attempt("note-saves title=\(title.rawValue)") {
             let known = try await reading(store) { db in try SavesTables.parts(in: db).filter { $0.0 == title }.map(\.1) }
             for part in known where !decided.contains(part) {
                 guard let local = try await runtime.saveReport(of: title, part: part, cloud: nil).local?.digest else { continue }
