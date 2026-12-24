@@ -10,7 +10,9 @@ struct DownloadsToolbarItem: ToolbarContent {
             ToolbarItem {
                 DownloadsButton(section: section)
             }
+            #if os(iOS)
             .badge(app.library.updates.count)
+            #endif
         }
     }
 }
