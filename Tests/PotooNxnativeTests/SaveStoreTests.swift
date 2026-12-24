@@ -199,19 +199,19 @@ private struct Shelf {
     @Test func contentAndSizeRecordChangeTogetherOrNotAtAll() throws {
         let shelf = try Shelf()
         defer { shelf.remove() }
-        try shelf.place("ours", in: "save", size: "4096")
+        try shelf.place("ours", in: "save", size: "4096 1024\n")
         let record = shelf.titleFolder.appendingPathComponent("save.size"), backup = try shelf.backup("last week")
         let backupRecord = backup.appendingPathComponent("save.size")
-        try Data("8192".utf8).write(to: backupRecord)
+        try Data("8192 2048\n".utf8).write(to: backupRecord)
         try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: backupRecord.path)
         #expect(throws: Reason.self) { try shelf.restore(from: backup) }
         #expect(shelf.text("save") == "ours")
-        #expect(try String(contentsOf: record, encoding: .utf8) == "4096")
+        #expect(try String(contentsOf: record, encoding: .utf8) == "4096 1024\n")
 
         try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: backupRecord.path)
         _ = try shelf.restore(from: backup)
         #expect(shelf.text("save") == "last week")
-        #expect(try String(contentsOf: record, encoding: .utf8) == "8192")
+        #expect(try String(contentsOf: record, encoding: .utf8) == "8192 2048\n")
 
         _ = try shelf.restore(from: shelf.backup("before sizes"))
         #expect(shelf.text("save") == "before sizes")
