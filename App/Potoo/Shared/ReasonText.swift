@@ -14,6 +14,7 @@ extension Reason {
             }
         case Reason.notEnoughSpace.code:
             if let volume = details["volume"] { "There isn’t enough free space on “\(volume)”." } else { "There isn’t enough free space on this device." }
+        case Reason.damagedFile.code where details["save"] != nil: "This save is damaged and can’t be used. Nothing was replaced."
         case Reason.damagedFile.code: "Some of the game’s files are damaged. Verifying the files fetches them again."
         case Reason.unreadableData.code:
             if let file = details["file"] {

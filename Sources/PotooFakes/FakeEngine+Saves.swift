@@ -61,8 +61,10 @@ extension FakeEngineRuntime {
         try Self.write(data, to: folder)
     }
 
-    public func exportCloudSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace, to folder: URL) async throws(Reason) {
+    public func exportCloudSave(of title: TitleID, part: SavePart, cloud place: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {
+        try await cloudExport?()
         guard let owner = place.owner(of: part), let stored = await cloud?.stored(title, owner: owner) else { throw .notFound }
+        guard stored.version.digest == digest else { throw .cloudChanged }
         try Self.write(stored.data, to: folder)
     }
 
@@ -121,6 +123,11 @@ extension FakeEngineRuntime {
             _ = await cloud.replace(build.title, owner: owner, ifCurrent: nil, with: data, version: version)
         }
         return joint
+    }
+
+    /// Runs before each cloud copy is unpacked, to change it or fail meanwhile.
+    public func onCloudExport(_ act: (@Sendable () async throws(Reason) -> Void)?) {
+        cloudExport = act
     }
 
     public func setJointSave(_ save: FakeJointSave, of title: TitleID) {

@@ -11,9 +11,9 @@ extension NxnativeRuntime {
         return try await offThePool { () throws(Reason) in try saves.report(of: title, part: part, cloud: cloud) }
     }
 
-    public func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, to folder: URL) async throws(Reason) {
+    public func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {
         let saves = saves
-        try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, part: part, cloud: cloud, to: folder) }
+        try await offThePool { () throws(Reason) in try saves.exportCloud(of: title, part: part, cloud: cloud, expecting: digest, to: folder) }
     }
 
     public func exportLocalSave(of title: TitleID, part: SavePart, to folder: URL) async throws(Reason) {

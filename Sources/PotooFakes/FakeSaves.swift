@@ -122,7 +122,7 @@ public actor FakeSaves: Saves {
         latest[key] = start?.id
         if let place, decision.choice == .local, let replaced = report.cloud, replaced.digest != report.local?.digest {
             let location = location(title, part, "cloud-\(replaced.digest.rawValue)")
-            try await engine.exportCloudSave(of: title, part: part, cloud: place, to: location)
+            try await engine.exportCloudSave(of: title, part: part, cloud: place, expecting: replaced.digest, to: location)
             keep(replaced, of: title, part, at: location, lineage)
         }
         if decision.choice == .cloud, let replaced = report.local, replaced.digest != report.cloud?.digest {

@@ -57,6 +57,10 @@ private struct Shelf {
         return kept
     }
 
+    func restore(_ part: SavePart = .player(.primary), from backup: URL) throws -> SaveVersion {
+        try store.restore(of: title, part: part, from: backup)
+    }
+
     func backup(_ text: String) throws -> URL {
         let folder = root.appendingPathComponent("backup-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("save/deep"), withIntermediateDirectories: true)
@@ -170,7 +174,7 @@ private struct Shelf {
         let ours = try #require(try shelf.store.report(of: shelf.title, part: part, cloud: nil).local)
         #expect(shelf.text("save") == "ours")
         #expect(!FileManager.default.fileExists(atPath: pull))
-        let restored = try shelf.store.restore(of: shelf.title, part: part, from: shelf.backup("last week"))
+        let restored = try shelf.restore(part, from: shelf.backup("last week"))
         #expect(restored.digest != ours.digest)
         #expect(shelf.text("save") == "last week")
     }
@@ -179,7 +183,7 @@ private struct Shelf {
         let shelf = try Shelf()
         defer { shelf.remove() }
         try FileManager.default.removeItem(at: shelf.leavePull(of: "half the cloud's", over: "ours"))
-        _ = try shelf.store.restore(of: shelf.title, part: .player(.primary), from: shelf.backup("last week"))
+        _ = try shelf.restore(from: shelf.backup("last week"))
         #expect(shelf.text("save") == "last week")
         #expect(!FileManager.default.fileExists(atPath: shelf.titleFolder.appendingPathComponent("save.pull").path))
     }
@@ -190,6 +194,43 @@ private struct Shelf {
         try shelf.place("ours", in: "save", size: "4096")
         #expect(throws: Reason.notFound.with(["save": "backup"])) { try shelf.store.restore(of: shelf.title, part: .player(.primary), from: shelf.root.appendingPathComponent("gone")) }
         #expect(shelf.text("save") == "ours")
+    }
+
+    @Test func contentAndSizeRecordChangeTogetherOrNotAtAll() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("ours", in: "save", size: "4096 1024\n")
+        let record = shelf.titleFolder.appendingPathComponent("save.size"), backup = try shelf.backup("last week")
+        let backupRecord = backup.appendingPathComponent("save.size")
+        try Data("8192 2048\n".utf8).write(to: backupRecord)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: backupRecord.path)
+        #expect(throws: Reason.self) { try shelf.restore(from: backup) }
+        #expect(shelf.text("save") == "ours")
+        #expect(try String(contentsOf: record, encoding: .utf8) == "4096 1024\n")
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: backupRecord.path)
+        _ = try shelf.restore(from: backup)
+        #expect(shelf.text("save") == "last week")
+        #expect(try String(contentsOf: record, encoding: .utf8) == "8192 2048\n")
+
+        _ = try shelf.restore(from: shelf.backup("before sizes"))
+        #expect(shelf.text("save") == "before sizes")
+        #expect(!FileManager.default.fileExists(atPath: record.path))
+    }
+
+    @Test(.enabled(if: getuid() != 0, "root reads any folder")) func aSaveThatCantBeReadIsNotTakenForAnEmptyPlace() throws {
+        let shelf = try Shelf()
+        let device = shelf.titleFolder.appendingPathComponent("save_device")
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: device.path)
+            shelf.remove()
+        }
+        try shelf.place("everyone's", in: "save")
+        try shelf.place("the island since", in: "save_device")
+        try FileManager.default.setAttributes([.posixPermissions: 0o300], ofItemAtPath: device.path)
+        #expect(throws: Reason.self) { try shelf.store.separate(shelf.title, kinds: [.device]) }
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: device.path)
+        #expect(shelf.text("save_device") == "the island since")
     }
 
     @Test func theCloudsJointFileIsTakenApartAndStays() throws {
@@ -248,7 +289,9 @@ private struct Shelf {
         for part in [SavePart.player(.primary), .player(second)] { #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud)) }
         for (part, folder, text) in [(SavePart.player(.primary), "save", "ana's"), (.player(second), "save_user2", "bo's")] {
             let copy = shelf.root.appendingPathComponent("copy-\(folder)", isDirectory: true)
-            try shelf.store.exportCloud(of: shelf.title, part: part, cloud: cloud, to: copy)
+            let digest = try #require(try shelf.store.report(of: shelf.title, part: part, cloud: cloud).cloud).digest
+            #expect(throws: Reason.cloudChanged) { try shelf.store.exportCloud(of: shelf.title, part: part, cloud: cloud, expecting: "another", to: shelf.root.appendingPathComponent("changed-\(folder)")) }
+            try shelf.store.exportCloud(of: shelf.title, part: part, cloud: cloud, expecting: digest, to: copy)
             try shelf.place("lost", in: folder)
             _ = try shelf.store.restore(of: shelf.title, part: part, from: copy)
             #expect(shelf.text(folder) == text)

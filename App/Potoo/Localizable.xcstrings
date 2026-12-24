@@ -3408,6 +3408,46 @@
         }
       }
     },
+    "This save is damaged and can’t be used. Nothing was replaced.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Spielstand ist beschädigt und kann nicht verwendet werden. Es wurde nichts ersetzt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta partida guardada está dañada y no se puede usar. No se ha reemplazado nada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette sauvegarde est endommagée et ne peut pas être utilisée. Rien n’a été remplacé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセーブデータは壊れていて使えません。何も置き換えていません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这份存档已损坏，无法使用。没有替换任何内容。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這份存檔已損壞，無法使用。沒有替換任何內容。"
+          }
+        }
+      }
+    },
     "Toggle Sidebar": {
       "localizations": {
         "de": {
