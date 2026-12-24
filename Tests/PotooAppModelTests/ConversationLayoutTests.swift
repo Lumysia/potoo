@@ -14,7 +14,7 @@ struct ConversationLayoutTests {
     private let noon = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func text(_ source: Message, from sender: PersonID? = nil, minutes: Double, _ text: String = "Hi") -> Message {
-        Message(id: source.id, sender: sender ?? source.sender, sentAt: noon.addingTimeInterval(minutes * 60), content: .text(text), delivery: source.delivery, readBy: source.readBy, isRead: true)
+        Message(id: source.id, sender: sender ?? source.sender, sentAt: noon.addingTimeInterval(minutes * 60), content: .text(text), delivery: source.delivery, receipts: source.receipts, isRead: true)
     }
 
     private func bubbles(_ rows: [ConversationRow]) -> [Bubble] {
