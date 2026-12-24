@@ -93,7 +93,7 @@ public final class MomentsModel: BurrowActing {
     }
 
     private var friendIDs: Set<PersonID> {
-        Set(burrow.friends.directory.friends.filter { !hosts.contains($0) }.map(\.id))
+        hosts.friends(in: burrow)
     }
 
     public func isLiked(_ moment: Moment) -> Bool {

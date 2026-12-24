@@ -204,6 +204,31 @@ struct MomentsModelTests {
         #expect(model.share(of: moment) == .allFriends)
     }
 
+    @Test func aFriendAddedAfterAPostIsGivenItAndAHostIsNot() async throws {
+        let fake = FakeBurrow()
+        let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+        let model = app.moments(on: fake.burrow)
+        #expect(await model.post("Before you came", media: MediaSelection(limit: 1)))
+        let early = fake.requestFriendship(from: Profile(name: "Early"))
+        try await fake.burrow.friends.accept(early)
+
+        let running = Task { await app.run() }
+        defer { running.cancel() }
+        try await eventually { Self.readers(of: "Before you came", in: model)?.contains(early) == true }
+
+        let host = fake.requestFriendship(from: HostProfile.marked(Profile(name: "Studio Mac")))
+        try await fake.burrow.friends.accept(host)
+        let late = fake.requestFriendship(from: Profile(name: "Late"))
+        try await fake.burrow.friends.accept(late)
+        try await eventually { Self.readers(of: "Before you came", in: model)?.contains(late) == true }
+        #expect(Self.readers(of: "Before you came", in: model) == Set(fake.burrow.friends.directory.friends.map(\.id)).subtracting([host]))
+    }
+
+    private static func readers(of text: String, in model: MomentsModel) -> Set<PersonID>? {
+        guard case .friends(let people)? = model.moments.first(where: { $0.text == text })?.audience else { return nil }
+        return people
+    }
+
     @Test func aSelectionTakesWhatFitsAndSaysWhatDidNot() throws {
         var selection = MediaSelection(limit: 2)
         let big = MediaDraft(url: URL(fileURLWithPath: "/tmp/big.mov"), name: "big.mov", mediaType: "video/quicktime", preview: Data(), bytes: MediaLimits.fileBytes + 1)
