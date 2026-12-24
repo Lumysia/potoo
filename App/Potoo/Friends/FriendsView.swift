@@ -120,7 +120,7 @@ private struct FriendsView: View {
             if showsChats {
                 chatList
                     .listStyle(.sidebar)
-                    .sectionSearch(text: $model.searchText)
+                    .sidebarSearch(text: $model.searchText)
                     .frame(minWidth: 260, idealWidth: 300, maxWidth: 340)
             }
             detail.frame(minWidth: 320, idealWidth: 650, maxWidth: .infinity, maxHeight: .infinity)

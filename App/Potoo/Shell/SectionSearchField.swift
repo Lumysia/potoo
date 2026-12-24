@@ -5,9 +5,22 @@ extension View {
         #if os(iOS)
         searchable(text: text, placement: .navigationBarDrawer(displayMode: .automatic))
         #else
+        toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                SectionSearchField(text: text)
+                    .frame(minWidth: 110, idealWidth: 200, maxWidth: 240)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
+        #endif
+    }
+
+    func sidebarSearch(text: Binding<String>) -> some View {
+        #if os(iOS)
+        searchable(text: text, placement: .navigationBarDrawer(displayMode: .automatic))
+        #else
         safeAreaBar(edge: .top) {
             SectionSearchField(text: text)
-                .frame(maxWidth: 320)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
         }
