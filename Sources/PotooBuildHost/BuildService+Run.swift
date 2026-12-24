@@ -177,7 +177,7 @@ extension BuildService {
         switch event {
         case let .stepStarted(name, index, count):
             cursor.begin()
-            progress = BuildProgress(job: job, requests: [], step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero, overall: overall.reach(job: job, index: index, count: count, fraction: nil))
+            progress = BuildProgress(job: job, requests: [], step: BuildStep(name: name, reused: false), stepIndex: index, stepCount: count, elapsed: .zero, overall: overall.reach(job: job, index: index, count: count, part: nil, fraction: nil))
             await publishStatus(force: true)
         case let .stepProgress(step):
             guard var running = progress else { return }
@@ -188,7 +188,7 @@ extension BuildService {
             running.totalIsEstimate = step.totalIsEstimate
             running.stepRemaining = step.remaining
             running.elapsed = ContinuousClock.now - cursor.started
-            running.overall = overall.reach(job: job, index: running.stepIndex, count: running.stepCount, fraction: step.work?.fraction)
+            running.overall = overall.reach(job: job, index: running.stepIndex, count: running.stepCount, part: step.detail, fraction: step.work?.fraction)
             progress = running
             await publishStatus(force: stepChanged)
         case let .stepEnded(outcome):
@@ -317,17 +317,36 @@ struct JobCost {
     }
 }
 
+/// A step of the engine goes through named parts that each count from nothing (a cache check, then
+/// the compiling), and how many are still to come isn't known, so each takes half of what the step
+/// has left.
 struct OverallProgress {
+    private struct Part: Equatable {
+        var index: Int
+        var name: String?
+    }
+
     private var job: BuildJobID?
     private var reached: Double?
+    private var part: Part?
+    private var partStart = 0.0
 
-    mutating func reach(job: BuildJobID, index: Int, count: Int, fraction: Double?) -> Double? {
-        if self.job != job {
-            self.job = job
-            reached = nil
-        }
+    init(job: BuildJobID? = nil) {
+        self.job = job
+    }
+
+    mutating func reach(job: BuildJobID, index: Int, count: Int, part name: String?, fraction: Double?) -> Double? {
+        if self.job != job { self = OverallProgress(job: job) }
         guard count > 0 else { return reached }
-        let now = (Double(index) + min(max(fraction ?? 0, 0), 1)) / Double(count)
+        let stepStart = Double(index) / Double(count)
+        let stepEnd = Double(index + 1) / Double(count)
+        let current = Part(index: index, name: name)
+        if part != current {
+            part = current
+            partStart = max(reached ?? 0, stepStart)
+        }
+        let left = max(stepEnd - partStart, 0)
+        let now = partStart + (name == nil ? left : left / 2) * min(max(fraction ?? 0, 0), 1)
         reached = min(max(reached ?? 0, now), 0.99)
         return reached
     }

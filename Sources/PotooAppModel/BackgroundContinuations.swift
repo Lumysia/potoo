@@ -1,12 +1,13 @@
 import Foundation
 import PotooInterface
 
-/// Ended early by the player or the system, a continuation isn't asked for again until that work is
-/// over and another begins. One is asked for only once the work shows itself going on, so a
-/// preparation picked up from an earlier run whose failure is already decided never gets one only to
-/// end it as failed. Its bar runs once across the build, the download and the layout, never goes
-/// back and stays short of full until the work is done, since the system ends a task that looks
-/// stalled or finished while it still runs.
+/// Ended early by the player or the system, a continuation is asked for again when the player comes
+/// back to Potoo and the work still goes on. One is asked for only once the work shows itself going
+/// on, so a preparation picked up from an earlier run whose failure is already decided never gets
+/// one only to end it as failed. The system ends a task whose bar stands still for about half a
+/// minute, goes back or is full while it still runs, so the bar runs once across the build, the
+/// download and the layout, stays short of full until the work is done, and creeps on while the
+/// work has nothing to count.
 public struct BackgroundContinuations: Sendable {
     public enum Command: Hashable, Sendable {
         case submit(TitleID)
@@ -17,10 +18,19 @@ public struct BackgroundContinuations: Sendable {
         case asked, running, ended
     }
 
+    private struct Bar {
+        var reached: Double
+        var movedAt: ContinuousClock.Instant
+        var counted: Double
+        var countedAt: ContinuousClock.Instant
+    }
+
     public static let fullWhileWorking = 0.97
+    public static let longestStill: Duration = .seconds(10)
+    private static let shortestWait: Duration = .seconds(600)
 
     private var standing: [TitleID: Standing] = [:]
-    private var reached: [TitleID: Double] = [:]
+    private var bars: [TitleID: Bar] = [:]
 
     public init() {}
 
@@ -33,7 +43,7 @@ public struct BackgroundContinuations: Sendable {
             }
             standing[title] = nil
         }
-        reached = reached.filter { working.contains($0.key) }
+        bars = bars.filter { working.contains($0.key) }
         if isInFront {
             let underWay = tasks.filter { $0.preparation.showsWorkGoingOn }.map(\.title)
             for title in underWay.sorted() where standing[title] == nil {
@@ -55,17 +65,46 @@ public struct BackgroundContinuations: Sendable {
         standing[title] = .ended
     }
 
-    /// How far along the system's bar for `task` is, given how far its current phase is.
-    public mutating func bar(of task: DownloadsModel.Task, phaseDone: Double) -> Double {
+    /// The player is in Potoo again, so work whose continuation ended early may have a new one.
+    public mutating func cameBack() {
+        standing = standing.filter { $0.value != .ended }
+    }
+
+    /// How far along the system's bar for `task` is, given how far its current phase is. Work with
+    /// nothing new to count is taken to need as long again as it has already gone without, and
+    /// the bar creeps toward the end of its phase at that rate.
+    public mutating func bar(of task: DownloadsModel.Task, phaseDone: Double, at now: ContinuousClock.Instant) -> Double {
         let (start, end): (Double, Double) = switch task.preparation {
         case .building: (0, 0.4)
         case .downloadable, .downloading: (0.4, 0.95)
-        case .placing, .failed: (Self.fullWhileWorking, Self.fullWhileWorking)
+        case .placing: (0.95, Self.fullWhileWorking)
+        case .failed: (Self.fullWhileWorking, Self.fullWhileWorking)
         }
-        let here = start + (end - start) * min(max(phaseDone, 0), 1)
-        let bar = min(max(here, reached[task.title] ?? 0), Self.fullWhileWorking)
-        reached[task.title] = bar
-        return bar
+        let counted = start + (end - start) * min(max(phaseDone, 0), 1)
+        guard var bar = bars[task.title] else {
+            bars[task.title] = Bar(reached: counted, movedAt: now, counted: counted, countedAt: now)
+            return counted
+        }
+        if counted > bar.counted {
+            bar.counted = counted
+            bar.countedAt = now
+        }
+        let still = now - bar.movedAt
+        if counted > bar.reached {
+            bar.reached = counted
+            bar.movedAt = now
+        } else if still >= Self.longestStill, bar.reached < end {
+            let expected = max(now - bar.countedAt, Self.shortestWait)
+            bar.reached += (end - bar.reached) * (still / (still + expected))
+            bar.movedAt = now
+        }
+        bars[task.title] = bar
+        return bar.reached
+    }
+
+    /// How long ago the work last had something new to count, for the log.
+    public func uncounted(_ title: TitleID, at now: ContinuousClock.Instant) -> Duration? {
+        bars[title].map { now - $0.countedAt }
     }
 }
 
