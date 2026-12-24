@@ -57,11 +57,13 @@ struct AppPresentationTests {
         app.identity.begin()
         #expect(app.presented == .me)
     }
+
     @Test func downloadsStayInTheBarWhileAGameWaitsForAnUpdateOrItsListIsOpen() async throws {
-        let scenario = try await FakeScenario.preview(deviceClass: .iPhone)
+        let scenario = try await FakeScenario.standard(deviceClass: .iPhone)
         let app = AppModel(services: TestWorld.services(on: scenario.device))
         await app.library.reload()
         await app.downloads.reload()
+        try #require(app.downloads.tasks.isEmpty)
         #expect(!app.showsDownloads(in: .home))
         app.present(.downloads(.home))
         #expect(app.showsDownloads(in: .home))

@@ -11,6 +11,7 @@ final class Continuations {
     }
 
     func started(_ title: TitleID) -> Bool { value.started(title) }
+    func bar(_ task: DownloadsModel.Task, _ phaseDone: Double) -> Double { value.bar(of: task, phaseDone: phaseDone) }
     func ended(_ title: TitleID) { value.ended(title) }
 }
 
@@ -74,5 +75,32 @@ struct BackgroundContinuationsTests {
         _ = continuations.reconcile([task(lantern)], isInFront: true)
         #expect(continuations.reconcile([], isInFront: true) == [.finish(lantern, succeeded: true)])
         #expect(!continuations.started(lantern))
+    }
+
+    @Test func aPreparationPickedUpFromAnEarlierRunGetsNoContinuationBeforeItsWorkShows() {
+        let continuations = Continuations()
+        #expect(continuations.reconcile([task(lantern, .building(nil))], isInFront: true) == [])
+        #expect(continuations.reconcile([task(lantern, .failed(.buildFailed))], isInFront: true) == [])
+        #expect(continuations.reconcile([task(lantern, .building(.queued(ahead: 0)))], isInFront: true) == [.submit(lantern)])
+        #expect(continuations.started(lantern))
+        #expect(continuations.reconcile([task(lantern, .building(nil))], isInFront: true) == [])
+    }
+
+    @Test func theBarRunsOnceAcrossTheBuildTheDownloadAndTheLayoutAndNeverGoesBack() {
+        let continuations = Continuations()
+        let building = task(lantern, .building(.queued(ahead: 0)))
+        let downloading = task(lantern)
+        #expect(continuations.bar(building, 0) == 0)
+        let built = continuations.bar(building, 1)
+        #expect(built > 0 && built < BackgroundContinuations.fullWhileWorking)
+        #expect(continuations.bar(downloading, 0) == built)
+        let halfway = continuations.bar(downloading, 0.5)
+        #expect(halfway > built)
+        #expect(continuations.bar(building, 0.2) == halfway)
+        let downloaded = continuations.bar(downloading, 1)
+        #expect(downloaded > halfway && downloaded < BackgroundContinuations.fullWhileWorking)
+        #expect(continuations.bar(task(lantern, .placing), 1) == BackgroundContinuations.fullWhileWorking)
+        _ = continuations.reconcile([], isInFront: true)
+        #expect(continuations.bar(building, 0) == 0)
     }
 }

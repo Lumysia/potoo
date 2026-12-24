@@ -174,10 +174,9 @@ struct LibraryModelTests {
         _ = await model.install(failing)
         try await eventually {
             await model.reload()
-            guard case .failed = model.games.first(where: { $0.id == failing })?.install.preparation else { return false }
-            return true
+            guard let game = model.games.first(where: { $0.id == failing }), case .failed = game.install.preparation else { return false }
+            return game.hasUpdate
         }
-        #expect(model.games.first { $0.id == failing }?.hasUpdate == true)
         #expect(Set(model.updates.map(\.id)) == Set(installed).subtracting([failing]))
     }
 }
