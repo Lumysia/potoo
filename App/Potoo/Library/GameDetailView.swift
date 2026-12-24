@@ -60,7 +60,6 @@ struct GameDetailView: View {
                 if !model.scores.played.isEmpty { ScoresCard(model: model.scores) }
                 if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
             }
-            .backgroundStyle(.regularMaterial)
             .frame(maxWidth: isWide ? 1080 : .infinity, alignment: .leading)
             .padding(.horizontal, isWide ? 32 : 16)
             .padding(.top, isWide ? 20 : 4)
