@@ -74,4 +74,123 @@ struct MessageActionsTests {
         await model.saveToSavedMessages(message)
         try await eventually { model.savedMessages?.last?.content == .text("Worth keeping") }
     }
+
+    @MainActor
+    private final class Sender: Files {
+        let fake: FakeBurrow
+        var isAway = false
+
+        init(_ fake: FakeBurrow) { self.fake = fake }
+
+        nonisolated func fetch(_ file: FileRef, to destination: FileLocation, route: FetchRoute) -> any FileFetch {
+            Fetch(file: file, progress: AsyncStream { continuation in
+                Task {
+                    if await self.isAway { continuation.yield(FileProgress(total: file.size, reusedLocally: 0, downloaded: 0, state: .waitingForSource)) }
+                    while await self.isAway { try? await Task.sleep(for: .milliseconds(50)) }
+                    for await progress in self.fake.fetch(file, to: destination, route: route).progress { continuation.yield(progress) }
+                    continuation.finish()
+                }
+            })
+        }
+
+        func add(_ source: FileSource, readers: FileReaders) async throws(BurrowError) -> FileRef { try await fake.add(source, readers: readers) }
+        func stopOffering(_ file: FileRef) async { await fake.stopOffering(file) }
+        func setStorageLimit(_ bytes: UInt64?) async throws(BurrowError) { try await fake.setStorageLimit(bytes) }
+        func keepAttachments(_ keeping: AttachmentKeeping?) async { await fake.keepAttachments(keeping) }
+    }
+
+    private struct Fetch: FileFetch {
+        let file: FileRef
+        let progress: AsyncStream<FileProgress>
+
+        func pause() async {}
+        func resume() async {}
+        func cancel() async {}
+        func allowRelay() async {}
+        func feed(from location: FileLocation) async {}
+    }
+
+    private struct Album {
+        let fake = FakeBurrow()
+        let sender: Sender
+        let folder = FileManager.default.temporaryDirectory.appending(path: "album-\(UUID())")
+        let model: FriendsModel
+        let store: AttachmentStore
+        let friend: PersonID
+
+        @MainActor
+        init() async throws {
+            let app = AppModel(services: TestWorld.services(on: try await FakeScenario.preview(deviceClass: .iPhone).device, burrow: .ready(fake.burrow)))
+            sender = Sender(fake)
+            store = AttachmentStore(files: sender, folder: folder, senderPatience: .milliseconds(400))
+            model = FriendsModel(burrow: fake.burrow, services: app.services, attachments: store, playing: app.playing(on: fake.burrow), hosts: app.hostPeople)
+            friend = try #require(fake.burrow.friends.directory.friends.first).id
+            try FileManager.default.createDirectory(at: folder.appending(path: "sent"), withIntermediateDirectories: true)
+            fake.fileRoots[AppFolder.attachments.rawValue] = folder
+        }
+
+        @MainActor
+        func file(_ name: String) async throws -> FileRef {
+            let file = folder.appending(path: "sent/\(name)")
+            try Data(name.utf8).write(to: file)
+            return try await fake.burrow.files.add(.copy(file), readers: .messageReaders)
+        }
+
+        @MainActor
+        func photo(_ name: String) async throws -> BurrowCore.Attachment {
+            let original = AttachmentOriginal(file: try await file("\(name).png"), name: "\(name).png", mediaType: "image/png")
+            return BurrowCore.Attachment(file: try await file("\(name).heic"), name: "\(name).heic", mediaType: "image/heic", thumbnail: Data(name.utf8), original: original)
+        }
+
+        @MainActor
+        func saved() async -> [Message] {
+            await fake.burrow.conversations.open(.own).messages
+        }
+    }
+
+    @Test func savingFetchesEveryPhotoAndOriginalThatIsNotHereYet() async throws {
+        let album = try await Album()
+        defer { try? FileManager.default.removeItem(at: album.folder) }
+        let photos = [try await album.photo("lake"), try await album.photo("ridge")]
+        album.store.load(photos[0])
+        try await eventually { if case .ready = album.store.state(of: photos[0]) { true } else { false } }
+        let before = await album.saved().count
+
+        await album.model.saveToSavedMessages(album.fake.receive(.text(""), from: album.friend, attachments: photos))
+        #expect(album.model.failure == nil)
+        try await eventually { await album.saved().count == before + 1 }
+        #expect(await album.saved().last?.attachments == photos)
+    }
+
+    @Test func aMessageWhoseFilesStayOutOfReachIsNotSavedInPart() async throws {
+        let album = try await Album()
+        defer { try? FileManager.default.removeItem(at: album.folder) }
+        let photos = [try await album.photo("lake"), try await album.photo("ridge")]
+        album.store.load(photos[0])
+        try await eventually { if case .ready = album.store.state(of: photos[0]) { true } else { false } }
+        let message = album.fake.receive(.text("Both"), from: album.friend, attachments: photos)
+        let before = await album.saved().count
+
+        album.sender.isAway = true
+        await album.model.saveToSavedMessages(message)
+        #expect(album.model.failure == .unreachable)
+        #expect(await album.saved().count == before)
+
+        album.model.failure = nil
+        album.sender.isAway = false
+        await album.model.saveToSavedMessages(message)
+        #expect(album.model.failure == nil)
+        #expect(await album.saved().last?.attachments == photos)
+    }
+
+    @Test func aFileThatIsGoneStopsTheSaveAndSaysTheSenderIsOutOfReach() async throws {
+        let album = try await Album()
+        defer { try? FileManager.default.removeItem(at: album.folder) }
+        let photo = try await album.photo("lake")
+        await album.fake.stopOffering(try #require(photo.original).file)
+        let before = await album.saved().count
+        await album.model.saveToSavedMessages(album.fake.receive(.text(""), from: album.friend, attachments: [photo]))
+        #expect(album.model.failure == .unreachable)
+        #expect(await album.saved().count == before)
+    }
 }

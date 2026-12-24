@@ -15,13 +15,16 @@ public final class AttachmentStore {
     }
 
     nonisolated static let keptDays: TimeInterval = 32
+    nonisolated private static let checkEvery: Duration = .milliseconds(200)
 
-    private let burrow: Burrow
+    private let files: any Files
     private let folder: URL
+    private let senderPatience: Duration
     private var states: [FileID: State] = [:]
 
-    public init(burrow: Burrow, folder: URL) {
-        self.burrow = burrow
+    public init(files: any Files, folder: URL, senderPatience: Duration = .seconds(10)) {
+        self.senderPatience = senderPatience
+        self.files = files
         self.folder = folder
         Self.prune(folder: folder, olderThan: Date().addingTimeInterval(-Self.keptDays * 86_400))
     }
@@ -50,6 +53,40 @@ public final class AttachmentStore {
         if case .ready(let original) = originalState(of: attachment) { return original }
         if case .ready(let shown) = state(of: attachment) { return shown }
         return nil
+    }
+
+    /// Copies of the attachments with every file they have, originals too, fetching what isn't
+    /// here. When a sender stays out of reach it fails and the fetch goes on, so a later try
+    /// finds more of them.
+    func drafts(of attachments: [Attachment]) async throws(BurrowError) -> [AttachmentDraft] {
+        for attachment in attachments {
+            load(attachment)
+            loadOriginal(attachment)
+        }
+        var drafts: [AttachmentDraft] = []
+        for attachment in attachments {
+            var draft = AttachmentDraft(source: .copy(try await arrived(attachment.file, named: attachment.name)), name: attachment.name, mediaType: attachment.mediaType, thumbnail: attachment.thumbnail)
+            if let original = attachment.original {
+                draft.original = AttachmentDraft.Original(source: .copy(try await arrived(original.file, named: original.name)), name: original.name, mediaType: original.mediaType)
+            }
+            drafts.append(draft)
+        }
+        return drafts
+    }
+
+    private func arrived(_ file: FileRef, named name: String) async throws(BurrowError) -> URL {
+        var waited: Duration = .zero
+        while true {
+            switch state(of: file, named: name) {
+            case .ready(let url): return url
+            case .failed(.notFound): throw .unreachable
+            case .failed(let error): throw error
+            case .waiting where waited >= senderPatience: throw .unreachable
+            case .waiting: waited += Self.checkEvery
+            case .idle, .fetching: waited = .zero
+            }
+            guard (try? await Task.sleep(for: Self.checkEvery)) != nil else { throw .closed }
+        }
     }
 
     private func state(of file: FileRef, named name: String) -> State {
@@ -88,7 +125,7 @@ public final class AttachmentStore {
     private func fetch(_ file: FileRef, named name: String) async {
         let id = file.id
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let transfer = burrow.files.fetch(file, to: FileLocation(root: AppFolder.attachments.rawValue, path: Self.fileName(of: id, named: name)))
+        let transfer = files.fetch(file, to: FileLocation(root: AppFolder.attachments.rawValue, path: Self.fileName(of: id, named: name)))
         for await progress in transfer.progress {
             switch progress.state {
             case .done:
