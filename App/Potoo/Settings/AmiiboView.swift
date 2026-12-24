@@ -19,7 +19,7 @@ struct AmiiboView: View {
         List {
             sections.listRowBackground(isOnGlass ? Color.clear : nil)
         }
-        .searchable(text: $model.search)
+        .sectionSearch(text: $model.search)
         .toolbar { ToolbarItemGroup { actions } }
         .overlay {
             if model.owned.isEmpty, model.forGame.isEmpty, model.others.isEmpty {

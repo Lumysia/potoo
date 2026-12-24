@@ -5,7 +5,7 @@ extension View {
         #if os(iOS)
         searchable(text: text, placement: .navigationBarDrawer(displayMode: .automatic))
         #else
-        searchable(text: text)
+        searchable(text: text, placement: .toolbar)
         #endif
     }
 }
