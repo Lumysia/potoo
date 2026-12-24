@@ -4,51 +4,61 @@
       "color": {
         "color-space": "srgb",
         "components": {
-          "red": "0xB8",
-          "green": "0x4A",
-          "blue": "0x0D",
-          "alpha": "1.000"
+          "alpha": "1.000",
+          "red": "0xB4",
+          "green": "0x57",
+          "blue": "0x74"
         }
       },
       "idiom": "universal"
     },
     {
+      "color": {
+        "color-space": "srgb",
+        "components": {
+          "alpha": "1.000",
+          "red": "0xC7",
+          "green": "0x67",
+          "blue": "0x84"
+        }
+      },
+      "idiom": "universal",
       "appearances": [
         {
           "appearance": "luminosity",
           "value": "dark"
         }
-      ],
+      ]
+    },
+    {
       "color": {
         "color-space": "srgb",
         "components": {
-          "red": "0xE2",
-          "green": "0x5E",
-          "blue": "0x0C",
-          "alpha": "1.000"
+          "alpha": "1.000",
+          "red": "0x93",
+          "green": "0x38",
+          "blue": "0x57"
         }
       },
-      "idiom": "universal"
-    },
-    {
+      "idiom": "universal",
       "appearances": [
         {
           "appearance": "contrast",
           "value": "high"
         }
-      ],
+      ]
+    },
+    {
       "color": {
         "color-space": "srgb",
         "components": {
-          "red": "0x8F",
-          "green": "0x3A",
-          "blue": "0x0A",
-          "alpha": "1.000"
+          "alpha": "1.000",
+          "red": "0xED",
+          "green": "0x8A",
+          "blue": "0xA6"
         }
       },
-      "idiom": "universal"
-    },
-    {
+      "idiom": "universal",
       "appearances": [
         {
           "appearance": "luminosity",
@@ -58,17 +68,7 @@
           "appearance": "contrast",
           "value": "high"
         }
-      ],
-      "color": {
-        "color-space": "srgb",
-        "components": {
-          "red": "0xF4",
-          "green": "0x77",
-          "blue": "0x29",
-          "alpha": "1.000"
-        }
-      },
-      "idiom": "universal"
+      ]
     }
   ],
   "info": {

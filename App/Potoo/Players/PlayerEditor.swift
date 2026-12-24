@@ -122,13 +122,14 @@ private struct AvatarAnimalPicker: View {
 
     var body: some View {
         let color = PlayerAvatarView.color(named: avatar.color)
+        let ink = PlayerAvatarView.ink(named: avatar.color)
         ChoiceGrid(choices: PlayerAvatar.animals, chosen: $avatar.animal, name: AnimalName.name) { animal, isChosen in
             Image(systemName: "\(animal).fill")
                 .resizable()
                 .scaledToFit()
                 .padding(ChoiceMetrics.side * 0.24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .foregroundStyle(isChosen ? AnyShapeStyle(Theme.onFill) : AnyShapeStyle(color))
+                .foregroundStyle(isChosen ? AnyShapeStyle(ink) : AnyShapeStyle(.secondary))
                 .background(isChosen ? AnyShapeStyle(color.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
         }
     }

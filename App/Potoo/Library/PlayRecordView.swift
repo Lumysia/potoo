@@ -128,7 +128,7 @@ private struct DeviceShareLine: View {
 
 extension PlayedDevice {
     var label: String { name ?? String(localized: "Other Devices") }
-    var shownColor: Color { PlayerAvatarView.colors[color ?? ""] ?? .gray }
+    var shownColor: Color { PlayerAvatarView.colors[color ?? ""] ?? Theme.placeholder }
 }
 
 extension Duration {

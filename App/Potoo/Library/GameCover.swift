@@ -25,7 +25,7 @@ struct GameCover: View {
                 } else if artwork.isMissing(game.cover) {
                     Text(monogram)
                         .font(.system(size: 48, weight: .bold, design: .rounded))
-                        .foregroundStyle(Theme.onFill.opacity(0.9))
+                        .foregroundStyle(game.ink)
                         .minimumScaleFactor(0.25)
                         .padding(cornerRadius)
                 }
@@ -105,7 +105,7 @@ private struct OtherGameCover: View {
                         .resizable()
                         .scaledToFit()
                         .scaleEffect(0.55)
-                        .foregroundStyle(Theme.onFill.opacity(0.9))
+                        .foregroundStyle(title.ink)
                 }
             }
             .clipShape(shape)
@@ -151,11 +151,17 @@ struct CoverBackdrop: View {
 
 extension Game {
     var tint: Color { id.tint }
+
+    var ink: Color { id.ink }
 }
 
 extension TitleID {
-    var tint: Color {
+    var tint: Color { PlayerAvatarView.color(named: paletteName) }
+
+    var ink: Color { PlayerAvatarView.ink(named: paletteName) }
+
+    private var paletteName: String {
         let hash = rawValue.unicodeScalars.reduce(UInt64(0xcbf2_9ce4_8422_2325)) { ($0 ^ UInt64($1.value)) &* 0x100_0000_01b3 }
-        return Color(hue: Double(hash % 360) / 360, saturation: 0.55, brightness: 0.75)
+        return PlayerAvatar.colors[Int(hash % UInt64(PlayerAvatar.colors.count))]
     }
 }

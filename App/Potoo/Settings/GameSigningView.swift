@@ -58,7 +58,7 @@ struct GameSigningView: View {
                 if let problem = model.state.problem {
                     Label { Text(problem.message) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.failure) }
                 } else {
-                    Label { Text("Matches this copy of Potoo") } icon: { Image(systemName: "checkmark.seal.fill").foregroundStyle(.green) }
+                    Label { Text("Matches this copy of Potoo") } icon: { Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.success) }
                 }
             } else {
                 LabeledContent("Certificate") { Text("No Certificate") }
