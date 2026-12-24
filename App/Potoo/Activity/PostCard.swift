@@ -11,7 +11,6 @@ struct PostCard: View {
     let view: (MediaViewing) -> Void
     let delete: (Moment) -> Void
     @State private var deletingComment: MomentComment?
-    @ScaledMetric(relativeTo: .caption2) private var likeBadge: CGFloat = 18
     @Environment(PlayersModel.self) private var players
 
     private var ownName: String? { players.active?.name }
@@ -140,10 +139,7 @@ struct PostCard: View {
             HStack(spacing: 6) {
                 if !moment.likes.isEmpty {
                     Image(systemName: "heart.fill")
-                        .font(.system(size: likeBadge / 2, weight: .bold))
-                        .foregroundStyle(Theme.onFill)
-                        .frame(width: likeBadge, height: likeBadge)
-                        .background(Theme.like, in: .circle)
+                        .foregroundStyle(Theme.like)
                     likersText
                         .lineLimit(1)
                 }
@@ -287,16 +283,8 @@ private struct ShareLabel: View {
                 Label(name, systemImage: "person.3.fill")
             }
         }
-        .labelStyle(SnugLabelStyle())
-    }
-}
-
-private struct SnugLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 3) {
-            configuration.icon
-            configuration.title
-        }
+        .labelStyle(.titleAndIcon)
+        .labelIconToTitleSpacing(3)
     }
 }
 

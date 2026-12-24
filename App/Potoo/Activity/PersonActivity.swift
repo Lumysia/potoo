@@ -104,6 +104,7 @@ private struct PersonActivityFeed: View {
     @State private var viewing: MediaViewing?
     @State private var deleting: Moment?
     @State private var opened: Moment.ID?
+    @State private var width: CGFloat = 0
     @Environment(PlayersModel.self) private var players
 
     init(person: PersonID, model: MomentsModel, activity: FriendsActivity) {
@@ -118,23 +119,22 @@ private struct PersonActivityFeed: View {
     var body: some View {
         let posts = model.posts(by: person)
         let feed = model.burrow.moments.feed
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                PersonActivityHeader(person: person, name: name, now: now, model: model)
-                    .padding(.top, 12)
-                    .padding(.bottom, ActivityStyle.gap)
-                ForEach(posts) { moment in
+        Form {
+            PersonActivityHeader(person: person, name: name, now: now, model: model)
+            ForEach(posts) { moment in
+                Section {
                     Button { opened = moment.id } label: {
-                        card {
-                            PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
-                        }
+                        PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .contain)
                     .accessibilityAction(named: Text("Show Comments")) { opened = moment.id }
+                    .listRowInsets(EdgeInsets())
                 }
-                if feed.hasOlder {
-                    Group {
+            }
+            Section {
+                Group {
+                    if feed.hasOlder {
                         if model.loadingFailed {
                             AsyncButton("Try Again") { await model.loadOlder() }
                                 .controllerFocus()
@@ -142,26 +142,26 @@ private struct PersonActivityFeed: View {
                             ProgressView()
                                 .task(id: model.page) { await model.loadOlder() }
                         }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                } else if posts.isEmpty {
-                    Group {
-                        if model.isMine(person) {
-                            Text("What you post appears here.")
-                        } else {
-                            Text("\(name) hasn’t posted yet.")
+                    } else if posts.isEmpty {
+                        Group {
+                            if model.isMine(person) {
+                                Text("What you post appears here.")
+                            } else {
+                                Text("\(name) hasn’t posted yet.")
+                            }
                         }
-                    }
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                        .padding(32)
+                    }
                 }
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
             }
-            .padding(.bottom, ActivityStyle.gap / 2)
         }
-        .background(ActivityStyle.page)
+        .formStyle(.grouped)
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+        .contentMargins(.horizontal, max(0, (width - ActivityStyle.feedWidth) / 2), for: .scrollContent)
         .task { await activity.follow() }
         .navigationTitle(Text("Activity"))
         .toolbarTitleDisplayMode(.inline)
@@ -174,15 +174,6 @@ private struct PersonActivityFeed: View {
         .navigationDestination(item: $opened) { MomentPage(id: $0, model: model).controllerBack() }
         .failureAlert(model.failure, covered: composing != nil || opened != nil) { model.failure = nil }
     }
-
-    private func card(@ViewBuilder content: () -> some View) -> some View {
-        content()
-            .activityCard()
-            .frame(maxWidth: ActivityStyle.feedWidth)
-            .padding(.horizontal, 16)
-            .padding(.vertical, ActivityStyle.gap / 2)
-            .frame(maxWidth: .infinity)
-    }
 }
 
 private struct PersonActivityHeader: View {
@@ -193,12 +184,18 @@ private struct PersonActivityHeader: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        VStack(spacing: 10) {
-            MomentAvatar(person: person, model: model, size: 88, opensProfile: false)
-            Text(verbatim: name)
-                .font(.title2.bold())
-                .multilineTextAlignment(.center)
-            if let now {
+        Section {
+            VStack(spacing: 10) {
+                MomentAvatar(person: person, model: model, size: 88, opensProfile: false)
+                Text(verbatim: name)
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
+        }
+        if let now {
+            Section {
                 HStack(spacing: 12) {
                     GameBadge(title: now.title, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
@@ -217,13 +214,7 @@ private struct PersonActivityHeader: View {
                             .controllerFocus(shape: .capsule) { app.open(.join(room.pass)) }
                     }
                 }
-                .padding(12)
-                .activityCard()
-                .frame(maxWidth: ActivityStyle.feedWidth)
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
             }
         }
-        .frame(maxWidth: .infinity)
     }
 }

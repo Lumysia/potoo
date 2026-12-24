@@ -49,8 +49,7 @@ struct CoverButton: View {
         } label: {
             GameCover(game: game)
         }
-        .buttonStyle(ArtworkPressStyle())
-        .updateBadge(for: game, size: 22)
+        .buttonStyle(.plain)
         .accessibilityLabel(game.primaryDescription)
         .accessibilityValue(game.hasUpdate ? Text("Update Available") : Text(""))
     }

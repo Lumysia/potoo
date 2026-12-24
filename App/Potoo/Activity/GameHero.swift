@@ -17,10 +17,12 @@ struct GameHero: View {
         let shape = RoundedRectangle(cornerRadius: ActivityStyle.mediaRadius, style: .continuous)
         GameHeroArt(game: owned, title: game.title)
             .aspectRatio(width > ActivityStyle.wideHero ? 2 : 16 / 9, contentMode: .fit)
-            .overlay {
-                LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Theme.scrim.opacity(0.85), location: 1)], startPoint: .top, endPoint: .bottom)
+            .overlay(alignment: .bottom) {
+                caption
+                    .padding(.top, 10)
+                    .background(.regularMaterial)
+                    .environment(\.colorScheme, .dark)
             }
-            .overlay(alignment: .bottom) { caption }
             .clipShape(shape)
             .contentShape(shape)
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
@@ -35,10 +37,9 @@ struct GameHero: View {
                 Text(kicker)
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
-                    .foregroundStyle(Theme.onFill.opacity(0.85))
+                    .foregroundStyle(.secondary)
                 Text(game.gameName)
                     .font(.title2.bold())
-                    .foregroundStyle(Theme.onFill)
                     .lineLimit(2)
             }
             Spacer(minLength: 0)
@@ -52,7 +53,6 @@ struct GameHero: View {
                 }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.capsule)
-                .environment(\.colorScheme, .dark)
                 .accessibilityLabel(Text("Play \(owned.name)"))
                 .controllerFocus(shape: .capsule) { play(owned) }
             }

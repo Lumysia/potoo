@@ -14,16 +14,6 @@ extension View {
     func bareMenu() -> some View {
         menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
     }
-
-    /// The Mac's own form button is a small push button that draws no role.
-    @ViewBuilder
-    func formRowButtons() -> some View {
-        #if os(macOS)
-        buttonStyle(FormRowButtonStyle())
-        #else
-        self
-        #endif
-    }
 }
 
 /// The Mac's button toggle draws its on state as a white disc whatever the tint.
@@ -119,16 +109,6 @@ private struct GlassCircleMenuLabelStyle: ButtonStyle {
             .frame(width: side, height: side)
             .contentShape(.circle)
             .glassEffect(.regular.interactive(), in: .circle)
-    }
-}
-
-private struct FormRowButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(configuration.role == .destructive ? AnyShapeStyle(Theme.destructive) : AnyShapeStyle(.tint))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(.rect)
-            .opacity(configuration.isPressed ? 0.5 : 1)
     }
 }
 #endif

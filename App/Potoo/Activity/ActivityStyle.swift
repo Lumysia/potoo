@@ -7,7 +7,6 @@ import UIKit
 
 enum ActivityStyle {
     static let feedWidth: CGFloat = 560
-    static let cardRadius: CGFloat = 26
     static let mediaRadius: CGFloat = 18
     static let gap: CGFloat = 12
     static let wideHero: CGFloat = 500
@@ -21,15 +20,6 @@ enum ActivityStyle {
     static let page = Color(uiColor: .systemGroupedBackground)
     static let card = Color(uiColor: .secondarySystemGroupedBackground)
     #endif
-}
-
-extension View {
-    func activityCard() -> some View {
-        background(ActivityStyle.card, in: .rect(cornerRadius: ActivityStyle.cardRadius))
-            #if os(iOS)
-            .contentShape(.contextMenuPreview, .rect(cornerRadius: ActivityStyle.cardRadius))
-            #endif
-    }
 }
 
 struct ActivityChips<Content: View>: View {

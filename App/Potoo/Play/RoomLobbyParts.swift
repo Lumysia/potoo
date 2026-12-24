@@ -249,16 +249,12 @@ private struct OpenSeat: View {
 
     private var cell: some View {
         VStack(spacing: 6) {
-            Circle()
-                .strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            Image(systemName: canInvite ? "person.crop.circle.badge.plus" : "person.crop.circle.dashed")
+                .resizable()
+                .scaledToFit()
+                .fontWeight(.light)
+                .foregroundStyle(.secondary)
                 .frame(width: RoomLayout.seatSide, height: RoomLayout.seatSide)
-                .overlay {
-                    if canInvite {
-                        Image(systemName: "plus")
-                            .font(.title2.weight(.semibold))
-                            .foregroundStyle(.tint)
-                    }
-                }
             Group {
                 if canInvite {
                     Text("Invite").foregroundStyle(.tint)

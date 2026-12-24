@@ -19,12 +19,8 @@ struct AmiiboView: View {
         List {
             sections.listRowBackground(isOnGlass ? Color.clear : nil)
         }
-        #if os(macOS)
-        .sectionSearch(text: $model.search) { actions }
-        #else
         .searchable(text: $model.search)
         .toolbar { ToolbarItemGroup { actions } }
-        #endif
         .overlay {
             if model.owned.isEmpty, model.forGame.isEmpty, model.others.isEmpty {
                 if !model.isLoaded || model.isFetching {

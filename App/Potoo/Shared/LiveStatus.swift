@@ -4,9 +4,9 @@ import SwiftUI
 
 struct LiveDot: View {
     var body: some View {
-        Circle()
-            .fill(Theme.online)
-            .frame(width: 7, height: 7)
+        Image(systemName: "circle.fill")
+            .font(.system(size: 7))
+            .foregroundStyle(Theme.online)
             .accessibilityHidden(true)
     }
 }
