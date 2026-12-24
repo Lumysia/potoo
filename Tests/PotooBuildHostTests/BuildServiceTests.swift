@@ -363,6 +363,21 @@ struct BuildServiceTests {
         #expect(try await restarted.steps(of: try await restarted.jobs()[0].id).contains { $0.name == "unpack" && $0.reused == true })
     }
 
+    @Test func aBuildWhoseEngineWasStoppedFromOutsideGoesOnFromWhereItWas() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        fixture.engine.failNext(at: "compile", with: .cancelled)
+        let request = fixture.request(fixture.manifest(base: try await fixture.source("game.nsp", "0100000000010000 base 0")))
+        try await fixture.host.receive(request, from: "alice")
+        await fixture.host.waitUntilIdle()
+        let finished = fixture.transport.messages(BuildFinished.self)
+        #expect(finished.map(\.request) == [request.id])
+        #expect(finished.allSatisfy { if case .built = $0.result { true } else { false } })
+        #expect(fixture.engine.builds.count == 2)
+        #expect(try await fixture.host.jobs().map(\.state) == ["built"])
+        #expect(try await fixture.host.steps(of: try await fixture.host.jobs()[0].id).contains { $0.name == "unpack" && $0.reused == true })
+    }
+
     @Test func aGameOnTheHostsMacPutsTheBuildOffUntilItEnds() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

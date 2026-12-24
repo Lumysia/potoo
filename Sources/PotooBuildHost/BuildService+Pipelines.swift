@@ -77,7 +77,7 @@ extension BuildService {
             }
             try keepAsSnapshot(work, of: buildKey, in: folder)
             try FileCloner.remove(folder)
-        } catch where requeued(job) {
+        } catch where requeued(job, after: error) {
         } catch {
             let failure = error as? EngineFailure
             let reason = failure?.reason ?? Reason(error)

@@ -14,6 +14,7 @@ enum NSPScript {
     }
 
     static let tailLength = 20
+    static let stopSignals: Set<Int32> = [SIGHUP, SIGINT, SIGTERM]
 
     static func run(python: String, script: URL, arguments: [String], in folder: URL, environment: ToolEnvironment, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> Result {
         var options = PlatformOptions()
@@ -45,8 +46,12 @@ enum NSPScript {
         switch execution.terminationStatus {
         case .exited(0):
             return Result(tail: reader.tail)
-        case .exited(130), .exited(143), .signaled:
+        case _ where Task.isCancelled, .exited(129), .exited(130), .exited(143):
             throw EngineFailure(step: reader.currentStep, logTail: reader.tail + stderrTail, reason: .cancelled)
+        case .signaled(let signal) where stopSignals.contains(signal):
+            throw EngineFailure(step: reader.currentStep, logTail: reader.tail + stderrTail, reason: .cancelled)
+        case .signaled(let signal):
+            throw EngineFailure(step: reader.currentStep, logTail: reader.tail + stderrTail, reason: Reason.buildFailed.with(["signal": "\(signal)"]))
         case .exited(let code):
             throw EngineFailure(step: reader.currentStep, logTail: reader.tail + stderrTail, reason: Reason.buildFailed.with(["exit": "\(code)"]))
         }
