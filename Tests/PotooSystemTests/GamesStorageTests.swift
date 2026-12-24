@@ -188,12 +188,15 @@ struct GamesStorageTests {
         defer { place.remove() }
         let old = place.root.appendingPathComponent("installs", isDirectory: true)
         let copied = place.drive.appendingPathComponent("Potoo Games", isDirectory: true)
+        let mark = MoveMark()
         try fillGames(old)
-        try fillGames(copied)
-        try GamesFolderRecord.Stored(folder: copied.path, leaving: old.path).write(to: place.root)
+        try mark.put(in: old)
+        try FolderCopy.copy(old, to: copied) { _ in }
+        try GamesFolderRecord.Stored(folder: copied.path, leaving: old.path, mark: mark).write(to: place.root)
         #expect(try place.storage().folder(.installs) == copied)
         #expect(!FileManager.default.fileExists(atPath: old.path))
         #expect(try GamesFolderRecord.Stored.read(from: place.root) == GamesFolderRecord.Stored(folder: copied.path))
+        #expect(try names(in: copied) == ["builds", "chunks", "partial"])
 
         let renamed = place.root.appendingPathComponent("Renamed", isDirectory: true)
         try FileManager.default.createDirectory(at: renamed, withIntermediateDirectories: true)
@@ -203,6 +206,110 @@ struct GamesStorageTests {
         #expect(try place.storage().folder(.installs) == target)
         #expect(FileManager.default.fileExists(atPath: target.appendingPathComponent("chunks/c1").path))
         #expect(!FileManager.default.fileExists(atPath: old.path))
+    }
+
+    @Test(arguments: [nil, "Someone's Note"]) func gamesThatNeverLeftStayWhenSomethingElseTookTheirNewPlace(_ found: String?) throws {
+        let place = try Place()
+        defer { place.remove() }
+        let old = place.root.appendingPathComponent("installs", isDirectory: true)
+        let taken = place.drive.appendingPathComponent("Potoo Games", isDirectory: true)
+        try fillGames(old)
+        try FileManager.default.createDirectory(at: taken, withIntermediateDirectories: true)
+        if let found { try Data(found.utf8).write(to: taken.appendingPathComponent(found)) }
+        let mark = UUID().uuidString
+        try Data().write(to: old.appendingPathComponent(".potoo-move-\(mark)"))
+        try write(["folder": taken.path, "leaving": old.path, "mark": mark], to: place.root)
+        #expect(try place.storage().folder(.installs) == old)
+        #expect(try names(in: old) == ["builds", "chunks", "partial"])
+        #expect(try names(in: taken) == [found].compactMap(\.self))
+        #expect(!FileManager.default.fileExists(atPath: place.root.appendingPathComponent(GamesFolderRecord.fileName).path))
+    }
+
+    @Test func aFolderThatIsntTheMovedOriginalIsNeverDeleted() throws {
+        let place = try Place()
+        defer { place.remove() }
+        let left = place.drive.appendingPathComponent("Potoo Games", isDirectory: true)
+        let moved = place.base.appendingPathComponent("moved/Potoo Games", isDirectory: true)
+        try fillGames(left)
+        try fillGames(moved)
+        let mark = UUID().uuidString
+        try Data().write(to: moved.appendingPathComponent(".potoo-move-\(mark)"))
+        try write(["folder": moved.path, "leaving": left.path, "mark": mark], to: place.root)
+        #expect(try place.storage().folder(.installs) == moved)
+        #expect(try names(in: left) == ["builds", "chunks", "partial"])
+        #expect(try names(in: moved) == ["builds", "chunks", "partial"])
+    }
+
+    @Test func aCopyCutShortIsClearedAndTheGamesStay() throws {
+        let place = try Place()
+        defer { place.remove() }
+        let old = place.root.appendingPathComponent("installs", isDirectory: true)
+        try fillGames(old)
+        let mark = MoveMark()
+        try mark.put(in: old)
+        let staging = mark.staging(for: place.drive.appendingPathComponent("Potoo Games", isDirectory: true))
+        try fillGames(staging)
+        try GamesFolderRecord.Stored(staging: staging.path, mark: mark).write(to: place.root)
+        #expect(try place.storage().folder(.installs) == old)
+        #expect(try names(in: old) == ["builds", "chunks", "partial"])
+        #expect(try names(in: place.drive) == [])
+    }
+
+    @Test func whatAlreadyHasTheFoldersNameIsNeverReplaced() async throws {
+        let place = try Place()
+        defer { place.remove() }
+        let storage = try place.storage()
+        try fillGames(storage.folder(.installs))
+        let games = LiveGamesStorage(storage: storage)
+        let theirs = place.drive.appendingPathComponent("Potoo Games")
+        let refusal = Reason.gamesFolderTaken.with(["folder": theirs.path])
+        try Data("theirs".utf8).write(to: theirs)
+        await #expect(throws: refusal) { try await games.move(to: place.drive) { _ in } }
+        #expect(try Data(contentsOf: theirs) == Data("theirs".utf8))
+        try FileManager.default.removeItem(at: theirs)
+        try FileManager.default.createSymbolicLink(at: theirs, withDestinationURL: place.volumes)
+        await #expect(throws: refusal) { try await games.move(to: place.drive) { _ in } }
+        #expect(try FileManager.default.destinationOfSymbolicLink(atPath: theirs.path) == place.volumes.path)
+        #expect(try names(in: storage.folder(.installs)) == ["builds", "chunks", "partial"])
+    }
+
+    @Test(.enabled(if: Self.hasSecondVolume, "needs a second volume")) func movingToAnotherDriveTouchesNothingElseThere() async throws {
+        let place = try Place()
+        let root = Self.secondVolume.appendingPathComponent("games-\(UUID().uuidString)", isDirectory: true)
+        defer {
+            place.remove()
+            try? FileManager.default.removeItem(at: root)
+        }
+        let storage = try LiveStorage(root: root, volumes: place.volumes)
+        let old = storage.folder(.installs)
+        try fillGames(old)
+        let theirs = place.drive.appendingPathComponent(".Potoo Games.moving", isDirectory: true)
+        try FileManager.default.createDirectory(at: theirs, withIntermediateDirectories: true)
+        try Data("theirs".utf8).write(to: theirs.appendingPathComponent("note"))
+        let games = LiveGamesStorage(storage: storage)
+        #expect(try await games.plan(to: place.drive)?.copies == true)
+        try await games.move(to: place.drive) { _ in }
+        let moved = place.drive.appendingPathComponent("Potoo Games", isDirectory: true)
+        #expect(storage.folder(.installs) == moved)
+        #expect(try names(in: moved) == ["builds", "chunks", "partial"])
+        #expect(try Data(contentsOf: theirs.appendingPathComponent("note")) == Data("theirs".utf8))
+        #expect(try names(in: place.drive) == [".Potoo Games.moving", "Potoo Games"])
+        #expect(!FileManager.default.fileExists(atPath: old.path))
+    }
+
+    private static let secondVolume = URL(fileURLWithPath: "/dev/shm", isDirectory: true)
+
+    private static var hasSecondVolume: Bool {
+        FileManager.default.isWritableFile(atPath: secondVolume.path) && !Volume.same(secondVolume, FileManager.default.temporaryDirectory)
+    }
+
+    private func names(in folder: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+    }
+
+    private func write(_ record: [String: String], to root: URL) throws {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try JSONEncoder().encode(record).write(to: root.appendingPathComponent(GamesFolderRecord.fileName))
     }
 }
 
