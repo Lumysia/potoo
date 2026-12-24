@@ -8,6 +8,7 @@ Implementation choices and their reasons, one file per system. The design is in 
 - [Settings, play sessions and saves](play-and-saves.md)
 - [Converting the old app's data](old-app-data.md)
 - [Dependencies](dependencies.md)
+- [Game signing](signing.md)
 - [Modules and Burrow](burrow.md)
 - [Games' own online data (leaderboards)](leaderboards.md)
 - [Screenshots](screenshots.md)
