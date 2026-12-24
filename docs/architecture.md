@@ -358,7 +358,7 @@ A friend joins from an invite card, from the host's row (the ticket in the host'
 | Failure | Recovery |
 |---|---|
 | Invite expired, room closed, ticket revoked | Tell the friend why; never reopen the room |
-| Build or gameplay mods differ | List the differences and offer to prepare the matching build; never push or run someone else's code |
+| Game version or gameplay mods differ (paired games that share a local communication id count as one game) | List the differences and offer to prepare the matching build; never push or run someone else's code |
 | Relay to direct, network change | Seats stay; Burrow repairs the path; a returning member keeps the seat within the grace time |
 | Host iPhone goes to the background | The room drops, so the host is told to stay in front; a Mac is preferred as host |
 | Room server error | Logged; the host can restart the session with the same seat table |

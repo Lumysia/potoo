@@ -157,8 +157,8 @@ public struct InstalledBuild: Hashable, Sendable {
     public var engine: EngineID { artifact.engine }
 
     /// What another seat's build must match to play together with this one.
-    public func compatibility(gameplayMods: Digest?) -> RoomCompatibility {
-        RoomCompatibility(gameBuild: artifact.gameBuild, gameplayMods: gameplayMods, roomProtocol: artifact.roomProtocol)
+    public func compatibility(gameplayMods: Digest?, sharedPlay: SharedPlay?) -> RoomCompatibility {
+        RoomCompatibility(gameBuild: artifact.gameBuild, gameplayMods: gameplayMods, roomProtocol: artifact.roomProtocol, sharedPlay: sharedPlay)
     }
 }
 

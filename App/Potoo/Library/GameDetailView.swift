@@ -104,7 +104,7 @@ struct GameDetailView: View {
         GameInfoCard(title: "Friends’ Rooms") {
             DividedRows {
                 ForEach(model.friendRooms, id: \.room.pass.room) { entry in
-                    FriendRoomRow(entry: entry) { model.failure = await app.play.join(entry.room.pass) }
+                    FriendRoomRow(entry: entry) { model.failure = await app.play.join(entry.room.pass, as: model.title) }
                 }
             }
         }

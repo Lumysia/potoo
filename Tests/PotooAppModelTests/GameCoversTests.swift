@@ -1,5 +1,6 @@
 import Foundation
 import PotooAppModel
+import PotooFakes
 import PotooInterface
 import PotooTestWorld
 import Synchronization
@@ -49,5 +50,21 @@ struct GameCoversTests {
 
         #expect(asked.withLock { $0 } == [known, unknown, flaky, flaky])
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).allSatisfy { !$0.hasSuffix(".partial") })
+    }
+
+    @Test func aGameOnlyAFriendPlaysShowsItsCoverFromAnyHostAndTheShopsArtWhenNoHostHasIt() async throws {
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("covers-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let art = Data([0xFF, 0xD8, 0xFF, 0x03])
+        let covers = GameCovers(client: services.buildClient, folder: folder, languages: ["en-US"]) { (_, file) async throws(Reason) -> Bool in
+            do { try art.write(to: file) } catch { throw .unexpected }
+            return true
+        }
+        let offered = FakeSamples.lanternValley
+        let cover = try #require(await covers.cover(of: offered.title))
+        #expect(try Data(contentsOf: cover) == FakeSamples.coverArt(of: offered))
+        let elsewhere = try #require(await covers.cover(of: "0100a1b2c3d40000"))
+        #expect(try Data(contentsOf: elsewhere) == art)
     }
 }

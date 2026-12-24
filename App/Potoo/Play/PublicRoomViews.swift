@@ -23,6 +23,10 @@ struct FriendRoomRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 PersonNameText(person: entry.room.host)
                     .font(.headline)
+                if entry.isForAnotherGame {
+                    Text(verbatim: entry.room.pass.gameName)
+                        .font(.subheadline)
+                }
                 detail
                     .font(.subheadline)
                     .foregroundStyle(.secondary)

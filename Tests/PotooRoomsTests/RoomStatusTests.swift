@@ -27,6 +27,8 @@ import Testing
         let online = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: RoomsModuleTests.build))
         let game = TestSession(online)
         try await host.rooms.attach(game, to: room.id)
+        #expect(current()?.phase == .waiting, "the game is still getting ready")
+        game.becomePlayable()
         try await eventually { current()?.phase == .playing }
 
         try await host.rooms.setAccess(.inviteOnly, of: room.id)
@@ -48,22 +50,20 @@ import Testing
 
         let room = try await mac.rooms.open(RoomsModuleTests.spec, as: RoomsModuleTests.mira)
         let ticket = try #require(room.hosting?.pass?.ticket)
-        try await eventually { await tablet.friendRooms(title: nil).count == 1 }
-        let listed: PotooInterface.FriendRoom = try #require(await tablet.friendRooms(title: nil).first)
+        try await eventually { await tablet.friendRooms().count == 1 }
+        let listed: PotooInterface.FriendRoom = try #require(await tablet.friendRooms().first)
         #expect(listed.pass.room == room.id && listed.pass.ticket == ticket && listed.host.rawValue == mac.me.person.description)
-        #expect(await tablet.friendRooms(title: RoomsModuleTests.spec.title).count == 1)
-        #expect(await tablet.friendRooms(title: "0100000000020000").isEmpty)
 
-        _ = await mac.rooms.friendRooms(title: nil)
+        _ = await mac.rooms.friendRooms()
         try await eventually { await mac.rooms.statuses.count == 1 }
-        #expect(await mac.rooms.friendRooms(title: nil).isEmpty)
+        #expect(await mac.rooms.friendRooms().isEmpty)
 
         _ = try await mac.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mac", compatibility: RoomsModuleTests.build))
         let online = try await tablet.enter(.pass(listed.pass), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "iPad", compatibility: RoomsModuleTests.build))
         #expect(online.seat == 2)
 
         await mac.rooms.close(room.id)
-        try await eventually { await tablet.friendRooms(title: nil).isEmpty }
+        try await eventually { await tablet.friendRooms().isEmpty }
     }
 }
 

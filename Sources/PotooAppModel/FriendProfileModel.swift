@@ -126,7 +126,7 @@ public final class FriendProfileModel: BurrowActing {
     }
 
     private func reloadRooms() async {
-        room = await services.rooms.friendRooms(title: nil).first { $0.host == id }
+        room = await services.rooms.friendRooms().first { $0.host == id }
         let hosted: RoomRef? = if let state = await services.rooms.hosted(), case .friends = state.kind, !state.seats.seats.contains(where: { $0.person == id }) {
             state.id
         } else {

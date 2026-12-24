@@ -50,7 +50,7 @@ public struct NXNativeBuilder: EngineBuilder {
                 var found = found
                 found.covers = Self.covers(in: folder)
                 let control = Self.controlData(in: folder)
-                found.displayVersion = control.flatMap(Self.displayVersion(in:))
+                found.displayVersion = control.flatMap(ControlPlay.displayVersion(in:))
                 found.names = control.map { Dictionary(ControlTitles.read($0).map { ($0.tag, $0.title) }, uniquingKeysWith: { first, _ in first }) } ?? [:]
                 return found
             }
@@ -64,14 +64,6 @@ public struct NXNativeBuilder: EngineBuilder {
     static func controlData(in folder: URL) -> Data? {
         let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?.compactMap { $0 as? URL } ?? []
         return files.first { $0.lastPathComponent == "control.nacp" }.flatMap { try? Data(contentsOf: $0) }
-    }
-
-    static func displayVersion(in data: Data) -> String? {
-        let field = 0x3060..<0x3070
-        guard data.count >= field.upperBound else { return nil }
-        let bytes = data[field].prefix { $0 != 0 }
-        let text = String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespaces)
-        return text.isEmpty ? nil : text
     }
 
     static func covers(in folder: URL) -> [String: URL]? {

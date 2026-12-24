@@ -7,25 +7,10 @@ import SwiftUI
 struct GameBadge: View {
     let title: TitleID
     var size: CGFloat = 26
-    @Environment(AppModel.self) private var app
 
     var body: some View {
-        let radius = size * 0.3
-        Group {
-            if let game = app.library.games.first(where: { $0.id == title }) {
-                GameCover(game: game, cornerRadius: radius)
-            } else {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(title.tint.gradient)
-                    .overlay {
-                        Image(systemName: "gamecontroller.fill")
-                            .font(.system(size: size * 0.45))
-                            .foregroundStyle(Theme.onFill.opacity(0.9))
-                    }
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        TitleArtwork(title: title, cornerRadius: size * 0.3)
+            .frame(width: size, height: size)
     }
 }
 
@@ -55,8 +40,10 @@ struct NowStatus: View {
             LiveDot()
             if now.canJoin, let room = now.room {
                 Text("\(max(0, room.capacity - room.players)) seats open")
-            } else {
+            } else if now.isPlaying {
                 PlayingFor(since: now.since)
+            } else {
+                Text("In a Room")
             }
         }
         .lineLimit(1)

@@ -107,7 +107,9 @@ struct DataKindTests {
     }
 
     @Test func publicRoomDetailsFitTheDHT() throws {
-        let details = PublicRoomDetails(title: "0100aaaa00010000", gameName: String(repeating: "Long Name ", count: 8), compatibility: Self.pass.compatibility, openSeats: 3)
+        let ids = (0..<8).map { String(format: "0100AAAA%04X0000", $0) }
+        let full = RoomCompatibility(gameBuild: "0123456789abcdef0123456789abcdef01234567", gameplayMods: Self.pass.compatibility.gameplayMods, roomProtocol: 2, sharedPlay: SharedPlay(ids: ids, version: "4.0.0"))
+        let details = PublicRoomDetails(title: "0100aaaa00010000", gameName: String(repeating: "Long Name ", count: 8), compatibility: full, openSeats: 3)
         #expect(try details.encoded().count <= PublicRoomDetails.maximumBytes)
         var huge = details
         huge.gameName = String(repeating: "x", count: 800)

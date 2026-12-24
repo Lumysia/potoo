@@ -185,3 +185,4 @@ Known leftovers, each with what would close it.
 - The installer submits a request and marks it submitted in a second step, so an app killed between the two submits the same request again when it opens (the host dedupes it by id, but it is a second message).
 - Where installed games differ in a setting's default (console mode, frame buffering), the page of all games shows the default most of them have, though some games use another until the player chooses. The row should say that it varies by game.
 - An order for a build host that fails on the host, such as removing a build whose files can't be deleted, is only in the host's log. The person who sent it sees nothing; the host should answer an order with its reason.
+- A room is recorded under the title its host plays (`RoomsModule+Records.swift`), so a guest who joined with the paired game finds the evening under the host's game. The record needs the title each player used.

@@ -76,16 +76,46 @@ struct TitleArtwork: View {
         if let game = app.library.games.first(where: { $0.id == title }) {
             GameCover(game: game, cornerRadius: cornerRadius)
         } else {
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(.fill.secondary)
-                .aspectRatio(1, contentMode: .fit)
-                .overlay {
-                    Image(systemName: "gamecontroller.fill")
-                        .font(.title3)
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityHidden(true)
+            OtherGameCover(title: title, cornerRadius: cornerRadius)
         }
+    }
+}
+
+private struct OtherGameCover: View {
+    let title: TitleID
+    let cornerRadius: CGFloat
+    @Environment(AppModel.self) private var app
+    @State private var file: URL?
+    @State private var artwork = GameArtwork()
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        shape
+            .fill(title.tint.gradient)
+            .aspectRatio(1, contentMode: .fit)
+            .overlay {
+                if let image = artwork.image(for: file) {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFill()
+                        .transition(.opacity)
+                } else {
+                    Image(systemName: "gamecontroller.fill")
+                        .resizable()
+                        .scaledToFit()
+                        .scaleEffect(0.55)
+                        .foregroundStyle(Theme.onFill.opacity(0.9))
+                }
+            }
+            .clipShape(shape)
+            .gameArtwork(file, into: $artwork)
+            .task(id: title) {
+                let found = await app.services.covers.cover(of: title)
+                guard !Task.isCancelled else { return }
+                file = found
+            }
+            .accessibilityHidden(true)
     }
 }
 

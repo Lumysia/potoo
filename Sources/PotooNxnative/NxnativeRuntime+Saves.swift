@@ -6,6 +6,10 @@ extension NxnativeRuntime {
         SaveKinds.read((try? Data(contentsOf: GameLayout(folder: build.folder).control)) ?? Data())
     }
 
+    public func sharedPlay(of build: InstalledBuild) async -> SharedPlay? {
+        (try? Data(contentsOf: GameLayout(folder: build.folder).control)).flatMap { ControlPlay.sharedPlay(in: $0, of: build.title) }
+    }
+
     public func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport {
         let saves = saves
         return try await offThePool { () throws(Reason) in try saves.report(of: title, part: part, cloud: cloud) }

@@ -16,7 +16,7 @@ public actor GameCovers {
     private let folder: URL
     private let languages: [String]
     private let hub = EventHub<Digest>()
-    private var fetching: Set<Digest> = []
+    private var fetching: [Digest: Task<URL?, Never>] = [:]
     private var failed: Set<Digest> = []
 
     public init(
@@ -52,11 +52,28 @@ public actor GameCovers {
     private func image(_ cover: CoverImage, from host: PersonRef) -> URL? {
         let file = folder.appendingPathComponent(Self.name(of: cover.digest))
         if FileManager.default.fileExists(atPath: file.path) { return file }
-        if !fetching.contains(cover.digest), !failed.contains(cover.digest) {
-            fetching.insert(cover.digest)
-            Task { await fetch(cover, from: host, to: file) }
-        }
+        _ = fetching(cover, from: host, to: file)
         return nil
+    }
+
+    private func fetching(_ cover: CoverImage, from host: PersonRef, to file: URL) -> Task<URL?, Never>? {
+        guard !failed.contains(cover.digest) else { return nil }
+        if let running = fetching[cover.digest] { return running }
+        let task = Task { await fetch(cover, from: host, to: file) }
+        fetching[cover.digest] = task
+        return task
+    }
+
+    /// The art of a game that may not be in the library, such as one a friend plays: its cover
+    /// from any host this person uses, else its shop banner.
+    public func cover(of title: TitleID) async -> URL? {
+        for host in await client.hosts() {
+            guard let cover = await client.catalog(of: host.id)?.games.first(where: { $0.title == title })?.cover(for: languages) else { continue }
+            let file = folder.appendingPathComponent(Self.name(of: cover.digest))
+            if FileManager.default.fileExists(atPath: file.path) { return file }
+            if let found = await fetching(cover, from: host.id, to: file)?.value { return found }
+        }
+        return await shopBanner(of: title)
     }
 
     public func shopBanner(of title: TitleID) async -> URL? {
@@ -109,17 +126,19 @@ public actor GameCovers {
         return nil
     }
 
-    private func fetch(_ cover: CoverImage, from host: PersonRef, to file: URL) async {
+    private func fetch(_ cover: CoverImage, from host: PersonRef, to file: URL) async -> URL? {
         let partial = file.appendingPathExtension("partial")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try await client.fetchCover(cover, from: host, to: partial)
             try FileManager.default.moveItem(at: partial, to: file)
-            fetching.remove(cover.digest)
+            fetching[cover.digest] = nil
             hub.send(cover.digest)
+            return file
         } catch {
-            fetching.remove(cover.digest)
+            fetching[cover.digest] = nil
             failed.insert(cover.digest)
+            return nil
         }
     }
 

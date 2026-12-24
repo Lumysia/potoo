@@ -108,8 +108,12 @@ public actor PlaySessionsModule: PlaySessions {
     public func hostSeat(for title: TitleID) async throws(Reason) -> SeatRequest {
         guard let identity else { throw .noOnlineIdentity }
         guard let build = await parts.installer.state(of: title).current else { throw .notInstalled }
-        let mods = await parts.library.choice(for: title)?.mods ?? []
-        return try await parts.seat(under: identity, runtime: try parts.engines.runtime(for: build), compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()))
+        return try await parts.seat(under: identity, runtime: try parts.engines.runtime(for: build), compatibility: try await parts.compatibility(of: build))
+    }
+
+    public func compatibility(of title: TitleID) async throws(Reason) -> RoomCompatibility {
+        guard let build = await parts.installer.state(of: title).current else { throw .notInstalled }
+        return try await parts.compatibility(of: build)
     }
 
     public func play(_ title: TitleID) async -> PlayAction {

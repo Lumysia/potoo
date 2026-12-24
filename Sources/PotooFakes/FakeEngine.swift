@@ -19,6 +19,7 @@ public actor FakeEngineRuntime: EngineRuntime {
     private var settingDefinitions: [SettingDefinition]
     var saves: [String: StoredSave] = [:]
     var kinds: [TitleID: Set<SaveKind>] = [:]
+    private var shared: [TitleID: SharedPlay] = [:]
     var joint: [TitleID: FakeJointSave] = [:]
     var replaceable: [String: Digest] = [:]
     var committed: [String: [Int: Data]] = [:]
@@ -62,6 +63,14 @@ public actor FakeEngineRuntime: EngineRuntime {
 
     public func layOutAsCopies(_ build: InstalledBuild) {
         copied.insert(build.request)
+    }
+
+    public func sharedPlay(of build: InstalledBuild) async -> SharedPlay? {
+        shared[build.title]
+    }
+
+    public func setSharedPlay(_ play: SharedPlay?, of title: TitleID) {
+        shared[title] = play
     }
 
     public func launchBlocker(of build: InstalledBuild, on device: DeviceInfo) async -> Reason? {

@@ -36,6 +36,9 @@ public protocol EngineRuntime: Sendable {
     /// The kinds of save the game keeps, which its own data declares.
     func saveKinds(of build: InstalledBuild) async -> Set<SaveKind>
 
+    /// Which games `build` plays with, which its own data declares; nil when it names none.
+    func sharedPlay(of build: InstalledBuild) async -> SharedPlay?
+
     /// Compares a save on this device with its copy in `cloud`, the engine's own save sync
     /// report; without a cloud the report names only the save here. The cloud store supplies the
     /// folder and the players' identities; file names and formats stay here. While saves are

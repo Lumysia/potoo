@@ -44,7 +44,7 @@ struct PlayModelTests {
     @Test func aLinkFromOutsideNeverStartsAGameOrJoinsARoomOnItsOwn() async throws {
         let app = AppModel(services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         await app.library.reload()
-        let pass = RoomPass(room: "a-strangers", ticket: Data(), title: lantern.title, gameName: "Anything", compatibility: try await app.services.roomCompatibility(of: lantern.title))
+        let pass = RoomPass(room: "a-strangers", ticket: Data(), title: lantern.title, gameName: "Anything", compatibility: try await app.services.sessions.compatibility(of: lantern.title))
         for route in [AppRoute.play(lantern.title), .join(pass)] {
             app.confirming = nil
             app.open(route.url)
