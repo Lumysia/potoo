@@ -12,13 +12,13 @@ import UIKit
 final class WorkKeeper {
     static let shared = WorkKeeper()
 
-    private struct Shown: Equatable {
+    private nonisolated struct Shown: Equatable {
         var name: String
         var line: String
         var units: Int64
     }
 
-    private enum Ending {
+    private nonisolated enum Ending {
         case done, paused, failed
 
         var line: String? {
@@ -32,7 +32,7 @@ final class WorkKeeper {
 
     /// Ends once, on whichever thread gets there first: the system calls the expiration handler
     /// outside the main actor, and what isn't completed when that returns may be shown as failed.
-    private final class Lease: @unchecked Sendable {
+    private nonisolated final class Lease: @unchecked Sendable {
         static let units: Int64 = 1_000_000
 
         private let task: BGContinuedProcessingTask
