@@ -97,7 +97,7 @@ struct RoomInviteCard: View {
                     }
                     .copyable(link.absoluteString)
                 }
-                .buttonStyle(.bordered)
+                .neutralButton()
                 .controlSize(.large)
                 .labelStyle(.titleAndIcon)
                 Button("Get New Link", systemImage: "arrow.clockwise", action: renew)
@@ -215,7 +215,7 @@ private struct RoomInviteList: View {
                 .foregroundStyle(.secondary)
         } else if model.canInvite(person) {
             AsyncButton("Invite") { await model.invite(person) }
-                .buttonStyle(.bordered)
+                .neutralButton()
                 .buttonBorderShape(.capsule)
         } else {
             Text("In the Room")

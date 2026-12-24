@@ -79,7 +79,7 @@ struct PlayPanelView: View {
                         Label("Play Offline", systemImage: "airplane")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .neutralButton()
                     .controllerFocus(shape: .capsule)
                 }
                 .labelStyle(.titleAndIcon)
@@ -119,7 +119,7 @@ struct PlayPanelView: View {
             Text(play.prompts.current == nil ? "Starting the game…" : "Waiting for your answer…")
                 .foregroundStyle(.secondary)
             Button("Cancel") { play.cancelLaunch() }
-                .buttonStyle(.bordered)
+                .neutralButton()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

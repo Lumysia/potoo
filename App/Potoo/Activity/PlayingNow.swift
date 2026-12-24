@@ -245,7 +245,7 @@ struct PlayingNowRows: View {
                 }
                 if now.canJoin, let room = now.room {
                     Button("Join") { app.open(.join(room.pass)) }
-                        .buttonStyle(.bordered)
+                        .neutralButton()
                         .buttonBorderShape(.capsule)
                         .fontWeight(.semibold)
                         .accessibilityLabel(Text("Join \(now.person.displayName)"))

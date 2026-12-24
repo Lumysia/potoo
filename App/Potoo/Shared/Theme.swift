@@ -92,3 +92,9 @@ private struct ChosenAccent: ViewModifier {
             .listItemTint(appearance?.accent.color)
     }
 }
+
+extension View {
+    func neutralButton() -> some View {
+        buttonStyle(.bordered).tint(Theme.neutral)
+    }
+}

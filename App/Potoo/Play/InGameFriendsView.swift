@@ -65,7 +65,7 @@ struct InGameFriendsView: View {
                     .foregroundStyle(.secondary)
             } else if overlay.canInvite(person) {
                 AsyncButton("Invite") { await overlay.invite(person) }
-                    .buttonStyle(.bordered)
+                    .neutralButton()
                     .buttonBorderShape(.capsule)
             }
         }

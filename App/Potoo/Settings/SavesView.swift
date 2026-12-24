@@ -122,7 +122,7 @@ private struct SaveStandingRow: View {
             }
         } icon: {
             Image(systemName: summary.symbol)
-                .foregroundStyle(summary.isWarning ? AnyShapeStyle(Theme.warning) : AnyShapeStyle(.tint))
+                .foregroundStyle(summary.isWarning ? AnyShapeStyle(Theme.warning) : AnyShapeStyle(.secondary))
         }
     }
 }

@@ -83,7 +83,7 @@ struct AddBuildHostView: View {
                     .disabledWhileBusy()
                     .controllerField()
                 AsyncButton("Find", action: find)
-                    .buttonStyle(.bordered)
+                    .neutralButton()
                     .controllerFocus(shape: .capsule)
                     .disabled(code.isEmpty)
             }

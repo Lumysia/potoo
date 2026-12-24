@@ -15,7 +15,7 @@ struct OutdatedGroupBar: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button("Create Again") { isMakingAgain = true }
-                .buttonStyle(.bordered)
+                .neutralButton()
                 .buttonBorderShape(.capsule)
                 .controllerFocus { isMakingAgain = true }
         }

@@ -239,11 +239,11 @@ private struct HostPersonRow: View {
             Spacer()
             if person.isAllowed {
                 AsyncButton("Remove", role: .destructive) { await answer(false) }
-                    .buttonStyle(.bordered)
+                    .neutralButton()
                     .controllerFocus()
             } else {
                 AsyncButton("Decline") { await answer(false) }
-                    .buttonStyle(.bordered)
+                    .neutralButton()
                     .controllerFocus()
                 AsyncButton("Allow") { await answer(true) }
                     .buttonStyle(.borderedProminent)

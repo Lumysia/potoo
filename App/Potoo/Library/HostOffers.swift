@@ -58,7 +58,7 @@ struct OfferRow: View {
             Button(action: get) {
                 Text("Get").fontWeight(.semibold).frame(minWidth: 48)
             }
-            .buttonStyle(.bordered)
+            .neutralButton()
             .buttonBorderShape(.capsule)
             .accessibilityLabel(Text("Get \(offer.game.name.resolved())"))
         }

@@ -56,7 +56,7 @@ private struct UnreadMark: View {
                 .foregroundStyle(Theme.onFill)
                 .padding(.horizontal, 6)
                 .frame(minWidth: 20, minHeight: 20)
-                .background(chat.isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint), in: .capsule)
+                .background(chat.isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.unread), in: .capsule)
         } else if chat?.isMuted == true {
             Image(systemName: "bell.slash.fill")
                 .font(.caption)

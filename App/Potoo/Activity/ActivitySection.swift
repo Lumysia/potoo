@@ -270,15 +270,15 @@ private struct ComposerCard: View {
             .buttonStyle(.plain)
             ActivityChips {
                 Button { compose(.photo) } label: {
-                    Label { Text("Photo") } icon: { Image(systemName: "photo.fill").foregroundStyle(Theme.success) }
+                    Label { Text("Photo") } icon: { Image(systemName: "photo.fill") }
                         .frame(maxWidth: .infinity)
                 }
                 Button { compose(.game) } label: {
-                    Label { Text("Game") } icon: { Image(systemName: "gamecontroller.fill").foregroundStyle(.tint) }
+                    Label { Text("Game") } icon: { Image(systemName: "gamecontroller.fill") }
                         .frame(maxWidth: .infinity)
                 }
                 HostRoomMenu(games: roomGames) {
-                    Label { Text("Room") } icon: { Image(systemName: "person.2.fill").foregroundStyle(Theme.warning) }
+                    Label { Text("Room") } icon: { Image(systemName: "person.2.fill") }
                         .frame(maxWidth: .infinity)
                 }
             }

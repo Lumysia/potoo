@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum GlassCircleLook: Equatable {
-    case bar, action, prominent
+    case bar, prominent
 }
 
 extension View {
@@ -41,7 +41,7 @@ struct GlassCircleToggleStyle: ToggleStyle {
         if configuration.isOn {
             button.glassCircle(side: side, look: .prominent).tint(color).accessibilityAddTraits(.isSelected)
         } else {
-            button.glassCircle(side: side, look: .action)
+            button.glassCircle(side: side, look: .bar)
         }
         #else
         let toggle = Toggle(configuration)
@@ -50,7 +50,7 @@ struct GlassCircleToggleStyle: ToggleStyle {
         if configuration.isOn {
             toggle.foregroundStyle(Theme.onFill).tint(color)
         } else {
-            toggle.foregroundStyle(.tint)
+            toggle.foregroundStyle(.primary)
         }
         #endif
     }
@@ -74,7 +74,6 @@ private struct GlassCircle: ViewModifier {
     private func styled(_ content: Content) -> some View {
         switch look {
         case .bar?: menus(content.buttonStyle(.glass).foregroundStyle(symbol(.primary)))
-        case .action?: menus(content.buttonStyle(.glass).foregroundStyle(symbol(.tint)))
         case .prominent?: menus(content.buttonStyle(.glassProminent))
         case nil: content.buttonStyle(.glass)
         }
