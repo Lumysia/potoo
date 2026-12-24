@@ -17,7 +17,7 @@ extension RoomsModule {
         guard let host = entry.host, let capacity = entry.state.capacity else { return nil }
         return RoomStatus(
             room: entry.state.id, title: entry.state.title, gameName: entry.state.gameName, compatibility: entry.state.compatibility,
-            phase: entry.sessions.isEmpty ? .waiting : .playing, players: entry.state.seats.seats.count, capacity: capacity, since: host.opened
+            phase: entry.playable.isEmpty ? .waiting : .playing, players: entry.state.seats.seats.count, capacity: capacity, since: host.opened
         )
     }
 

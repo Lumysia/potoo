@@ -2,6 +2,7 @@ import Foundation
 @testable import NXNativeBuild
 import PotooBuildHost
 import PotooInterface
+import PotooNxnative
 import Synchronization
 import Testing
 
@@ -169,10 +170,10 @@ struct ControlDataTests {
         try FileManager.default.createDirectory(at: title, withIntermediateDirectories: true)
         var nacp = Data(count: 0x4000)
         try nacp.write(to: title.appending(path: "control.nacp"))
-        #expect(NXNativeBuilder.controlData(in: folder).flatMap(NXNativeBuilder.displayVersion(in:)) == nil)
+        #expect(NXNativeBuilder.controlData(in: folder).flatMap(ControlPlay.displayVersion(in:)) == nil)
         nacp.replaceSubrange(0x3060..<0x3066, with: Data("1.2.0\u{0}".utf8))
         try nacp.write(to: title.appending(path: "control.nacp"))
-        #expect(NXNativeBuilder.controlData(in: folder).flatMap(NXNativeBuilder.displayVersion(in:)) == "1.2.0")
+        #expect(NXNativeBuilder.controlData(in: folder).flatMap(ControlPlay.displayVersion(in:)) == "1.2.0")
     }
 }
 

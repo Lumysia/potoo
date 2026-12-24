@@ -9,6 +9,7 @@ public final class FriendsModel: BurrowActing {
     public let burrow: Burrow
     public var searchText = ""
     public private(set) var rooms: [PersonRef: PotooInterface.FriendRoom] = [:]
+    public private(set) var gamesToJoinWith: [PersonRef: TitleID] = [:]
     public var failure: BurrowError?
     public private(set) var isOffline = false
     public private(set) var favorites: Set<PersonID> = []
@@ -89,6 +90,7 @@ public final class FriendsModel: BurrowActing {
     public func follow() async {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.followRooms() }
+            group.addTask { await self.followInstalls() }
             group.addTask { await self.followConnectivity() }
             group.addTask { await self.followFavorites() }
         }
@@ -272,7 +274,18 @@ public final class FriendsModel: BurrowActing {
     }
 
     private func reloadRooms() async {
-        rooms = Dictionary(await services.rooms.friendRooms(title: nil).map { ($0.host, $0) }, uniquingKeysWith: { first, _ in first })
+        let open = Dictionary(await services.rooms.friendRooms().map { ($0.host, $0) }, uniquingKeysWith: { first, _ in first })
+        var games: [PersonRef: TitleID] = [:]
+        for (host, room) in open { games[host] = await services.game(joining: room.pass) }
+        guard !Task.isCancelled else { return }
+        rooms = open
+        gamesToJoinWith = games
+    }
+
+    private func followInstalls() async {
+        for await title in services.installer.changes() where !rooms.isEmpty {
+            if await services.installer.state(of: title).preparation == nil { await reloadRooms() }
+        }
     }
 
     private func matches(_ text: String) -> Bool {

@@ -42,8 +42,7 @@ public actor FakePlaySessions: PlaySessions {
         let install = await installer.state(of: request.title)
         guard let build = install.current else { throw .notInstalled }
         let runtime = try engines.runtime(for: build)
-        let mods = await library.choice(for: request.title)?.mods ?? []
-        let compatibility = build.compatibility(gameplayMods: try mods.gameplayDigest())
+        let compatibility = try await self.compatibility(of: request.title)
         if case .pass(let pass) = request.room {
             if let rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
             if let mismatch = compatibility.mismatch(with: pass.compatibility) { throw mismatch }
@@ -96,8 +95,13 @@ public actor FakePlaySessions: PlaySessions {
 
     public func hostSeat(for title: TitleID) async throws(Reason) -> SeatRequest {
         guard let build = await installer.state(of: title).current else { throw .notInstalled }
+        return SeatRequest(userSlot: slot, account: await (try engines.runtime(for: build)).onlineAccount(for: person), name: person.rawValue, compatibility: try await compatibility(of: title))
+    }
+
+    public func compatibility(of title: TitleID) async throws(Reason) -> RoomCompatibility {
+        guard let build = await installer.state(of: title).current else { throw .notInstalled }
         let mods = await library.choice(for: title)?.mods ?? []
-        return SeatRequest(userSlot: slot, account: await (try engines.runtime(for: build)).onlineAccount(for: person), name: person.rawValue, compatibility: build.compatibility(gameplayMods: try mods.gameplayDigest()))
+        return build.compatibility(gameplayMods: try mods.gameplayDigest(), sharedPlay: await (try engines.runtime(for: build)).sharedPlay(of: build))
     }
 
     private func planSaves(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SavePlan {

@@ -202,7 +202,7 @@ private struct PersonActivityHeader: View {
                 HStack(spacing: 12) {
                     GameBadge(title: now.title, size: 44)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Playing \(now.gameName)")
+                        (now.isPlaying ? Text("Playing \(now.gameName)") : Text(verbatim: now.gameName))
                             .font(.subheadline.weight(.semibold))
                             .lineLimit(1)
                         NowStatus(now: now)

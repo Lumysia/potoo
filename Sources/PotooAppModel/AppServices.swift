@@ -72,30 +72,40 @@ public struct AppServices: Sendable {
 }
 
 extension AppServices {
-    public func roomCompatibility(of title: TitleID) async throws(Reason) -> RoomCompatibility {
-        guard let build = await installer.state(of: title).current else { throw .notInstalled }
-        let mods = await library.choice(for: title)?.mods ?? []
-        return build.compatibility(gameplayMods: try mods.gameplayDigest())
-    }
-
     func offer(of choice: PlayChoice, title: TitleID) async -> HostGame? {
         await buildClient.catalog(of: choice.host)?.games.first { $0.title == title }
     }
 
     func friendRoomEntries(for title: TitleID) async -> [FriendRoomEntry] {
-        guard let compatibility = try? await roomCompatibility(of: title) else { return [] }
+        guard let compatibility = try? await sessions.compatibility(of: title) else { return [] }
         var entries: [FriendRoomEntry] = []
-        for room in await rooms.friendRooms(title: title) {
+        for room in await rooms.friendRooms() where room.pass.title == title || compatibility.meets(room.pass.compatibility) {
             var unavailable: Reason?
             if case .unavailable(let reason) = await rooms.availability(of: room.pass) { unavailable = reason }
-            entries.append(FriendRoomEntry(room: room, mismatch: compatibility.difference(from: room.pass.compatibility), unavailable: unavailable))
+            entries.append(FriendRoomEntry(room: room, isForAnotherGame: room.pass.title != title, mismatch: compatibility.difference(from: room.pass.compatibility), unavailable: unavailable))
         }
         return entries
+    }
+
+    /// The installed game that joins a room: the one asked for, the room's own, or another that
+    /// plays with it, one that fits before one whose difference is then named. Nil when none is.
+    func game(joining pass: RoomPass, preferring title: TitleID? = nil) async -> TitleID? {
+        let installed = await installer.states().filter { $0.current != nil }.map(\.title)
+        let first = [title, pass.title].compactMap(\.self).filter(installed.contains)
+        var mismatched: TitleID?
+        for candidate in first + installed.filter({ !first.contains($0) }) {
+            guard let compatibility = try? await sessions.compatibility(of: candidate) else { continue }
+            guard candidate == pass.title || compatibility.meets(pass.compatibility) else { continue }
+            if compatibility.difference(from: pass.compatibility) == nil { return candidate }
+            mismatched = mismatched ?? candidate
+        }
+        return mismatched
     }
 }
 
 public struct FriendRoomEntry: Hashable, Sendable {
     public var room: PotooInterface.FriendRoom
+    public var isForAnotherGame: Bool
     public var mismatch: RoomCompatibility.Part?
     public var unavailable: Reason?
     public var isJoinable: Bool { mismatch == nil && unavailable == nil && room.players < room.capacity }

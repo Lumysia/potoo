@@ -41,7 +41,7 @@ struct InviteStandingTests {
     @Test func aJoinThatFindsTheInvitationOverIsRememberedForItsCard() async throws {
         let scenario = try await FakeScenario.preview()
         let services = TestWorld.services(on: scenario.device)
-        let room = try #require(await services.rooms.friendRooms(title: FakeSamples.lanternValley.title).first)
+        let room = try #require(await services.rooms.friendRooms().first)
         let invite = RoomInvite(pass: room.pass, expires: .distantPast, state: .open(players: room.players, capacity: room.capacity))
         _ = try await scenario.world.send(invite, from: FakeScenario.friend, to: [FakeScenario.player])
 
@@ -55,7 +55,7 @@ struct InviteStandingTests {
     @Test func aJoinThatFailsWhileTheGameStartsSaysWhy() async throws {
         let scenario = try await FakeScenario.preview()
         let services = TestWorld.services(on: scenario.device)
-        let room = try #require(await services.rooms.friendRooms(title: FakeSamples.lanternValley.title).first)
+        let room = try #require(await services.rooms.friendRooms().first)
         await scenario.device.engine.failNextNetwork()
 
         let play = PlayModel(services: services)

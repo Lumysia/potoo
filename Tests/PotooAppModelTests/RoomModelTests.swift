@@ -104,7 +104,7 @@ struct RoomModelTests {
     @Test func expiredPassDisablesJoinOnBothScreens() async throws {
         let scenario = try await FakeScenario.preview()
         let services = TestWorld.services(on: scenario.device)
-        let rooms = await services.rooms.friendRooms(title: lantern.title)
+        let rooms = await services.rooms.friendRooms()
         let room = try #require(rooms.first)
         let invite = RoomInvite(pass: room.pass, expires: .distantPast, state: .open(players: room.players, capacity: room.capacity))
         _ = try await scenario.world.send(invite, from: FakeScenario.friend, to: [FakeScenario.player])

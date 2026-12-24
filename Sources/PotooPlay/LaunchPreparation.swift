@@ -14,8 +14,7 @@ struct LaunchPreparation: Sendable {
         let install = await parts.installer.state(of: request.title)
         guard let build = install.current else { throw .notInstalled }
         let runtime = try parts.engines.runtime(for: build)
-        let mods = await parts.library.choice(for: request.title)?.mods ?? []
-        let compatibility = build.compatibility(gameplayMods: try mods.gameplayDigest())
+        let compatibility = try await parts.compatibility(of: build)
         if case .pass(let pass) = request.room {
             if let rooms = parts.rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
             if let mismatch = compatibility.mismatch(with: pass.compatibility) { throw mismatch }
@@ -152,6 +151,11 @@ extension SaveQuestion {
 extension PlaySessionsModule.Parts {
     func me() async throws(Reason) -> Player? {
         try await players?.all().first { $0.id == player }
+    }
+
+    func compatibility(of build: InstalledBuild) async throws(Reason) -> RoomCompatibility {
+        let mods = await library.choice(for: build.title)?.mods ?? []
+        return build.compatibility(gameplayMods: try mods.gameplayDigest(), sharedPlay: await (try engines.runtime(for: build)).sharedPlay(of: build))
     }
 
     func seat(under identity: PersonRef, runtime: any EngineRuntime, compatibility: RoomCompatibility) async throws(Reason) -> SeatRequest {

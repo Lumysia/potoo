@@ -189,7 +189,7 @@ import Testing
         #expect(room.hosting?.pass == nil)
         let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Guest", compatibility: Self.build))
 
-        let listing = try #require(await guest.rooms.publicRooms(title: Self.spec.title, gameBuild: Self.build.gameBuild).first)
+        let listing = try #require(await guest.rooms.publicRooms(title: Self.spec.title, compatibility: Self.build).first)
         #expect(listing.details.gameName == "Lantern")
         #expect(listing.details.openSeats == Self.spec.capacity - 1)
         let joining = Task { try await guest.rooms.enter(.publicRoom(listing, consented: true), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Guest", compatibility: Self.build)) }
@@ -207,7 +207,7 @@ import Testing
         }
         #expect(hostOnline.seats.seats.first?.person == room.host)
 
-        let lateListing = try #require(await late.rooms.publicRooms(title: Self.spec.title, gameBuild: Self.build.gameBuild).first)
+        let lateListing = try #require(await late.rooms.publicRooms(title: Self.spec.title, compatibility: Self.build).first)
         #expect(lateListing.details.openSeats == Self.spec.capacity - 2)
         let refused = Task { try await late.rooms.enter(.publicRoom(lateListing, consented: true), as: SeatRequest(userSlot: .primary, account: "c3", name: "Guest", compatibility: Self.build)) }
         try await eventually { await host.rooms.state(of: room.id)?.hosting?.requests.count == 1 }
@@ -215,7 +215,7 @@ import Testing
         await #expect(throws: Reason.roomNotAllowed) { try await refused.value }
 
         await late.rooms.hide(lateListing)
-        #expect(await late.rooms.publicRooms(title: Self.spec.title, gameBuild: Self.build.gameBuild).isEmpty)
+        #expect(await late.rooms.publicRooms(title: Self.spec.title, compatibility: Self.build).isEmpty)
         await host.rooms.close(room.id)
     }
 
@@ -334,7 +334,7 @@ import Testing
         let device = await Device(Switchboard(), name: "Mira")
         let rooms = RoomsModule(server: FakeRoomServer(), records: device.records)
         await #expect(throws: Reason.noOnlineIdentity) { try await rooms.open(Self.spec, as: Self.mira) }
-        #expect(await rooms.friendRooms(title: nil).isEmpty)
+        #expect(await rooms.friendRooms().isEmpty)
         #expect(await !rooms.server.isRunning())
     }
 
@@ -392,6 +392,7 @@ final class TestSession: EngineSession {
         log.append(.started(Date()))
     }
 
+    func becomePlayable() { log.append(.playable(Date())) }
     func events() -> AsyncStream<EngineEvent> { log.stream() }
     func overlayRequests() -> AsyncStream<Void> { AsyncStream { $0.finish() } }
     func lan() async -> (any LANPort)? { port }

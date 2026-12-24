@@ -97,13 +97,13 @@ extension RoomsModule {
         return .available
     }
 
-    public func friendRooms(title: TitleID?) async -> [PotooInterface.FriendRoom] {
+    public func friendRooms() async -> [PotooInterface.FriendRoom] {
         guard let directory = parts?.directory, let me = parts?.me else { return [] }
         watchStatuses()
         watchTickets()
         let tickets = await MainActor.run { Self.tickets(in: directory) }
         return statuses.compactMap { entry -> PotooInterface.FriendRoom? in
-            guard title == nil || entry.value.title == title, entry.peer != me else { return nil }
+            guard entry.peer != me else { return nil }
             let own = entry.peer.person == me.person
             guard let ticket = own ? ownTickets[entry.value.room] : tickets[entry.peer.person] else { return nil }
             let room = entry.value
@@ -156,30 +156,30 @@ extension RoomsModule {
         hub.send(.friendRooms)
     }
 
-    public func publicRooms(title: TitleID, gameBuild: GameBuildID) async -> [PublicRoomListing] {
-        let topic = PublicRoomDetails.topic(title: title, gameBuild: gameBuild)
+    public func publicRooms(title: TitleID, compatibility: RoomCompatibility) async -> [PublicRoomListing] {
+        let topics = PublicRoomDetails.topics(title: title, compatibility: compatibility)
         guard let parts else { return [] }
-        if listingWatchers[topic] == nil {
-            let rooms = parts.live.publicRooms(in: [Self.topic(title, gameBuild)])
-            listingWatchers[topic] = Task { [weak self] in
-                for await list in rooms { await self?.listed(list, under: topic) }
+        if listingWatchers[topics] == nil {
+            let rooms = parts.live.publicRooms(in: Self.topics(title, compatibility))
+            listingWatchers[topics] = Task { [weak self] in
+                for await list in rooms { await self?.listed(list, under: topics) }
             }
         }
-        if listings[topic] == nil {
+        if listings[topics] == nil {
             let first = FirstAnswer<Void>()
-            listingWaits[topic, default: []].append(first)
+            listingWaits[topics, default: []].append(first)
             _ = await first.outcome(within: .seconds(3), late: .roomUnreachable)
         }
-        return (listings[topic] ?? []).compactMap { room in
+        return (listings[topics] ?? []).compactMap { room in
             guard !hidden.contains(room.id.description), var details = try? Wire.decode(PublicRoomDetails.self, from: room.details) else { return nil }
             if let limit = room.guestLimit { details.openSeats = max(0, limit - room.guests) }
             return PublicRoomListing(id: room.id.description, details: details)
         }
     }
 
-    private func listed(_ list: [PublicRoom], under topic: String) {
-        listings[topic] = list
-        listingWaits.removeValue(forKey: topic)?.forEach { $0.settle(.success(())) }
+    private func listed(_ list: [PublicRoom], under topics: [String]) {
+        listings[topics] = list
+        listingWaits.removeValue(forKey: topics)?.forEach { $0.settle(.success(())) }
         hub.send(.publicRooms)
     }
 

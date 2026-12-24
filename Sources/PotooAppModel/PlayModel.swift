@@ -115,7 +115,7 @@ public final class PlayModel {
         return await join(pass)
     }
 
-    public func join(_ pass: RoomPass) async -> Reason? {
+    public func join(_ pass: RoomPass, as title: TitleID? = nil) async -> Reason? {
         await refreshHostedRoom()
         if let hostedRoom, pass.room == hostedRoom.id {
             await showRoom(hostedRoom.id)
@@ -125,7 +125,8 @@ public final class PlayModel {
             missedRooms[pass.room] = Self.endsInvitation(reason) ? reason : nil
             return reason
         }
-        let reason = await launch(LaunchRequest(title: pass.title, room: .pass(pass)))
+        let title = await services.game(joining: pass, preferring: title ?? panel?.title) ?? pass.title
+        let reason = await launch(LaunchRequest(title: title, room: .pass(pass)))
         missedRooms[pass.room] = reason.flatMap { Self.endsInvitation($0) ? $0 : nil }
         return reason
     }
@@ -177,8 +178,10 @@ public final class PlayModel {
             failure = .roomClosed
             return
         }
-        switch await action(for: room.title) {
-        case .choose(let options): panel = Panel(title: room.title, name: room.gameName, options: options, opening: .room(room.id))
+        let session = await services.sessions.current()
+        let title = session?.room == id ? session?.title ?? room.title : room.title
+        switch await action(for: title) {
+        case .choose(let options): panel = Panel(title: title, name: room.gameName, options: options, opening: .room(room.id))
         case .unavailable(let reason): failure = reason
         case .start: break
         }
@@ -252,7 +255,7 @@ public final class PlayModel {
 
     public func publicRooms() async -> [PublicRoomListing] {
         guard let panel, let spec = try? await spec(capacity: 0) else { return [] }
-        return await services.rooms.publicRooms(title: panel.title, gameBuild: spec.compatibility.gameBuild)
+        return await services.rooms.publicRooms(title: panel.title, compatibility: spec.compatibility)
     }
 
     public func hide(_ listing: PublicRoomListing) async {
@@ -260,12 +263,12 @@ public final class PlayModel {
     }
 
     public func join(_ listing: PublicRoomListing) async {
-        await start(LaunchRequest(title: listing.details.title, room: .publicRoom(listing, consented: true)))
+        await start(LaunchRequest(title: panel?.title ?? listing.details.title, room: .publicRoom(listing, consented: true)))
     }
 
     private func spec(capacity: Int, access: RoomAccess = .allFriends) async throws(Reason) -> RoomSpec {
         guard let panel else { throw .notFound }
-        let compatibility = try await services.roomCompatibility(of: panel.title)
+        let compatibility = try await services.sessions.compatibility(of: panel.title)
         return RoomSpec(title: panel.title, gameName: panel.name, compatibility: compatibility, services: panel.options.services, capacity: capacity, access: access)
     }
 

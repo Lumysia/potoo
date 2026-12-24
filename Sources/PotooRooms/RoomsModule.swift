@@ -43,6 +43,7 @@ public actor RoomsModule: Rooms {
         var lastHeard: [Int: (packets: Int, at: ContinuousClock.Instant, quiet: Bool)] = [:]
         var matched: Set<Int> = []
         var sessions: [SessionID: any EngineSession] = [:]
+        var playable: Set<SessionID> = []
         var tasks: [Task<Void, Never>] = []
 
         var host: Host? {
@@ -86,9 +87,9 @@ public actor RoomsModule: Rooms {
     var parts: Parts?
     var rooms: [RoomRef: Entry] = [:]
     var hidden: Set<String> = []
-    var listings: [String: [PublicRoom]] = [:]
-    var listingWatchers: [String: Task<Void, Never>] = [:]
-    var listingWaits: [String: [FirstAnswer<Void>]] = [:]
+    var listings: [[String]: [PublicRoom]] = [:]
+    var listingWatchers: [[String]: Task<Void, Never>] = [:]
+    var listingWaits: [[String]: [FirstAnswer<Void>]] = [:]
     var statuses: [StatusEntry<RoomStatus>] = []
     var statusWatcher: Task<Void, Never>?
     var ticketWatcher: Task<Void, Never>?
@@ -175,7 +176,7 @@ public actor RoomsModule: Rooms {
         defer { opening = false }
         let room: any PublicRoomHost
         do {
-            room = try await live.openPublicRoom(topics: [Self.topic(spec.title, spec.compatibility.gameBuild)], details: details, guestLimit: spec.capacity - 1)
+            room = try await live.openPublicRoom(topics: Self.topics(spec.title, spec.compatibility), details: details, guestLimit: spec.capacity - 1)
         } catch {
             throw Reason(error)
         }
@@ -333,14 +334,23 @@ public actor RoomsModule: Rooms {
         await showRoom()
         let events = session.events()
         rooms[id]?.tasks.append(Task { [weak self] in
-            for await _ in events {}
+            for await event in events {
+                if case .playable = event { await self?.sessionPlayable(session.id, in: id) }
+            }
             await self?.sessionEnded(session.id, in: id)
         })
+    }
+
+    private func sessionPlayable(_ session: SessionID, in id: RoomRef) async {
+        guard rooms[id]?.sessions[session] != nil else { return }
+        rooms[id]?.playable.insert(session)
+        await showRoom()
     }
 
     private func sessionEnded(_ session: SessionID, in id: RoomRef) async {
         guard let entry = rooms[id], entry.sessions[session] != nil else { return }
         rooms[id]?.sessions[session] = nil
+        rooms[id]?.playable.remove(session)
         await entry.network.detach()
         await showRoom()
         if !entry.state.isHost { await leave(id) }
@@ -397,8 +407,8 @@ public actor RoomsModule: Rooms {
         await drop(id)
     }
 
-    static func topic(_ title: TitleID, _ build: GameBuildID) -> RoomTopic {
-        RoomTopic(bytes: Data(PublicRoomDetails.topic(title: title, gameBuild: build).utf8))
+    static func topics(_ title: TitleID, _ compatibility: RoomCompatibility) -> [RoomTopic] {
+        PublicRoomDetails.topics(title: title, compatibility: compatibility).map { RoomTopic(bytes: Data($0.utf8)) }
     }
 }
 

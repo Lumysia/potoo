@@ -13,6 +13,8 @@ public final class FriendsActivity {
         public let title: TitleID
         public let gameName: String
         public let since: Date
+        /// False for a room whose game hasn't come up yet; `since` is then when the room opened.
+        public let isPlaying: Bool
         public let room: PotooInterface.FriendRoom?
         public let canJoin: Bool
 
@@ -41,17 +43,21 @@ public final class FriendsActivity {
 
     public var playingNow: [Now] {
         let owned = Set(library.games.map(\.id))
-        let now = friends.sections.flatMap(\.rows).compactMap { row -> Now? in
-            if let playing = row.playing {
-                let room = row.room?.pass.title == playing.title ? row.room : nil
-                return Now(person: row.person, title: playing.title, gameName: playing.gameName, since: playing.since, room: room, canJoin: room != nil && row.canJoin && owned.contains(playing.title))
-            }
-            guard let room = row.room else { return nil }
-            return Now(person: row.person, title: room.pass.title, gameName: room.pass.gameName, since: room.since, room: room, canJoin: row.canJoin && owned.contains(room.pass.title))
+        let now = friends.sections.flatMap(\.rows).compactMap { row in
+            Self.now(row) { owned.contains($0.pass.title) || friends.gamesToJoinWith[$0.host] != nil }
         }
         return now.sorted { lhs, rhs in
             lhs.canJoin != rhs.canJoin ? lhs.canJoin : lhs.since > rhs.since
         }
+    }
+
+    static func now(_ row: FriendRow, hasGameFor: (PotooInterface.FriendRoom) -> Bool) -> Now? {
+        if let playing = row.playing {
+            let room = row.room?.pass.title == playing.title ? row.room : nil
+            return Now(person: row.person, title: playing.title, gameName: playing.gameName, since: playing.since, isPlaying: true, room: room, canJoin: row.canJoin && room.map(hasGameFor) ?? false)
+        }
+        guard let room = row.room else { return nil }
+        return Now(person: row.person, title: room.pass.title, gameName: room.pass.gameName, since: room.since, isPlaying: room.phase == .playing, room: room, canJoin: row.canJoin && hasGameFor(room))
     }
 
     public func playedThisWeek(now: Date = .now) -> [Weekly] {

@@ -53,9 +53,9 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         }
     }
 
-    public func friendRooms(title: TitleID?) async -> [FriendRoom] {
+    public func friendRooms() async -> [FriendRoom] {
         var rooms: [FriendRoom] = []
-        for (host, hostDevice, status) in await world.statuses(RoomStatus.self) where hostDevice != device.id && (title == nil || status.title == title) {
+        for (host, hostDevice, status) in await world.statuses(RoomStatus.self) where hostDevice != device.id {
             guard let ticket = await world.activityTicket(of: hostDevice) else { continue }
             rooms.append(FriendRoom(host: host, pass: RoomPass(status: status, ticket: ticket), phase: status.phase, players: status.players, capacity: status.capacity, since: status.since))
         }
@@ -78,7 +78,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         let state = try await run(spec, kind: .public, host: host, identity: PersonRef("temporary-\(UUID().uuidString.prefix(8).lowercased())"))
         let details = PublicRoomDetails(title: spec.title, gameName: spec.gameName, compatibility: spec.compatibility, openSeats: spec.capacity - 1)
         _ = try details.encoded()
-        await world.list(state.id.rawValue, room: state.id, topic: PublicRoomDetails.topic(title: spec.title, gameBuild: spec.compatibility.gameBuild), details: details)
+        await world.list(state.id.rawValue, room: state.id, topics: PublicRoomDetails.topics(title: spec.title, compatibility: spec.compatibility), details: details)
         return state
     }
 
@@ -129,8 +129,8 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         return (try? await world.admitter(of: pass.room, ticket: pass.ticket)) == nil ? .unavailable(.roomNotAllowed) : .available
     }
 
-    public func publicRooms(title: TitleID, gameBuild: GameBuildID) async -> [PublicRoomListing] {
-        await world.listings(topic: PublicRoomDetails.topic(title: title, gameBuild: gameBuild)).filter { !hidden.contains($0.id) }
+    public func publicRooms(title: TitleID, compatibility: RoomCompatibility) async -> [PublicRoomListing] {
+        await world.listings(topics: PublicRoomDetails.topics(title: title, compatibility: compatibility)).filter { !hidden.contains($0.id) }
     }
 
     public func hide(_ listing: PublicRoomListing) async {
@@ -242,17 +242,21 @@ public actor FakeRooms: Rooms, RoomAdmitter {
             }
         }
         let ending = Task {
-            for await _ in events {}
+            for await event in events {
+                if case .playable = event { await self.sessionPlayable(in: room) }
+            }
             incoming.cancel()
             tables.cancel()
             outgoing.cancel()
             await self.sessionEnded(in: room)
         }
         bridges[room, default: []] += [incoming, tables, outgoing, ending]
-        if hosted[room] != nil {
-            hosted[room]?.playing = true
-            await showRoom()
-        }
+    }
+
+    private func sessionPlayable(in room: RoomRef) async {
+        guard hosted[room] != nil else { return }
+        hosted[room]?.playing = true
+        await showRoom()
     }
 
     static let lan = FakeAddressPlan()

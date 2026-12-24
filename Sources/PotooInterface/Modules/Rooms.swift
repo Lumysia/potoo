@@ -209,7 +209,7 @@ public enum RoomChange: Hashable, Sendable {
 
 /// A friend's all-friends room that can be joined now, from the friend's "playing" status.
 /// Whether this device's build fits is the caller's comparison of `pass.compatibility` with
-/// `InstalledBuild.compatibility(gameplayMods:)`.
+/// `PlaySessions.compatibility(of:)`.
 public struct FriendRoom: Hashable, Sendable {
     public var host: PersonRef
     public var pass: RoomPass
@@ -252,11 +252,13 @@ public protocol Rooms: Sendable {
     func invite(_ chat: InviteChat, to room: RoomRef) async throws(Reason) -> RoomInvite
     /// Whether a pass can still be used, with the reason if not (expired, closed, full, void).
     func availability(of pass: RoomPass) async -> Availability
-    /// Public rooms listed for a game build, without the ones hidden on this device.
-    func publicRooms(title: TitleID, gameBuild: GameBuildID) async -> [PublicRoomListing]
-    /// Friends' rooms joinable now, for one game or every game, newest first. The library, the
-    /// Play panel, a friend's row and invite cards all ask here.
-    func friendRooms(title: TitleID?) async -> [FriendRoom]
+    /// Public rooms listed for a game and the ones it plays with, without the ones hidden on
+    /// this device.
+    func publicRooms(title: TitleID, compatibility: RoomCompatibility) async -> [PublicRoomListing]
+    /// Friends' rooms open now, for every game, newest first. The library, the Play panel, a
+    /// friend's row and invite cards all ask here; which of them a game can join is
+    /// `RoomCompatibility`'s answer, since friends may play another game that plays with it.
+    func friendRooms() async -> [FriendRoom]
     /// Hides a public room on this device only.
     func hide(_ listing: PublicRoomListing) async
     func approve(_ request: JoinRequest, in room: RoomRef) async throws(Reason)

@@ -67,22 +67,41 @@ public struct RoomInvite: DataKind {
 
 /// What must be the same on every seat of a room.
 public struct RoomCompatibility: Codable, Hashable, Sendable {
-    /// The game's own version (its main module's build id), the same on every platform.
+    /// The game's own version (its main module's build id), the same on every platform. Two
+    /// games that play together never share one; `sharedPlay` is what matches them.
     public var gameBuild: GameBuildID
     /// A digest over the mods that change gameplay; nil when there are none.
     public var gameplayMods: Digest?
     /// The room wire version the engine speaks; nil when the engine doesn't state one.
     public var roomProtocol: Int?
+    /// Which games this one plays with; nil when its data doesn't say, and then only its own
+    /// build fits.
+    public var sharedPlay: SharedPlay?
 
-    public init(gameBuild: GameBuildID, gameplayMods: Digest? = nil, roomProtocol: Int? = nil) {
+    public init(gameBuild: GameBuildID, gameplayMods: Digest? = nil, roomProtocol: Int? = nil, sharedPlay: SharedPlay? = nil) {
         self.gameBuild = gameBuild
         self.gameplayMods = gameplayMods
         self.roomProtocol = roomProtocol
+        self.sharedPlay = sharedPlay
+    }
+
+    /// Whether `other` is this game or one it plays with, whatever their versions.
+    public func meets(_ other: RoomCompatibility) -> Bool {
+        gameBuild == other.gameBuild || sharedIDs(with: other)
+    }
+
+    private func sharedIDs(with other: RoomCompatibility) -> Bool {
+        guard let sharedPlay, let theirs = other.sharedPlay else { return false }
+        return !Set(sharedPlay.ids).isDisjoint(with: theirs.ids)
+    }
+
+    private func isSameVersion(as other: RoomCompatibility) -> Bool {
+        gameBuild == other.gameBuild || sharedIDs(with: other) && sharedPlay?.version == other.sharedPlay?.version
     }
 
     /// The part that keeps two players apart, named for a refusal's details; nil when they fit.
     public func difference(from other: RoomCompatibility) -> Part? {
-        if gameBuild != other.gameBuild { return .gameVersion }
+        if !isSameVersion(as: other) { return .gameVersion }
         if gameplayMods != other.gameplayMods { return .gameplayMods }
         if roomProtocol != other.roomProtocol { return .roomProtocol }
         return nil
@@ -97,6 +116,22 @@ public struct RoomCompatibility: Codable, Hashable, Sendable {
     /// The refusal for joining a room made with `other` from this side.
     public func mismatch(with other: RoomCompatibility) -> Reason? {
         difference(from: other).map { Reason.buildMismatch.with(["part": $0.rawValue, "needed": other.gameBuild.rawValue]) }
+    }
+}
+
+/// How a game finds others to play with, as its own data declares it. Two different games that
+/// share an id play together, such as the two halves of a pair sold separately.
+public struct SharedPlay: Codable, Hashable, Sendable {
+    /// Each id once, sorted.
+    public let ids: [String]
+    /// The version the game shows players, which paired games carry alike; their build ids differ.
+    public let version: String
+
+    public init?(ids: some Sequence<String>, version: String?) {
+        let ids = Set(ids).sorted()
+        guard !ids.isEmpty, let version, !version.isEmpty else { return nil }
+        self.ids = ids
+        self.version = version
     }
 }
 
@@ -185,10 +220,12 @@ public struct PublicRoomDetails: Codable, Hashable, Sendable {
         self.openSeats = openSeats
     }
 
-    /// The topic listings are found under: one per game and build, so a list shows only rooms
-    /// a player's build can join.
-    public static func topic(title: TitleID, gameBuild: GameBuildID) -> String {
-        "potoo/\(title.rawValue)/\(gameBuild.rawValue)"
+    /// The topics listings are found under: one per id the game shares with others, at its
+    /// version, or one for its build when it names none, so a list shows only rooms a player's
+    /// build can join.
+    public static func topics(title: TitleID, compatibility: RoomCompatibility) -> [String] {
+        guard let shared = compatibility.sharedPlay else { return ["potoo/\(title.rawValue)/\(compatibility.gameBuild.rawValue)"] }
+        return shared.ids.map { "potoo/\($0)/\(shared.version)" }
     }
 
     public func encoded() throws(Reason) -> Data {

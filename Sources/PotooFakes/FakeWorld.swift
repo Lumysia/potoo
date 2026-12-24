@@ -44,7 +44,7 @@ public actor FakeWorld {
     private var statuses: [String: [DeviceRef: (person: PersonRef, data: Data)]] = [:]
     private var files: [Digest: Data] = [:]
     private var rooms: [RoomRef: Room] = [:]
-    private var listings: [String: (room: RoomRef, topic: String, details: PublicRoomDetails)] = [:]
+    private var listings: [String: (room: RoomRef, topics: [String], details: PublicRoomDetails)] = [:]
     private var activityTickets: [DeviceRef: Data] = [:]
     private let hub = EventHub<Change>(keepingNewest: 1024)
 
@@ -151,13 +151,13 @@ public actor FakeWorld {
         hub.send(.room(room))
     }
 
-    func list(_ id: String, room: RoomRef, topic: String, details: PublicRoomDetails) {
-        listings[id] = (room, topic, details)
+    func list(_ id: String, room: RoomRef, topics: [String], details: PublicRoomDetails) {
+        listings[id] = (room, topics, details)
         hub.send(.publicRooms)
     }
 
-    func listings(topic: String) -> [PublicRoomListing] {
-        listings.filter { $0.value.topic == topic && rooms[$0.value.room]?.closed == false }
+    func listings(topics: [String]) -> [PublicRoomListing] {
+        listings.filter { !Set($0.value.topics).isDisjoint(with: topics) && rooms[$0.value.room]?.closed == false }
             .map { PublicRoomListing(id: $0.key, details: $0.value.details) }.sorted { $0.id < $1.id }
     }
 

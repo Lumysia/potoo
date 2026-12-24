@@ -171,6 +171,9 @@ public protocol PlaySessions: Sendable {
     /// The seat the player takes in a room they open for a game, the same one a launch into that
     /// room asks for. `notInstalled` without a build of the game.
     func hostSeat(for title: TitleID) async throws(Reason) -> SeatRequest
+    /// What a room must match for the game as it is installed here, with the mods chosen for it.
+    /// `notInstalled` without a build of the game.
+    func compatibility(of title: TitleID) async throws(Reason) -> RoomCompatibility
     func stop() async
     func current() async -> ActiveSession?
     /// The settings the running session can change now; empty when nothing runs.
