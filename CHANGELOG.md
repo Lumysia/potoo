@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- More games can play online through rooms: Super Mario Maker 2's course world (uploading, searching, likes and Endless Challenge), the battle relay in Tetris 99, Super Mario Bros. 35 and PAC-MAN 99, and the online parts of Splatoon 2, Super Mario Odyssey, Super Smash Bros. Ultimate, Mario Strikers and Switch Sports. None of these has been tried with the real game yet. Whoever opens the room needs this Potoo.
 - Animal Crossing: New Horizons gets further when you open your island through online play. It would have refused the room's sign-in and shown error 2219-0021. Online play between two islands hasn't been tried yet. Whoever opens the room needs this Potoo.
 - A message that is read or delivered while you open its chat shows as Read or Delivered. It could stay at the earlier state until something else happened in the chat.
 - A friend you add sees what you posted on Activity before, for as long as posts are kept, with its comments and likes. They only saw what you posted after adding them.
