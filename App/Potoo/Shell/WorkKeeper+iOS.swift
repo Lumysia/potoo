@@ -43,25 +43,24 @@ final class WorkKeeper {
         }
 
         func show(_ shown: Shown) {
-            hasEnded.withLock { hasEnded in
-                guard !hasEnded else { return }
-                task.progress.totalUnitCount = Self.units
-                task.progress.completedUnitCount = shown.units
-                task.updateTitle(shown.name, subtitle: shown.line)
-            }
+            guard !hasEnded.withLock({ $0 }) else { return }
+            task.progress.totalUnitCount = Self.units
+            task.progress.completedUnitCount = shown.units
+            task.updateTitle(shown.name, subtitle: shown.line)
         }
 
         func end(_ ending: Ending, name: String) {
-            hasEnded.withLock { hasEnded in
-                guard !hasEnded else { return }
-                hasEnded = true
-                if ending != .failed {
-                    task.progress.totalUnitCount = Self.units
-                    task.progress.completedUnitCount = Self.units
-                }
-                if let line = ending.line { task.updateTitle(name, subtitle: line) }
-                task.setTaskCompleted(success: ending != .failed)
+            let isFirst = hasEnded.withLock { hasEnded in
+                defer { hasEnded = true }
+                return !hasEnded
             }
+            guard isFirst else { return }
+            if ending != .failed {
+                task.progress.totalUnitCount = Self.units
+                task.progress.completedUnitCount = Self.units
+            }
+            if let line = ending.line { task.updateTitle(name, subtitle: line) }
+            task.setTaskCompleted(success: ending != .failed)
         }
 
         func onExpiration(_ handle: @escaping @Sendable () -> Void) {
