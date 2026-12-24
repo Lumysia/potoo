@@ -85,7 +85,7 @@ private struct HomeView: View {
                                     .id(features[index].id)
                                     .transition(.opacity)
                             }
-                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.38), value: features[index].id)
+                            .animation(reduceMotion ? nil : .smooth, value: features[index].id)
                             .ignoresSafeArea()
                         }
                     }

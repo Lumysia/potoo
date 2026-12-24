@@ -80,6 +80,11 @@ private struct FeatureBanners: View {
             LazyHStack(spacing: FeatureMetrics.spacing) {
                 ForEach(Array(features.enumerated()), id: \.element.id) { position, feature in
                     artwork(feature, at: position)
+                        .onGeometryChange(for: Bool.self) { proxy in
+                            abs(proxy.frame(in: .scrollView(axis: .horizontal)).midX - rowWidth / 2) < (artWidth + FeatureMetrics.spacing) / 2
+                        } action: { isCentred in
+                            if isCentred, isDragged, feature.id != selection { selection = feature.id }
+                        }
                         .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                             let turn = reduceMotion ? 0 : min(1, max(-1, phase.value))
                             return content
@@ -101,8 +106,8 @@ private struct FeatureBanners: View {
         .onScrollPhaseChange { _, new in
             if new == .interacting { isDragged = true }
             guard new == .idle, isDragged else { return }
-            isDragged = false
             if let landed = position.viewID(type: TitleID.self), landed != selection { selection = landed }
+            isDragged = false
         }
         .onChange(of: features.indices.contains(index) ? features[index].id : nil, initial: true) { _, chosen in
             guard let chosen, position.viewID(type: TitleID.self) != chosen, !isDragged else { return }
