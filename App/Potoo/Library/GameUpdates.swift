@@ -59,31 +59,3 @@ struct UpdateNote: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 }
-
-struct UpdateBadge: View {
-    let size: CGFloat
-
-    var body: some View {
-        Image(systemName: "arrow.down")
-            .font(.system(size: size * 0.52, weight: .bold))
-            .foregroundStyle(Theme.onFill)
-            .frame(width: size, height: size)
-            .background(.tint, in: .circle)
-            .overlay(Circle().strokeBorder(Theme.onFill.opacity(0.85), lineWidth: size / 14))
-            .shadow(color: Theme.shadow.opacity(0.28), radius: 2, y: 1)
-            .accessibilityHidden(true)
-    }
-}
-
-extension View {
-    func updateBadge(for game: Game, size: CGFloat = 24) -> some View {
-        overlay(alignment: .topTrailing) {
-            if game.hasUpdate {
-                UpdateBadge(size: size)
-                    .padding(size / 3)
-                    .transition(.scale.combined(with: .opacity))
-            }
-        }
-        .animation(.snappy, value: game.hasUpdate)
-    }
-}

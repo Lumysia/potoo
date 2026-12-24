@@ -117,7 +117,6 @@ private struct FriendProfileView: View {
                             await model.setFavorite(!model.isFavorite)
                         }
                         .controllerFocus()
-                        .formRowButtons()
                     }
                 }
                 Section {
@@ -133,7 +132,6 @@ private struct FriendProfileView: View {
                             .controllerFocus { isConfirmingBlock = true }
                     }
                 }
-                .formRowButtons()
             } else {
                 ContentUnavailableView("Person Not Found", systemImage: "person.slash")
             }
@@ -226,7 +224,6 @@ private struct SafetyCodeView: View {
                 Section {
                     AsyncButton("The Words Match") { await model.confirmIdentity() }
                         .controllerFocus()
-                        .formRowButtons()
                 }
             }
         }

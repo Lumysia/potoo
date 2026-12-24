@@ -44,7 +44,7 @@ struct FriendRowView: View {
         FriendRowContent(row: row) {
             if row.canJoin, let room = row.room {
                 AsyncButton("Join") { app.play.failure = await app.play.join(room.pass) }
-                    .buttonStyle(.bordered)
+                    .neutralButton()
                     .buttonBorderShape(.capsule)
             }
         }

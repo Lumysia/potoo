@@ -58,7 +58,7 @@ struct OfferRow: View {
             Button(action: get) {
                 Text("Get").fontWeight(.semibold).frame(minWidth: 48)
             }
-            .buttonStyle(.bordered)
+            .neutralButton()
             .buttonBorderShape(.capsule)
             .accessibilityLabel(Text("Get \(offer.game.name.resolved())"))
         }
@@ -72,13 +72,13 @@ private struct OfferCover: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: GameCover.defaultRadius, style: .continuous)
         shape
-            .fill(Theme.placeholder.gradient)
+            .fill(.fill.tertiary)
             .aspectRatio(1, contentMode: .fit)
             .overlay {
                 if let image = artwork.image(for: offer.cover) {
                     Image(decorative: image, scale: 1).resizable().interpolation(.high).scaledToFill()
                 } else {
-                    Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(Theme.onFill.opacity(0.9))
+                    Image(systemName: "gamecontroller.fill").font(.title2).foregroundStyle(.secondary)
                 }
             }
             .clipShape(shape)

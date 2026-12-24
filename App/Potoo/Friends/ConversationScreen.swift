@@ -58,7 +58,7 @@ struct ConversationScreen: View {
                 Spacer()
                 if let room = openRoom {
                     JoinRoomButton(room: room)
-                        .buttonStyle(.bordered)
+                        .neutralButton()
                 }
                 menu
             }

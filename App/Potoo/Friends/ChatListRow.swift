@@ -36,6 +36,7 @@ struct ChatListRow<Avatar: View, Subtitle: View, Accessory: View>: View {
             accessory
         }
         .accessibilityElement(children: .combine)
+        .badge(chat?.unread ?? 0)
     }
 }
 
@@ -49,15 +50,7 @@ private struct UnreadMark: View {
     let chat: ChatListItem?
 
     var body: some View {
-        if let chat, chat.unread > 0 {
-            Text(chat.unread, format: .number)
-                .font(.caption.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(Theme.onFill)
-                .padding(.horizontal, 6)
-                .frame(minWidth: 20, minHeight: 20)
-                .background(chat.isMuted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint), in: .capsule)
-        } else if chat?.isMuted == true {
+        if chat?.isMuted == true {
             Image(systemName: "bell.slash.fill")
                 .font(.caption)
                 .foregroundStyle(.secondary)

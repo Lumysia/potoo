@@ -112,11 +112,7 @@ struct PlayingNowStrip: View {
                             circle(ring: Color.secondary.opacity(0.3), width: 2) {
                                 MomentAvatar(person: model.burrow.identity.me, model: model, size: 58, opensProfile: false)
                             } badge: {
-                                Image(systemName: "plus")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(Theme.onFill)
-                                    .frame(width: 24, height: 24)
-                                    .background(.tint, in: .circle)
+                                EmptyView()
                             } name: {
                                 Text("Host Room Short")
                                     .foregroundStyle(.secondary)
@@ -173,42 +169,19 @@ struct ActivitySidebar: View {
     let model: MomentsModel
 
     var body: some View {
-        VStack(spacing: ActivityStyle.gap) {
-            if !activity.playingNow.isEmpty {
-                SidebarCard(title: "Playing Now") {
-                    PlayingNowRows(activity: activity)
-                }
-            }
-            let weekly = activity.playedThisWeek()
-            if !weekly.isEmpty {
-                SidebarCard(title: "Friends Are Playing") {
-                    FriendsPlayingRows(weekly: weekly, model: model)
-                }
+        if !activity.playingNow.isEmpty {
+            Section("Playing Now") {
+                PlayingNowRows(activity: activity)
+                    .listRowInsets(EdgeInsets())
             }
         }
-    }
-}
-
-private struct SidebarCard<Content: View>: View {
-    let title: LocalizedStringKey
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(.headline)
-                .padding(.horizontal, 16)
-                .padding(.top, 10)
-                .padding(.bottom, 4)
-            Group(subviews: content) { rows in
-                ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider().padding(.leading, 70) }
-                    row
-                }
+        let weekly = activity.playedThisWeek()
+        if !weekly.isEmpty {
+            Section("Friends Are Playing") {
+                FriendsPlayingRows(weekly: weekly, model: model)
+                    .listRowInsets(EdgeInsets())
             }
         }
-        .padding(.vertical, 6)
-        .activityCard()
     }
 }
 
@@ -245,7 +218,7 @@ struct PlayingNowRows: View {
                 }
                 if now.canJoin, let room = now.room {
                     Button("Join") { app.open(.join(room.pass)) }
-                        .buttonStyle(.bordered)
+                        .neutralButton()
                         .buttonBorderShape(.capsule)
                         .fontWeight(.semibold)
                         .accessibilityLabel(Text("Join \(now.person.displayName)"))

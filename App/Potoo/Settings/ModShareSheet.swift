@@ -30,7 +30,6 @@ struct ModShareSheet: View {
                 } footer: {
                     Text("The mod’s files are sent with it. It appears in the chat and on the game’s Mods page, ready to get.")
                 }
-                .formRowButtons()
             }
             .disabled(model.isSharing)
             .overlay {

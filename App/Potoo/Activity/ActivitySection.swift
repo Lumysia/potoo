@@ -61,27 +61,29 @@ private struct ActivityFeed: View {
     var body: some View {
         let shown = model.shown
         return ScrollViewReader { reader in
-            ScrollView {
-                if hasSidebar {
-                    HStack(alignment: .top, spacing: 0) {
-                        posts(shown)
-                        ActivitySidebar(activity: activity, model: model)
-                            .inputFocus(focus == .playingNow, .lift)
-                            .id(FeedItem.playingNow)
-                            .frame(width: ActivityStyle.sidebarWidth)
-                            .padding(.vertical, ActivityStyle.gap)
-                            .padding(.trailing, 20)
-                    }
-                } else {
-                    if showsPlayingNow {
-                        PlayingNowStrip(activity: activity, model: model, roomGames: roomGames) { isShowingPlayingNow = true }
-                            .inputFocus(focus == .playingNow, .lift)
-                            .id(FeedItem.playingNow)
-                            .frame(maxWidth: ActivityStyle.feedWidth + 32, alignment: .leading)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 8)
+            HStack(alignment: .top, spacing: 0) {
+                Form {
+                    if !hasSidebar, showsPlayingNow {
+                        Section {
+                            PlayingNowStrip(activity: activity, model: model, roomGames: roomGames) { isShowingPlayingNow = true }
+                                .inputFocus(focus == .playingNow, .lift)
+                                .id(FeedItem.playingNow)
+                                .listRowBackground(Color.clear)
+                                .listRowInsets(EdgeInsets())
+                        }
                     }
                     posts(shown)
+                }
+                .formStyle(.grouped)
+                .contentMargins(.horizontal, feedMargin, for: .scrollContent)
+                if hasSidebar {
+                    Form {
+                        ActivitySidebar(activity: activity, model: model)
+                    }
+                    .formStyle(.grouped)
+                    .inputFocus(focus == .playingNow, .lift)
+                    .id(FeedItem.playingNow)
+                    .frame(width: ActivityStyle.sidebarWidth)
                 }
             }
             .inputCommands(handle)
@@ -90,7 +92,6 @@ private struct ActivityFeed: View {
             }
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
-        .background(ActivityStyle.page)
         .task { await activity.follow() }
         .findsGamesToPlayTogether($roomGames)
         #if os(iOS)
@@ -128,26 +129,35 @@ private struct ActivityFeed: View {
         app.open(.newMoment)
     }
 
+    private var feedMargin: CGFloat {
+        let room = hasSidebar ? width - ActivityStyle.sidebarWidth : width
+        return max(0, (room - ActivityStyle.feedWidth) / 2)
+    }
+
+    @ViewBuilder
     private func posts(_ shown: [Moment]) -> some View {
-        LazyVStack(spacing: 0) {
-            if !isSearching {
-                row(.composer) {
-                    ComposerCard(model: model, roomGames: roomGames) { composing = .post($0) }
-                }
-                if !feed.hasOlder, shown.isEmpty {
+        if !isSearching {
+            row(.composer) {
+                ComposerCard(model: model, roomGames: roomGames) { composing = .post($0) }
+            }
+            if !feed.hasOlder, shown.isEmpty {
+                Section {
                     Text("What you and your friends post appears here.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
-                        .padding(32)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
                 }
             }
-            ForEach(shown) { moment in
-                row(opening: moment.id) {
-                    PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
-                }
+        }
+        ForEach(shown) { moment in
+            row(opening: moment.id) {
+                PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
             }
-            if feed.hasOlder {
+        }
+        if feed.hasOlder {
+            Section {
                 Group {
                     if model.loadingFailed {
                         AsyncButton("Try Again") { await model.loadOlder() }
@@ -159,10 +169,9 @@ private struct ActivityFeed: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                .padding()
+                .listRowBackground(Color.clear)
             }
         }
-        .padding(.vertical, ActivityStyle.gap / 2)
     }
 
     private var showsPlayingNow: Bool {
@@ -211,23 +220,23 @@ private struct ActivityFeed: View {
     }
 
     private func row(_ item: FeedItem, @ViewBuilder content: () -> some View) -> some View {
-        content()
-            .activityCard()
-            .inputFocus(focus == item, .lift)
-            .id(item)
-            .frame(maxWidth: ActivityStyle.feedWidth)
-            .padding(.horizontal, 16)
-            .padding(.vertical, ActivityStyle.gap / 2)
-            .frame(maxWidth: .infinity)
+        Section {
+            content()
+                .inputFocus(focus == item, .lift)
+                .id(item)
+                .listRowInsets(EdgeInsets())
+        }
     }
 
     private func row(opening id: Moment.ID, @ViewBuilder content: () -> some View) -> some View {
-        Button { opened = id } label: {
-            row(.post(id), content: content)
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .contain)
+        row(.post(id)) {
+            Button { opened = id } label: {
+                content()
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .contain)
             .accessibilityAction(named: Text("Show Comments")) { opened = id }
+        }
     }
 }
 
@@ -270,15 +279,15 @@ private struct ComposerCard: View {
             .buttonStyle(.plain)
             ActivityChips {
                 Button { compose(.photo) } label: {
-                    Label { Text("Photo") } icon: { Image(systemName: "photo.fill").foregroundStyle(Theme.success) }
+                    Label { Text("Photo") } icon: { Image(systemName: "photo.fill") }
                         .frame(maxWidth: .infinity)
                 }
                 Button { compose(.game) } label: {
-                    Label { Text("Game") } icon: { Image(systemName: "gamecontroller.fill").foregroundStyle(.tint) }
+                    Label { Text("Game") } icon: { Image(systemName: "gamecontroller.fill") }
                         .frame(maxWidth: .infinity)
                 }
                 HostRoomMenu(games: roomGames) {
-                    Label { Text("Room") } icon: { Image(systemName: "person.2.fill").foregroundStyle(Theme.warning) }
+                    Label { Text("Room") } icon: { Image(systemName: "person.2.fill") }
                         .frame(maxWidth: .infinity)
                 }
             }

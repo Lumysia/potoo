@@ -30,7 +30,7 @@ struct DevicesView: View {
                             }
                             Spacer()
                             AsyncButton("Deny") { await model.deny(request) }
-                                .buttonStyle(.bordered)
+                                .neutralButton()
                                 .controllerFocus(shape: .capsule)
                             AsyncButton("Approve") { await model.approve(request) }
                                 .buttonStyle(.borderedProminent)

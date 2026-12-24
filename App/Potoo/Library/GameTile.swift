@@ -36,11 +36,10 @@ struct GameTile: View {
             } label: {
                 GameCover(game: game)
             }
-            .buttonStyle(ArtworkPressStyle())
+            .buttonStyle(.plain)
             .accessibilityHidden(true)
             .coverTransitionSource(game.id)
             .shadow(color: Theme.shadow.opacity(isHovered ? 0.22 : 0.1), radius: isHovered ? 12 : 5, y: isHovered ? 6 : 2)
-            .updateBadge(for: game)
             .inputFocus(isSelected, .lift)
             .overlay(alignment: .bottomTrailing) {
                 TileAction(isShown: showsAction) {

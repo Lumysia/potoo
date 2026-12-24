@@ -31,10 +31,8 @@ private struct DownloadsButton: View {
     var body: some View {
         Button(action: open) {
             DownloadsRing(downloads: app.downloads)
-                .overlay(alignment: .topTrailing) {
-                    WaitingCount(count: app.library.updates.count)
-                }
         }
+        .badge(app.library.updates.count)
         .help("Downloads")
         .accessibilityLabel("Downloads")
         .presentsPopover(isPresented: isShown, arrowEdge: .bottom) {
@@ -46,23 +44,6 @@ private struct DownloadsButton: View {
 
     private func open() {
         app.present(.downloads(section))
-    }
-}
-
-private struct WaitingCount: View {
-    let count: Int
-
-    var body: some View {
-        if count > 0 {
-            Text(count, format: .number)
-                .font(.caption2.weight(.bold).monospacedDigit())
-                .foregroundStyle(Theme.onFill)
-                .padding(.horizontal, 4)
-                .frame(minWidth: 16, minHeight: 16)
-                .background(.tint, in: .capsule)
-                .offset(x: 8, y: -8)
-                .accessibilityHidden(true)
-        }
     }
 }
 

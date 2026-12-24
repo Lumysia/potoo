@@ -9,14 +9,12 @@ struct PlayRecordCard: View {
     private static let weeksShown = 12
 
     var body: some View {
-        GameInfoCard(title: "Play Record") {
-            DividedRows {
-                if let shown = weeks { chart(shown) }
-                NavigationLink(value: LibraryDestination.playRecord(model.title)) {
-                    Label("Play Time by Day", systemImage: "calendar")
-                }
-                .controllerFocus { app.push(.playRecord(model.title)) }
+        Section("Play Record") {
+            if let shown = weeks { chart(shown) }
+            NavigationLink(value: LibraryDestination.playRecord(model.title)) {
+                Label("Play Time by Day", systemImage: "calendar")
             }
+            .controllerFocus { app.push(.playRecord(model.title)) }
         }
     }
 
@@ -128,7 +126,7 @@ private struct DeviceShareLine: View {
 
 extension PlayedDevice {
     var label: String { name ?? String(localized: "Other Devices") }
-    var shownColor: Color { PlayerAvatarView.colors[color ?? ""] ?? .gray }
+    var shownColor: Color { PlayerAvatarView.colors[color ?? ""] ?? Theme.placeholder }
 }
 
 extension Duration {

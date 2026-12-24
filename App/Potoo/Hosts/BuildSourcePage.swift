@@ -61,7 +61,6 @@ struct BuildSourcePage: View {
                 } label: {
                     Text(verbatim: source.removeLabel)
                 }
-                .formRowButtons()
                 .controllerFocus { remove(source) }
             }
         }

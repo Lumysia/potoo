@@ -21,7 +21,7 @@ struct PlayerAvatarView: View {
                         Image(systemName: symbol)
                             .resizable()
                             .scaledToFit()
-                            .foregroundStyle(Theme.onFill)
+                            .foregroundStyle(Self.ink(named: avatar.color))
                             .padding(size * 0.24)
                     }
             }
@@ -54,14 +54,17 @@ struct PlayerAvatarView: View {
         Self.color(named: avatar.color)
     }
 
-    static func color(named name: String) -> Color {
+    nonisolated static func color(named name: String) -> Color {
         colors[name] ?? Theme.placeholder
     }
 
-    static let colors: [String: Color] = [
-        "blue": .blue, "orange": .orange, "green": .green, "pink": .pink, "purple": .purple,
-        "teal": .teal, "red": .red, "yellow": .yellow, "indigo": .indigo, "mint": .mint,
-    ]
+    nonisolated static func ink(named name: String) -> Color {
+        inks[name] ?? Theme.onFill
+    }
+
+    nonisolated static let colors: [String: Color] = Dictionary(uniqueKeysWithValues: PlayerAvatar.colors.map { ($0, Color("Player\($0.capitalized)")) })
+
+    nonisolated static let inks: [String: Color] = Dictionary(uniqueKeysWithValues: PlayerAvatar.colors.map { ($0, Color("Player\($0.capitalized)Ink")) })
 }
 
 /// A photo's digest names its bytes for good, so an entry never goes stale.

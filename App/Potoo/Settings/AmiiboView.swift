@@ -19,12 +19,8 @@ struct AmiiboView: View {
         List {
             sections.listRowBackground(isOnGlass ? Color.clear : nil)
         }
-        #if os(macOS)
-        .sectionSearch(text: $model.search) { actions }
-        #else
         .searchable(text: $model.search)
         .toolbar { ToolbarItemGroup { actions } }
-        #endif
         .overlay {
             if model.owned.isEmpty, model.forGame.isEmpty, model.others.isEmpty {
                 if !model.isLoaded || model.isFetching {
@@ -166,7 +162,7 @@ struct AmiiboView: View {
             AmiiboRow(name: amiibo.name, series: amiibo.figure?.series ?? "", picture: amiibo.figure?.picture)
             if model.canScan {
                 AsyncButton("Scan") { await model.scan(amiibo) }
-                    .buttonStyle(.bordered)
+                    .neutralButton()
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)
                     .accessibilityLabel(Text("Scan \(amiibo.name)"))
@@ -186,7 +182,7 @@ struct AmiiboView: View {
         HStack {
             AmiiboRow(name: figure.name, series: figure.series, picture: figure.picture)
             AsyncButton("Generate") { await model.generate(figure) }
-                .buttonStyle(.bordered)
+                .neutralButton()
                 .buttonBorderShape(.capsule)
                 .controlSize(.small)
                 .accessibilityLabel(Text("Generate \(figure.name)"))

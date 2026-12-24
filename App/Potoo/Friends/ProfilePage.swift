@@ -46,7 +46,7 @@ struct ProfileAction: View {
                 Label(title, systemImage: systemImage)
                     .contentTransition(.symbolEffect(.replace))
             }
-            .glassCircle(side: Self.side, look: .action)
+            .glassCircle(side: Self.side, look: .bar)
             .controllerFocus(shape: .circle)
         }
     }
@@ -62,7 +62,7 @@ struct ProfileMenu: View {
             Menu { ChoiceMenu(sections: list.sections) } label: {
                 Label(title, systemImage: systemImage)
             }
-            .glassCircle(side: ProfileAction.side, look: .action)
+            .glassCircle(side: ProfileAction.side, look: .bar)
             .controllerOpens(list, shape: .circle)
         }
     }

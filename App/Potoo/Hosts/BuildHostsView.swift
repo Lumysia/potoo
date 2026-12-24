@@ -44,23 +44,12 @@ struct BuildHostsView: View {
                         ThisMacHostPage(hosts: model, model: thisMac)
                     } label: {
                         LabeledContent {
-                            HStack(spacing: 8) {
-                                thisMac.statusText(since: false)
-                                let asking = thisMac.people.count(where: { !$0.isAllowed })
-                                if asking > 0 {
-                                    Text(asking, format: .number)
-                                        .font(.caption.weight(.semibold))
-                                        .monospacedDigit()
-                                        .foregroundStyle(Theme.onFill)
-                                        .padding(.horizontal, 6)
-                                        .frame(minWidth: 20, minHeight: 20)
-                                        .background(Theme.badge, in: .capsule)
-                                }
-                            }
+                            thisMac.statusText(since: false)
                         } label: {
                             Label("This Mac as a Build Host", systemImage: "hammer")
                         }
                     }
+                    .badge(thisMac.people.count(where: { !$0.isAllowed }))
                 } footer: {
                     Text("Lets this Mac build games for your devices and the people you allow.")
                 }
@@ -140,10 +129,9 @@ struct HostAvatarView: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.42, weight: .medium))
-            .foregroundStyle(Theme.onFill)
+            .font(.system(size: size * 0.5))
+            .foregroundStyle(.secondary)
             .frame(width: size, height: size)
-            .background(Theme.placeholder.gradient, in: .circle)
             .accessibilityHidden(true)
     }
 }

@@ -19,11 +19,10 @@ struct GameRow: View {
                 } label: {
                     GameCover(game: game)
                 }
-                .buttonStyle(ArtworkPressStyle())
+                .buttonStyle(.plain)
                 .accessibilityHidden(true)
                 .frame(width: 62)
                 .coverTransitionSource(game.id)
-                .updateBadge(for: game, size: 20)
                 .inputFocus(isSelected, .lift)
                 NavigationLink(value: LibraryDestination.game(game.id)) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -45,7 +44,7 @@ struct GameRow: View {
                     .frame(minWidth: 48)
                     .fixedSize(horizontal: true, vertical: false)
             }
-            .buttonStyle(.bordered)
+            .neutralButton()
             .buttonBorderShape(.capsule)
             .disabled(!game.mainAction.isEnabled)
             .padding(.vertical, 6)

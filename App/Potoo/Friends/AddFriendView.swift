@@ -33,7 +33,7 @@ struct AddFriendView: View {
                             .disabledWhileBusy()
                             .controllerField()
                         AsyncButton("Find", action: lookUp)
-                            .buttonStyle(.bordered)
+                            .neutralButton()
                             .disabled(code.isEmpty)
                             .controllerFocus()
                     }

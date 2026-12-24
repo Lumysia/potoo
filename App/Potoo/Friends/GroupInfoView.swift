@@ -51,7 +51,6 @@ struct GroupInfoView: View {
                             Text("You’re the only admin. Make someone else an admin first, or nobody will be able to rename the group or change who is in it.")
                         }
                     }
-                    .formRowButtons()
                 }
             }
             #if os(iOS)
@@ -121,7 +120,6 @@ struct GroupInfoView: View {
         } footer: {
             Text("Everyone in the group sees its name and photo.")
         }
-        .formRowButtons()
     }
 
     private func members(of group: ChatGroup) -> some View {
@@ -147,7 +145,6 @@ struct GroupInfoView: View {
                     }
                 }
                 .controllerFocus { isAddingPeople = true }
-                .formRowButtons()
             }
         } header: {
             Text("\(group.members.count) members")

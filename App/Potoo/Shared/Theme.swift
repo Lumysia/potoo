@@ -2,36 +2,33 @@ import PotooAppModel
 import SwiftUI
 
 nonisolated enum Theme {
-    static let destructive = Color.red
-    static let failure = Color.red
-    static let warning = Color.orange
-    static let success = Color.green
-    static let online = Color.green
-    static let playing = Color("Playing")
-    static let mute = Color.indigo
-    static let unread = Color.blue
-    static let badge = Color.red
-    static let favorite = Color.yellow
-    static let like = Color.red
-    static let reply = Color.blue
+    static let destructive = Color("RoleDestructive")
+    static let failure = destructive
+    static let warning = Color("RoleWarning")
+    static let success = Color("RoleSuccess")
+    static let online = success
+    static let playing = Color("RolePlaying")
+    static let mute = Color("RoleMute")
+    static let unread = Color("RoleUnread")
+    static let badge = destructive
+    static let favorite = Color("RoleFavorite")
+    static let like = Color("RoleLike")
+    static let reply = unread
+    static let neutral = Color.primary
     static let onFill = Color.white
     static let scrim = Color.black
     static let shadow = Color.black
     static let placeholder = Color.gray
 
-    static func card(onGlass: Bool) -> CardFill {
-        CardFill(isOnGlass: onGlass)
-    }
+    static let glassRow = GlassRowFill()
 }
 
-nonisolated struct CardFill: ShapeStyle {
-    let isOnGlass: Bool
-
+nonisolated struct GlassRowFill: ShapeStyle {
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         if environment.accessibilityReduceTransparency || environment.colorSchemeContrast == .increased {
             return AnyShapeStyle(Self.solid)
         }
-        return isOnGlass ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(.fill.quaternary)
+        return AnyShapeStyle(.fill.tertiary)
     }
 
     #if os(macOS)
@@ -60,7 +57,7 @@ extension AccentTheme {
         #if os(macOS)
         return Color(nsColor: .controlAccentColor)
         #else
-        return Color(uiColor: .systemBlue)
+        return Color("AccentColor")
         #endif
     }
 
@@ -89,5 +86,11 @@ private struct ChosenAccent: ViewModifier {
         content
             .tint(appearance?.accent.color)
             .listItemTint(appearance?.accent.color)
+    }
+}
+
+extension View {
+    func neutralButton() -> some View {
+        buttonStyle(.bordered).tint(Theme.neutral)
     }
 }

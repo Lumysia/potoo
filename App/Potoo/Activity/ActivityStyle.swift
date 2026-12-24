@@ -7,7 +7,6 @@ import UIKit
 
 enum ActivityStyle {
     static let feedWidth: CGFloat = 560
-    static let cardRadius: CGFloat = 26
     static let mediaRadius: CGFloat = 18
     static let gap: CGFloat = 12
     static let wideHero: CGFloat = 500
@@ -23,15 +22,6 @@ enum ActivityStyle {
     #endif
 }
 
-extension View {
-    func activityCard() -> some View {
-        background(ActivityStyle.card, in: .rect(cornerRadius: ActivityStyle.cardRadius))
-            #if os(iOS)
-            .contentShape(.contextMenuPreview, .rect(cornerRadius: ActivityStyle.cardRadius))
-            #endif
-    }
-}
-
 struct ActivityChips<Content: View>: View {
     @ViewBuilder let content: Content
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -42,7 +32,7 @@ struct ActivityChips<Content: View>: View {
             .font(.subheadline.weight(.semibold))
             .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             .foregroundStyle(.primary)
-            .buttonStyle(.bordered)
+            .neutralButton()
             .buttonBorderShape(.capsule)
     }
 }

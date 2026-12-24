@@ -245,7 +245,7 @@ private struct GameAttachment: View {
             HStack(spacing: 12) {
                 Image(systemName: "gamecontroller.fill")
                     .font(.title3)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(.secondary)
                     .frame(width: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(game.gameName)

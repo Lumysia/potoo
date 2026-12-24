@@ -15,12 +15,11 @@ struct CreateRoomView: View {
                     Label("New Room", systemImage: "door.left.hand.open")
                 }
             }
-            GameInfoCard(title: "Players") {
+            Section("Players") {
                 Stepper(value: $capacity, in: RoomModel.capacities) {
                     Text("Up to \(capacity) players")
                 }
                 .controllerStepper($capacity, in: RoomModel.capacities, step: 1)
-                .padding(DividedRowMetrics.inset)
             }
             RoomAccessPicker(access: $access)
         } actions: {
@@ -53,24 +52,20 @@ struct RoomAccessPicker: View {
     @Binding var access: RoomAccess
 
     var body: some View {
-        GameInfoCard(title: "Who Can Join") {
-            VStack(alignment: .leading, spacing: 10) {
-                Picker("Who Can Join", selection: $access) {
-                    ForEach(Self.options, id: \.self) { Self.name(of: $0).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controllerPicker($access, options: Self.options, title: Text("Who Can Join"), label: Self.name(of:))
-                Group {
-                    switch access {
-                    case .allFriends: Text("All your friends can see and join this room.")
-                    case .inviteOnly: Text("Only people you invite or send the link to can join.")
-                    }
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+        Section {
+            Picker("Who Can Join", selection: $access) {
+                ForEach(Self.options, id: \.self) { Self.name(of: $0).tag($0) }
             }
-            .padding(DividedRowMetrics.inset)
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controllerPicker($access, options: Self.options, title: Text("Who Can Join"), label: Self.name(of:))
+        } header: {
+            Text("Who Can Join")
+        } footer: {
+            switch access {
+            case .allFriends: Text("All your friends can see and join this room.")
+            case .inviteOnly: Text("Only people you invite or send the link to can join.")
+            }
         }
     }
 

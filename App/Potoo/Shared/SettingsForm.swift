@@ -47,11 +47,7 @@ extension View {
     }
 
     func cardRowsBackdrop() -> some View {
-        #if os(iOS)
-        scrollContentBackground(.hidden)
-        #else
-        self
-        #endif
+        modifier(CardRowsBackdrop())
     }
 }
 
@@ -59,6 +55,22 @@ private struct CardRowBackground: ViewModifier {
     @Environment(\.isOnGlass) private var isOnGlass
 
     func body(content: Content) -> some View {
-        content.listRowBackground(Rectangle().fill(Theme.card(onGlass: isOnGlass)))
+        if isOnGlass {
+            content.listRowBackground(Rectangle().fill(Theme.glassRow))
+        } else {
+            content
+        }
+    }
+}
+
+private struct CardRowsBackdrop: ViewModifier {
+    @Environment(\.isOnGlass) private var isOnGlass
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.scrollContentBackground(isOnGlass ? .hidden : .automatic)
+        #else
+        content
+        #endif
     }
 }
