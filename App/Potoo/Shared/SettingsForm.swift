@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsForm<Content: View>: View {
     @ViewBuilder let content: Content
+
     var body: some View {
         Form { content.cardRowBackground() }
             .formStyle(.grouped)
@@ -42,11 +43,7 @@ extension EnvironmentValues {
 
 extension View {
     func cardRowBackground() -> some View {
-        #if os(iOS)
-        listRowBackground(Rectangle().fill(Theme.card))
-        #else
-        self
-        #endif
+        modifier(CardRowBackground())
     }
 
     func cardRowsBackdrop() -> some View {
@@ -54,6 +51,18 @@ extension View {
         scrollContentBackground(.hidden)
         #else
         self
+        #endif
+    }
+}
+
+private struct CardRowBackground: ViewModifier {
+    @Environment(\.isOnGlass) private var isOnGlass
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.listRowBackground(Rectangle().fill(Theme.card(onGlass: isOnGlass)))
+        #else
+        content
         #endif
     }
 }
