@@ -127,7 +127,7 @@ private struct FriendsView: View {
         }
         .toolbarWithMeButton {
             ToolbarItem(placement: .navigation) {
-                Button("Toggle Sidebar", systemImage: "sidebar.left", action: toggleSidebar)
+                Button("Toggle Sidebar", systemImage: BarItem.toggleSidebar.symbol, action: toggleSidebar)
                     .keyboardShortcut("s", modifiers: [.control, .command])
                     .controllerFocus(isInBar: true, shape: .circle, action: toggleSidebar)
             }
@@ -317,7 +317,7 @@ private struct FriendsView: View {
     private var actions: some ToolbarContent {
         ToolbarItem {
             Button(action: addGroup) {
-                Label("New Group", systemImage: "person.3")
+                Label("New Group", systemImage: BarItem.newGroup.symbol)
             }
             .disabled(model.groupCandidates.isEmpty)
             .controllerFocus(isInBar: true, shape: .circle, action: addGroup)
@@ -325,7 +325,7 @@ private struct FriendsView: View {
         .sheetOrigin(.newGroup, in: origins)
         ToolbarItem {
             Button(action: addFriend) {
-                Label("Add Friend", systemImage: "person.badge.plus")
+                Label("Add Friend", systemImage: BarItem.addFriend.symbol)
             }
             .controllerFocus(isInBar: true, shape: .circle, action: addFriend)
         }

@@ -15,7 +15,6 @@ private struct HomeView: View {
     @ScaledMetric(relativeTo: .title2) private var shelfPeek = HomeMetrics.shelfPeek
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppModel.self) private var app
-    @State private var updateFailure: Reason?
     @State private var focus = HomeFocus.lead
     @Environment(\.showChoices) private var showChoices
 
@@ -37,10 +36,8 @@ private struct HomeView: View {
             .toolbarTitleDisplayMode(.inline)
             .toolbarWithMeButton {
                 DownloadsToolbarItem(app: app, section: .home)
-                UpdatesToolbarItem(library: model.library, failure: $updateFailure)
             }
             .controllerBar()
-            .failureAlert($updateFailure)
     }
 
     @ViewBuilder

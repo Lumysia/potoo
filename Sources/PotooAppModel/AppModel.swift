@@ -54,6 +54,10 @@ public final class AppModel {
         return opened
     }
 
+    public func showsDownloads(in section: AppSection) -> Bool {
+        !downloads.tasks.isEmpty || !library.updates.isEmpty || presented == .downloads(section)
+    }
+
     public func present(_ presentation: AppPresentation) {
         opened = presentation
     }

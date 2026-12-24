@@ -67,7 +67,7 @@ private struct PresentedSheet: View {
             PlayPanelView(panel: panel, play: app.play)
                 .sheetSize()
         case .downloads:
-            DownloadsView(model: app.downloads, showsDone: true)
+            DownloadsView(model: app.downloads, library: app.library, showsDone: true)
                 .sheetSize()
         case .addGame:
             AddGameView(model: app.addGame(), hosts: app.identity.burrow.map { app.buildHosts(on: $0) })

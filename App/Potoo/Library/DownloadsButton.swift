@@ -6,10 +6,11 @@ struct DownloadsToolbarItem: ToolbarContent {
     let section: AppSection
 
     var body: some ToolbarContent {
-        if !app.downloads.tasks.isEmpty || app.presented == .downloads(section) {
+        if app.showsDownloads(in: section) {
             ToolbarItem {
                 DownloadsButton(section: section)
             }
+            .badge(app.library.updates.count)
         }
     }
 }
@@ -35,7 +36,7 @@ private struct DownloadsButton: View {
         .help("Downloads")
         .accessibilityLabel("Downloads")
         .popover(isPresented: isShown, arrowEdge: .bottom) {
-            DownloadsView(model: app.downloads, showsDone: false)
+            DownloadsView(model: app.downloads, library: app.library, showsDone: false)
                 .popoverSize()
                 .onAppear { onScreen.wrappedValue = .popover }
                 .onDisappear { onScreen.wrappedValue = nil }
@@ -54,12 +55,12 @@ private struct DownloadsRing: View {
 
     var body: some View {
         if let fraction = downloads.fraction {
-            Image(systemName: "arrow.down.circle", variableValue: max(fraction, 0.02))
+            Image(systemName: BarItem.downloads.symbol, variableValue: max(fraction, 0.02))
                 .symbolVariableValueMode(.draw)
                 .animation(reduceMotion ? nil : .smooth, value: fraction)
                 .accessibilityValue(Text(fraction, format: .percent.precision(.fractionLength(0))))
         } else {
-            Image(systemName: "arrow.down.circle")
+            Image(systemName: BarItem.downloads.symbol)
                 .symbolEffect(.pulse, isActive: downloads.isActive && !reduceMotion)
         }
     }

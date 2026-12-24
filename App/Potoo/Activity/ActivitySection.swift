@@ -106,7 +106,7 @@ private struct ActivityFeed: View {
         .toolbarWithMeButton {
             ToolbarItem {
                 Button(action: compose) {
-                    Label("New Post", systemImage: "square.and.pencil")
+                    Label("New Post", systemImage: BarItem.newPost.symbol)
                 }
                 .controllerFocus(isInBar: true, shape: .circle, action: compose)
             }

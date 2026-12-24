@@ -2,45 +2,35 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-struct UpdatesToolbarItem: ToolbarContent {
+struct UpdatesSection: View {
     let library: LibraryModel
     @Binding var failure: Reason?
-
-    var body: some ToolbarContent {
-        if !library.updates.isEmpty {
-            ToolbarItem {
-                UpdateAllButton(library: library, failure: $failure)
-            }
-        }
-    }
-}
-
-private struct UpdateAllButton: View {
-    let library: LibraryModel
-    @Binding var failure: Reason?
-    @Environment(\.horizontalSizeClass) private var width
     @State private var isConfirming = false
 
     var body: some View {
         let waiting = library.updates
         let batch = library.updateBatch
-        AsyncButton {
-            if batch.needsConfirmation { isConfirming = true } else { failure = await library.updateAll() }
-        } label: {
-            let label = Label(waiting.count == 1 ? "Update" : "Update All", systemImage: "arrow.down.circle")
-            if width == .regular {
-                label.labelStyle(.titleAndIcon)
-            } else {
-                label.labelStyle(.iconOnly)
+        Section("Updates") {
+            ForEach(waiting) { game in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(game.name)
+                        .font(.headline)
+                    if let estimate = game.install.update?.estimate {
+                        UpdateNote(estimate: estimate)
+                    }
+                }
+                .padding(.vertical, 2)
             }
+            AsyncButton(waiting.count == 1 ? "Update" : "Update All") {
+                if batch.needsConfirmation { isConfirming = true } else { failure = await library.updateAll() }
+            }
+            .controllerFocus()
+            .question(isPresented: $isConfirming) { confirmation(batch) }
         }
-        .help(waiting.map(\.name).formatted(.list(type: .and)))
-        .question(isPresented: $isConfirming) { confirmation(batch) }
-        .controllerFocus(isInBar: true, shape: width == .regular ? .capsule : .circle)
     }
 }
 
-private extension UpdateAllButton {
+private extension UpdatesSection {
     func confirmation(_ batch: UpdateBatch) -> ChoiceList {
         let size = batch.download.formatted(.byteCount(style: .file))
         let message = batch.isComplete

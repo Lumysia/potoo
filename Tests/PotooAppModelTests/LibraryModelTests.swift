@@ -161,4 +161,23 @@ struct LibraryModelTests {
         }
         #expect(model.updates.isEmpty)
     }
+    @Test func anUpdateThatCouldNotBePreparedWaitsInDownloadsNotAmongTheUpdates() async throws {
+        let scenario = try await FakeScenario.preview(deviceClass: .iPhone)
+        let model = LibraryModel(services: TestWorld.services(on: scenario.device))
+        await model.reload()
+        let installed = model.games.filter(\.isInstalled).map(\.id)
+        let failing = try #require(installed.first)
+        await scenario.host.moveEngine(to: "engine-2")
+        try await scenario.host.publish(to: [FakeScenario.player])
+        await scenario.host.hold(false)
+        await scenario.host.fail(at: "shaders", .buildFailed)
+        _ = await model.install(failing)
+        try await eventually {
+            await model.reload()
+            guard case .failed = model.games.first(where: { $0.id == failing })?.install.preparation else { return false }
+            return true
+        }
+        #expect(model.games.first { $0.id == failing }?.hasUpdate == true)
+        #expect(Set(model.updates.map(\.id)) == Set(installed).subtracting([failing]))
+    }
 }

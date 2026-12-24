@@ -4,23 +4,31 @@ import SwiftUI
 
 struct DownloadsView: View {
     @Bindable var model: DownloadsModel
+    let library: LibraryModel
     let showsDone: Bool
     @State private var path: [TitleID] = []
+    @State private var updateFailure: Reason?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack(path: $path) {
             Group {
-                if model.tasks.isEmpty {
-                    ContentUnavailableView("Nothing Downloading", systemImage: "arrow.down.circle")
+                if model.tasks.isEmpty && library.updates.isEmpty {
+                    ContentUnavailableView("Nothing Downloading", systemImage: BarItem.downloads.symbol)
                 } else {
-                    List(model.tasks) { task in
-                        NavigationLink(value: task.id) {
-                            DownloadRow(task: task)
+                    List {
+                        ForEach(model.tasks) { task in
+                            NavigationLink(value: task.id) {
+                                DownloadRow(task: task)
+                            }
+                            .controllerFocus { path.append(task.id) }
                         }
-                        .controllerFocus { path.append(task.id) }
+                        if !library.updates.isEmpty {
+                            UpdatesSection(library: library, failure: $updateFailure)
+                        }
                     }
                     .reportsContentHeight()
+                    .failureAlert($updateFailure)
                 }
             }
             .navigationTitle("Downloads")

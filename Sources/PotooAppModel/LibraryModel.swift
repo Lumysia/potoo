@@ -113,7 +113,7 @@ public final class LibraryModel {
     }
 
     public var updates: [Game] {
-        games.filter(\.hasUpdate).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        games.filter { $0.hasUpdate && $0.install.preparation == nil }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
     public var updateBatch: UpdateBatch { UpdateBatch(updates.compactMap(\.install.update)) }
