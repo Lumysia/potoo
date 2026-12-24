@@ -23,8 +23,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Lumysia/nxroomserver.git",
       "state" : {
-        "revision" : "f3fc4004addb212c9b9ea2f8c88b68643556b989",
-        "version" : "0.11.0"
+        "revision" : "3c3f0816c161e83860afdf743395114b1acd817d",
+        "version" : "0.13.0"
       }
     },
     {

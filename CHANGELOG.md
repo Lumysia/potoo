@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Animal Crossing: New Horizons gets further when you open your island through online play. It would have refused the room's sign-in and shown error 2219-0021. Online play between two islands hasn't been tried yet. Whoever opens the room needs this Potoo.
 - A message that is read or delivered while you open its chat shows as Read or Delivered. It could stay at the earlier state until something else happened in the chat.
 - A friend you add sees what you posted on Activity before, for as long as posts are kept, with its comments and likes. They only saw what you posted after adding them.
 - Pokémon Scarlet and Violet rooms match players the way the game expects. A search with a link code only finds the same code, a Multi Battle waits for all four players, the list of public Tera Raid Battles shows your friends' raids, and others can rent a team with the code you share, also after the room was reopened. Whoever opens the room needs this Potoo.
