@@ -11,22 +11,37 @@ struct FeatureCarousel: View {
     let height: CGFloat
     var focus: HomeFocus?
     @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var header: CGFloat = 0
+    @State private var controls: CGFloat = 0
 
     static func isShort(_ size: CGSize) -> Bool { size.height < 440 }
 
     private var isInline: Bool { Self.isShort(size) && !typeSize.isAccessibilitySize }
 
     var body: some View {
-        FeatureLayout(height: height, isInline: isInline) {
+        let gap = FeatureMetrics.gap(isInline: isInline)
+        let margin = FeatureMetrics.margin(isInline: isInline)
+        let above = header > 0 ? header + gap : 0
+        let art = FeatureMetrics.artWidth(pageWidth: size.width, room: height - above - controls - gap - 2 * margin)
+        let row = art / FeatureArt.aspectRatio + 2 * margin
+        VStack(spacing: 0) {
             #if os(macOS)
             FeaturePosition(index: index, count: features.count)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, HomeMetrics.margin)
+                .onGeometryChange(for: CGFloat.self, of: \.size.height) { header = $0 }
+                .padding(.bottom, gap)
             #endif
-            FeatureBanners(features: features, index: index, selection: $selection, actions: actions, isInline: isInline, isFocused: focus == .lead)
-            FeatureActions(feature: features[index], actions: actions, isInline: isInline, isSettingsFocused: focus == .settings)
-                .padding(.horizontal, 20)
+            VStack(spacing: gap) {
+                FeatureBanners(features: features, index: index, selection: $selection, actions: actions, artWidth: art, margin: margin, isFocused: focus == .lead)
+                    .frame(height: row)
+                FeatureActions(feature: features[index], actions: actions, isInline: isInline, isSettingsFocused: focus == .settings)
+                    .padding(.horizontal, 20)
+                    .onGeometryChange(for: CGFloat.self, of: \.size.height) { controls = $0 }
+            }
+            .frame(maxHeight: .infinity)
         }
+        .frame(height: max(height, above + row + gap + controls), alignment: .top)
     }
 }
 
@@ -35,6 +50,7 @@ private nonisolated enum FeatureMetrics {
     static let maximumArtWidth: CGFloat = 960
     static let gap: CGFloat = 18
     static let inlineGap: CGFloat = 10
+    static let spacing: CGFloat = 14
 
     static func gap(isInline: Bool) -> CGFloat { isInline ? inlineGap : gap }
 
@@ -46,100 +62,68 @@ private nonisolated enum FeatureMetrics {
     }
 }
 
-private struct FeatureLayout: Layout {
-    let height: CGFloat
-    let isInline: Bool
-
-    private struct Plan {
-        var header: CGFloat
-        var row: CGFloat
-        var actions: CGFloat
-        var gap: CGFloat
-
-        var group: CGFloat { row + gap + actions }
-        var needed: CGFloat { (header > 0 ? header + gap : 0) + group }
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
-        let width = proposal.width ?? 600
-        return CGSize(width: width, height: max(height, layoutPlan(width: width, subviews).needed))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
-        let plan = layoutPlan(width: bounds.width, subviews)
-        var top = bounds.minY
-        if plan.header > 0 {
-            subviews[0].place(at: CGPoint(x: bounds.minX, y: top), anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: plan.header))
-            top += plan.header + plan.gap
-        }
-        top += max(0, (bounds.maxY - top - plan.group) / 2)
-        subviews[subviews.count - 2].place(at: CGPoint(x: bounds.minX, y: top), anchor: .topLeading, proposal: ProposedViewSize(width: bounds.width, height: plan.row))
-        subviews[subviews.count - 1].place(at: CGPoint(x: bounds.midX, y: top + plan.row + plan.gap), anchor: .top, proposal: ProposedViewSize(width: bounds.width, height: plan.actions))
-    }
-
-    private func layoutPlan(width: CGFloat, _ subviews: Subviews) -> Plan {
-        let measure = ProposedViewSize(width: width, height: nil)
-        let gap = FeatureMetrics.gap(isInline: isInline)
-        let header = subviews.count > 2 ? subviews[0].sizeThatFits(measure).height : 0
-        let actions = subviews[subviews.count - 1].sizeThatFits(measure).height
-        let margin = FeatureMetrics.margin(isInline: isInline)
-        let room = height - (header > 0 ? header + gap : 0) - actions - gap - 2 * margin
-        let art = FeatureMetrics.artWidth(pageWidth: width, room: room)
-        return Plan(header: header, row: art / FeatureArt.aspectRatio + 2 * margin, actions: actions, gap: gap)
-    }
-}
-
 private struct FeatureBanners: View {
     let features: [Feature]
     let index: Int
     @Binding var selection: TitleID?
     let actions: GameActions
-    let isInline: Bool
+    let artWidth: CGFloat
+    let margin: CGFloat
     let isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drag: CGFloat = 0
-
-    private static let glide = Animation.spring(duration: 0.44, bounce: 0.12)
+    @State private var position = ScrollPosition(idType: TitleID.self)
+    @State private var isDragged = false
+    @State private var rowWidth: CGFloat = 0
 
     var body: some View {
-        GeometryReader { row in
-            let margin = FeatureMetrics.margin(isInline: isInline)
-            let width = FeatureMetrics.artWidth(pageWidth: row.size.width, room: row.size.height - 2 * margin)
-            let step = width * (reduceMotion ? 1.04 : 0.74)
-            let followed: Double = CarouselSwipe.followed(drag, from: index, pitch: step, count: features.count) / Double(step)
-            ZStack {
+        ScrollView(.horizontal) {
+            LazyHStack(spacing: FeatureMetrics.spacing) {
                 ForEach(Array(features.enumerated()), id: \.element.id) { position, feature in
-                    let distance = Double(position - index) + followed
-                    artwork(feature, at: position, width: width)
-                        .modifier(BannerPlacement(distance: distance, step: step, isFlat: reduceMotion))
-                        .zIndex(-abs(distance))
+                    artwork(feature, at: position)
+                        .scrollTransition(.interactive, axis: .horizontal) { content, phase in
+                            let turn = reduceMotion ? 0 : min(1, max(-1, phase.value))
+                            return content
+                                .scaleEffect(1 - 0.14 * abs(turn))
+                                .rotation3DEffect(.degrees(-turn * 20), axis: (x: 0, y: 1, z: 0), perspective: 0.42)
+                                .brightness(-abs(turn) * 0.2)
+                        }
                 }
             }
-            .frame(width: row.size.width, height: width / FeatureArt.aspectRatio)
-            .transaction(value: features.map(\.id)) { $0.animation = nil }
-            .animation(reduceMotion ? nil : Self.glide, value: index)
-            .bannerSwipes(moved: { drag = $0 }, ended: { translation, predicted in
-                land(translation: translation, predicted: predicted, step: step)
-            }, stepped: { select(index + $0) })
-            .hoverArrows(canGoBack: index > 0, canGoForward: index < features.count - 1, goBack: { select(index - 1) }, goForward: { select(index + 1) })
+            .scrollTargetLayout()
             .padding(.vertical, margin)
         }
+        .contentMargins(.horizontal, max(0, (rowWidth - artWidth) / 2), for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned(limitBehavior: .alwaysByOne))
+        .scrollPosition($position, anchor: .center)
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { rowWidth = $0 }
+        .onScrollPhaseChange { _, new in
+            if new == .interacting { isDragged = true }
+            guard new == .idle, isDragged else { return }
+            isDragged = false
+            if let landed = position.viewID(type: TitleID.self), landed != selection { selection = landed }
+        }
+        .onChange(of: features.indices.contains(index) ? features[index].id : nil, initial: true) { _, chosen in
+            guard let chosen, position.viewID(type: TitleID.self) != chosen, !isDragged else { return }
+            withAnimation(reduceMotion ? nil : .smooth) { position.scrollTo(id: chosen, anchor: .center) }
+        }
+        .hoverArrows(canGoBack: index > 0, canGoForward: index < features.count - 1, goBack: { select(index - 1) }, goForward: { select(index + 1) })
     }
 
-    private func artwork(_ feature: Feature, at position: Int, width: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: min(24, width / 15), style: .continuous)
+    private func artwork(_ feature: Feature, at position: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: min(24, artWidth / 15), style: .continuous)
         return Button {
             if position == index { actions.showDetail(feature.id) } else { select(position) }
         } label: {
             FeatureArt(game: feature.game)
-                .frame(width: width)
+                .frame(width: artWidth)
                 .clipShape(shape)
-                .overlay { shape.strokeBorder(Theme.onFill.opacity(0.16)) }
                 .contentShape(shape)
-                .shadow(color: Theme.shadow.opacity(0.35), radius: 16, y: 10)
+                .shadow(color: Theme.shadow.opacity(0.3), radius: 14, y: 8)
                 .inputFocus(isFocused && position == index, .lift)
         }
-        .buttonStyle(ArtworkPressStyle())
+        .buttonStyle(.plain)
         .accessibilityLabel(Text(feature.game.name))
         .accessibilityAddTraits(position == index ? .isSelected : [])
         .accessibilityHint(position == index ? Text("Shows details") : Text(""))
@@ -151,36 +135,7 @@ private struct FeatureBanners: View {
         guard features.indices.contains(position) else { return }
         selection = features[position].id
     }
-
-    private func land(translation: CGFloat, predicted: CGFloat, step: CGFloat) {
-        let landing = CarouselSwipe.landing(from: index, translation: translation, predicted: predicted, pitch: step, count: features.count)
-        withAnimation(reduceMotion ? nil : Self.glide) {
-            drag = 0
-            select(landing)
-        }
-    }
 }
-
-private nonisolated struct BannerPlacement: ViewModifier, Animatable {
-    var distance: Double
-    let step: CGFloat
-    let isFlat: Bool
-
-    var animatableData: Double {
-        get { distance }
-        set { distance = newValue }
-    }
-
-    @MainActor func body(content: Content) -> some View {
-        let turn = isFlat ? 0 : min(1, max(-1, distance))
-        content
-            .scaleEffect(1 - 0.18 * abs(turn))
-            .rotation3DEffect(.degrees(-turn * 23), axis: (x: 0, y: 1, z: 0), perspective: 0.42)
-            .brightness(-abs(turn) * 0.23)
-            .offset(x: distance * step)
-    }
-}
-
 
 struct FeaturePosition: View {
     let index: Int
