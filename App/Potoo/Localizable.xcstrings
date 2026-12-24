@@ -38958,86 +38958,6 @@
         }
       }
     },
-    "Your choice follows you to every device you play on.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Auswahl gilt auf allen Geräten, auf denen du spielst."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu elección te acompaña en todos los dispositivos en los que juegas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre choix vous suit sur tous les appareils où vous jouez."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "選んだカラーは、プレイするすべてのデバイスに反映されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的选择会同步到你玩游戏的每一台设备。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你的選擇會套用到你玩遊戲的每部裝置。"
-          }
-        }
-      }
-    },
-    "Default uses the accent color chosen in System Settings. Your choice follows you to every device you play on.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„Standard“ verwendet die Akzentfarbe aus den Systemeinstellungen. Deine Auswahl gilt auf allen Geräten, auf denen du spielst."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“Por omisión” usa el color de contraste elegido en Ajustes del Sistema. Tu elección te acompaña en todos los dispositivos en los que juegas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "« Par défaut » utilise la couleur d’accentuation choisie dans Réglages Système. Votre choix vous suit sur tous les appareils où vous jouez."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“デフォルト”では、システム設定で選んだアクセントカラーを使います。選んだカラーは、プレイするすべてのデバイスに反映されます。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“默认”跟随系统设置中的强调色。你的选择会同步到你玩游戏的每一台设备。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "「預設」會使用「系統設定」中選擇的強調顏色。你的選擇會套用到你玩遊戲的每部裝置。"
-          }
-        }
-      }
-    },
     "No Activity Yet": {
       "localizations": {
         "de": {
@@ -46044,6 +45964,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "將相機對準好友的行動條碼。"
+          }
+        }
+      }
+    },
+    "Open Appearance Settings…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen „Erscheinungsbild“ öffnen …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes de Apariencia…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir les réglages Apparence…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外観設定を開く…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开外观设置…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打開外觀設定…"
+          }
+        }
+      }
+    },
+    "On a Mac, Potoo uses the accent color chosen in System Settings, like the apps that come with it. The color you choose on iPhone or iPad stays on those devices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Mac verwendet Potoo die Akzentfarbe aus den Systemeinstellungen, wie die Apps, die mit dem Mac kommen. Die Farbe, die du auf dem iPhone oder iPad wählst, gilt nur dort."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el Mac, Potoo usa el color de contraste elegido en Ajustes del Sistema, como las apps que vienen con él. El color que elijas en el iPhone o el iPad se queda en esos dispositivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur Mac, Potoo utilise la couleur d’accentuation choisie dans Réglages Système, comme les apps fournies avec le Mac. La couleur que vous choisissez sur iPhone ou iPad reste sur ces appareils."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac では、Mac に付属の App と同じく、システム設定で選んだアクセントカラーを使います。iPhone や iPad で選んだカラーはそのデバイスだけに反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Mac 上，Potoo 和 Mac 自带的 App 一样使用“系统设置”中选择的强调色。你在 iPhone 或 iPad 上选择的颜色只用于这些设备。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Mac 上，Potoo 會和 Mac 內建的 App 一樣使用「系統設定」中選擇的強調顏色。你在 iPhone 或 iPad 上選擇的顏色只會用於這些裝置。"
+          }
+        }
+      }
+    },
+    "Your choice follows you to every iPhone and iPad you play on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Auswahl gilt auf jedem iPhone und iPad, auf dem du spielst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu elección te acompaña en cada iPhone y iPad en el que juegas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre choix vous suit sur chaque iPhone et iPad où vous jouez."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選んだカラーは、プレイするすべての iPhone と iPad に反映されます。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的选择会同步到你玩游戏的每一台 iPhone 和 iPad。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的選擇會套用到你玩遊戲的每部 iPhone 和 iPad。"
           }
         }
       }

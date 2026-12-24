@@ -321,6 +321,7 @@ private struct FriendsView: View {
             }
             .disabled(model.groupCandidates.isEmpty)
             .controllerFocus(isInBar: true, shape: .circle, action: addGroup)
+            .neutralTint()
         }
         .sheetOrigin(.newGroup, in: origins)
         ToolbarItem {
@@ -328,6 +329,7 @@ private struct FriendsView: View {
                 Label("Add Friend", systemImage: BarItem.addFriend.symbol)
             }
             .controllerFocus(isInBar: true, shape: .circle, action: addFriend)
+            .neutralTint()
         }
         .sheetOrigin(.addFriend, in: origins)
     }

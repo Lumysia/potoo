@@ -58,9 +58,11 @@ struct ModsView: View {
             ToolbarItemGroup {
                 Button("Add Mod…", systemImage: "plus") { isChoosing = true }
                     .disabled(model.isAdding)
+                    .neutralTint()
                 #if os(macOS)
                 Button("Show in Finder", systemImage: "folder", action: showFolder)
                     .controllerFocus(isInBar: true, action: showFolder)
+                    .neutralTint()
                 #endif
             }
         }

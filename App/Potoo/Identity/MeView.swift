@@ -38,6 +38,7 @@ struct MeView: View {
                 #if os(macOS)
                 Button("Settings", systemImage: "gearshape", action: showSettings)
                     .controllerFocus(isInBar: true, action: showSettings)
+                    .neutralTint()
                 #else
                 PageLink(isInBar: true) {
                     SettingsHome(app: app)

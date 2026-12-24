@@ -34,6 +34,7 @@ struct LibraryView: View {
                 ToolbarItem {
                     Button("Add Game", systemImage: BarItem.addGame.symbol, action: addGame)
                         .controllerFocus(isInBar: true, shape: .circle, action: addGame)
+                        .neutralTint()
                 }
                 .sheetOrigin(.addGame, in: origins)
             }

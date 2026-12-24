@@ -9,6 +9,7 @@ struct DownloadsToolbarItem: ToolbarContent {
         if app.showsDownloads(in: section) {
             ToolbarItem {
                 DownloadsButton(section: section)
+                    .neutralTint()
             }
         }
     }
