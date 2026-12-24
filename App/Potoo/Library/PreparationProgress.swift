@@ -117,8 +117,4 @@ extension InstallState.Preparation {
         default: nil
         }
     }
-
-    var workFraction: Double {
-        if case .placing = self { 1 } else { fraction ?? 0 }
-    }
 }

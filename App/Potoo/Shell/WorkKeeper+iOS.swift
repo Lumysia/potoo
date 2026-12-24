@@ -3,6 +3,7 @@ import BackgroundTasks
 import Foundation
 import PotooAppModel
 import PotooInterface
+import Synchronization
 import UIKit
 
 /// The system shows a task as failed when it ends with an error or with its bar short of full, so
@@ -11,32 +12,82 @@ import UIKit
 final class WorkKeeper {
     static let shared = WorkKeeper()
 
-    private struct Shown: Equatable {
+    private nonisolated struct Shown: Equatable {
         var name: String
         var line: String
         var units: Int64
     }
 
-    private enum Ending {
+    private nonisolated enum Ending {
         case done, paused, failed
+
+        var line: String? {
+            switch self {
+            case .done: nil
+            case .paused: String(localized: "Paused · open Potoo to continue")
+            case .failed: String(localized: "Couldn’t finish · open Potoo to retry")
+            }
+        }
     }
 
-    private static let units: Int64 = 1000
+    /// Ends once, on whichever thread gets there first: the system calls the expiration handler
+    /// outside the main actor, and what isn't completed when that returns may be shown as failed.
+    private nonisolated final class Lease: @unchecked Sendable {
+        static let units: Int64 = 1_000_000
+
+        private let task: BGContinuedProcessingTask
+        private let hasEnded = Mutex(false)
+
+        init(_ task: BGContinuedProcessingTask) {
+            self.task = task
+        }
+
+        func show(_ shown: Shown) {
+            guard !hasEnded.withLock({ $0 }) else { return }
+            task.progress.totalUnitCount = Self.units
+            task.progress.completedUnitCount = shown.units
+            task.updateTitle(shown.name, subtitle: shown.line)
+        }
+
+        func end(_ ending: Ending, name: String) {
+            let isFirst = hasEnded.withLock { hasEnded in
+                defer { hasEnded = true }
+                return !hasEnded
+            }
+            guard isFirst else { return }
+            if ending != .failed {
+                task.progress.totalUnitCount = Self.units
+                task.progress.completedUnitCount = Self.units
+            }
+            if let line = ending.line { task.updateTitle(name, subtitle: line) }
+            task.setTaskCompleted(success: ending != .failed)
+        }
+
+        func onExpiration(_ handle: @escaping @Sendable () -> Void) {
+            task.expirationHandler = handle
+        }
+    }
 
     private var continuations = BackgroundContinuations()
     private var tasks: [DownloadsModel.Task] = []
     private var identifiers: [TitleID: String] = [:]
-    private var running: [TitleID: BGContinuedProcessingTask] = [:]
+    private var running: [TitleID: Lease] = [:]
     private var shown: [TitleID: Shown] = [:]
     private let log = Log("work")
     private var becameActive: Task<Void, Never>?
+    private var ticking: Task<Void, Never>?
 
     private init() {
         becameActive = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification) {
-                self?.update()
+                self?.cameBack()
             }
         }
+    }
+
+    private func cameBack() {
+        continuations.cameBack()
+        update()
     }
 
     func update(_ tasks: [DownloadsModel.Task]) {
@@ -54,6 +105,18 @@ final class WorkKeeper {
             }
         }
         for task in tasks { show(task) }
+    }
+
+    private func keepBarsMoving() {
+        guard ticking == nil else { return }
+        ticking = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: BackgroundContinuations.longestStill / 2)
+                guard let self, !running.isEmpty else { break }
+                for task in tasks { show(task) }
+            }
+            self?.ticking = nil
+        }
     }
 
     private static var identifierPrefix: String? {
@@ -92,33 +155,41 @@ final class WorkKeeper {
 
     private func launched(_ launched: BGTask, for title: TitleID) {
         guard let continued = launched as? BGContinuedProcessingTask else { return }
+        let lease = Lease(continued)
+        let task = tasks.first { $0.title == title }
+        let name = task?.name ?? continued.title
         guard continuations.started(title) else {
-            end(continued, title, tasks.contains { $0.title == title } ? .paused : .done)
+            lease.end(task == nil ? .done : .paused, name: name)
             return
         }
-        continued.expirationHandler = { [weak self] in
-            Task { @MainActor in self?.expired(title, continued) }
+        lease.onExpiration { [weak self] in
+            lease.end(.paused, name: name)
+            Task { @MainActor in self?.expired(title, lease) }
         }
-        running[title] = continued
+        running[title] = lease
         log.note("title=\(title.rawValue) phase=running")
-        if let task = tasks.first(where: { $0.title == title }) { show(task) }
+        if let task { show(task) }
+        keepBarsMoving()
     }
 
-    private func expired(_ title: TitleID, _ continued: BGContinuedProcessingTask) {
-        guard running[title] === continued else { return }
-        log.note("title=\(title.rawValue) phase=ended-by-system")
+    private func expired(_ title: TitleID, _ lease: Lease) {
+        guard running[title] === lease else { return }
+        let bar = Double(shown[title]?.units ?? 0) / Double(Lease.units)
+        let uncounted = continuations.uncounted(title, at: .now)?.components.seconds ?? 0
+        let isInFront = UIApplication.shared.applicationState == .active
+        log.note("title=\(title.rawValue) phase=ended-by-system bar=\(bar) uncounted-s=\(uncounted) in-front=\(isInFront)")
         running[title] = nil
         shown[title] = nil
         identifiers[title] = nil
         continuations.ended(title)
-        end(continued, title, .paused)
     }
 
     private func finish(_ title: TitleID, succeeded: Bool) {
+        let name = tasks.first { $0.title == title }?.name ?? shown[title]?.name ?? ""
         shown[title] = nil
         let identifier = identifiers.removeValue(forKey: title)
-        if let continued = running.removeValue(forKey: title) {
-            end(continued, title, succeeded ? .done : .failed)
+        if let lease = running.removeValue(forKey: title) {
+            lease.end(succeeded ? .done : .failed, name: name)
             log.note("title=\(title.rawValue) phase=finished succeeded=\(succeeded)")
         } else if let identifier {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
@@ -126,27 +197,13 @@ final class WorkKeeper {
         }
     }
 
-    private func end(_ continued: BGContinuedProcessingTask, _ title: TitleID, _ ending: Ending) {
-        if ending != .failed {
-            continued.progress.totalUnitCount = Self.units
-            continued.progress.completedUnitCount = Self.units
-        }
-        let name = tasks.first { $0.title == title }?.name ?? shown[title]?.name
-        if let name, ending != .done {
-            continued.updateTitle(name, subtitle: ending == .paused ? String(localized: "Paused · open Potoo to continue") : String(localized: "Couldn’t finish · open Potoo to retry"))
-        }
-        continued.setTaskCompleted(success: ending != .failed)
-    }
-
     private func show(_ task: DownloadsModel.Task) {
-        guard let continued = running[task.title] else { return }
-        let bar = continuations.bar(of: task, phaseDone: task.preparation.workFraction)
-        let now = Shown(name: task.name, line: task.preparation.systemLine, units: Int64(bar * Double(Self.units)))
+        guard let lease = running[task.title] else { return }
+        let bar = continuations.bar(of: task, phaseDone: task.preparation.fraction ?? 0, at: .now)
+        let now = Shown(name: task.name, line: task.preparation.systemLine, units: Int64(bar * Double(Lease.units)))
         guard shown[task.title] != now else { return }
         shown[task.title] = now
-        continued.progress.totalUnitCount = Self.units
-        continued.progress.completedUnitCount = now.units
-        continued.updateTitle(now.name, subtitle: now.line)
+        lease.show(now)
     }
 }
 #endif

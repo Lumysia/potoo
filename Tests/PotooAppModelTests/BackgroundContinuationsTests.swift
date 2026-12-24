@@ -5,13 +5,17 @@ import Testing
 
 final class Continuations {
     private var value = BackgroundContinuations()
+    private let start = ContinuousClock.now
 
     func reconcile(_ tasks: [DownloadsModel.Task], isInFront: Bool) -> [BackgroundContinuations.Command] {
         value.reconcile(tasks, isInFront: isInFront)
     }
 
     func started(_ title: TitleID) -> Bool { value.started(title) }
-    func bar(_ task: DownloadsModel.Task, _ phaseDone: Double) -> Double { value.bar(of: task, phaseDone: phaseDone) }
+    func bar(_ task: DownloadsModel.Task, _ phaseDone: Double, after seconds: Int = 0) -> Double {
+        value.bar(of: task, phaseDone: phaseDone, at: start + .seconds(seconds))
+    }
+    func cameBack() { value.cameBack() }
     func ended(_ title: TitleID) { value.ended(title) }
 }
 
@@ -53,17 +57,27 @@ struct BackgroundContinuationsTests {
         #expect(continuations.reconcile([task(lantern, .failed(.offline))], isInFront: true) == [])
     }
 
-    @Test func aContinuationTheSystemEndedIsNotAskedForAgainUntilTheWorkIsOver() {
+    @Test func aContinuationTheSystemEndedIsAskedForAgainOnceThePlayerComesBack() {
         let continuations = Continuations()
         _ = continuations.reconcile([task(lantern)], isInFront: true)
         #expect(continuations.started(lantern))
         continuations.ended(lantern)
-        #expect(continuations.reconcile([task(lantern)], isInFront: true) == [])
-        #expect(continuations.reconcile([], isInFront: true) == [])
+        #expect(continuations.reconcile([task(lantern)], isInFront: false) == [])
+        continuations.cameBack()
         #expect(continuations.reconcile([task(lantern)], isInFront: true) == [.submit(lantern)])
+        #expect(continuations.started(lantern))
+        #expect(continuations.reconcile([], isInFront: true) == [.finish(lantern, succeeded: true)])
     }
 
-    @Test func aRefusedRequestIsNotRepeated() {
+    @Test func comingBackLeavesARunningContinuationAlone() {
+        let continuations = Continuations()
+        _ = continuations.reconcile([task(lantern)], isInFront: true)
+        #expect(continuations.started(lantern))
+        continuations.cameBack()
+        #expect(continuations.reconcile([task(lantern)], isInFront: true) == [])
+    }
+
+    @Test func aRefusedRequestIsNotRepeatedWhileThePlayerStays() {
         let continuations = Continuations()
         _ = continuations.reconcile([task(lantern)], isInFront: true)
         continuations.ended(lantern)
@@ -99,8 +113,34 @@ struct BackgroundContinuationsTests {
         #expect(continuations.bar(building, 0.2) == halfway)
         let downloaded = continuations.bar(downloading, 1)
         #expect(downloaded > halfway && downloaded < BackgroundContinuations.fullWhileWorking)
+        #expect(continuations.bar(task(lantern, .placing), 0) >= downloaded)
         #expect(continuations.bar(task(lantern, .placing), 1) == BackgroundContinuations.fullWhileWorking)
         _ = continuations.reconcile([], isInFront: true)
         #expect(continuations.bar(building, 0) == 0)
+    }
+
+    @Test func aPlayerLeavesInTheMiddleOfALongStepAndTheBarNeverStandsStill() {
+        let continuations = Continuations()
+        let building = task(lantern, .building(.queued(ahead: 0)))
+        _ = continuations.reconcile([building], isInFront: true)
+        #expect(continuations.started(lantern))
+        var last = continuations.bar(building, 7.0 / 9)
+        for second in stride(from: 10, through: 7200, by: 10) {
+            #expect(continuations.reconcile([building], isInFront: false) == [])
+            let bar = continuations.bar(building, 7.0 / 9, after: second)
+            #expect(bar - last > 1e-6 && bar < 0.4)
+            last = bar
+        }
+        #expect(continuations.bar(task(lantern), 0.5, after: 7201) > 0.4)
+        #expect(continuations.reconcile([], isInFront: false) == [.finish(lantern, succeeded: true)])
+    }
+
+    @Test func workThatCountsSetsTheBarByItself() {
+        let continuations = Continuations()
+        #expect(continuations.bar(task(lantern), 0.1) == continuations.bar(task(lantern), 0.1, after: 9))
+        for second in 10...60 {
+            let expected = 0.4 + 0.55 * Double(second) / 100
+            #expect(abs(continuations.bar(task(lantern), Double(second) / 100, after: second) - expected) < 0.01)
+        }
     }
 }
