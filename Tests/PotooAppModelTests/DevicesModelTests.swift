@@ -116,6 +116,22 @@ struct DevicesModelTests {
         #expect(model.failure == nil)
         try await eventually { model.entries.first?.device.color == "mint" }
     }
+
+    @Test func choosingARingAnotherDeviceWearsTradesTheTwo() async throws {
+        let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .mac))
+        let model = app.devices(on: try #require(app.identity.burrow))
+        let devices = model.entries.map(\.device)
+        try #require(devices.count >= 2)
+        let (this, other) = (devices[0], devices[1])
+        await model.setRing("mint", of: this)
+        await model.setRing("indigo", of: other)
+        try await eventually { model.devices.first { $0.id == other.id }?.color == "indigo" && model.devices.first { $0.id == this.id }?.color == "mint" }
+
+        let chosen = try #require(model.devices.first { $0.id == this.id })
+        await model.setRing("indigo", of: chosen)
+        #expect(model.failure == nil)
+        try await eventually { model.devices.first { $0.id == this.id }?.color == "indigo" && model.devices.first { $0.id == other.id }?.color == "mint" }
+    }
 }
 
 final class Seen<Value: Sendable>: @unchecked Sendable {

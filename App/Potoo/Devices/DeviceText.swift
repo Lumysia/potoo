@@ -31,8 +31,12 @@ extension DeviceEntry {
         var parts: [String] = []
         if device.isThisDevice { parts.append(String(localized: "This Device")) }
         if device.isKeeper { parts.append(String(localized: "Main Device")) }
-        if !device.isThisDevice, let seen = device.lastSeen {
-            parts.append(String(localized: "Last seen \(seen.formatted(.relative(presentation: .named)))"))
+        if !device.isThisDevice {
+            switch device.presence {
+            case .online: parts.append(String(localized: "Online"))
+            case .offline(let seen?): parts.append(String(localized: "Last seen \(seen.formatted(.relative(presentation: .named)))"))
+            case .offline(nil): break
+            }
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

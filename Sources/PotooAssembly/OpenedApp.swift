@@ -28,6 +28,7 @@ public struct OpenedApp: Sendable {
     let running: RunningDevice
     let rooms: RoomsModule
     let records: RecordsModule
+    let ownDevice = OwnDevice()
 
     static func open(_ player: Player, on parts: DeviceParts, running: RunningDevice) throws(Reason) -> OpenedApp {
         let place = PlayerPlace(root: parts.root, player: player.id)
@@ -104,7 +105,7 @@ public struct OpenedApp: Sendable {
         await sessions.showRing { await MainActor.run { burrow.identity.devices.thisDevice?.color } }
         await records.connect(data, directory: burrow.friends.directory, as: burrow.identity.me)
         await rooms.connect(RoomsModule.Parts(live: burrow.live, conversations: burrow.conversations, data: data, directory: burrow.friends.directory, me: me, events: burrow.events))
-        try? await OwnDevice.announce(device, to: burrow)
+        await ownDevice.connect(device, to: burrow)
         await parts.workshop.connect(burrow, incoming: AppFolder.temporary.rawValue, at: parts.storage.folder(.temporary))
         #if os(macOS)
         await running.thisMac.connect(burrow)
@@ -118,6 +119,7 @@ public struct OpenedApp: Sendable {
         for task in following { task.cancel() }
         await rooms.disconnect()
         await records.disconnect()
+        await ownDevice.disconnect()
         await sessions.disconnect()
         await saves.disconnect()
         await settings.disconnect()

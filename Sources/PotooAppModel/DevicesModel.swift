@@ -39,10 +39,17 @@ public final class DevicesModel: BurrowActing {
             .sorted { lhs, rhs in
                 if lhs.isThisDevice != rhs.isThisDevice { return lhs.isThisDevice }
                 if lhs.isKeeper != rhs.isKeeper { return lhs.isKeeper }
-                let (seenLeft, seenRight) = (lhs.lastSeen ?? .distantPast, rhs.lastSeen ?? .distantPast)
+                let (seenLeft, seenRight) = (Self.seen(lhs), Self.seen(rhs))
                 return seenLeft != seenRight ? seenLeft > seenRight : lhs.name < rhs.name
             }
             .map { DeviceEntry(device: $0, details: details[$0.id]) }
+    }
+
+    private static func seen(_ device: Device) -> Date {
+        switch device.presence {
+        case .online: .distantFuture
+        case .offline(let seen): seen ?? .distantPast
+        }
     }
 
     public var isMainDevice: Bool { burrow.identity.devices.thisDevice?.isKeeper == true }
@@ -135,7 +142,15 @@ public final class DevicesModel: BurrowActing {
 
     public func setRing(_ color: String, of device: Device) async {
         guard color != device.color else { return }
-        await perform { () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: device.name, color: color) }
+        let wearer = devices.first { $0.id != device.id && $0.color == color }
+        let spare = DeviceRing.colors.first { free in !devices.contains { $0.color == free } }
+        var rings: [(Device, String)] = []
+        if let wearer, let aside = spare ?? device.color { rings.append((wearer, aside)) }
+        rings.append((device, color))
+        if let wearer, spare != nil, let old = device.color { rings.append((wearer, old)) }
+        for (device, color) in rings {
+            guard await perform({ () async throws(BurrowError) in try await self.burrow.identity.renameDevice(device.id, to: device.name, color: color) }) != nil else { return }
+        }
     }
 
     public func rename(_ device: Device, to name: String) async {
