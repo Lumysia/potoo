@@ -217,7 +217,6 @@ public actor BuildService {
         let wanted = Set(artifact.chunks.map(\.digest.rawValue))
         let rows = try database.reading { db in try ChunkRow.filter(wanted.contains(Column("fileID"))).fetchAll(db) }
         guard rows.count == wanted.count, rows.allSatisfy({ layout.chunks.contains(Digest($0.stored)) }) else { return nil }
-        if let expires = artifact.signatureExpires, expires < Date() { return nil }
         try database.writing { db in try BuildRow.filter(key: buildKey.rawValue).updateAll(db, Column("lastUsedAt").set(to: Date())) }
         return artifact
     }

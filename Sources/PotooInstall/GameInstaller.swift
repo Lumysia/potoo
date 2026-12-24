@@ -36,7 +36,6 @@ public actor GameInstaller: Installer {
     let ended: AsyncStream<Void>.Continuation
 
     /// A build whose code signature ends sooner than this isn't switched to; the host signs again.
-    public static let signatureMargin: TimeInterval = 3 * 86_400
 
     public init(
         database: any DatabaseWriter,
@@ -298,9 +297,6 @@ public actor GameInstaller: Installer {
     private func blocker(of build: InstalledBuild) async -> Reason? {
         guard build.files.values.allSatisfy({ FileManager.default.fileExists(atPath: $0.path) }), FileManager.default.fileExists(atPath: build.folder.path) else {
             return .damagedFile
-        }
-        if let expires = build.artifact.signatureExpires, expires <= now() {
-            return .signatureExpired
         }
         guard let runtime = try? engines.runtime(for: build) else { return .unknownEngine.with(["engine": build.engine.rawValue]) }
         return await runtime.launchBlocker(of: build, on: device)

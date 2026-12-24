@@ -50,7 +50,7 @@ struct FakeGame {
     }
 
     static func runtime(at root: URL, starter: any GameStarter = ChildProcessStarter(), saves: (any SaveCalls)? = nil) -> NxnativeRuntime {
-        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true), screenshots: root.appendingPathComponent("screenshots", isDirectory: true)), starter: starter, heartbeat: .milliseconds(50), saves: saves)
+        NxnativeRuntime(places: NxnativePlaces(root: root.appendingPathComponent("engine", isDirectory: true), caches: root.appendingPathComponent("caches", isDirectory: true), screenshots: root.appendingPathComponent("screenshots", isDirectory: true)), signer: .plain, starter: starter, heartbeat: .milliseconds(50), saves: saves)
     }
 
     func plan(_ steps: String, saves: SavePlan = .localOnly) -> SessionPlan {
@@ -266,7 +266,7 @@ extension EngineEvent {
         let calls = DataFileHash(cloudVersion: SaveVersion(digest: "newer", modified: Date()))
         let game = try FakeGame()
         defer { game.remove() }
-        let runtime = NxnativeRuntime(places: NxnativePlaces(root: game.root.appendingPathComponent("engine", isDirectory: true), caches: game.root.appendingPathComponent("caches", isDirectory: true)), starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: calls)
+        let runtime = NxnativeRuntime(places: NxnativePlaces(root: game.root.appendingPathComponent("engine", isDirectory: true), caches: game.root.appendingPathComponent("caches", isDirectory: true)), signer: .plain, starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: calls)
         let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "person-1"])
         let stale = game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [.player(.primary): SaveStart(choice: .cloud, against: "older")], cloud: cloud))
         await #expect(throws: Reason.cloudChanged) { try await runtime.start(stale) }

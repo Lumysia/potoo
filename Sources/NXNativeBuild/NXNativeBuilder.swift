@@ -115,20 +115,8 @@ public struct NXNativeBuilder: EngineBuilder {
         let target = PlatformBuild(job.manifest.target.platform)
         let run = try await runScript(for: job, gpu: "none", target: target, events: events)
         let output = BuildOutput(folder: job.outputFolder, layout: target.layout, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives"))
-        var expires: Date?
         do {
-            if target.teamSigned, let signer = config.signer {
-                let started = ContinuousClock.now
-                events(.stepStarted(name: "sign", index: 0, count: 0))
-                try await signer.sign(output.code, environment: config.environment)
-                expires = try await signer.expiry(environment: config.environment)
-                events(.stepEnded(StepOutcome(name: "sign", ok: true, summary: "team certificate", elapsed: ContinuousClock.now - started)))
-            }
-        } catch {
-            throw EngineFailure(step: "sign", logTail: run.tail, reason: Reason(error))
-        }
-        do {
-            return EngineOutput(gameBuild: try MainModule.buildID(infoPlist: job.outputFolder.appending(path: target.layout.infoPlist)), parts: try output.parts(), signatureExpires: expires)
+            return EngineOutput(gameBuild: try MainModule.buildID(infoPlist: job.outputFolder.appending(path: target.layout.infoPlist)), parts: try output.parts())
         } catch {
             throw EngineFailure(step: "collect", logTail: run.tail, reason: Reason(error))
         }
@@ -227,24 +215,21 @@ struct PlatformBuild {
     var arguments: [String]
     var layout: BuildOutput.Layout
     var outputInside: String?
-    /// iOS loads only code its app's team signed.
-    var teamSigned: Bool
     var needsPrewarmHost: Bool
 
     init(_ platform: Platform) {
         switch platform {
         case .iOS:
-            self.init(arguments: ["--platform", "ios-framework"], layout: BuildOutput.framework, outputInside: nil, teamSigned: true, needsPrewarmHost: true)
+            self.init(arguments: ["--platform", "ios-framework"], layout: BuildOutput.framework, outputInside: nil, needsPrewarmHost: true)
         case .macOS:
-            self.init(arguments: ["--platform", "mac-app", "--romfs", "separate", "--shaders", "separate", "--pipelines", "separate"], layout: BuildOutput.macApp, outputInside: BuildOutput.macApp.code, teamSigned: false, needsPrewarmHost: false)
+            self.init(arguments: ["--platform", "mac-app", "--romfs", "separate", "--shaders", "separate", "--pipelines", "separate"], layout: BuildOutput.macApp, outputInside: BuildOutput.macApp.code, needsPrewarmHost: false)
         }
     }
 
-    private init(arguments: [String], layout: BuildOutput.Layout, outputInside: String?, teamSigned: Bool, needsPrewarmHost: Bool) {
+    private init(arguments: [String], layout: BuildOutput.Layout, outputInside: String?, needsPrewarmHost: Bool) {
         self.arguments = arguments
         self.layout = layout
         self.outputInside = outputInside
-        self.teamSigned = teamSigned
         self.needsPrewarmHost = needsPrewarmHost
     }
 }

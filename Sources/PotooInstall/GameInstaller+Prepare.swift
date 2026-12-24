@@ -108,9 +108,6 @@ extension GameInstaller {
     private func install(_ artifact: ArtifactManifest, _ preparation: PreparationRecord) async throws(Reason) {
         let title = preparation.title
         let request = preparation.request.id
-        if let expires = artifact.signatureExpires, expires < now().addingTimeInterval(Self.signatureMargin) {
-            throw Reason.signatureExpired.with(["expires": ISO8601DateFormatter().string(from: expires)])
-        }
         let needed = artifact.uniqueChunks(for: device)
         let missing = needed.filter { !folder.has($0.digest) }
         let line = "title=\(title.rawValue) request=\(request.rawValue)"

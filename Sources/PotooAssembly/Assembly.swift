@@ -12,6 +12,7 @@ import PotooInterface
 import PotooLibrary
 import PotooNxnative
 import PotooPlayers
+import PotooSigning
 import PotooSystem
 import PotooWorkshop
 
@@ -32,6 +33,7 @@ struct DeviceParts: Sendable {
     let workshopKinds: Registry<WorkshopKind>
     let players: PlayersModule
     let systemFiles: ConsoleSystemFiles
+    let signer: DeviceSigner
     let cheats: ConsoleCheats
     let amiibo: ConsoleAmiibo
 
@@ -63,7 +65,8 @@ public enum Assembly {
         let databases = root.appendingPathComponent("Databases", isDirectory: true)
         try LibraryMerge.run(device: databases.appendingPathComponent("library.sqlite"), players: PlayerPlace.libraries(in: root))
         let places = NxnativePlaces(root: root.appendingPathComponent("Engine", isDirectory: true), caches: caches(root: root), screenshots: screenshots)
-        let engine = NxnativeRuntime(places: places)
+        let signer = signer(root: root)
+        let engine = NxnativeRuntime(places: places, signer: signer)
         let workshopKinds = try Registry(WorkshopKind.standard)
         let shared = ICloudSharedFiles(container: iCloudContainer, local: console(root: root))
         return DeviceParts(
@@ -83,9 +86,29 @@ public enum Assembly {
             workshopKinds: workshopKinds,
             players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
             systemFiles: ConsoleSystemFiles(keysFile: console(root: root).appendingPathComponent("prod.keys"), systemFolder: places.system),
+            signer: signer,
             cheats: ConsoleCheats(files: shared),
             amiibo: ConsoleAmiibo(files: shared, cache: caches(root: root).appendingPathComponent("amiibo", isDirectory: true))
         )
+    }
+
+    /// iPhone and iPad run only code signed with a certificate their profiles list; a Mac and the
+    /// simulator run anything.
+    private static func signer(root: URL) -> DeviceSigner {
+        #if os(iOS) && !targetEnvironment(simulator)
+        let isRequired = true
+        #else
+        let isRequired = false
+        #endif
+        let signer = DeviceSigner(isRequired: isRequired, app: .running, vault: KeychainVault(service: "game-signing"))
+        do throws(Reason) {
+            if try signer.takeDelivered(from: root.appendingPathComponent("Signing", isDirectory: true)) {
+                Log("signing").note("certificate=imported")
+            }
+        } catch {
+            Log("signing").problem("certificate=refused reason=\(error.logged)")
+        }
+        return signer
     }
 
     public static func buildFolders(root: URL) -> URL {

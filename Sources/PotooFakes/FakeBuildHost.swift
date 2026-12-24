@@ -26,7 +26,7 @@ public actor FakeBuildHost {
     private var waiting: [Digest] = []
     private var queuedBuilds = 0
 
-    public init(id: PersonRef, name: String, world: FakeWorld, catalog: HostCatalog, origin: BuildHost.Origin = .person, steps: [String] = ["unpack", "rewrite", "shaders", "link", "sign"]) {
+    public init(id: PersonRef, name: String, world: FakeWorld, catalog: HostCatalog, origin: BuildHost.Origin = .person, steps: [String] = ["unpack", "rewrite", "shaders", "link"]) {
         self.id = id
         self.name = name
         self.origin = origin
@@ -176,7 +176,7 @@ public actor FakeBuildHost {
             chunks.append(Chunk(role: .dlc, digest: await world.put(Data("dlc:\(dlc)".utf8)), size: 256))
         }
         let gameBuild = GameBuildID("build-\(manifest.update?.rawValue ?? manifest.base.rawValue)")
-        return ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: gameBuild, buildKey: key, chunks: chunks, signatureExpires: Date(timeIntervalSinceNow: 7 * 86_400))
+        return ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: gameBuild, buildKey: key, chunks: chunks)
     }
 
     private func publishStatus(jobs progress: [BuildProgress] = []) async throws(Reason) {

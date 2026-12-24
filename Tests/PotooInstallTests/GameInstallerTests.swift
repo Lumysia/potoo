@@ -285,7 +285,7 @@ struct GameInstallerTests {
         await rig.finish()
     }
 
-    @Test("an expired signature or the runtime's blocker stops the launch with its reason")
+    @Test("the runtime's blocker stops the launch with its reason")
     func blockedLaunch() async throws {
         let rig = try await Rig.make()
         let build = try await rig.install()
@@ -293,19 +293,6 @@ struct GameInstallerTests {
         #expect(await rig.installer.launchAvailability(of: rig.title) == .unavailable(.needsNewerApp))
         await rig.engine.block(build, nil)
         #expect(await rig.installer.launchAvailability(of: rig.title) == .available)
-        rig.clock.advance(days: 8)
-        #expect(await rig.installer.launchAvailability(of: rig.title) == .unavailable(.signatureExpired))
-        await rig.finish()
-    }
-
-    @Test("a build whose signature is about to end isn't switched to")
-    func nearExpiryIsNotSwitchedTo() async throws {
-        let rig = try await Rig.make()
-        let first = try await rig.install()
-        rig.clock.advance(days: 5)
-        try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
-        try await eventually { if case .failed(let reason) = await rig.state().preparation { reason.code == Reason.signatureExpired.code } else { false } }
-        #expect(await rig.state().current?.request == first.request)
         await rig.finish()
     }
 

@@ -206,7 +206,7 @@ extension BuildService {
             pairs.append((part, try await ingest(part)))
         }
         let manifest = engineJob.manifest
-        let artifact = ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: output.gameBuild, buildKey: engineJob.buildKey, chunks: pairs.map(\.chunk), signatureExpires: output.signatureExpires, engineData: try engine.engineData(for: pairs))
+        let artifact = ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: output.gameBuild, buildKey: engineJob.buildKey, chunks: pairs.map(\.chunk), engineData: try engine.engineData(for: pairs))
         let snapshotName = try ContentStore.fileName(of: engineJob.buildKey)
         let snapshot = layout.snapshot(named: snapshotName)
         try FileCloner.remove(snapshot)

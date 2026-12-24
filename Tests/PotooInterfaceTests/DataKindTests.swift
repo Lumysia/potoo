@@ -6,7 +6,7 @@ struct DataKindTests {
     static let when = Date(timeIntervalSince1970: 1_800_000_000.123)
     static let device = DeviceInfo(id: "device-a", deviceClass: .iPad, os: OSVersion(26, 1), gpuArchitecture: "apple9")
     static let manifest = BuildManifest(title: "0100aaaa00010000", engine: "nxnative", engineCommit: "abc123", target: BuildTarget(platform: .iOS, minimumOS: OSVersion(26)), base: "sha256:01", update: "sha256:02", dlc: ["sha256:04", "sha256:03"], codeMods: ["sha256:05"], options: ["build.language": .string("fr")])
-    static let artifact = ArtifactManifest(engine: "nxnative", engineCommit: "abc123", title: "0100aaaa00010000", gameBuild: "b1", buildKey: "sha256:ff", chunks: [Chunk(role: .code, digest: "file:1", size: 10), Chunk(role: .pipelines, digest: "file:2", size: 20, variant: "apple9")], signatureExpires: when, engineData: Data([1, 2, 3]))
+    static let artifact = ArtifactManifest(engine: "nxnative", engineCommit: "abc123", title: "0100aaaa00010000", gameBuild: "b1", buildKey: "sha256:ff", chunks: [Chunk(role: .code, digest: "file:1", size: 10), Chunk(role: .pipelines, digest: "file:2", size: 20, variant: "apple9")], engineData: Data([1, 2, 3]))
     static let seats = SeatTable(room: "room-1", version: 3, seats: [Seat(number: 1, person: "p1", device: "d1", userSlot: .primary, account: "0123456789abcdef", name: "Wren")])
     static let commit = SaveCommit(part: .player(.primary), number: 4, digest: "sha256:aa", at: when)
     static let setting = SettingDefinition(id: "mod.e1.variant", kind: .choice([SettingOption(value: .string("night"), title: LocalizedText(["en": "Night", "fr": "Nuit"]))]), title: "Variant", group: "Look", defaultValue: Varying(.string("night"), exceptions: [.iPhone: .string("day")]), delivery: .engine)

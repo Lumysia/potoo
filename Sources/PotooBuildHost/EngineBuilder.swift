@@ -89,12 +89,10 @@ public struct StepOutcome: Codable, Hashable, Sendable {
 public struct EngineOutput: Sendable {
     public var gameBuild: GameBuildID
     public var parts: [EnginePart]
-    public var signatureExpires: Date?
 
-    public init(gameBuild: GameBuildID, parts: [EnginePart], signatureExpires: Date? = nil) {
+    public init(gameBuild: GameBuildID, parts: [EnginePart]) {
         self.gameBuild = gameBuild
         self.parts = parts
-        self.signatureExpires = signatureExpires
     }
 }
 

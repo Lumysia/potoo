@@ -262,6 +262,12 @@ public final class AppModel {
         services.systemFiles.map { SystemFilesModel(files: $0) }
     }
 
+    public func gameSigning() -> GameSigningModel? {
+        services.gameSigning.map { signing in
+            GameSigningModel(signing: signing) { [library] in await library.reload() }
+        }
+    }
+
     public func network(on burrow: Burrow) -> NetworkModel {
         NetworkModel(burrow: burrow)
     }

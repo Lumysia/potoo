@@ -1,5 +1,6 @@
 import Foundation
 import PotooInterface
+import PotooSigning
 
 extension Identifier where Tag == EngineTag {
     public static let nxnative: EngineID = "nxnative"
@@ -21,6 +22,7 @@ public actor NxnativeRuntime: EngineRuntime {
 
     public nonisolated let engine: EngineID = .nxnative
     let places: NxnativePlaces
+    let signer: DeviceSigner
     private let starter: any GameStarter
     private let heartbeatInterval: Duration
     let saves: any SaveCalls
@@ -29,16 +31,17 @@ public actor NxnativeRuntime: EngineRuntime {
     nonisolated let saveWork = Turns<TitleID>()
     private var known: [GameCode: [LaunchEnvironment.Switch: Bool]] = [:]
 
-    public init(places: NxnativePlaces) {
+    public init(places: NxnativePlaces, signer: DeviceSigner) {
         #if os(iOS)
-        self.init(places: places, starter: FrameworkStarter(copies: places.caches.appendingPathComponent("frameworks", isDirectory: true)), heartbeat: .seconds(60))
+        self.init(places: places, signer: signer, starter: FrameworkStarter(copies: places.caches.appendingPathComponent("frameworks", isDirectory: true)), heartbeat: .seconds(60))
         #else
-        self.init(places: places, starter: ChildProcessStarter(), heartbeat: .seconds(60))
+        self.init(places: places, signer: signer, starter: ChildProcessStarter(), heartbeat: .seconds(60))
         #endif
     }
 
-    init(places: NxnativePlaces, starter: any GameStarter, heartbeat: Duration, saves: (any SaveCalls)? = nil) {
+    init(places: NxnativePlaces, signer: DeviceSigner, starter: any GameStarter, heartbeat: Duration, saves: (any SaveCalls)? = nil) {
         self.places = places
+        self.signer = signer
         self.starter = starter
         self.heartbeatInterval = heartbeat
         self.saves = saves ?? platformSaveCalls(places)
@@ -54,9 +57,7 @@ public actor NxnativeRuntime: EngineRuntime {
             guard await knows(.vlanPorts, layout.code) else { throw Reason.engineTooOldForRooms }
         }
         try await checkCloud(plan)
-        #if os(macOS)
-        try? await offThePool { () throws(Reason) in try GameIdentity(app: layout.app).apply() }
-        #endif
+        try await offThePool { [signer] () throws(Reason) in try layout.prepareCode(with: signer) }
         let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try lastCommitNumber(of: plan.build.title), created: Date())
         do {
             try FileManager.default.createDirectory(at: places.sessions, withIntermediateDirectories: true)
@@ -131,7 +132,7 @@ public actor NxnativeRuntime: EngineRuntime {
     }
 
     public func place(_ build: InstalledBuild) async throws(Reason) {
-        try await offThePool { () throws(Reason) in try Placement.place(build) }
+        try await offThePool { [signer] () throws(Reason) in try Placement.place(build, signer: signer) }
     }
 
     public func sharesStore(_ build: InstalledBuild) async -> Bool {
@@ -145,7 +146,7 @@ public actor NxnativeRuntime: EngineRuntime {
         guard FileManager.default.fileExists(atPath: start.path) else { return Reason.notInstalled.with(["missing": "code"]) }
         // An engine without it would read and write every player's save and the device's as the first player's.
         guard await knows(.saveSyncUsers, layout.code) else { return .engineTooOld }
-        return nil
+        return signer.blocker(of: layout.bundle)
     }
 
     private func knows(_ name: LaunchEnvironment.Switch, _ file: URL) async -> Bool {

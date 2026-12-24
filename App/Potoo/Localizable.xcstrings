@@ -1446,6 +1446,86 @@
         }
       }
     },
+    "Certificate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zertifikat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "証明書"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "证书"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "憑證"
+          }
+        }
+      }
+    },
+    "Certificate Password": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zertifikatpasswort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseña del certificado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe du certificat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "証明書のパスワード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "证书密码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "憑證密碼"
+          }
+        }
+      }
+    },
     "Choose another photo.": {
       "localizations": {
         "de": {
@@ -2006,6 +2086,46 @@
         }
       }
     },
+    "Enter the password this file was exported with.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib das Passwort ein, mit dem diese Datei exportiert wurde."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce la contraseña con la que se exportó este archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez le mot de passe choisi lors de l’exportation de ce fichier."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルを書き出したときのパスワードを入力してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入导出这个文件时设置的密码。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請輸入輸出這個檔案時設定的密碼。"
+          }
+        }
+      }
+    },
     "Expanded": {
       "localizations": {
         "de": {
@@ -2126,6 +2246,46 @@
         }
       }
     },
+    "Game Signing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signieren von Spielen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma de juegos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signature des jeux"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームの署名"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "游戏签名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遊戲簽署"
+          }
+        }
+      }
+    },
     "Games Are Moving": {
       "localizations": {
         "de": {
@@ -2162,6 +2322,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在移動遊戲"
+          }
+        }
+      }
+    },
+    "Games start on this Mac without a certificate. With one, Potoo signs them as it is signed itself. It stays in this Mac’s Keychain and is never sent anywhere.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Mac starten Spiele auch ohne Zertifikat. Mit einem Zertifikat signiert Potoo sie so, wie es selbst signiert ist. Es bleibt im Schlüsselbund dieses Mac und wird nirgendwohin gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este Mac los juegos se inician sin certificado. Con uno, Potoo los firma igual que está firmada la propia app. Se guarda en el llavero de este Mac y nunca se envía a ningún sitio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur ce Mac, les jeux démarrent sans certificat. Avec un certificat, Potoo les signe comme il est lui-même signé. Il reste dans le trousseau de ce Mac et n’est jamais envoyé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacでは、証明書がなくてもゲームを起動できます。証明書を読み込むと、Potoo自身と同じ署名をゲームに付けます。証明書はこのMacのキーチェーンに保存され、どこにも送信されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这台 Mac 上，没有证书也能启动游戏。导入证书后，Potoo 会用和自己相同的签名来签游戏。证书只保存在这台 Mac 的钥匙串里，不会发送到任何地方。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在這部 Mac 上，沒有憑證也能啟動遊戲。輸入憑證後，Potoo 會用和自己相同的簽署來簽遊戲。憑證只保存在這部 Mac 的鑰匙圈裡，不會傳送到任何地方。"
           }
         }
       }
@@ -14526,6 +14726,46 @@
         }
       }
     },
+    "Games on this device won’t start until you import one again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spiele auf diesem Gerät starten erst wieder, wenn du erneut ein Zertifikat importierst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los juegos de este dispositivo no se iniciarán hasta que vuelvas a importar uno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les jeux de cet appareil ne démarreront plus tant que vous n’en aurez pas importé un autre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度証明書を読み込むまで、このデバイスのゲームは起動しません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新导入证书之前，这台设备上的游戏无法启动。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新輸入憑證之前，這部裝置上的遊戲無法啟動。"
+          }
+        }
+      }
+    },
     "Stalled": {
       "localizations": {
         "de": {
@@ -14763,6 +15003,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "大約還需要 %@"
+          }
+        }
+      }
+    },
+    "Expires": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft ab"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caduca"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expiration"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効期限"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到期"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到期"
           }
         }
       }
@@ -16209,6 +16489,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "我已依序抄好"
+          }
+        }
+      }
+    },
+    "Import Certificate…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zertifikat importieren …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar certificado…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer un certificat…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "証明書を読み込む…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入证书…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輸入憑證…"
           }
         }
       }
@@ -18894,6 +19214,46 @@
         }
       }
     },
+    "No Certificate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Zertifikat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin certificado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun certificat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "証明書なし"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有证书"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沒有憑證"
+          }
+        }
+      }
+    },
     "No Chat Selected": {
       "localizations": {
         "de": {
@@ -19772,6 +20132,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "初始版本"
+          }
+        }
+      }
+    },
+    "Password": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contraseña"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot de passe"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パスワード"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密碼"
           }
         }
       }
@@ -20814,6 +21214,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Potoo 這次打開的時間比平常久。它仍在繼續，可以先讓它開著。"
+          }
+        }
+      }
+    },
+    "Potoo signs each game on this device before it can start. Choose the .p12 file of the development certificate this app was installed with. It stays in this device’s Keychain and is never sent anywhere.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo signiert jedes Spiel auf diesem Gerät, bevor es starten kann. Wähle die .p12-Datei des Entwicklungszertifikats, mit dem diese App installiert wurde. Es bleibt im Schlüsselbund dieses Geräts und wird nirgendwohin gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo firma cada juego en este dispositivo antes de que pueda iniciarse. Elige el archivo .p12 del certificado de desarrollo con el que se instaló esta app. Se guarda en el llavero de este dispositivo y nunca se envía a ningún sitio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potoo signe chaque jeu sur cet appareil avant qu’il puisse démarrer. Choisissez le fichier .p12 du certificat de développement avec lequel cette app a été installée. Il reste dans le trousseau de cet appareil et n’est jamais envoyé."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potooは、ゲームを起動できるように、このデバイスで1本ずつ署名します。このアプリのインストールに使った開発用証明書の.p12ファイルを選んでください。証明書はこのデバイスのキーチェーンに保存され、どこにも送信されません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每款游戏都要先由 Potoo 在这台设备上签名才能启动。请选择安装这个 App 时所用开发证书的 .p12 文件。证书只保存在这台设备的钥匙串里，不会发送到任何地方。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每款遊戲都要先由 Potoo 在這部裝置上簽署才能啟動。請選擇安裝這個 App 時所用開發憑證的 .p12 檔案。憑證只保存在這部裝置的鑰匙圈裡，不會傳送到任何地方。"
           }
         }
       }
@@ -24462,46 +24902,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "這款遊戲不在這部裝置上。"
-          }
-        }
-      }
-    },
-    "This game’s signature expired. Prepare it again to keep playing.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Signatur dieses Spiels ist abgelaufen. Bereite es neu vor, um weiterzuspielen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La firma de este juego ha caducado. Vuelve a prepararlo para seguir jugando."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La signature de ce jeu a expiré. Préparez-le de nouveau pour continuer à jouer."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このゲームの署名の有効期限が切れました。続けてプレイするには、もう一度準備してください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这款游戏的签名已过期。重新准备后才能继续玩。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這款遊戲的簽署已過期。請重新準備，才能繼續玩。"
           }
         }
       }
@@ -29599,6 +29999,46 @@
         }
       }
     },
+    "That password doesn’t open this certificate file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Passwort öffnet die Zertifikatdatei nicht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa contraseña no abre este archivo de certificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce mot de passe n’ouvre pas ce fichier de certificat."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このパスワードでは証明書ファイルを開けません。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个密码打不开证书文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個密碼打不開憑證檔案。"
+          }
+        }
+      }
+    },
     "“%@” is made for another game.": {
       "localizations": {
         "de": {
@@ -31562,6 +32002,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "此步驟大約還需要 %@"
+          }
+        }
+      }
+    },
+    "That file doesn’t hold a certificate with its private key. Export both together as a .p12 file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei enthält kein Zertifikat mit seinem privaten Schlüssel. Exportiere beides zusammen als .p12-Datei."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese archivo no contiene un certificado con su clave privada. Exporta ambos juntos como archivo .p12."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce fichier ne contient pas de certificat avec sa clé privée. Exportez les deux ensemble dans un fichier .p12."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このファイルには、秘密鍵付きの証明書が入っていません。両方をまとめて.p12ファイルとして書き出してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件里没有带私钥的证书。请把两者一起导出为 .p12 文件。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個檔案裡沒有帶私密金鑰的憑證。請把兩者一起輸出為 .p12 檔案。"
+          }
+        }
+      }
+    },
+    "The certificate this device signs games with has expired. Import the new one in Settings, under Game Signing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Zertifikat, mit dem dieses Gerät Spiele signiert, ist abgelaufen. Importiere das neue in den Einstellungen unter „Signieren von Spielen“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El certificado con el que este dispositivo firma los juegos ha caducado. Importa el nuevo en Ajustes, en Firma de juegos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat avec lequel cet appareil signe les jeux a expiré. Importez le nouveau dans Réglages, sous Signature des jeux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスがゲームの署名に使う証明書の有効期限が切れました。「設定」の「ゲームの署名」で新しい証明書を読み込んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备用来签名游戏的证书已过期。请在“设置”的“游戏签名”里导入新证书。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這部裝置用來簽署遊戲的憑證已過期。請在「設定」的「遊戲簽署」裡輸入新憑證。"
           }
         }
       }
@@ -39450,6 +39970,46 @@
         }
       }
     },
+    "Remove the certificate from this device?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zertifikat von diesem Gerät entfernen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar el certificado de este dispositivo?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le certificat de cet appareil ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "証明書をこのデバイスから削除しますか?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要从这台设备移除证书吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要從這部裝置移除憑證嗎？"
+          }
+        }
+      }
+    },
     "Shows the room": {
       "localizations": {
         "de": {
@@ -39726,6 +40286,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "還沒有玩過"
+          }
+        }
+      }
+    },
+    "Remove Certificate": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zertifikat entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar certificado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le certificat"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "証明書を削除"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除证书"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除憑證"
           }
         }
       }
@@ -40288,6 +40888,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "排行榜 %@"
+          }
+        }
+      }
+    },
+    "Replace Certificate…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zertifikat ersetzen …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reemplazar certificado…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplacer le certificat…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "証明書を置き換える…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更换证书…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更換憑證…"
+          }
+        }
+      }
+    },
+    "Signing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firma"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signature"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "簽署"
           }
         }
       }
@@ -43303,6 +43983,46 @@
         }
       }
     },
+    "Team": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Equipo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Équipe"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チーム"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "团队"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "團隊"
+          }
+        }
+      }
+    },
     "That’s too large to send.": {
       "localizations": {
         "de": {
@@ -43896,6 +44616,86 @@
         }
       }
     },
+    "That certificate isn’t one this copy of Potoo was installed with, so this device won’t run games signed with it. Import the certificate that signed Potoo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit diesem Zertifikat wurde dieses Potoo nicht installiert, deshalb führt dieses Gerät damit signierte Spiele nicht aus. Importiere das Zertifikat, mit dem Potoo signiert wurde."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta copia de Potoo no se instaló con ese certificado, así que este dispositivo no ejecutará juegos firmados con él. Importa el certificado con el que se firmó Potoo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette copie de Potoo n’a pas été installée avec ce certificat ; cet appareil n’exécutera donc pas les jeux signés avec lui. Importez le certificat qui a signé Potoo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この証明書は、このPotooのインストールに使われたものではないため、これで署名したゲームはこのデバイスで動きません。Potooの署名に使った証明書を読み込んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装这份 Potoo 时用的不是这张证书，所以这台设备不会运行用它签名的游戏。请导入给 Potoo 签名的那张证书。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安裝這份 Potoo 時用的不是這張憑證，所以這部裝置不會執行用它簽署的遊戲。請輸入簽署 Potoo 的那張憑證。"
+          }
+        }
+      }
+    },
+    "This device couldn’t sign the game, or didn’t accept its signature. Check the certificate in Settings, under Game Signing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät konnte das Spiel nicht signieren oder hat die Signatur nicht akzeptiert. Prüfe das Zertifikat in den Einstellungen unter „Signieren von Spielen“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo no pudo firmar el juego o no aceptó su firma. Revisa el certificado en Ajustes, en Firma de juegos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil n’a pas pu signer le jeu ou n’a pas accepté sa signature. Vérifiez le certificat dans Réglages, sous Signature des jeux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスでゲームに署名できなかったか、署名が受け付けられませんでした。「設定」の「ゲームの署名」で証明書を確認してください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备没能给游戏签名，或者没有接受它的签名。请在“设置”的“游戏签名”里检查证书。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這部裝置沒能簽署遊戲，或者沒有接受它的簽署。請在「設定」的「遊戲簽署」裡檢查憑證。"
+          }
+        }
+      }
+    },
     "This group was made in an older version of Potoo and can’t be used anymore. Create it again to keep chatting.": {
       "localizations": {
         "de": {
@@ -44012,6 +44812,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "已無法使用"
+          }
+        }
+      }
+    },
+    "This device needs your development certificate before games can start. Import it in Settings, under Game Signing.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät braucht dein Entwicklungszertifikat, bevor Spiele starten können. Importiere es in den Einstellungen unter „Signieren von Spielen“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo necesita tu certificado de desarrollo para poder iniciar juegos. Impórtalo en Ajustes, en Firma de juegos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil a besoin de votre certificat de développement pour démarrer les jeux. Importez-le dans Réglages, sous Signature des jeux."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゲームを起動するには、このデバイスに開発用証明書が必要です。「設定」の「ゲームの署名」で読み込んでください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台设备需要你的开发证书才能启动游戏。请在“设置”的“游戏签名”里导入。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這部裝置需要你的開發憑證才能啟動遊戲。請在「設定」的「遊戲簽署」裡輸入。"
           }
         }
       }

@@ -20,6 +20,7 @@ public struct AppServices: Sendable {
     public var players: any Players
     public var thisMac: (any ThisMacHost)?
     public var systemFiles: (any SystemFiles)?
+    public var gameSigning: (any GameSigning)?
     public var cheats: (any CheatLibrary)?
     public var amiibo: (any AmiiboLibrary)?
     public var importFolder: URL
@@ -41,6 +42,7 @@ public struct AppServices: Sendable {
         players: any Players,
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
+        gameSigning: (any GameSigning)? = nil,
         cheats: (any CheatLibrary)? = nil,
         amiibo: (any AmiiboLibrary)? = nil,
         importFolder: URL? = nil
@@ -62,6 +64,7 @@ public struct AppServices: Sendable {
         self.players = players
         self.thisMac = thisMac
         self.systemFiles = systemFiles
+        self.gameSigning = gameSigning
         self.cheats = cheats
         self.amiibo = amiibo
         self.importFolder = importFolder ?? system.storage.folder(.temporary).appendingPathComponent("Import", isDirectory: true)

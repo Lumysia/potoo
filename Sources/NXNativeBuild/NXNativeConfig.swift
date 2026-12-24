@@ -10,16 +10,14 @@ public struct NXNativeConfig: Codable, Sendable {
     public var keys: String
     public var path: String
     public var developerDir: String?
-    public var signer: CodeSigner?
 
-    public init(repository: String, engineCommit: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", developerDir: String? = nil, signer: CodeSigner? = nil) {
+    public init(repository: String, engineCommit: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", developerDir: String? = nil) {
         self.repository = repository
         self.engineCommit = engineCommit
         self.python = python
         self.keys = keys
         self.path = path
         self.developerDir = developerDir
-        self.signer = signer
     }
 
     public var environment: ToolEnvironment {
