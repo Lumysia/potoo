@@ -64,7 +64,7 @@ struct RepairTests {
         let rig = try await Rig.make()
         let build = try await rig.install()
         let marker = build.folder.appending(path: "placed")
-        try FileManager.default.removeItem(at: marker)
+        try? FileManager.default.removeItem(at: marker)
         try await withThrowingTaskGroup { group in
             for _ in 0..<8 {
                 group.addTask { try await rig.installer.verify(rig.title) }

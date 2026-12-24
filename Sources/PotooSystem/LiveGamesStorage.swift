@@ -40,9 +40,7 @@ public actor LiveGamesStorage: GamesStorage {
         if GameFolderList.covers(current.path, target.path) || GameFolderList.covers(target.path, current.path) {
             throw .gamesLocationInside
         }
-        if !((try? FileManager.default.contentsOfDirectory(atPath: target.path)) ?? []).isEmpty {
-            throw Reason.gamesFolderTaken.with(["folder": target.path])
-        }
+        guard try GamesFolder.isFree(target) else { throw Reason.gamesFolderTaken.with(["folder": target.path]) }
         let holding = FileManager.default.fileExists(atPath: current.path)
         let bytes = holding ? try FolderCopy.size(of: current) : 0
         let sameVolume = Volume.same(Volume.existing(current), parent)
@@ -61,42 +59,52 @@ public actor LiveGamesStorage: GamesStorage {
 
     /// Copied beside the target and renamed into place, so the target is whole or absent.
     public func move(to chosen: URL?, progress: @escaping @Sendable (Int64) -> Void) async throws(Reason) {
+        try? games.finish()
         guard let plan = try await plan(to: chosen) else { return }
-        let current = games.folder
-        let manager = FileManager.default
+        let before = games.current
         let log = Log("storage")
         let started = ContinuousClock.now
         log.note("phase=move-start bytes=\(plan.bytes) copies=\(plan.copies)")
-        do {
-            if manager.fileExists(atPath: plan.folder.path) { try manager.removeItem(at: plan.folder) }
+        do throws(Reason) {
+            try GamesFolder.clear(plan.folder)
+            try move(games.folder, by: plan, settingBack: before, progress: progress)
         } catch {
-            throw Reason(error)
+            log.problem("phase=move-failed reason=\(error.logged) ms=\((ContinuousClock.now - started).milliseconds)")
+            throw error
         }
-        if plan.copies {
-            let staging = plan.folder.deletingLastPathComponent().appendingPathComponent("." + plan.folder.lastPathComponent + ".moving", isDirectory: true)
-            do {
-                if manager.fileExists(atPath: staging.path) { try manager.removeItem(at: staging) }
+        log.note("phase=move-done ms=\((ContinuousClock.now - started).milliseconds)")
+    }
+
+    private func move(_ current: URL, by plan: GamesMove, settingBack before: GamesFolderRecord.Stored, progress: (Int64) -> Void) throws(Reason) {
+        let folder = plan.chosen == nil ? nil : plan.folder.path
+        guard GamesFolder.exists(current) else { return try games.write(GamesFolderRecord.Stored(folder: folder)) }
+        let mark = MoveMark()
+        do throws(Reason) {
+            try mark.put(in: current)
+            if plan.copies {
+                let staging = mark.staging(for: plan.folder)
+                try games.write(GamesFolderRecord.Stored(folder: before.folder, staging: staging.path, mark: mark))
                 try FolderCopy.copy(current, to: staging, progress: progress)
-                try manager.moveItem(at: staging, to: plan.folder)
-            } catch {
-                try? manager.removeItem(at: staging)
-                let reason = Reason(error)
-                log.problem("phase=move-failed reason=\(reason.logged) ms=\((ContinuousClock.now - started).milliseconds)")
-                throw reason
+                try Volume.flush(staging)
+                try GamesFolder.rename(staging, to: plan.folder)
             }
+            try games.write(GamesFolderRecord.Stored(folder: folder, leaving: current.path, mark: mark))
+        } catch {
+            games.giveUp(mark, in: current, returningTo: before)
+            throw error
         }
-        let before = games.current
-        try games.write(GamesFolderRecord.Stored(folder: chosen == nil ? nil : plan.folder.path, leaving: current.path))
         do {
             try games.finish()
         } catch {
-            log.problem("phase=leave-folder reason=\(error.logged)")
-            guard manager.fileExists(atPath: plan.folder.path) else {
-                try games.write(before)
+            guard mark.isIn(plan.folder) else {
+                games.giveUp(mark, in: current, returningTo: before)
                 throw error
             }
+            Log("storage").problem("phase=leave-folder reason=\(error.logged)")
         }
-        log.note("phase=move-done ms=\((ContinuousClock.now - started).milliseconds)")
+        guard GameFolderList.normalized(games.folder.path) == GameFolderList.normalized(plan.folder.path) else {
+            throw Reason.gamesFolderTaken.with(["folder": plan.folder.path])
+        }
     }
 
     public nonisolated func changes() -> AsyncStream<Void> {
