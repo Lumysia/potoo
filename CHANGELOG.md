@@ -10,6 +10,7 @@
 - Saving a message to Saved Messages keeps all of its photos and files, with their originals. What hadn't been downloaded yet was left out without a word; now it is fetched first, and if its sender can't be reached, nothing is saved and Potoo says so.
 - A save from iCloud counts as yours only once it is really on this device. When iCloud couldn't be reached, or another device saved at the same moment, your next progress could be filed after a save you never played.
 - Restoring a backup of a save is all or nothing, also when Potoo closes in the middle, and a backup that can't be read never replaces your save.
+- Each device now signs the games it plays, with the certificate its own Potoo was installed with, so a Mac that builds games needs nobody's certificate and can build for friends whose Potoo is signed by someone else. On iPhone and iPad, import the certificate once in Settings, under Game Signing. Games already on the device keep working. Update Potoo on your iPhone and iPad before the Mac that builds for them.
 - A Mac that builds games goes on doing so when Potoo closed unexpectedly right after an update. Its build host stayed off.
 - Potoo opens again. The last build closed itself right after starting.
 - Downloads go on when another player takes over. Switching players stopped them, and a game from a build host that only the first player knows waited until they came back.
