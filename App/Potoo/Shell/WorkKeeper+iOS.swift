@@ -93,7 +93,7 @@ final class WorkKeeper {
     private func launched(_ launched: BGTask, for title: TitleID) {
         guard let continued = launched as? BGContinuedProcessingTask else { return }
         guard continuations.started(title) else {
-            end(continued, title, tasks.contains { $0.title == title } ? .failed : .done)
+            end(continued, title, tasks.contains { $0.title == title } ? .paused : .done)
             return
         }
         continued.expirationHandler = { [weak self] in
@@ -140,7 +140,8 @@ final class WorkKeeper {
 
     private func show(_ task: DownloadsModel.Task) {
         guard let continued = running[task.title] else { return }
-        let now = Shown(name: task.name, line: task.preparation.systemLine, units: Int64(task.preparation.workFraction * Double(Self.units)))
+        let bar = continuations.bar(of: task, phaseDone: task.preparation.workFraction)
+        let now = Shown(name: task.name, line: task.preparation.systemLine, units: Int64(bar * Double(Self.units)))
         guard shown[task.title] != now else { return }
         shown[task.title] = now
         continued.progress.totalUnitCount = Self.units

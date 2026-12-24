@@ -1,6 +1,7 @@
 import PotooAppModel
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import PotooTestWorld
 import Testing
 
@@ -55,5 +56,26 @@ struct AppPresentationTests {
         app.open(.me)
         app.identity.begin()
         #expect(app.presented == .me)
+    }
+
+    @Test func downloadsStayInTheBarWhileAGameWaitsForAnUpdateOrItsListIsOpen() async throws {
+        let scenario = try await FakeScenario.standard(deviceClass: .iPhone)
+        let app = AppModel(services: TestWorld.services(on: scenario.device))
+        await app.library.reload()
+        await app.downloads.reload()
+        try #require(app.downloads.tasks.isEmpty)
+        #expect(!app.showsDownloads(in: .home))
+        app.present(.downloads(.home))
+        #expect(app.showsDownloads(in: .home))
+        #expect(!app.showsDownloads(in: .library))
+        app.dismiss(.downloads(.home))
+        await scenario.host.moveEngine(to: "engine-2")
+        try await scenario.host.publish(to: [FakeScenario.player])
+        try await eventually {
+            await app.library.reload()
+            return !app.library.updates.isEmpty
+        }
+        #expect(app.showsDownloads(in: .home))
+        #expect(app.showsDownloads(in: .library))
     }
 }

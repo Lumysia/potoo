@@ -6,7 +6,6 @@ struct LibraryView: View {
     @Bindable var model: LibraryModel
     @Environment(AppModel.self) private var app
     @State private var getting: LibraryModel.Offer?
-    @State private var updateFailure: Reason?
     @State private var gridWidth: CGFloat = 0
     @Environment(\.sheetOrigins) private var origins
     @Environment(\.showChoices) private var showChoices
@@ -31,17 +30,15 @@ struct LibraryView: View {
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
             DownloadsToolbarItem(app: app, section: .library)
-            UpdatesToolbarItem(library: model, failure: $updateFailure)
             if !model.isEmpty {
                 ToolbarItem {
-                    Button("Add Game", systemImage: "plus", action: addGame)
+                    Button("Add Game", systemImage: BarItem.addGame.symbol, action: addGame)
                         .controllerFocus(isInBar: true, shape: .circle, action: addGame)
                 }
                 .sheetOrigin(.addGame, in: origins)
             }
         }
         .controllerBar()
-        .failureAlert($updateFailure)
         .sheet(item: $getting) { offer in
             GetGameSheet(offer: offer, model: model).sheetSize()
         }
