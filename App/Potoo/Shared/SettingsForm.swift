@@ -59,10 +59,6 @@ private struct CardRowBackground: ViewModifier {
     @Environment(\.isOnGlass) private var isOnGlass
 
     func body(content: Content) -> some View {
-        #if os(iOS)
         content.listRowBackground(Rectangle().fill(Theme.card(onGlass: isOnGlass)))
-        #else
-        content
-        #endif
     }
 }
