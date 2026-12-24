@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Moving your games to another folder or drive never deletes anything else that is there. A file already named Potoo Games was deleted, and in rare cases a move cut short could delete the games themselves.
 - A Mac that builds games goes on doing so when Potoo closed unexpectedly right after an update. Its build host stayed off.
 - Potoo opens again. The last build closed itself right after starting.
 - Downloads go on when another player takes over. Switching players stopped them, and a game from a build host that only the first player knows waited until they came back.
