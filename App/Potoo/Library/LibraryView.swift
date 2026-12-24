@@ -39,7 +39,7 @@ struct LibraryView: View {
             }
         }
         .controllerBar()
-        .sheet(item: $getting) { offer in
+        .presentsSheet(item: $getting) { offer in
             GetGameSheet(offer: offer, model: model).sheetSize()
         }
     }

@@ -68,7 +68,7 @@ struct GroupInfoView: View {
                 FriendProfilePage(person: PersonRef(person))
                     .controllerBack()
             }
-            .sheet(isPresented: $isAddingPeople) {
+            .presentsSheet(isPresented: $isAddingPeople) {
                 AddPeopleView(model: model)
                     .sheetSize()
             }

@@ -70,7 +70,7 @@ struct DevicesView: View {
         .busyScope()
         .navigationTitle("Devices and Hosts")
         .task { await model.follow() }
-        .sheet(isPresented: $isAddingDevice, onDismiss: { Task { await model.cancelAdding() } }) {
+        .presentsSheet(isPresented: $isAddingDevice, onDismiss: { Task { await model.cancelAdding() } }) {
             AddDeviceSheet(model: model)
                 .sheetSize()
         }

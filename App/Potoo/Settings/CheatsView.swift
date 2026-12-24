@@ -60,7 +60,7 @@ struct CheatsView: View {
                     .disabled(model.isFetching)
             }
         }
-        .sheet(item: $editing) { editing in
+        .presentsSheet(item: $editing) { editing in
             CheatEditor(model: model, editing: editing)
         }
         .refreshable { await model.refresh() }

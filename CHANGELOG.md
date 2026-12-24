@@ -5,6 +5,7 @@
 - Friends with the other version of a paired game, such as Pokémon Scarlet and Violet, see each other's rooms and can join them, and public rooms too. Both games have to be at the same version, and everyone in the room needs this Potoo.
 - A friend's game shows its icon in Activity when you don't have that game.
 - A friend whose game is still getting ready shows as in a room. It said they were playing, and counted the minutes from when the room opened.
+- Every tap counts while a panel or sheet is opening or closing on iPhone and iPad. A tap outside Downloads right after opening it was ignored, so closing it took a second tap, and opening it or Me again while it was still closing did nothing.
 - Your friend code has a QR code and Share Link, in Me and in Add Friend. Scanning it with the Camera opens Add Friend in Potoo with the code filled in. Add Friend and Add Build Host scan codes on iPhone and iPad and read them from a photo, or on a Mac from an image file, and take a pasted link as well as a code. A build host's QR code opens Add Build Host the same way. Share Invite Link is gone: no Potoo could open those links.
 - A save can be imported before its game is installed, on any of your devices, and the game goes on from it when it first starts. A game with a save for each player and one for the device could lose one of the two, and an Animal Crossing island wasn't found.
 - An Animal Crossing island imported from the older app keeps its resident.

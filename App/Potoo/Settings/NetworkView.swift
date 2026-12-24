@@ -45,7 +45,7 @@ struct NetworkView: View {
         .navigationTitle("Network")
         .task { await model.reload() }
         .failureAlert(model.failure, covered: adding != nil) { model.failure = nil }
-        .sheet(item: $adding) { list in AddServerView(model: model, list: list).sheetSize() }
+        .presentsSheet(item: $adding) { list in AddServerView(model: model, list: list).sheetSize() }
     }
 }
 

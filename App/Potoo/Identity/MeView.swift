@@ -48,10 +48,10 @@ struct MeView: View {
             }
         }
         .pageLinks()
-        .sheet(item: $editing) { player in
+        .presentsSheet(item: $editing) { player in
             if let players { PlayerEditor(players: players, editing: player) }
         }
-        .sheet(isPresented: $isAdding) {
+        .presentsSheet(isPresented: $isAdding) {
             if let players { PlayerEditor(players: players, editing: nil) }
         }
         .question(isPresented: $isConfirmingSignOut) {

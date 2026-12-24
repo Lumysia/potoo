@@ -37,7 +37,7 @@ private struct SheetPresenter: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.sheet(item: Binding(get: { sheet }, set: { if $0 == nil, let sheet { app.dismiss(sheet) } })) {
+        content.presentsSheet(item: Binding(get: { sheet }, set: { if $0 == nil, let sheet { app.dismiss(sheet) } })) {
             profileOrigin = nil
             onScreen = nil
         } content: { sheet in

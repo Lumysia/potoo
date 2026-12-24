@@ -251,6 +251,9 @@ struct WindowInput: UIViewRepresentable {
     private final class TouchWatcher: UIGestureRecognizer {
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             ControllerInput.shared.used(.pointer)
+            if let window = view as? UIWindow {
+                for touch in touches { PresentationTouches.touched(at: touch.location(in: window), in: window) }
+            }
             state = .failed
         }
     }

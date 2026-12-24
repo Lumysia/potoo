@@ -13,7 +13,7 @@ private struct SaveImportPresenter: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: Binding(get: { model.question }, set: { if $0 == nil, model.question != nil { model.answer(nil) } })) { question in
+            .presentsSheet(item: Binding(get: { model.question }, set: { if $0 == nil, model.question != nil { model.answer(nil) } })) { question in
                 SaveImportQuestionView(question: question) { model.answer($0) }
                     .inputLayer()
             }

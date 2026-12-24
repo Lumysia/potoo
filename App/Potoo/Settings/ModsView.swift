@@ -77,7 +77,7 @@ struct ModsView: View {
                 Choice(id: "prepare", title: Text("Send to Build Host and Prepare")) { Task { await model.setEnabled(true, item) } },
             ])
         }
-        .sheet(item: $sharing) { item in
+        .presentsSheet(item: $sharing) { item in
             ModShareSheet(model: model, item: item)
         }
         .refreshable { await model.reload() }

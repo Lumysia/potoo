@@ -56,6 +56,7 @@ Each rule has its reason; break one only after changing the design in `docs/arch
 
 - SwiftUI first, with Swift concurrency. UIKit or AppKit only where SwiftUI can't do the job, wrapped in one small representable.
 - System controls first. A hand-drawn control is kept only where the system has none that does the job, with what is missing written in `docs/decisions/`; dead taps and stacking bugs have mostly come from hand-drawn ones.
+- Sheets and popovers are presented with `presentsSheet` and `presentsPopover`, never `.sheet` or `.popover` directly, so a tap made while one opens or closes counts as it would once it has settled.
 - Keep the app targets thin. Models, logic, networking and storage live in package targets that build and test with `swift test`, no simulator needed.
 - Don't hand-edit `project.pbxproj`. Use folder-synchronized groups so adding a file never touches the project file.
 - Apple frameworks before third-party code. Dependencies come through Swift Package Manager only, pinned, each recorded in `docs/decisions/` with its licence and why.
