@@ -10,9 +10,6 @@ struct DownloadsToolbarItem: ToolbarContent {
             ToolbarItem {
                 DownloadsButton(section: section)
             }
-            #if os(iOS)
-            .badge(app.library.updates.count)
-            #endif
         }
     }
 }
@@ -35,6 +32,7 @@ private struct DownloadsButton: View {
         Button(action: open) {
             DownloadsRing(downloads: app.downloads)
         }
+        .badge(app.library.updates.count)
         .help("Downloads")
         .accessibilityLabel("Downloads")
         .presentsPopover(isPresented: isShown, arrowEdge: .bottom) {
