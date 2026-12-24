@@ -63,9 +63,9 @@ struct SaveStore: Sendable {
         }
     }
 
-    /// Packed first, so what goes in place is whole and the one asked for, and content and size
+    /// Packed first, so a source that can't be read whole replaces nothing, and content and size
     /// record change together.
-    func restore(of title: TitleID, part: SavePart, from source: URL, expecting digest: Digest) throws(Reason) -> SaveVersion {
+    func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion {
         guard FileManager.default.fileExists(atPath: SaveCopy.save(in: source).path) else { throw Reason.notFound.with(["save": "backup"]) }
         let work = places.caches.appendingPathComponent("restoring-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: work) }
@@ -73,7 +73,6 @@ struct SaveStore: Sendable {
         let bundle = work.appendingPathComponent("save.dmsync")
         var meta = ss_meta()
         guard ss_pack(SaveCopy.save(in: work).path, title.rawValue, bundle.path, &meta) == 0 else { throw Self.failure() }
-        guard Self.digest(meta) == digest else { throw Reason.damagedFile.with(["save": "backup"]) }
         return try locked(title, part) { live throws(Reason) in
             try? settlePull(of: live, part)
             switch Self.naming([:], { save_sync_replace(live.path, part.engineNumber, bundle.path) }) {

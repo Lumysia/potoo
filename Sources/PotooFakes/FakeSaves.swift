@@ -196,7 +196,7 @@ public actor FakeSaves: Saves {
             try await engine.exportLocalSave(of: snapshot.title, part: snapshot.part, to: location)
             keep(replaced, of: snapshot.title, snapshot.part, at: location, lineage)
         }
-        let restored = try await engine.restoreSave(of: snapshot.title, part: snapshot.part, from: snapshot.location, expecting: snapshot.digest)
+        let restored = try await engine.restoreSave(of: snapshot.title, part: snapshot.part, from: snapshot.location)
         let entry = SaveLineageEntry(title: snapshot.title, part: snapshot.part, digest: restored.digest, parents: latest[key].map { [$0] } ?? [], device: device, gameBuild: gameBuild, at: Date(), origin: origin, source: source)
         try await append(entry)
         latest[key] = entry.id

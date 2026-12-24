@@ -75,10 +75,10 @@ public protocol EngineRuntime: Sendable {
     func adoptDeviceIdentity(_ identity: String) async throws(Reason)
 
     /// Replaces a save with a folder `snapshotSave` made, and returns the save as it is now. A
-    /// folder that doesn't hold the version `digest` names is `damagedFile` and replaces nothing;
-    /// cut short at any moment, the save is the one before or the new one, whole.
+    /// folder that can't be read whole replaces nothing, and cut short at any moment the save is
+    /// the one before or the new one, whole.
     /// Throws `busy` while a session of the game runs.
-    func restoreSave(of title: TitleID, part: SavePart, from folder: URL, expecting digest: Digest) async throws(Reason) -> SaveVersion
+    func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion
 
     /// Removes a save from this device with everything the engine kept beside it. Its cloud copy
     /// stays. Throws `busy` while a session of the game runs.

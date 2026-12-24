@@ -58,8 +58,7 @@ private struct Shelf {
     }
 
     func restore(_ part: SavePart = .player(.primary), from backup: URL) throws -> SaveVersion {
-        let digest = try #require(try store.version(of: backup.appendingPathComponent("save"))).digest
-        return try store.restore(of: title, part: part, from: backup, expecting: digest)
+        try store.restore(of: title, part: part, from: backup)
     }
 
     func backup(_ text: String) throws -> URL {
@@ -193,7 +192,7 @@ private struct Shelf {
         let shelf = try Shelf()
         defer { shelf.remove() }
         try shelf.place("ours", in: "save", size: "4096")
-        #expect(throws: Reason.notFound.with(["save": "backup"])) { try shelf.store.restore(of: shelf.title, part: .player(.primary), from: shelf.root.appendingPathComponent("gone"), expecting: "any") }
+        #expect(throws: Reason.notFound.with(["save": "backup"])) { try shelf.store.restore(of: shelf.title, part: .player(.primary), from: shelf.root.appendingPathComponent("gone")) }
         #expect(shelf.text("save") == "ours")
     }
 
@@ -217,16 +216,6 @@ private struct Shelf {
         _ = try shelf.restore(from: shelf.backup("before sizes"))
         #expect(shelf.text("save") == "before sizes")
         #expect(!FileManager.default.fileExists(atPath: record.path))
-    }
-
-    @Test func aBackupThatIsntTheOneRecordedReplacesNothing() throws {
-        let shelf = try Shelf()
-        defer { shelf.remove() }
-        try shelf.place("ours", in: "save", size: "4096")
-        #expect(throws: Reason.damagedFile.with(["save": "backup"])) {
-            try shelf.store.restore(of: shelf.title, part: .player(.primary), from: shelf.backup("half of last week"), expecting: "last week")
-        }
-        #expect(shelf.text("save") == "ours")
     }
 
     @Test(.enabled(if: getuid() != 0, "root reads any folder")) func aSaveThatCantBeReadIsNotTakenForAnEmptyPlace() throws {
@@ -304,7 +293,7 @@ private struct Shelf {
             #expect(throws: Reason.cloudChanged) { try shelf.store.exportCloud(of: shelf.title, part: part, cloud: cloud, expecting: "another", to: shelf.root.appendingPathComponent("changed-\(folder)")) }
             try shelf.store.exportCloud(of: shelf.title, part: part, cloud: cloud, expecting: digest, to: copy)
             try shelf.place("lost", in: folder)
-            _ = try shelf.store.restore(of: shelf.title, part: part, from: copy, expecting: digest)
+            _ = try shelf.store.restore(of: shelf.title, part: part, from: copy)
             #expect(shelf.text(folder) == text)
         }
     }

@@ -73,12 +73,11 @@ extension FakeEngineRuntime {
         try Self.write(save.data, to: folder)
     }
 
-    public func restoreSave(of title: TitleID, part: SavePart, from folder: URL, expecting digest: Digest) async throws(Reason) -> SaveVersion {
+    public func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion {
         try await whileNotRunning(title)
         guard let data = Self.contents(of: folder.appendingPathComponent("save")) else { throw .notFound }
         let key = Self.key(title, part)
         let version = SaveVersion(digest: FakeDigest.of(data), modified: Date(), device: device)
-        guard version.digest == digest else { throw Reason.damagedFile.with(["save": "backup"]) }
         saves[key] = StoredSave(version: version, data: data, commits: saves[key]?.commits ?? 0)
         pending.insert(key)
         return version

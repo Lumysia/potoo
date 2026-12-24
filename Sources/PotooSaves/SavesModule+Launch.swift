@@ -103,7 +103,7 @@ extension SavesModule {
             let folder = storage.folder(.temporary).appendingPathComponent("cloud-\(UUID().uuidString)", isDirectory: true)
             defer { try? FileManager.default.removeItem(at: folder) }
             try await runtime.exportCloudSave(of: title, part: part, cloud: place, expecting: taken, to: folder)
-            _ = try await runtime.restoreSave(of: title, part: part, from: folder, expecting: taken)
+            _ = try await runtime.restoreSave(of: title, part: part, from: folder)
         }
         let chosen = start.decision.choice == .cloud ? report.cloud?.digest : report.local?.digest
         await trim(title, part)

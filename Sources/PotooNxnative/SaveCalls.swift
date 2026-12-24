@@ -6,7 +6,7 @@ protocol SaveCalls: Sendable {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason)
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool
-    func restore(of title: TitleID, part: SavePart, from source: URL, expecting digest: Digest) throws(Reason) -> SaveVersion
+    func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason)
     func erase(_ title: TitleID, part: SavePart) throws(Reason)
     func hash(of save: URL) throws(Reason) -> String?
@@ -26,7 +26,7 @@ struct NoSaveCalls: SaveCalls {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport { throw Reason.unsupported }
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) { throw Reason.unsupported }
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool { throw Reason.unsupported }
-    func restore(of title: TitleID, part: SavePart, from source: URL, expecting digest: Digest) throws(Reason) -> SaveVersion { throw Reason.unsupported }
+    func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) { throw Reason.unsupported }
     func erase(_ title: TitleID, part: SavePart) throws(Reason) { throw Reason.unsupported }
     func hash(of save: URL) throws(Reason) -> String? { throw Reason.unsupported }

@@ -42,9 +42,9 @@ extension NxnativeRuntime {
         return nil
     }
 
-    public func restoreSave(of title: TitleID, part: SavePart, from folder: URL, expecting digest: Digest) async throws(Reason) -> SaveVersion {
+    public func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion {
         let saves = saves
-        return try await workingOnSave(of: title) { () throws(Reason) in try saves.restore(of: title, part: part, from: folder, expecting: digest) }
+        return try await workingOnSave(of: title) { () throws(Reason) in try saves.restore(of: title, part: part, from: folder) }
     }
 
     public func eraseSave(of title: TitleID, part: SavePart) async throws(Reason) {
