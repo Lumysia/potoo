@@ -3,6 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import PotooInterface
+import PotooSigning
 import Testing
 @testable import PotooNxnative
 
@@ -29,7 +30,7 @@ import Testing
         let macOS = app.appendingPathComponent("Contents/MacOS", isDirectory: true)
         try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: macOS, withIntermediateDirectories: true)
-        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/usr/bin/true"), to: macOS.appendingPathComponent("nxnative"))
+        try ExternalTool.run("/usr/bin/lipo", ["/usr/bin/true", "-thin", "arm64e", "-output", macOS.appendingPathComponent("nxnative").path])
         try FileManager.default.copyItem(at: try squareIcon(in: root), to: resources.appendingPathComponent("AppIcon.icns"))
         let info: [String: Any] = ["CFBundleName": "Lantern Valley", "CFBundleDisplayName": "Lantern Valley", "CFBundleExecutable": "nxnative",
                                    "CFBundleIdentifier": "org.example.lantern", "CFBundlePackageType": "APPL", "CFBundleIconFile": "AppIcon"]
@@ -41,6 +42,7 @@ import Testing
 
         let identity = GameIdentity(app: app)
         try identity.apply()
+        try DeviceSigner.plain.prepare(GameBundle(app))
 
         #expect(identity.isNamed(try identity.readInfo()))
         let icon = try #require(IconRenderer.largestImage(in: resources.appendingPathComponent("AppIcon.icns")))

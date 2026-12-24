@@ -17,11 +17,11 @@ One rule runs through the whole design: each kind of thing has one mechanism. Ev
 
 ## 2. Hard constraints
 
-1. On iPhone and iPad, game code must be signed native code. nxnative rewrites a game's ARM code into the executable, so each game is a `DmGame<title>.framework` with its own engine host; the app loads it. Frameworks signed by the same team as the app load from the app's own data folder, so adding a game never reinstalls the app.
+1. On iPhone and iPad, game code must be signed native code. nxnative rewrites a game's ARM code into the executable, so each game is a `DmGame<title>.framework` with its own engine host; the app loads it. A framework signed with a certificate that the app's provisioning profile lists loads from the app's own data folder, so adding a game never reinstalls the app.
 2. On iOS one process runs one game, and once the game starts the process becomes the game. Leaving the game leaves the app; the next launch returns to the library. In-game friends, chat and invite overlays therefore live in the game's process, and Burrow keeps running there.
 3. On Mac the game runs as a child process, as nxnative's own Mac launcher does; the app survives a game crash.
 4. Large game data (RomFS images, DLC, shader libraries) is data, not code: unsigned, stored outside the framework, not re-sent when code changes.
-5. Signing is per team, not per device: a framework is signed once and works on every device with the same app. Device lists live only in the app's own provisioning profile.
+5. Who may sign a game's code is decided by the app that loads it, not by who built it. So the device that plays a game signs it, with the certificate its own Potoo was installed with; a build host needs nobody's key and can serve people whose Potoo is signed by someone else.
 6. Hardware: iPhone with A17 Pro or later, iPad with M1 or later, Apple silicon Mac; iOS, iPadOS and macOS 26.
 7. Only one room server instance can run per process; the host starts it when opening a room and stops it when the room closes. Each player's device does its own domain redirection, certificate trust, NAT check and STUN answers.
 
@@ -61,7 +61,7 @@ flowchart LR
 | Potoo | Library, install, launch, saves, rooms, workshop, friends UI; one code base for three platforms | Everything the player sees | Burrow, engine runtime, build service, room server, iCloud, system services |
 | Burrow | Identity, devices, friends, groups, messages, personal-record sync, short-lived state, live channels, rooms, files, encryption | Swift interfaces and observable read models | Network, local storage, keychain, system push and background time |
 | Engine runtime | Runs an installed game on this device and reports the session; hides every engine-specific switch and format | One interface: what this game can do here, start and end a session | Installed artifacts, the engine host |
-| Build service (one per engine) | Turns a build manifest into downloadable artifacts, caching and timing every step | Capabilities, submit, progress, cancel, download, signing | The engine's build pipeline, game sources, keys, toolchain |
+| Build service (one per engine) | Turns a build manifest into downloadable artifacts, caching and timing every step | Capabilities, submit, progress, cancel, download | The engine's build pipeline, game sources, keys, toolchain |
 | nxroomserver | Plays the game's official online service (NEX, NPLN) on the host's device | Start, stop, logs | The host process and the app's virtual LAN |
 | iCloud | Saves, and beside them the amiibo and cheats a person's devices share | File sync and conflict versions | An Apple account |
 
@@ -220,8 +220,8 @@ Burrow rooms decide who may enter, reconnect grace and forwarding; the rooms mod
 - The host is a Burrow person; the app talks to it with messages, short-lived state and files (section 6).
 - The app submits a **build manifest**: title, content digests of base, update and DLC, ordered code mods, engine commit, target (platform and minimum OS), and the build options that change output. Resource mods are not in it; they are overlaid at launch. The host freezes the final build key (toolchain identity, capture results) when the job actually starts.
 - The host answers with a job id and planned steps (which can be reused), then pushes progress and results. After a disconnect the device resumes by request id.
-- Artifacts are chunks with their own digests: **code** (the signed framework), **shader library**, **pipeline archives** (one per GPU architecture, optional, sent after the build as `PipelineReady` because one takes far longer than the build; the device plays without it and adds it without a switch), **game data image** (shared by every platform), **DLC images**, **recommended settings**. Devices fetch only the chunks they lack.
-- Signing happens once on the host with the team certificate. Considered: devices signing with an imported certificate; that puts the private key on every device and adds a path to maintain.
+- Artifacts are chunks with their own digests: **code** (the framework or app, unsigned), **shader library**, **pipeline archives** (one per GPU architecture, optional, sent after the build as `PipelineReady` because one takes far longer than the build; the device plays without it and adds it without a switch), **game data image** (shared by every platform), **DLC images**, **recommended settings**. Devices fetch only the chunks they lack.
+- Signing happens on the device that plays the game. Chunks and their digests are of the unsigned build; the signed copy is made from them when the build is placed, and belongs to that device alone. The certificate and its private key are imported on each device and stay in its Keychain. Considered: signing once on the host with the team certificate, as Potoo first did; it kept the key in one place, but the host could then build only for apps signed by that same team, so friends could not share one, and every host had to hold somebody's key.
 
 ## 10. Main flows
 
@@ -246,9 +246,9 @@ sequenceDiagram
     BS-->>BC: Short-lived state: step, progress, reuse or rerun reason, time
     BC-->>INS: Progress
   end
-  BS-->>BC: Message: artifact manifest (chunk digests and sizes, signed)
+  BS-->>BC: Message: artifact manifest (chunk digests and sizes)
   INS->>INS: Compare with local chunks, fetch only missing ones
-  INS->>INS: Verify, lay out for the engine
+  INS->>INS: Verify, lay out for the engine, sign the code
   INS->>INS: Switch atomically; keep the last build that played until the new one does
   INS-->>UI: Installed, waiting for first launch
 ```

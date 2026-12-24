@@ -30,7 +30,7 @@ enum RealGame {
 
 @Suite(.serialized, .enabled(if: RealGame.folder != nil), .timeLimit(.minutes(20))) struct RealGameTests {
     private func run(_ end: (Int32) throws -> Void) async throws -> (SessionOutcome?, Bool) {
-        let runtime = NxnativeRuntime(places: RealGame.places)
+        let runtime = NxnativeRuntime(places: RealGame.places, signer: .plain)
         let plan = RealGame.plan()
         let session = try await runtime.start(plan)
         var outcome: SessionOutcome?
@@ -47,7 +47,7 @@ enum RealGame {
                 break
             }
         }
-        let restarted = NxnativeRuntime(places: RealGame.places)
+        let restarted = NxnativeRuntime(places: RealGame.places, signer: .plain)
         let unsettled = await restarted.unsettledSessions()
         #expect(unsettled.map(\.session) == [plan.id])
         await restarted.forget(plan.id)

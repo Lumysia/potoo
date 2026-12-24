@@ -1,5 +1,6 @@
 import Foundation
 import PotooInterface
+import PotooSigning
 
 public struct NxnativeArtifact: Codable, Hashable, Sendable {
     public enum Form: String, Codable, Hashable, Sendable {
@@ -39,7 +40,7 @@ public struct NxnativeArtifact: Codable, Hashable, Sendable {
 enum Placement {
     static let joinedPipelines = "pipelines"
 
-    static func place(_ build: InstalledBuild) throws(Reason) {
+    static func place(_ build: InstalledBuild, signer: DeviceSigner) throws(Reason) {
         let artifact = try NxnativeArtifact(engineData: build.artifact.engineData)
         let manager = FileManager.default
         let root = build.folder.standardizedFileURL
@@ -72,9 +73,7 @@ enum Placement {
         guard manager.fileExists(atPath: GameLayout(folder: root).launcher.path) || manager.fileExists(atPath: root.appendingPathComponent("DmGame.framework").path) else {
             throw Reason.damagedFile.with(["missing": "code"])
         }
-        #if os(macOS)
-        try? GameIdentity(app: GameLayout(folder: root).app).apply()
-        #endif
+        try GameLayout(folder: root).prepareCode(with: signer)
     }
 }
 

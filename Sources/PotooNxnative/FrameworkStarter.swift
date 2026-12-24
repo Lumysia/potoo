@@ -130,7 +130,8 @@ struct GameFramework: @unchecked Sendable {
     init(_ framework: URL) throws(Reason) {
         let binary = framework.appendingPathComponent("DmGame").path
         guard let image = dlopen(binary, RTLD_NOW | RTLD_LOCAL) else {
-            throw Reason.launchFailed.with(["framework": dlerror().map { String(cString: $0) } ?? "dlopen"])
+            let failure = dlerror().map { String(cString: $0) } ?? "dlopen"
+            throw (failure.contains("code signature") ? Reason.signingFailed : .launchFailed).with(["framework": failure])
         }
         func symbol<T>(_ name: String, as type: T.Type) throws(Reason) -> T {
             guard let address = dlsym(image, name) else { throw Reason.needsNewerApp.with(["framework-symbol": name]) }

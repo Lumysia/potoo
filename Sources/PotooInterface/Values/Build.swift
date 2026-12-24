@@ -68,7 +68,7 @@ public enum ChunkRoleTag: IdentifierTag {}
 public typealias ChunkRole = Identifier<ChunkRoleTag>
 
 extension Identifier where Tag == ChunkRoleTag {
-    /// The signed game code (a framework on iOS, a program on Mac).
+    /// The game code as built (a framework on iOS, a program on Mac); each device signs its own copy.
     public static let code: ChunkRole = "code"
     public static let shaderLibrary: ChunkRole = "shader-library"
     /// A pipeline archive for one GPU architecture, named in `Chunk.variant`. It comes after the
@@ -107,22 +107,19 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
     /// The digest of the final build key the host froze (manifest, toolchain, capture results).
     public var buildKey: Digest
     public var chunks: [Chunk]
-    /// When the code signature stops being valid.
-    public var signatureExpires: Date?
     /// The engine's own manifest format, opaque to everything but its runtime.
     public var engineData: Data
     /// The version of the wire format the engine's rooms speak (local wireless, LAN); engines
     /// that don't state one leave it nil, and builds without one only play with each other.
     public var roomProtocol: Int?
 
-    public init(engine: EngineID, engineCommit: String, title: TitleID, gameBuild: GameBuildID, buildKey: Digest, chunks: [Chunk], signatureExpires: Date? = nil, engineData: Data = Data(), roomProtocol: Int? = nil) {
+    public init(engine: EngineID, engineCommit: String, title: TitleID, gameBuild: GameBuildID, buildKey: Digest, chunks: [Chunk], engineData: Data = Data(), roomProtocol: Int? = nil) {
         self.engine = engine
         self.engineCommit = engineCommit
         self.title = title
         self.gameBuild = gameBuild
         self.buildKey = buildKey
         self.chunks = chunks
-        self.signatureExpires = signatureExpires
         self.engineData = engineData
         self.roomProtocol = roomProtocol
     }
@@ -253,7 +250,7 @@ public struct InstallState: Hashable, Sendable {
         case building(BuildStanding?, paused: Reason? = nil)
         case downloadable
         case downloading(TransferProgress)
-        /// Verifying the chunks and laying them out for the engine; the host already signed the code.
+        /// Verifying the chunks and laying them out for the engine, with the code signed for this device.
         case placing
         /// The preparation stopped; the installed build, if any, is untouched.
         case failed(Reason)

@@ -224,6 +224,9 @@ struct SettingsHome: View {
             if let console = app.systemFiles() {
                 PageLink("Console Files") { ConsoleFilesView(model: console) }
             }
+            if let signing = app.gameSigning {
+                PageLink("Game Signing") { GameSigningView(model: signing) }
+            }
             if let burrow = app.identity.burrow {
                 PageLink("Network") { NetworkView(model: app.network(on: burrow)) }
             }

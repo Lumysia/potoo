@@ -157,6 +157,7 @@ public struct OpenedApp: Sendable {
             players: players,
             thisMac: thisMacHost,
             systemFiles: parts.systemFiles,
+            gameSigning: parts.signer.takesCertificates ? parts.signer : nil,
             cheats: parts.cheats,
             amiibo: parts.amiibo,
             importFolder: Assembly.importFolder(root: parts.root)

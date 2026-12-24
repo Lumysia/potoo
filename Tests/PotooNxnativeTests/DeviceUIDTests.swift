@@ -42,7 +42,7 @@ import Testing
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("potoo-uid-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let places = NxnativePlaces(root: root, caches: root.appendingPathComponent("caches", isDirectory: true))
-        let runtime = NxnativeRuntime(places: places)
+        let runtime = NxnativeRuntime(places: places, signer: .plain)
         await #expect(throws: Reason.malformed) { try await runtime.adoptDeviceIdentity("not hex") }
         try await runtime.adoptDeviceIdentity("00AB00CD00EF0011")
         #expect(DeviceUID.device(places) == "00ab00cd00ef0011")

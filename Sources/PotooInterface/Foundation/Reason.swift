@@ -37,6 +37,11 @@ public struct Reason: Error, Hashable, Codable, Sendable, CustomStringConvertibl
 
     private static let passing: Set<String> = Set([offline, notEnoughSpace, noOnlineIdentity, unknownHost, gamesLocationDisconnected].map(\.code))
 
+    /// Whether the signing page is where the player puts this right.
+    public var asksForCertificate: Bool {
+        [Reason.signingCertificateNeeded, .signingCertificateExpired, .signingCertificateForAnotherApp].contains { $0.code == code }
+    }
+
     /// The code with only the details that are numbers (sizes, counts), for log lines, which
     /// carry no names or text.
     public var logged: String {
@@ -91,7 +96,17 @@ extension Reason {
     /// device; a newer build of the game can. It still plays outside rooms.
     public static let engineTooOldForRooms = declare("engine-too-old-for-rooms")
     public static let firstLaunchFailed = declare("first-launch-failed")
-    public static let signatureExpired = declare("signature-expired")
+    /// This device has no certificate to sign games with, and iOS runs only signed code.
+    public static let signingCertificateNeeded = declare("signing-certificate-needed")
+    public static let signingCertificateExpired = declare("signing-certificate-expired")
+    /// The app was installed with another certificate (`team` when even the team differs), so the
+    /// system wouldn't load what this one signs.
+    public static let signingCertificateForAnotherApp = declare("signing-certificate-for-another-app")
+    /// The file isn't a certificate with its private key.
+    public static let signingCertificateUnreadable = declare("signing-certificate-unreadable")
+    public static let signingPasswordWrong = declare("signing-password-wrong")
+    /// The game's code couldn't be signed on this device, or the system doesn't accept its signature.
+    public static let signingFailed = declare("signing-failed")
     public static let buildFailed = declare("build-failed")
     /// This machine has no engine set up to build with, so it can't be a build host yet.
     public static let engineNotSetUp = declare("engine-not-set-up")

@@ -12,8 +12,6 @@ extension GameIdentity {
         if let icon = try iconFile() { try? IconRenderer.reshape(icon) }
         _ = try writeNames()
         removeVolumeDetritus()
-        try ExternalTool.run("/usr/bin/codesign", ["--force", "--sign", "-", "--preserve-metadata=identifier,entitlements,requirements,flags,runtime", app.path])
-        removeVolumeDetritus()
         do {
             try FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: app.path)
         } catch {
