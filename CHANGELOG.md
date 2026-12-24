@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A friend you add sees what you posted on Activity before, for as long as posts are kept, with its comments and likes. They only saw what you posted after adding them.
 - Surprise Trade in Pokémon Scarlet and Violet no longer stops before a Pokémon is sent. Two players in the room each send one, and the two are swapped. Whoever opens the room needs this Potoo.
 - The room answers a check that games make before an online trade. Pokémon Scarlet and Violet ended the trade there and said the service was under maintenance (2-ALZXA-0019, 2-ALZYA-0019). Whoever opens the room needs this Potoo.
 - Friends with the other version of a paired game, such as Pokémon Scarlet and Violet, see each other's rooms and can join them, and public rooms too. Both games have to be at the same version, and everyone in the room needs this Potoo.

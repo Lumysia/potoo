@@ -211,7 +211,8 @@ public final class AppModel {
         async let now: Void = play.followNow()
         async let imports: Void = saveImport.pickUp()
         async let appearance: Void = appearance.follow()
-        _ = await (library, overlay, now, imports, appearance)
+        async let earlierPosts: Void = EarlierPosts(identity: identity, hosts: hostPeople).follow()
+        _ = await (library, overlay, now, imports, appearance, earlierPosts)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {
