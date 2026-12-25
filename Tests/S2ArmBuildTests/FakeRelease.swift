@@ -34,11 +34,12 @@ struct FakeRelease {
           exit 1
         fi
         root="$out/roots/lantern@1"
-        mkdir -p "$out/logs" "$out/extract/aoc/1" "$root"/{exefs,pkg,shaders/direct,ctl} "$S2A_DIRECT_CACHE"
+        mkdir -p "$out/logs" "$out/extract/aoc/1" "$root"/{exefs,pkg,extract/s2x,shaders/direct/pipelines,ctl} "$S2A_DIRECT_CACHE"
         echo dlc > "$out/extract/aoc/1/data"
         ln -s "$out/extract/aoc" "$root/aoc"
         { printf NSO0; head -c 60 /dev/zero; printf '\001\253'; head -c 14 /dev/zero; echo code; } > "$root/exefs/main"
         echo library > "$root/shaders/direct/keys.tsv"
+        echo pipeline > "$root/shaders/direct/pipelines/p1.mtl4archive"
         touch "$root/.root_src" "$root/aoc.log" "$root/pkg/app.ipa"
         truncate -s 64M "$root/romfs.std"
         echo "$root" > "$out/logs/mac_root.txt"

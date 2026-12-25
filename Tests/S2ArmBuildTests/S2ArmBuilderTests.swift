@@ -68,6 +68,21 @@ struct S2ArmBuilderTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: engine.job().workFolder.path) == ["cache"])
     }
 
+    #if canImport(Darwin)
+    @Test func pipelinesAreSentCompressedAsTheEngineReadsThem() async throws {
+        let engine = try FakeRelease()
+        defer { engine.remove() }
+        _ = try engine.file("a.nsp", "base 0100000000010000 0 aarch64")
+        let output = try await engine.builder.build(engine.job()) { _ in }
+        let laid = engine.root.appending(path: "laid")
+        try Ustar.extract(#require(output.parts.last).file, into: laid)
+        let pipelines = laid.appending(path: "direct/pipelines")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: pipelines.path) == ["p1.mtl4archive.lzfse"])
+        let archive = try NSData(contentsOf: pipelines.appending(path: "p1.mtl4archive.lzfse"), options: []).decompressed(using: .lzfse)
+        #expect(String(decoding: archive as Data, as: UTF8.self) == "pipeline\n")
+    }
+    #endif
+
     @Test func whatTheEngineSaysStoppedItIsTheReason() async throws {
         let engine = try FakeRelease()
         defer { engine.remove() }
