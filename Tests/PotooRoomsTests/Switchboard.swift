@@ -67,6 +67,7 @@ final class TestHostedRoom: BurrowCore.FriendRoom, PublicRoomHost {
     let requests: AsyncStream<BurrowCore.JoinRequest>
     let asking: AsyncStream<BurrowCore.JoinRequest>.Continuation
     let isPublic: Bool
+    let isDropping = Mutex(false)
 
     init(id: RoomID, me: PeerDevice, limit: Int?, isPublic: Bool) {
         self.id = id
@@ -126,6 +127,7 @@ final class TestHostedRoom: BurrowCore.FriendRoom, PublicRoomHost {
     }
 
     func route(_ bytes: Data, from sender: PeerDevice, to recipient: RoomRecipient, datagram: Bool) {
+        guard !isDropping.withLock({ $0 }) else { return }
         let guests = state.withLock { $0.guests }
         let packet = RoomPacket(from: sender, bytes: bytes)
         switch recipient {

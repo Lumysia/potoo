@@ -202,6 +202,7 @@ public struct RoomDiagnostics: Hashable, Sendable {
 public enum RoomChange: Hashable, Sendable {
     case state(RoomRef)
     case diagnostics(RoomRef)
+    case chat(RoomRef)
     case publicRooms
     case friendRooms
     case closed(RoomRef)
@@ -282,6 +283,16 @@ public protocol Rooms: Sendable {
     func joined() async -> [RoomRef]
     func state(of room: RoomRef) async -> RoomState?
     func diagnostics(of room: RoomRef) async -> RoomDiagnostics?
+    /// The room's chat: everyone with a seat reads and writes it, whoever comes in later reads
+    /// the lines kept so far, and nothing of it is stored anywhere. Nil once this device is out.
+    func chat(of room: RoomRef) async -> RoomChat?
+    /// Says something to everyone in the room. A guest's line shows as sending until the host
+    /// took it. `malformed` when empty, `tooLarge` past `RoomLine.Body.textBytes`, `busy` when
+    /// the host itself says too much at once.
+    func say(_ body: RoomLine.Body, in room: RoomRef) async throws(Reason)
+    /// Tries a failed line once more, by its id; the host never takes one line twice.
+    func sayAgain(_ line: UUID, in room: RoomRef) async throws(Reason)
+    func markChatRead(in room: RoomRef) async
     func changes() -> AsyncStream<RoomChange>
 }
 

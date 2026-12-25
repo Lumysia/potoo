@@ -45,6 +45,8 @@ public actor RoomsModule: Rooms {
         var sessions: [SessionID: any EngineSession] = [:]
         var playable: Set<SessionID> = []
         var tasks: [Task<Void, Never>] = []
+        var chat = RoomChatLog()
+        var outbox: AsyncStream<RoomChatLog.Unsent>.Continuation?
 
         var host: Host? {
             get { if case .host(let host) = role { host } else { nil } }
@@ -84,6 +86,7 @@ public actor RoomsModule: Rooms {
     let records: RecordsModule
     private let serverLog: @Sendable (String) -> Void
     let sentInvites: SentInvites?
+    let sayWait: Duration
     var parts: Parts?
     var rooms: [RoomRef: Entry] = [:]
     var hidden: Set<String> = []
@@ -100,9 +103,10 @@ public actor RoomsModule: Rooms {
     private var opening = false
     let hub = EventHub<RoomChange>()
 
-    public init(server: any RoomServer, records: RecordsModule, sentInvites: URL? = nil, serverLog: @escaping @Sendable (String) -> Void = Log("room-server").note) {
+    public init(server: any RoomServer, records: RecordsModule, sentInvites: URL? = nil, sayWait: Duration = .seconds(10), serverLog: @escaping @Sendable (String) -> Void = Log("room-server").note) {
         self.server = server
         self.records = records
+        self.sayWait = sayWait
         self.serverLog = serverLog
         self.sentInvites = sentInvites.map(SentInvites.init(file:))
     }
@@ -287,6 +291,7 @@ public actor RoomsModule: Rooms {
             await self?.ended(id, by: end)
         }]
         rooms[id] = entry
+        sendLines(in: id, through: link)
         let asked = ContinuousClock.now
         Self.log.note("seat room=\(id.rawValue) phase=asking")
         let answer = FirstAnswer<Int>()

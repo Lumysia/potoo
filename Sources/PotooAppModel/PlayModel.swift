@@ -35,6 +35,8 @@ public final class PlayModel {
     public var roomInTheWay: RoomState?
     public private(set) var overlay: InGameOverlayModel?
     public private(set) var now: NowPlaying?
+    /// The chat of the room this device is in, one for every place that shows it.
+    public private(set) var chat: RoomChatModel?
     public var failure: Reason?
     public let prompts: LaunchPrompts
     private var launchTask: Task<Reason?, Never>?
@@ -214,6 +216,7 @@ public final class PlayModel {
                 for await change in rooms {
                     switch change {
                     case .state, .closed: await self.reloadNow()
+                    case .chat(let room): await self.reloadChat(of: room)
                     case .diagnostics, .publicRooms, .friendRooms: break
                     }
                 }
@@ -225,6 +228,16 @@ public final class PlayModel {
         let session = await services.sessions.current()
         let room = if let id = session?.room { await services.rooms.state(of: id) } else { await services.rooms.hosted() }
         now = NowPlaying.make(session: session, room: room)
+        let open = room.flatMap { $0.isClosed ? nil : $0.id }
+        if chat?.room != open {
+            chat = open.map { RoomChatModel(room: $0, services: services) }
+            await chat?.reload()
+        }
+    }
+
+    private func reloadChat(of room: RoomRef) async {
+        guard let chat, chat.room == room else { return }
+        await chat.reload()
     }
 
     public func closeHostedRoom(_ room: RoomRef) async {
@@ -240,7 +253,7 @@ public final class PlayModel {
             switch change {
             case .friendRooms: await reloadPanel()
             case .state, .closed: await refreshHostedRoom()
-            case .diagnostics, .publicRooms: break
+            case .diagnostics, .chat, .publicRooms: break
             }
         }
     }

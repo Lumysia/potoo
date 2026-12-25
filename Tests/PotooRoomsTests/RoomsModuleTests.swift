@@ -364,11 +364,11 @@ struct Device {
 
     static let accounts = ["Mira": "00000000000000a1", "Ines": "00000000000000b2", "Kai": "00000000000000c3", "Noor": "00000000000000d4"]
 
-    @MainActor init(_ board: Switchboard, name: String, scenario: BurrowFake.FakeScenario? = nil, sentInvites: URL? = nil) async {
+    @MainActor init(_ board: Switchboard, name: String, scenario: BurrowFake.FakeScenario? = nil, sentInvites: URL? = nil, sayWait: Duration = .seconds(10)) async {
         burrow = FakeBurrow(scenario ?? .fresh(name))
         me = PeerDevice(person: burrow.me, device: burrow.thisDevice)
         records = RecordsModule(server: server, settings: settings, accounts: { [weak board] _, person in board?.accounts.withLock { $0[person.rawValue] } })
-        rooms = RoomsModule(server: server, records: records, sentInvites: sentInvites)
+        rooms = RoomsModule(server: server, records: records, sentInvites: sentInvites, sayWait: sayWait)
         board.accounts.withLock { $0[me.person.description] = Self.accounts[name] }
         await settings.register(GameRecordSettings.definitions, from: "scores", for: nil)
         try! await burrow.burrow.data.register(DataKinds.all)

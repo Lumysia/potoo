@@ -63,7 +63,7 @@ public final class FriendProfileModel: BurrowActing {
         for await change in services.rooms.changes() {
             switch change {
             case .friendRooms, .state, .closed: await reloadRooms()
-            case .diagnostics, .publicRooms: break
+            case .diagnostics, .chat, .publicRooms: break
             }
         }
     }

@@ -162,6 +162,7 @@ A device has players, like a console's users: each has a name and a picture (a r
 | A game's mods on the device | Workshop | The mods folder, a folder per game and per mod | Every player on this device | Not synced; shared as workshop entries |
 | Shared mods | Workshop | The conversations they were sent in | The people of that conversation | Burrow messages (the entry) and files (its archive) |
 | Rooms, seat tables | Rooms | Host memory, members cache | Room members | Host sends versioned tables over Burrow live channels |
+| Room chat | Rooms | Host and members, memory only | Room members | Host numbers each line and sends it to every seat over the Burrow room |
 | Friends, groups, chat, identity, devices | Burrow | Burrow's database | Burrow's rules | Burrow |
 | Screenshots | The engine | The device's photo library on iPhone and iPad, files in the Pictures folder on a Mac | The player | Not synced by the app |
 
