@@ -263,9 +263,9 @@ private struct ContinuePlayingCover: View {
 
     var body: some View {
         CoverButton(game: game, primary: actions)
-            .inputFocus(isFocused, .lift)
             .frame(width: side)
             .coverTransitionSource(game.id)
+            .inputFocus(isFocused, .lift)
             .gameContextMenu(game, primary: actions)
     }
 
