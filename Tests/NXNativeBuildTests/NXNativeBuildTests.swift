@@ -4,6 +4,7 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 import PotooNxnative
+import PotooTestSupport
 import Testing
 
 struct NXNativeBuildTests {
@@ -72,7 +73,7 @@ struct NXNativeBuildTests {
         """.utf8).write(to: engine.appending(path: "dm/gfx/tools/own_compilers.py"))
         let picked = { (versions: [String]) async throws -> String? in
             let found = versions.map { Xcode(developer: "/\($0)", compiler: Compiler(version: $0, build: "1", metal: "1")) }
-            let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/nowhere", python: "/usr/bin/python3", keys: "/keys"), root: root, xcodes: Xcodes(find: { found }))
+            let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/nowhere", python: SystemPython.path, keys: "/keys"), root: root, xcodes: Xcodes(find: { found }))
             return try await builder.compiler(at: "abcdef1")?.version
         }
         #expect(try await picked(["26.0", "27.2", "27.3"]) == "27.2")

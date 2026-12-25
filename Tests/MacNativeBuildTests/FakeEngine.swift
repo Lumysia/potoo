@@ -4,6 +4,7 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 import PotooMacNative
+import PotooTestSupport
 
 /// A repository laid out as the engine's is, whose tools answer from what the test's files hold.
 struct FakeEngine {
@@ -136,7 +137,7 @@ struct FakeEngine {
         commit = String(try await Tool.output("/usr/bin/git", ["-C", origin.path, "rev-parse", "HEAD"], environment: environment).prefix(9))
         let keys = root.appending(path: "keys")
         try Data(Self.keys.utf8).write(to: keys)
-        builder = MacNativeBuilder(config: MacNativeConfig(repository: origin.path, python: "/usr/bin/python3", keys: keys.path, home: root.appending(path: "home").path, path: "/usr/bin:/bin"), root: root.appending(path: "output"), xcodes: Xcodes(find: { xcodes }))
+        builder = MacNativeBuilder(config: MacNativeConfig(repository: origin.path, python: SystemPython.path, keys: keys.path, home: root.appending(path: "home").path, path: "/usr/bin:/bin"), root: root.appending(path: "output"), xcodes: Xcodes(find: { xcodes }))
     }
 
     func file(_ name: String, _ text: String) throws -> URL {
