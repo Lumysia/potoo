@@ -101,6 +101,9 @@ struct GameInstallerTests {
         #expect(state.current?.request == third.request && state.fallback?.request == first.request)
         try await rig.installer.rollBack(rig.title)
         #expect(await rig.state().current?.request == first.request)
+        let chosen = await rig.library.choice(for: rig.title)
+        #expect(chosen?.update == nil && chosen?.dlc == [])
+        #expect(await rig.state().update == nil)
         await #expect(throws: Reason.noFallback) { try await rig.installer.rollBack(rig.title) }
         await rig.finish()
     }

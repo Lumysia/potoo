@@ -222,6 +222,10 @@ public actor GameInstaller: Installer {
             return Effects(collect: true)
         }
         await apply(effects, to: title)
+        if var made = fallback.choice {
+            made.chosen = now()
+            try await library.choose(made)
+        }
     }
 
     /// A failed first launch rolls back at once when the fallback is whole, otherwise once it is

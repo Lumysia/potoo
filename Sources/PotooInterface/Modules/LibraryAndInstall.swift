@@ -107,7 +107,8 @@ public protocol Installer: Sendable {
     func delete(_ title: TitleID) async throws(Reason)
     /// Checks every installed chunk against its digest; damaged chunks are fetched again.
     func verify(_ title: TitleID) async throws(Reason)
-    /// Goes back to the fallback build, while the current one has not yet played once.
+    /// Goes back to the fallback build, while the current one has not yet played once, and makes
+    /// the choice it was made from the game's choice again, so it isn't offered as an update.
     func rollBack(_ title: TitleID) async throws(Reason)
     /// The play-sessions module reports a build's first launch; a playable one drops the fallback.
     func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async
