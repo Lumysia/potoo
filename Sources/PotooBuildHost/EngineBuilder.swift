@@ -136,6 +136,9 @@ public protocol EngineBuilder: Sendable {
 
     var packageExtensions: Set<String> { get }
 
+    /// Whether Potoo runs the engine as its makers release it, so its versions are named as theirs.
+    var isUnmodified: Bool { get }
+
     func isGame(_ application: URL) -> Bool
 
     /// The devices the engine at `commit` builds this version of a game it reads for.
@@ -167,6 +170,8 @@ public protocol EngineBuilder: Sendable {
 }
 
 extension EngineBuilder {
+    public var isUnmodified: Bool { false }
+
     public func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass] {
         traits.targets.map(\.device)
     }

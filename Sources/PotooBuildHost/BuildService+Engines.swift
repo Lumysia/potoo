@@ -14,6 +14,11 @@ public struct EngineSetup: Sendable {
         self.versions = versions
         self.setting = setting
     }
+
+    /// Adds `commit` as the engine's newest version, named as upstream's when it is upstream's own.
+    public mutating func add(_ commit: String, upstream: String?, isUpstream: Bool) throws(Reason) -> EngineVersion {
+        try versions.add(commit, upstream: upstream, isUpstream: isUpstream || builder.isUnmodified)
+    }
 }
 
 struct HostedEngine {

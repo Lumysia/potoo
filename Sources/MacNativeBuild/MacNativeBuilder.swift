@@ -10,6 +10,7 @@ import Synchronization
 public struct MacNativeBuilder: EngineBuilder {
     public static let id: EngineID = .macNative
     public let packageExtensions: Set<String> = ["nsp", "nsz", "xci", "xcz"]
+    public let isUnmodified = true
 
     public let traits = EngineTraits(
         engine: id,
