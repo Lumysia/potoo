@@ -64,6 +64,7 @@ private extension Station {
 }
 
 private let person = SaveOwner.person(FakeScenario.player)
+private let house = SaveOwner.device(of: FakeScenario.player)
 private let first = SavePart.player(.primary)
 
 @Suite struct SeparationTests {
@@ -92,7 +93,7 @@ private let first = SavePart.player(.primary)
         #expect(await asked.questions.isEmpty)
         #expect(commit.part == .device)
         #expect(await phone.local(.device) == "day 3")
-        #expect(await phone.inCloud(.device) == "day 3")
+        #expect(await phone.inCloud(house) == "day 3")
         #expect(await phone.inCloud(person) == nil)
         let history = try await phone.saves.lineage(of: game.title, part: .device)
         #expect(history.heads.map(\.digest) == [commit.digest])
@@ -115,7 +116,7 @@ private let first = SavePart.player(.primary)
         #expect(await phone.local(first) == "mira 3")
         #expect(await phone.local(.device) == "house 2")
         #expect(await phone.inCloud(person) == "mira 3")
-        #expect(await phone.inCloud(.device) == "house 2")
+        #expect(await phone.inCloud(house) == "house 2")
         let again = RecordedDecisions(choosing: nil)
         try await phone.play(again)
         #expect(await again.questions.isEmpty)
@@ -149,7 +150,7 @@ private let first = SavePart.player(.primary)
         #expect(await asked.questions.isEmpty)
         for kind in kinds {
             #expect(await phone.local(SavePart(kind, of: .primary)) == "\(kind) 2")
-            #expect(await phone.inCloud(kind == .device ? .device : person) == "\(kind) 2")
+            #expect(await phone.inCloud(kind == .device ? house : person) == "\(kind) 2")
         }
     }
 
@@ -172,12 +173,32 @@ private let first = SavePart.player(.primary)
         let asked = RecordedDecisions(choosing: .local)
         try await mac.play(asked)
         #expect(await asked.questions.count == 1)
-        #expect(await mac.inCloud(.device) == "day 2 on the old app")
+        #expect(await mac.inCloud(house) == "day 2 on the old app")
         #expect(try await mac.saves.snapshots(of: game.title, part: .device).contains { $0.digest == island("day 2 on the new app").digest })
         let phoneNow = RecordedDecisions(choosing: nil)
         try await phone.play(phoneNow)
         #expect(await phoneNow.questions.isEmpty)
         #expect(await phone.local(.device) == "day 2 on the old app")
+    }
+
+    @Test func whatAnotherDevicePlayedInTheOldPlaceIsTakenWhenThisOneUpdates() async throws {
+        let scenario = try await FakeScenario.standard()
+        let mac = try Station(scenario.device, cloud: scenario.cloud)
+        await mac.fake.engine.setSaveKinds([.device], of: game.title)
+        let before = Before(saves: [island("day 1"), island("day 2")])
+        try await before.leave(1, on: mac, cloud: 1)
+        var history = (0...1).map { before.entry($0, on: scenario.device.info.id) }
+        for index in history.indices { history[index].part = .device }
+        history.append(SaveLineageEntry(id: "tablet-1", title: game.title, part: .device, digest: FakeDigest.of("day 3"), parents: ["old-1"], device: "tablet", peer: "tablet-peer", gameBuild: "build", at: Date(timeIntervalSince1970: 1_790_000_100), origin: .played))
+        await scenario.cloud.setUnownedDevice(Data("day 3".utf8), of: game.title, history: history)
+
+        let asked = RecordedDecisions(choosing: nil)
+        try await mac.play(asked, saving: "day 4")
+        #expect(await asked.questions.isEmpty)
+        #expect(await mac.inCloud(house) == "day 4")
+        let lineage = try await mac.saves.lineage(of: game.title, part: .device)
+        #expect(lineage.heads.first?.parents == ["tablet-1"])
+        #expect(lineage.heads.count == 1)
     }
 
     @Test func twoPeopleOnTheirOwnDevicesEachKeepTheirs() async throws {
@@ -198,7 +219,7 @@ private let first = SavePart.player(.primary)
             #expect(await station.local(first) == "\(name) 3")
             #expect(await station.local(.device) == "\(name)'s house 2")
             #expect(await station.inCloud(owner) == "\(name) 3")
-            #expect(await station.inCloud(.device) == "\(name)'s house 2")
+            #expect(await station.inCloud(name == "mira" ? house : .device(of: "person-noor")) == "\(name)'s house 2")
         }
         #expect(await phone.inCloud(.person("person-noor")) == nil)
         #expect(await duo.inCloud(person) == nil)
@@ -218,7 +239,7 @@ private let first = SavePart.player(.primary)
             #expect(await asked.questions.isEmpty)
             #expect(await station.local(.device) == day)
         }
-        #expect(await phone.inCloud(.device) == "day 3")
+        #expect(await phone.inCloud(house) == "day 3")
         #expect(try await phone.saves.lineage(of: game.title, part: .device).heads.count == 1)
     }
 

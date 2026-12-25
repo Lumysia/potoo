@@ -44,8 +44,9 @@ extension SavesModule {
         }
         let place: SaveCloudPlace
         do throws(Reason) {
-            try await cloud.download(title)
             place = try await self.place(of: title, in: cloud)
+            try await cloud.download(title, at: place)
+            try await claimDeviceSave(title, game, cloud, into: place)
             try await separateCloud(title, game, cloud, into: place)
             if part == .device { try await takeEarlyImport(of: title, game, from: place) }
         } catch {

@@ -74,6 +74,15 @@ struct FakeGame {
         _ = FileManager.default.createFile(atPath: GameLayout(folder: build.folder).launcher.deletingLastPathComponent().appendingPathComponent("go").path, contents: nil)
     }
 
+    func keep(_ kinds: Set<SaveKind>) throws {
+        var control = Data(count: 0x4000)
+        if kinds.contains(.player) { control[0x3082] = 1 }
+        if kinds.contains(.device) { control[0x3092] = 1 }
+        let file = GameLayout(folder: build.folder).control
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try control.write(to: file)
+    }
+
     func launchEnvironment(_ session: SessionID) throws -> String {
         try String(contentsOf: root.appendingPathComponent("engine/sessions/\(session.rawValue)/launch.env"), encoding: .utf8)
     }
@@ -267,7 +276,7 @@ extension EngineEvent {
         let game = try FakeGame()
         defer { game.remove() }
         let runtime = NxnativeRuntime(places: NxnativePlaces(root: game.root.appendingPathComponent("engine", isDirectory: true), caches: game.root.appendingPathComponent("caches", isDirectory: true)), signer: .plain, starter: ChildProcessStarter(), heartbeat: .milliseconds(50), saves: calls)
-        let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "person-1"])
+        let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [.primary: "person-1"], device: nil)
         let stale = game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [.player(.primary): SaveStart(choice: .cloud, against: "older")], cloud: cloud))
         await #expect(throws: Reason.cloudChanged) { try await runtime.start(stale) }
         #expect(await runtime.unsettledSessions().isEmpty)
@@ -275,6 +284,34 @@ extension EngineEvent {
         let session = try await runtime.start(current)
         for await _ in session.events() {}
         #expect(await runtime.unsettledSessions().map(\.buildRequest) == ["request-1"])
+    }
+
+    @Test(arguments: [Set([SaveKind.player]), [.device], [.player, .device]])
+    func theEngineIsOnlyGivenTheFolderOfTheSavesItSends(_ kinds: Set<SaveKind>) async throws {
+        let calls = DataFileHash(cloudVersion: SaveVersion(digest: "d1", modified: Date()))
+        let game = try FakeGame()
+        defer { game.remove() }
+        try game.keep(kinds)
+        let runtime = FakeGame.runtime(at: game.root, saves: calls)
+        let folder = game.root.appendingPathComponent("cloud", isDirectory: true), owned = folder.appendingPathComponent("owned", isDirectory: true)
+        let cloud = SaveCloudPlace(folder: folder, people: [.primary: "person-1"], device: SaveCloudPlace.Device(owner: "person-1", folder: owned))
+        let starts = Dictionary(uniqueKeysWithValues: kinds.map { (SavePart($0, of: .primary), SaveStart(choice: .cloud, against: "d1")) })
+        let session = try await runtime.start(game.plan("start frame end:quit exit:0", saves: SavePlan(starts: starts, cloud: cloud)))
+        for await _ in session.events() {}
+        let environment = try game.launchEnvironment(session.id).split(separator: "\n").map(String.init)
+        #expect(environment.contains("DM_SAVE_SYNC=\((kinds == [.device] ? owned : folder).path)"))
+        #expect(environment.contains("DM_SAVE_SYNC_DEVICE_CHOICE=\(kinds == [.device] ? "cloud:d1" : "offline")"))
+        #expect(environment.contains("DM_SAVE_SYNC_CHOICE=cloud:d1") == kinds.contains(.player))
+    }
+
+    @Test func aDeviceSaveNobodyOwnsStaysHere() async throws {
+        let game = try FakeGame()
+        defer { game.remove() }
+        try game.keep([.device])
+        let cloud = SaveCloudPlace(folder: game.root.appendingPathComponent("cloud", isDirectory: true), people: [:], device: nil)
+        let session = try await game.runtime.start(game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [:], cloud: cloud)))
+        for await _ in session.events() {}
+        #expect(try game.launchEnvironment(session.id).contains("DM_SAVE_SYNC=0"))
     }
 
     @Test func aGamesCacheIsMeasuredAndClearedButNotWhileItRuns() async throws {

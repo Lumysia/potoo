@@ -66,7 +66,7 @@ extension SavesModule {
         try result.get()
     }
 
-    private func isWaiting(_ title: TitleID, _ place: JointPlace) async throws(Reason) -> Bool {
+    func isWaiting(_ title: TitleID, _ place: JointPlace) async throws(Reason) -> Bool {
         let player = player
         return try await reading(store) { db in try !SavesTables.isSeparated(title, player, place, in: db) }
     }

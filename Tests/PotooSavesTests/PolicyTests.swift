@@ -15,12 +15,12 @@ import Testing
 
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await phone.saves.connect(burrow.burrow.data, as: "phone-peer")
+        await phone.saves.connect(burrow.burrow.data, as: "phone-peer") { _ in false }
         let chosen = SavePolicy(title: game.title, consoleUser: "00112233aabbccdd", chosen: Date(timeIntervalSince1970: 1_700_000_000))
         try await phone.saves.setPolicy(chosen)
         #expect(try await burrow.burrow.data.values(in: LatestRecords<String, SavePolicy>(SavePolicy.self))[game.title.rawValue] == chosen)
 
-        await mac.saves.connect(burrow.burrow.data, as: "mac-peer")
+        await mac.saves.connect(burrow.burrow.data, as: "mac-peer") { _ in false }
         #expect(await mac.saves.policy(of: game.title) == chosen)
         let id = try await mac.sessions.start(LaunchRequest(title: game.title), decisions: RecordedDecisions(choosing: .local))
         let session = try #require(await mac.fake.engine.session(id))

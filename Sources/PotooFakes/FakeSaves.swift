@@ -52,18 +52,15 @@ public actor FakeSaves: Saves {
         guard case .available = status else {
             return Comparison(cloud: status, check: .ask(.cloudUnavailable(.cloudUnavailable)))
         }
-        try await cloud.download(title)
-        let folder = try await cloud.folder(of: title)
-        let report = try await engine.saveReport(of: title, part: part, cloud: SaveCloudPlace(folder: folder, people: people))
+        let place = try await cloud.place(of: title, people: people)
+        try await cloud.download(title, at: place)
+        let report = try await engine.saveReport(of: title, part: part, cloud: place)
         let lineage = try await cloud.lineage(of: title, owner: owner, as: part)
-        return Comparison(cloud: status, folder: folder, report: report, check: Self.decide(report, lineage, expected))
+        return Comparison(cloud: status, folder: place.folder, report: report, check: Self.decide(report, lineage, expected))
     }
 
     private func owner(of part: SavePart) -> SaveOwner? {
-        switch part {
-        case .device: .device
-        case .player(let slot): people[slot].map(SaveOwner.person)
-        }
+        people.owner(of: part)
     }
 
     private static func decide(_ report: SaveReport, _ lineage: SaveLineage, _ expected: Digest?) -> SaveCheck {
@@ -98,7 +95,7 @@ public actor FakeSaves: Saves {
 
     public func plan(_ title: TitleID, playing slot: UserSlot, decisions: [SavePart: SaveDecision]) async throws(Reason) -> SavePlan {
         let offline = decisions[.player(slot)]?.choice == .offline || decisions.values.allSatisfy { $0.choice == .offline }
-        let place = offline ? nil : SaveCloudPlace(folder: try await cloud.folder(of: title), people: people)
+        let place = offline ? nil : try await cloud.place(of: title, people: people)
         var reports: [SavePart: SaveReport] = [:]
         for (part, decision) in decisions {
             let syncing = decision.choice != .offline
@@ -223,9 +220,12 @@ public actor FakeSaves: Saves {
         for (title, part) in known.sorted(by: { $0.key < $1.key }).map(\.value) { await send(title, part) }
     }
 
+    public func sendWaiting(of title: TitleID) async {
+        for (known, part) in known.sorted(by: { $0.key < $1.key }).map(\.value) where known == title { await send(title, part) }
+    }
+
     private func send(_ title: TitleID, _ part: SavePart) async {
-        guard owner(of: part) != nil, case .available = await cloud.status(), let folder = try? await cloud.folder(of: title) else { return }
-        let place = SaveCloudPlace(folder: folder, people: people)
+        guard owner(of: part) != nil, case .available = await cloud.status(), let place = try? await cloud.place(of: title, people: people) else { return }
         let history = await lineage(title, part)
         guard !history.forked, let tip = history.heads.first, let report = try? await engine.saveReport(of: title, part: part, cloud: place) else { return }
         guard let local = report.local, local.digest == tip.digest, report.cloud?.digest != local.digest else { return }

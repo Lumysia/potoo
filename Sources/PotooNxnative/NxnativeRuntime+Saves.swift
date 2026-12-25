@@ -78,11 +78,19 @@ extension NxnativeRuntime {
         return try await offThePool { () throws(Reason) in try saves.separateCloud(title, kinds: kinds, from: folder, slot: slot, into: cloud) }
     }
 
-    func checkCloud(_ plan: SessionPlan) async throws(Reason) {
+    public func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason) {
+        let saves = saves
+        try await offThePool { () throws(Reason) in try saves.claimDevice(title, from: folder, into: cloud) }
+    }
+
+    func checkCloud(_ plan: SessionPlan, kinds: Set<SaveKind>) async throws(Reason) {
         guard let cloud = plan.saves.cloud else { return }
         for (part, start) in plan.saves.starts.sorted(by: { $0.key < $1.key }) where start.choice != .offline {
             let report = try await saveReport(of: plan.build.title, part: part, cloud: cloud)
             guard report.cloud?.digest == start.against else { throw Reason.cloudChanged }
+            guard part == .device, kinds != [.device] else { continue }
+            let saves = saves, title = plan.build.title
+            try await offThePool { () throws(Reason) in try saves.allowDeviceSend(of: title, over: start.against) }
         }
     }
 

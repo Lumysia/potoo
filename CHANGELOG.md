@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A save the whole device shares, like an Animal Crossing: New Horizons island, stays with its owner when several people use Potoo with one iCloud account. Someone else's device took the island as its own and could save over it. The island goes on where it was on its owner's devices, once each of them has this Potoo; on another person's, a copy that was only taken over and never played on moves to the game's backups, and the game starts anew.
 - The comment bar under a post is the same as a chat's: the + is as tall as the field and adds photos or videos right there, and Send is a small arrow at the end of the field that appears once there is something to send. It had a larger + and a grey Send circle that stayed even when empty, and + opened a separate sheet that left what you had typed behind.
 - Buttons like Play and Get in Library, Like and Comment on Activity, and Deny or Join on a row are a light grey capsule with their label in your accent colour, as Get is in the App Store. They were a darker grey with black text and looked disabled.
 - A download goes on from where it was when the build host moves to a newer engine in the middle of it, and only what changed is fetched again. Potoo threw away what it had, so a large game could start over from nothing.

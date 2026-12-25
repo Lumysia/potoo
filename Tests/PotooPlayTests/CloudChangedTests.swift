@@ -40,6 +40,7 @@ private actor ChangingCloudSaves: Saves {
     func parts(of title: TitleID, for slot: UserSlot) async -> [SavePart] { await inner.parts(of: title, for: slot) }
     func eraseSaves(of slot: UserSlot) async throws(Reason) { try await inner.eraseSaves(of: slot) }
     func sendWaiting() async { await inner.sendWaiting() }
+    func sendWaiting(of title: TitleID) async { await inner.sendWaiting(of: title) }
     func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage { try await inner.lineage(of: title, part: part) }
     func restore(_ snapshot: SaveSnapshot) async throws(Reason) { try await inner.restore(snapshot) }
     func keepOutsideSave(_ folder: URL, of title: TitleID, part: SavePart, digest: Digest, taken: Date) async throws(Reason) {

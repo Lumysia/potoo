@@ -105,6 +105,10 @@ enum SavesTables {
         try Data.fetchAll(db, sql: "SELECT entry FROM \(lineage) WHERE appended = 0").map { try Wire.decode(SaveLineageEntry.self, from: $0) }
     }
 
+    static func appendAgain(_ title: TitleID, part: SavePart, in db: Database) throws {
+        try db.execute(sql: "UPDATE \(lineage) SET appended = 0 WHERE title = ? AND slot = ?", arguments: [title.rawValue, part.rawValue])
+    }
+
     static func insert(_ entry: SaveLineageEntry, in db: Database) throws {
         try record(entry, kept: false, in: db)
         try setCurrent(entry, in: db)

@@ -4,6 +4,7 @@ import PotooInterface
 enum JointPlace: String, Sendable {
     case here
     case cloud
+    case unowned
 }
 
 struct SaveSeparation: Sendable {

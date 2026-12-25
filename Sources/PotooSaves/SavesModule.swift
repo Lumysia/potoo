@@ -47,6 +47,7 @@ public actor SavesModule: Saves {
     let hub = EventHub<SaveChange>()
     let records: RecordSync
     var peer: String?
+    var isOwnPeer: (@Sendable (String) async -> Bool)?
     var listener: Task<Void, Never>?
     var separating: [String: Task<Result<Void, Reason>, Never>] = [:]
 
@@ -124,6 +125,12 @@ public actor SavesModule: Saves {
         for (title, part) in parts { await send(title, part) }
     }
 
+    public func sendWaiting(of title: TitleID) async {
+        await appendWaiting()
+        let parts = await Self.log.attempt("read-parts") { try await reading(store) { db in try SavesTables.parts(in: db) } } ?? []
+        for (known, part) in parts where known == title { await send(title, part) }
+    }
+
     /// The engine's send replaces only the cloud version it last saw, so another device's newer
     /// save is never overwritten.
     func send(_ title: TitleID, _ part: SavePart) async {
@@ -131,8 +138,9 @@ public actor SavesModule: Saves {
         do throws(Reason) {
             guard try await owner(of: part) != nil else { return }
             let game = try await ready(title)
-            try await cloud.download(title)
             let place = try await place(of: title, in: cloud)
+            try await cloud.download(title, at: place)
+            try await claimDeviceSave(title, game, cloud, into: place)
             try await separateCloud(title, game, cloud, into: place)
             let history = try await lineage(of: title, part: part)
             guard !history.forked, let tip = history.heads.first else { return }
@@ -174,14 +182,11 @@ public actor SavesModule: Saves {
     }
 
     func owner(of part: SavePart) async throws(Reason) -> SaveOwner? {
-        switch part {
-        case .device: .device
-        case .player(let slot): try await people()[slot].map(SaveOwner.person)
-        }
+        try await people().owner(of: part)
     }
 
     func place(of title: TitleID, in cloud: any SaveCloud) async throws(Reason) -> SaveCloudPlace {
-        SaveCloudPlace(folder: try await cloud.folder(of: title), people: try await people())
+        try await cloud.place(of: title, people: try await people())
     }
 
     func appendWaiting() async {

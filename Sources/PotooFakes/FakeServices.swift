@@ -7,6 +7,7 @@ public actor FakeSaveCloud: SaveCloud {
     private var saves: [String: (version: SaveVersion, data: Data)] = [:]
     private var lineages: [String: [DeviceRef: [SaveLineageEntry]]] = [:]
     private var joint: [TitleID: (save: FakeJointSave, history: [SaveLineageEntry])] = [:]
+    private var unowned: [TitleID: (save: Data, history: [SaveLineageEntry])] = [:]
     private var heldDevices: Set<DeviceRef> = []
     private var refusedHistory: Set<TitleID> = []
     private let hub = EventHub<TitleID>()
@@ -22,12 +23,26 @@ public actor FakeSaveCloud: SaveCloud {
         state = status
     }
 
-    public func folder(of title: TitleID) async throws(Reason) -> URL {
+    public func place(of title: TitleID, people: [UserSlot: PersonRef]) async throws(Reason) -> SaveCloudPlace {
         guard case .available = state else { throw .cloudUnavailable }
-        return URL(fileURLWithPath: "/fake-cloud/\(title)")
+        let folder = URL(fileURLWithPath: "/fake-cloud/\(title)")
+        return SaveCloudPlace(folder: folder, people: people, device: people.deviceOwner.map { SaveCloudPlace.Device(owner: $0, folder: folder.appendingPathComponent("\($0)")) })
     }
 
-    public func download(_ title: TitleID) async throws(Reason) {
+    public func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? {
+        guard case .available = state else { throw .cloudUnavailable }
+        return unowned[title].map { UnownedCloudSave(folder: URL(fileURLWithPath: "/fake-cloud/\(title)"), history: $0.history) }
+    }
+
+    public func setUnownedDevice(_ data: Data, of title: TitleID, history: [SaveLineageEntry]) {
+        unowned[title] = (data, history)
+    }
+
+    public func unownedDevice(of title: TitleID) -> Data? {
+        unowned[title]?.save
+    }
+
+    public func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {
         guard case .available = state else { throw .cloudUnavailable }
         downloaded.append(title)
     }
@@ -92,7 +107,7 @@ public actor FakeSaveCloud: SaveCloud {
 
     private static func key(_ title: TitleID, _ owner: SaveOwner) -> String {
         switch owner {
-        case .device: "\(title)/device"
+        case .device(let person): "\(title)/\(person)/device"
         case .person(let person): "\(title)/\(person)"
         }
     }
