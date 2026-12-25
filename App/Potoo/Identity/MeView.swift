@@ -33,7 +33,7 @@ struct MeView: View {
                     PlayersSection(players: players, active: player, editing: $editing, isAdding: $isAdding)
                 }
             }
-            .listRowBackground(Rectangle().fill(Theme.glassRow))
+            .listRowBackground(Rectangle().fill(Theme.artRow))
         }
         .scrollContentBackground(.hidden)
         .background {
