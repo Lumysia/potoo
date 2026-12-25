@@ -116,6 +116,7 @@ private struct FeatureBanners: View {
                 .frame(width: artWidth)
                 .clipShape(shape)
                 .contentShape(shape)
+                .coverTransitionSource(feature.id, shape: shape)
                 .shadow(color: Theme.shadow.opacity(0.3), radius: 14, y: 8)
                 .inputFocus(isFocused && position == index, .lift)
         }
@@ -124,7 +125,6 @@ private struct FeatureBanners: View {
         .accessibilityAddTraits(position == index ? .isSelected : [])
         .accessibilityHint(position == index ? Text("Shows details") : Text(""))
         .gameContextMenu(feature.game, primary: actions)
-        .coverTransitionSource(feature.id, shape: shape)
     }
 
     private func select(_ position: Int) {
