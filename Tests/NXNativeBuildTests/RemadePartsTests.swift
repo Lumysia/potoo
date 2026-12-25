@@ -80,10 +80,28 @@ struct RemadePartsTests {
         let withoutItsBase = EarlierBuild(engineData: onBase.engineData, files: ["shaders/b-111.img": URL(filePath: "/s/pack")])
         let whole = EarlierBuild(engineData: try artifact(game, commit: "x", library: "shaders/b-000.img").engineData, files: ["shaders/b-000.img": URL(filePath: "/s/whole")])
         let packs = ShaderPacks(python: "/bin/sh", environment: ToolEnvironment(path: "/usr/bin:/bin"))
-        let count = try await packs.pack(folder, with: root.appending(path: "engines/aaaaaa2"), earlier: [onBase, withoutItsBase, whole], log: root.appending(path: "log"))
-        #expect(count == 1)
+        _ = try await packs.pack(folder, with: root.appending(path: "engines/aaaaaa2"), earlier: [onBase, withoutItsBase, whole, onBase, whole]) { _ in }
         #expect(try String(contentsOf: folder.appending(path: "b-222.img"), encoding: .utf8) == "packed --base /s/pack /s/base --base /s/whole\n")
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["b-222.base", "b-222.img", "notes.txt"])
+    }
+
+    @Test func packingShowsItsProgress() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try engine("aaaaaa2", chain: "222", inputs: [:], packs: true)
+        let folder = root.appending(path: "shaders"), checkout = root.appending(path: "engines/aaaaaa2")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("raw".utf8).write(to: folder.appending(path: "b-222.img"))
+        let tool = #"""
+        mkdir -p "$3"; echo packed > "$3/b-222.img"
+        [ "$SHADER_PACK_PROGRESS" = json ] && echo '{"ev": "progress", "step": "compressing", "done": 5, "total": 20, "unit": "B", "eta": 3.0}'
+        echo "b-222.img: 20 bytes as 5"
+        """#
+        try Data(tool.utf8).write(to: checkout.appending(path: "dm/tools/shader_pack.py"))
+        let (events, continuation) = AsyncStream.makeStream(of: EngineBuildEvent.self)
+        let said = try await ShaderPacks(python: "/bin/sh", environment: ToolEnvironment(path: "/usr/bin:/bin")).pack(folder, with: checkout, earlier: []) { continuation.yield($0) }
+        continuation.finish()
+        #expect(said == ["b-222.img: 20 bytes as 5"])
+        #expect(await events.reduce(into: []) { $0.append($1) } == [.stepProgress(EngineStepProgress(work: WorkProgress(done: 5, total: 20), detail: "compressing", countsBytes: true, remaining: .seconds(3)))])
     }
 
     @Test func aPackThatFailsSaysWhy() async throws {
@@ -95,7 +113,7 @@ struct RemadePartsTests {
         try Data("echo first; echo no room; exit 1\n".utf8).write(to: checkout.appending(path: "dm/tools/shader_pack.py"))
         let packs = ShaderPacks(python: "/bin/sh", environment: ToolEnvironment(path: "/usr/bin:/bin"))
         let failure = await #expect(throws: Reason.self) {
-            try await packs.pack(folder, with: checkout, earlier: [], log: root.appending(path: "log"))
+            try await packs.pack(folder, with: checkout, earlier: []) { _ in }
         }
         #expect(failure.map(String.init(describing:))?.contains("said=no room") == true)
         #expect(try String(contentsOf: folder.appending(path: "b-222.img"), encoding: .utf8) == "raw")
