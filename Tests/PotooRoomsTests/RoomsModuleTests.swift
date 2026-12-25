@@ -11,7 +11,7 @@ import Testing
 @Suite(.timeLimit(.minutes(1))) struct RoomsModuleTests {
     static let build = RoomCompatibility(gameBuild: "lantern-1")
     static let spec = RoomSpec(title: "0100000000010000", gameName: "Lantern", compatibility: build, services: [.nex], capacity: 3)
-    static let mira = SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: build)
+    static let mira = SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: build)
 
     @Test func friendsTakeSeatsAndTheirGamesMeetOnTheVirtualLAN() async throws {
         let board = Switchboard()
@@ -19,9 +19,9 @@ import Testing
         let guest = await Device(board, name: "Ines")
         let room = try await host.rooms.open(Self.spec, as: Self.mira)
         #expect(await host.server.isRunning())
-        let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: Self.build))
+        let hostOnline = try await host.rooms.online(in: room.id, with: RoomsModuleTests.build)
         let pass = try #require(room.hosting?.pass)
-        let guestOnline = try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: Self.build))
+        let guestOnline = try await guest.rooms.sit(.pass(pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: Self.build))
         #expect(hostOnline.seat == 1)
         #expect(guestOnline.seat == 2)
         #expect(guestOnline.lan.address == LANAddress(10, 13, 0, 2))
@@ -75,6 +75,9 @@ import Testing
         #expect(await host.rooms.diagnostics(of: room.id)?.matched == true)
 
         guestGame.end()
+        try await eventually { await host.rooms.state(of: room.id)?.playing == [1] }
+        #expect(await guest.rooms.state(of: room.id)?.seat == 2)
+        await guest.rooms.leave(room.id)
         try await eventually { await host.rooms.state(of: room.id)?.seats.seats.count == 1 }
         #expect(await guest.rooms.state(of: room.id) == nil)
         await host.rooms.close(room.id)
@@ -99,7 +102,7 @@ import Testing
         let guest = await Device(board, name: "Ines")
         let friend = try #require(await MainActor.run { host.burrow.burrow.friends.directory.friends.first?.id })
         let room = try await host.rooms.open(Self.spec, as: Self.mira)
-        _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: Self.build))
+        _ = try await host.rooms.online(in: room.id, with: RoomsModuleTests.build)
 
         let sent = try await host.rooms.invite(.person(PersonRef(friend)), to: room.id)
         #expect(sent.pass == room.hosting?.pass)
@@ -114,7 +117,7 @@ import Testing
         let received = try RoomInvite.decoded(from: payload.bytes, version: payload.version)
         #expect(received.pass == sent.pass && received.state == sent.state)
 
-        let online = try await guest.rooms.enter(.pass(received.pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: Self.build))
+        let online = try await guest.rooms.sit(.pass(received.pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: Self.build))
         #expect(online.seat == 2)
     }
 
@@ -125,18 +128,18 @@ import Testing
         var spec = Self.spec
         spec.services = []
         let room = try await host.rooms.open(spec, as: Self.mira)
-        _ = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Guest", compatibility: Self.build))
+        _ = try await host.rooms.online(in: room.id, with: RoomsModuleTests.build)
         let pass = try #require(room.hosting?.pass)
         let other = RoomCompatibility(gameBuild: "lantern-2")
-        await #expect(throws: Reason.buildMismatch.with(["part": "game-version", "needed": "lantern-1"])) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Guest", compatibility: other)) }
+        await #expect(throws: Reason.buildMismatch.with(["part": "game-version", "needed": "lantern-1"])) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000b2", name: "Guest", compatibility: other)) }
 
-        let seated = try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Guest", compatibility: Self.build))
+        let seated = try await guest.rooms.sit(.pass(pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000b2", name: "Guest", compatibility: Self.build))
         #expect(seated.lan.server == nil)
         #expect(await host.rooms.diagnostics(of: room.id)?.matched == nil)
         try await host.rooms.block(seat: seated.seat, in: room.id)
         try await eventually { await guest.rooms.state(of: room.id) == nil }
         #expect(await host.rooms.state(of: room.id)?.seats.seats.count == 1)
-        await #expect(throws: Reason.roomNotAllowed) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Guest", compatibility: Self.build)) }
+        await #expect(throws: Reason.roomNotAllowed) { try await guest.rooms.enter(.pass(pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000b2", name: "Guest", compatibility: Self.build)) }
 
         let renewed = try await host.rooms.renewTicket(of: room.id)
         #expect(renewed.ticket != pass.ticket)
@@ -152,10 +155,10 @@ import Testing
         spec.capacity = 4
         let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines"), blocked = await Device(board, name: "Kai"), next = await Device(board, name: "Noor")
         let room = try await host.rooms.open(spec, as: Self.mira)
-        let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Guest", compatibility: Self.build))
+        let hostOnline = try await host.rooms.online(in: room.id, with: RoomsModuleTests.build)
         let pass = try #require(room.hosting?.pass)
         func enter(_ device: Device, _ name: String) async throws -> TestSession {
-            let session = TestSession(try await device.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: try #require(Device.accounts[name]), name: "Guest", compatibility: Self.build)))
+            let session = TestSession(try await device.rooms.sit(.pass(pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: try #require(Device.accounts[name]), name: "Guest", compatibility: Self.build)))
             try await device.rooms.attach(session, to: room.id)
             return session
         }
@@ -164,6 +167,7 @@ import Testing
         try await eventually { await guest.rooms.state(of: room.id)?.seats.seats.count == 3 }
         try await guest.rooms.block(seat: 3, in: room.id)
         blockedGame.end()
+        await blocked.rooms.leave(room.id)
         try await eventually { await guest.rooms.state(of: room.id)?.seats.seats.count == 2 }
 
         let nextGame = try await enter(next, "Noor")
@@ -187,12 +191,12 @@ import Testing
         await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(Self.spec, as: Self.mira, consented: false) }
         let room = try await host.rooms.openPublic(Self.spec, as: Self.mira, consented: true)
         #expect(room.hosting?.pass == nil)
-        let hostOnline = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Guest", compatibility: Self.build))
+        let hostOnline = try await host.rooms.online(in: room.id, with: RoomsModuleTests.build)
 
         let listing = try #require(await guest.rooms.publicRooms(title: Self.spec.title, compatibility: Self.build).first)
         #expect(listing.details.gameName == "Lantern")
         #expect(listing.details.openSeats == Self.spec.capacity - 1)
-        let joining = Task { try await guest.rooms.enter(.publicRoom(listing, consented: true), as: SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Guest", compatibility: Self.build)) }
+        let joining = Task { try await guest.rooms.sit(.publicRoom(listing, consented: true), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000b2", name: "Guest", compatibility: Self.build)) }
         try await eventually { await host.rooms.state(of: room.id)?.hosting?.requests.count == 1 }
         let request = try #require(await host.rooms.state(of: room.id)?.hosting?.requests.first)
         try await host.rooms.approve(request, in: room.id)
@@ -209,7 +213,7 @@ import Testing
 
         let lateListing = try #require(await late.rooms.publicRooms(title: Self.spec.title, compatibility: Self.build).first)
         #expect(lateListing.details.openSeats == Self.spec.capacity - 2)
-        let refused = Task { try await late.rooms.enter(.publicRoom(lateListing, consented: true), as: SeatRequest(userSlot: .primary, account: "c3", name: "Guest", compatibility: Self.build)) }
+        let refused = Task { try await late.rooms.enter(.publicRoom(lateListing, consented: true), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "c3", name: "Guest", compatibility: Self.build)) }
         try await eventually { await host.rooms.state(of: room.id)?.hosting?.requests.count == 1 }
         try await host.rooms.deny(try #require(await host.rooms.state(of: room.id)?.hosting?.requests.first), in: room.id)
         await #expect(throws: Reason.roomNotAllowed) { try await refused.value }

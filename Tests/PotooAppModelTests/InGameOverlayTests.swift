@@ -111,7 +111,7 @@ struct InGameOverlayTests {
         defer { following.cancel() }
         await model.play(lantern.title)
         let room = try #require(await model.openRoom(access: .allFriends, capacity: 4))
-        await model.startHosting(room)
+        await model.start(in: room)
         await scenario.device.sessions.requestOverlay()
         try await eventually { model.overlay != nil }
         let overlay = try #require(model.overlay)

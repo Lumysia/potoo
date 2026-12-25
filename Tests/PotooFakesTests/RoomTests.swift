@@ -11,8 +11,8 @@ struct RoomTests {
     func openRoom(_ scenario: FakeScenario, access: RoomAccess = .allFriends) async throws -> (RoomState, SessionID) {
         let host = scenario.device
         let build = try #require(await host.installer.state(of: game.title).current)
-        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name.resolved(), compatibility: build.compatibility(gameplayMods: nil, sharedPlay: nil), capacity: 4, access: access), as: try await host.sessions.hostSeat(for: game.title))
-        let session = try await host.sessions.start(LaunchRequest(title: game.title, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
+        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name.resolved(), compatibility: build.compatibility(gameplayMods: nil, sharedPlay: nil), capacity: 4, access: access), as: try await host.sessions.seat(for: game.title, in: .friends))
+        let session = try await host.sessions.start(LaunchRequest(title: game.title, room: room.id), decisions: FakeLaunchDecisions())
         return (room, session)
     }
 
@@ -26,7 +26,8 @@ struct RoomTests {
         #expect(await scenario.device.rooms.friendRooms().isEmpty, "your own room isn't a friend's")
         let pass = offered.pass
         let status = try #require(await scenario.world.statuses(RoomStatus.self).first { $0.person == FakeScenario.player })
-        let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(pass)), decisions: FakeLaunchDecisions())
+        _ = try await friend.rooms.enter(.pass(pass), as: try await friend.sessions.seat(for: game.title, in: .friends))
+        let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: room.id), decisions: FakeLaunchDecisions())
         #expect(await friend.engine.session(joined)?.plan.online?.seat == 2)
         await friend.sessions.showOverlay(true)
         #expect(await friend.engine.session(joined)?.received.last == .overlay(.shown(suspendsGame: false)), "a game in a room runs on under the overlay")
@@ -51,7 +52,8 @@ struct RoomTests {
         let friend = try await installedFriend(scenario)
         let (room, _) = try await openRoom(scenario, access: .inviteOnly)
         let oldLink = try #require(await scenario.device.rooms.state(of: room.id)?.hosting?.pass).link()
-        let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(try RoomPass(link: oldLink))), decisions: FakeLaunchDecisions())
+        _ = try await friend.rooms.enter(.pass(try RoomPass(link: oldLink)), as: try await friend.sessions.seat(for: game.title, in: .friends))
+        let joined = try await friend.sessions.start(LaunchRequest(title: game.title, room: room.id), decisions: FakeLaunchDecisions())
 
         let renewed = try await scenario.device.rooms.renewTicket(of: room.id)
         #expect(try renewed.link() != oldLink)
@@ -68,14 +70,14 @@ struct RoomTests {
         let stranger = try await installedFriend(scenario)
         let build = try #require(await host.installer.state(of: game.title).current)
         let spec = RoomSpec(title: game.title, gameName: game.name.resolved(), compatibility: build.compatibility(gameplayMods: nil, sharedPlay: nil), capacity: 3)
-        let hostSeat = try await host.sessions.hostSeat(for: game.title)
+        let hostSeat = try await host.sessions.seat(for: game.title, in: .public)
         await #expect(throws: Reason.publicConsentRequired) { try await host.rooms.openPublic(spec, as: hostSeat, consented: false) }
         let room = try await host.rooms.openPublic(spec, as: hostSeat, consented: true)
         #expect(room.kind == .public)
         #expect(room.seats.seats[0].person != FakeScenario.player, "a public room runs under a temporary identity")
 
         let listing = try #require(await stranger.rooms.publicRooms(title: game.title, compatibility: build.compatibility(gameplayMods: nil, sharedPlay: nil)).first)
-        let request = SeatRequest(userSlot: .primary, account: "account-guest", name: "Guest", compatibility: listing.details.compatibility)
+        let request = SeatRequest(title: game.title, userSlot: .primary, account: "account-guest", name: "Guest", compatibility: listing.details.compatibility)
         await #expect(throws: Reason.publicConsentRequired) { try await stranger.rooms.enter(.publicRoom(listing, consented: false), as: request) }
 
         let withdrawn = Task { await attempt { () async throws(Reason) in try await stranger.rooms.enter(.publicRoom(listing, consented: true), as: request) } }
@@ -107,7 +109,7 @@ struct RoomTests {
         let friend = try await installedFriend(scenario)
         let (room, _) = try await openRoom(scenario)
         let pass = try #require(await scenario.device.rooms.state(of: room.id)?.hosting?.pass)
-        let request = SeatRequest(userSlot: .primary, account: "account-guest", name: "Guest", compatibility: pass.compatibility)
+        let request = SeatRequest(title: game.title, userSlot: .primary, account: "account-guest", name: "Guest", compatibility: pass.compatibility)
         _ = try await friend.rooms.enter(.pass(pass), as: request)
         try await scenario.device.rooms.remove(seat: 2, from: room.id)
         #expect(await scenario.device.rooms.state(of: room.id)?.seats.seats.count == 1)

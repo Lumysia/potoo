@@ -12,7 +12,7 @@ import Testing
 
     private func enter(_ device: Device, _ name: String, _ room: RoomState) async throws {
         let pass = try #require(room.hosting?.pass)
-        _ = try await device.rooms.enter(.pass(pass), as: SeatRequest(userSlot: .primary, account: try #require(Device.accounts[name]), name: name, compatibility: RoomsModuleTests.build))
+        _ = try await device.rooms.enter(.pass(pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: try #require(Device.accounts[name]), name: name, compatibility: RoomsModuleTests.build))
     }
 
     private func bodies(_ device: Device, _ room: RoomRef) async -> [RoomLine.Body]? {

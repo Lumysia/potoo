@@ -14,14 +14,13 @@ struct RecordsModuleTests {
     private let mira = "00000000000000a1", ines = "00000000000000b2"
 
     private func seat(_ account: String, _ name: String) -> SeatRequest {
-        SeatRequest(userSlot: .primary, account: account, name: name, compatibility: RoomsModuleTests.build)
+        SeatRequest(title: "0100000000010000", userSlot: .primary, account: account, name: name, compatibility: RoomsModuleTests.build)
     }
 
     private func room() async throws -> (host: Device, guest: Device, id: RoomRef, pass: RoomPass) {
         let board = Switchboard()
         let host = await Device(board, name: "Mira"), guest = await Device(board, name: "Ines")
         let room = try await host.rooms.open(RoomsModuleTests.spec, as: seat(mira, "Mira"))
-        _ = try await host.rooms.enter(.hosting(room.id), as: seat(mira, "Mira"))
         let pass = try #require(room.hosting?.pass)
         _ = try await guest.rooms.enter(.pass(pass), as: seat(ines, "Ines"))
         return (host, guest, room.id, pass)

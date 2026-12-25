@@ -52,14 +52,17 @@ struct InviteStandingTests {
         #expect(InviteStanding(RoomInvite(pass: room.pass, expires: .distantFuture, state: invite.state), hostIsOnline: true, tried: play.missedRooms[room.pass.room]) == .over(.inviteExpired))
     }
 
-    @Test func aJoinThatFailsWhileTheGameStartsSaysWhy() async throws {
+    @Test func aGameThatFailsToStartInARoomSaysWhyAndLeavesThePlayerThere() async throws {
         let scenario = try await FakeScenario.preview()
         let services = TestWorld.services(on: scenario.device)
         let room = try #require(await services.rooms.friendRooms().first)
         await scenario.device.engine.failNextNetwork()
 
         let play = PlayModel(services: services)
-        #expect(await play.join(room.pass) == .unsupported)
+        #expect(await play.join(room.pass) == nil)
+        await play.start(in: room.pass.room)
+        #expect(play.failure == .unsupported)
+        #expect(await services.rooms.seated()?.id == room.pass.room)
         #expect(await services.sessions.current() == nil)
     }
 }

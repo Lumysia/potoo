@@ -1,24 +1,12 @@
 import Foundation
 
-/// Where a session joins a room.
+/// How this device gets into someone else's room.
 public enum RoomEntry: Hashable, Sendable {
-    /// A room this device hosts and already opened.
-    case hosting(RoomRef)
     /// A friend room, by a pass from an invite, a friend's status or a link.
     case pass(RoomPass)
     /// A public room from a listing. `consented` records that the player read and accepted
     /// what playing with strangers reveals; without it the join is refused.
     case publicRoom(PublicRoomListing, consented: Bool)
-
-    /// The identity a seat entered this way plays under: the person's own in a room with
-    /// friends, and in a public room a new one each time, so strangers' games can't link the
-    /// person to anything else.
-    public func playsUnder(_ person: PersonRef?) -> PersonRef {
-        switch self {
-        case .hosting, .pass: person ?? .random()
-        case .publicRoom: .random()
-        }
-    }
 }
 
 /// One request to start a game. Every entry point (library, invite card, notification,
@@ -26,11 +14,12 @@ public enum RoomEntry: Hashable, Sendable {
 /// player who plays is the one whose sessions these are.
 public struct LaunchRequest: Hashable, Sendable {
     public var title: TitleID
-    public var room: RoomEntry?
+    /// The room to play in, where this device already has a seat.
+    public var room: RoomRef?
     /// Play Offline: no internet and no local wireless for this session.
     public var offline: Bool
 
-    public init(title: TitleID, room: RoomEntry? = nil, offline: Bool = false) {
+    public init(title: TitleID, room: RoomRef? = nil, offline: Bool = false) {
         self.title = title
         self.room = room
         self.offline = offline
@@ -38,7 +27,7 @@ public struct LaunchRequest: Hashable, Sendable {
 }
 
 /// What the one Play button does for a game, the same from every entry point (cover, menu,
-/// controller, settings page). Invites and Join already carry a room and go straight to start.
+/// controller, settings page). A room the player sits in has its own Start.
 public enum PlayAction: Hashable, Sendable {
     /// No Play button, for this reason.
     case unavailable(Reason)
@@ -165,12 +154,15 @@ public enum SessionChange: Hashable, Sendable {
 public protocol PlaySessions: Sendable {
     /// What the Play button does for a game right now (`PlayAction.decide` on this device's facts).
     func play(_ title: TitleID) async -> PlayAction
-    /// Checks the install and saves, resolves settings and overlays, enters the room when there
-    /// is one, and starts the engine. Returns once the session started.
+    /// Checks the install and saves, resolves settings and overlays, takes the seat this device
+    /// has in the room when there is one, and starts the engine. Returns once the session
+    /// started. A launch that fails or is cancelled leaves the player in the room.
     func start(_ request: LaunchRequest, decisions: any LaunchDecisions) async throws(Reason) -> SessionID
-    /// The seat the player takes in a room they open for a game, the same one a launch into that
-    /// room asks for. `notInstalled` without a build of the game.
-    func hostSeat(for title: TitleID) async throws(Reason) -> SeatRequest
+    /// The seat the player asks for in a room, hosted or joined, to play `title` there: under
+    /// their own identity among friends, and in a public room under a new one each time, so
+    /// strangers' games can't link the person to anything else. `notInstalled` without a build
+    /// of the game.
+    func seat(for title: TitleID, in kind: RoomState.Kind) async throws(Reason) -> SeatRequest
     /// What a room must match for the game as it is installed here, with the mods chosen for it.
     /// `notInstalled` without a build of the game.
     func compatibility(of title: TitleID) async throws(Reason) -> RoomCompatibility

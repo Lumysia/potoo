@@ -70,6 +70,9 @@ final class WorkKeeper {
 
     private var continuations = BackgroundContinuations()
     private var tasks: [DownloadsModel.Task] = []
+    var isInRoom = false {
+        didSet { keepScreenOn() }
+    }
     private var identifiers: [TitleID: String] = [:]
     private var running: [TitleID: Lease] = [:]
     private var shown: [TitleID: Shown] = [:]
@@ -97,7 +100,7 @@ final class WorkKeeper {
 
     private func update() {
         let isInFront = UIApplication.shared.applicationState == .active
-        UIApplication.shared.isIdleTimerDisabled = isInFront && tasks.contains(where: \.isWorking)
+        keepScreenOn()
         for command in continuations.reconcile(tasks, isInFront: isInFront) {
             switch command {
             case .submit(let title): submit(title)
@@ -105,6 +108,11 @@ final class WorkKeeper {
             }
         }
         for task in tasks { show(task) }
+    }
+
+    private func keepScreenOn() {
+        let isInFront = UIApplication.shared.applicationState == .active
+        UIApplication.shared.isIdleTimerDisabled = isInFront && (isInRoom || tasks.contains(where: \.isWorking))
     }
 
     private func keepBarsMoving() {

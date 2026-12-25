@@ -31,7 +31,6 @@ public struct RoomLobby: Hashable, Sendable {
     }
 
     public enum Start: Hashable, Sendable {
-        case hostStarts
         case running
         case ready
         case notYet(Blocker)
@@ -56,10 +55,8 @@ public struct RoomLobby: Hashable, Sendable {
         places = seats.map { Place.taken($0, link: links[$0.number]) } + (0..<open).map(Place.open)
         players = seats.count
         let isPlaying = session?.room == state.id
-        status = Self.status(seats: seats, diagnostics: diagnostics, isPlaying: isPlaying, ownSeat: state.seat)
-        start = if !state.isHost {
-            .hostStarts
-        } else if isPlaying {
+        status = Self.status(of: state, diagnostics: diagnostics, isPlaying: isPlaying)
+        start = if isPlaying {
             .running
         } else if session != nil {
             .notYet(.otherGame)
@@ -70,13 +67,21 @@ public struct RoomLobby: Hashable, Sendable {
         }
     }
 
-    private static func status(seats: [Seat], diagnostics: RoomDiagnostics?, isPlaying: Bool, ownSeat: Int?) -> Status {
+    private static func status(of state: RoomState, diagnostics: RoomDiagnostics?, isPlaying: Bool) -> Status {
         guard let diagnostics, diagnostics.entered else { return .connecting }
-        guard isPlaying else { return seats.count > 1 ? .ready(players: seats.count) : .waitingForPlayers }
+        let seated = state.seats.seats.count
+        guard isPlaying else { return seated > 1 ? .ready(players: seated) : .waitingForPlayers }
+        let seats = state.playingSeats
         let silent = Set(diagnostics.silentPairs(among: seats.map(\.number)).flatMap { [$0.from, $0.to] })
-        let unheard = seats.filter { silent.contains($0.number) && $0.number != ownSeat }.map(\.name)
+        let unheard = seats.filter { silent.contains($0.number) && $0.number != state.seat }.map(\.name)
         if !unheard.isEmpty { return .reaching(unheard) }
         if diagnostics.matched == false { return .findingSession }
         return .playing(players: seats.count)
+    }
+}
+
+extension RoomState {
+    var playingSeats: [Seat] {
+        seats.seats.filter { playing.contains($0.number) || $0.number == seat }
     }
 }

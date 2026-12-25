@@ -33,6 +33,8 @@ enum RoomNotice: Codable, Equatable {
     case kept(KeptRecord)
     case say(UUID, RoomLine.Body)
     case said(SaidLine)
+    case connected(Bool)
+    case playing(Set<Int>)
 }
 
 enum RoomFrame: Equatable {

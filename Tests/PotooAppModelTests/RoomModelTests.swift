@@ -25,7 +25,7 @@ struct RoomModelTests {
         #expect(room.lobby?.players == 1)
         #expect(room.lobby?.start == .ready)
 
-        await play.startHosting(id)
+        await play.start(in: id)
         #expect(play.failure == nil)
         #expect(play.panel == nil)
         #expect(await services.sessions.current()?.room == id)
@@ -97,8 +97,23 @@ struct RoomModelTests {
 
         #expect(await play.join(room.pass) == nil)
         #expect(play.failure == nil)
-        #expect(play.friendRooms.isEmpty)
+        #expect(play.panel?.opening == .room(room.pass.room))
+        #expect(play.roomToShow == room.pass.room)
+        #expect(await world.device.sessions.current() == nil)
+
+        let model = play.room(room.pass.room)
+        await model.reload()
+        #expect(model.state?.isHost == false && model.lobby?.start == .ready)
+        await play.start(in: room.pass.room)
+        #expect(play.failure == nil && play.panel == nil && play.roomToShow == nil)
         #expect(await world.device.sessions.current()?.room == room.pass.room)
+
+        await play.quit()
+        try await eventually { await world.device.sessions.current() == nil }
+        await model.reload()
+        #expect(model.state?.isSeated == true)
+        await model.leave()
+        #expect(await world.device.rooms.seated() == nil)
     }
 
     @Test func expiredPassDisablesJoinOnBothScreens() async throws {

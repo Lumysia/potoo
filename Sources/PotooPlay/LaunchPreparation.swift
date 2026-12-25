@@ -9,16 +9,13 @@ struct LaunchPreparation: Sendable {
 
     static func prepare(_ request: LaunchRequest, on device: DeviceInfo, parts: PlaySessionsModule.Parts, decisions: any LaunchDecisions, history: [PlayRecord], onlineIdentity: PersonRef?, friends: [SessionFriend], ring: String?, playingElsewhere: Bool) async throws(Reason) -> LaunchPreparation {
         let started = ContinuousClock.now
-        log.note("prepare title=\(request.title.rawValue) room=\(request.room?.logName ?? "none")")
+        log.note("prepare title=\(request.title.rawValue) room=\(request.room?.rawValue ?? "none")")
         if case .unavailable(let reason) = await parts.installer.launchAvailability(of: request.title) { throw reason }
         let install = await parts.installer.state(of: request.title)
         guard let build = install.current else { throw .notInstalled }
         let runtime = try parts.engines.runtime(for: build)
         let compatibility = try await parts.compatibility(of: build)
-        if case .pass(let pass) = request.room {
-            if let rooms = parts.rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
-            if let mismatch = compatibility.mismatch(with: pass.compatibility) { throw mismatch }
-        }
+        if let room = request.room { _ = try await parts.online(in: room, with: compatibility) }
         if playingElsewhere {
             log.note("ask warning=\(Reason.playingElsewhere.code)")
             guard await decisions.proceed(despite: .playingElsewhere) else { throw .cancelled }
@@ -30,17 +27,9 @@ struct LaunchPreparation: Sendable {
         let overlays = try await Self.overlays(for: request.title, build: build.artifact.gameBuild, from: parts.overlays, decisions: decisions)
 
         var online: OnlineParameters?
-        if let entry = request.room, let rooms = parts.rooms {
-            let seat = try await parts.seat(under: entry.playsUnder(onlineIdentity), runtime: runtime, compatibility: compatibility)
-            let entering = ContinuousClock.now
-            log.note("room phase=entering kind=\(entry.logName)")
-            do throws(Reason) {
-                online = try await rooms.enter(entry, as: seat)
-            } catch {
-                log.problem("room phase=failed reason=\(error.code) ms=\((ContinuousClock.now - entering).milliseconds)")
-                throw error
-            }
-            log.note("room phase=entered room=\(online?.seats.room.rawValue ?? "-") seat=\(online?.seat ?? 0) seats=\(online?.seats.seats.count ?? 0) ms=\((ContinuousClock.now - entering).milliseconds)")
+        if let room = request.room {
+            online = try await parts.online(in: room, with: compatibility)
+            log.note("room phase=ready room=\(room.rawValue) seat=\(online?.seat ?? 0) seats=\(online?.seats.seats.count ?? 0)")
         }
         let policy = await parts.saves.policy(of: request.title)
         let plan = SessionPlan(build: build, userSlot: users.slot, users: users.users, settings: settings, saves: saves, overlays: overlays, online: online, onlineIdentity: onlineIdentity, friends: friends, offline: request.offline && request.room == nil, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
@@ -127,16 +116,6 @@ struct Followed: Sendable {
     }
 }
 
-extension RoomEntry {
-    var logName: String {
-        switch self {
-        case .hosting: "hosting"
-        case .pass: "pass"
-        case .publicRoom: "public"
-        }
-    }
-}
-
 extension SaveQuestion {
     var logName: String {
         switch self {
@@ -158,9 +137,15 @@ extension PlaySessionsModule.Parts {
         return build.compatibility(gameplayMods: try mods.gameplayDigest(), sharedPlay: await (try engines.runtime(for: build)).sharedPlay(of: build))
     }
 
-    func seat(under identity: PersonRef, runtime: any EngineRuntime, compatibility: RoomCompatibility) async throws(Reason) -> SeatRequest {
+    func seat(for build: InstalledBuild, under identity: PersonRef) async throws(Reason) -> SeatRequest {
         guard let player = try await me() else { throw .notFound }
-        return SeatRequest(userSlot: player.slot, account: await runtime.onlineAccount(for: identity), name: player.name, compatibility: compatibility)
+        let account = await (try engines.runtime(for: build)).onlineAccount(for: identity)
+        return SeatRequest(title: build.title, userSlot: player.slot, account: account, name: player.name, compatibility: try await compatibility(of: build))
+    }
+
+    func online(in room: RoomRef, with compatibility: RoomCompatibility) async throws(Reason) -> OnlineParameters {
+        guard let rooms else { throw .roomClosed }
+        return try await rooms.online(in: room, with: compatibility)
     }
 }
 

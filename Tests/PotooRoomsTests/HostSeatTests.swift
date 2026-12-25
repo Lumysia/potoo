@@ -5,7 +5,7 @@ import Testing
 @testable import PotooRooms
 
 @MainActor @Suite(.timeLimit(.minutes(1))) struct HostSeatTests {
-    static let ines = SeatRequest(userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: RoomsModuleTests.build)
+    static let ines = SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000b2", name: "Ines", compatibility: RoomsModuleTests.build)
 
     @Test(arguments: [RoomState.Kind.friends, .public])
     func theHostIsInItsRoomAndCanStartFromTheMomentItOpens(_ kind: RoomState.Kind) async throws {
@@ -30,7 +30,7 @@ import Testing
         let host = await Device(board, name: "Mira")
         let guest = await Device(board, name: "Ines")
         let room = try await host.rooms.open(RoomsModuleTests.spec, as: RoomsModuleTests.mira)
-        let guestOnline = try await guest.rooms.enter(.pass(try #require(room.hosting?.pass)), as: Self.ines)
+        let guestOnline = try await guest.rooms.sit(.pass(try #require(room.hosting?.pass)), as: Self.ines)
         #expect(guestOnline.seats.seats.map(\.number) == [1, 2])
         let guestGame = TestSession(guestOnline)
         try await guest.rooms.attach(guestGame, to: room.id)
@@ -40,7 +40,7 @@ import Testing
         #expect(waiting.status == .ready(players: 2))
         #expect(waiting.start == .ready)
 
-        let hostOnline = try await host.rooms.enter(.hosting(room.id), as: RoomsModuleTests.mira)
+        let hostOnline = try await host.rooms.online(in: room.id, with: RoomsModuleTests.build)
         #expect(hostOnline.seat == 1)
         #expect(hostOnline.seats.seats == guestOnline.seats.seats)
         let hostGame = TestSession(hostOnline)
@@ -53,24 +53,6 @@ import Testing
         hostGame.end()
         try await eventually { await host.rooms.rooms[room.id]?.sessions.isEmpty == true }
         #expect(try await lobby(of: room.id, on: host.rooms).seated == ["1 Mira", "2 Ines"])
-        await host.rooms.close(room.id)
-    }
-
-    @Test(arguments: [RoomState.Kind.friends, .public])
-    func aHostWhoStartsAsAnotherUserKeepsItsOneSeat(_ kind: RoomState.Kind) async throws {
-        let host = await Device(Switchboard(), name: "Mira")
-        let room = kind == .public
-            ? try await host.rooms.openPublic(RoomsModuleTests.spec, as: RoomsModuleTests.mira, consented: true)
-            : try await host.rooms.open(RoomsModuleTests.spec, as: RoomsModuleTests.mira)
-        let second = try #require(UserSlot(rawValue: 2))
-        let online = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: second, account: "00000000000000a2", name: "Oren", compatibility: RoomsModuleTests.build))
-
-        var expected = try #require(room.seats.seat(1))
-        expected.userSlot = second
-        expected.account = "00000000000000a2"
-        expected.name = "Oren"
-        #expect(online.seats.seats == [expected])
-        #expect(online.seats.version > room.seats.version)
         await host.rooms.close(room.id)
     }
 

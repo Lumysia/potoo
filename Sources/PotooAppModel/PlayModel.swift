@@ -23,7 +23,10 @@ public final class PlayModel {
             if panel?.title != oldValue?.title || panel?.options.together.isAvailable != true {
                 friendRooms = []
             }
-            if panel == nil { invitee = nil }
+            if panel == nil {
+                invitee = nil
+                roomToShow = nil
+            }
         }
     }
     public private(set) var invitee: InviteChat?
@@ -31,6 +34,8 @@ public final class PlayModel {
     public private(set) var friendRooms: [FriendRoomEntry] = []
     public private(set) var hostedRoom: RoomState?
     public private(set) var missedRooms: [RoomRef: Reason] = [:]
+    /// The room an open panel goes to; the panel clears it once there.
+    public var roomToShow: RoomRef?
     /// The answer names the room itself, since a dialog clears this as it closes.
     public var roomInTheWay: RoomState?
     public private(set) var overlay: InGameOverlayModel?
@@ -117,10 +122,10 @@ public final class PlayModel {
         return await join(pass)
     }
 
+    /// Takes a seat in the room and shows it; the game starts from there.
     public func join(_ pass: RoomPass, as title: TitleID? = nil) async -> Reason? {
-        await refreshHostedRoom()
-        if let hostedRoom, pass.room == hostedRoom.id {
-            await showRoom(hostedRoom.id)
+        if await services.rooms.seated()?.id == pass.room {
+            await showRoom(pass.room)
             return nil
         }
         if case .unavailable(let reason) = await services.rooms.availability(of: pass) {
@@ -128,9 +133,25 @@ public final class PlayModel {
             return reason
         }
         let title = await services.game(joining: pass, preferring: title ?? panel?.title) ?? pass.title
-        let reason = await launch(LaunchRequest(title: title, room: .pass(pass)))
+        let reason = await enter(.pass(pass), of: .friends, playing: title, fitting: pass.compatibility)
         missedRooms[pass.room] = reason.flatMap { Self.endsInvitation($0) ? $0 : nil }
         return reason
+    }
+
+    private func enter(_ entry: RoomEntry, of kind: RoomState.Kind, playing title: TitleID, fitting needed: RoomCompatibility) async -> Reason? {
+        switch await action(for: title) {
+        case .unavailable(let reason): return reason
+        case .start: return .unsupported
+        case .choose: break
+        }
+        do throws(Reason) {
+            let seat = try await services.sessions.seat(for: title, in: kind)
+            if let mismatch = seat.compatibility.mismatch(with: needed) { return mismatch }
+            await showRoom(try await services.rooms.enter(entry, as: seat).id)
+            return nil
+        } catch {
+            return error
+        }
     }
 
     private static func endsInvitation(_ reason: Reason) -> Bool {
@@ -138,11 +159,11 @@ public final class PlayModel {
     }
 
     public func openRoom(access: RoomAccess, capacity: Int) async -> RoomRef? {
-        await opened { () async throws(Reason) in try await self.services.rooms.open(try await self.spec(capacity: capacity, access: access), as: try await self.hostSeat()) }
+        await opened { () async throws(Reason) in try await self.services.rooms.open(try await self.spec(capacity: capacity, access: access), as: try await self.hostSeat(in: .friends)) }
     }
 
     public func openPublicRoom(capacity: Int) async -> RoomRef? {
-        await opened { () async throws(Reason) in try await self.services.rooms.openPublic(try await self.spec(capacity: capacity), as: try await self.hostSeat(), consented: true) }
+        await opened { () async throws(Reason) in try await self.services.rooms.openPublic(try await self.spec(capacity: capacity), as: try await self.hostSeat(in: .public), consented: true) }
     }
 
     private func opened(_ open: () async throws(Reason) -> RoomState) async -> RoomRef? {
@@ -180,10 +201,11 @@ public final class PlayModel {
             failure = .roomClosed
             return
         }
-        let session = await services.sessions.current()
-        let title = session?.room == id ? session?.title ?? room.title : room.title
+        let title = room.ownTitle
         switch await action(for: title) {
-        case .choose(let options): panel = Panel(title: title, name: room.gameName, options: options, opening: .room(room.id))
+        case .choose(let options):
+            roomToShow = panel?.title == title ? id : nil
+            panel = Panel(title: title, name: room.gameName, options: options, opening: .room(room.id))
         case .unavailable(let reason): failure = reason
         case .start: break
         }
@@ -226,7 +248,7 @@ public final class PlayModel {
 
     private func reloadNow() async {
         let session = await services.sessions.current()
-        let room = if let id = session?.room { await services.rooms.state(of: id) } else { await services.rooms.hosted() }
+        let room = if let id = session?.room { await services.rooms.state(of: id) } else { await services.rooms.seated() }
         now = NowPlaying.make(session: session, room: room)
         let open = room.flatMap { $0.isClosed ? nil : $0.id }
         if chat?.room != open {
@@ -276,7 +298,7 @@ public final class PlayModel {
     }
 
     public func join(_ listing: PublicRoomListing) async {
-        await start(LaunchRequest(title: panel?.title ?? listing.details.title, room: .publicRoom(listing, consented: true)))
+        failure = await enter(.publicRoom(listing, consented: true), of: .public, playing: panel?.title ?? listing.details.title, fitting: listing.details.compatibility)
     }
 
     private func spec(capacity: Int, access: RoomAccess = .allFriends) async throws(Reason) -> RoomSpec {
@@ -285,17 +307,17 @@ public final class PlayModel {
         return RoomSpec(title: panel.title, gameName: panel.name, compatibility: compatibility, services: panel.options.services, capacity: capacity, access: access)
     }
 
-    private func hostSeat() async throws(Reason) -> SeatRequest {
+    private func hostSeat(in kind: RoomState.Kind) async throws(Reason) -> SeatRequest {
         guard let panel else { throw .notFound }
-        return try await services.sessions.hostSeat(for: panel.title)
+        return try await services.sessions.seat(for: panel.title, in: kind)
     }
 
-    public func startHosting(_ room: RoomRef) async {
-        guard let title = await services.rooms.state(of: room)?.title else {
+    public func start(in room: RoomRef) async {
+        guard let title = await services.rooms.state(of: room)?.ownTitle else {
             failure = .roomClosed
             return
         }
-        await start(LaunchRequest(title: title, room: .hosting(room)))
+        await start(LaunchRequest(title: title, room: room))
     }
 
     public func room(_ id: RoomRef) -> RoomModel {

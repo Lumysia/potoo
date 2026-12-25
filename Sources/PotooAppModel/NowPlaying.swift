@@ -23,8 +23,8 @@ public struct NowPlaying: Hashable, Sendable {
             let joined = open.flatMap { $0.id == session.room ? $0 : nil }
             return NowPlaying(title: session.title, since: session.started, room: joined.map(Room.init))
         }
-        guard let open, open.isHost else { return nil }
-        return NowPlaying(title: open.title, since: nil, room: Room(open))
+        guard let open else { return nil }
+        return NowPlaying(title: open.ownTitle, since: nil, room: Room(open))
     }
 }
 

@@ -24,7 +24,7 @@ import Testing
         try await eventually { current()?.room == room.id }
         #expect(current()?.phase == .waiting && current()?.players == 1 && current()?.capacity == 3 && current()?.title == RoomsModuleTests.spec.title)
 
-        let online = try await host.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mira", compatibility: RoomsModuleTests.build))
+        let online = try await host.rooms.online(in: room.id, with: RoomsModuleTests.build)
         let game = TestSession(online)
         try await host.rooms.attach(game, to: room.id)
         #expect(current()?.phase == .waiting, "the game is still getting ready")
@@ -58,8 +58,7 @@ import Testing
         try await eventually { await mac.rooms.statuses.count == 1 }
         #expect(await mac.rooms.friendRooms().isEmpty)
 
-        _ = try await mac.rooms.enter(.hosting(room.id), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "Mac", compatibility: RoomsModuleTests.build))
-        let online = try await tablet.enter(.pass(listed.pass), as: SeatRequest(userSlot: .primary, account: "00000000000000a1", name: "iPad", compatibility: RoomsModuleTests.build))
+        let online = try await tablet.sit(.pass(listed.pass), as: SeatRequest(title: "0100000000010000", userSlot: .primary, account: "00000000000000a1", name: "iPad", compatibility: RoomsModuleTests.build))
         #expect(online.seat == 2)
 
         await mac.rooms.close(room.id)

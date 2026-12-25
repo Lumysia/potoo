@@ -297,14 +297,15 @@ struct FlowTests {
         let friend = try await installedFriend(scenario)
 
         let build = try #require(await host.installer.state(of: game.title).current)
-        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name.resolved(), compatibility: build.compatibility(gameplayMods: nil, sharedPlay: nil), services: [.npln], capacity: 4), as: try await host.sessions.hostSeat(for: game.title))
+        let room = try await host.rooms.open(RoomSpec(title: game.title, gameName: game.name.resolved(), compatibility: build.compatibility(gameplayMods: nil, sharedPlay: nil), services: [.npln], capacity: 4), as: try await host.sessions.seat(for: game.title, in: .friends))
         #expect(room.kind == .friends && room.hosting?.access == .allFriends)
         #expect(await host.roomServer.isRunning())
         _ = try await host.rooms.invite(.person(FakeScenario.friend), to: room.id)
         let invite = try #require(await scenario.world.messages(RoomInvite.self, for: FakeScenario.friend).last?.content)
 
-        let hostSession = try await host.sessions.start(LaunchRequest(title: game.title, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
-        let friendSession = try await friend.sessions.start(LaunchRequest(title: game.title, room: .pass(invite.pass)), decisions: FakeLaunchDecisions())
+        let hostSession = try await host.sessions.start(LaunchRequest(title: game.title, room: room.id), decisions: FakeLaunchDecisions())
+        _ = try await friend.rooms.enter(.pass(invite.pass), as: try await friend.sessions.seat(for: game.title, in: .friends))
+        let friendSession = try await friend.sessions.start(LaunchRequest(title: game.title, room: room.id), decisions: FakeLaunchDecisions())
         let seats = try #require(await host.rooms.state(of: room.id)?.seats)
         #expect(seats.seats.map(\.person) == [FakeScenario.player, FakeScenario.friend])
         #expect(seats.seats.map(\.account) == [await host.engine.onlineAccount(for: FakeScenario.player), await friend.engine.onlineAccount(for: FakeScenario.friend)], "every seat lists the account its engine gave")
@@ -324,6 +325,9 @@ struct FlowTests {
         #expect(edited.state == .open(players: 2, capacity: 4))
 
         await friend.engine.session(friendSession)?.end(.exited)
+        try await eventually { await host.rooms.state(of: room.id)?.playing == [1] }
+        #expect(await friend.rooms.state(of: room.id)?.isSeated == true, "the game ends, the seat stays")
+        await friend.rooms.leave(room.id)
         try await eventually { await host.rooms.state(of: room.id)?.seats.seats.count == 1 }
         await host.engine.session(hostSession)?.end(.exited)
         await host.rooms.close(room.id)
