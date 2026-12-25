@@ -13,6 +13,15 @@ enum ActivityStyle {
     static let wideHero: CGFloat = 500
     static let sidebarWidth: CGFloat = 320
     static let sidebarFrom: CGFloat = 900
+    static let besideFeedWidth: CGFloat = 1000
+
+    static func hasSidebar(width: CGFloat, isShort: Bool) -> Bool {
+        !isShort && width >= sidebarFrom
+    }
+
+    static func columnWidth(isShort: Bool) -> CGFloat {
+        isShort ? besideFeedWidth : feedWidth
+    }
 
     #if os(macOS)
     static let page = Color(nsColor: .windowBackgroundColor)

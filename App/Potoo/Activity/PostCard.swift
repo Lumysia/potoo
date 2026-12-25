@@ -12,44 +12,30 @@ struct PostCard: View {
     let delete: (Moment) -> Void
     @State private var deletingComment: MomentComment?
     @Environment(PlayersModel.self) private var players
+    @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var ownName: String? { players.active?.name }
     private var game: MomentGame? { model.game(of: moment) }
     private var isTextOnly: Bool { game == nil && moment.attachments.isEmpty }
+    private var isBeside: Bool { height == .compact && !isTextOnly && !typeSize.isAccessibilitySize }
+    private var textInset: CGFloat { isBeside ? 0 : 16 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if isTextOnly {
-                header
-                    .padding([.horizontal, .top], 16)
-            } else {
-                hero
-                    .padding(.horizontal, 12)
-                    .padding(.top, 12)
-                if let game, !model.players(of: game, postedBy: moment.author).isEmpty {
-                    headline
-                        .font(.subheadline)
-                        .padding(.horizontal, 16)
-                        .padding(.top, 10)
+        Group {
+            if isBeside {
+                HStack(alignment: .top, spacing: 16) {
+                    hero
+                        .frame(maxWidth: .infinity)
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        details
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            }
-            if !moment.text.isEmpty {
-                Text(moment.text)
-                    .font(isTextOnly ? .title3.weight(.medium) : .body)
-                    .padding(.horizontal, 16)
-                    .padding(.top, isTextOnly ? 10 : 12)
-                    #if os(macOS)
-                    .textSelection(.enabled)
-                    #endif
-            }
-            actions
-                .padding(.horizontal, 16)
-                .padding(.top, 10)
-            summary
-            if let open, !moment.comments.isEmpty {
-                comments(open: open)
-                    .padding(.horizontal, 16)
-                    .padding(.top, 10)
+                .padding([.horizontal, .top], ActivityStyle.mediaInset)
+            } else {
+                stacked
             }
         }
         .padding(.bottom, 16)
@@ -58,18 +44,61 @@ struct PostCard: View {
         .commentDeletion($deletingComment, in: moment, by: model)
     }
 
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if isTextOnly {
+                header
+                    .padding([.horizontal, .top], 16)
+            } else {
+                hero
+                    .padding(.horizontal, ActivityStyle.mediaInset)
+                    .padding(.top, ActivityStyle.mediaInset)
+                if let game, !model.players(of: game, postedBy: moment.author).isEmpty {
+                    headline
+                        .font(.subheadline)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                }
+            }
+            details
+        }
+    }
+
+    @ViewBuilder private var details: some View {
+        if !moment.text.isEmpty {
+            Text(moment.text)
+                .font(isTextOnly ? .title3.weight(.medium) : .body)
+                .padding(.horizontal, textInset)
+                .padding(.top, isTextOnly ? 10 : 12)
+                #if os(macOS)
+                .textSelection(.enabled)
+                #endif
+        }
+        actions
+            .padding(.horizontal, textInset)
+            .padding(.top, 10)
+        summary
+        if let open, !moment.comments.isEmpty {
+            comments(open: open)
+                .padding(.horizontal, textInset)
+                .padding(.top, 10)
+        }
+    }
+
     @ViewBuilder private var hero: some View {
         VStack(spacing: 8) {
             if let game {
                 GameHero(game: game, author: moment.author, model: model)
-                    .overlay(alignment: .top) { heroBar }
+                    .overlay(alignment: .top) {
+                        if !isBeside { heroBar }
+                    }
             }
             if !moment.attachments.isEmpty {
                 MediaGrid(attachments: moment.attachments, store: model.media, fillsColumn: true, showsWhole: open == nil) { view(MediaViewing(attachments: moment.attachments, index: $0)) }
                     .clipShape(.rect(cornerRadius: ActivityStyle.mediaRadius, style: .continuous))
                     .controllerFocus(shape: .rounded(ActivityStyle.mediaRadius)) { view(MediaViewing(attachments: moment.attachments, index: 0)) }
                     .overlay(alignment: .top) {
-                        if game == nil { heroBar }
+                        if game == nil, !isBeside { heroBar }
                     }
             }
         }
@@ -190,7 +219,7 @@ struct PostCard: View {
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, textInset)
             .padding(.top, 8)
         }
     }

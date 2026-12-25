@@ -37,6 +37,7 @@ private struct ActivityFeed: View {
     @State private var model: MomentsModel
     @State private var activity: FriendsActivity
     @State private var width: CGFloat = 0
+    @Environment(\.verticalSizeClass) private var height
     @State private var isShowingPlayingNow = false
     @State private var composing: MomentComposer.Mode?
     @State private var viewing: MediaViewing?
@@ -53,7 +54,7 @@ private struct ActivityFeed: View {
         _activity = State(initialValue: activity)
     }
 
-    private var hasSidebar: Bool { width >= ActivityStyle.sidebarFrom }
+    private var hasSidebar: Bool { ActivityStyle.hasSidebar(width: width, isShort: height == .compact) }
 
     private var feed: MomentFeed { model.burrow.moments.feed }
     private var isSearching: Bool { !model.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
@@ -75,7 +76,7 @@ private struct ActivityFeed: View {
                     posts(shown)
                 }
                 .listStyle(.plain)
-                .readingColumn(ActivityStyle.feedWidth)
+                .readingColumn(ActivityStyle.columnWidth(isShort: height == .compact))
                 if hasSidebar {
                     Form {
                         ActivitySidebar(activity: activity, model: model)
