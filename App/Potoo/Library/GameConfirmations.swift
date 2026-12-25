@@ -64,7 +64,7 @@ private struct GameConfirmations: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .question($confirming, question)
+            .asksAfterPages($confirming) { question($0) }
             .failureAlert($failure)
     }
 }

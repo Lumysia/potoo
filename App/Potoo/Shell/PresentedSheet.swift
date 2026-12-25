@@ -5,31 +5,22 @@ import SwiftUI
 extension View {
     /// All sheets go through this one, so the system closes the page in front before it opens the
     /// next.
-    func presentedSheet(of app: AppModel, hasRoomForPopovers: Bool, onScreen: Binding<PresentationStyle?>, profileOrigin: Binding<Namespace.ID?>) -> some View {
-        modifier(SheetPresenter(app: app, hasRoomForPopovers: hasRoomForPopovers, onScreen: onScreen, profileOrigin: profileOrigin))
+    func presentedSheet(of app: AppModel, hasRoomForPopovers: Bool, profileOrigin: Binding<Namespace.ID?>) -> some View {
+        modifier(SheetPresenter(app: app, hasRoomForPopovers: hasRoomForPopovers, profileOrigin: profileOrigin))
     }
 }
 
 extension EnvironmentValues {
     @Entry var hasRoomForPopovers = false
-    /// The system drops a popover presented while a sheet still leaves, and the other way round, so
-    /// each waits for the other.
-    @Entry var presentationOnScreen: Binding<PresentationStyle?> = .constant(nil)
-}
-
-enum PresentationStyle {
-    case sheet
-    case popover
 }
 
 private struct SheetPresenter: ViewModifier {
     let app: AppModel
     let hasRoomForPopovers: Bool
-    @Binding var onScreen: PresentationStyle?
     @Binding var profileOrigin: Namespace.ID?
 
     private var sheet: AppPresentation? {
-        switch onScreen == .popover ? nil : app.presented {
+        switch app.presented {
         case .confirmation: nil
         case .downloads where hasRoomForPopovers: nil
         case let presented: presented
@@ -39,11 +30,9 @@ private struct SheetPresenter: ViewModifier {
     func body(content: Content) -> some View {
         content.presentsSheet(item: Binding(get: { sheet }, set: { if $0 == nil, let sheet { app.dismiss(sheet) } })) {
             profileOrigin = nil
-            onScreen = nil
         } content: { sheet in
             PresentedSheet(sheet: sheet, app: app, profileOrigin: profileOrigin)
                 .launchFeedback(app.play, inFront: app.presented == sheet)
-                .onAppear { onScreen = .sheet }
         }
     }
 }

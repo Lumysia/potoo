@@ -7,7 +7,6 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var width
     @Namespace private var sheetOrigins
     @State private var profileOrigin: Namespace.ID?
-    @State private var onScreen: PresentationStyle?
 
     var body: some View {
         let play = model.play
@@ -44,17 +43,17 @@ struct RootView: View {
         .background { WindowInput().accessibilityHidden(true) }
         .onChange(of: play.now?.isRunning == true, initial: true) { _, running in follow(running: running) }
         #endif
-        .gameConfirmations(onScreen == .popover ? .constant(nil) : $model.confirming)
+        .gameConfirmations($model.confirming)
         .choicePanelHost()
         .environment(\.sheetOrigins, sheetOrigins)
         .environment(\.profileOrigin, $profileOrigin)
         .environment(\.hasRoomForPopovers, width == .regular)
-        .environment(\.presentationOnScreen, $onScreen)
-        .presentedSheet(of: model, hasRoomForPopovers: width == .regular, onScreen: $onScreen, profileOrigin: $profileOrigin)
+        .presentedSheet(of: model, hasRoomForPopovers: width == .regular, profileOrigin: $profileOrigin)
         #if os(iOS)
         .onChange(of: play.overlay?.id) { InGameOverlayWindow.shared.show(play.overlay, app: model, players: players) }
         #endif
         .launchFeedback(play, inFront: model.presented == nil)
+        .presentationWindow()
     }
 
     #if os(iOS)
