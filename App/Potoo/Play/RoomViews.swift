@@ -184,15 +184,20 @@ struct RoomView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if let chat {
+                    RoomChatComposer(chat: chat)
+                        .frame(maxWidth: RoomLayout.readableWidth)
+                        .frame(maxWidth: .infinity)
+                        .background {
+                            Rectangle()
+                                .fill(.bar)
+                                .ignoresSafeArea()
+                        }
+                }
+            }
             .onChange(of: chat?.lines.last?.id) {
                 withAnimation(.smooth) { reader.scrollTo(RoomLayout.chatEnd, anchor: .bottom) }
-            }
-        }
-        .safeAreaBar(edge: .bottom) {
-            if let chat {
-                RoomChatComposer(chat: chat)
-                    .frame(maxWidth: RoomLayout.readableWidth)
-                    .frame(maxWidth: .infinity)
             }
         }
     }

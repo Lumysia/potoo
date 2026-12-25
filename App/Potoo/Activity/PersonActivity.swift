@@ -127,6 +127,7 @@ private struct PersonActivityFeed: View {
                 .buttonStyle(.plain)
                 .accessibilityElement(children: .contain)
                 .accessibilityAction(named: Text("Show Comments")) { opened = moment.id }
+                .feedSeparators()
                 .listRowInsets(EdgeInsets())
             }
             Group {
@@ -207,6 +208,7 @@ private struct PersonActivityHeader: View {
                         .controllerFocus(shape: .capsule) { app.open(.join(room.pass)) }
                 }
             }
+            .feedSeparators()
         }
     }
 }

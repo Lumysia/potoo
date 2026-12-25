@@ -9,6 +9,7 @@ enum ActivityStyle {
     static let feedWidth: CGFloat = 560
     static let mediaRadius: CGFloat = 26
     static let gap: CGFloat = 12
+    static let mediaInset: CGFloat = 12
     static let wideHero: CGFloat = 500
     static let sidebarWidth: CGFloat = 320
     static let sidebarFrom: CGFloat = 900
@@ -23,6 +24,11 @@ enum ActivityStyle {
 }
 
 extension View {
+    func feedSeparators() -> some View {
+        alignmentGuide(.listRowSeparatorLeading) { _ in ActivityStyle.mediaInset }
+            .alignmentGuide(.listRowSeparatorTrailing) { $0.width - ActivityStyle.mediaInset }
+    }
+
     func activityPage() -> some View {
         #if os(iOS)
         scrollContentBackground(.hidden).background(ActivityStyle.page)

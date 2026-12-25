@@ -6,6 +6,7 @@ struct PlayPanelView: View {
     let panel: PlayModel.Panel
     let play: PlayModel
     @State private var path: [PlayPanelPage]
+    @State private var detent: PresentationDetent
 
     init(panel: PlayModel.Panel, play: PlayModel) {
         self.panel = panel
@@ -16,6 +17,11 @@ struct PlayPanelView: View {
         case .room(let room): [.room(room)]
         }
         _path = State(initialValue: opening)
+        _detent = State(initialValue: Self.detent(for: opening))
+    }
+
+    private static func detent(for path: [PlayPanelPage]) -> PresentationDetent {
+        if case .room = path.last { .large } else { .medium }
     }
 
     var body: some View {
@@ -55,7 +61,10 @@ struct PlayPanelView: View {
             play.roomToShow = nil
         }
         .question(Binding(get: { play.roomInTheWay }, set: { play.roomInTheWay = $0 }), style: .alert, roomInTheWay)
-        .presentationDetents([.medium, .large])
+        .onChange(of: path) { _, path in
+            if Self.detent(for: path) == .large { detent = .large }
+        }
+        .presentationDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
     }
 

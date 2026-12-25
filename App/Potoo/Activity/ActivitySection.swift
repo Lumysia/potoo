@@ -137,6 +137,7 @@ private struct ActivityFeed: View {
             row(.composer) {
                 ComposerCard(model: model, roomGames: roomGames) { composing = .post($0) }
             }
+            .listRowSeparator(.hidden, edges: .top)
             if !feed.hasOlder, shown.isEmpty {
                 Text("What you and your friends post appears here.")
                     .font(.subheadline)
@@ -220,6 +221,7 @@ private struct ActivityFeed: View {
         content()
             .inputFocus(focus == item, .lift)
             .id(item)
+            .feedSeparators()
             .listRowInsets(EdgeInsets())
     }
 
