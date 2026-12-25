@@ -34,6 +34,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     private let server: any RoomServer
     private var hosted: [RoomRef: Hosted] = [:]
     private var entered: [RoomRef: Joined] = [:]
+    private var chats: [RoomRef: RoomChatLog] = [:]
     private var hidden: Set<String> = []
     private var blockedSeats: [RoomRef: Set<Int>] = [:]
     private var bridges: [RoomRef: [Task<Void, Never>]] = [:]
@@ -47,8 +48,12 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         let changes = world.changes()
         let hub = self.hub
         Task {
-            for await change in changes where change == .status(kind: RoomStatus.descriptor.name) || change == .status(kind: PlayingStatus.descriptor.name) {
-                hub.send(.friendRooms)
+            for await change in changes {
+                switch change {
+                case .status(kind: RoomStatus.descriptor.name), .status(kind: PlayingStatus.descriptor.name): hub.send(.friendRooms)
+                case .chat(let room): hub.send(.chat(room))
+                default: break
+                }
             }
         }
     }
@@ -267,6 +272,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
             return
         }
         guard let entry = entered.removeValue(forKey: room) else { return }
+        chats[room] = nil
         await entry.admitter.release(device.id, from: room)
         bridges.removeValue(forKey: room)?.forEach { $0.cancel() }
         hub.send(.state(room))
@@ -293,6 +299,7 @@ public actor FakeRooms: Rooms, RoomAdmitter {
     public func close(_ room: RoomRef) async {
         guard hosted[room] != nil else { return }
         hosted[room]?.closed = true
+        chats[room] = nil
         for waiting in (hosted[room]?.waiting ?? [:]).values {
             waiting.answer.resume(returning: .failure(.roomClosed))
         }
@@ -331,6 +338,28 @@ public actor FakeRooms: Rooms, RoomAdmitter {
         let matched: Bool? = services.isEmpty ? nil : (hosted[room] == nil ? true : await server.isRunning())
         let mine = hosted[room] != nil ? 1 : entered[room]?.parameters.seat
         return RoomDiagnostics(room: room, seatsVersion: seats.version, entered: mine.map { number in seats.seats.contains { $0.number == number } } ?? false, matched: matched, flows: await world.flows(of: room))
+    }
+
+    public func chat(of room: RoomRef) async -> RoomChat? {
+        guard let state = await state(of: room), !state.isClosed else { return nil }
+        for line in await world.said(in: room) { _ = chats[room, default: RoomChatLog()].take(line) }
+        let blocked = Set(state.seats.seats.filter { blockedSeats[room]?.contains($0.number) == true }.map(\.person))
+        return chats[room, default: RoomChatLog()].chat(as: state.seat.flatMap { state.seats.seat($0) }.map(RoomLine.Author.init), hiding: blocked)
+    }
+
+    public func say(_ body: RoomLine.Body, in room: RoomRef) async throws(Reason) {
+        let body = try body.sayable()
+        guard let state = await state(of: room), !state.isClosed, let seat = state.seat.flatMap({ state.seats.seat($0) }) else { throw .roomClosed }
+        guard await world.say(body, by: seat, in: room) else { throw .busy }
+    }
+
+    public func sayAgain(_ line: UUID, in room: RoomRef) async throws(Reason) {
+        throw .notFound
+    }
+
+    public func markChatRead(in room: RoomRef) {
+        guard chats[room]?.markRead() == true else { return }
+        hub.send(.chat(room))
     }
 
     public nonisolated func changes() -> AsyncStream<RoomChange> {

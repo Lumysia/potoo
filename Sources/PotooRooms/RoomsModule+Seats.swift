@@ -42,6 +42,12 @@ extension RoomsModule {
         case .kept(let record):
             guard sender == Self.hostSeat else { return }
             await told(record, in: id)
+        case .say(let line, let body):
+            guard entry.state.isHost, let sender else { return }
+            asked(toSay: body, as: line, by: sender, in: id)
+        case .said(let line):
+            guard !entry.state.isHost, sender == Self.hostSeat else { return }
+            told(line, in: id)
         }
     }
 
@@ -89,6 +95,7 @@ extension RoomsModule {
         guard let entry = rooms[id] else { return }
         rooms[id]?.state.seats = table
         entry.link.update(table, hostSeat: Self.hostSeat)
+        noteSeats(since: entry.state.seats, in: id)
         if entry.state.isHost, let capacity = entry.state.capacity {
             try? await entry.link.send(.notice(.table(table, services: entry.state.services, capacity: capacity)), to: nil)
             await editInvites(of: id)
@@ -212,6 +219,7 @@ extension RoomsModule {
         case .guest(let guest):
             await guest.room.block(peer)
             hub.send(.state(id))
+            hub.send(.chat(id))
         }
     }
 

@@ -9,6 +9,7 @@ public actor FakeWorld {
         case message(to: PersonRef, kind: String)
         case status(kind: String)
         case room(RoomRef)
+        case chat(RoomRef)
         case publicRooms
     }
 
@@ -33,6 +34,7 @@ public actor FakeWorld {
         weak var admitter: (any RoomAdmitter)?
         var ticket: Data
         var seats: SeatTable?
+        var chat = RoomChatLog()
         var closed = false
         var flows: [[Int]: Int] = [:]
         let traffic = EventHub<RoomTraffic>(keepingNewest: 1024)
@@ -179,12 +181,26 @@ public actor FakeWorld {
     }
 
     func publish(_ seats: SeatTable) {
+        let before = rooms[seats.room]?.seats?.seats ?? seats.seats
         rooms[seats.room]?.seats = seats
+        for seat in before where !seats.seats.contains(where: { $0.device == seat.device }) { say(.left, by: seat, in: seats.room) }
+        for seat in seats.seats where !before.contains(where: { $0.device == seat.device }) { say(.joined, by: seat, in: seats.room) }
         hub.send(.room(seats.room))
     }
 
     func seats(of room: RoomRef) -> SeatTable? {
         rooms[room]?.seats
+    }
+
+    @discardableResult
+    func say(_ body: RoomLine.Body, by seat: Seat, in room: RoomRef) -> Bool {
+        guard rooms[room]?.closed == false, rooms[room]?.chat.add(body, by: RoomLine.Author(seat)) != nil else { return false }
+        hub.send(.chat(room))
+        return true
+    }
+
+    func said(in room: RoomRef) -> [SaidLine] {
+        rooms[room]?.chat.said ?? []
     }
 
     func closeRoom(_ room: RoomRef) {

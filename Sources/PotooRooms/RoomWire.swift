@@ -31,6 +31,8 @@ enum RoomNotice: Codable, Equatable {
     case records([KeptRecord])
     case ownScoresOnly(Bool)
     case kept(KeptRecord)
+    case say(UUID, RoomLine.Body)
+    case said(SaidLine)
 }
 
 enum RoomFrame: Equatable {
