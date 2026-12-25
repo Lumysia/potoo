@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A tap on the game in the middle of Home plays it while an update for it is being built or downloaded too, as its cover in Continue Playing does. It opened the game's page instead.
 - A game's page says a save is in iCloud as soon as it is there. The save already went up a few seconds after the game saved, but the page went on saying This Device Is Ahead until you left it and came back.
 - A Mac that starts building games gets nxnative by itself, once your console keys are in Console Files. MacNativeGames and S2Arm start out off, and turning one on fetches it and all it needs; the page shows what is on its way or what is missing. An engine you turn off is no longer offered, and the games made with it keep playing. A Mac that already builds with them keeps them on. Before, each engine had to be set up by hand with files and commands.
 - The menus for a game's engine and for a build host's engines list each version once. The one the host builds with is marked Host and the newest one Newest; choosing a marked one follows it when it changes, and choosing any other keeps to that version.

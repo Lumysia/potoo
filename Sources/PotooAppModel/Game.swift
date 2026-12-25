@@ -59,6 +59,14 @@ nonisolated public struct Game: Identifiable, Hashable, Sendable {
         return isInstalled || install.preparation != nil ? .view : .install
     }
 
+    public func coverAction(now: NowPlaying?) -> MainAction {
+        switch mainAction(now: now) {
+        case .stop where install.launch.isAvailable: .play
+        case .install, .stop: .view
+        case let action: action
+        }
+    }
+
     public var canPlayWhilePreparing: Bool {
         install.preparation?.isWorking == true && install.launch.isAvailable
     }
