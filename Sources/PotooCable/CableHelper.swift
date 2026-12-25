@@ -1,6 +1,12 @@
 import Foundation
 import PotooInterface
+import Subprocess
 import Synchronization
+#if canImport(System)
+import System
+#else
+import SystemPackage
+#endif
 
 enum CableLines {
     /// On a thread of its own, so a quiet pipe never holds a task.
@@ -115,38 +121,29 @@ public struct CableSupervisor: Sendable {
     }
 
     func runOnce() async -> String {
-        let process = Process()
-        process.executableURL = executable
-        process.arguments = arguments
-        let questions = Pipe()
-        let answers = Pipe()
-        process.standardInput = answers
-        process.standardOutput = questions
-        let (ended, end) = AsyncStream.makeStream(of: String.self)
-        process.terminationHandler = { process in
-            end.yield(process.terminationReason == .uncaughtSignal ? "signal=\(process.terminationStatus)" : "status=\(process.terminationStatus)")
-            end.finish()
-        }
+        var options = PlatformOptions()
+        options.teardownSequence = [.gracefulShutDown(allowedDurationToNextStep: .seconds(5))]
         do {
-            try process.run()
-        } catch {
-            return "launch=failed reason=\(Reason(error).logged)"
-        }
-        log.note("phase=helper-started pid=\(process.processIdentifier)")
-        try? questions.fileHandleForWriting.close()
-        try? answers.fileHandleForReading.close()
-        let lines = CableLines.lines(from: questions.fileHandleForReading)
-        await withTaskCancellationHandler {
-            for await line in lines {
-                let file = line.isEmpty ? nil : await stored(Digest(rawValue: line))
-                _ = CableLines.write(file?.path ?? "", to: answers.fileHandleForWriting)
+            let helper = try await Subprocess.run(
+                .path(FilePath(executable.path)),
+                arguments: Arguments(arguments),
+                platformOptions: options,
+                input: .inputWriter,
+                output: .sequence,
+                error: .currentStandardError
+            ) { helper in
+                log.note("phase=helper-started pid=\(helper.processIdentifier.value)")
+                for try await line in helper.standardOutput.strings() {
+                    let file = line.isEmpty ? nil : await stored(Digest(rawValue: line))
+                    _ = try? await helper.standardInputWriter.write((file?.path ?? "") + "\n")
+                }
             }
-        } onCancel: {
-            process.terminate()
+            return switch helper.terminationStatus {
+            case .exited(let code): "status=\(code)"
+            case .signaled(let signal): "signal=\(signal)"
+            }
+        } catch {
+            return "failed reason=\(Reason(error).logged)"
         }
-        try? answers.fileHandleForWriting.close()
-        var how = "status=unknown"
-        for await reason in ended { how = reason }
-        return how
     }
 }
