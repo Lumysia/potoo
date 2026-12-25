@@ -22,6 +22,7 @@ struct FriendsSection: View {
                         .controllerFocus(isDefault: true, shape: .capsule, action: setUp)
                 }
                 .navigationTitle("Friends")
+                .tabRootTitle()
                 .meButton()
                 .controllerFocusGroup()
             }
@@ -74,6 +75,7 @@ private struct FriendsView: View {
         }
         .chatListStyle(isCompact: sizeClass == .compact)
         .navigationTitle("Friends")
+        .tabRootTitle()
         #if os(iOS)
         .toolbar { actions }
         .meButton(sizeClass == .compact)

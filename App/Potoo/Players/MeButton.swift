@@ -35,6 +35,14 @@ extension View {
         modifier(MeToolbar(isShown: isShown))
     }
 
+    func tabRootTitle() -> some View {
+        #if os(iOS)
+        toolbarTitleDisplayMode(.inlineLarge)
+        #else
+        self
+        #endif
+    }
+
     func toolbarWithMeButton(@ToolbarContentBuilder items: () -> some ToolbarContent) -> some View {
         #if os(macOS)
         meButton().toolbar(content: items)

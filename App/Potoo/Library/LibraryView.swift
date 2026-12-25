@@ -27,6 +27,7 @@ struct LibraryView: View {
             }
         }
         .navigationTitle("Library")
+        .tabRootTitle()
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
             DownloadsToolbarItem(app: app, section: .library)
