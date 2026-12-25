@@ -31,6 +31,8 @@ public struct Feature: Identifiable, Hashable, Sendable {
         case added
         case preparing
         case now(NowPlaying)
+        /// On this device but not played by this player, for a player who has nothing else to show.
+        case notPlayed
     }
 
     public let game: Game
@@ -62,6 +64,9 @@ public struct Feature: Identifiable, Hashable, Sendable {
         candidates += byName.filter(\.isNewlyInstalled).map { Feature(game: $0, reason: .added) }
         candidates += byName.filter { $0.install.preparation != nil }.map { Feature(game: $0, reason: .preparing) }
         candidates += recent.dropFirst()
+        if candidates.isEmpty {
+            candidates = byName.filter(\.isInstalled).map { Feature(game: $0, reason: .notPlayed) }
+        }
         var picked: [Feature] = []
         for feature in candidates where picked.count < limit && !picked.contains(where: { $0.id == feature.id }) {
             picked.append(Feature(game: feature.game, reason: reason(feature.reason, for: feature.game)))

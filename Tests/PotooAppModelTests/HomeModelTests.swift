@@ -43,6 +43,17 @@ struct HomeModelTests {
         #expect(features[3].action == .stop(isStoppable: false))
     }
 
+    @Test func aPlayerWithNothingToShowSeesTheGamesOnThisDevice() {
+        let installed = [Sample.game("zinnia", installed: true), Sample.game("aster", installed: true), Sample.game("offered")]
+        let features = Feature.pick(from: installed, limit: 5)
+        #expect(features.map(\.id) == ["aster", "zinnia"])
+        #expect(features.map(\.reason) == [.notPlayed, .notPlayed])
+        #expect(features[0].action == .play)
+
+        let withOnePlayed = installed + [Sample.game("played", lastPlayed: Sample.day(2), installed: true)]
+        #expect(Feature.pick(from: withOnePlayed, limit: 5).map(\.id) == ["played"])
+    }
+
     @Test func aGameBeingPreparedLeadsWithItsPreparationInsteadOfPlay() {
         let switching = Sample.game("switching", lastPlayed: Sample.day(3), installed: true, preparation: .building(nil))
         let features = Feature.pick(from: [switching], limit: 3)

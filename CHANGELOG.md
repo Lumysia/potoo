@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A new player sees the games on the device on Home, marked Not played yet, instead of an empty page with a lone Library button, and covers and banners show for players without a build host too. With no game on the device at all, Home says so in the middle of the page, with Library as its button. A tap on the game in the middle of Home plays it, or goes back to it, as its main button does. Me has no colour behind it any more.
 - Turning an iPhone or iPad between portrait and landscape keeps Home on the game it showed. Sometimes it ended up on another game's banner. Choosing another game on Home blends its art in under the same dark or light veil, instead of flashing bright and then turning dark.
 - While a game starts, its button says Starting… instead of Play, and then takes you back to the game, on its own page and in Library too. Pressing Play again before the game's window came up showed an error.
 - A room's page has no row of ready-made phrases over its chat box any more, and its open seats are quiet dashed circles with one Invite Friends button under them instead of an orange Invite under each. A room always fills the whole height of the screen, wherever it is opened from. Home's blurred art turns dark in dark mode and light in light mode, as a game's page does.

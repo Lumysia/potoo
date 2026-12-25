@@ -46,6 +46,8 @@ private struct HomeView: View {
             ProgressView()
         } else if model.library.games.isEmpty {
             NoGamesYet()
+        } else if model.features.isEmpty {
+            NoGamesHere()
         } else {
             GeometryReader { proxy in
                 let features = model.features
@@ -54,15 +56,9 @@ private struct HomeView: View {
                 ScrollViewReader { reader in
                     ScrollView {
                         VStack(alignment: .leading, spacing: HomeMetrics.sectionSpacing) {
-                            if !features.isEmpty {
-                                FeatureCarousel(features: features, index: index, selection: selection,
-                                                actions: actions, size: proxy.size, height: heroHeight(in: proxy), focus: focused)
-                                    .id(HomeRow.lead)
-                            } else {
-                                Button("Library", systemImage: "square.grid.2x2") { app.open(.section(.library)) }
-                                    .buttonStyle(.glass)
-                                    .padding(.horizontal, HomeMetrics.margin)
-                            }
+                            FeatureCarousel(features: features, index: index, selection: selection,
+                                            actions: actions, size: proxy.size, height: heroHeight(in: proxy), focus: focused)
+                                .id(HomeRow.lead)
                             shelves
                         }
                         .padding(.vertical, HomeMetrics.verticalPadding)
@@ -170,6 +166,27 @@ private struct HomeView: View {
 
     private var actions: GameActions {
         GameActions(app: app)
+    }
+}
+
+private struct NoGamesHere: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ContentUnavailableView {
+            Label("No Games on This Device", systemImage: "gamecontroller")
+        } description: {
+            Text("Get a game in Library to play it here.")
+        } actions: {
+            Button("Library", action: openLibrary)
+                .buttonStyle(.borderedProminent)
+                .controllerFocus(isDefault: true, shape: .capsule, action: openLibrary)
+        }
+        .controllerFocusGroup()
+    }
+
+    private func openLibrary() {
+        app.open(.section(.library))
     }
 }
 

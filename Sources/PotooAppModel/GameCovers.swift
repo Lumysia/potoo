@@ -4,6 +4,11 @@ import PotooInterface
 public actor GameCovers {
     public typealias ShopFetch = @Sendable (TitleID, URL) async throws(Reason) -> Bool
 
+    private enum Art: String {
+        case cover
+        case banner
+    }
+
     private enum ShopBanner {
         case found(URL)
         case unknown
@@ -18,6 +23,7 @@ public actor GameCovers {
     private let hub = EventHub<Digest>()
     private var fetching: [Digest: Task<URL?, Never>] = [:]
     private var failed: Set<Digest> = []
+    private var remembered: [String: [String: String]]?
 
     public init(
         client: any BuildServiceClient,
@@ -32,11 +38,11 @@ public actor GameCovers {
     }
 
     public func cover(of item: LibraryItem) async -> URL? {
-        await image(of: item) { [languages] game in game.cover(for: languages) }
+        await image(.cover, of: item) { [languages] game in game.cover(for: languages) }
     }
 
     public func banner(of item: LibraryItem) async -> URL? {
-        await image(of: item) { $0.banner }
+        await image(.banner, of: item) { $0.banner }
     }
 
     public func cover(of game: HostGame, from host: PersonRef) async -> URL? {
@@ -47,9 +53,34 @@ public actor GameCovers {
         game.banner.flatMap { image($0, from: host) }
     }
 
-    private func image(of item: LibraryItem, _ pick: (HostGame) -> CoverImage?) async -> URL? {
-        guard let (cover, host) = await offered(item, pick) else { return nil }
+    private func image(_ art: Art, of item: LibraryItem, _ pick: (HostGame) -> CoverImage?) async -> URL? {
+        let title = item.entry.title.rawValue
+        guard let (cover, host) = await offered(item, pick) else {
+            guard let digest = known()[title]?[art.rawValue] else { return nil }
+            let file = folder.appendingPathComponent(Self.name(of: Digest(digest)))
+            return FileManager.default.fileExists(atPath: file.path) ? file : nil
+        }
+        remember(cover.digest, as: art, of: title)
         return image(cover, from: host)
+    }
+
+    private var index: URL { folder.appendingPathComponent("art.json") }
+
+    private func known() -> [String: [String: String]] {
+        if let remembered { return remembered }
+        let read = (try? Data(contentsOf: index)).flatMap { try? JSONDecoder().decode([String: [String: String]].self, from: $0) } ?? [:]
+        remembered = read
+        return read
+    }
+
+    private func remember(_ digest: Digest, as art: Art, of title: String) {
+        var all = known()
+        guard all[title]?[art.rawValue] != digest.rawValue else { return }
+        all[title, default: [:]][art.rawValue] = digest.rawValue
+        remembered = all
+        guard let data = try? JSONEncoder().encode(all) else { return }
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? data.write(to: index, options: .atomic)
     }
 
     private func image(_ cover: CoverImage, from host: PersonRef) -> URL? {
