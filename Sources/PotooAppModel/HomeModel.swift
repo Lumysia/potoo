@@ -58,6 +58,9 @@ public struct Feature: Identifiable, Hashable, Sendable {
         }
     }
 
+    /// The main action already opens the game's page, so a second way there would only repeat it.
+    public var hasDetailsButton: Bool { action != .showDetail }
+
     private static func reason(_ usual: Reason, for game: Game) -> Reason {
         if case .now = usual { return usual }
         return game.install.preparation == nil ? usual : .preparing

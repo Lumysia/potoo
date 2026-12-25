@@ -143,16 +143,26 @@ struct ModsView: View {
 struct ModToggle: View {
     let model: ModsModel
     let item: WorkshopItem
-    let confirm: (WorkshopItem) -> Void
+    @Binding var isOn: Bool
 
-    var body: some View {
-        Toggle(isOn: Binding(get: { model.isEnabled(item) }, set: { isOn in
+    init(model: ModsModel, item: WorkshopItem, isOn: Binding<Bool>) {
+        self.model = model
+        self.item = item
+        _isOn = isOn
+    }
+
+    init(model: ModsModel, item: WorkshopItem, confirm: @escaping (WorkshopItem) -> Void) {
+        self.init(model: model, item: item, isOn: Binding(get: { model.isEnabled(item) }, set: { isOn in
             if isOn, model.needsRebuild(item) {
                 confirm(item)
             } else {
                 Task { await model.setEnabled(isOn, item) }
             }
-        })) {
+        }))
+    }
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
             Text(verbatim: item.entry.name.resolved(for: Locale.preferredLanguages))
             if let problem = item.problem {
                 Text(problem.message)
@@ -162,7 +172,7 @@ struct ModToggle: View {
                 Text(verbatim: model.kinds(of: item).map { $0.name.shown }.formatted(.list(type: .and, width: .narrow)))
             }
         }
-        .disabled(model.build == nil || item.problem != nil || (!model.fits(item) && !model.isEnabled(item)))
+        .disabled(model.build == nil || item.problem != nil || (!model.fits(item) && !isOn))
     }
 }
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Version and Storage lists a game's mods under its add-ons. A mod that replaces files is switched on or off at once; one that changes the game's code is used when you prepare the version again. On Home, the round button beside the main button is gone when that button already opens the game's page.
 - Game Settings is the last row of a game's page instead of a gear in its corner, and no longer lists Saves and Mods, which the page has. On Home, the round button beside Play opens the game's page.
 - A save's backups can be deleted: touch and hold one (or right-click on a Mac) for Restore and Delete, or swipe it.
 - A Mac that builds games can use MacNativeGames beside nxnative. On a Mac, the games it has a port of offer it as an engine to choose, and a game goes on with the same save whichever engine you pick.

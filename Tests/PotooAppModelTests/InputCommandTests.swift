@@ -132,10 +132,17 @@ struct HomeFocusTests {
         #expect(HomeFocus.lead.moved(.right, chosen: nil, lead: lead, shelf: shelf).chosen == lead[0])
     }
 
-    @Test func downGoesFromTheLeadToItsSettingsAndOnToTheShelf() {
+    @Test func downGoesFromTheLeadToItsDetailsButtonAndOnToTheShelf() {
         #expect(HomeFocus.lead.moved(.down, chosen: lead[1], lead: lead, shelf: shelf) == (.details, lead[1]))
         #expect(HomeFocus.details.moved(.down, chosen: lead[1], lead: lead, shelf: shelf).focus == .shelf(shelf[0]))
         #expect(HomeFocus.details.moved(.down, chosen: lead[1], lead: lead, shelf: []).focus == .details)
+    }
+
+    @Test func aLeadWhoseMainButtonOpensItsPageSkipsTheDetailsButton() {
+        #expect(HomeFocus.lead.moved(.down, chosen: lead[1], lead: lead, shelf: shelf, hasDetails: false).focus == .shelf(shelf[0]))
+        #expect(HomeFocus.lead.moved(.down, chosen: lead[1], lead: lead, shelf: [], hasDetails: false).focus == .lead)
+        #expect(HomeFocus.shelf(shelf[0]).moved(.up, chosen: lead[1], lead: lead, shelf: shelf, hasDetails: false).focus == .lead)
+        #expect(HomeFocus.details.placed(lead: lead, shelf: shelf, hasDetails: false) == .lead)
     }
 
     @Test func upAndLeftGoBack() {

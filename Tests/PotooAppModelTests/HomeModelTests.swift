@@ -121,6 +121,11 @@ struct GameMainActionTests {
         #expect(Sample.game("b").mainAction == .install)
     }
 
+    @Test func onlyALeadWhoseButtonDoesSomethingElseHasADetailsButton() {
+        let features = Feature.pick(from: [Sample.game("a", lastPlayed: Sample.day(2), installed: true), Sample.game("b", lastPlayed: Sample.day(1))], limit: 2)
+        #expect(features.map(\.hasDetailsButton) == [true, false])
+    }
+
     @Test func aPreparationUnderWayTakesTheMainButtonAndPlayStaysInTheMenuOnly() {
         for preparation in [InstallState.Preparation.building(nil), .downloadable] {
             let updating = Sample.game("updating", installed: true, preparation: preparation)
