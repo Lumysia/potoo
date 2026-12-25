@@ -78,6 +78,10 @@ public actor FakeInstaller: Installer {
         history[title] ?? []
     }
 
+    public func forgetContents(of title: TitleID) {
+        installs[title]?.current?.contents = nil
+    }
+
     public func waitUntilIdle(_ title: TitleID) async {
         _ = await running[title]?.valueUnlessCancelled()
     }

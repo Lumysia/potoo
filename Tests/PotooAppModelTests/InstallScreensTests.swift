@@ -99,6 +99,21 @@ struct InstallScreensTests {
         #expect(model.source?.addOns == [lantern.dlc[0].name.resolved()])
     }
 
+    @Test func aBuildFromBeforeItsContentsWereKeptIsNamedByTheCatalogWhenThereIsOne() async throws {
+        let world = try await FakeScenario.standard()
+        await world.device.installer.forgetContents(of: lantern.title)
+        let model = GameDetailModel(title: lantern.title, services: TestWorld.services(on: world.device))
+        await model.reload()
+        #expect(model.source?.release == .version(lantern.versions.last!))
+
+        var services = TestWorld.services(on: world.device)
+        services.buildClient = FakeBuildServiceClient(world: world.world, person: FakeScenario.player, hosts: [])
+        let hostless = GameDetailModel(title: lantern.title, services: services)
+        await hostless.reload()
+        #expect(hostless.game?.isInstalled == true)
+        #expect(hostless.source == nil)
+    }
+
     @Test func onlyAFirstReleaseIsNamedSoWithoutTheVersionItsHostListed() {
         #expect(GameDetailModel.Source(BuildContents(update: "unlisted", version: nil, addOns: [])).release == nil)
         #expect(GameDetailModel.Source(BuildContents(update: nil, version: nil, addOns: [])).release == .original)
