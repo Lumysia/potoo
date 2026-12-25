@@ -3,9 +3,6 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-/// The button lies over the glass container, since the container draws its glass over anything
-/// inside it that isn't a glass view's own content. Only this bar reads the draft, so typing never
-/// redraws the messages.
 struct Composer: View {
     let friends: FriendsModel
     @Bindable var model: ComposerModel
@@ -14,68 +11,28 @@ struct Composer: View {
     let view: ConversationView?
     let isFocused: FocusState<Bool>.Binding
     let send: (ComposerModel.Outgoing, MediaSelection) async -> Bool
-    @Namespace private var glass
-    @ScaledMetric(relativeTo: .body) private var scaledHeight: CGFloat = 40
-
-    private var height: CGFloat { min(scaledHeight, 56) }
-    private var canSend: Bool { friends.canSend(text: model.text, media: picker.selection) && !picker.isImporting }
 
     var body: some View {
-        GlassEffectContainer(spacing: 8) {
-            VStack(alignment: .leading, spacing: 8) {
-                if let view, model.mode != .message {
-                    ModeBanner(mode: $model.mode, view: view)
-                        .glassEffectID("mode", in: glass)
-                }
-                if !picker.selection.isEmpty || picker.isImporting {
-                    HStack {
-                        PickedMediaStrip(picker: picker, size: 56)
-                        if picker.isImporting { ProgressView().controlSize(.small) }
-                    }
-                }
-                ForEach(picker.problems, id: \.self) { problem in
-                    Label {
-                        Text(problem.message)
-                            .foregroundStyle(.secondary)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle")
-                            .foregroundStyle(Theme.warning)
-                    }
-                    .font(.footnote)
-                }
-                HStack(alignment: .bottom, spacing: 8) {
-                    AttachMenu(side: height, picker: picker, chat: chat)
-                        .frame(width: height, height: height)
-                    field
-                }
-            }
+        ComposerBar(prompt: "Message", text: $model.text, picker: picker, banner: banner, isFocused: isFocused, canSend: friends.canSend(text: model.text, media: picker.selection), submit: submit) {
+            AttachMenu(picker: picker, chat: chat)
         }
-        .overlay(alignment: .bottomTrailing) {
-            SendButton(side: height - 8, isVisible: canSend, action: submit)
-                .padding(4)
+        .onChange(of: model.mode) { _, mode in
+            if mode != .message { isFocused.wrappedValue = true }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-        .animation(.smooth(duration: 0.3), value: model.mode)
-        .animation(.smooth(duration: 0.3), value: picker.selection.isEmpty && !picker.isImporting)
     }
 
-    private var field: some View {
-        TextField("Message", text: $model.text, axis: .vertical)
-            .focused(isFocused)
-            .controllerField(isFocused)
-            .onChange(of: model.mode) { _, mode in
-                if mode != .message { isFocused.wrappedValue = true }
-            }
-            .lineLimit(1...5)
-            .textFieldStyle(.plain)
-            .padding(.leading, 14)
-            .padding(.trailing, height + 4)
-            .padding(.vertical, 9)
-            .frame(minHeight: height)
-            .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
-            .glassEffectID("field", in: glass)
-            .onSubmit(submit)
+    private var banner: ComposerBanner? {
+        guard let view else { return nil }
+        let cancel = { model.mode = .message }
+        switch model.mode {
+        case .message:
+            return nil
+        case .reply(let message):
+            let title = view.senderName(of: message).ofOther.map { Text("Replying to \($0)") } ?? Text("Replying")
+            return ComposerBanner(title: title, detail: message.preview, cancel: cancel)
+        case .edit(let message):
+            return ComposerBanner(title: Text("Editing"), detail: message.preview, cancel: cancel)
+        }
     }
 
     private func submit() {
@@ -99,7 +56,6 @@ struct Composer: View {
 }
 
 private struct AttachMenu: View {
-    let side: CGFloat
     let picker: MediaPicker
     let chat: InviteChat?
     @Environment(AppModel.self) private var app
@@ -135,8 +91,6 @@ private struct AttachMenu: View {
         } label: {
             Label("Attach", systemImage: "plus")
         }
-        .font(.title3.weight(.semibold))
-        .glassCircle(side: side)
         .picksMedia(into: picker, isPresented: $isPickingMedia)
         .picksFiles(into: picker, isPresented: $isPickingFiles)
         .findsGamesToPlayTogether($games)
@@ -155,63 +109,5 @@ private struct AttachMenu: View {
         Choice(id: "hosted", title: Text("Invite to \(room.gameName)"), systemImage: "gamecontroller") {
             Task { _ = await app.play.inviteToHostedRoom(chat) }
         }
-    }
-}
-
-private struct ModeBanner: View {
-    @Binding var mode: ComposerMode
-    let view: ConversationView
-
-    var body: some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 1) {
-                switch mode {
-                case .reply(let message):
-                    if let name = view.senderName(of: message).ofOther {
-                        Text("Replying to \(name)")
-                    } else {
-                        Text("Replying")
-                    }
-                    Text(verbatim: message.preview).foregroundStyle(.secondary).lineLimit(1)
-                case .edit(let message):
-                    Text("Editing")
-                    Text(verbatim: message.preview).foregroundStyle(.secondary).lineLimit(1)
-                case .message:
-                    EmptyView()
-                }
-            }
-            .font(.caption)
-            Spacer()
-            Button { mode = .message } label: { Label("Cancel", systemImage: "xmark.circle.fill").labelStyle(.iconOnly) }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .glassEffect(.regular, in: .rect(cornerRadius: 16))
-    }
-}
-
-private struct SendButton: View {
-    let side: CGFloat
-    let isVisible: Bool
-    let action: () -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Button(action: action) {
-            Label("Send", systemImage: "arrow.up")
-                .font(.system(size: side * 17 / 32, weight: .bold))
-        }
-        .glassCircle(side: side, look: .prominent)
-        .keyboardShortcut(.return, modifiers: .command)
-        .controllerFocus(shape: .circle, action: action)
-        .disabled(!isVisible)
-        .allowsHitTesting(isVisible)
-        .accessibilityHidden(!isVisible)
-        .scaleEffect(isVisible || reduceMotion ? 1 : 0.55)
-        .opacity(isVisible ? 1 : 0)
-        .animation(reduceMotion ? .easeOut(duration: 0.12) : .snappy(duration: 0.22), value: isVisible)
     }
 }
