@@ -49,8 +49,7 @@ struct ActivityChips<Content: View>: View {
         layout { content }
             .font(.subheadline.weight(.semibold))
             .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-            .foregroundStyle(.primary)
-            .neutralButton()
+            .secondaryButton()
             .buttonBorderShape(.capsule)
     }
 }

@@ -44,7 +44,7 @@ struct GameRow: View {
                     .frame(minWidth: 48)
                     .fixedSize(horizontal: true, vertical: false)
             }
-            .neutralButton()
+            .secondaryButton()
             .buttonBorderShape(.capsule)
             .disabled(!game.mainAction.isEnabled)
             .padding(.vertical, 6)

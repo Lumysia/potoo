@@ -37,7 +37,7 @@ struct RequestsView: View {
                 Text(person.displayName)
                 Spacer()
                 AsyncButton("Decline") { await model.decline(person) }
-                    .neutralButton()
+                    .secondaryButton()
                     .controllerFocus(shape: .capsule)
                 AsyncButton("Accept") { await model.accept(person) }
                     .buttonStyle(.borderedProminent)

@@ -12,6 +12,7 @@ struct PostCard: View {
     let delete: (Moment) -> Void
     @State private var deletingComment: MomentComment?
     @Environment(PlayersModel.self) private var players
+    @Environment(\.chosenAccent) private var accent
 
     private var ownName: String? { players.active?.name }
     private var game: MomentGame? { model.game(of: moment) }
@@ -181,7 +182,7 @@ struct PostCard: View {
         return ActivityChips {
             Button(action: like) {
                 Label("Like", systemImage: liked ? "heart.fill" : "heart")
-                    .foregroundStyle(liked ? AnyShapeStyle(Theme.like) : AnyShapeStyle(.primary))
+                    .foregroundStyle(liked ? Theme.like : accent)
                     .symbolEffect(.bounce, value: liked)
                     .contentTransition(.symbolEffect(.replace))
                     .frame(maxWidth: .infinity)

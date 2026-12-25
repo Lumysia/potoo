@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Buttons like Play and Get in Library, Like and Comment on Activity, and Deny or Join on a row are a light grey capsule with their label in your accent colour, as Get is in the App Store. They were a darker grey with black text and looked disabled.
 - A download goes on from where it was when the build host moves to a newer engine in the middle of it, and only what changed is fetched again. Potoo threw away what it had, so a large game could start over from nothing.
 - A download on iPhone and iPad keeps going in the background when the host has to build the game again partway. It stopped after half a minute, until Potoo was opened.
 - Activity on iPhone and iPad sits on the same white page as Home and Library in light mode, with its posts on grey cards. It was the other way round, white cards on a grey page.

@@ -19,8 +19,13 @@ nonisolated enum Theme {
     static let scrim = Color.black
     static let shadow = Color.black
     static let placeholder = Color.gray
+    static let secondaryButtonFill = Color.gray
 
     static let glassRow = GlassRowFill()
+}
+
+extension EnvironmentValues {
+    @Entry var chosenAccent = Color.accentColor
 }
 
 nonisolated struct GlassRowFill: ShapeStyle {
@@ -82,16 +87,45 @@ private struct ChosenAccent: ViewModifier {
         content
             .tint(appearance?.accent.color)
             .listItemTint(appearance?.accent.color)
+            .environment(\.chosenAccent, appearance?.accent.color ?? .accentColor)
         #endif
     }
 }
 
 extension View {
-    func neutralButton() -> some View {
-        buttonStyle(.bordered).neutralTint()
+    func secondaryButton() -> some View {
+        buttonStyle(SecondaryButtonStyle())
     }
 
     func neutralTint() -> some View {
         tint(Theme.neutral)
+    }
+}
+
+private struct SecondaryButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        SecondaryButton(configuration: configuration)
+    }
+}
+
+private struct SecondaryButton: View {
+    let configuration: PrimitiveButtonStyleConfiguration
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.chosenAccent) private var accent
+
+    var body: some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label
+                .fontWeight(.semibold)
+                .foregroundStyle(labelStyle)
+        }
+        .buttonStyle(.bordered)
+        .tint(Theme.secondaryButtonFill)
+    }
+
+    private var labelStyle: AnyShapeStyle {
+        if !isEnabled { return AnyShapeStyle(.tertiary) }
+        if configuration.role == .destructive { return AnyShapeStyle(Theme.destructive) }
+        return AnyShapeStyle(accent)
     }
 }

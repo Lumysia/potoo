@@ -285,7 +285,7 @@ struct JoinRequestsCard: View {
                     Text("Someone asks to join")
                     Spacer()
                     AsyncButton("Deny", systemImage: "xmark") { await model.deny(request) }
-                        .neutralButton()
+                        .secondaryButton()
                         .controllerFocus(shape: .circle)
                     AsyncButton("Approve", systemImage: "checkmark") { await model.approve(request) }
                         .buttonStyle(.borderedProminent)

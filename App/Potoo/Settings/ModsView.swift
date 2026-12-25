@@ -126,7 +126,7 @@ struct ModsView: View {
                 ProgressView()
             } else {
                 AsyncButton("Get") { await model.subscribe(item) }
-                    .neutralButton()
+                    .secondaryButton()
             }
         }
         .controllerFocus()
