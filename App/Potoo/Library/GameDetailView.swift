@@ -241,8 +241,11 @@ struct GameDetailView: View {
     @ViewBuilder
     private func facts(_ game: Game) -> some View {
         Group {
-            if let source = model.source {
-                let version = source.version?.shown ?? String(localized: "Original Release")
+            if let release = model.source?.release {
+                let version = switch release {
+                case .original: String(localized: "Original Release")
+                case .version(let version): version.shown
+                }
                 LabeledContent("Version", value: version)
                     .copyable(version)
             }

@@ -74,8 +74,34 @@ struct InstallScreensTests {
         let model = GameDetailModel(title: lantern.title, services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         await model.reload()
         #expect(model.game?.isInstalled == true)
-        #expect(model.source?.version == FakeSamples.lanternValley.versions.last)
+        #expect(model.source?.release == .version(FakeSamples.lanternValley.versions.last!))
         #expect(model.game?.mainAction == .play)
+    }
+
+    @Test func theDetailNamesWhatIsInstalledWithoutAnyHost() async throws {
+        let world = try await FakeScenario.standard()
+        var choice = try #require(await world.device.library.choice(for: lantern.title))
+        choice.dlc = [lantern.dlc[0].digest]
+        choice.chosen = Date()
+        try await world.device.library.choose(choice)
+        try await world.device.installer.prepare(lantern.title, on: nil)
+        await world.device.installer.waitUntilIdle(lantern.title)
+        var services = TestWorld.services(on: world.device)
+        services.buildClient = FakeBuildServiceClient(world: world.world, person: FakeScenario.player, hosts: [])
+
+        choice.update = lantern.versions.first?.update
+        choice.dlc = []
+        choice.chosen = Date()
+        try await world.device.library.choose(choice)
+        let model = GameDetailModel(title: lantern.title, services: services)
+        await model.reload()
+        #expect(model.source?.release == .version(lantern.versions.last!))
+        #expect(model.source?.addOns == [lantern.dlc[0].name.resolved()])
+    }
+
+    @Test func onlyAFirstReleaseIsNamedSoWithoutTheVersionItsHostListed() {
+        #expect(GameDetailModel.Source(BuildContents(update: "unlisted", version: nil, addOns: [])).release == nil)
+        #expect(GameDetailModel.Source(BuildContents(update: nil, version: nil, addOns: [])).release == .original)
     }
 
     @Test func theDetailShowsTheHostsBannerWhenItArrives() async throws {
@@ -116,7 +142,7 @@ struct InstallScreensTests {
         #expect(model.game?.name == "Lantern Valley")
         #expect(model.game?.isInstalled == false)
         #expect(!model.isInLibrary)
-        #expect(model.source?.version == lantern.versions.last)
+        #expect(model.source?.release == .version(lantern.versions.last!))
         #expect(model.source?.addOns == lantern.dlc.map { $0.name.resolved() })
 
         #expect(await model.get(offer.sources[0].plan) == nil)

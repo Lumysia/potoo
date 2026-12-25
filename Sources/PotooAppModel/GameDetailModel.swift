@@ -7,8 +7,18 @@ import PotooInterface
 @Observable
 public final class GameDetailModel {
     public struct Source: Hashable, Sendable {
-        public var version: HostGame.Version?
+        public enum Release: Hashable, Sendable {
+            case original
+            case version(HostGame.Version)
+        }
+
+        public var release: Release?
         public var addOns: [String]
+
+        public init(_ contents: BuildContents) {
+            release = contents.version.map(Release.version) ?? (contents.update == nil ? .original : nil)
+            addOns = contents.addOns.map { $0.name.resolved() }
+        }
     }
 
     public let title: TitleID
@@ -124,7 +134,7 @@ public final class GameDetailModel {
         } else if let offer {
             game = Game(offer: offer, records: records, banner: await services.covers.banner(of: offer.game, from: offer.host.id))
             let plan = offer.sources[0].plan
-            source = Source(version: plan.version, addOns: offer.game.dlc.filter { plan.addOns.contains($0.digest) }.map { $0.name.resolved() })
+            source = Source(BuildContents(of: plan.choice(), in: offer.game))
             download = await services.buildClient.catalog(of: offer.host.id)?.download(of: plan.choice(), on: services.system.device.device, with: services.engines)
         }
         self.offer = offer
@@ -150,12 +160,11 @@ public final class GameDetailModel {
     }
 
     private func source(of item: LibraryItem) async -> Source? {
-        guard let choice = item.choice else { return nil }
-        let game = await services.offer(of: choice, title: title)
-        return Source(
-            version: game?.versions.first { $0.update == choice.update },
-            addOns: game?.dlc.filter { choice.dlc.contains($0.digest) }.map { $0.name.resolved() } ?? []
-        )
+        if let current = game?.install.current {
+            return current.contents.map(Source.init)
+        }
+        guard let choice = item.choice, let game = await services.offer(of: choice, title: title) else { return nil }
+        return Source(BuildContents(of: choice, in: game))
     }
 
     private func reloadFriendRooms() async {

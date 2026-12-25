@@ -10,6 +10,7 @@ struct InstallRecord: Codable, Hashable, Sendable {
         var artifact: ArtifactManifest
         var extras: [Chunk] = []
         var choice: PlayChoice?
+        var contents: BuildContents?
 
         mutating func add(_ chunk: Chunk) {
             if !extras.contains(chunk) { extras.append(chunk) }
@@ -58,15 +59,17 @@ struct PreparationRecord: Codable, Hashable, Sendable {
     var request: BuildRequest
     var host: PersonRef
     var choice: PlayChoice
+    var contents: BuildContents?
     var submitted: Bool
     var artifact: ArtifactManifest?
     var failure: Reason?
     var inherited: Set<Digest>?
 
-    init(request: BuildRequest, host: PersonRef, choice: PlayChoice) {
+    init(request: BuildRequest, host: PersonRef, choice: PlayChoice, contents: BuildContents?) {
         self.request = request
         self.host = host
         self.choice = choice
+        self.contents = contents
         submitted = false
     }
 

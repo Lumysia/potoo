@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A game's page names the version and add-ons you have installed, even for a player without a build host. It said Original Release for that player, and showed the version you had chosen rather than the one installed while an update waited. A game installed before this shows its version again once it is next updated.
 - Choosing another version, engine, add-ons or a mod that changes the game's code saves it at once and marks the game Update, as a newer build from the host does: it shows in Updates with Update All, on the game's page and in Version and Storage, with its size when the host can tell, and the game you have plays until the new one is ready. Switching back to what you have clears it, and so does Use Previous Version, which goes back to the choices that version was made with. Before, Version and Storage had a Prepare This Version button, and a mod switched on elsewhere started a new build at once.
 - Version and Storage lists a game's mods under its add-ons. A mod that replaces files takes effect the next time the game starts. On Home, the round button beside the main button is gone when that button already opens the game's page.
 - Game Settings is the last row of a game's page instead of a gear in its corner, and no longer lists Saves and Mods, which the page has. On Home, the round button beside Play opens the game's page.
