@@ -46,7 +46,6 @@ actor LocalBuildHost: ThisMacHost {
 
     func turnOn() async throws(Reason) {
         guard let burrow else { throw .noOnlineIdentity }
-        guard EngineFolder.all(in: LocalHostSettings.home).contains(where: \.isSetUp) else { throw .engineNotSetUp }
         let owner: Invite
         do {
             owner = try await burrow.friends.makeInvite(uses: 1, validFor: .seconds(7 * 24 * 3600))
@@ -133,7 +132,7 @@ actor LocalBuildHost: ThisMacHost {
     }
 
     func setting(for engine: EngineID) async -> EngineSwitch {
-        ((try? LocalHostSettings.stored.read()) ?? LocalHostSettings()).setting(for: engine)
+        ((try? LocalHostSettings.stored.read()) ?? LocalHostSettings()).setting(for: engine, in: LocalHostSettings.home)
     }
 
     func set(_ engine: EngineID, to setting: EngineSwitch) async throws(Reason) {

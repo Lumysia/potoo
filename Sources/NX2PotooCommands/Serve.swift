@@ -60,7 +60,7 @@ struct Serve: AsyncParsableCommand {
         }
         try await HostProfile.mark(burrow)
         try await burrow.data.register(DataKinds.all)
-        let engines = EngineSetups(home: places.home, output: places.output)
+        let engines = places.engines()
         let service = try places.host(engines: engines, transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder), pipelineArchives: pipelineArchives)
         await service.readCompilers()
         let card = HostCard(person: burrow.identity.me.description, friendCode: try await burrow.friends.friendCode().description, name: name)

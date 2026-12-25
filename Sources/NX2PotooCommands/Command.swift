@@ -24,8 +24,15 @@ struct HostPlaces {
     var settings: LocalHostSettings?
 
     func setups() throws -> [EngineSetup] {
-        try EngineSetups(home: home, output: output).read(settings)
+        try engines().read(settings)
     }
+
+    /// Only the app's own host has the keys that were imported into the app.
+    func engines() -> EngineSetups {
+        EngineSetups(home: home, output: output, keys: keys)
+    }
+
+    var keys: URL? { settings == nil ? nil : LocalHostSettings.consoleKeys(in: LocalHostSettings.appFolder) }
 
     func host(engines: EngineSetups? = nil, transport: any HostTransport = PrintTransport(), pipelineArchives: Bool = false) throws -> BuildService {
         guard FolderPresence.of(output) != .disconnected else {

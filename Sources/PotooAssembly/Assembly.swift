@@ -90,7 +90,7 @@ public enum Assembly {
             workshop: WorkshopModule(folder: mods(root: root), scratch: caches(root: root).appendingPathComponent("mods", isDirectory: true), layout: ConsoleMods(), kinds: workshopKinds, platform: deviceClass.platform),
             workshopKinds: workshopKinds,
             players: try PlayersModule(database: try database("players", in: databases), firstName: firstPlayerName),
-            systemFiles: ConsoleSystemFiles(keysFile: console(root: root).appendingPathComponent("prod.keys"), systemFolder: places.system),
+            systemFiles: ConsoleSystemFiles(keysFile: LocalHostSettings.consoleKeys(in: root), systemFolder: places.system),
             signer: signer,
             cheats: ConsoleCheats(files: shared),
             amiibo: ConsoleAmiibo(files: shared, cache: caches(root: root).appendingPathComponent("amiibo", isDirectory: true))

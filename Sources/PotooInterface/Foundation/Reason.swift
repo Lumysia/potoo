@@ -113,6 +113,9 @@ extension Reason {
 
     /// The build host can't get the engine version it is set to build with, `commit`.
     public static let engineVersionMissing = declare("engine-version-missing")
+    /// The engine needs programs from Homebrew that aren't on the build host; `formulas` names what
+    /// to install, separated by spaces.
+    public static let engineProgramsMissing = declare("engine-programs-missing")
     /// The build host doesn't offer version `commit` of `engine`.
     public static let engineVersionNotOffered = declare("engine-version-not-offered")
     /// None of the build host's engines can build this game for this device.

@@ -1,17 +1,10 @@
+import EngineTools
 import Foundation
 import PotooBuildHost
 import PotooInterface
 
 public struct S2ArmConfig: Codable, Sendable {
-    public struct Release: Codable, Hashable, Sendable {
-        public var url: String
-        public var sha256: Digest
-
-        public init(url: String, sha256: Digest) {
-            self.url = url
-            self.sha256 = sha256
-        }
-    }
+    public typealias Release = Download
 
     /// It never leaves the host.
     public var keys: String

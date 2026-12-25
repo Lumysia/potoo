@@ -19,7 +19,7 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
     public var gameFolders: [String]
     /// The folder the host builds in and keeps its builds in; nil is `defaultOutput`.
     public var output: String?
-    /// What the owner chose for each engine; one that isn't here is at its newest version.
+    /// What the owner chose for each engine; `setting(for:in:)` says how one that isn't here is.
     public var engines: [EngineID: EngineSwitch]?
 
     public init(owner: String? = nil, program: String? = nil, pipelineArchives: Bool = false, gameFolders: [String] = [], output: String? = nil, engines: [EngineID: EngineSwitch]? = nil) {
@@ -31,8 +31,18 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
         self.engines = engines
     }
 
-    public func setting(for engine: EngineID) -> EngineSwitch {
-        engines?[engine] ?? .newest
+    /// The engine a new host builds with before its owner chooses any.
+    public static let firstEngine: EngineID = "nxnative"
+
+    /// An engine nobody chose anything for is off, unless it is the first one or somebody set it up
+    /// by hand in `home`.
+    public func setting(for engine: EngineID, in home: URL) -> EngineSwitch {
+        engines?[engine] ?? (engine == Self.firstEngine || EngineFolder(engine: engine, in: home).isSetUp ? .newest : .off)
+    }
+
+    /// The console keys a person imports into the app whose data is in `folder`.
+    public static func consoleKeys(in folder: URL) -> URL {
+        folder.appendingPathComponent("Console/prod.keys")
     }
 
     /// The Potoo app's own folder on this Mac.
@@ -55,7 +65,7 @@ public struct LocalHostSettings: Codable, Hashable, Sendable {
 }
 
 /// An engine's folder in a build host's home: the versions the host knows, and the setup only the
-/// engine's own adapter reads.
+/// engine's own adapter reads. An engine without a setup is one Potoo gets by itself.
 public struct EngineFolder: Hashable, Sendable {
     public static let rootName = "engine-setups"
 

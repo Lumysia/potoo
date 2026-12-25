@@ -7,46 +7,68 @@ import PotooInterface
 import S2ArmBuild
 import Synchronization
 
-/// The engines this program can build with. Adding one is one line here and its adapter.
-enum EngineAdapters {
-    static let all: [(engine: EngineID, make: @Sendable (_ setup: URL, _ output: URL) throws(Reason) -> any EngineBuilder)] = [
-        (NXNativeBuilder.id, { setup, output throws(Reason) in NXNativeBuilder(config: try .read(setup), root: output) }),
-        (MacNativeBuilder.id, { setup, output throws(Reason) in MacNativeBuilder(config: try .read(setup), root: output) }),
-        (S2ArmBuilder.id, { setup, output throws(Reason) in S2ArmBuilder(config: try .read(setup), root: output) }),
+/// An engine this program can build with: from a setup somebody wrote by hand, or by getting all it
+/// needs itself.
+struct EngineAdapter: Sendable {
+    let engine: EngineID
+    /// What a host whose versions nobody wrote down offers.
+    let versions: [EngineVersion]
+    let setUp: @Sendable (_ setup: URL, _ output: URL) throws(Reason) -> any EngineBuilder
+    let getting: @Sendable (_ keys: String, _ output: URL) -> any EngineBuilder
+
+    /// Adding an engine is one entry here and its adapter.
+    static let all = [
+        EngineAdapter(engine: NXNativeBuilder.id, versions: NXNativeConfig.versions) { setup, output throws(Reason) in
+            NXNativeBuilder(config: try .read(setup), root: output)
+        } getting: { NXNativeBuilder(config: .recipe(keys: $0, root: $1), root: $1) },
+        EngineAdapter(engine: MacNativeBuilder.id, versions: MacNativeConfig.versions) { setup, output throws(Reason) in
+            MacNativeBuilder(config: try .read(setup), root: output)
+        } getting: { MacNativeBuilder(config: .recipe(keys: $0, root: $1), root: $1) },
+        EngineAdapter(engine: S2ArmBuilder.id, versions: S2ArmConfig.versions) { setup, output throws(Reason) in
+            S2ArmBuilder(config: try .read(setup), root: output)
+        } getting: { S2ArmBuilder(config: .recipe(keys: $0), root: $1) },
     ]
 }
 
-/// Reads the engines set up in a host's home, keeping an engine's adapter while its setup stays the
-/// same.
+/// Every engine as a host has it, keeping an engine's adapter while its setup stays the same.
 final class EngineSetups: Sendable {
     private struct Read {
-        var setup: Data
+        /// Nil when nobody set the engine up by hand.
+        var setup: Data?
         var builder: any EngineBuilder
     }
 
     private let home: URL
     private let output: URL
+    private let keys: URL?
     private let builders = Mutex<[EngineID: Read]>([:])
 
-    init(home: URL, output: URL) {
+    /// `keys` are what an engine reads games with when no setup names its own.
+    init(home: URL, output: URL, keys: URL?) {
         self.home = home
         self.output = output
+        self.keys = keys
     }
 
     func read(_ settings: LocalHostSettings?) throws(Reason) -> [EngineSetup] {
         var setups: [EngineSetup] = []
-        for (engine, make) in EngineAdapters.all {
-            let folder = EngineFolder(engine: engine, in: home)
-            guard let data = try? Data(contentsOf: folder.setup) else { continue }
-            let known = builders.withLock { $0[engine] }
+        for adapter in EngineAdapter.all {
+            let folder = EngineFolder(engine: adapter.engine, in: home)
+            let setup = try? Data(contentsOf: folder.setup)
             let builder: any EngineBuilder
-            if let known, known.setup == data {
+            if let known = builders.withLock({ $0[adapter.engine] }), known.setup == setup {
                 builder = known.builder
             } else {
-                builder = try make(folder.setup, output)
-                builders.withLock { $0[engine] = Read(setup: data, builder: builder) }
+                builder = setup == nil ? adapter.getting(keys?.path ?? "", output) : try adapter.setUp(folder.setup, output)
+                builders.withLock { $0[adapter.engine] = Read(setup: setup, builder: builder) }
             }
-            setups.append(EngineSetup(builder: builder, versions: try folder.versions.read() ?? [], setting: settings?.setting(for: engine) ?? .newest))
+            let hasKeys = setup != nil || keys.map { FileManager.default.fileExists(atPath: $0.path) } == true
+            setups.append(EngineSetup(
+                builder: builder,
+                versions: try folder.versions.read() ?? adapter.versions,
+                setting: (settings ?? LocalHostSettings()).setting(for: adapter.engine, in: home),
+                missing: hasKeys ? nil : .consoleKeysNeeded
+            ))
         }
         return setups
     }

@@ -8,13 +8,16 @@ public actor EngineCheckouts {
     /// Something every version has, so a checkout cut short isn't taken for one.
     private let holds: String
     private let environment: ToolEnvironment
+    /// Nil for a repository someone put here by hand.
+    private let source: EngineSource?
     private var making: [String: Task<Result<URL, Reason>, Never>] = [:]
 
-    public init(repository: String, folder: URL, holds: String, environment: ToolEnvironment) {
+    public init(repository: String, folder: URL, holds: String, environment: ToolEnvironment, source: EngineSource? = nil) {
         self.repository = repository
         self.folder = folder
         self.holds = holds
         self.environment = environment
+        self.source = source
     }
 
     public func checkout(_ commit: String) async throws(Reason) -> URL {
@@ -33,6 +36,7 @@ public actor EngineCheckouts {
     }
 
     public nonisolated func existing(_ commit: String) -> URL? {
+        guard source?.python.isReady != false else { return nil }
         let checkout = folder.appending(path: commit)
         return FileManager.default.fileExists(atPath: checkout.appending(path: holds).path) ? checkout : nil
     }
@@ -40,6 +44,13 @@ public actor EngineCheckouts {
     private func make(_ commit: String) async throws(Reason) -> URL {
         if let checkout = existing(commit) { return checkout }
         let checkout = folder.appending(path: commit)
+        do throws(Reason) {
+            try await source?.prepare(URL(filePath: repository, directoryHint: .isDirectory), environment: environment)
+        } catch {
+            guard error.code != Reason.engineProgramsMissing.code else { throw error }
+            throw Reason.engineVersionMissing.with(["commit": commit, "error": error.details["error"] ?? error.description])
+        }
+        if let checkout = existing(commit) { return checkout }
         let full = try await revision(commit)
         _ = try await git(["worktree", "add", "--detach", checkout.path, full])
         return checkout
@@ -55,7 +66,7 @@ public actor EngineCheckouts {
         }
     }
 
-    private static let givingUpOnASilentServer = ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60"]
+    static let givingUpOnASilentServer = ["-c", "http.lowSpeedLimit=1000", "-c", "http.lowSpeedTime=60"]
 
     private func find(_ commit: String) async throws(Reason) -> String {
         try await git(["rev-parse", "--verify", "\(commit)^{commit}"])

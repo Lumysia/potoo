@@ -23,7 +23,10 @@ struct HostEngineRow: View {
                         Text(problem.message)
                     }
                     if let progress {
-                        progress
+                        HStack(spacing: 6) {
+                            if engine.engine.problem == nil { ProgressView().controlSize(.small) }
+                            progress
+                        }
                     }
                     if let compiler = engine.engine.compiler {
                         Text("Compiles with Xcode \(compiler.version).")
