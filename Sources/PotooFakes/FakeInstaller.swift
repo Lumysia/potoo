@@ -124,12 +124,22 @@ public actor FakeInstaller: Installer {
     }
 
     public func rollBack(_ title: TitleID) async throws(Reason) {
+        let fallback = try swapToFallback(title)
+        if var made = madeFrom[fallback.request] {
+            made.chosen = Date()
+            try await library.choose(made)
+        }
+    }
+
+    @discardableResult
+    private func swapToFallback(_ title: TitleID) throws(Reason) -> InstalledBuild {
         guard var state = installs[title], let fallback = state.fallback else { throw .noFallback }
         state.current = fallback
         state.fallback = nil
         state.awaitingFirstLaunch = false
         installs[title] = state
         hub.send(title)
+        return fallback
     }
 
     public func firstLaunchEnded(_ title: TitleID, request: BuildRequestID, playable: Bool) async {
@@ -140,7 +150,7 @@ public actor FakeInstaller: Installer {
             installs[title] = state
             hub.send(title)
         } else if state.fallback != nil {
-            try? await rollBack(title)
+            _ = try? swapToFallback(title)
         } else {
             state.preparation = .failed(.firstLaunchFailed)
             installs[title] = state

@@ -191,7 +191,8 @@ struct InstallScreensTests {
         let model = InstallOptionsModel(title: lantern.title, services: services)
         await model.load()
         #expect(model.update == nil)
-        let installed = model.install?.current?.request
+        let installed = try #require(model.install?.current?.request)
+        await phone.installer.firstLaunchEnded(lantern.title, request: installed, playable: true)
         var plan = try #require(model.plan)
         plan.version = lantern.versions.first
         await model.choose(plan)
@@ -214,6 +215,14 @@ struct InstallScreensTests {
         await phone.installer.waitUntilIdle(lantern.title)
         await model.load()
         #expect(model.install?.current?.request != installed)
+        #expect(model.update == nil)
+
+        #expect(model.canRollBack)
+        await model.rollBack()
+        #expect(model.failure == nil)
+        await model.load()
+        #expect(model.install?.current?.request == installed)
+        #expect(model.plan?.version == lantern.versions.last)
         #expect(model.update == nil)
     }
 
