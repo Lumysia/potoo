@@ -77,9 +77,9 @@ public final class FriendsModel: BurrowActing {
 
     public static func name(in title: ChatTitle) -> String? {
         switch title {
-        case .saved, .unknownGroup, .person(.me): nil
-        case .person(.friend(let name)), .person(.known(let name)), .group(let name), .leftGroup(let name): name
-        case .person(.stranger(let shortCode)): shortCode
+        case .saved, .unknownGroup: nil
+        case .person(let person): person.ofOther
+        case .group(let name), .leftGroup(let name): name
         }
     }
 

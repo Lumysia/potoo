@@ -186,8 +186,8 @@ private struct ChatHeader: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(verbatim: title.text)
                     .font(.headline)
-                if let person {
-                    PresenceText(presence: person.presence)
+                if let presence = person?.sharedPresence {
+                    PresenceText(presence: presence)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

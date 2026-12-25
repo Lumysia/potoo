@@ -75,10 +75,13 @@ public enum ConversationLayout {
     }
 
     private static func sameRun(_ message: Message, _ other: Message) -> Bool {
-        message.sender == other.sender && !isCard(message) && !isCard(other)
+        message.sender == other.sender && !standsAlone(message) && !standsAlone(other)
     }
 
-    private static func isCard(_ message: Message) -> Bool {
-        if case .app = message.content { true } else { false }
+    private static func standsAlone(_ message: Message) -> Bool {
+        switch message.content {
+        case .app, .retracted: true
+        default: false
+        }
     }
 }

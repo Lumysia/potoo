@@ -60,6 +60,26 @@ struct ConversationLayoutTests {
         #expect(pair.allSatisfy { !$0.showsSender && !$0.showsAvatar })
     }
 
+    @Test func aMemberWhoIsNotAFriendStartsTheirOwnRunRightAfterSomeoneElse() async throws {
+        let f = await fixture()
+        let unknown = FakeScenario.fresh("x").me
+        let messages = [text(f.theirs, minutes: 0), text(f.theirs, from: unknown, minutes: 0.2), text(f.theirs, from: unknown, minutes: 0.4), text(f.theirs, minutes: 1)]
+        let group = bubbles(ConversationLayout.rows(for: messages, me: f.me, isGroup: true, calendar: calendar))
+        #expect(group.map(\.position) == [.single, .first, .last, .single])
+        #expect(group.map(\.showsSender) == [true, true, false, true])
+        #expect(group.map(\.showsAvatar) == [true, false, true, true])
+    }
+
+    @Test func anUnsentMessageLeavesTheNameAndPictureToTheMessagesAroundIt() async throws {
+        let f = await fixture()
+        var unsent = text(f.theirs, minutes: 1)
+        unsent.content = .retracted
+        let messages = [text(f.theirs, minutes: 0), unsent, text(f.theirs, minutes: 2)]
+        let group = bubbles(ConversationLayout.rows(for: messages, me: f.me, isGroup: true, calendar: calendar))
+        #expect(group.first?.showsSender == true && group.first?.showsAvatar == true)
+        #expect(group.last?.showsSender == true && group.last?.showsAvatar == true)
+    }
+
     @Test func deliveryStatusShowsOnlyUnderTheLatestMessageSent() async throws {
         let f = await fixture()
         let messages = [text(f.mine, minutes: 0), text(f.mine, minutes: 1), text(f.theirs, minutes: 2)]

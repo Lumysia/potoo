@@ -32,14 +32,16 @@ struct PersonAvatarTests {
         #expect(Set(drawn.map(\.color)).count == PlayerAvatar.colors.count)
     }
 
-    @Test func aFriendsPhotoIsTheirPictureButAStrangersIsNot() throws {
+    @Test func aPersonsPhotoIsTheirPictureUnlessTheyAreBlocked() throws {
         let file = FileRef(of: Data("a photo".utf8))
         let profile = Profile(name: "Ines", avatar: file, appFields: ["potoo.avatar": Data("hare/teal".utf8)])
-        let friend = PlayerAvatar(of: person(profile))
-        #expect(friend.photo == PlayerPhoto(file))
-        #expect(friend.photo?.file == file)
-        #expect(friend.animal == "hare" && friend.color == "teal")
-        #expect(PlayerAvatar(of: person(profile, relation: .requestReceived)).photo == nil)
+        for relation in [Relation.friend, .none, .requestSent] {
+            let shown = PlayerAvatar(of: person(profile, relation: relation))
+            #expect(shown.photo == PlayerPhoto(file))
+            #expect(shown.photo?.file == file)
+            #expect(shown.animal == "hare" && shown.color == "teal")
+        }
+        #expect(PlayerAvatar(of: person(profile, relation: .blocked)).photo == nil)
         #expect(PlayerAvatar(of: person()).photo == nil)
     }
 }

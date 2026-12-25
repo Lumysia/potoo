@@ -5,13 +5,7 @@ import PotooInterface
 import SwiftUI
 
 extension PersonName {
-    var text: String {
-        switch self {
-        case .me: String(localized: "You")
-        case .friend(let name), .known(let name): name
-        case .stranger(let shortCode): shortCode
-        }
-    }
+    var text: String { ofOther ?? String(localized: "You") }
 }
 
 extension MomentsModel {
