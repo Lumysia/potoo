@@ -33,7 +33,7 @@ struct MeView: View {
                     PlayersSection(players: players, active: player, editing: $editing, isAdding: $isAdding)
                 }
             }
-            .listRowBackground(Rectangle().fill(Theme.artRow))
+            .listRowBackground(Rectangle().fill(Theme.glassRow))
         }
         .scrollContentBackground(.hidden)
         .background {
@@ -138,7 +138,7 @@ private struct PlayerAtmosphere: View {
     var body: some View {
         Rectangle()
             .fill(PlayerAvatarView.color(named: avatar.color).gradient)
-            .overlay { Rectangle().fill(.ultraThinMaterial) }
+            .overlay { Rectangle().fill(Theme.pageAtmosphere) }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
