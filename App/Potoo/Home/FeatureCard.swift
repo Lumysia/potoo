@@ -147,9 +147,13 @@ struct GameAtmosphere: View {
     let game: Game
 
     var body: some View {
-        CoverBackdrop(game: game, file: game.banner)
-            .overlay { Rectangle().fill(Theme.pageAtmosphere) }
-            .allowsHitTesting(false)
+        ZStack {
+            CoverBackdrop(game: game, file: game.banner)
+                .id(game.id)
+                .transition(.opacity)
+        }
+        .overlay { Rectangle().fill(Theme.pageAtmosphere) }
+        .allowsHitTesting(false)
     }
 }
 

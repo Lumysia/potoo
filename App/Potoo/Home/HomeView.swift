@@ -80,12 +80,8 @@ private struct HomeView: View {
                     }
                     .background {
                         if !features.isEmpty {
-                            ZStack {
-                                GameAtmosphere(game: features[index].game)
-                                    .id(features[index].id)
-                                    .transition(.opacity)
-                            }
-                            .animation(reduceMotion ? nil : .smooth, value: features[index].id)
+                            GameAtmosphere(game: features[index].game)
+                                .animation(reduceMotion ? nil : .smooth, value: features[index].id)
                             .ignoresSafeArea()
                         }
                     }
