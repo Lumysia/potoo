@@ -4,6 +4,7 @@ import PotooGameAppsSupport
 import PotooInterface
 import PotooNxnative
 import PotooTestSupport
+import Synchronization
 import Testing
 @testable import PotooMacNative
 
@@ -58,7 +59,56 @@ import Testing
         let port = try FakePort()
         defer { port.remove() }
         port.saves.shelf.withLock { $0.here[mine] = "day1" }
-        let events = try await port.play(port.plan("frame save:half kill"))
+        let events = try await port.play(port.plan("frame save:half kill"), on: port.runtime(quiet: 3600))
+        #expect(events.commits.isEmpty)
+        #expect(events.outcome == .killed)
+        #expect(port.saves.here[mine] == "day1")
+    }
+
+    /// The news that a game died can come long after it did.
+    @Test func aDeadGamesSaveIsNotTakenForAFinishedOne() async throws {
+        let port = try FakePort()
+        defer { port.remove() }
+        port.saves.shelf.withLock { $0.here[mine] = "day1" }
+        try port.home.prepare()
+        let user = ShelfOfSaves.users[.primary]!, live = port.home.saves.appendingPathComponent(user, isDirectory: true), file = live.appendingPathComponent(ShelfOfSaves.file)
+        try FileManager.default.createDirectory(at: live, withIntermediateDirectories: true)
+        try Data("day1".utf8).write(to: file)
+        let facts = SessionFacts(session: "session-1", title: FakePort.title, gameBuild: "lantern-1", buildRequest: "request-1", commitBase: 0, created: Date())
+        let folder = try SessionFolder.create(facts, in: port.root.appendingPathComponent("engine/sessions"))
+        let pace = SessionPace(look: .milliseconds(1), quiet: 60, beat: 60, shown: 0)
+        let session = GameAppSession(facts, engine: .macNative, folder: folder, home: port.home, played: [PlayedSave(part: mine, folder: user, start: "day1", isSent: false)], saves: port.saves, cloud: nil, pace: pace)
+
+        let written = Date(timeIntervalSinceNow: -3600), asked = Mutex(0)
+        try Data("half".utf8).write(to: file)
+        try FileManager.default.setAttributes([.modificationDate: written], ofItemAtPath: file.path)
+        await session.play(PlayedGame(pid: .max) {
+            asked.withLock { $0 += 1 }
+            return false
+        })
+        try await eventually {
+            let commits = await session.evidence().commits
+            return !commits.isEmpty || asked.withLock { $0 } > 2
+        }
+        await session.finish(ExitRecord(kind: .signalled, status: 9, at: written.addingTimeInterval(1)))
+        #expect(await session.evidence().commits.isEmpty)
+        #expect(port.saves.here[mine] == "day1")
+    }
+
+    @Test func aFollowedGamesCrashDoesNotReplaceTheSaveEither() async throws {
+        let port = try FakePort()
+        defer { port.remove() }
+        port.saves.shelf.withLock { $0.here[mine] = "day1" }
+        var first: GameAppRuntime? = port.runtime(quiet: 3600)
+        _ = try await first?.start(port.plan("frame go:next save:half kill"))
+        weak let gone = first
+        first = nil
+        try await eventually { gone == nil }
+        let second = port.runtime(quiet: 3600)
+        let found = try #require(await second.runningSessions().first)
+        port.go("next")
+        var events: [EngineEvent] = []
+        for await event in found.session.events() { events.append(event) }
         #expect(events.commits.isEmpty)
         #expect(events.outcome == .killed)
         #expect(port.saves.here[mine] == "day1")

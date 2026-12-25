@@ -1,8 +1,15 @@
+import Foundation
 #if canImport(AppKit)
 import AppKit
 #endif
 
 package enum GameProcess {
+    /// What the system said when a program couldn't be started.
+    package static func cause(of error: any Error) -> String {
+        let error = error as NSError, cause = error.userInfo[NSUnderlyingErrorKey] as? NSError ?? error
+        return "\(cause.domain) \(cause.code)"
+    }
+
     package static func bringForward(_ pid: Int32?) async -> Bool {
         #if canImport(AppKit)
         guard let pid else { return false }

@@ -26,7 +26,6 @@ struct FakePort {
     done
     """
 
-    static let pace = SessionPace(look: .milliseconds(20), quiet: 0.1, beat: 0.05, shown: 60)
     static let title: TitleID = "0100000000010000"
 
     let root: URL
@@ -56,8 +55,9 @@ struct FakePort {
         try Placement.lay(entries, of: build, in: folder)
     }
 
-    func runtime() -> GameAppRuntime {
-        GameAppRuntime(MacNativeEngine(screenshots: root.appendingPathComponent("Pictures/Potoo", isDirectory: true)), root: root.appendingPathComponent("engine", isDirectory: true), saves: saves, pace: Self.pace)
+    /// A save still counts as being written for `quiet` seconds after its last change.
+    func runtime(quiet: TimeInterval = 0.1) -> GameAppRuntime {
+        GameAppRuntime(MacNativeEngine(screenshots: root.appendingPathComponent("Pictures/Potoo", isDirectory: true)), root: root.appendingPathComponent("engine", isDirectory: true), saves: saves, pace: SessionPace(look: .milliseconds(20), quiet: quiet, beat: 0.05, shown: 60))
     }
 
     func plan(_ steps: String, starts: [SavePart: SaveStart]? = nil, slot: UserSlot = .primary) -> SessionPlan {

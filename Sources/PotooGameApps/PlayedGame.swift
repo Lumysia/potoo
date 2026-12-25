@@ -47,7 +47,7 @@ struct PlayedGame: Sendable {
         do {
             try process.run()
         } catch {
-            throw Reason.launchFailed.with(["phase": "spawn"])
+            throw Reason.launchFailed.with(["phase": "spawn", "error": GameProcess.cause(of: error)])
         }
         return PlayedGame(pid: process.processIdentifier) { alive.isHeld }
     }

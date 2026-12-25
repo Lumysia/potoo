@@ -101,9 +101,9 @@ public actor GameAppRuntime: EngineRuntime {
         }
     }
 
-    private func finish(_ id: SessionID, _ exit: ExitRecord?) async {
+    private func finish(_ id: SessionID, _ exit: ExitRecord?, seen: Date? = nil) async {
         guard let session = running[id] else { return }
-        await session.finish(exit)
+        await session.finish(exit, seen: seen)
         running[id] = nil
     }
 
@@ -117,7 +117,8 @@ public actor GameAppRuntime: EngineRuntime {
                 let alive = AliveLock(file: folder.alive)
                 await session.play(PlayedGame(pid: pid) { alive.isHeld })
                 alive.released { [weak self] in
-                    Task { await self?.finish(facts.session, nil) }
+                    let seen = Date()
+                    Task { await self?.finish(facts.session, nil, seen: seen) }
                 }
             }
             if let session = running[facts.session] { found.append(RunningSession(evidence: await session.evidence(), session: session)) }
