@@ -65,7 +65,7 @@ struct ChatPreview: View {
     var body: some View {
         if let last = chat.last {
             Group {
-                if case .friend(let name) = chat.lastSender {
+                if let name = chat.lastSender?.ofOther {
                     Text("\(name): \(last.preview)")
                 } else {
                     Text(verbatim: last.preview)

@@ -82,17 +82,7 @@ struct MessageRow: View {
                 avatar
             }
             VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 2) {
-                if bubble.showsSender, case .friend(let name) = sender {
-                    ProfileButton(person: PersonRef(message.sender)) {
-                        Text(verbatim: name)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, 12)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint(Text("Profile"))
-                }
+                if bubble.showsSender { senderLabel }
                 VStack(alignment: bubble.isMine ? .trailing : .leading, spacing: 2) {
                     if let quoted = message.replyTo { QuotedMessage(quoted: view.messages.first { $0.id == quoted }, view: view, isMine: bubble.isMine) }
                     content
@@ -171,14 +161,35 @@ struct MessageRow: View {
         ], startsOnCancel: true)
     }
 
+    private var senderPerson: Person? { app.identity.burrow?.friends.directory.person(message.sender) }
+
+    @ViewBuilder
+    private var senderLabel: some View {
+        let name = Text(verbatim: sender.text)
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+        if senderPerson == nil {
+            name
+        } else {
+            ProfileButton(person: PersonRef(message.sender)) { name.contentShape(.rect) }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Profile"))
+        }
+    }
+
     @ViewBuilder
     private var avatar: some View {
-        if bubble.showsAvatar, let person = app.identity.burrow?.friends.directory.person(message.sender) {
+        if bubble.showsAvatar, let person = senderPerson {
             ProfileButton(person: PersonRef(person.id)) {
                 PersonAvatarView(person: person, size: 28)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(person.displayName), Profile"))
+        } else if bubble.showsAvatar {
+            PlayerAvatarView(avatar: .derived(of: message.sender), size: 28)
+                .clipShape(.circle)
+                .accessibilityHidden(true)
         } else {
             Color.clear.frame(width: 28, height: 28)
         }
@@ -188,7 +199,7 @@ struct MessageRow: View {
     private var content: some View {
         if case .app(let payload) = message.content, payload.kind.rawValue == RoomInvite.descriptor.name,
            let invite = try? RoomInvite.decoded(from: payload.bytes, version: payload.version) {
-            InviteCard(invite: invite, isMine: bubble.isMine, hostIsOnline: app.identity.burrow?.friends.directory.person(message.sender)?.presence.isOnline ?? true)
+            InviteCard(invite: invite, isMine: bubble.isMine, hostIsOnline: senderPerson?.sharedPresence?.isOnline ?? true)
         } else if case .app(let payload) = message.content, payload.kind.rawValue == WorkshopEntry.descriptor.name,
                   let entry = try? WorkshopEntry.decoded(from: payload.bytes, version: payload.version) {
             ModCard(entry: entry, isMine: bubble.isMine)
@@ -233,7 +244,7 @@ private struct UnsentLine: View {
 
     var body: some View {
         Group {
-            if case .friend(let name)? = sender {
+            if let name = sender?.ofOther {
                 Text("\(name) unsent a message")
             } else {
                 Text("You unsent a message")
@@ -254,7 +265,7 @@ struct QuotedMessage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             if let quoted {
-                if case .friend(let name) = view.senderName(of: quoted) {
+                if let name = view.senderName(of: quoted).ofOther {
                     Text(verbatim: name).font(.caption.weight(.semibold))
                 }
                 Text(verbatim: quoted.preview).font(.caption).lineLimit(2)

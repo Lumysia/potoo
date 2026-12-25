@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Everyone in a group sees each other's name and picture, friends or not: over messages, in quotes and replies, in the chat list and in Group Info. Messages from someone who isn't your friend had no name and no picture, so they could look like the person's above, and that person was a short code elsewhere. A name shows once that person has this Potoo; until then their messages have a short code and a drawn picture.
 - More games can play online through rooms: Super Mario Maker 2's course world (uploading, searching, likes and Endless Challenge), the battle relay in Tetris 99, Super Mario Bros. 35 and PAC-MAN 99, and the online parts of Splatoon 2, Super Mario Odyssey, Super Smash Bros. Ultimate, Mario Strikers and Switch Sports. None of these has been tried with the real game yet. Whoever opens the room needs this Potoo.
 - Animal Crossing: New Horizons gets further when you open your island through online play. It would have refused the room's sign-in and shown error 2219-0021. Online play between two islands hasn't been tried yet. Whoever opens the room needs this Potoo.
 - A message that is read or delivered while you open its chat shows as Read or Delivered. It could stay at the earlier state until something else happened in the chat.

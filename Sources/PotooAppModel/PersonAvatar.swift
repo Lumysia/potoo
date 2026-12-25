@@ -4,10 +4,9 @@ import PotooBurrow
 import PotooInterface
 
 extension PlayerAvatar {
-    /// Only friends can fetch a person's photo.
     public init(of person: Person) {
         self = PlayerAvatar(of: person.profile) ?? PlayerAvatar.derived(from: person.id.description)
-        if person.relation == .friend { photo = person.profile.avatar.map(PlayerPhoto.init) }
+        if person.relation != .blocked { photo = person.profile.avatar.map(PlayerPhoto.init) }
     }
 
     public static func derived(of person: PersonID) -> PlayerAvatar { derived(from: person.description) }

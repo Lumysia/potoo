@@ -73,11 +73,5 @@ public struct MessageInfo: Hashable, Sendable {
 }
 
 extension MessageInfo.Row {
-    fileprivate var sortName: String {
-        switch name {
-        case .me: ""
-        case .friend(let name), .known(let name): name
-        case .stranger(let shortCode): shortCode
-        }
-    }
+    fileprivate var sortName: String { name.ofOther ?? "" }
 }

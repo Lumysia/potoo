@@ -167,9 +167,10 @@ private struct ModeBanner: View {
             VStack(alignment: .leading, spacing: 1) {
                 switch mode {
                 case .reply(let message):
-                    switch view.senderName(of: message) {
-                    case .friend(let name): Text("Replying to \(name)")
-                    default: Text("Replying")
+                    if let name = view.senderName(of: message).ofOther {
+                        Text("Replying to \(name)")
+                    } else {
+                        Text("Replying")
                     }
                     Text(verbatim: message.preview).foregroundStyle(.secondary).lineLimit(1)
                 case .edit(let message):
