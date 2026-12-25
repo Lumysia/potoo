@@ -27,8 +27,8 @@ import Testing
         try await host.rooms.say(.text("aurora first"), in: room.id)
         try await eventually { await bodies(guest, room.id) == [.joined, .text("aurora first")] }
         try await guest.rooms.say(.text(" on my way "), in: room.id)
-        try await guest.rooms.say(.phrase(.ready), in: room.id)
-        let said: [RoomLine.Body] = [.joined, .text("aurora first"), .text("on my way"), .phrase(.ready)]
+        try await guest.rooms.say(.text("ready"), in: room.id)
+        let said: [RoomLine.Body] = [.joined, .text("aurora first"), .text("on my way"), .text("ready")]
         try await eventually { await bodies(host, room.id) == said }
         try await eventually { await guest.rooms.chat(of: room.id)?.lines.map(\.delivery) == [.sent, .sent, .sent, .sent] }
         #expect(await bodies(guest, room.id) == said)

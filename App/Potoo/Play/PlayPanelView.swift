@@ -24,6 +24,10 @@ struct PlayPanelView: View {
         if case .room = path.last { .large } else { .medium }
     }
 
+    private static func detents(for path: [PlayPanelPage]) -> Set<PresentationDetent> {
+        detent(for: path) == .large ? [.large] : [.medium, .large]
+    }
+
     var body: some View {
         NavigationStack(path: $path) {
             choices
@@ -64,7 +68,7 @@ struct PlayPanelView: View {
         .onChange(of: path) { _, path in
             if Self.detent(for: path) == .large { detent = .large }
         }
-        .presentationDetents([.medium, .large], selection: $detent)
+        .presentationDetents(Self.detents(for: path), selection: $detent)
         .presentationDragIndicator(.visible)
     }
 

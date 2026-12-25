@@ -142,9 +142,20 @@ struct RoomSeatsCard: View {
                     ForEach(lobby.places) { place in
                         switch place {
                         case .taken(let seat, let link): seatView(seat, link: link)
-                        case .open: OpenSeat(canInvite: canInvite) { isInviting = true }
+                        case .open: OpenSeat()
                         }
                     }
+                }
+                if canInvite, hasOpenSeat {
+                    Button {
+                        isInviting = true
+                    } label: {
+                        Label("Invite Friends", systemImage: "person.badge.plus")
+                            .frame(maxWidth: RoomLayout.primaryWidth)
+                    }
+                    .secondaryButton()
+                    .controlSize(.large)
+                    .controllerFocus(shape: .capsule) { isInviting = true }
                 }
             }
         }
@@ -160,6 +171,10 @@ struct RoomSeatsCard: View {
 
     private var canInvite: Bool {
         model.access != nil
+    }
+
+    private var hasOpenSeat: Bool {
+        lobby.capacity.map { lobby.players < $0 } == true
     }
 
     @ViewBuilder
@@ -251,36 +266,18 @@ private struct SeatCell: View {
 }
 
 private struct OpenSeat: View {
-    let canInvite: Bool
-    let invite: () -> Void
-
     var body: some View {
-        if canInvite {
-            Button(action: invite) { cell }
-                .buttonStyle(.plain)
-                .controllerFocus(shape: .circle, action: invite)
-        } else {
-            cell
-        }
-    }
-
-    private var cell: some View {
         VStack(spacing: 6) {
-            Image(systemName: canInvite ? "person.crop.circle.badge.plus" : "person.crop.circle.dashed")
+            Image(systemName: "person.crop.circle.dashed")
                 .resizable()
                 .scaledToFit()
-                .fontWeight(.light)
-                .foregroundStyle(.secondary)
+                .fontWeight(.ultraLight)
+                .foregroundStyle(.tertiary)
                 .frame(width: RoomLayout.seatSide, height: RoomLayout.seatSide)
-            Group {
-                if canInvite {
-                    Text("Invite").foregroundStyle(.tint)
-                } else {
-                    Text("Open Seat").foregroundStyle(.secondary)
-                }
-            }
-            .font(.subheadline)
-            .lineLimit(1)
+            Text("Open Seat")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             Text(verbatim: " ")
                 .font(.caption)
                 .accessibilityHidden(true)

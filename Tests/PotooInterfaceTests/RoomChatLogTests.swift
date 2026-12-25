@@ -47,7 +47,7 @@ struct RoomChatLogTests {
         _ = log.add(.text("before you"), by: mira, at: now)
         _ = log.add(.joined, by: ines, at: now)
         #expect(log.chat(as: ines).unread == 0)
-        _ = log.add(.phrase(.ready), by: mira, at: now)
+        _ = log.add(.text("ready"), by: mira, at: now)
         _ = log.add(.left, by: mira, at: now)
         #expect(log.chat(as: ines).unread == 1)
         let markedRead = log.markRead()

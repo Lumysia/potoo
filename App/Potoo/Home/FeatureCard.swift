@@ -135,11 +135,10 @@ private struct FeatureBanners: View {
 
 struct GameAtmosphere: View {
     let game: Game
-    var wash: Material = .ultraThinMaterial
 
     var body: some View {
         CoverBackdrop(game: game, file: game.banner)
-            .overlay { Rectangle().fill(wash) }
+            .overlay { Rectangle().fill(Theme.pageAtmosphere) }
             .allowsHitTesting(false)
     }
 }
