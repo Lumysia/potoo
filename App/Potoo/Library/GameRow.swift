@@ -40,17 +40,17 @@ struct GameRow: View {
             Button {
                 primary.primary(for: game)
             } label: {
-                Text(game.primaryLabel)
+                Text(primary.mainAction(of: game).label)
                     .fontWeight(.semibold)
                     .frame(minWidth: 48)
                     .fixedSize(horizontal: true, vertical: false)
             }
             .secondaryButton()
             .buttonBorderShape(.capsule)
-            .disabled(!game.mainAction.isEnabled)
+            .disabled(!primary.mainAction(of: game).isEnabled)
             .padding(.vertical, 6)
             .contentShape(.rect)
-            .accessibilityLabel(game.primaryDescription)
+            .accessibilityLabel(primary.mainAction(of: game).description(of: game))
         }
         .gameContextMenu(game, primary: primary)
     }

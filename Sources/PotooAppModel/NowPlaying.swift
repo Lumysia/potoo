@@ -1,7 +1,7 @@
 import Foundation
 import PotooInterface
 
-public struct NowPlaying: Hashable, Sendable {
+nonisolated public struct NowPlaying: Hashable, Sendable {
     public struct Room: Hashable, Sendable {
         public var id: RoomRef
         public var host: PersonRef
@@ -16,6 +16,8 @@ public struct NowPlaying: Hashable, Sendable {
     public var title: TitleID
     public var since: Date?
     public var room: Room?
+    /// The game was started and has yet to show its first picture.
+    public var isStarting = false
 
     public var isRunning: Bool { since != nil }
 
@@ -23,14 +25,14 @@ public struct NowPlaying: Hashable, Sendable {
         let open = room.flatMap { $0.isClosed ? nil : $0 }
         if let session {
             let joined = open.flatMap { $0.id == session.room ? $0 : nil }
-            return NowPlaying(title: session.title, since: session.started, room: joined.map(Room.init))
+            return NowPlaying(title: session.title, since: session.started, room: joined.map(Room.init), isStarting: session.playable == nil)
         }
         guard let open else { return nil }
         return NowPlaying(title: open.ownTitle, since: nil, room: Room(open))
     }
 }
 
-extension NowPlaying.Room {
+nonisolated extension NowPlaying.Room {
     init(_ state: RoomState) {
         let seats = state.seats.seats.sorted { $0.number < $1.number }
         self.init(id: state.id, host: state.host, gameName: state.gameName, isHost: state.isHost, capacity: state.capacity, others: seats.filter { $0.number != state.seat })

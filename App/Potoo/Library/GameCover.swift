@@ -50,7 +50,7 @@ struct CoverButton: View {
             GameCover(game: game)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(game.primaryDescription)
+        .accessibilityLabel(primary.mainAction(of: game).description(of: game))
         .accessibilityValue(game.hasUpdate ? Text("Update Available") : Text(""))
     }
 }

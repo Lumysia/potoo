@@ -126,7 +126,7 @@ private struct HomeView: View {
             switch placedFocus {
             case .lead:
                 if let feature = leadFeature {
-                    actions.perform(feature)
+                    actions.perform(feature.action, on: feature.id)
                 } else {
                     app.open(.section(.library))
                 }

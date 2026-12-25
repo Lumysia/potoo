@@ -68,7 +68,7 @@ struct MadeGame {
             guard let header = try file.read(upToCount: Self.buildID.upperBound), header.count == Self.buildID.upperBound, header.starts(with: Data("NSO0".utf8)) else {
                 throw Reason.malformed.with(["file": "main"])
             }
-            return GameBuildID(header[Self.buildID].map { String(format: "%02X", $0) }.joined())
+            return GameBuildID(header[Self.buildID].map { String(format: "%02x", $0) }.joined())
         } catch let reason as Reason {
             throw reason
         } catch {

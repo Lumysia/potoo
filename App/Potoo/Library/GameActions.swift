@@ -2,22 +2,37 @@ import PotooAppModel
 import PotooInterface
 import SwiftUI
 
-extension Game {
-    var primaryLabel: LocalizedStringKey {
-        switch mainAction {
+extension Game.MainAction {
+    var label: LocalizedStringKey {
+        switch self {
         case .play: "Play"
         case .install: "Install"
         case .stop: "Stop"
         case .view: "View"
+        case .starting: "Starting…"
+        case .bringForward: "Back to Game"
+        case .showRoom: "Show Room"
         }
     }
 
-    var primaryDescription: Text {
-        switch mainAction {
-        case .play: Text("Play \(name)")
-        case .install: Text("Install \(name)")
-        case .stop: Text("Stop Preparing \(name)")
-        case .view: Text(name)
+    var symbol: String {
+        switch self {
+        case .play, .bringForward: "play.fill"
+        case .install: "arrow.down"
+        case .stop: "stop.fill"
+        case .view: "info.circle.fill"
+        case .starting: "hourglass"
+        case .showRoom: "person.2.fill"
+        }
+    }
+
+    func description(of game: Game) -> Text {
+        switch self {
+        case .play: Text("Play \(game.name)")
+        case .install: Text("Install \(game.name)")
+        case .stop: Text("Stop Preparing \(game.name)")
+        case .view: Text(game.name)
+        case .starting, .bringForward, .showRoom: Text(label)
         }
     }
 }
@@ -34,17 +49,29 @@ struct GameActions {
     var showRoom: (RoomRef) -> Void
     var now: NowPlaying?
 
+    func mainAction(of game: Game) -> Game.MainAction {
+        game.mainAction(now: now)
+    }
+
     func primary(for game: Game) {
-        switch game.mainAction {
-        case .play: play(game.id)
-        case .install: install(game.id)
-        case .stop: stop(game.id)
-        case .view: showDetail(game.id)
-        }
+        perform(mainAction(of: game), on: game.id)
     }
 
     func open(_ game: Game) {
-        if case .stop = game.mainAction { showDetail(game.id) } else { primary(for: game) }
+        if case .stop = mainAction(of: game) { showDetail(game.id) } else { primary(for: game) }
+    }
+
+    func perform(_ action: Game.MainAction, on title: TitleID) {
+        guard action.isEnabled else { return }
+        switch action {
+        case .play: play(title)
+        case .install: install(title)
+        case .stop: stop(title)
+        case .view: showDetail(title)
+        case .starting: break
+        case .bringForward: bringForward()
+        case .showRoom(let room): showRoom(room)
+        }
     }
 }
 
@@ -61,14 +88,14 @@ extension GameActions {
     func menu(for game: Game) -> [[Choice]] {
         var now: [Choice] = []
         if let playing = self.now, playing.title == game.id {
-            if playing.isRunning {
+            if playing.isRunning, !playing.isStarting {
                 now.append(Choice(id: "back", title: Text("Back to Game"), systemImage: "play.fill", perform: bringForward))
             }
             if let room = playing.room {
                 now.append(Choice(id: "room", title: Text("Show Room"), systemImage: "person.2") { showRoom(room.id) })
             }
         } else {
-            switch game.mainAction {
+            switch mainAction(of: game) {
             case .play:
                 now.append(Choice(id: "play", title: Text("Play"), systemImage: "play.fill") { play(game.id) })
             case .install:
@@ -78,7 +105,7 @@ extension GameActions {
                 if game.canPlayWhilePreparing {
                     now.append(Choice(id: "play", title: Text("Play Installed Version"), systemImage: "play.fill") { play(game.id) })
                 }
-            case .view:
+            case .view, .starting, .bringForward, .showRoom:
                 break
             }
         }

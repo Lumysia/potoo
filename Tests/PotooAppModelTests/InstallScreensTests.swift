@@ -75,7 +75,7 @@ struct InstallScreensTests {
         await model.reload()
         #expect(model.game?.isInstalled == true)
         #expect(model.source?.release == .version(FakeSamples.lanternValley.versions.last!))
-        #expect(model.game?.mainAction == .play)
+        #expect(model.game?.mainAction(now: nil) == .play)
     }
 
     @Test func theDetailNamesWhatIsInstalledWithoutAnyHost() async throws {
@@ -220,7 +220,7 @@ struct InstallScreensTests {
 
         let detail = GameDetailModel(title: racers.title, services: services)
         await detail.reload()
-        #expect(detail.game?.mainAction == .stop(isStoppable: true))
+        #expect(detail.game?.mainAction(now: nil) == .stop(isStoppable: true))
         await LibraryModel(services: services).stopPreparing(racers.title)
         await downloads.reload()
         #expect(downloads.tasks.isEmpty)

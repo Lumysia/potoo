@@ -84,7 +84,10 @@ public enum TitleTag: IdentifierTag {
         !rawValue.isEmpty && rawValue.allSatisfy { $0 == "-" || $0.isASCII && ($0.isLetter || $0.isNumber) }
     }
 }
-public enum GameBuildTag: IdentifierTag {}
+/// Engines and mods write a build's digits in either case; small letters make them one build.
+public enum GameBuildTag: IdentifierTag {
+    public static func canonical(_ rawValue: String) -> String { rawValue.lowercased() }
+}
 public enum PersonTag: IdentifierTag {}
 public enum DeviceTag: IdentifierTag {}
 public enum SessionTag: IdentifierTag {}

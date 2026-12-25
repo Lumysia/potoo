@@ -123,7 +123,7 @@ public struct ConsoleMods: ModLayout {
     private static let buildLine = "@nsobid-"
 
     private static func trimmed(_ build: String) -> String {
-        var build = build.uppercased()
+        var build = build
         while build.count > 16, build.hasSuffix("0") { build.removeLast() }
         return build
     }
