@@ -85,7 +85,7 @@ private actor Done {
         }()
         await saves.untilHeld()
         async let sent: Void = {
-            _ = try await runtime.sendSave(of: title, part: .player(.primary), cloud: SaveCloudPlace(folder: folder, people: [:]))
+            _ = try await runtime.sendSave(of: title, part: .player(.primary), cloud: SaveCloudPlace(folder: folder, people: [:], device: nil))
             await done.add("sent")
         }()
         try await eventually { runtime.saveWork.waiting(for: title) == 1 }
@@ -102,7 +102,7 @@ private actor Done {
         let saves = HeldSaves(held: .report)
         let runtime = FakeGame.runtime(at: game.root, saves: saves)
         let build = game.build, folder = game.root, part = SavePart.player(.primary)
-        let plan = game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [part: SaveStart(choice: .cloud, against: nil)], cloud: SaveCloudPlace(folder: folder, people: [.primary: "ana"])))
+        let plan = game.plan("start frame end:quit exit:0", saves: SavePlan(starts: [part: SaveStart(choice: .cloud, against: nil)], cloud: SaveCloudPlace(folder: folder, people: [.primary: "ana"], device: nil)))
         async let started = runtime.start(plan)
         await saves.untilHeld()
         await #expect(throws: Reason.busy) { _ = try await runtime.restoreSave(of: build.title, part: part, from: folder) }

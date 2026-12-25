@@ -56,7 +56,7 @@ extension SaveStore {
         guard let joint = try separateCopy(unpacked, kinds: kinds, into: separated) else { return nil }
         for (kind, version) in joint.parts {
             let part = SavePart(kind, of: slot)
-            guard cloud.holds(part) else { continue }
+            guard cloud.owner(of: part) != nil else { continue }
             var packed = bundle
             if version.digest != joint.digest {
                 packed = work.appendingPathComponent("\(kind.rawValue).dmsync")
@@ -68,6 +68,21 @@ extension SaveStore {
             guard front_save_sync_store(packed.path, target.path, &nothing) != Int32(SS_STORE_ERR) else { throw Reason.cloudUnavailable }
         }
         return joint
+    }
+
+    func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason) {
+        let work = places.caches.appendingPathComponent("claiming-\(UUID().uuidString)", isDirectory: true)
+        try create(work)
+        defer { try? FileManager.default.removeItem(at: work) }
+        let bundle = work.appendingPathComponent(Self.deviceBundle)
+        switch front_save_sync_fetch(folder.appendingPathComponent(Self.deviceBundle).path, bundle.path, nil) {
+        case 1: break
+        case 0: return
+        default: throw Reason.cloudUnavailable
+        }
+        var nothing = ss_cloud_id()
+        let target = try cloudFile(of: title, part: .device, in: cloud)
+        guard front_save_sync_store(bundle.path, target.path, &nothing) != Int32(SS_STORE_ERR) else { throw Reason.cloudUnavailable }
     }
 
     private func settled(_ live: URL) throws(Reason) -> [String: URL]? {

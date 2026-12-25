@@ -56,7 +56,8 @@ public actor NxnativeRuntime: EngineRuntime {
         if plan.online != nil {
             guard await knows(.vlanPorts, layout.code) else { throw Reason.engineTooOldForRooms }
         }
-        try await checkCloud(plan)
+        let kinds = await saveKinds(of: plan.build)
+        try await checkCloud(plan, kinds: kinds)
         try await offThePool { [signer] () throws(Reason) in try layout.prepareCode(with: signer) }
         let facts = SessionFacts(session: plan.id, title: plan.build.title, gameBuild: plan.build.artifact.gameBuild, buildRequest: plan.build.request, commitBase: try lastCommitNumber(of: plan.build.title), created: Date())
         do {
@@ -72,7 +73,7 @@ public actor NxnativeRuntime: EngineRuntime {
             let settings = try LauncherSettings(contentsOf: layout.launcherList)
             let friends = LaunchEnvironment.hasFriendList(plan) ? try SessionFriends(file: folder.friends, friends: plan.friends, online: plan.online) : nil
             relay = try plan.online.map { online throws(Reason) in try VlanRelay.start(online.lan) }
-            let environment = LaunchEnvironment.make(plan, layout: layout, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.device(places), relay: relay?.port, control: Self.controlPath(of: plan.id))
+            let environment = LaunchEnvironment.make(plan, layout: layout, kinds: kinds, settings: settings, places: places, folder: folder, deviceUID: DeviceUID.device(places), relay: relay?.port, control: Self.controlPath(of: plan.id))
             try prepareFolders(environment)
             if let save = environment[LaunchEnvironment.Switch.save.rawValue] {
                 try UsersRegistry.write(plan.users.mapValues(\.name), save: URL(fileURLWithPath: save, isDirectory: true))

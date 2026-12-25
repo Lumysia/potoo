@@ -16,18 +16,30 @@ private func entry(_ id: String, _ digest: String, part: SavePart = .player(.pri
         var file = try LineageFile.header()
         file += try LineageFile.line(entry("a", "d1"), owner: mira)
         file += try LineageFile.line(entry("b", "d2"), owner: noor)
-        file += try LineageFile.line(entry("c", "d3", part: .device), owner: .device)
+        file += try LineageFile.line(entry("c", "d3", part: .device), owner: .device(of: "person-1"))
         #expect(LineageFile.entries(in: file, owner: mira, as: .player(.primary)) == [entry("a", "d1")])
         #expect(LineageFile.entries(in: file, owner: noor, as: second) == [entry("b", "d2", part: second)])
-        #expect(LineageFile.entries(in: file, owner: .device, as: .device) == [entry("c", "d3", part: .device)])
+        #expect(LineageFile.entries(in: file, owner: .device(of: "person-1"), as: .device) == [entry("c", "d3", part: .device)])
         #expect(LineageFile.jointEntries(in: file).isEmpty)
     }
 
     @Test func noFileNamesAnyone() throws {
-        let line = String(decoding: try LineageFile.line(entry("a", "d1"), owner: mira), as: UTF8.self)
-        #expect(!line.contains("person-1"))
+        for owner in [mira, SaveOwner.device(of: "person-1")] {
+            let line = String(decoding: try LineageFile.line(entry("a", "d1"), owner: owner), as: UTF8.self)
+            #expect(!line.contains("person-1"))
+        }
         #expect(LineageFile.name(of: mira).wholeMatch(of: /p_[0-9a-f]{16}/) != nil)
-        #expect(LineageFile.name(of: .device) == "device")
+    }
+
+    @Test func twoPeoplesDeviceSavesStayApart() throws {
+        let owner = SaveOwner.device(of: "person-1"), other = SaveOwner.device(of: "person-2")
+        var file = try LineageFile.header()
+        let old = String(decoding: try Wire.encode(entry("a", "d1", part: .device)), as: UTF8.self)
+        file += Data("{\"owner\":\"device\",\"entry\":\(old)}\n".utf8)
+        file += try LineageFile.line(entry("b", "d2", part: .device), owner: owner)
+        #expect(LineageFile.entries(in: file, owner: owner, as: .device).map(\.id) == ["b"])
+        #expect(LineageFile.entries(in: file, owner: other, as: .device).isEmpty)
+        #expect(LineageFile.unownedDeviceEntries(in: file).map(\.id) == ["a"])
     }
 
     @Test func aFileFromBeforeSavesWereSeparateReadsAsItWas() {

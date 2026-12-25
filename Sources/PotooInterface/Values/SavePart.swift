@@ -3,8 +3,9 @@ import Foundation
 /// Whose a save is, the same on every device.
 public enum SaveOwner: Hashable, Sendable {
     case person(PersonRef)
-    /// The console itself: every player on the device shares it.
-    case device
+    /// The console itself: every player on the device shares it, and in the cloud it is the first
+    /// player's, so two people who use one cloud never meet each other's.
+    case device(of: PersonRef)
 }
 
 /// The kinds of save a game can keep.
@@ -71,20 +72,52 @@ extension SavePart: Codable {
 
 /// Where a game's saves are kept in the cloud: the game's folder, and who plays in each slot of
 /// this device. A person's save is kept under who they are, so it finds them in any slot of any
-/// device; the device's own is beside them. A slot without a person stays on this device.
+/// device; the device's own is in a folder of the person it belongs to. A slot without a person
+/// stays on this device, and so does the device's save when nobody owns it.
 public struct SaveCloudPlace: Hashable, Sendable {
-    public var folder: URL
-    public var people: [UserSlot: PersonRef]
+    public struct Device: Hashable, Sendable {
+        public var owner: PersonRef
+        public var folder: URL
 
-    public init(folder: URL, people: [UserSlot: PersonRef]) {
-        self.folder = folder
-        self.people = people
+        public init(owner: PersonRef, folder: URL) {
+            self.owner = owner
+            self.folder = folder
+        }
     }
 
-    public func holds(_ part: SavePart) -> Bool {
+    public var folder: URL
+    public var people: [UserSlot: PersonRef]
+    public var device: Device?
+
+    public init(folder: URL, people: [UserSlot: PersonRef], device: Device?) {
+        self.folder = folder
+        self.people = people
+        self.device = device
+    }
+
+    public func owner(of part: SavePart) -> SaveOwner? {
         switch part {
-        case .player(let slot): people[slot] != nil
-        case .device: true
+        case .player(let slot): people[slot].map(SaveOwner.person)
+        case .device: device.map { .device(of: $0.owner) }
+        }
+    }
+
+    public func folder(of part: SavePart) -> URL? {
+        switch part {
+        case .player: folder
+        case .device: device?.folder
+        }
+    }
+}
+
+extension [UserSlot: PersonRef] {
+    /// Whose the device's own save is: the first player's.
+    public var deviceOwner: PersonRef? { self[.primary] }
+
+    public func owner(of part: SavePart) -> SaveOwner? {
+        switch part {
+        case .player(let slot): self[slot].map(SaveOwner.person)
+        case .device: deviceOwner.map { .device(of: $0) }
         }
     }
 }

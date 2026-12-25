@@ -23,10 +23,13 @@ public enum LineageFile {
 
     public static func name(of owner: SaveOwner) -> String {
         switch owner {
-        case .device: "device"
+        case .device(let person): "\(space(of: person))/\(unownedDevice)"
         case .person(let person): space(of: person)
         }
     }
+
+    /// The device's save from before it had an owner.
+    static let unownedDevice = "device"
 
     /// A digest, so no file names anyone.
     static func space(of person: PersonRef) -> String {
@@ -65,8 +68,15 @@ public enum LineageFile {
     }
 
     public static func entries(in data: Data, owner: SaveOwner, as part: SavePart) -> [SaveLineageEntry] {
-        let name = name(of: owner)
-        return lines(in: data, version: version).compactMap { line in
+        entries(in: data, named: name(of: owner), as: part)
+    }
+
+    static func unownedDeviceEntries(in data: Data) -> [SaveLineageEntry] {
+        entries(in: data, named: unownedDevice, as: .device)
+    }
+
+    private static func entries(in data: Data, named name: String, as part: SavePart) -> [SaveLineageEntry] {
+        lines(in: data, version: version).compactMap { line in
             guard let line = try? Wire.decode(Line.self, from: line), line.owner == name else { return nil }
             var entry = line.entry
             entry.part = part

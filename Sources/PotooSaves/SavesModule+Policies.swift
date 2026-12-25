@@ -23,9 +23,10 @@ extension SavesModule {
         await records.send()
     }
 
-    public func connect(_ data: AppData, as device: String) async {
+    public func connect(_ data: AppData, as device: String, isOwnPeer: @escaping @Sendable (String) async -> Bool) async {
         records.connect(data)
         peer = device
+        self.isOwnPeer = isOwnPeer
         listener?.cancel()
         let changes = data.changes(in: LatestRecords<String, SavePolicy>(SavePolicy.self))
         listener = Task { [weak self] in
@@ -38,6 +39,7 @@ extension SavesModule {
     public func disconnect() {
         listener?.cancel()
         listener = nil
+        isOwnPeer = nil
         records.disconnect()
     }
 

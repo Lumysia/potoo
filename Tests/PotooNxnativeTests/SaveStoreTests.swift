@@ -26,7 +26,12 @@ private struct Shelf {
 
     func remove() { try? FileManager.default.removeItem(at: root) }
 
-    func cloud(_ people: [UserSlot: PersonRef]) -> SaveCloudPlace { SaveCloudPlace(folder: oldCloud, people: people) }
+    func cloud(_ people: [UserSlot: PersonRef]) throws -> SaveCloudPlace {
+        guard let owner = people.deviceOwner else { return SaveCloudPlace(folder: oldCloud, people: people, device: nil) }
+        let folder = oldCloud.appendingPathComponent("\(SaveStems.stem(of: owner))/\(title.rawValue)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return SaveCloudPlace(folder: oldCloud, people: people, device: SaveCloudPlace.Device(owner: owner, folder: folder))
+    }
 
     func place(_ text: String, in folder: String, size: String? = nil) throws {
         let folder = titleFolder.appendingPathComponent(folder, isDirectory: true)
@@ -136,7 +141,7 @@ private struct Shelf {
         let shelf = try Shelf()
         defer { shelf.remove() }
         #expect(try shelf.store.separate(shelf.title, kinds: [.device]) == nil)
-        #expect(try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: shelf.cloud([.primary: Shelf.ana])) == nil)
+        #expect(try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: try shelf.cloud([.primary: Shelf.ana])) == nil)
         #expect(!FileManager.default.fileExists(atPath: shelf.titleFolder.appendingPathComponent("save_device").path))
     }
 
@@ -239,10 +244,10 @@ private struct Shelf {
         try shelf.place("hers", in: "save", size: "4096")
         try shelf.place("everyone's", in: "save_device")
         shelf.sendTheOldWay()
-        let old = try Data(contentsOf: shelf.jointFile), cloud = shelf.cloud([.primary: Shelf.ana])
+        let old = try Data(contentsOf: shelf.jointFile), cloud = try shelf.cloud([.primary: Shelf.ana])
         let joint = try #require(try shelf.store.separateCloud(shelf.title, kinds: [.player, .device], from: shelf.oldCloud, slot: .primary, into: cloud))
         let names = Set(try FileManager.default.contentsOfDirectory(atPath: shelf.oldCloud.path).filter { $0.hasSuffix(".dmsync") })
-        #expect(names == ["save.dmsync", "device.dmsync", "\(SaveStems.stem(of: Shelf.ana)).dmsync"])
+        #expect(names == ["save.dmsync", "\(SaveStems.stem(of: Shelf.ana)).dmsync"])
         #expect(try Data(contentsOf: shelf.jointFile) == old)
         let here = try #require(try shelf.store.separate(shelf.title, kinds: [.player, .device]))
         #expect(here == joint)
@@ -257,7 +262,7 @@ private struct Shelf {
         defer { shelf.remove() }
         try shelf.place("island", in: "save", size: "4096")
         shelf.sendTheOldWay()
-        let cloud = shelf.cloud([.primary: Shelf.ana])
+        let cloud = try shelf.cloud([.primary: Shelf.ana])
         let joint = try #require(try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: cloud))
         _ = try shelf.store.separate(shelf.title, kinds: [.device])
         let report = try shelf.store.report(of: shelf.title, part: .device, cloud: cloud)
@@ -269,7 +274,7 @@ private struct Shelf {
         defer { shelf.remove() }
         try shelf.place("island", in: "save")
         shelf.sendTheOldWay()
-        let cloud = shelf.cloud([.primary: Shelf.ana])
+        let cloud = try shelf.cloud([.primary: Shelf.ana])
         _ = try shelf.store.separateCloud(shelf.title, kinds: [.device], from: shelf.oldCloud, slot: .primary, into: cloud)
         _ = try shelf.store.separate(shelf.title, kinds: [.device])
         #expect(try shelf.store.send(of: shelf.title, part: .device, cloud: cloud))
@@ -280,10 +285,33 @@ private struct Shelf {
         #expect(try shelf.store.report(of: shelf.title, part: .device, cloud: cloud).cloud?.digest == newer.digest)
     }
 
+    @Test func aClaimedDeviceSaveIsCopiedOnceAndTheOldOneStays() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        let part = SavePart.device, unowned = SaveCloudPlace(folder: shelf.oldCloud, people: [:], device: SaveCloudPlace.Device(owner: Shelf.ana, folder: shelf.oldCloud))
+        try shelf.place("island", in: "save_device")
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: unowned))
+        let file = shelf.oldCloud.appendingPathComponent("device.dmsync"), old = try Data(contentsOf: file)
+        let ana = try shelf.cloud([.primary: Shelf.ana]), bo = try shelf.cloud([.primary: Shelf.bo])
+        try shelf.store.claimDevice(shelf.title, from: shelf.oldCloud, into: ana)
+        let claimed = try shelf.store.report(of: shelf.title, part: part, cloud: ana)
+        #expect(claimed.cloud?.digest == claimed.local?.digest && claimed.cloud != nil)
+        #expect(try shelf.store.report(of: shelf.title, part: part, cloud: bo).cloud == nil)
+
+        try shelf.place("island, a week on", in: "save_device")
+        try shelf.store.allowDeviceSend(of: shelf.title, over: claimed.cloud?.digest)
+        #expect(try shelf.store.send(of: shelf.title, part: part, cloud: ana))
+        let newer = try #require(try shelf.store.report(of: shelf.title, part: part, cloud: ana).cloud)
+        #expect(newer.digest != claimed.cloud?.digest)
+        try shelf.store.claimDevice(shelf.title, from: shelf.oldCloud, into: ana)
+        #expect(try shelf.store.report(of: shelf.title, part: part, cloud: ana).cloud?.digest == newer.digest)
+        #expect(try Data(contentsOf: file) == old)
+    }
+
     @Test func twoPlayersSendAndTakeBackTheirOwn() throws {
         let shelf = try Shelf()
         defer { shelf.remove() }
-        let second = UserSlot.allCases[1], cloud = shelf.cloud([.primary: Shelf.ana, second: Shelf.bo])
+        let second = UserSlot.allCases[1], cloud = try shelf.cloud([.primary: Shelf.ana, second: Shelf.bo])
         try shelf.place("ana's", in: "save")
         try shelf.place("bo's", in: "save_user2")
         for part in [SavePart.player(.primary), .player(second)] { #expect(try shelf.store.send(of: shelf.title, part: part, cloud: cloud)) }

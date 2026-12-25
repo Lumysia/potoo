@@ -17,15 +17,6 @@ public struct FakeJointSave: Sendable {
     }
 }
 
-extension SaveCloudPlace {
-    func owner(of part: SavePart) -> SaveOwner? {
-        switch part {
-        case .device: .device
-        case .player(let slot): people[slot].map(SaveOwner.person)
-        }
-    }
-}
-
 extension FakeEngineRuntime {
     public func saveKinds(of build: InstalledBuild) async -> Set<SaveKind> {
         kinds(of: build.title)
@@ -125,6 +116,11 @@ extension FakeEngineRuntime {
         return joint
     }
 
+    public func claimDeviceSave(of title: TitleID, from folder: URL, into place: SaveCloudPlace) async throws(Reason) {
+        guard let cloud, let held = await cloud.unownedDevice(of: title), let owner = place.owner(of: .device) else { return }
+        _ = await cloud.replace(title, owner: owner, ifCurrent: nil, with: held, version: SaveVersion(digest: FakeDigest.of(held), modified: Date()))
+    }
+
     /// Runs before each cloud copy is unpacked, to change it or fail meanwhile.
     public func onCloudExport(_ act: (@Sendable () async throws(Reason) -> Void)?) {
         cloudExport = act
@@ -192,7 +188,8 @@ extension FakeEngineRuntime {
     private func uploadPending(_ plan: SessionPlan) async {
         let title = plan.build.title
         guard let place = plan.saves.cloud, let cloud else { return }
-        for part in [SavePart.device] + UserSlot.allCases.map(SavePart.player) where plan.saves.starts[part]?.choice != .offline {
+        let parts = kinds(of: title) == [.device] ? [SavePart.device] : UserSlot.allCases.map(SavePart.player)
+        for part in parts where plan.saves.starts[part]?.choice != .offline {
             let key = Self.key(title, part)
             guard pending.contains(key), let save = saves[key], let owner = place.owner(of: part) else { continue }
             guard await cloud.replace(title, owner: owner, ifCurrent: replaceable[key], with: save.data, version: save.version) else { continue }

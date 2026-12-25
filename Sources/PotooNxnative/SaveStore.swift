@@ -41,7 +41,8 @@ struct SaveStore: Sendable {
 
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool {
         let live = try folder(of: title, part: part)
-        return Self.naming(cloud.people) { save_sync_send_user(live.path, title.rawValue, cloud.folder.path, part.engineNumber) == 1 }
+        guard let folder = cloud.folder(of: part) else { return true }
+        return Self.naming(cloud.people) { save_sync_send_user(live.path, title.rawValue, folder.path, part.engineNumber) == 1 }
     }
 
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) {
@@ -86,6 +87,20 @@ struct SaveStore: Sendable {
         }
     }
 
+    /// The engine sends a save only over the cloud copy it last saw, and it doesn't look at the
+    /// device's when the players' saves are in another folder.
+    func allowDeviceSend(of title: TitleID, over digest: Digest?) throws(Reason) {
+        let live = try folder(of: title, part: .device)
+        try create(live.deletingLastPathComponent())
+        do {
+            try Data("base\t\(digest?.rawValue ?? "")\nfile\t\(Self.deviceBundle)\n".utf8).write(to: SaveCopy.piece(".sync", of: live), options: .atomic)
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    static let deviceBundle = "device.dmsync"
+
     static func digest(_ meta: ss_meta) -> Digest {
         Digest(withUnsafeBytes(of: meta.hash) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) })
     }
@@ -123,8 +138,9 @@ struct SaveStore: Sendable {
     }
 
     func cloudFile(of title: TitleID, part: SavePart, in cloud: SaveCloudPlace) throws(Reason) -> URL {
+        guard let folder = cloud.folder(of: part) else { throw Reason.notFound.with(["save": "cloud"]) }
         let path = try Self.path { buffer, size in
-            Self.naming(cloud.people) { save_sync_cloud_file(title.rawValue, cloud.folder.path, part.engineNumber, buffer, size) == 1 }
+            Self.naming(cloud.people) { save_sync_cloud_file(title.rawValue, folder.path, part.engineNumber, buffer, size) == 1 }
         }
         return URL(fileURLWithPath: path)
     }
@@ -162,7 +178,7 @@ struct SaveStore: Sendable {
         let waited = Int32(cloudWait.components.seconds * 1000)
         let status = line.withUnsafeMutableBufferPointer { buffer in
             Self.naming(cloud?.people ?? [:]) {
-                save_sync_report_user(save.path, title, cloud?.folder.path ?? Self.noCloud, part.engineNumber, waited, buffer.baseAddress, buffer.count)
+                save_sync_report_user(save.path, title, cloud?.folder(of: part)?.path ?? Self.noCloud, part.engineNumber, waited, buffer.baseAddress, buffer.count)
             }
         }
         guard status == 0 else { throw Reason.damagedFile.with(["save": name]) }

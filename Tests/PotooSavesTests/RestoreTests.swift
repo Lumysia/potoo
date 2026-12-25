@@ -113,7 +113,7 @@ import Testing
 
         #expect(await decisions.questions.isEmpty)
         #expect(try await phone.fake.engine.saveReport(of: game.title, part: .device, cloud: nil).local?.digest == FakeDigest.of(island))
-        #expect(await scenario.cloud.stored(game.title, owner: .device)?.version.digest == FakeDigest.of(island))
+        #expect(await scenario.cloud.stored(game.title, owner: .device(of: FakeScenario.player))?.version.digest == FakeDigest.of(island))
         try await phone.play(decisions)
         #expect(await decisions.questions.isEmpty)
         #expect(try await phone.saves.lineage(of: game.title, part: .device).entries.count { $0.origin == .converted } == 1)

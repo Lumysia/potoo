@@ -101,6 +101,10 @@ public protocol EngineRuntime: Sendable {
     /// old folder is never changed. Returns what it holds, nil when it holds no save.
     func separateCloudSave(of build: InstalledBuild, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave?
 
+    /// Copies the device's save in `folder`, from before it had an owner, to the device's place in
+    /// `cloud`. Nothing is written over a save already there, and the old one is never changed.
+    func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason)
+
     /// The game saves in `source`, a folder of files brought from elsewhere, each staged in a new
     /// folder inside `staging` as `restoreSave` takes it. Only a save's committed copy is taken,
     /// never one half written. `title` is the game when the files don't name it. Empty when the

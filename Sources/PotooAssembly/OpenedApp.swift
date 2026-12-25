@@ -99,7 +99,9 @@ public struct OpenedApp: Sendable {
         await burrow.files.keepAttachments(MediaLimits.kept)
         await library.connect(data)
         await settings.connect(data)
-        await saves.connect(data, as: burrow.identity.thisDevice.description)
+        await saves.connect(data, as: burrow.identity.thisDevice.description) { peer in
+            await MainActor.run { burrow.identity.devices.all.contains { $0.id.description == peer } }
+        }
         let me = PeerDevice(person: burrow.identity.me, device: burrow.identity.thisDevice)
         await sessions.connect(data, as: me, directory: burrow.friends.directory, events: burrow.events)
         await sessions.showRing { await MainActor.run { burrow.identity.devices.thisDevice?.color } }

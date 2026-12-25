@@ -79,7 +79,7 @@ struct SaveSafetyTests {
         await phone.engine.session(id)?.end(.launchFailed(.launchFailed))
         await phone.sessions.waitUntilSettled(id)
         #expect(await phone.installer.state(of: game.title).current?.request == old)
-        let report = try await phone.engine.saveReport(of: game.title, part: .player(.primary), cloud: SaveCloudPlace(folder: try await scenario.cloud.folder(of: game.title), people: [.primary: FakeScenario.player]))
+        let report = try await phone.engine.saveReport(of: game.title, part: .player(.primary), cloud: try await scenario.cloud.place(of: game.title, people: [.primary: FakeScenario.player]))
         #expect(report.local?.digest == FakeDigest.of("original"))
 
         await phone.engine.setStartsPlayable(true)

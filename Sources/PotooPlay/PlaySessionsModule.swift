@@ -428,6 +428,7 @@ public actor PlaySessionsModule: PlaySessions {
                 let record = PlayRecord(session: id, title: title, device: device.id, gameBuild: launch.gameBuild, started: beginning, playable: playable, ended: at, outcome: outcome, lastSave: saves.last, playedWith: playedWith)
                 if await settle(record, activity: activity), !saves.unrecorded {
                     await forget(id, runtime: launch.runtime)
+                    await parts.saves.sendWaiting(of: title)
                 }
             }
         }

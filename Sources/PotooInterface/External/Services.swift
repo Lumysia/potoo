@@ -108,10 +108,11 @@ public enum SaveCloudStatus: Hashable, Sendable {
 /// never looks inside, so no engine's file names or formats reach it.
 public protocol SaveCloud: Sendable {
     func status() async -> SaveCloudStatus
-    /// The folder the engine syncs a game's saves with, one for everyone who uses this cloud.
-    func folder(of title: TitleID) async throws(Reason) -> URL
-    /// Makes sure the folder's files are on this device (the cloud may keep only placeholders).
-    func download(_ title: TitleID) async throws(Reason)
+    /// The folders the engine syncs a game's saves with: one for the players' own, and one of its
+    /// first player's for the device's.
+    func place(of title: TitleID, people: [UserSlot: PersonRef]) async throws(Reason) -> SaveCloudPlace
+    /// Makes sure the place's files are on this device (the cloud may keep only placeholders).
+    func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason)
     /// The history of `owner`'s save as merged from every device's lineage file in the folder; it
     /// may arrive later than the save itself. The entries name `part`, the save's place here.
     func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage
@@ -120,8 +121,22 @@ public protocol SaveCloud: Sendable {
     /// What this cloud holds of a game from before saves were separate, brought to this device;
     /// nil when there is nothing. It is only ever read.
     func jointSaves(of title: TitleID) async throws(Reason) -> JointCloudSaves?
+    /// The device's save this cloud holds from before it had an owner, brought to this device; nil
+    /// when there is none. It is only ever read.
+    func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave?
     /// Games whose cloud folder changed.
     func changes() -> AsyncStream<TitleID>
+}
+
+/// A device's save in the cloud from before it had an owner: its folder, and its history.
+public struct UnownedCloudSave: Hashable, Sendable {
+    public var folder: URL
+    public var history: [SaveLineageEntry]
+
+    public init(folder: URL, history: [SaveLineageEntry]) {
+        self.folder = folder
+        self.history = history
+    }
 }
 
 /// A game's cloud folder from before saves were separate, and the history kept in it.

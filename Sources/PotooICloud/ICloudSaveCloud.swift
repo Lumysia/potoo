@@ -28,16 +28,37 @@ public actor ICloudSaveCloud: SaveCloud {
         }
     }
 
-    public func folder(of title: TitleID) async throws(Reason) -> URL {
+    public func place(of title: TitleID, people: [UserSlot: PersonRef]) async throws(Reason) -> SaveCloudPlace {
+        let folder = try await folder(of: title)
+        guard let owner = people.deviceOwner else { return SaveCloudPlace(folder: folder, people: people, device: nil) }
+        let device = folder.appendingPathComponent(LineageFile.space(of: owner), isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
+        try create(device)
+        return SaveCloudPlace(folder: folder, people: people, device: SaveCloudPlace.Device(owner: owner, folder: device))
+    }
+
+    private func folder(of title: TitleID) async throws(Reason) -> URL {
         let folder = try await saves().appendingPathComponent(title.rawValue, isDirectory: true)
-        try CloudFiles.coordinated(writing: folder) { url in
-            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        }
+        try create(folder)
         return folder
     }
 
-    public func download(_ title: TitleID) async throws(Reason) {
-        try await CloudFiles.bringDown(CloudFiles.files(under: try await folder(of: title)))
+    private func create(_ folder: URL) throws(Reason) {
+        try CloudFiles.coordinated(writing: folder) { url in
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        }
+    }
+
+    public func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason) {
+        let lineage = place.folder.appendingPathComponent(LineageFile.folderName, isDirectory: true)
+        try await CloudFiles.bringDown([place.folder, lineage, place.device?.folder].compactMap { $0 }.flatMap(CloudFiles.files(in:)))
+    }
+
+    public func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? {
+        let folder = try await folder(of: title)
+        let history = try await history(in: folder, LineageFile.unownedDeviceEntries)
+        guard !history.isEmpty else { return nil }
+        try await CloudFiles.bringDown(CloudFiles.files(in: folder))
+        return UnownedCloudSave(folder: folder, history: history)
     }
 
     public func lineage(of title: TitleID, owner: SaveOwner, as part: SavePart) async throws(Reason) -> SaveLineage {

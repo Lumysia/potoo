@@ -324,6 +324,8 @@ public protocol Saves: Sendable {
     /// newer save is never replaced. Called at app start; `restore` and `importSave` do the
     /// same for their own game as they finish.
     func sendWaiting() async
+    /// The same for one game, as each of its sessions ends.
+    func sendWaiting(of title: TitleID) async
     /// Removes a player's own saves from this device with their history and backups. The device's
     /// saves and every cloud copy stay. `busy` while a session runs.
     func eraseSaves(of slot: UserSlot) async throws(Reason)
