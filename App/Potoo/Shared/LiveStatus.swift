@@ -34,3 +34,21 @@ struct RoomCount: View {
         }
     }
 }
+
+struct SeatFaces: View {
+    let seats: [Seat]
+    var size: CGFloat = 20
+
+    var body: some View {
+        if !seats.isEmpty {
+            HStack(spacing: -size * 0.3) {
+                ForEach(seats.prefix(3), id: \.number) { seat in
+                    PersonIconView(person: seat.person, size: size)
+                        .background(.background, in: .circle)
+                        .overlay(Circle().stroke(.background, lineWidth: 1.5))
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+}

@@ -89,7 +89,7 @@ struct NowPlayingTests {
         #expect(features[0].action == .bringForward)
         #expect(features[1].action == .play)
 
-        let waiting = NowPlaying(title: running.id, since: nil, room: .init(id: "room", isHost: true, capacity: 4, others: []))
+        let waiting = NowPlaying(title: running.id, since: nil, room: .init(id: "room", host: "host", gameName: "Game", isHost: true, capacity: 4, others: []))
         #expect(Feature.pick(from: [recent, running], now: waiting, limit: 5)[0].action == .showRoom("room"))
     }
 

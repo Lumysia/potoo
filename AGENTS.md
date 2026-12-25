@@ -31,7 +31,7 @@ The app target in `App/` references the package as a local one.
 
 - `swift build` and `swift test` from the repo root, with the Swift that `.swift-version` names (swiftly picks it up), the same compiler Xcode's CI job uses. `PotooInterface`, `PotooFakes` and every target that doesn't import an Apple-only framework must build and pass on Linux too; CI runs them on Linux and macOS.
 - Run local tests as CI does, with `SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=8 swift test`: without the cap every test starts at once, and on a busy machine the fakes' 20-second watchdog then stops the whole run.
-- Apple-only targets build on macOS (Xcode 26 or later; not 27 before 27.3). Minimum OS everywhere: iOS 26, iPadOS 26, macOS 26.
+- Apple-only targets build on macOS (Xcode 26 or later; not 27 before 27.3). Minimum OS everywhere: iOS 26.1, iPadOS 26.1, macOS 26.
 - The app: `cd App && xcodegen generate`, then build the `Potoo` scheme. The one UI test, `App/UITests`, checks only that the system bars (tabs, Me) take taps; run it with `xcodebuild test -scheme Potoo` on the iPhone Duo simulator, where iOS stands the tab bar at the side, after changing the root view or how the window takes input. There is no screenshot tour. The maintainer reviews the look herself on her devices: make sure UI changes build and their logic is tested, and say in the report that the look wasn't checked.
 - PR titles are Conventional Commit subjects (checked by `.github/workflows/pr-title.yml`).
 
