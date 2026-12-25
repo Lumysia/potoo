@@ -121,11 +121,16 @@ private struct AvatarAnimalPicker: View {
     @Binding var avatar: PlayerAvatar
 
     var body: some View {
-        let ink = PlayerAvatarView.ink(named: avatar.color)
-        PaletteChoice("Animal", choices: PlayerAvatar.animals, chosen: $avatar.animal, name: AnimalName.name) { animal in
-            Image(systemName: animal).tint(ink)
+        let color = PlayerAvatarView.color(named: avatar.color)
+        ChoiceGrid(choices: PlayerAvatar.animals, chosen: $avatar.animal, name: AnimalName.name) { animal, isChosen in
+            Image(systemName: "\(animal).fill")
+                .resizable()
+                .scaledToFit()
+                .padding(ChoiceMetrics.side * 0.24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .foregroundStyle(isChosen ? AnyShapeStyle(Theme.onFill) : AnyShapeStyle(color))
+                .background(isChosen ? AnyShapeStyle(color.gradient) : AnyShapeStyle(.fill.tertiary), in: .circle)
         }
-        .paletteSelectionEffect(.symbolVariant(.fill))
     }
 }
 
@@ -133,38 +138,47 @@ private struct AvatarColorPicker: View {
     @Binding var avatar: PlayerAvatar
 
     var body: some View {
-        PaletteChoice("Color", choices: PlayerAvatar.colors, chosen: $avatar.color, name: ColorName.name) { color in
-            Image(systemName: "circle.fill").tint(PlayerAvatarView.color(named: color))
+        ChoiceGrid(choices: PlayerAvatar.colors, chosen: $avatar.color, name: ColorName.name) { color, _ in
+            Circle().fill(PlayerAvatarView.color(named: color).gradient)
         }
     }
 }
 
-struct PaletteChoice<Choice: Hashable, Icon: View>: View {
-    let title: LocalizedStringResource
+struct ChoiceGrid<Choice: Hashable, Label: View>: View {
     let choices: [Choice]
     @Binding var chosen: Choice
     let name: (Choice) -> LocalizedStringResource
-    @ViewBuilder let icon: (Choice) -> Icon
-
-    init(_ title: LocalizedStringResource, choices: [Choice], chosen: Binding<Choice>, name: @escaping (Choice) -> LocalizedStringResource, @ViewBuilder icon: @escaping (Choice) -> Icon) {
-        self.title = title
-        self.choices = choices
-        _chosen = chosen
-        self.name = name
-        self.icon = icon
-    }
+    @ViewBuilder let label: (Choice, Bool) -> Label
 
     var body: some View {
-        Picker(String(localized: title), selection: $chosen) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: ChoiceMetrics.side + 4 * ChoiceMetrics.ring), spacing: 6)], spacing: 6) {
             ForEach(choices, id: \.self) { choice in
-                Label { Text(name(choice)) } icon: { icon(choice) }
-                    .tag(choice)
+                let isChosen = choice == chosen
+                Button {
+                    chosen = choice
+                } label: {
+                    label(choice, isChosen)
+                        .frame(width: ChoiceMetrics.side, height: ChoiceMetrics.side)
+                        .padding(2 * ChoiceMetrics.ring)
+                        .overlay {
+                            if isChosen { Circle().strokeBorder(.tertiary, lineWidth: ChoiceMetrics.ring) }
+                        }
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .controllerFocus(shape: .circle) { chosen = choice }
+                .accessibilityLabel(Text(name(choice)))
+                .accessibilityAddTraits(isChosen ? .isSelected : [])
             }
         }
-        .pickerStyle(.palette)
-        .labelsHidden()
-        .controllerPicker($chosen, options: choices, title: Text(title)) { Text(name($0)) }
+        .padding(.vertical, 4)
+        .animation(.snappy(duration: 0.2), value: chosen)
     }
+}
+
+enum ChoiceMetrics {
+    static let side: CGFloat = 44
+    static let ring: CGFloat = 3
 }
 
 enum AnimalName {
