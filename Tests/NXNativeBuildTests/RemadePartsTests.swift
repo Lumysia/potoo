@@ -85,4 +85,19 @@ struct RemadePartsTests {
         #expect(try String(contentsOf: folder.appending(path: "b-222.img"), encoding: .utf8) == "packed --base /s/pack /s/base --base /s/whole\n")
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["b-222.base", "b-222.img", "notes.txt"])
     }
+
+    @Test func aPackThatFailsSaysWhy() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try engine("aaaaaa2", chain: "222", inputs: [:], packs: true)
+        let folder = root.appending(path: "shaders"), checkout = root.appending(path: "engines/aaaaaa2")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("raw".utf8).write(to: folder.appending(path: "b-222.img"))
+        try Data("echo first; echo no room; exit 1\n".utf8).write(to: checkout.appending(path: "dm/tools/shader_pack.py"))
+        let packs = ShaderPacks(python: "/bin/sh", environment: ToolEnvironment(path: "/usr/bin:/bin"))
+        let failure = await #expect(throws: Reason.self) {
+            try await packs.pack(folder, with: checkout, earlier: [], log: root.appending(path: "log"))
+        }
+        #expect(failure.map(String.init(describing:))?.contains("said=no room") == true)
+        #expect(try String(contentsOf: folder.appending(path: "b-222.img"), encoding: .utf8) == "raw")
+    }
 }
