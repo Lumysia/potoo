@@ -48,7 +48,7 @@ struct MadeGame {
     static let shaders = "shaders"
     /// Raised when the parts made of the same engine output change, so a finished build isn't handed out
     /// in the old form.
-    static let packing = "2"
+    static let packing = "3"
 
     private static let buildOnly: Set<String> = ["seed.txt", "pkg", "build", "extract"]
     private static let buildID = 0x40..<0x50
