@@ -99,8 +99,6 @@ private struct GameHeroArt: View {
                 } else if isLookingUp, game?.banner == nil {
                     ProgressView()
                         .tint(Theme.onFill)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                        .padding(12)
                 }
             }
             .clipped()

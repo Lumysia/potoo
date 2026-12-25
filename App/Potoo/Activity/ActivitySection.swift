@@ -62,19 +62,17 @@ private struct ActivityFeed: View {
         let shown = model.shown
         return ScrollViewReader { reader in
             HStack(alignment: .top, spacing: 0) {
-                Form {
+                List {
                     if !hasSidebar, showsPlayingNow {
-                        Section {
-                            PlayingNowStrip(activity: activity, model: model, roomGames: roomGames) { isShowingPlayingNow = true }
-                                .inputFocus(focus == .playingNow, .lift)
-                                .id(FeedItem.playingNow)
-                                .listRowBackground(Color.clear)
-                                .listRowInsets(EdgeInsets())
-                        }
+                        PlayingNowStrip(activity: activity, model: model, roomGames: roomGames) { isShowingPlayingNow = true }
+                            .inputFocus(focus == .playingNow, .lift)
+                            .id(FeedItem.playingNow)
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
                     }
                     posts(shown)
                 }
-                .formStyle(.grouped)
+                .listStyle(.plain)
                 .readingColumn(ActivityStyle.feedWidth)
                 if hasSidebar {
                     Form {
@@ -138,14 +136,12 @@ private struct ActivityFeed: View {
                 ComposerCard(model: model, roomGames: roomGames) { composing = .post($0) }
             }
             if !feed.hasOlder, shown.isEmpty {
-                Section {
-                    Text("What you and your friends post appears here.")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                }
+                Text("What you and your friends post appears here.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .listRowSeparator(.hidden)
             }
         }
         ForEach(shown) { moment in
@@ -154,20 +150,18 @@ private struct ActivityFeed: View {
             }
         }
         if feed.hasOlder {
-            Section {
-                Group {
-                    if model.loadingFailed {
-                        AsyncButton("Try Again") { await model.loadOlder() }
-                            .inputFocus(focus == .retry, .ring(.capsule))
-                            .id(FeedItem.retry)
-                    } else {
-                        ProgressView()
-                            .task(id: model.page) { await model.loadOlder() }
-                    }
+            Group {
+                if model.loadingFailed {
+                    AsyncButton("Try Again") { await model.loadOlder() }
+                        .inputFocus(focus == .retry, .ring(.capsule))
+                        .id(FeedItem.retry)
+                } else {
+                    ProgressView()
+                        .task(id: model.page) { await model.loadOlder() }
                 }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
             }
+            .frame(maxWidth: .infinity)
+            .listRowSeparator(.hidden)
         }
     }
 
@@ -217,13 +211,10 @@ private struct ActivityFeed: View {
     }
 
     private func row(_ item: FeedItem, @ViewBuilder content: () -> some View) -> some View {
-        Section {
-            content()
-                .inputFocus(focus == item, .lift)
-                .id(item)
-                .listRowInsets(EdgeInsets())
-                .activityCard()
-        }
+        content()
+            .inputFocus(focus == item, .lift)
+            .id(item)
+            .listRowInsets(EdgeInsets())
     }
 
     private func row(opening id: Moment.ID, @ViewBuilder content: () -> some View) -> some View {
@@ -291,6 +282,6 @@ private struct ComposerCard: View {
             }
             .menuStyle(.button)
         }
-        .padding(14)
+        .padding(16)
     }
 }

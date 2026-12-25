@@ -118,48 +118,43 @@ private struct PersonActivityFeed: View {
     var body: some View {
         let posts = model.posts(by: person)
         let feed = model.burrow.moments.feed
-        Form {
+        List {
             PersonActivityHeader(person: person, name: name, now: now, model: model)
             ForEach(posts) { moment in
-                Section {
-                    Button { opened = moment.id } label: {
-                        PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .contain)
-                    .accessibilityAction(named: Text("Show Comments")) { opened = moment.id }
-                    .listRowInsets(EdgeInsets())
-                    .activityCard()
+                Button { opened = moment.id } label: {
+                    PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
                 }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .contain)
+                .accessibilityAction(named: Text("Show Comments")) { opened = moment.id }
+                .listRowInsets(EdgeInsets())
             }
-            Section {
-                Group {
-                    if feed.hasOlder {
-                        if model.loadingFailed {
-                            AsyncButton("Try Again") { await model.loadOlder() }
-                                .controllerFocus()
+            Group {
+                if feed.hasOlder {
+                    if model.loadingFailed {
+                        AsyncButton("Try Again") { await model.loadOlder() }
+                            .controllerFocus()
+                    } else {
+                        ProgressView()
+                            .task(id: model.page) { await model.loadOlder() }
+                    }
+                } else if posts.isEmpty {
+                    Group {
+                        if model.isMine(person) {
+                            Text("What you post appears here.")
                         } else {
-                            ProgressView()
-                                .task(id: model.page) { await model.loadOlder() }
+                            Text("\(name) hasn’t posted yet.")
                         }
-                    } else if posts.isEmpty {
-                        Group {
-                            if model.isMine(person) {
-                                Text("What you post appears here.")
-                            } else {
-                                Text("\(name) hasn’t posted yet.")
-                            }
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
                     }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
                 }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
             }
+            .frame(maxWidth: .infinity)
+            .listRowSeparator(.hidden)
         }
-        .formStyle(.grouped)
+        .listStyle(.plain)
         .readingColumn(ActivityStyle.feedWidth)
         .activityPage()
         .task { await activity.follow() }
@@ -184,37 +179,33 @@ private struct PersonActivityHeader: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        Section {
-            VStack(spacing: 10) {
-                MomentAvatar(person: person, model: model, size: 88, opensProfile: false)
-                Text(verbatim: name)
-                    .font(.title2.bold())
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .listRowBackground(Color.clear)
+        VStack(spacing: 10) {
+            MomentAvatar(person: person, model: model, size: 88, opensProfile: false)
+            Text(verbatim: name)
+                .font(.title2.bold())
+                .multilineTextAlignment(.center)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+        .listRowSeparator(.hidden)
         if let now {
-            Section {
-                HStack(spacing: 12) {
-                    GameBadge(title: now.title, size: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        (now.isPlaying ? Text("Playing \(now.gameName)") : Text(verbatim: now.gameName))
-                            .font(.subheadline.weight(.semibold))
-                            .lineLimit(1)
-                        NowStatus(now: now)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    if now.canJoin, let room = now.room {
-                        Button("Join") { app.open(.join(room.pass)) }
-                            .buttonStyle(.borderedProminent)
-                            .buttonBorderShape(.capsule)
-                            .controllerFocus(shape: .capsule) { app.open(.join(room.pass)) }
-                    }
+            HStack(spacing: 12) {
+                GameBadge(title: now.title, size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    (now.isPlaying ? Text("Playing \(now.gameName)") : Text(verbatim: now.gameName))
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    NowStatus(now: now)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-                .activityCard()
+                Spacer(minLength: 0)
+                if now.canJoin, let room = now.room {
+                    Button("Join") { app.open(.join(room.pass)) }
+                        .buttonStyle(.borderedProminent)
+                        .buttonBorderShape(.capsule)
+                        .controllerFocus(shape: .capsule) { app.open(.join(room.pass)) }
+                }
             }
         }
     }
