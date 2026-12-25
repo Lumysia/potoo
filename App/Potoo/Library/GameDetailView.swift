@@ -10,6 +10,7 @@ struct GameDetailView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
 
     init(model: GameDetailModel) {
         _model = State(initialValue: model)
@@ -40,6 +41,8 @@ struct GameDetailView: View {
     }
 
     private var isWide: Bool { width == .regular }
+    private var isBeside: Bool { height == .compact && !typeSize.isAccessibilitySize }
+    private static let besideWidth: CGFloat = 260
 
     private func showSettings() {
         app.showGameSettings(model.title)
@@ -58,20 +61,28 @@ struct GameDetailView: View {
     }
 
     private func page(_ game: Game) -> some View {
-        SettingsForm {
-            Section {
-                header(game)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+        Group {
+            if isBeside {
+                HStack(alignment: .top, spacing: 0) {
+                    ScrollView {
+                        header(game)
+                            .padding([.leading, .vertical], 20)
+                    }
+                    .frame(width: Self.besideWidth)
+                    SettingsForm {
+                        cardSections(game)
+                    }
+                }
+            } else {
+                SettingsForm {
+                    Section {
+                        header(game)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
+                    }
+                    cardSections(game)
+                }
             }
-            if model.isOnDevice { savesCard }
-            if !model.friendRooms.isEmpty { roomsCard }
-            detailsCard(game)
-            addOnsCard
-            if model.isOnDevice, model.mods.usesMods(model.game?.install.current?.engine) { modsCard }
-            if !model.scores.boards.isEmpty { ScoresCard(model: model.scores) }
-            if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
-            if model.isInLibrary { settingsCard }
         }
         .scrollContentBackground(.hidden)
         .environment(\.isOnGlass, true)
@@ -82,8 +93,21 @@ struct GameDetailView: View {
         }
     }
 
+    @ViewBuilder
+    private func cardSections(_ game: Game) -> some View {
+        if model.isOnDevice { savesCard }
+        if !model.friendRooms.isEmpty { roomsCard }
+        detailsCard(game)
+        addOnsCard
+        if model.isOnDevice, model.mods.usesMods(model.game?.install.current?.engine) { modsCard }
+        if !model.scores.boards.isEmpty { ScoresCard(model: model.scores) }
+        if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
+        if model.isInLibrary { settingsCard }
+    }
+
     private func header(_ game: Game) -> some View {
-        let isStacked = typeSize.isAccessibilitySize
+        let isWide = self.isWide && !isBeside
+        let isStacked = typeSize.isAccessibilitySize || isBeside
         let side: CGFloat = isWide ? 176 : (isStacked ? 160 : 112)
         let layout = isStacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))

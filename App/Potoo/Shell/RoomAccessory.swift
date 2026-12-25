@@ -60,7 +60,7 @@ private struct RoomAccessoryHost: ViewModifier {
 
     private var shown: Shown? {
         if let now = app.play.now { return height == .compact ? nil : .now(now) }
-        guard section == .activity, width < ActivityStyle.sidebarFrom, let playing = friends?.activity.playingNow, !playing.isEmpty else { return nil }
+        guard section == .activity, !ActivityStyle.hasSidebar(width: width, isShort: height == .compact), let playing = friends?.activity.playingNow, !playing.isEmpty else { return nil }
         return .friends(playing)
     }
 }

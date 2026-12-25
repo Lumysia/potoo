@@ -115,6 +115,8 @@ private struct PersonActivityFeed: View {
     private var name: String { model.displayName(of: person, ownName: players.active?.name) }
     private var now: FriendsActivity.Now? { activity.playingNow.first { $0.person.id == person } }
 
+    @Environment(\.verticalSizeClass) private var height
+
     var body: some View {
         let posts = model.posts(by: person)
         let feed = model.burrow.moments.feed
@@ -156,7 +158,7 @@ private struct PersonActivityFeed: View {
             .listRowSeparator(.hidden)
         }
         .listStyle(.plain)
-        .readingColumn(ActivityStyle.feedWidth)
+        .readingColumn(ActivityStyle.columnWidth(isShort: height == .compact))
         .activityPage()
         .task { await activity.follow() }
         .navigationTitle(Text("Activity"))
