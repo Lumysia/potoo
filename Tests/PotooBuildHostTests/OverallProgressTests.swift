@@ -5,8 +5,8 @@ import Testing
 final class Overall {
     private var value = OverallProgress()
 
-    func reach(job: BuildJobID, index: Int, count: Int, part: String?, fraction: Double?) -> Double? {
-        value.reach(job: job, index: index, count: count, part: part, fraction: fraction)
+    func reach(job: BuildJobID, index: Int, count: Int, share: ClosedRange<Double>? = nil, part: String?, fraction: Double?) -> Double? {
+        value.reach(job: job, index: index, count: count, share: share, part: part, fraction: fraction)
     }
 }
 
@@ -21,6 +21,13 @@ final class Overall {
         #expect(overall.reach(job: "one", index: 0, count: 0, part: nil, fraction: nil) == 0.5)
         #expect(overall.reach(job: "one", index: 7, count: 8, part: nil, fraction: 1) == 0.99)
         #expect(overall.reach(job: "two", index: 0, count: 4, part: nil, fraction: 0) == 0)
+    }
+
+    @Test func aStepTakesTheShareItsEngineMeasured() {
+        let overall = Overall()
+        #expect(overall.reach(job: "one", index: 2, count: 4, share: 0.02 ... 0.52, part: nil, fraction: nil) == 0.02)
+        #expect(overall.reach(job: "one", index: 2, count: 4, share: 0.02 ... 0.52, part: nil, fraction: 0.5) == 0.27)
+        #expect(overall.reach(job: "one", index: 3, count: 4, share: 0.52 ... 1, part: nil, fraction: nil) == 0.52)
     }
 
     @Test func aStepThatChecksItsCacheAndThenCompilesKeepsMovingThroughBoth() throws {

@@ -28,14 +28,17 @@ extension S2ArmBuilder {
             arguments: ["-c", Self.start, "s2arm", app.script.path, job.packageFolder.path, "--keys", config.keys, "--fonts", app.resources.appending(path: "Fonts").path, "--title-id", job.manifest.title.rawValue, "--out", output.path, "--target", "mac", "--sign", "adhoc"],
             in: app.engine, environment: app.environment(developer: config.developer, work: job.workFolder), progress: S2ArmProgress(), events: events
         )
+        let packing = ContinuousClock.now
+        events(S2ArmProgress.packing)
         do throws(Reason) {
             let made = try MadeGame(output: output)
             let build = try made.gameBuild()
             let parts = try made.parts(engine: app.host, in: job.outputFolder)
             for folder in ["out", "tmp", "run"] { try FileCloner.remove(job.workFolder.appending(path: folder)) }
+            events(.stepEnded(StepOutcome(name: "packing", ok: true, summary: "", elapsed: ContinuousClock.now - packing)))
             return EngineOutput(gameBuild: build, parts: parts)
         } catch {
-            throw EngineFailure(step: "collect", logTail: run.tail, reason: error)
+            throw EngineFailure(step: "packing", logTail: run.tail, reason: error)
         }
     }
 }
