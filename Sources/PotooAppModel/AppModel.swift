@@ -26,6 +26,7 @@ public final class AppModel {
     public let saveImport: SaveImportModel
     public let appearance: AppearanceModel
     public let gameSigning: GameSigningModel?
+    public let notices: Notices
     public var reopen: ((AppRoute?) -> Void)?
     @ObservationIgnored private var attachmentStores: [ObjectIdentifier: AttachmentStore] = [:]
     @ObservationIgnored private var playingFriends: [ObjectIdentifier: FriendsPlaying] = [:]
@@ -44,6 +45,7 @@ public final class AppModel {
         saveImport = SaveImportModel(services: services)
         appearance = AppearanceModel(settings: services.settings)
         identity = IdentityModel(opened: services.burrow, players: services.players, player: services.player)
+        notices = Notices(identity: identity, library: library, play: play, services: services)
         identity.onFinish { [weak self] route in
             guard let self else { return }
             if let reopen { reopen(route) } else if let route { open(route) }
@@ -151,10 +153,19 @@ public final class AppModel {
             present(.profile(person))
         case .chat(let person):
             guard let id = PersonID(person) else { return }
-            if case .profile = opened { opened = nil }
-            section = .friends
-            friendsDestination = .chat(.pair(id))
+            show(.pair(id))
+        case .groupChat(let group):
+            guard let id = GroupID(group) else { return }
+            show(.group(id))
+        case .room(let room):
+            Task { await play.showRoom(room) }
         }
+    }
+
+    private func show(_ chat: Scope) {
+        if case .profile = opened { opened = nil }
+        section = .friends
+        friendsDestination = .chat(chat)
     }
 
     public func playTogether(_ title: TitleID, inviting chat: InviteChat? = nil) async {
@@ -212,7 +223,8 @@ public final class AppModel {
         async let imports: Void = saveImport.pickUp()
         async let appearance: Void = appearance.follow()
         async let earlierPosts: Void = EarlierPosts(identity: identity, hosts: hostPeople).follow()
-        _ = await (library, overlay, now, imports, appearance, earlierPosts)
+        async let alerts: Void = notices.follow()
+        _ = await (library, overlay, now, imports, appearance, earlierPosts, alerts)
     }
 
     public func detail(of title: TitleID) -> GameDetailModel {
@@ -285,6 +297,10 @@ public final class AppModel {
 
     public func buildHosts(on burrow: Burrow) -> BuildHostsModel {
         BuildHostsModel(burrow: burrow, services: services)
+    }
+
+    public func notifications() -> NotificationsModel {
+        NotificationsModel(services: services)
     }
 
     public func addGame() -> AddGameModel {

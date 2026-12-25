@@ -272,16 +272,37 @@ public final class FakeStorage: AppStorage {
 
 public actor FakeNotifier: Notifier {
     public private(set) var posted: [AppNotification] = []
+    private var decided: NoticePermission?
+    private var answer = NoticePermission.allowed
 
     public init() {}
 
     public func post(_ notification: AppNotification) async {
-        posted.removeAll { $0.id == notification.id }
+        posted.removeAll { $0.thread == notification.thread }
+        guard decided == .allowed else { return }
         posted.append(notification)
     }
 
-    public func withdraw(_ id: String) async {
-        posted.removeAll { $0.id == id }
+    public func withdraw(_ thread: String) async {
+        posted.removeAll { $0.thread == thread }
+    }
+
+    public func permission() async -> NoticePermission {
+        decided ?? .undecided
+    }
+
+    public func askPermission() async -> NoticePermission {
+        if decided == nil { decided = answer }
+        return decided ?? answer
+    }
+
+    /// What the player answers when asked, and from then on.
+    public func willAnswer(_ permission: NoticePermission) {
+        answer = permission
+    }
+
+    public func thread(_ thread: String) -> AppNotification? {
+        posted.first { $0.thread == thread }
     }
 }
 

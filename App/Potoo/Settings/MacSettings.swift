@@ -28,6 +28,15 @@ struct MacSettings: View {
                     }
                 }
             }
+            Tab("Notifications", systemImage: "bell.badge", value: Pane.notifications) {
+                pane {
+                    if let app = players.app {
+                        NotificationsView(model: app.notifications())
+                    } else {
+                        PlayerSettingsUnavailable(phase: players.phase)
+                    }
+                }
+            }
             Tab("Storage", systemImage: "internaldrive", value: Pane.storage) {
                 pane { GamesLocationSettings(model: players.gamesLocation, moving: players.moving) }
             }
@@ -61,8 +70,8 @@ struct MacSettings: View {
     }
 
     private var panes: [Pane] {
-        guard let app = players.app else { return [.games, .appearance, .storage] }
-        var panes: [Pane] = [.games, .appearance, .storage]
+        guard let app = players.app else { return [.games, .appearance, .notifications, .storage] }
+        var panes: [Pane] = [.games, .appearance, .notifications, .storage]
         if app.systemFiles() != nil { panes.append(.console) }
         if app.gameSigning != nil { panes.append(.signing) }
         if app.amiibo() != nil { panes.append(.amiibo) }
@@ -78,7 +87,7 @@ struct MacSettings: View {
     }
 
     private enum Pane: Hashable {
-        case games, appearance, storage, console, signing, amiibo, network
+        case games, appearance, notifications, storage, console, signing, amiibo, network
     }
 }
 

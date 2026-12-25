@@ -5,25 +5,57 @@ import UserNotifications
 #endif
 
 public struct LiveNotifier: Notifier {
+    public static let linkKey = "link"
+    public static let actionKey = "action"
+
     public init() {}
 
+    #if canImport(UserNotifications)
     public func post(_ notification: AppNotification) async {
-        #if canImport(UserNotifications)
         let center = UNUserNotificationCenter.current()
-        guard (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) == true else { return }
+        guard Self.permission(of: await center.notificationSettings()) == .allowed else { return }
         let content = UNMutableNotificationContent()
         content.title = notification.title
+        if let subtitle = notification.subtitle { content.subtitle = subtitle }
         content.body = notification.body
-        if let link = notification.link { content.userInfo = ["link": link.absoluteString] }
-        try? await center.add(UNNotificationRequest(identifier: notification.id, content: content, trigger: nil))
-        #endif
+        content.threadIdentifier = notification.thread
+        content.categoryIdentifier = notification.kind.rawValue
+        content.sound = notification.kind == .roomChat ? nil : .default
+        content.userInfo = [Self.linkKey: notification.link?.absoluteString, Self.actionKey: notification.action?.absoluteString].compactMapValues { $0 }
+        try? await center.add(UNNotificationRequest(identifier: notification.thread, content: content, trigger: nil))
     }
 
-    public func withdraw(_ id: String) async {
-        #if canImport(UserNotifications)
+    public func withdraw(_ thread: String) async {
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [id])
-        center.removeDeliveredNotifications(withIdentifiers: [id])
-        #endif
+        center.removePendingNotificationRequests(withIdentifiers: [thread])
+        center.removeDeliveredNotifications(withIdentifiers: [thread])
     }
+
+    public func permission() async -> NoticePermission {
+        Self.permission(of: await UNUserNotificationCenter.current().notificationSettings())
+    }
+
+    public func askPermission() async -> NoticePermission {
+        let known = await permission()
+        guard known == .undecided else { return known }
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+        return await permission()
+    }
+
+    private static func permission(of settings: UNNotificationSettings) -> NoticePermission {
+        switch settings.authorizationStatus {
+        case .notDetermined: .undecided
+        case .denied: .denied
+        default: .allowed
+        }
+    }
+    #else
+    public func post(_ notification: AppNotification) async {}
+
+    public func withdraw(_ thread: String) async {}
+
+    public func permission() async -> NoticePermission { .denied }
+
+    public func askPermission() async -> NoticePermission { .denied }
+    #endif
 }

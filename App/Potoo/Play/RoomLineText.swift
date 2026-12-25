@@ -3,12 +3,14 @@ import PotooInterface
 import SwiftUI
 
 extension RoomPhrase {
-    var text: Text {
+    var text: Text { Text(verbatim: said) }
+
+    var said: String {
         switch self {
-        case .ready: Text("I’m ready")
-        case .oneMinute: Text("One minute")
-        case .waitForMe: Text("Wait for me")
-        case .goodGame: Text("Good game")
+        case .ready: String(localized: "I’m ready")
+        case .oneMinute: String(localized: "One minute")
+        case .waitForMe: String(localized: "Wait for me")
+        case .goodGame: String(localized: "Good game")
         }
     }
 }

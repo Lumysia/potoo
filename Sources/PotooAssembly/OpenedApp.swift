@@ -89,6 +89,7 @@ public struct OpenedApp: Sendable {
     func registerModuleSettings() async {
         await settings.register(SavesModule.settings, from: "saves", for: nil)
         await settings.register([AccentTheme.definition], from: "appearance", for: nil)
+        await settings.register(NoticeKind.definitions, from: "notifications", for: nil)
         await settings.register(GameRecordSettings.definitions, from: "scores", for: nil)
     }
 

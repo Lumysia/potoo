@@ -355,6 +355,11 @@ public final class PlayModel {
         overlay = opened
     }
 
+    public func openOverlay(at path: [InGameOverlayModel.Page]) async {
+        await openOverlay()
+        overlay?.path = path
+    }
+
     public func closeOverlay() async {
         guard overlay != nil else { return }
         overlay = nil

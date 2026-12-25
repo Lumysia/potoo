@@ -1,0 +1,267 @@
+import BurrowCore
+import Foundation
+import Observation
+import PotooBurrow
+import PotooInterface
+
+public enum GameNotice: Hashable, Sendable {
+    case ready
+    case failed
+    case update
+
+    init?(from before: InstallState, to after: InstallState) {
+        if after.preparation?.isWorking == false, before.preparation?.isWorking != false {
+            self = .failed
+        } else if after.preparation == nil, let current = after.current, current != before.current {
+            self = .ready
+        } else if before.update == nil, after.update != nil {
+            self = .update
+        } else {
+            return nil
+        }
+    }
+}
+
+public enum Notice: Sendable {
+    case message(Message, chat: ChatTitle, sender: PersonName?)
+    case invitation(RoomPass, chat: ChatTitle, sender: PersonName)
+    case friendRequest(PersonName)
+    case friendAccepted(PersonName)
+    case roomLine(RoomLine, game: String)
+    case game(String, GameNotice)
+
+    public var kind: NoticeKind {
+        switch self {
+        case .message: .message
+        case .invitation: .invitation
+        case .friendRequest: .friendRequest
+        case .friendAccepted: .friendAccepted
+        case .roomLine: .roomChat
+        case .game: .game
+        }
+    }
+}
+
+public struct NoticeText: Hashable, Sendable {
+    public var title: String
+    public var subtitle: String?
+    public var body: String
+
+    public init(title: String, subtitle: String? = nil, body: String) {
+        self.title = title
+        self.subtitle = subtitle
+        self.body = body
+    }
+}
+
+public typealias NoticeWording = @MainActor (Notice) -> NoticeText
+
+@MainActor
+public final class Notices {
+    public var wording: NoticeWording?
+    public var settle = Duration.milliseconds(600)
+
+    private static let log = Log("notices")
+
+    private let identity: IdentityModel
+    private let library: LibraryModel
+    private let play: PlayModel
+    private let services: AppServices
+    private var asked: Set<PersonID> = []
+
+    init(identity: IdentityModel, library: LibraryModel, play: PlayModel, services: AppServices) {
+        self.identity = identity
+        self.library = library
+        self.play = play
+        self.services = services
+    }
+
+    private var notifier: any Notifier { services.system.notifier }
+
+    func follow() async {
+        async let friends: Void = followBurrows()
+        async let room: Void = followRoomChat()
+        async let games: Void = followGames()
+        _ = await (friends, room, games)
+    }
+
+    private func followBurrows() async {
+        var following: Task<Void, Never>?
+        for await _ in Observations({ self.identity.burrow.map(ObjectIdentifier.init) }) {
+            following?.cancel()
+            following = identity.burrow.map { burrow in Task { await self.follow(burrow) } }
+        }
+        following?.cancel()
+    }
+
+    private func follow(_ burrow: Burrow) async {
+        let events = burrow.events()
+        _ = await notifier.askPermission()
+        await withTaskGroup { group in
+            group.addTask {
+                for await event in events { await self.take(event, on: burrow) }
+            }
+            group.addTask { await self.followRead(on: burrow) }
+            group.addTask { await self.followRequests(on: burrow) }
+        }
+    }
+
+    private func take(_ event: BurrowEvent, on burrow: Burrow) async {
+        switch event {
+        case .messageReceived(let message, let isMuted, let isFromMe):
+            guard !isMuted, !isFromMe, message.id.scope != .own else { return }
+            Task { await self.announce(message, on: burrow) }
+        case .friendRequestReceived(let introduction):
+            let person = introduction.person
+            asked.insert(person)
+            await post(.friendRequest(burrow.friends.directory.name(of: person)), thread: Self.thread(of: person), link: AppRoute.friend(PersonRef(person)).url)
+        case .friendAccepted(let person):
+            guard asked.remove(person) == nil else { return }
+            await post(.friendAccepted(burrow.friends.directory.name(of: person)), thread: Self.thread(of: person), link: AppRoute.chat(PersonRef(person)).url)
+        default:
+            break
+        }
+    }
+
+    private func announce(_ message: Message, on burrow: Burrow) async {
+        try? await Task.sleep(for: settle)
+        let scope = message.id.scope
+        let list = burrow.conversations.list
+        guard let summary = list.summaries[scope], summary.unread > 0, let route = AppRoute(chat: scope) else { return }
+        let sender = burrow.friends.directory.name(of: message.sender)
+        if let pass = Self.invitation(in: message) {
+            await post(.invitation(pass, chat: list.title(of: scope), sender: sender), thread: Self.thread(invitationsIn: scope), link: route.url, action: AppRoute.join(pass).url)
+        } else if summary.last?.id == message.id {
+            let shownSender: PersonName? = if case .group = scope { sender } else { nil }
+            await post(.message(message, chat: list.title(of: scope), sender: shownSender), thread: Self.thread(of: scope), link: route.url)
+        }
+    }
+
+    private func followRead(on burrow: Burrow) async {
+        var known: [Scope: Int] = [:]
+        for await unread in Observations({ burrow.conversations.list.summaries.mapValues(\.unread) }) {
+            for (scope, count) in unread where count == 0 && known[scope] != 0 {
+                await notifier.withdraw(Self.thread(of: scope))
+                await notifier.withdraw(Self.thread(invitationsIn: scope))
+            }
+            known = unread
+        }
+    }
+
+    private func followRequests(on burrow: Burrow) async {
+        var received: Set<PersonID> = []
+        for await people in Observations({ burrow.friends.directory.people.mapValues(\.relation) }) {
+            let now = Set(people.filter { $0.value == .requestReceived }.keys)
+            asked.formUnion(now)
+            for person in received.subtracting(now) { await notifier.withdraw(Self.thread(of: person)) }
+            received = now
+        }
+    }
+
+    private func followRoomChat() async {
+        var known: RoomChatState?
+        for await chat in Observations({ self.play.chat.map(RoomChatState.init) }) {
+            if let shown = known, shown.room != chat?.room || chat?.unread == 0 {
+                await notifier.withdraw(Self.thread(of: shown.room))
+            }
+            let before = known?.room == chat?.room ? known?.unread ?? 0 : nil
+            known = chat
+            guard let chat, let before, chat.unread > before, let line = chat.latest, !line.isMine else { continue }
+            try? await Task.sleep(for: settle)
+            guard let now = play.chat, now.room == chat.room, now.unread > 0 else { continue }
+            await post(.roomLine(line, game: play.now?.room?.gameName ?? ""), thread: Self.thread(of: chat.room), link: AppRoute.room(chat.room).url)
+        }
+    }
+
+    private func followGames() async {
+        var known: [TitleID: InstallState]?
+        for await games in Observations({ self.library.games.map { GameStanding(title: $0.id, name: $0.name, install: $0.install) } }) {
+            defer { known = Dictionary(games.map { ($0.title, $0.install) }) { first, _ in first } }
+            guard let known else { continue }
+            for game in games {
+                guard let before = known[game.title], let change = GameNotice(from: before, to: game.install) else { continue }
+                await post(.game(game.name, change), thread: "game-\(game.title.rawValue)", link: AppRoute.game(game.title).url)
+            }
+        }
+    }
+
+    private func post(_ notice: Notice, thread: String, link: URL?, action: URL? = nil) async {
+        guard let wording, await isOn(notice.kind) else { return }
+        let text = wording(notice)
+        await notifier.post(AppNotification(thread: thread, kind: notice.kind, title: text.title, subtitle: text.subtitle, body: text.body, link: link, action: action))
+        Self.log.note("posted kind=\(notice.kind.rawValue)")
+    }
+
+    private func isOn(_ kind: NoticeKind) async -> Bool {
+        await services.settings.value(of: kind.setting, for: nil)?.value != .bool(false)
+    }
+
+    private static func invitation(in message: Message) -> RoomPass? {
+        guard case .app(let payload) = message.content, payload.kind.rawValue == RoomInvite.descriptor.name else { return nil }
+        return (try? RoomInvite.decoded(from: payload.bytes, version: payload.version))?.pass
+    }
+
+    static func thread(of scope: Scope) -> String {
+        switch scope {
+        case .own: "chat-saved"
+        case .pair(let person): "chat-\(person)"
+        case .group(let group): "group-\(group)"
+        }
+    }
+
+    static func thread(invitationsIn scope: Scope) -> String {
+        "invitations-" + thread(of: scope)
+    }
+
+    static func thread(of person: PersonID) -> String {
+        "friend-\(person)"
+    }
+
+    static func thread(of room: RoomRef) -> String {
+        "room-\(room.rawValue)"
+    }
+}
+
+private struct GameStanding: Hashable, Sendable {
+    var title: TitleID
+    var name: String
+    var install: InstallState
+}
+
+private struct RoomChatState: Hashable, Sendable {
+    var room: RoomRef
+    var unread: Int
+    var latest: RoomLine?
+
+    init(_ chat: RoomChatModel) {
+        room = chat.room
+        unread = chat.unread
+        latest = chat.latest
+    }
+}
+
+extension AppRoute {
+    init?(chat scope: Scope) {
+        switch scope {
+        case .own: return nil
+        case .pair(let person): self = .chat(PersonRef(person))
+        case .group(let group): self = .groupChat(GroupRef(group))
+        }
+    }
+
+    var conversation: Scope? {
+        switch self {
+        case .chat(let person): PersonID(person).map(Scope.pair)
+        case .groupChat(let group): GroupID(group).map(Scope.group)
+        default: nil
+        }
+    }
+
+    var overlayPages: [InGameOverlayModel.Page] {
+        switch self {
+        case .room(let room): [.room(room)]
+        case .friend: [.friends]
+        default: conversation.map { [.friends, .chat($0)] } ?? []
+        }
+    }
+}
