@@ -104,7 +104,6 @@ private struct PersonActivityFeed: View {
     @State private var viewing: MediaViewing?
     @State private var deleting: Moment?
     @State private var opened: Moment.ID?
-    @State private var width: CGFloat = 0
     @Environment(PlayersModel.self) private var players
 
     init(person: PersonID, model: MomentsModel, activity: FriendsActivity) {
@@ -160,8 +159,7 @@ private struct PersonActivityFeed: View {
             }
         }
         .formStyle(.grouped)
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
-        .contentMargins(.horizontal, max(0, (width - ActivityStyle.feedWidth) / 2), for: .scrollContent)
+        .readingColumn(ActivityStyle.feedWidth)
         .task { await activity.follow() }
         .navigationTitle(Text("Activity"))
         .toolbarTitleDisplayMode(.inline)
