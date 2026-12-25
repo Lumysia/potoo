@@ -212,6 +212,7 @@ public final class PlayModel {
     }
 
     public func bringForward() async {
+        guard now?.isStarting != true else { return }
         do throws(Reason) {
             try await services.sessions.bringForward()
         } catch {
@@ -391,7 +392,10 @@ public final class PlayModel {
         let task = Task { await attempt { _ = try await self.services.sessions.start(request, decisions: self.prompts) } }
         launchTask = task
         let reason = await task.value
-        if reason == nil { panel = nil }
+        if reason == nil {
+            await reloadNow()
+            panel = nil
+        }
         launchTask = nil
         launching = nil
         prompts.dismiss()

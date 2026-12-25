@@ -237,17 +237,10 @@ struct GameDetailView: View {
 
     @ViewBuilder
     private func mainButton(_ game: Game) -> some View {
-        switch game.mainAction {
+        let action = game.mainAction(now: app.play.now)
+        switch action {
         case .play:
-            AsyncButton {
-                await app.play.play(model.title)
-            } label: {
-                Label("Play", systemImage: "play.fill")
-                    .labelStyle(.titleAndIcon)
-                    .padding(.horizontal, 8)
-            }
-            .buttonStyle(.borderedProminent)
-            .controllerFocus(isDefault: true, shape: .capsule)
+            mainButton(action) { await app.play.play(model.title) }
         case .install:
             AsyncButton("Install") { await model.install() }
                 .buttonStyle(.borderedProminent)
@@ -258,9 +251,32 @@ struct GameDetailView: View {
                 .buttonStyle(.borderedProminent)
                 .controllerFocus(isDefault: true, shape: .capsule, action: stop)
                 .disabled(!isStoppable)
+        case .starting:
+            Button {} label: {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text(action.label)
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(true)
+        case .bringForward:
+            mainButton(action) { await app.play.bringForward() }
+        case .showRoom(let room):
+            mainButton(action) { await app.play.showRoom(room) }
         case .view:
             EmptyView()
         }
+    }
+
+    private func mainButton(_ action: Game.MainAction, perform: @escaping () async -> Void) -> some View {
+        AsyncButton(action: perform) {
+            Label(action.label, systemImage: action.symbol)
+                .labelStyle(.titleAndIcon)
+                .padding(.horizontal, 8)
+        }
+        .buttonStyle(.borderedProminent)
+        .controllerFocus(isDefault: true, shape: .capsule)
     }
 
     @ViewBuilder

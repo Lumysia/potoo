@@ -282,8 +282,7 @@ public struct WorkshopEntry: DataKind {
     }
 
     /// Whether the entry is for this game at this build. A build the entry names fits when one
-    /// id starts with the other, whatever the case: files name a build by as many digits as
-    /// their format keeps.
+    /// id starts with the other: files name a build by as many digits as their format keeps.
     public func fits(_ title: TitleID, build: GameBuildID) -> Bool {
         games.contains(title) && (builds.isEmpty || builds.contains { $0.names(build) })
     }
@@ -296,7 +295,7 @@ public struct WorkshopEntry: DataKind {
 
 extension Identifier where Tag == GameBuildTag {
     func names(_ other: GameBuildID) -> Bool {
-        let mine = rawValue.lowercased(), theirs = other.rawValue.lowercased()
+        let mine = rawValue, theirs = other.rawValue
         return !mine.isEmpty && !theirs.isEmpty && (mine.hasPrefix(theirs) || theirs.hasPrefix(mine))
     }
 }

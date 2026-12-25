@@ -3,6 +3,12 @@ import PotooInterface
 import Testing
 
 struct RoomCompatibilityTests {
+    @Test func aBuildNamedInEitherCaseIsOneBuild() {
+        let capitals = RoomCompatibility(gameBuild: "6C4BC35D955FABDE"), small = RoomCompatibility(gameBuild: "6c4bc35d955fabde")
+        #expect(capitals.meets(small) && capitals.difference(from: small) == nil)
+        #expect(PublicRoomDetails.topics(title: "a", compatibility: capitals) == PublicRoomDetails.topics(title: "a", compatibility: small))
+    }
+
     @Test func buildsOfOneGameVersionFitAcrossEnginesAndPlatforms() {
         let iPhone = ArtifactManifest(engine: "made-up", engineCommit: "aaaa111", title: "0100aaaa00010000", gameBuild: "b1", buildKey: "sha256:11", chunks: [])
         let mac = ArtifactManifest(engine: "made-up", engineCommit: "bbbb222", title: "0100aaaa00010000", gameBuild: "b1", buildKey: "sha256:22", chunks: [])

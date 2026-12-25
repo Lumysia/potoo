@@ -36,19 +36,30 @@ nonisolated public struct Game: Identifiable, Hashable, Sendable {
         case install
         case stop(isStoppable: Bool)
         case view
+        case starting
+        case bringForward
+        case showRoom(RoomRef)
 
         public var isEnabled: Bool {
-            if case .stop(let isStoppable) = self { isStoppable } else { true }
+            switch self {
+            case .stop(let isStoppable): isStoppable
+            case .starting: false
+            case .play, .install, .view, .bringForward, .showRoom: true
+            }
         }
     }
 
-    public var mainAction: MainAction {
+    public func mainAction(now: NowPlaying?) -> MainAction {
+        if let now, now.title == id {
+            if now.isRunning { return now.isStarting ? .starting : .bringForward }
+            if let room = now.room { return .showRoom(room.id) }
+        }
         if let preparation = install.preparation, preparation.isWorking { return .stop(isStoppable: preparation.canStop) }
         if install.launch.isAvailable { return .play }
         return isInstalled || install.preparation != nil ? .view : .install
     }
 
     public var canPlayWhilePreparing: Bool {
-        if case .stop = mainAction { install.launch.isAvailable } else { false }
+        install.preparation?.isWorking == true && install.launch.isAvailable
     }
 }

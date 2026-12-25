@@ -33,33 +33,20 @@ public struct Feature: Identifiable, Hashable, Sendable {
         case now(NowPlaying)
     }
 
-    public enum Action: Hashable, Sendable {
-        case play
-        case stop(isStoppable: Bool)
-        case showDetail
-        case bringForward
-        case showRoom(RoomRef)
-    }
-
     public let game: Game
     public let reason: Reason
 
     public var id: TitleID { game.id }
 
-    public var action: Action {
-        if case .now(let now) = reason {
-            if now.isRunning { return .bringForward }
-            if let room = now.room { return .showRoom(room.id) }
-        }
-        return switch game.mainAction {
-        case .play: .play
-        case .stop(let isStoppable): .stop(isStoppable: isStoppable)
-        case .install, .view: .showDetail
-        }
+    /// Installing starts on the game's own page, which says what it takes.
+    public var action: Game.MainAction {
+        let now: NowPlaying? = if case .now(let now) = reason { now } else { nil }
+        let action = game.mainAction(now: now)
+        return action == .install ? .view : action
     }
 
     /// The main action already opens the game's page, so a second way there would only repeat it.
-    public var hasDetailsButton: Bool { action != .showDetail }
+    public var hasDetailsButton: Bool { action != .view }
 
     private static func reason(_ usual: Reason, for game: Game) -> Reason {
         if case .now = usual { return usual }

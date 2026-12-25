@@ -117,8 +117,8 @@ struct HomeModelTests {
 @Suite(.timeLimit(.minutes(1)))
 struct GameMainActionTests {
     @Test func aGameThatIsNotBeingPreparedPlaysOrInstalls() {
-        #expect(Sample.game("a", installed: true).mainAction == .play)
-        #expect(Sample.game("b").mainAction == .install)
+        #expect(Sample.game("a", installed: true).mainAction(now: nil) == .play)
+        #expect(Sample.game("b").mainAction(now: nil) == .install)
     }
 
     @Test func onlyALeadWhoseButtonDoesSomethingElseHasADetailsButton() {
@@ -129,25 +129,25 @@ struct GameMainActionTests {
     @Test func aPreparationUnderWayTakesTheMainButtonAndPlayStaysInTheMenuOnly() {
         for preparation in [InstallState.Preparation.building(nil), .downloadable] {
             let updating = Sample.game("updating", installed: true, preparation: preparation)
-            #expect(updating.mainAction == .stop(isStoppable: true))
-            #expect(updating.mainAction.isEnabled)
+            #expect(updating.mainAction(now: nil) == .stop(isStoppable: true))
+            #expect(updating.mainAction(now: nil).isEnabled)
             #expect(updating.canPlayWhilePreparing)
         }
         let first = Sample.game("first", preparation: .building(nil))
-        #expect(first.mainAction == .stop(isStoppable: true))
+        #expect(first.mainAction(now: nil) == .stop(isStoppable: true))
         #expect(!first.canPlayWhilePreparing)
     }
 
     @Test func aBuildBeingLaidOutCantBeStopped() {
         let placing = Sample.game("placing", installed: true, preparation: .placing)
-        #expect(placing.mainAction == .stop(isStoppable: false))
-        #expect(!placing.mainAction.isEnabled)
+        #expect(placing.mainAction(now: nil) == .stop(isStoppable: false))
+        #expect(!placing.mainAction(now: nil).isEnabled)
     }
 
     @Test func aPreparationThatFailedLeavesTheMainButtonAsItWas() {
         let failed = InstallState.Preparation.failed(Reason(NSError(domain: "test", code: 1)))
-        #expect(Sample.game("kept", installed: true, preparation: failed).mainAction == .play)
-        #expect(Sample.game("never", preparation: failed).mainAction == .view)
+        #expect(Sample.game("kept", installed: true, preparation: failed).mainAction(now: nil) == .play)
+        #expect(Sample.game("never", preparation: failed).mainAction(now: nil) == .view)
     }
 
     @Test func stoppingAPreparationAsksFirstAndGivesTheMainButtonBack() async throws {
@@ -155,14 +155,14 @@ struct GameMainActionTests {
         await app.library.reload()
         let racers = FakeSamples.harborRacers.title
         let before = try #require(app.library.games.first { $0.id == racers })
-        #expect(before.mainAction == .stop(isStoppable: true))
+        #expect(before.mainAction(now: nil) == .stop(isStoppable: true))
 
         app.confirmStop(racers)
         #expect(app.presented == .confirmation(.stop(before)))
         await app.library.stopPreparing(racers)
         await app.library.reload()
-        #expect(try #require(app.library.games.first { $0.id == racers }).mainAction == .install)
-        #expect(try #require(app.library.games.first { $0.id == FakeSamples.lanternValley.title }).mainAction == .play)
+        #expect(try #require(app.library.games.first { $0.id == racers }).mainAction(now: nil) == .install)
+        #expect(try #require(app.library.games.first { $0.id == FakeSamples.lanternValley.title }).mainAction(now: nil) == .play)
     }
 }
 

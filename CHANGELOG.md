@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- While a game starts, its button says Starting… instead of Play, and then takes you back to the game, on its own page and in Library too. Pressing Play again before the game's window came up showed an error.
 - A room's page has no row of ready-made phrases over its chat box any more, and its open seats are quiet dashed circles with one Invite Friends button under them instead of an orange Invite under each. A room always fills the whole height of the screen, wherever it is opened from. Home's blurred art turns dark in dark mode and light in light mode, as a game's page does.
 - A game being built with S2Arm shows what it is making, how far it is and about how long the step still takes. The bar jumped to 99% at the start and stayed there.
 - A build's progress reaches your devices all the time it runs. It stopped for up to nine seconds at a time.

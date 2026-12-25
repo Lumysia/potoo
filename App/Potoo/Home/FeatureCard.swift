@@ -172,14 +172,14 @@ private struct FeatureActions: View {
             .animation(reduceMotion ? nil : .smooth(duration: 0.2), value: feature.id)
             GlassEffectContainer(spacing: 12) {
                 HStack(spacing: 12) {
-                    Button { actions.perform(feature) } label: {
-                        Label(buttonTitle, systemImage: symbol)
+                    Button { actions.perform(feature.action, on: feature.id) } label: {
+                        Label(feature.action.label, systemImage: feature.action.symbol)
                             .labelStyle(.titleAndIcon)
                             .padding(.horizontal, 12)
                             .frame(minWidth: 100)
                     }
                     .buttonStyle(.glassProminent)
-                    .disabled(!feature.canPerform)
+                    .disabled(!feature.action.isEnabled)
                     if feature.hasDetailsButton {
                         Button("Show Details", systemImage: "info") {
                             actions.showDetail(feature.id)
@@ -195,15 +195,6 @@ private struct FeatureActions: View {
                 .buttonBorderShape(.capsule)
                 .controlSize(isInline ? .large : .extraLarge)
             }
-        }
-    }
-
-    private var symbol: String {
-        switch feature.action {
-        case .play, .bringForward: "play.fill"
-        case .stop: "stop.fill"
-        case .showDetail: "info.circle.fill"
-        case .showRoom: "person.2.fill"
         }
     }
 
@@ -247,35 +238,6 @@ private struct FeatureActions: View {
     }
 
     private static let barWidth: CGFloat = 240
-
-    private var buttonTitle: LocalizedStringKey {
-        switch feature.action {
-        case .play: "Play"
-        case .stop: "Stop"
-        case .showDetail: "View"
-        case .bringForward: "Back to Game"
-        case .showRoom: "Show Room"
-        }
-    }
-}
-
-extension Feature {
-    var canPerform: Bool {
-        if case .stop(let isStoppable) = action { isStoppable } else { true }
-    }
-}
-
-extension GameActions {
-    func perform(_ feature: Feature) {
-        guard feature.canPerform else { return }
-        switch feature.action {
-        case .play: play(feature.game.id)
-        case .stop: stop(feature.game.id)
-        case .showDetail: showDetail(feature.game.id)
-        case .bringForward: bringForward()
-        case .showRoom(let room): showRoom(room)
-        }
-    }
 }
 
 private struct NowLine: View {

@@ -93,6 +93,29 @@ struct NowPlayingTests {
         #expect(Feature.pick(from: [recent, running], now: waiting, limit: 5)[0].action == .showRoom("room"))
     }
 
+    @Test func aGamesButtonSaysItStartsThenGoesBackToIt() throws {
+        let game = HomeSample.game("running")
+        var session = ActiveSession(id: "session", title: game.id, started: started)
+        let starting = try #require(NowPlaying.make(session: session, room: nil))
+        #expect(game.mainAction(now: starting) == .starting)
+        #expect(!game.mainAction(now: starting).isEnabled)
+        #expect(Feature.pick(from: [game], now: starting, limit: 5)[0].action == .starting)
+
+        session.playable = started.addingTimeInterval(6)
+        let running = try #require(NowPlaying.make(session: session, room: nil))
+        #expect(game.mainAction(now: running) == .bringForward)
+        #expect(HomeSample.game("other").mainAction(now: running) == .play)
+    }
+
+    @Test func aStartedGameIsNoLongerOfferedOnceItsLaunchReturns() async throws {
+        let services = try await TestWorld.services(.standard, deviceClass: .mac)
+        let play = PlayModel(services: services)
+        await play.play(lantern.title)
+        await play.playOffline()
+        #expect(play.now?.title == lantern.title)
+        #expect(play.now?.isRunning == true)
+    }
+
     @Test func playingFollowsTheSessionFromStartToEnd() async throws {
         let services = try await TestWorld.services(.standard, deviceClass: .mac)
         let play = PlayModel(services: services)

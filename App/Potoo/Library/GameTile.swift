@@ -54,10 +54,10 @@ struct GameTile: View {
                 TileAction(isShown: showsAction) {
                     primary.primary(for: game)
                 } label: {
-                    Text(game.primaryLabel)
+                    Text(primary.mainAction(of: game).label)
                 }
-                .disabled(!game.mainAction.isEnabled)
-                .accessibilityLabel(game.primaryDescription)
+                .disabled(!primary.mainAction(of: game).isEnabled)
+                .accessibilityLabel(primary.mainAction(of: game).description(of: game))
             }
             Button {
                 primary.showDetail(game.id)
