@@ -30,7 +30,7 @@ struct ChildProcessStarter: GameStarter {
         do {
             try process.run()
         } catch {
-            throw Reason.launchFailed.with(["phase": "spawn"])
+            throw Reason.launchFailed.with(["phase": "spawn", "error": GameProcess.cause(of: error)])
         }
         child.started(process.processIdentifier)
         return child

@@ -101,14 +101,16 @@ actor GameAppSession: EngineSession {
             guard stamp != watched[index].kept else { continue }
             defer { watched[index].seen = stamp }
             guard stamp == watched[index].seen, now.timeIntervalSince(stamp.latest ?? now) >= pace.quiet else { continue }
+            guard game?.isRunning() == true else { return !isEnded }
             await keep(index, stamp)
         }
         return !isEnded
     }
 
     /// The last save is taken before the session says it ended. One the game was still writing when
-    /// it failed is left where it is, and the save before it stays the current one.
-    func finish(_ exit: ExitRecord?) async {
+    /// it failed is left where it is, and the save before it stays the current one. `seen` is when
+    /// the end was noticed, for a game that left no word of how it ended.
+    func finish(_ exit: ExitRecord?, seen: Date? = nil) async {
         guard !isEnded else { return }
         isEnded = true
         watching?.cancel()
@@ -116,13 +118,13 @@ actor GameAppSession: EngineSession {
         let exit = exit ?? (game?.pid ?? folder.readProcessID()).flatMap(home.exit)
         if history.playable == nil, frame.isShown(in: home.logs) { record(SessionLine(event: .frame, time: exit?.at ?? Date())) }
         if isStopping { record(SessionLine(event: .end, time: exit?.at ?? Date(), outcome: "quit")) }
-        let outcome = history.outcome(exit: exit) ?? .killed
+        let outcome = history.outcome(exit: exit) ?? .killed, ended = exit?.at ?? seen
         if history.playable != nil {
             for index in watched.indices {
                 let live = home.live(watched[index].save), stamp = SaveStamp(live)
                 if live == nil { log.problem("save title=\(title.rawValue) part=\(watched[index].save.part.rawValue) reason=no-folder") }
                 guard stamp != watched[index].kept else { continue }
-                if outcome != .exited, !home.keepsSavesWhole, let exit, let latest = stamp.latest, exit.at.timeIntervalSince(latest) < pace.quiet { continue }
+                if outcome != .exited, !home.keepsSavesWhole, let ended, let latest = stamp.latest, ended.timeIntervalSince(latest) < pace.quiet { continue }
                 await keep(index, stamp)
             }
         }
