@@ -271,7 +271,10 @@ public struct BuildProgress: Codable, Hashable, Sendable {
     public var stepCount: Int
     /// What the step has counted so far, nil while it counts nothing.
     public var progress: WorkProgress?
-    public var elapsed: Duration
+    public var elapsed: Duration {
+        get { .milliseconds(elapsedMilliseconds) }
+        set { elapsedMilliseconds = newValue.milliseconds }
+    }
     /// What the step is doing right now, in the engine's words, when it says.
     public var detail: String?
     /// True when `progress` counts bytes, not things.
@@ -282,7 +285,14 @@ public struct BuildProgress: Codable, Hashable, Sendable {
     /// down while a job runs; nil until the engine says how many steps there are.
     public var overall: Double?
     /// The time left in this step at the rate of its last minute, when the engine can tell.
-    public var stepRemaining: Duration?
+    public var stepRemaining: Duration? {
+        get { stepRemainingMilliseconds.map { .milliseconds($0) } }
+        set { stepRemainingMilliseconds = newValue?.milliseconds }
+    }
+
+    /// Burrow refuses integers past 64 signed bits, which `Duration` encodes itself with.
+    private var elapsedMilliseconds: Int64
+    private var stepRemainingMilliseconds: Int64?
 
     public init(job: BuildJobID, requests: [BuildRequestID], step: BuildStep, stepIndex: Int, stepCount: Int, progress: WorkProgress? = nil, elapsed: Duration, detail: String? = nil, countsBytes: Bool = false, totalIsEstimate: Bool = false, overall: Double? = nil, stepRemaining: Duration? = nil) {
         self.job = job
@@ -291,12 +301,12 @@ public struct BuildProgress: Codable, Hashable, Sendable {
         self.stepIndex = stepIndex
         self.stepCount = stepCount
         self.progress = progress
-        self.elapsed = elapsed
+        elapsedMilliseconds = elapsed.milliseconds
         self.detail = detail
         self.countsBytes = countsBytes
         self.totalIsEstimate = totalIsEstimate
         self.overall = overall
-        self.stepRemaining = stepRemaining
+        stepRemainingMilliseconds = stepRemaining?.milliseconds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -307,12 +317,12 @@ public struct BuildProgress: Codable, Hashable, Sendable {
         stepIndex = try values.decode(Int.self, forKey: .stepIndex)
         stepCount = try values.decode(Int.self, forKey: .stepCount)
         progress = try values.decodeIfPresent(WorkProgress.self, forKey: .progress)
-        elapsed = try values.decode(Duration.self, forKey: .elapsed)
+        elapsedMilliseconds = try values.decode(Int64.self, forKey: .elapsedMilliseconds)
         detail = try values.decodeIfPresent(String.self, forKey: .detail)
         countsBytes = try values.decodeIfPresent(Bool.self, forKey: .countsBytes) ?? false
         totalIsEstimate = try values.decodeIfPresent(Bool.self, forKey: .totalIsEstimate) ?? false
         overall = try values.decodeIfPresent(Double.self, forKey: .overall)
-        stepRemaining = try values.decodeIfPresent(Duration.self, forKey: .stepRemaining)
+        stepRemainingMilliseconds = try values.decodeIfPresent(Int64.self, forKey: .stepRemainingMilliseconds)
     }
 }
 
