@@ -44,12 +44,12 @@ public final class IdentityModel {
 
     private let setup: (any Setup)?
     private let players: any Players
-    public let player: Player
+    public let player: PlayerID
     private var linking: LinkAttempt?
     private var resume: AppRoute?
     private var finish: (AppRoute?) -> Void = { _ in }
 
-    public init(opened: Opened, players: any Players, player: Player) {
+    public init(opened: Opened, players: any Players, player: PlayerID) {
         self.players = players
         self.player = player
         switch opened {
@@ -76,8 +76,16 @@ public final class IdentityModel {
 
     public func create(name: String, deviceName: String) async {
         guard let setup else { return }
+        let avatar: PlayerAvatar
+        do throws(Reason) {
+            guard let current = try await players.all().first(where: { $0.id == player }) else { throw Reason.unexpected }
+            avatar = current.avatar
+        } catch {
+            failure = .device(error)
+            return
+        }
         await work(.create) { () async throws(BurrowError) in
-            let identity = try await setup.create(Profile(name: name, avatar: player.avatar.photo?.file, appFields: [PlayerAvatar.profileField: player.avatar.profileValue]), deviceName: deviceName)
+            let identity = try await setup.create(Profile(name: name, avatar: avatar.photo?.file, appFields: [PlayerAvatar.profileField: avatar.profileValue]), deviceName: deviceName)
             guard await claim(identity.burrow) else { return }
             step = .saveRecoveryPhrase(identity.recoveryPhrase.words)
         }
@@ -162,11 +170,11 @@ public final class IdentityModel {
     private func claim(_ burrow: Burrow) async -> Bool {
         let person = PersonRef(burrow.identity.me)
         do {
-            try await players.setIdentity(person, of: player.id)
+            try await players.setIdentity(person, of: player)
             self.burrow = burrow
             return true
         } catch {
-            conflict = (try? await players.all())?.first { $0.person == person && $0.id != player.id }
+            conflict = (try? await players.all())?.first { $0.person == person && $0.id != player }
             _ = try? await burrow.identity.forgetThisDevice()
             await burrow.close()
             if conflict == nil { failure = .device(Reason(error)) }

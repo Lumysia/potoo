@@ -17,7 +17,8 @@ public struct AppServices: Sendable {
     public var settings: any SettingsStore
     public var system: SystemServices
     public var burrow: Opened
-    public var player: Player
+    public var player: PlayerID
+    public var slot: UserSlot
     public var players: any Players
     public var thisMac: (any ThisMacHost)?
     public var systemFiles: (any SystemFiles)?
@@ -40,7 +41,8 @@ public struct AppServices: Sendable {
         settings: any SettingsStore,
         system: SystemServices,
         burrow: Opened,
-        player: Player,
+        player: PlayerID,
+        slot: UserSlot,
         players: any Players,
         thisMac: (any ThisMacHost)? = nil,
         systemFiles: (any SystemFiles)? = nil,
@@ -64,6 +66,7 @@ public struct AppServices: Sendable {
         self.system = system
         self.burrow = burrow
         self.player = player
+        self.slot = slot
         self.players = players
         self.thisMac = thisMac
         self.systemFiles = systemFiles

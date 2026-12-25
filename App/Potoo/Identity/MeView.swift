@@ -9,26 +9,28 @@ struct MeView: View {
     @Environment(PlayersModel.self) private var players: PlayersModel?
     @State private var editing: Player?
     @State private var isAdding = false
-    @State private var isConfirmingSignOut = false
+    @State private var signingOut: Player?
     #if os(macOS)
     @Environment(\.openSettings) private var openSettings
     @Environment(\.dismiss) private var dismiss
     #endif
 
-    private var player: Player {
-        players?.players.first { $0.id == identity.player.id } ?? identity.player
+    private var player: Player? {
+        players?.active
     }
 
     var body: some View {
         SettingsForm {
-            PlayerHeader(player: player) { editing = player }
+            if let player {
+                PlayerHeader(player: player) { editing = player }
+            }
             if let burrow = identity.burrow, players != nil {
                 Section {
                     PersonActivityLink(person: burrow.identity.me, model: app.moments(on: burrow))
                 }
             }
             onlineIdentity
-            if let players {
+            if let players, let player {
                 PlayersSection(players: players, active: player, editing: $editing, isAdding: $isAdding)
             }
         }
@@ -55,7 +57,7 @@ struct MeView: View {
         .presentsSheet(isPresented: $isAdding) {
             if let players { PlayerEditor(players: players, editing: nil) }
         }
-        .question(isPresented: $isConfirmingSignOut) {
+        .question($signingOut) { player in
             ChoiceList(id: "sign-out", title: Text("Sign Out on This Device?"), message: Text("\(player.name) stays here as a local player, and saves on this device stop syncing."), choices: [
                 Choice(id: "sign-out", title: Text("Sign Out"), role: .destructive) { Task { await players?.signOut() } },
             ], startsOnCancel: true)
@@ -79,9 +81,9 @@ struct MeView: View {
                 } label: {
                     LabeledContent("Devices and Hosts", value: burrow.identity.devices.all.count.formatted())
                 }
-                if players != nil {
-                    Button("Sign Out on This Device", role: .destructive) { isConfirmingSignOut = true }
-                        .controllerFocus { isConfirmingSignOut = true }
+                if let player {
+                    Button("Sign Out on This Device", role: .destructive) { signingOut = player }
+                        .controllerFocus { signingOut = player }
                 }
             }
         } else {
