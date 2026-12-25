@@ -183,7 +183,18 @@ public actor SavesModule: Saves {
     }
 
     public nonisolated func changes() -> AsyncStream<SaveChange> {
-        hub.subscribe()
+        let own = hub.subscribe()
+        guard let cloud else { return own }
+        let inCloud = cloud.changes()
+        let (changes, continuation) = AsyncStream.makeStream(of: SaveChange.self, bufferingPolicy: .bufferingNewest(64))
+        let following = Task {
+            await withTaskGroup { group in
+                group.addTask { for await change in own { continuation.yield(change) } }
+                group.addTask { for await title in inCloud { continuation.yield(.changed(title)) } }
+            }
+        }
+        continuation.onTermination = { _ in following.cancel() }
+        return changes
     }
 
     /// Throws when the cloud is there and its part can't be read, since a history without the other

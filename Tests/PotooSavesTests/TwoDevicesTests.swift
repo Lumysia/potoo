@@ -7,6 +7,14 @@ import Testing
 @testable import PotooSaves
 
 @Suite struct TwoDevicesTests {
+    @Test(.timeLimit(.minutes(1))) func aSaveReachingTheCloudIsAChangeOfItsOwn() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        var changes = phone.saves.changes().makeAsyncIterator()
+        await scenario.cloud.serverKeeps(Data("sent".utf8), version: SaveVersion(digest: Digest("sent"), modified: Date(), device: phone.fake.info.id), of: game.title, owner: .person(FakeScenario.player))
+        #expect(await changes.next() == .changed(game.title))
+    }
+
     @Test func savesChangedOnTwoDevicesOutOfTouchAreChosenAndTheOtherComesBack() async throws {
         let scenario = try await FakeScenario.standard()
         let cloud = scenario.cloud

@@ -231,6 +231,8 @@ public struct SaveSnapshot: Hashable, Sendable {
 public enum SaveChange: Hashable, Sendable {
     /// A save was committed and snapshotted.
     case committed(TitleID, SaveCommit)
+    /// The save, its backups or its cloud copy changed. The engine sends a commit to the cloud
+    /// a few seconds after `committed`, so this is what says it has arrived there.
     case changed(TitleID)
 }
 
