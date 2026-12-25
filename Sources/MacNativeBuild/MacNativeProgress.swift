@@ -18,6 +18,9 @@ struct MacNativeProgress: ScriptProgress {
         var message: String?
     }
 
+    /// What each stage took in a build with nothing cached; only the proportions matter.
+    private static let stages: KeyValuePairs = ["code": 55.0, "data": 104, "shaders": 564, "app": 205]
+
     private(set) var step = "start"
     private(set) var failure: String?
     private var stage: (name: String, started: Double)?
@@ -33,7 +36,7 @@ struct MacNativeProgress: ScriptProgress {
             let ended = end(at: line.t, ok: true)
             step = line.name ?? step
             stage = (step, line.t)
-            return (ended + [.stepStarted(name: step, index: max(0, (line.index ?? 1) - 1), count: line.total ?? 0)] + doing, detail)
+            return (ended + [.stepStarted(name: step, index: max(0, (line.index ?? 1) - 1), count: line.total ?? 0, share: Self.share(of: step))] + doing, detail)
         case "progress":
             guard let done = line.step_done, let total = line.step_total else { return ([], nil) }
             return ([.stepProgress(EngineStepProgress(work: WorkProgress(done: done, total: total), detail: detail, remaining: line.step_left.map { .milliseconds(Int64($0 * 1000)) }))], nil)
@@ -43,6 +46,12 @@ struct MacNativeProgress: ScriptProgress {
         default:
             return ([], line.text)
         }
+    }
+
+    private static func share(of stage: String) -> ClosedRange<Double>? {
+        guard let index = stages.firstIndex(where: { $0.key == stage }) else { return nil }
+        let seconds = stages.map(\.value), whole = seconds.reduce(0, +), before = seconds[..<index].reduce(0, +)
+        return before / whole ... (before + seconds[index]) / whole
     }
 
     private mutating func end(at time: Double, ok: Bool) -> [EngineBuildEvent] {
