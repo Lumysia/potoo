@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- On an iPhone held sideways, Activity sets a post's text, likes and comments beside its picture, Library lays its games in two columns, and a game's page puts the cover and Play on the left with its sections on the right.
 - On iPhone in landscape and on the Mac, the game you play and its room sit in the bar at the top of every page, with a chat button showing how many messages you haven't read. A tap opens the room or goes back to the game.
 - A post about a game shows the whole picture, with the game and how long it was played on a small glass label at its foot instead of a grey block over half of it. The lines between posts start and end the same distance from both edges. A room opens at full height, so its page has room above the chat box. Play in a room shows its icon, a long game name wraps under the cover instead of being cut off, and the crown sits next to Host. The rows of a game's page and of Me are less see-through, so links and grey text stay readable over the colours behind them. The Add a comment line under each post is gone; Comment beside Like writes one. The What are you playing? card over the feed is gone too: New Post in the bar writes a post, and a long press on it offers Photo, Game and Create Room.
 - A room you open as Invite Only shows in Friends’ Rooms on your own other devices, with Join; friends still don't see it. Both devices need this Potoo. Joining a room while yours is open says to close yours first.
