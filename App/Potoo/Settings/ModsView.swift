@@ -74,11 +74,7 @@ struct ModsView: View {
                 if opened { source.stopAccessingSecurityScopedResource() }
             }
         }
-        .question($confirming) { item in
-            ChoiceList(id: "rebuild-\(item.entry.id)", title: Text("Prepare the Game Again with This Mod?"), message: Text("This mod changes the game’s code, so its patch files go to your build host and the game is prepared again. Only use mods from people you trust."), choices: [
-                Choice(id: "prepare", title: Text("Send to Build Host and Prepare")) { Task { await model.setEnabled(true, item) } },
-            ])
-        }
+        .confirmsModRebuild($confirming, model: model)
         .presentsSheet(item: $sharing) { item in
             ModShareSheet(model: model, item: item)
         }
@@ -98,24 +94,8 @@ struct ModsView: View {
     private static let pickable: [UTType] = [.folder, .zip] + ["ips", "pchtxt"].compactMap { UTType(filenameExtension: $0) }
 
     private func row(_ item: WorkshopItem) -> some View {
-        Toggle(isOn: Binding(get: { model.isEnabled(item) }, set: { isOn in
-            if isOn, model.needsRebuild(item) {
-                confirming = item
-            } else {
-                Task { await model.setEnabled(isOn, item) }
-            }
-        })) {
-            Text(verbatim: item.entry.name.resolved(for: Locale.preferredLanguages))
-            if let problem = item.problem {
-                Text(problem.message)
-            } else if !model.fits(item) {
-                Text("Made for another version of this game")
-            } else {
-                Text(verbatim: model.kinds(of: item).map { $0.name.shown }.formatted(.list(type: .and, width: .narrow)))
-            }
-        }
-        .disabled(model.build == nil || item.problem != nil || (!model.fits(item) && !model.isEnabled(item)))
-        .rowActions(title: Text(verbatim: item.entry.name.resolved(for: Locale.preferredLanguages)), actions(for: item))
+        ModToggle(model: model, item: item) { confirming = $0 }
+            .rowActions(title: Text(verbatim: item.entry.name.resolved(for: Locale.preferredLanguages)), actions(for: item))
     }
 
     private func actions(for item: WorkshopItem) -> [Choice] {
@@ -157,5 +137,41 @@ struct ModsView: View {
               let person = PersonID(author)
         else { return nil }
         return burrow.friends.directory.name(of: person).text
+    }
+}
+
+struct ModToggle: View {
+    let model: ModsModel
+    let item: WorkshopItem
+    let confirm: (WorkshopItem) -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { model.isEnabled(item) }, set: { isOn in
+            if isOn, model.needsRebuild(item) {
+                confirm(item)
+            } else {
+                Task { await model.setEnabled(isOn, item) }
+            }
+        })) {
+            Text(verbatim: item.entry.name.resolved(for: Locale.preferredLanguages))
+            if let problem = item.problem {
+                Text(problem.message)
+            } else if !model.fits(item) {
+                Text("Made for another version of this game")
+            } else {
+                Text(verbatim: model.kinds(of: item).map { $0.name.shown }.formatted(.list(type: .and, width: .narrow)))
+            }
+        }
+        .disabled(model.build == nil || item.problem != nil || (!model.fits(item) && !model.isEnabled(item)))
+    }
+}
+
+extension View {
+    func confirmsModRebuild(_ item: Binding<WorkshopItem?>, model: ModsModel) -> some View {
+        question(item) { item in
+            ChoiceList(id: "rebuild-\(item.entry.id)", title: Text("Prepare the Game Again with This Mod?"), message: Text("This mod changes the game’s code, so its patch files go to your build host and the game is prepared again. Only use mods from people you trust."), choices: [
+                Choice(id: "prepare", title: Text("Send to Build Host and Prepare")) { Task { await model.setEnabled(true, item) } },
+            ])
+        }
     }
 }

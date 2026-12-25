@@ -33,9 +33,26 @@ struct BuildServiceTests {
         #expect(game.name == "Puzzle Game")
         #expect(game.base == base)
         #expect(game.versions == [HostGame.Version(update: nil, number: 0, display: "1.0.0"), HostGame.Version(update: update, number: 131_072)])
-        #expect(game.dlc == [HostGame.Content(digest: dlc, name: "Puzzle Game [Puzzle Pack]")])
+        #expect(game.dlc == [HostGame.Content(digest: dlc, name: "Puzzle Pack")])
         #expect(catalog.games[1].base == other)
         #expect(catalog.engineCommit == "abc1234")
+    }
+
+    @Test(arguments: [
+        ("Island Life - Island Life - Seaside Resort [0100000000011001][v0].nsp", "Seaside Resort"),
+        ("Island Life Seaside Resort.nsp", "Seaside Resort"),
+        ("Island-Life_Deluxe Edition.nsp", "Deluxe Edition"),
+        ("Island Lifeguard Pack.nsp", "Island Lifeguard Pack"),
+        ("Island Life.nsp", "Island Life"),
+        ("Seaside Resort [0100000000011001].nsp", "Seaside Resort"),
+    ])
+    func anAddOnIsNamedWithoutTheNameOfItsGame(file: String, shown: String) async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        _ = try await fixture.source("island.nsp", "0100000000010000 base 0 name:en-US=Island_Life™")
+        let dlc = try await fixture.source(file, "0100000000010000 dlc 0")
+        let game = try await fixture.host.catalog().games[0]
+        #expect(game.dlc == [HostGame.Content(digest: dlc, name: LocalizedText(stringLiteral: shown))])
     }
 
     @Test func aGameIsNamedByItsOwnDataAndOnlyWithoutItByItsFileName() async throws {

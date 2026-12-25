@@ -66,9 +66,10 @@ public actor BuildService {
         let games = Dictionary(grouping: sources) { $0.title ?? "" }.sorted { $0.key < $1.key }.compactMap { title, rows -> HostGame? in
             guard let base = rows.last(where: { $0.kind == .base }) else { return nil }
             let updates = rows.filter { $0.kind == .update }.map { HostGame.Version(update: Digest($0.digest), number: $0.version ?? 0, display: shown[$0.digest]) }
-            let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: named[$0.digest] ?? Self.fileName($0.name)) }
+            let name = Self.name(of: base, updates: rows, in: named)
+            let dlc = rows.filter { $0.kind == .dlc }.map { HostGame.Content(digest: Digest($0.digest), name: named[$0.digest] ?? Self.addOnName($0.name, of: Array(name.values.values))) }
             let newest = (rows.filter { $0.kind == .update }.reversed() + [base]).lazy.compactMap { art[$0.digest] }.first { !$0.isEmpty }
-            return HostGame(title: TitleID(title), name: Self.name(of: base, updates: rows, in: named), base: Digest(base.digest), versions: [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest])] + updates, dlc: dlc, covers: newest ?? [:], banner: banners[title], next: next[title])
+            return HostGame(title: TitleID(title), name: name, base: Digest(base.digest), versions: [HostGame.Version(update: nil, number: base.version ?? 0, display: shown[base.digest])] + updates, dlc: dlc, covers: newest ?? [:], banner: banners[title], next: next[title])
         }
         return HostCatalog(games: games, engine: offer.engine, engineCommit: offer.engineCommit, targets: offer.targets, settings: settings, published: Date())
     }
@@ -78,10 +79,45 @@ public actor BuildService {
     }
 
     static func fileName(_ fileName: String) -> LocalizedText {
+        LocalizedText(stringLiteral: fileStem(fileName))
+    }
+
+    static func fileStem(_ fileName: String) -> String {
         let stem = (fileName as NSString).deletingPathExtension
         let untagged = stem.replacingOccurrences(of: #"\[(?:[0-9A-Fa-f]{16}|v?\d+(?:\.\d+)*|[A-Z]{2,3}|UPD[^\]]*)\]"#, with: " ", options: .regularExpression)
         let name = untagged.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        return LocalizedText(stringLiteral: name.isEmpty ? stem : name)
+        return name.isEmpty ? stem : name
+    }
+
+    static func addOnName(_ fileName: String, of game: [String]) -> LocalizedText {
+        let full = fileStem(fileName)
+        let keys = Set(game.map(nameKey).filter { !$0.isEmpty })
+        var rest = Substring(full)
+        while let cut = keys.lazy.compactMap({ Self.dropping($0, from: rest) }).first, !cut.isEmpty {
+            rest = cut
+        }
+        let unwrapped = rest.hasSuffix("]") && !rest.contains("[") || rest.hasSuffix(")") && !rest.contains("(") ? rest.dropLast() : rest
+        let name = unwrapped.trimmingCharacters(in: .whitespaces)
+        return LocalizedText(stringLiteral: name.isEmpty ? full : name)
+    }
+
+    private static func nameKey(_ name: some StringProtocol) -> String {
+        String(name.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil).unicodeScalars.filter(CharacterSet.alphanumerics.contains).map(Character.init))
+    }
+
+    private static func dropping(_ key: String, from name: Substring) -> Substring? {
+        var matched = ""
+        var end = name.startIndex
+        while matched.count < key.count, end < name.endIndex {
+            matched += nameKey(String(name[end]))
+            end = name.index(after: end)
+        }
+        guard matched == key, end < name.endIndex, !isNamePart(name[end]) else { return nil }
+        return name[end...].drop { !Self.isNamePart($0) }
+    }
+
+    private static func isNamePart(_ character: Character) -> Bool {
+        !nameKey(String(character)).isEmpty
     }
 
     public func receive(_ request: BuildRequest, from person: PersonRef) async throws(Reason) {

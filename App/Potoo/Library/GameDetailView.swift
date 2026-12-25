@@ -6,6 +6,7 @@ struct GameDetailView: View {
     @State private var model: GameDetailModel
     @State private var showsTitle = false
     @State private var getting: GameOffer?
+    @State private var confirmingMod: WorkshopItem?
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var width
@@ -44,6 +45,7 @@ struct GameDetailView: View {
         .presentsSheet(item: $getting) { offer in
             GetGameSheet(offer: offer) { plan in await model.get(plan) }.sheetSize()
         }
+        .confirmsModRebuild($confirmingMod, model: model.mods)
     }
 
     private var isWide: Bool { width == .regular }
@@ -56,6 +58,14 @@ struct GameDetailView: View {
         app.showGameSettings(model.title, pane: .storage)
     }
 
+    private func showSaves() {
+        app.showGameSettings(model.title, pane: .saves)
+    }
+
+    private func showMods() {
+        app.showGameSettings(model.title, pane: .mods)
+    }
+
     private func page(_ game: Game) -> some View {
         SettingsForm {
             Section {
@@ -63,9 +73,12 @@ struct GameDetailView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
             }
+            if model.isOnDevice { savesCard }
             if !model.friendRooms.isEmpty { roomsCard }
             detailsCard(game)
-            if !model.scores.played.isEmpty { ScoresCard(model: model.scores) }
+            addOnsCard
+            if model.isOnDevice { modsCard }
+            if !model.scores.boards.isEmpty { ScoresCard(model: model.scores) }
             if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
         }
         .scrollContentBackground(.hidden)
@@ -114,7 +127,6 @@ struct GameDetailView: View {
     private func detailsCard(_ game: Game) -> some View {
         Section("Details") {
             facts(game)
-            addOns
             if let download = model.download {
                 LabeledContent("Download Size") {
                     Text(download, format: .byteCount(style: .file))
@@ -254,9 +266,65 @@ struct GameDetailView: View {
     }
 
     @ViewBuilder
-    private var addOns: some View {
+    private var addOnsCard: some View {
         if let source = model.source, !source.addOns.isEmpty {
-            LabeledContent("Add-ons", value: source.addOns.formatted(.list(type: .and)))
+            Section("Add-ons") {
+                ForEach(Array(source.addOns.enumerated()), id: \.offset) { _, name in
+                    Text(verbatim: name)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var savesCard: some View {
+        let saves = model.saves.saves
+        ForEach(saves) { save in
+            Section(Self.header(of: save, isOnly: saves.count == 1)) {
+                if let standing = save.standing {
+                    SaveStandingRow(standing: standing)
+                    SaveCopyRow(title: "This Device", version: standing.local, thisDevice: model.saves.thisDevice)
+                    if standing.cloud != nil {
+                        SaveCopyRow(title: "iCloud", version: standing.cloudCopy, thisDevice: model.saves.thisDevice)
+                    }
+                }
+                if save.id == saves.last?.id { savesRow }
+            }
+        }
+    }
+
+    private static func header(of save: SavesModel.Save, isOnly: Bool) -> LocalizedStringKey {
+        if isOnly { "Saves" } else if save.part.kind == .device { "Shared Save" } else { "Your Save" }
+    }
+
+    private var savesRow: some View {
+        Button(action: showSaves) {
+            #if os(macOS)
+            Label("Saves and Backups…", systemImage: "clock.arrow.circlepath")
+            #else
+            Label("Saves and Backups", systemImage: "clock.arrow.circlepath")
+            #endif
+        }
+        .controllerFocus(action: showSaves)
+    }
+
+    private var modsCard: some View {
+        Section("Mods") {
+            let mods = model.mods.items.filter(\.onDevice)
+            if mods.isEmpty {
+                Text("No Mods").foregroundStyle(.secondary)
+            }
+            ForEach(mods, id: \.entry.id) { item in
+                ModToggle(model: model.mods, item: item) { confirmingMod = $0 }
+            }
+            Button(action: showMods) {
+                #if os(macOS)
+                Label("Manage Mods…", systemImage: "puzzlepiece.extension")
+                #else
+                Label("Manage Mods", systemImage: "puzzlepiece.extension")
+                #endif
+            }
+            .controllerFocus(action: showMods)
         }
     }
 }

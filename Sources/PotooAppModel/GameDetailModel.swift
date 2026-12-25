@@ -23,6 +23,8 @@ public final class GameDetailModel {
     public private(set) var friendRooms: [FriendRoomEntry] = []
     public private(set) var isLoaded = false
     public let scores: ScoresModel
+    public let saves: SavesModel
+    public let mods: ModsModel
     public var failure: Reason?
 
     private var deviceDetails: [Device.ID: DeviceDetails] = [:]
@@ -32,6 +34,8 @@ public final class GameDetailModel {
         self.title = title
         self.services = services
         scores = ScoresModel(title: title, services: services)
+        saves = SavesModel(title: title, services: services)
+        mods = ModsModel(title: title, services: services)
     }
 
     public var playedDevices: PlayedDevices {
@@ -72,6 +76,8 @@ public final class GameDetailModel {
                 }
             }
             group.addTask { await self.scores.follow() }
+            group.addTask { await self.saves.follow() }
+            group.addTask { await self.mods.follow() }
             group.addTask { await self.followDevices() }
             group.addTask { for await change in client where change != .status { await self.reload() } }
             group.addTask { for await _ in covers { await self.reload() } }
@@ -88,6 +94,8 @@ public final class GameDetailModel {
     }
 
     public var isInLibrary: Bool { game != nil && offer == nil }
+
+    public var isOnDevice: Bool { isInLibrary && game?.isInstalled == true }
 
     public func reload() async {
         let item = await services.library.item(title)
