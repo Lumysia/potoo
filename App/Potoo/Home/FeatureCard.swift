@@ -11,7 +11,6 @@ struct FeatureCarousel: View {
     let height: CGFloat
     var focus: HomeFocus?
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var header: CGFloat = 0
     @State private var controls: CGFloat = 0
 
     static func isShort(_ size: CGSize) -> Bool { size.height < 440 }
@@ -21,17 +20,9 @@ struct FeatureCarousel: View {
     var body: some View {
         let gap = FeatureMetrics.gap(isInline: isInline)
         let margin = FeatureMetrics.margin(isInline: isInline)
-        let above = header > 0 ? header + gap : 0
-        let art = FeatureMetrics.artWidth(pageWidth: size.width, room: height - above - controls - gap - 2 * margin)
+        let art = FeatureMetrics.artWidth(pageWidth: size.width, room: height - controls - gap - 2 * margin)
         let row = art / FeatureArt.aspectRatio + 2 * margin
         VStack(spacing: 0) {
-            #if os(macOS)
-            FeaturePosition(index: index, count: features.count)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, HomeMetrics.margin)
-                .onGeometryChange(for: CGFloat.self, of: \.size.height) { header = $0 }
-                .padding(.bottom, gap)
-            #endif
             VStack(spacing: gap) {
                 FeatureBanners(features: features, index: index, selection: $selection, actions: actions, artWidth: art, margin: margin, isFocused: focus == .lead)
                     .frame(height: row)
@@ -41,7 +32,7 @@ struct FeatureCarousel: View {
             }
             .frame(maxHeight: .infinity)
         }
-        .frame(height: max(height, above + row + gap + controls), alignment: .top)
+        .frame(height: max(height, row + gap + controls), alignment: .top)
     }
 }
 
@@ -139,29 +130,6 @@ private struct FeatureBanners: View {
     private func select(_ position: Int) {
         guard features.indices.contains(position) else { return }
         selection = features[position].id
-    }
-}
-
-struct FeaturePosition: View {
-    let index: Int
-    let count: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Text("Your Games")
-                .textCase(.uppercase)
-                .tracking(2)
-            if count > 1 {
-                Text("\(index + 1) of \(count)")
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .contentTransition(.numericText())
-                    .animation(reduceMotion ? nil : .snappy, value: index)
-            }
-        }
-        .font(.subheadline.weight(.medium))
-        .accessibilityElement(children: .combine)
     }
 }
 
