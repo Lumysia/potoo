@@ -76,6 +76,6 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
         case .friendAccepted, .roomChat, .game:
             []
         }
-        return UNNotificationCategory(identifier: kind.rawValue, actions: actions, intentIdentifiers: [])
+        return UNNotificationCategory(identifier: kind.rawValue, actions: actions, intentIdentifiers: [], options: [])
     }
 }

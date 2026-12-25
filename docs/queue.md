@@ -2,6 +2,8 @@
 
 Known leftovers, each with what would close it.
 
+- Notifications reach only a running app. Next: push through the Burrow doorbell, for a Potoo that isn't running. Its parts are a relay that turns a doorbell ring (`burrow.push-target`, `NetworkOptions.pushURL`) into an APNs push and runs somewhere always on, the Push Notifications capability (it invalidates the current development profiles, so they are made again), and a notification service extension that fetches and shows the message. Then a `BGAppRefreshTask` that lets the system wake Potoo now and then to catch up and notify, as a fallback without the relay. Both wait for the maintainer's go-ahead.
+- The room chat notification (`Notices.followRoomChat`) has no test, because the fakes have no simple way to bring in a line from someone else. A `FakeRooms` control that says a line as another seat would close it.
 - Check on the iPhone Duo simulator, where iOS stands the tab bar at the side, how the bar above the tabs and the playing pill in the navigation bar (`roomPill`) behave held upright and sideways, and on an iPhone held sideways that Activity, Library and a game's page take their side-by-side layouts and the pill's Room Chat badge shows its count. Nothing here has been seen running.
 - Check rounded artwork during the return from game detail, including opaque banners and covers. Check the chat header destinations, profile arrival, tab restoration and the outline of Send during its spring.
 - Check Home selection on Mac by choosing a neighbouring banner and resizing the window. The inactive capture window ignored synthetic clicks. The selected title and action should follow the centred game.

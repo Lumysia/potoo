@@ -27,7 +27,7 @@ extension NoticeKind {
         case .friendRequest: "Friend requests"
         case .friendAccepted: "Accepted friend requests"
         case .roomChat: "Room chat"
-        case .game: "Games ready, updated or stopped"
+        case .game: "Games ready, stopped or with an update"
         }
     }
 }
