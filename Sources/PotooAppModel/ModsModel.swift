@@ -41,7 +41,7 @@ public final class ModsModel {
     public func reload() async {
         items = await services.workshop.items(for: title)
         build = await services.installer.state(of: title).current?.artifact.gameBuild
-        enabled = Self.entries(of: await services.library.choice(for: title))
+        enabled = Self.entries(of: await services.library.choice(for: title)?.mods ?? [])
         let present = enabled.filter { id in items.contains { $0.entry.id == id } }
         if present != enabled, build != nil {
             failure = await use(present)
@@ -62,8 +62,11 @@ public final class ModsModel {
     }
 
     public func needsRebuild(_ item: WorkshopItem) -> Bool {
-        let platform = services.system.device.device.deviceClass.platform
-        return kinds(of: item).contains { $0.effect[platform] == .build }
+        item.entry.parts.contains { rebuilds($0.kind) }
+    }
+
+    func rebuilds(_ kind: WorkshopKindID) -> Bool {
+        services.workshopKinds[kind]?.effect[services.system.device.device.deviceClass.platform] == .build
     }
 
     public func add(from source: URL) async {
@@ -123,8 +126,8 @@ public final class ModsModel {
         }
     }
 
-    private static func entries(of choice: PlayChoice?) -> [WorkshopEntryID] {
+    static func entries(of mods: [ModSelection]) -> [WorkshopEntryID] {
         var seen: Set<WorkshopEntryID> = []
-        return (choice?.mods ?? []).map(\.entry).filter { seen.insert($0).inserted }
+        return mods.map(\.entry).filter { seen.insert($0).inserted }
     }
 }

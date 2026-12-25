@@ -14,6 +14,7 @@ public final class InstallOptionsModel {
     public private(set) var builtWith: InstalledEngine?
     public private(set) var otherSources: [Source] = []
     public var plan: InstallPlan?
+    public let mods: ModsModel
     public private(set) var isVerifying = false
     public var failure: Reason?
 
@@ -42,9 +43,38 @@ public final class InstallOptionsModel {
     public init(title: TitleID, services: AppServices) {
         self.title = title
         self.services = services
+        mods = ModsModel(title: title, services: services)
     }
 
-    public var hasChanges: Bool { plan != nil && plan != chosen }
+    /// Only what the game is built from counts: a mod that replaces files is saved as it is turned on or off.
+    public var hasChanges: Bool {
+        guard var plan else { return false }
+        guard var chosen else { return true }
+        let built = (Set(plan.mods.filter { mods.rebuilds($0.kind) }), Set(chosen.mods.filter { mods.rebuilds($0.kind) }))
+        plan.mods = []
+        chosen.mods = []
+        return plan != chosen || built.0 != built.1
+    }
+
+    public func isEnabled(_ item: WorkshopItem) -> Bool {
+        plan?.mods.contains { $0.entry == item.entry.id } ?? mods.isEnabled(item)
+    }
+
+    public func setEnabled(_ isOn: Bool, _ item: WorkshopItem) async {
+        let entry = item.entry.id
+        guard !mods.needsRebuild(item) else {
+            plan?.setMod(entry, to: isOn ? item.entry.selections : [])
+            return
+        }
+        await mods.setEnabled(isOn, item)
+        if let problem = mods.failure {
+            failure = problem
+            mods.failure = nil
+        }
+        let saved = await services.library.choice(for: title)?.mods.filter { $0.entry == entry } ?? []
+        plan?.setMod(entry, to: saved)
+        chosen?.setMod(entry, to: saved)
+    }
 
     public var canRollBack: Bool {
         install?.fallback != nil && install?.awaitingFirstLaunch == true
@@ -71,9 +101,18 @@ public final class InstallOptionsModel {
     }
 
     public func apply() async {
-        guard let plan, hasChanges else { return }
-        failure = await attempt { try await self.services.library.choose(plan.choice()) }
-        if failure == nil { chosen = plan }
+        guard var plan, hasChanges else { return }
+        let kept = Set(chosen?.mods ?? [])
+        failure = await attempt {
+            if Set(plan.mods) != kept {
+                guard let build = await self.services.installer.state(of: self.title).current?.artifact.gameBuild else { throw Reason.notInstalled }
+                plan.mods = try await self.services.workshop.modSet(ModsModel.entries(of: plan.mods), for: self.title, build: build)
+            }
+            try await self.services.library.choose(plan.choice())
+        }
+        guard failure == nil else { return }
+        self.plan = plan
+        chosen = plan
     }
 
     public func use(_ source: Source) async {

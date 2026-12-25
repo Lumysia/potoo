@@ -104,13 +104,19 @@ private struct HomeView: View {
     private var shelfTitles: [TitleID] { model.continuePlaying.map(\.id) }
 
     private var placedFocus: HomeFocus {
-        focus.placed(lead: leadTitles, shelf: shelfTitles)
+        focus.placed(lead: leadTitles, shelf: shelfTitles, hasDetails: hasDetails)
     }
+
+    private var leadFeature: Feature? {
+        model.features.first { $0.id == app.featured } ?? model.features.first
+    }
+
+    private var hasDetails: Bool { leadFeature?.hasDetailsButton ?? false }
 
     private func handle(_ command: InputCommand) -> Bool {
         switch command {
         case .move(let direction):
-            let moved = focus.moved(direction, chosen: app.featured, lead: leadTitles, shelf: shelfTitles)
+            let moved = focus.moved(direction, chosen: app.featured, lead: leadTitles, shelf: shelfTitles, hasDetails: hasDetails)
             guard moved.focus != placedFocus || moved.chosen != app.featured else { return false }
             focus = moved.focus
             choose(moved.chosen)
@@ -118,7 +124,7 @@ private struct HomeView: View {
         case .activate:
             switch placedFocus {
             case .lead:
-                if let feature = model.features.first(where: { $0.id == app.featured }) ?? model.features.first {
+                if let feature = leadFeature {
                     actions.perform(feature)
                 } else {
                     app.open(.section(.library))
@@ -142,7 +148,7 @@ private struct HomeView: View {
 
     private var focusedGame: Game? {
         switch placedFocus {
-        case .lead, .details: (model.features.first { $0.id == app.featured } ?? model.features.first)?.game
+        case .lead, .details: leadFeature?.game
         case .shelf(let title): model.continuePlaying.first { $0.id == title }
         }
     }

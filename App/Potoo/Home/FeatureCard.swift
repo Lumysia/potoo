@@ -180,14 +180,16 @@ private struct FeatureActions: View {
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(!feature.canPerform)
-                    Button("Show Details", systemImage: "info") {
-                        actions.showDetail(feature.id)
+                    if feature.hasDetailsButton {
+                        Button("Show Details", systemImage: "info") {
+                            actions.showDetail(feature.id)
+                        }
+                        .labelStyle(.iconOnly)
+                        .foregroundStyle(.primary)
+                        .buttonStyle(.glass)
+                        .buttonBorderShape(.circle)
+                        .inputFocus(isDetailsFocused, .ring(.circle))
                     }
-                    .labelStyle(.iconOnly)
-                    .foregroundStyle(.primary)
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .inputFocus(isDetailsFocused, .ring(.circle))
                 }
                 .font(.headline)
                 .buttonBorderShape(.capsule)

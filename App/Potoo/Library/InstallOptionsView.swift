@@ -14,6 +14,7 @@ struct InstallOptionsView: View {
         SettingsForm {
             if let plan = Binding($model.plan) {
                 InstallPlanFields(plan: plan)
+                modsSection
                 if model.hasChanges {
                     Section {
                         AsyncButton("Prepare This Version") { await model.apply() }
@@ -97,8 +98,27 @@ struct InstallOptionsView: View {
         }
         .navigationTitle("Version and Storage")
         .task { await model.load() }
+        .task { await model.mods.follow() }
         .failureAlert($model.failure)
         .gameConfirmations($confirming)
+    }
+
+    @ViewBuilder
+    private var modsSection: some View {
+        let mods = model.mods.items.filter(\.onDevice)
+        if !mods.isEmpty {
+            Section {
+                ForEach(mods, id: \.entry.id) { item in
+                    ModToggle(model: model.mods, item: item, isOn: Binding(get: { model.isEnabled(item) }, set: { isOn in
+                        Task { await model.setEnabled(isOn, item) }
+                    }))
+                }
+            } header: {
+                Text("Mods")
+            } footer: {
+                Text("A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code goes to your build host when you prepare this version, so only use those from people you trust.")
+            }
+        }
     }
 
     private func verify() {

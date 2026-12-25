@@ -198,6 +198,42 @@ struct InstallScreensTests {
         #expect(await services.library.item(lantern.title)?.choice?.update == nil)
     }
 
+    @Test func aModThatReplacesFilesIsSavedAtOnceAndOneThatChangesCodeWaitsForPrepare() async throws {
+        let services = try await TestWorld.services(.standard, deviceClass: .iPhone)
+        let files = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: files, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: files) }
+        try Data("night textures".utf8).write(to: files.appending(path: "night.pak"))
+        try Data("patch: faster boats".utf8).write(to: files.appending(path: "boats.ips"))
+        let textures = try #require(try await services.workshop.add(from: files.appending(path: "night.pak"), to: lantern.title).first)
+        let patch = try #require(try await services.workshop.add(from: files.appending(path: "boats.ips"), to: lantern.title).first)
+        let model = InstallOptionsModel(title: lantern.title, services: services)
+        await model.load()
+        await model.mods.reload()
+        let night = try #require(model.mods.items.first { $0.entry.id == textures.id })
+        let boats = try #require(model.mods.items.first { $0.entry.id == patch.id })
+        let saved = { await services.library.choice(for: lantern.title)?.mods.map(\.entry) }
+
+        await model.setEnabled(true, night)
+        #expect(model.failure == nil)
+        #expect(model.isEnabled(night))
+        #expect(!model.hasChanges)
+        #expect(await saved() == [textures.id])
+
+        await model.setEnabled(true, boats)
+        #expect(model.isEnabled(boats))
+        #expect(model.hasChanges)
+        #expect(await saved() == [textures.id])
+        await model.setEnabled(false, boats)
+        #expect(!model.hasChanges)
+
+        await model.setEnabled(true, boats)
+        await model.apply()
+        #expect(model.failure == nil)
+        #expect(!model.hasChanges)
+        #expect(await saved() == [textures.id, patch.id])
+    }
+
     @Test func aGameFromAFolderCanMoveToAHostThatOffersTheSameGame() async throws {
         let world = FakeWorld()
         var folderCatalog = FakeSamples.catalog()
