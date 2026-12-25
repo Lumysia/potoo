@@ -123,11 +123,15 @@ extension ThisMacHostModelTests {
         await model.reload()
         let engine = try #require(model.engines.first)
         #expect(engine.setting == .newest && engine.chosen == new && engine.current == old && engine.isBehind)
+        #expect(engine.options == [EngineOption(name: new.name, choice: .newest, tag: .newest), EngineOption(name: old.name, choice: .version(commit: "c1"))])
+        #expect(engine.selection == .newest)
 
         await model.set("fake", to: .version(commit: "c1"))
         #expect(model.engines.first?.chosen == old && model.engines.first?.isBehind == false)
+        #expect(model.engines.first?.selection == .version(commit: "c1"))
 
         await model.set("fake", to: .off)
+        #expect(model.engines.first?.selection == .off)
         #expect(model.engines.first?.chosen == nil && model.engines.first?.current == nil && model.engines.first?.isBehind == false)
         #expect(model.failure == nil)
     }

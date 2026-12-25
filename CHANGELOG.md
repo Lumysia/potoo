@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The menus for a game's engine and for a build host's engines list each version once. The one the host builds with is marked Host and the newest one Newest; choosing a marked one follows it when it changes, and choosing any other keeps to that version.
 - Your main device asks for Face ID, Touch ID or your passcode before it makes another device the main one, removes a device or lets a new one in, and before signing out or removing a player where that could erase the only copy of an online identity. Someone holding your unlocked device could do all of that.
 - Your main device can show your recovery phrase again: Me › Recovery Phrase, after Face ID, Touch ID or your passcode. Until now it showed only once, when you made your identity.
 - A friend's new name or picture no longer goes back to the old one on screen when many people are brought up to date at once.

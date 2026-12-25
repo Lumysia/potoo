@@ -31,7 +31,7 @@ public struct InstallPlan: Hashable, Sendable {
         addOns = Set(choice.dlc).intersection(game.dlc.map(\.digest))
         self.engines = engines
         mods = choice.mods
-        engine = choice.engine.flatMap { offers($0) ? $0 : nil }
+        engine = choice.engine.flatMap { offers($0) ? following($0) : nil }
     }
 
     /// The engines that build the chosen version for this device.
@@ -39,6 +39,27 @@ public struct InstallPlan: Hashable, Sendable {
 
     /// What the host builds with by itself, by name; nil when nothing it has builds this version.
     public var hostEngine: EngineOffer? { offers.first }
+
+    /// The engine versions to choose from, each engine's newest first.
+    public var engineOptions: [EngineOption<EnginePick?>] {
+        offers.flatMap { offer in
+            offer.versions.options(following: offer.current, tagged: .host, as: follow(offer.id)) { EnginePick(engine: offer.id, commit: $0) }
+                .map { option in
+                    var option = option
+                    option.name = "\(offer.traits.name) \(option.name)"
+                    return option
+                }
+        }
+    }
+
+    private func follow(_ engine: EngineID) -> EnginePick? {
+        engine == hostEngine?.id ? nil : EnginePick(engine: engine)
+    }
+
+    private func following(_ pick: EnginePick) -> EnginePick? {
+        let current = offers.first { $0.id == pick.engine }?.current
+        return pick.commit == nil || pick.commit == current ? follow(pick.engine) : pick
+    }
 
     /// Why this version can't be built for this device.
     public var obstacle: Reason? {

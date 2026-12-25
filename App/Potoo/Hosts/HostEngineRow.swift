@@ -11,13 +11,11 @@ struct HostEngineRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Picker(selection: selection) {
-                ForEach(options, id: \.self) { setting in
-                    Text(label(setting)).tag(setting)
-                }
+                ForEach(choices, id: \.self) { Text(verbatim: label($0)).tag($0) }
             } label: {
                 Text(verbatim: engine.engine.traits.name)
             }
-            .controllerPicker(selection, options: options, title: Text(verbatim: engine.engine.traits.name)) { Text(label($0)) }
+            .controllerPicker(selection, options: choices, title: Text(verbatim: engine.engine.traits.name)) { Text(verbatim: label($0)) }
             .disabled(!canBuild)
             if hostIsOn || !canBuild {
                 Group {
@@ -36,24 +34,19 @@ struct HostEngineRow: View {
 
     private var canBuild: Bool { engine.engine.traits.buildsOn.contains(.current) }
 
-    private var options: [EngineSwitch] {
-        [.off, .newest] + engine.engine.versions.reversed().map { .version(commit: $0.commit) }
+    private var choices: [EngineSwitch] {
+        [.off] + (engine.options.isEmpty ? [.newest] : engine.options.map(\.choice))
     }
 
     private var selection: Binding<EngineSwitch> {
-        Binding {
-            options.contains(engine.setting) ? engine.setting : .newest
-        } set: { setting in
+        Binding { engine.selection } set: { setting in
             Task { await choose(setting) }
         }
     }
 
     private func label(_ setting: EngineSwitch) -> String {
-        switch setting {
-        case .off: String(localized: "Off", comment: "An engine this build host doesn’t use")
-        case .newest: engine.engine.versions.last.map { String(localized: "Newest (\($0.name))") } ?? String(localized: "Newest")
-        case .version(let commit): engine.engine.versions.first { $0.commit == commit }?.name ?? commit
-        }
+        if let option = engine.options.first(where: { $0.choice == setting }) { return option.label }
+        return setting == .off ? String(localized: "Off", comment: "An engine this build host doesn’t use") : String(localized: "Newest")
     }
 
     private var progress: Text? {
