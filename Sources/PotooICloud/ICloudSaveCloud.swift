@@ -111,9 +111,30 @@ public actor ICloudSaveCloud: SaveCloud {
         isWatchWanted = false
         let root = saves.standardizedFileURL.pathComponents
         watch = Task { [hub] in
+            var known: [URL: Contents] = [:]
             for await files in CloudWatch.changes() {
-                Self.titles(of: files, under: root).forEach(hub.send)
+                let changed = files.filter { file in
+                    let contents = Contents(of: file)
+                    return known.updateValue(contents, forKey: file) != contents
+                }
+                Self.titles(of: changed, under: root).forEach(hub.send)
             }
+        }
+    }
+
+    /// The watch also reports every step of an upload, which changes nothing in the file.
+    private struct Contents: Equatable {
+        var modified: Date?
+        var size: Int?
+        var status: URLUbiquitousItemDownloadingStatus?
+
+        init(of file: URL) {
+            var file = file
+            file.removeAllCachedResourceValues()
+            let values = try? file.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .ubiquitousItemDownloadingStatusKey])
+            modified = values?.contentModificationDate
+            size = values?.fileSize
+            status = values?.ubiquitousItemDownloadingStatus
         }
     }
 
