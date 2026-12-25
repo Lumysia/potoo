@@ -24,6 +24,23 @@ import Testing
         #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("harvest B".utf8))
     }
 
+    @Test func aDeletedBackupIsGoneWithItsFolderAndTheSaveStays() async throws {
+        let scenario = try await FakeScenario.standard()
+        let phone = try Station(scenario.device, cloud: scenario.cloud)
+        let a = try #require(try await phone.play(saving: "harvest A"))
+        let b = try #require(try await phone.play(saving: "harvest B"))
+        let older = try #require(try await phone.snapshots().first { $0.digest == a.digest })
+        #expect(FileManager.default.fileExists(atPath: older.location.path))
+
+        try await phone.saves.deleteSnapshot(older)
+        #expect(try await !phone.snapshots().contains { $0.digest == a.digest })
+        #expect(try await phone.snapshots().contains { $0.digest == b.digest })
+        #expect(!FileManager.default.fileExists(atPath: older.location.path))
+        #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("harvest B".utf8))
+        let again = await #expect(throws: Reason.self) { try await phone.saves.deleteSnapshot(older) }
+        #expect(again?.code == Reason.notFound.code)
+    }
+
     @Test func aSaveFromOutsideIsKeptOnceAndCanBeRestored() async throws {
         let scenario = try await FakeScenario.standard()
         let phone = try Station(scenario.device, cloud: scenario.cloud)

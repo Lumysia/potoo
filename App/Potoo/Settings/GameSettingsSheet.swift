@@ -28,34 +28,43 @@ struct GameSettingsSheet: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            List(selection: Binding<GameSettingsRequest.Pane?>(get: { pane }, set: { if let chosen = $0 { pane = chosen } })) {
-                ForEach(panes, id: \.self) { label(for: $0).tag($0) }
-            }
-            .listStyle(.sidebar)
-            .frame(width: 220)
-            Divider()
-            NavigationStack {
-                GameSettingsPart(pane: pane, title: title, settings: settings, app: app, showsTools: false)
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { dismiss() }
-                                .defaultButton { dismiss() }
-                        }
+        Group {
+            if panes.contains(pane) {
+                HStack(spacing: 0) {
+                    List(selection: Binding<GameSettingsRequest.Pane?>(get: { pane }, set: { if let chosen = $0 { pane = chosen } })) {
+                        ForEach(panes, id: \.self) { label(for: $0).tag($0) }
                     }
+                    .listStyle(.sidebar)
+                    .frame(width: 220)
+                    Divider()
+                    part
+                }
+                .frame(width: 820, height: 560)
+                .controllerPanes($pane, in: panes)
+            } else {
+                part
+                    .frame(width: 600, height: 560)
             }
-            .id(pane)
         }
-        .frame(width: 820, height: 560)
-        .controllerPanes($pane, in: panes)
         .onExitCommand { dismiss() }
         .task { await settings.followSession() }
     }
 
+    private var part: some View {
+        NavigationStack {
+            GameSettingsPart(pane: pane, title: title, settings: settings, app: app, showsTools: false)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { dismiss() }
+                            .defaultButton { dismiss() }
+                    }
+                }
+        }
+        .id(pane)
+    }
+
     private var panes: [GameSettingsRequest.Pane] {
-        var panes: [GameSettingsRequest.Pane] = [.settings, .storage]
-        if settings.saves != nil { panes.append(.saves) }
-        if settings.mods != nil { panes.append(.mods) }
+        var panes: [GameSettingsRequest.Pane] = [.settings]
         if settings.cheats != nil { panes.append(.cheats) }
         if settings.valueSearch != nil { panes.append(.valueSearch) }
         if settings.amiibo != nil { panes.append(.amiibo) }

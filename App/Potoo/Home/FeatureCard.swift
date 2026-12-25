@@ -26,7 +26,7 @@ struct FeatureCarousel: View {
             VStack(spacing: gap) {
                 FeatureBanners(features: features, index: index, selection: $selection, actions: actions, artWidth: art, margin: margin, isFocused: focus == .lead)
                     .frame(height: row)
-                FeatureActions(feature: features[index], actions: actions, isInline: isInline, isSettingsFocused: focus == .settings)
+                FeatureActions(feature: features[index], actions: actions, isInline: isInline, isDetailsFocused: focus == .details)
                     .padding(.horizontal, 20)
                     .onGeometryChange(for: CGFloat.self, of: \.size.height) { controls = $0 }
             }
@@ -147,8 +147,7 @@ private struct FeatureActions: View {
     let feature: Feature
     let actions: GameActions
     let isInline: Bool
-    let isSettingsFocused: Bool
-    @Environment(AppModel.self) private var app
+    let isDetailsFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -181,14 +180,14 @@ private struct FeatureActions: View {
                     }
                     .buttonStyle(.glassProminent)
                     .disabled(!feature.canPerform)
-                    Button("Game Settings", systemImage: "slider.horizontal.3") {
-                        app.showGameSettings(feature.id)
+                    Button("Show Details", systemImage: "info") {
+                        actions.showDetail(feature.id)
                     }
                     .labelStyle(.iconOnly)
                     .foregroundStyle(.primary)
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
-                    .inputFocus(isSettingsFocused, .ring(.circle))
+                    .inputFocus(isDetailsFocused, .ring(.circle))
                 }
                 .font(.headline)
                 .buttonBorderShape(.capsule)

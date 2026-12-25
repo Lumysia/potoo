@@ -88,6 +88,19 @@ struct SavesScreenTests {
         #expect(model.saves.first?.backups.contains { $0.digest == FakeDigest.of("two") } == true)
     }
 
+    @Test func deletingABackupTakesItOffThePage() async throws {
+        let world = try await FakeScenario.standard()
+        let phone = world.device
+        try await play(phone, saving: ["one", "two"])
+        let model = SavesModel(title: lantern.title, services: TestWorld.services(on: phone))
+        await model.reload()
+        let older = try #require(model.saves.first?.backups.last)
+        await model.delete(older)
+        #expect(model.failure == nil)
+        #expect(model.saves.first?.backups.map(\.digest) == [FakeDigest.of("two")])
+        #expect(await phone.engine.localSaveData(of: lantern.title) == Data("two".utf8))
+    }
+
     @Test func restoringIsRefusedWhileTheGameRuns() async throws {
         let world = try await FakeScenario.standard()
         let phone = world.device

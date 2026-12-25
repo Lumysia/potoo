@@ -171,6 +171,14 @@ public actor FakeSaves: Saves {
         _ = try await put(snapshot, origin: .restored, gameBuild: snapshot.gameBuild, source: source)
     }
 
+    public func deleteSnapshot(_ snapshot: SaveSnapshot) async throws(Reason) {
+        let key = Self.key(snapshot.title, snapshot.part)
+        guard let index = kept[key]?.firstIndex(where: { $0.snapshot.location == snapshot.location }) else { throw Reason.notFound }
+        kept[key]?.remove(at: index)
+        try? FileManager.default.removeItem(at: snapshot.location)
+        hub.send(.changed(snapshot.title))
+    }
+
     public func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
         try await engine.findSaves(in: source, of: title, staging: storage.folder(.temporary).appendingPathComponent("found-saves", isDirectory: true))
     }
