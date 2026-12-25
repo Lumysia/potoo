@@ -71,7 +71,6 @@ struct ProfileMenu: View {
 struct ProfileToggle: View {
     let title: LocalizedStringKey
     let systemImage: String
-    let color: Color
     let isOn: Bool
     let set: (Bool) async -> Void
     @State private var pending: Bool?
@@ -84,7 +83,7 @@ struct ProfileToggle: View {
                     .symbolVariant(shown ? .fill : .none)
                     .contentTransition(.symbolEffect(.replace))
             }
-            .toggleStyle(GlassCircleToggleStyle(side: ProfileAction.side, color: color))
+            .toggleStyle(GlassCircleToggleStyle(side: ProfileAction.side))
             .controllerFocus(shape: .circle) { change(!shown) }
         }
     }
@@ -118,6 +117,6 @@ struct MuteAction: View {
     let setMuted: (Bool) async -> Void
 
     var body: some View {
-        ProfileToggle(title: "Mute", systemImage: "bell.slash", color: Theme.mute, isOn: isMuted, set: setMuted)
+        ProfileToggle(title: "Mute", systemImage: "bell.slash", isOn: isMuted, set: setMuted)
     }
 }
