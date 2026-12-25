@@ -135,11 +135,13 @@ private extension View {
     func presentationPage(of presenter: Presenter, at level: ObjectIdentifier?, closesOnTouchesOutside: Bool, dismissed: (() -> Void)?, leaves: @escaping () -> Void) -> some View {
         #if os(iOS)
         return environment(\.presentationLevel, ObjectIdentifier(presenter))
+            .environment(\.isInTab, false)
             .background {
                 PresentationWatcher(presenter: presenter, level: level, closesOnTouchesOutside: closesOnTouchesOutside, dismissed: dismissed, leaves: leaves)
             }
         #else
         return environment(\.presentationLevel, ObjectIdentifier(presenter))
+            .environment(\.isInTab, false)
         #endif
     }
 }
