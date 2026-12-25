@@ -62,7 +62,7 @@ struct ConversationLayoutTests {
 
     @Test func aMemberWhoIsNotAFriendStartsTheirOwnRunRightAfterSomeoneElse() async throws {
         let f = await fixture()
-        let unknown = PersonID.random()
+        let unknown = FakeScenario.fresh("x").me
         let messages = [text(f.theirs, minutes: 0), text(f.theirs, from: unknown, minutes: 0.2), text(f.theirs, from: unknown, minutes: 0.4), text(f.theirs, minutes: 1)]
         let group = bubbles(ConversationLayout.rows(for: messages, me: f.me, isGroup: true, calendar: calendar))
         #expect(group.map(\.position) == [.single, .first, .last, .single])
