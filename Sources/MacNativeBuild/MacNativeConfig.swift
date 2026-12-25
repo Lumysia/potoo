@@ -13,16 +13,14 @@ public struct MacNativeConfig: Codable, Sendable {
     /// name, since a library they make can't be made there.
     public var home: String
     public var path: String
-    public var developerDir: String?
 
-    public init(repository: String, python: String, keys: String, firmware: String? = nil, home: String? = nil, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", developerDir: String? = nil) {
+    public init(repository: String, python: String, keys: String, firmware: String? = nil, home: String? = nil, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin") {
         self.repository = repository
         self.python = python
         self.keys = keys
         self.firmware = firmware
         self.home = home ?? Self.usualHome
         self.path = path
-        self.developerDir = developerDir
     }
 
     public init(from decoder: any Decoder) throws {
@@ -33,8 +31,7 @@ public struct MacNativeConfig: Codable, Sendable {
             keys: try container.decode(String.self, forKey: .keys),
             firmware: try container.decodeIfPresent(String.self, forKey: .firmware),
             home: try container.decodeIfPresent(String.self, forKey: .home),
-            path: try container.decode(String.self, forKey: .path),
-            developerDir: try container.decodeIfPresent(String.self, forKey: .developerDir)
+            path: try container.decode(String.self, forKey: .path)
         )
     }
 
@@ -42,9 +39,9 @@ public struct MacNativeConfig: Codable, Sendable {
         FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Caches/Potoo/macnative").path
     }
 
-    var environment: ToolEnvironment {
+    func environment(with developer: String? = nil) -> ToolEnvironment {
         var variables = ["HOME": home, "MNG_LANG": "en"]
-        variables["DEVELOPER_DIR"] = developerDir
+        variables["DEVELOPER_DIR"] = developer
         return ToolEnvironment(path: path, variables: variables)
     }
 
@@ -52,7 +49,7 @@ public struct MacNativeConfig: Codable, Sendable {
     static let sendsNothing = ["usage-stats-off", "build-errors-off", "crash-reports-off"]
 
     func prepareHome() throws(Reason) {
-        for folder in [home, developerDir ?? ""] where folder.contains(" ") { throw Reason.malformed.with(["folder": folder, "error": "space"]) }
+        if home.contains(" ") { throw Reason.malformed.with(["folder": home, "error": "space"]) }
         let shared = URL(filePath: home).appending(path: "Library/Application Support/MacNativeGames")
         do {
             try FileManager.default.createDirectory(at: shared, withIntermediateDirectories: true)

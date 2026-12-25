@@ -62,6 +62,7 @@ struct Serve: AsyncParsableCommand {
         try await burrow.data.register(DataKinds.all)
         let engines = EngineSetups(home: places.home, output: places.output)
         let service = try places.host(engines: engines, transport: BurrowHostTransport(burrow: burrow, chunks: layout.chunks.folder), pipelineArchives: pipelineArchives)
+        await service.readCompilers()
         let card = HostCard(person: burrow.identity.me.description, friendCode: try await burrow.friends.friendCode().description, name: name)
         try JSONEncoder().encode(card).write(to: places.home.appending(path: HostCard.fileName), options: .atomic)
         FileHandle.standardError.write(Data("serving as \(card.name), friend code \(card.friendCode)\n".utf8))

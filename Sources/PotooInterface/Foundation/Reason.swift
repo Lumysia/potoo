@@ -123,6 +123,8 @@ extension Reason {
     public static let engineNeedsNewerChip = declare("engine-needs-newer-chip")
     /// The engine doesn't build on the build host's operating system.
     public static let engineNotForHost = declare("engine-not-for-host")
+    /// No Xcode on the build host's Mac fits the engine, which needs `version` or later.
+    public static let noCompiler = declare("no-compiler")
     /// Someone plays a game on the build host's machine; its work goes on when they stop.
     public static let hostPlaying = declare("host-playing")
 

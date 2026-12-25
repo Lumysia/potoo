@@ -4,7 +4,7 @@ import PotooInterface
 
 extension BuildService {
     func nextBuilds() async throws(Reason) -> [String: [NextBuild]] {
-        let offers = Dictionary(offers().map { ($0.id.rawValue, $0.current) }, uniquingKeysWith: { first, _ in first })
+        let offers = Dictionary(offers().map { ($0.id.rawValue, $0) }, uniquingKeysWith: { first, _ in first })
         let builds = try database.reading { db in
             try BuildRow.filter(offers.keys.contains(Column("engine"))).order(Column("finishedAt").desc).fetchAll(db)
         }.filter { FileManager.default.fileExists(atPath: layout.snapshot(named: $0.snapshot).path) }
@@ -12,12 +12,15 @@ extension BuildService {
         var seen: Set<String> = []
         var result: [String: [NextBuild]] = [:]
         for build in builds {
-            guard let commit = offers[build.engine], let platform = Platform(rawValue: build.platform),
+            guard let offer = offers[build.engine], let platform = Platform(rawValue: build.platform),
                   let sources = try? JSONDecoder().decode([Digest].self, from: Data(build.sources.utf8)) else { continue }
             let game = sources.filter { packages.contains($0.rawValue) }
             guard seen.insert("\(build.title) \(build.engine) \(platform.rawValue) \(game)").inserted else { continue }
             let artifact = try Wire.decode(ArtifactManifest.self, from: build.artifact)
-            guard let parts = try await builder(for: artifact.engine).nextParts(after: artifact, at: commit) else { continue }
+            let parts = offer.current == artifact.engineCommit && offer.hasNewerCompiler(than: artifact)
+                ? NextBuild.parts(after: artifact, remade: [.code, .shaderLibrary])
+                : try await builder(for: artifact.engine).nextParts(after: artifact, at: offer.current)
+            guard let parts else { continue }
             result[build.title, default: []].append(NextBuild(engine: artifact.engine, platform: platform, sources: Set(game), parts: parts))
         }
         return result

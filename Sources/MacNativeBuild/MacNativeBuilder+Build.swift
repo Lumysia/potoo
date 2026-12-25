@@ -25,7 +25,7 @@ extension MacNativeBuilder {
             guard job.codeMods.isEmpty else { throw Reason.unsupported.with(["mods": "code"]) }
             if let setting = job.manifest.options.keys.sorted().first { throw Reason.unsupported.with(["setting": setting.rawValue]) }
             try await prepare(job.manifest.engineCommit)
-            facts = try await self.facts(at: job.manifest.engineCommit)
+            facts = try await self.facts(at: job.manifest.engineCommit, with: job.toolchain.developer)
             checkout = facts.checkout
             guard let found = try await facts.ports()[job.manifest.title.rawValue] else { throw Reason.unsupported.with(["title": job.manifest.title.rawValue]) }
             port = found
@@ -33,7 +33,7 @@ extension MacNativeBuilder {
         } catch {
             throw EngineFailure(step: "prepare", logTail: [], reason: error)
         }
-        let run = try await ScriptRun.run(python: config.python, arguments: ["-B", "-m", "tools.builder_jobs", "build", request.path, "--history", job.workFolder.appending(path: "history").path], in: checkout, environment: config.environment, progress: MacNativeProgress(), events: events)
+        let run = try await ScriptRun.run(python: config.python, arguments: ["-B", "-m", "tools.builder_jobs", "build", request.path, "--history", job.workFolder.appending(path: "history").path], in: checkout, environment: config.environment(with: job.toolchain.developer), progress: MacNativeProgress(), events: events)
         do throws(Reason) {
             let files = [plan.update, plan.base].compactMap { $0 }
             guard let code = files.first else { throw Reason.notFound.with(["file": "base"]) }

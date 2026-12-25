@@ -112,8 +112,10 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
     /// The version of the wire format the engine's rooms speak (local wireless, LAN); engines
     /// that don't state one leave it nil, and builds without one only play with each other.
     public var roomProtocol: Int?
+    /// What it was compiled with; nil when the host didn't say.
+    public var compiler: Compiler?
 
-    public init(engine: EngineID, engineCommit: String, title: TitleID, gameBuild: GameBuildID, buildKey: Digest, chunks: [Chunk], engineData: Data = Data(), roomProtocol: Int? = nil) {
+    public init(engine: EngineID, engineCommit: String, title: TitleID, gameBuild: GameBuildID, buildKey: Digest, chunks: [Chunk], engineData: Data = Data(), roomProtocol: Int? = nil, compiler: Compiler? = nil) {
         self.engine = engine
         self.engineCommit = engineCommit
         self.title = title
@@ -122,6 +124,7 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
         self.chunks = chunks
         self.engineData = engineData
         self.roomProtocol = roomProtocol
+        self.compiler = compiler
     }
 
     /// The chunks a device needs: those without a variant and those for its GPU family.

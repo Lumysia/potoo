@@ -1,3 +1,4 @@
+import EngineTools
 import Foundation
 import PotooBuildHost
 import PotooInterface
@@ -26,6 +27,7 @@ struct PortFacts {
 
     let config: MacNativeConfig
     let checkout: URL
+    var developer: String?
 
     func ports() async throws(Reason) -> [String: Port] {
         try await ask(["ports"])
@@ -40,6 +42,20 @@ struct PortFacts {
         try await ask(["module", config.keys, file.path, title, isUpdate ? "update" : "base"])
     }
 
+    /// Whether the engine takes the macOS SDK of its developer folder. A library it makes can't be
+    /// made with one that has a space in its path.
+    func verdict() async throws(Reason) -> XcodeVerdict {
+        var verdict: XcodeVerdict = try .read(try await run(Self.compilers, []))
+        if developer?.contains(" ") == true { verdict.fits = false }
+        return verdict
+    }
+
+    private static let compilers = """
+    import json
+    from tools import macos_sdk
+    print(json.dumps({'fits': macos_sdk.sdk(dict(os.environ), ())[1] is not None, 'isTested': False, 'needs': str(macos_sdk.NEEDED)}))
+    """
+
     /// The engine's plan for a set of files. Without its own Python it can't open packages, and plans
     /// them with their versions unknown instead of saying so.
     func classify(_ arguments: [String]) async throws(Reason) -> String {
@@ -47,7 +63,7 @@ struct PortFacts {
     }
 
     private func run(_ script: String, _ arguments: [String]) async throws(Reason) -> String {
-        try await Tool.output(config.python, ["-B", "-c", Self.start, Self.ownPython + script] + arguments, in: checkout, environment: config.environment)
+        try await Tool.output(config.python, ["-B", "-c", Self.start, Self.ownPython + script] + arguments, in: checkout, environment: config.environment(with: developer))
     }
 
     private func ask<Answer: Decodable>(_ arguments: [String]) async throws(Reason) -> Answer {

@@ -40,6 +40,12 @@ extension Reason {
         case Reason.noEngineForDevice.code: "The build host has no engine that makes this version for this device."
         case Reason.engineNeedsNewerSystem.code: "The build host’s engine needs version \(details["version"] ?? "") or later of this device’s system."
         case Reason.engineNeedsNewerChip.code: "This device’s chip can’t run games made with the build host’s engine."
+        case Reason.noCompiler.code:
+            if let version = details["version"] {
+                "The build host’s Mac needs Xcode \(version) or later with its Metal Toolchain, in its Applications folder."
+            } else {
+                "The build host’s Mac needs Xcode with its Metal Toolchain, in its Applications folder."
+            }
         case Reason.engineNotForHost.code: "This engine doesn’t build games on this kind of computer."
         case Reason.launchFailed.code: "The game couldn’t start."
         case Reason.engineTooOld.code: "This copy of the game is too old to keep each player’s save apart. Update the game, then play."

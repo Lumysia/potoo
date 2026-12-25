@@ -1,3 +1,4 @@
+import EngineTools
 import Foundation
 @testable import MacNativeBuild
 import PotooBuildHost
@@ -11,6 +12,12 @@ struct FakeEngine {
 
     private static let files: [String: String] = [
         "tools/__init__.py": "",
+        "tools/macos_sdk.py": """
+        NEEDED = 26
+        def sdk(env, folders=None):
+            version = env['DEVELOPER_DIR'].rsplit('-', 1)[1]
+            return version, {} if int(version.split('.')[0]) >= NEEDED else None
+        """,
         "tools/open_packages.py": """
         import os, sys
         COMPRESSED = {'.nsz': '.nsp', '.xcz': '.xci'}
@@ -115,7 +122,7 @@ struct FakeEngine {
     let commit: String
     let builder: MacNativeBuilder
 
-    init() async throws {
+    init(xcodes: [Xcode] = []) async throws {
         let origin = root.appending(path: "origin")
         for (path, text) in Self.files {
             let file = origin.appending(path: path)
@@ -129,7 +136,7 @@ struct FakeEngine {
         commit = String(try await Tool.output("/usr/bin/git", ["-C", origin.path, "rev-parse", "HEAD"], environment: environment).prefix(9))
         let keys = root.appending(path: "keys")
         try Data(Self.keys.utf8).write(to: keys)
-        builder = MacNativeBuilder(config: MacNativeConfig(repository: origin.path, python: "/usr/bin/python3", keys: keys.path, home: root.appending(path: "home").path, path: "/usr/bin:/bin"), root: root.appending(path: "output"))
+        builder = MacNativeBuilder(config: MacNativeConfig(repository: origin.path, python: "/usr/bin/python3", keys: keys.path, home: root.appending(path: "home").path, path: "/usr/bin:/bin"), root: root.appending(path: "output"), xcodes: Xcodes(find: { xcodes }))
     }
 
     func file(_ name: String, _ text: String) throws -> URL {

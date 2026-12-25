@@ -825,6 +825,46 @@
         }
       }
     },
+    "Compiles with Xcode %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kompiliert mit Xcode %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compila con Xcode %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compile avec Xcode %@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode %@でコンパイルします。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Xcode %@ 编译。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Xcode %@ 編譯。"
+          }
+        }
+      }
+    },
     "Connecting to %@…": {
       "localizations": {
         "de": {
@@ -5548,6 +5588,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "系統"
+          }
+        }
+      }
+    },
+    "The build host’s Mac needs Xcode %@ or later with its Metal Toolchain, in its Applications folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Mac des Build-Hosts braucht Xcode %@ oder neuer mit der zugehörigen Metal Toolchain im Ordner „Programme“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Mac del host de compilación necesita Xcode %@ o posterior con su Metal Toolchain en la carpeta Aplicaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac de l’hôte de compilation nécessite Xcode %@ ou une version ultérieure avec sa Metal Toolchain dans le dossier Applications."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストのMacの「アプリケーション」フォルダに、Xcode %@以降とそのMetal Toolchainが必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机这台 Mac 需要在“应用程序”文件夹里装有 Xcode %@ 或更高版本，以及它的 Metal Toolchain。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置主機這部 Mac 的「應用程式」檔案夾中需要有 Xcode %@ 或以上版本，以及它的 Metal Toolchain。"
+          }
+        }
+      }
+    },
+    "The build host’s Mac needs Xcode with its Metal Toolchain, in its Applications folder.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Mac des Build-Hosts braucht Xcode mit der zugehörigen Metal Toolchain im Ordner „Programme“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Mac del host de compilación necesita Xcode con su Metal Toolchain en la carpeta Aplicaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac de l’hôte de compilation nécessite Xcode avec sa Metal Toolchain dans le dossier Applications."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ビルドホストのMacの「アプリケーション」フォルダに、XcodeとそのMetal Toolchainが必要です。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建主机这台 Mac 需要在“应用程序”文件夹里装有 Xcode 和它的 Metal Toolchain。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建置主機這部 Mac 的「應用程式」檔案夾中需要有 Xcode 和它的 Metal Toolchain。"
           }
         }
       }

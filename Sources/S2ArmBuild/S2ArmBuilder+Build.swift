@@ -26,7 +26,7 @@ extension S2ArmBuilder {
         let run = try await ScriptRun.run(
             python: app.runtime.appending(path: "bin/bash").path,
             arguments: ["-c", Self.start, "s2arm", app.script.path, job.packageFolder.path, "--keys", config.keys, "--fonts", app.resources.appending(path: "Fonts").path, "--title-id", job.manifest.title.rawValue, "--out", output.path, "--target", "mac", "--sign", "adhoc"],
-            in: app.engine, environment: app.environment(developer: config.developer, work: job.workFolder), progress: S2ArmProgress(), events: events
+            in: app.engine, environment: app.environment(developer: job.toolchain.developer, work: job.workFolder), progress: S2ArmProgress(), events: events
         )
         let packing = ContinuousClock.now
         events(S2ArmProgress.packing)

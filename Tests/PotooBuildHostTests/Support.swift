@@ -12,6 +12,7 @@ final class TestEngine: EngineBuilder {
 
     struct State {
         var toolchainVersion = "1"
+        var compilers: [String: Result<Compiler, Reason>] = [:]
         var ready: Set<String> = ["abc1234"]
         var unreachable: Set<String> = []
         var prepared: [String] = []
@@ -75,6 +76,9 @@ final class TestEngine: EngineBuilder {
     func setBannersOffline(_ offline: Bool) { state.withLock { $0.bannersOffline = offline } }
 
     func setToolchain(_ version: String) { state.withLock { $0.toolchainVersion = version } }
+    func setCompiler(_ compiler: Result<Compiler, Reason>, at commit: String = "abc1234") {
+        state.withLock { $0.compilers[commit] = compiler; $0.toolchainVersion = "\(compiler)" }
+    }
     func isGame(_ application: URL) -> Bool { application.lastPathComponent == "Game.app" }
     func hold() { state.withLock { $0.holding = true } }
     func failNext(at step: String, with reason: Reason = .buildFailed) { state.withLock { $0.failAt = step; $0.failure = reason } }
@@ -136,7 +140,11 @@ final class TestEngine: EngineBuilder {
     }
 
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
-        Toolchain(["compiler": state.withLock { $0.toolchainVersion }])
+        Toolchain(["compiler": state.withLock { $0.toolchainVersion }], compiler: try await compiler(at: manifest.engineCommit))
+    }
+
+    func compiler(at commit: String) async throws(Reason) -> Compiler? {
+        try state.withLock { $0.compilers[commit] }?.get()
     }
 
     static let unreadable = "unreadable"

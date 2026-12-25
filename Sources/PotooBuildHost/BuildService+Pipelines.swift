@@ -65,8 +65,8 @@ extension BuildService {
                 try update(job) { $0.clonedFrom = "build \(buildKey.rawValue)" }
             }
             let inputs = try stagedInputs(for: manifest)
-            let engineJob = EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: inputs.packages, codeMods: inputs.codeMods)
             let engine = try builder(for: manifest.engine)
+            let engineJob = EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: inputs.packages, codeMods: inputs.codeMods, toolchain: try await engine.toolchain(for: manifest))
             let part = try await build(engineJob, job: job) { events async throws(EngineFailure) in
                 try await engine.buildPipelines(engineJob, architecture: architecture, events: events)
             }

@@ -80,6 +80,25 @@ struct NextBuildTests {
         #expect(update(choice) == GameUpdate())
     }
 
+    @Test func onlyANewerCompilerThanTheKnownOneIsAnUpdate() {
+        let old = Compiler(version: "27.2", build: "27B52", metal: "1"), new = Compiler(version: "27.3", build: "27C47", metal: "2")
+        var installed = artifact(commit: "b", library: "library")
+        var catalog = catalog(HostGame(title: installed.title, name: "Made-up Game", base: "base", versions: versions("update"), next: [
+            NextBuild(after: installed, platform: .iOS, sources: ["base", "update"], remade: [.code, .shaderLibrary]),
+        ]))
+        let choice = PlayChoice(title: installed.title, host: "host", base: "base", update: "update", chosen: Date())
+        let update = { (made: Compiler?, now: Compiler?) -> GameUpdate? in
+            installed.compiler = made
+            catalog.engines[0].compilers = now.map { ["b": $0] }
+            return catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode)
+        }
+        #expect(update(old, new)?.estimate?.remakesShaders == true)
+        #expect(update(old, old) == nil)
+        #expect(update(new, old) == nil)
+        #expect(update(nil, new) == nil)
+        #expect(update(old, nil) == nil)
+    }
+
     @Test func aFirstDownloadCountsEveryPartTheDeviceTakes() {
         let shaders = Chunk(role: .shaderLibrary, digest: "library-g17p", size: 2700, variant: "g17p")
         let other = Chunk(role: .shaderLibrary, digest: "library-g16", size: 2500, variant: "g16")
