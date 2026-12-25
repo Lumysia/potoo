@@ -5,7 +5,7 @@ import SwiftUI
 struct LibraryView: View {
     @Bindable var model: LibraryModel
     @Environment(AppModel.self) private var app
-    @State private var getting: LibraryModel.Offer?
+    @State private var getting: GameOffer?
     @State private var gridWidth: CGFloat = 0
     @Environment(\.sheetOrigins) private var origins
     @Environment(\.showChoices) private var showChoices
@@ -41,7 +41,7 @@ struct LibraryView: View {
         }
         .controllerBar()
         .presentsSheet(item: $getting) { offer in
-            GetGameSheet(offer: offer, model: model).sheetSize()
+            GetGameSheet(offer: offer) { plan in await model.get(plan) }.sheetSize()
         }
     }
 
@@ -88,9 +88,9 @@ struct LibraryView: View {
                     VStack(spacing: 14) {
                         SectionHeading(title: Text("Available from \(shelf.host.name)"), count: Text("\(shelf.offers.count) Not Installed"))
                         CoverLayout(shelf.offers, isWide: isWide) { offer in
-                            OfferTile(offer: offer, isSelected: model.selection == offer.id) { getting = offer }
+                            OfferTile(offer: offer, isSelected: model.selection == offer.id) { actions.showDetail(offer.id) } get: { getting = offer }
                         } row: { offer in
-                            OfferRow(offer: offer, isSelected: model.selection == offer.id) { getting = offer }
+                            OfferRow(offer: offer, isSelected: model.selection == offer.id) { actions.showDetail(offer.id) } get: { getting = offer }
                         }
                     }
                 }
@@ -147,13 +147,8 @@ struct LibraryView: View {
         guard press.modifiers.isEmpty else { return .ignored }
         switch press.key {
         case .space:
-            if let game = model.selectedGame {
-                actions.showDetail(game.id)
-            } else if let offer = model.selectedOffer {
-                getting = offer
-            } else {
-                return .ignored
-            }
+            guard let selection = model.selectedGame?.id ?? model.selectedOffer?.id else { return .ignored }
+            actions.showDetail(selection)
         case .delete, .deleteForward:
             guard let game = model.selectedGame else { return .ignored }
             actions.remove(game.id)

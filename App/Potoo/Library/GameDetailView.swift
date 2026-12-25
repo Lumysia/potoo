@@ -5,6 +5,7 @@ import SwiftUI
 struct GameDetailView: View {
     @State private var model: GameDetailModel
     @State private var showsTitle = false
+    @State private var getting: GameOffer?
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.horizontalSizeClass) private var width
@@ -30,7 +31,7 @@ struct GameDetailView: View {
         .navigationTitle(showsTitle ? model.game?.name ?? "" : "")
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
-            if model.game != nil {
+            if model.isInLibrary {
                 ToolbarItem {
                     Button("Game Settings", systemImage: "gearshape", action: showSettings)
                         .controllerFocus(isInBar: true, action: showSettings)
@@ -40,6 +41,9 @@ struct GameDetailView: View {
         }
         .task { await model.follow() }
         .failureAlert($model.failure)
+        .presentsSheet(item: $getting) { offer in
+            GetGameSheet(offer: offer) { plan in await model.get(plan) }.sheetSize()
+        }
     }
 
     private var isWide: Bool { width == .regular }
@@ -111,7 +115,12 @@ struct GameDetailView: View {
         Section("Details") {
             facts(game)
             addOns
-            storageRow
+            if let download = model.download {
+                LabeledContent("Download Size") {
+                    Text(download, format: .byteCount(style: .file))
+                }
+            }
+            if model.isInLibrary { storageRow }
         }
     }
 
@@ -162,32 +171,22 @@ struct GameDetailView: View {
         app.confirmStop(model.title)
     }
 
+    private func get() {
+        getting = model.offer
+    }
+
     @ViewBuilder
     private func actionButtons(_ game: Game) -> some View {
         Group {
-            switch game.mainAction {
-            case .play:
-                AsyncButton {
-                    await app.play.play(model.title)
-                } label: {
-                    Label("Play", systemImage: "play.fill")
-                        .labelStyle(.titleAndIcon)
-                        .padding(.horizontal, 8)
+            if model.offer != nil {
+                Button(action: get) {
+                    Text("Get").padding(.horizontal, 8)
                 }
                 .buttonStyle(.borderedProminent)
-                .controllerFocus(isDefault: true, shape: .capsule)
-            case .install:
-                AsyncButton("Install") { await model.install() }
-                    .buttonStyle(.borderedProminent)
-                    .controllerFocus(isDefault: true, shape: .capsule)
-            case .stop(let isStoppable):
-                Button("Stop", systemImage: "stop.fill", action: stop)
-                    .labelStyle(.titleAndIcon)
-                    .buttonStyle(.borderedProminent)
-                    .controllerFocus(isDefault: true, shape: .capsule, action: stop)
-                    .disabled(!isStoppable)
-            case .view:
-                EmptyView()
+                .controllerFocus(isDefault: true, shape: .capsule, action: get)
+                .accessibilityLabel(Text("Get \(game.name)"))
+            } else {
+                mainButton(game)
             }
             if app.gameSigning != nil, blocker(of: game)?.asksForCertificate == true {
                 Button("Set Up Game Signing", action: setUpSigning)
@@ -204,6 +203,34 @@ struct GameDetailView: View {
                     .buttonStyle(.borderedProminent)
                     .controllerFocus(shape: .capsule)
             }
+        }
+    }
+
+    @ViewBuilder
+    private func mainButton(_ game: Game) -> some View {
+        switch game.mainAction {
+        case .play:
+            AsyncButton {
+                await app.play.play(model.title)
+            } label: {
+                Label("Play", systemImage: "play.fill")
+                    .labelStyle(.titleAndIcon)
+                    .padding(.horizontal, 8)
+            }
+            .buttonStyle(.borderedProminent)
+            .controllerFocus(isDefault: true, shape: .capsule)
+        case .install:
+            AsyncButton("Install") { await model.install() }
+                .buttonStyle(.borderedProminent)
+                .controllerFocus(isDefault: true, shape: .capsule)
+        case .stop(let isStoppable):
+            Button("Stop", systemImage: "stop.fill", action: stop)
+                .labelStyle(.titleAndIcon)
+                .buttonStyle(.borderedProminent)
+                .controllerFocus(isDefault: true, shape: .capsule, action: stop)
+                .disabled(!isStoppable)
+        case .view:
+            EmptyView()
         }
     }
 

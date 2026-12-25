@@ -18,6 +18,15 @@ nonisolated public struct Game: Identifiable, Hashable, Sendable {
         self.banner = banner
     }
 
+    @MainActor public init(offer: GameOffer, records: [PlayRecord], banner: URL?) {
+        id = offer.id
+        name = offer.game.name.resolved()
+        lastPlayed = records.map(\.ended).max()
+        install = InstallState(title: offer.id)
+        cover = offer.cover
+        self.banner = banner
+    }
+
     public var isInstalled: Bool { install.current != nil }
 
     public var hasUpdate: Bool { install.update != nil }

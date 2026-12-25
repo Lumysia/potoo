@@ -76,13 +76,39 @@ extension AppServices {
         await buildClient.catalog(of: choice.host)?.games.first { $0.title == title }
     }
 
+    func offers(of wanted: (TitleID) -> Bool) async -> [GameOffer] {
+        var found: [TitleID: [GameSource]] = [:]
+        for host in await buildClient.hosts() {
+            for game in await buildClient.catalog(of: host.id)?.games ?? [] where wanted(game.title) {
+                found[game.title, default: []].append(GameSource(host: host, game: game))
+            }
+        }
+        var offers: [GameOffer] = []
+        for sources in found.values.map(\.newestFirst) {
+            offers.append(GameOffer(sources: sources, cover: await covers.cover(of: sources[0].game, from: sources[0].host.id)))
+        }
+        return offers.sorted { $0.game.name.resolved().localizedStandardCompare($1.game.name.resolved()) == .orderedAscending }
+    }
+
+    func get(_ plan: InstallPlan) async throws(Reason) {
+        try await library.add(plan.game, from: plan.host)
+        try await library.choose(plan.choice())
+        try await installer.prepare(plan.game.title, on: nil)
+    }
+
     func friendRoomEntries(for title: TitleID) async -> [FriendRoomEntry] {
-        guard let compatibility = try? await sessions.compatibility(of: title) else { return [] }
+        var compatibility: RoomCompatibility?
+        var missing: Reason?
+        do throws(Reason) {
+            compatibility = try await sessions.compatibility(of: title)
+        } catch {
+            missing = error
+        }
         var entries: [FriendRoomEntry] = []
-        for room in await rooms.friendRooms() where room.pass.title == title || compatibility.meets(room.pass.compatibility) {
-            var unavailable: Reason?
-            if case .unavailable(let reason) = await rooms.availability(of: room.pass) { unavailable = reason }
-            entries.append(FriendRoomEntry(room: room, isForAnotherGame: room.pass.title != title, mismatch: compatibility.difference(from: room.pass.compatibility), unavailable: unavailable))
+        for room in await rooms.friendRooms() where room.pass.title == title || compatibility?.meets(room.pass.compatibility) == true {
+            var unavailable = missing
+            if unavailable == nil, case .unavailable(let reason) = await rooms.availability(of: room.pass) { unavailable = reason }
+            entries.append(FriendRoomEntry(room: room, isForAnotherGame: room.pass.title != title, mismatch: compatibility?.difference(from: room.pass.compatibility), unavailable: unavailable))
         }
         return entries
     }
