@@ -9,7 +9,7 @@ extension GameInstaller {
         guard let target = try catalog.engines.first(where: { $0.id == build.engine })?.traits.target(for: device) else { throw .noEngineForDevice }
         let manifest = BuildManifest(
             title: title, engine: build.engine, engineCommit: build.commit, target: target,
-            base: choice.base, update: choice.update, dlc: choice.dlc, codeMods: codeMods(of: choice).flatMap(\.files)
+            base: choice.base, update: choice.update, dlc: choice.dlc, codeMods: codeMods(of: choice, for: build.engine).flatMap(\.files)
         )
         let records = (try? await transact { db in try InstallTables.records(db) }) ?? []
         let held = Set(records.flatMap { $0.builds.flatMap { digests(of: $0) } }).filter { folder.has($0) }
@@ -38,7 +38,7 @@ extension GameInstaller {
         log.note("\(line) phase=\(preparation.submitted ? "resumed" : "started") built=\(preparation.artifact != nil)")
         do throws(Reason) {
             if !preparation.submitted {
-                try await client.submit(preparation.request, to: preparation.host, attachments: try await attachments(for: preparation.choice))
+                try await client.submit(preparation.request, to: preparation.host, attachments: try await attachments(for: preparation.choice, engine: preparation.request.manifest.engine))
                 try await commit(preparation) { $0.submitted = true }
                 log.note("\(line) phase=submitted")
             }
@@ -86,9 +86,14 @@ extension GameInstaller {
         choice.mods.filter { workshopKinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
     }
 
-    private func attachments(for choice: PlayChoice) async throws(Reason) -> [URL] {
+    /// A choice keeps the mods its engine can't use, for when the player goes back to one that can.
+    func codeMods(of choice: PlayChoice, for engine: EngineID) -> [ModSelection] {
+        codeMods(of: choice).filter { mod in workshopKinds[mod.kind].map { engines[engine]?.uses($0) ?? false } ?? false }
+    }
+
+    private func attachments(for choice: PlayChoice, engine: EngineID) async throws(Reason) -> [URL] {
         var files: [URL] = []
-        for mod in codeMods(of: choice) {
+        for mod in codeMods(of: choice, for: engine) {
             guard let workshop else { throw .modNotDownloaded }
             files += try await workshop.files(of: mod)
         }

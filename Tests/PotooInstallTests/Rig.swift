@@ -26,13 +26,13 @@ struct Rig {
     let clock: TestClock
     let opened = Opened()
 
-    static func make(availableBytes: Int64 = 100_000_000_000, world: FakeWorld = FakeWorld(), otherHosts: [FakeBuildHost] = [], thisMacChunks: (any ThisMacChunks)? = nil, announceCableWants: (@Sendable () -> Void)? = nil) async throws -> Rig {
+    static func make(engineMods: Set<Capability> = [.resourceMods, .codeMods, .codePlugins], availableBytes: Int64 = 100_000_000_000, world: FakeWorld = FakeWorld(), otherHosts: [FakeBuildHost] = [], thisMacChunks: (any ThisMacChunks)? = nil, announceCableWants: (@Sendable () -> Void)? = nil) async throws -> Rig {
         let host = FakeBuildHost(id: "build-host", name: "Studio", world: world, catalog: FakeSamples.catalog())
         try await host.publish(to: [person])
         for other in otherHosts { try await other.publish(to: [person]) }
         let device = DeviceInfo(id: "player-phone", deviceClass: .iPhone, os: OSVersion(26, 2), gpuArchitecture: "apple9")
         let engine = FakeEngineRuntime(device: device.id)
-        let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine)])
+        let engines = try EngineRegistry([EngineDescriptor(id: engine.engine, name: "Fake engine", runtime: engine, mods: engineMods)])
         let client = Switchboard(FakeBuildServiceClient(world: world, person: person, hosts: [host] + otherHosts))
         let libraryDatabase = try DatabaseQueue()
         let library = try Library(games: try HomeMenu(libraryDatabase), player: try DatabaseQueue())

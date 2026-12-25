@@ -57,6 +57,13 @@ public final class ModsModel {
         return item.entry.fits(title, build: build)
     }
 
+    /// The mods on this device that `engine` can use; all of them while the engine isn't known.
+    public func applied(by engine: EngineID?) -> [WorkshopItem] {
+        let present = items.filter(\.onDevice)
+        guard let descriptor = engine.flatMap({ services.engines[$0] }) else { return present }
+        return present.filter { kinds(of: $0).allSatisfy(descriptor.uses) }
+    }
+
     public func kinds(of item: WorkshopItem) -> [WorkshopKind] {
         item.entry.parts.compactMap { services.workshopKinds[$0.kind] }
     }

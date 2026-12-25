@@ -100,7 +100,7 @@ public enum Assembly {
         let first = EngineDescriptor(id: nxnative.engine, name: "nxnative", runtime: nxnative)
         #if os(macOS)
         let macNative = MacNativeRuntime(places: places, saves: nxnative)
-        return [first, EngineDescriptor(id: macNative.engine, name: "MacNativeGames", runtime: macNative)]
+        return [first, EngineDescriptor(id: macNative.engine, name: "MacNativeGames", runtime: macNative, mods: [])]
         #else
         return [first]
         #endif
