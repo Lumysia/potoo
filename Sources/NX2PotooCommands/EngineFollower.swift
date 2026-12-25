@@ -1,3 +1,4 @@
+import EngineTools
 import Foundation
 import PotooBuildHost
 import PotooHostBurrow
@@ -35,7 +36,8 @@ struct EngineFollower {
         await tell()
         #if os(macOS)
         while !Task.isCancelled {
-            let signals = FolderSignals(directories: [places.home, EngineFolder.root(in: places.home)] + EngineFolder.all(in: places.home).map(\.url))
+            let compilers = await Xcodes.folders()
+            let signals = FolderSignals(directories: [places.home, EngineFolder.root(in: places.home)] + EngineFolder.all(in: places.home).map(\.url) + compilers)
             do throws(Reason) {
                 let setups = try engines.read(places.settings == nil ? nil : try LocalHostSettings.stored.read())
                 if await service.use(setups) {
@@ -44,6 +46,10 @@ struct EngineFollower {
                 }
             } catch {
                 BuildHostServer.log("engines not read: \(error)")
+            }
+            if await service.readCompilers() {
+                await tell()
+                want.yield()
             }
             await signals.next()
             signals.cancel()

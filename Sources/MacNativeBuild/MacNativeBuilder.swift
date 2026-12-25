@@ -22,9 +22,11 @@ public struct MacNativeBuilder: EngineBuilder {
     let config: MacNativeConfig
     private let checkouts: EngineCheckouts
     private let known: KnownPorts
+    private let xcodes: Xcodes
 
-    public init(config: MacNativeConfig, root: URL) {
+    public init(config: MacNativeConfig, root: URL, xcodes: Xcodes = Xcodes()) {
         self.config = config
+        self.xcodes = xcodes
         let folder = root.appending(path: "macnative", directoryHint: .isDirectory)
         checkouts = EngineCheckouts(repository: config.repository, folder: folder.appending(path: "engines"), holds: "tools/builder_jobs", environment: ToolEnvironment(path: config.path))
         known = KnownPorts(folder: folder.appending(path: "ports"))
@@ -49,7 +51,20 @@ public struct MacNativeBuilder: EngineBuilder {
     }
 
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
-        try await XcodeFacts.toolchain(sdk: "macosx", environment: config.environment)
+        try await XcodeFacts.toolchain(of: xcode(at: manifest.engineCommit), sdk: "macosx", path: config.path)
+    }
+
+    public func compiler(at commit: String) async throws(Reason) -> Compiler? {
+        try await xcode(at: commit).compiler
+    }
+
+    private func xcode(at commit: String) async throws(Reason) -> Xcode {
+        let facts = try await facts(at: commit)
+        return try await xcodes.pick(for: commit) { xcode async throws(Reason) in
+            var facts = facts
+            facts.developer = xcode.developer
+            return try await facts.verdict()
+        }
     }
 
     public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
@@ -83,9 +98,9 @@ public struct MacNativeBuilder: EngineBuilder {
         }).engineData()
     }
 
-    func facts(at commit: String) async throws(Reason) -> PortFacts {
+    func facts(at commit: String, with developer: String? = nil) async throws(Reason) -> PortFacts {
         try config.prepareHome()
-        return PortFacts(config: config, checkout: try await checkouts.checkout(commit))
+        return PortFacts(config: config, checkout: try await checkouts.checkout(commit), developer: developer)
     }
 }
 

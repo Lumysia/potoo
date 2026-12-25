@@ -26,6 +26,7 @@ struct HostedEngine {
     var ready: Set<String> = []
     var current: String?
     var problem: Reason?
+    var compilers: [String: Result<Compiler, Reason>] = [:]
 
     var id: EngineID { setup.builder.traits.engine }
 
@@ -38,7 +39,17 @@ struct HostedEngine {
     var reading: String? { current ?? newestReady }
 
     var offer: EngineOffer? {
-        current.map { EngineOffer(traits: setup.builder.traits, versions: setup.versions.filter { ready.contains($0.commit) }, current: $0) }
+        current.map { EngineOffer(traits: setup.builder.traits, versions: setup.versions.filter { ready.contains($0.commit) }, current: $0, compilers: compilers.compactMapValues { try? $0.get() }) }
+    }
+
+    var described: HostEngine {
+        var found = HostEngine(traits: setup.builder.traits, versions: setup.versions, current: current, problem: problem)
+        switch current.flatMap({ compilers[$0] }) {
+        case .success(let compiler): found.compiler = compiler
+        case .failure(let reason): found.problem = problem ?? reason
+        case nil: break
+        }
+        return found
     }
 
     /// An engine goes on with the version it had until the one its owner wants is there.
@@ -68,7 +79,7 @@ extension BuildService {
     public func offers() -> [EngineOffer] { engines.compactMap(\.offer) }
 
     public func hostEngines() -> [HostEngine] {
-        engines.map { HostEngine(traits: $0.setup.builder.traits, versions: $0.setup.versions, current: $0.current, problem: $0.problem) }
+        engines.map(\.described)
     }
 
     /// Takes up changed setups without disturbing any build: what is queued or running goes on with
@@ -93,12 +104,14 @@ extension BuildService {
     /// Throws the first problem after trying them all.
     public func fetchEngines(changed: @Sendable () async -> Void = {}) async throws(Reason) {
         var failure: Reason?
+        if await readCompilers() { await changed() }
         for engine in engines where engine.setup.setting != .off && engine.setup.builder.traits.buildsOn.contains(.current) {
             let missing = engine.setup.versions.map(\.commit).filter { !engine.ready.contains($0) }
             for commit in missing.filter({ $0 == engine.wanted }) + missing.reversed().filter({ $0 != engine.wanted }) {
                 do throws(Reason) {
                     try await engine.setup.builder.prepare(commit)
                     settle(engine.id)
+                    await readCompilers(of: engine.id)
                 } catch {
                     failure = failure ?? error
                     settle(engine.id, failing: commit, because: error)
@@ -106,7 +119,36 @@ extension BuildService {
                 await changed()
             }
         }
+        failure = failure ?? engines.lazy.compactMap { engine in engine.current.flatMap { engine.compilers[$0] }?.failure }.first
         if let failure { throw failure }
+    }
+
+    /// Asks which compiler each engine version here builds with, now that one may have come or gone.
+    /// Nothing is built for it: a device sees a newer one as an update. False when nothing changed.
+    @discardableResult
+    public func readCompilers() async -> Bool {
+        var changed = false
+        for engine in engines where engine.setup.builder.traits.buildsOn.contains(.current) {
+            if await readCompilers(of: engine.id) { changed = true }
+        }
+        return changed
+    }
+
+    @discardableResult
+    private func readCompilers(of id: EngineID) async -> Bool {
+        guard let engine = engines.first(where: { $0.id == id }) else { return false }
+        var compilers: [String: Result<Compiler, Reason>] = [:]
+        for commit in engine.ready {
+            do throws(Reason) {
+                if let compiler = try await engine.setup.builder.compiler(at: commit) { compilers[commit] = .success(compiler) }
+            } catch {
+                compilers[commit] = .failure(error)
+            }
+        }
+        guard let index = engines.firstIndex(where: { $0.id == id }), engines[index].compilers != compilers else { return false }
+        engines[index].compilers = compilers
+        activityChanged.yield()
+        return true
     }
 
     private func settle(_ id: EngineID, failing commit: String? = nil, because problem: Reason? = nil) {
@@ -143,5 +185,11 @@ extension BuildService {
     /// The engines that read each game file, of those asked about it.
     static func readers(_ db: Database) throws -> [String: Set<EngineID>] {
         Dictionary(grouping: try SourceEngineRow.filter(Column("reads") == true).fetchAll(db), by: \.source).mapValues { Set($0.map { EngineID($0.engine) }) }
+    }
+}
+
+extension Result {
+    fileprivate var failure: Failure? {
+        if case .failure(let failure) = self { failure } else { nil }
     }
 }

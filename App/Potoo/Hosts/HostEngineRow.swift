@@ -25,6 +25,9 @@ struct HostEngineRow: View {
                     if let progress {
                         progress
                     }
+                    if let compiler = engine.engine.compiler {
+                        Text("Compiles with Xcode \(compiler.version).")
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)

@@ -18,11 +18,13 @@ public struct NXNativeBuilder: EngineBuilder {
     let config: NXNativeConfig
     private let checkouts: EngineCheckouts
     private let shaderChain: ShaderChain
+    private let xcodes: Xcodes
 
-    public init(config: NXNativeConfig, root: URL) {
+    public init(config: NXNativeConfig, root: URL, xcodes: Xcodes = Xcodes()) {
         self.config = config
-        checkouts = EngineCheckouts(repository: config.repository, folder: root.appending(path: "engines"), holds: "scripts", environment: config.environment)
-        shaderChain = ShaderChain(checkouts: checkouts, python: config.python, environment: config.environment)
+        self.xcodes = xcodes
+        checkouts = EngineCheckouts(repository: config.repository, folder: root.appending(path: "engines"), holds: "scripts", environment: config.environment())
+        shaderChain = ShaderChain(checkouts: checkouts, python: config.python, environment: config.environment())
     }
 
     public func isGame(_ application: URL) -> Bool {
@@ -38,12 +40,32 @@ public struct NXNativeBuilder: EngineBuilder {
     }
 
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
-        try await XcodeFacts.toolchain(sdk: manifest.target.platform == .iOS ? "iphoneos" : "macosx", environment: config.environment)
+        try await XcodeFacts.toolchain(of: xcode(at: manifest.engineCommit), sdk: manifest.target.platform == .iOS ? "iphoneos" : "macosx", path: config.path)
     }
+
+    public func compiler(at commit: String) async throws(Reason) -> Compiler? {
+        try await xcode(at: commit).compiler
+    }
+
+    private func xcode(at commit: String) async throws(Reason) -> Xcode {
+        let tools = try await checkout(commit).appending(path: "dm/gfx/tools").path
+        return try await xcodes.pick(for: commit) { [config] xcode async throws(Reason) in
+            try .read(try await Tool.output(config.python, ["-B", "-c", Self.verdict, tools], environment: config.environment(with: xcode.developer)))
+        }
+    }
+
+    /// The engine's own check of a Metal compiler: the one its shaders were tested with is in its
+    /// repository, and it takes others down to an oldest one.
+    private static let verdict = """
+    import json, sys
+    sys.path.insert(0, sys.argv[1])
+    import own_compilers
+    print(json.dumps({'fits': not own_compilers.check_metal(), 'isTested': not own_compilers.other_metal(), 'needs': own_compilers.XCODE_VERSION}))
+    """
 
     public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
         let extractor = try await checkout(commit).appending(path: "dm/tools/nx_extract_bin/nx_extract")
-        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", control.path], environment: config.environment, success: Self.someUnreadable)
+        let listing = try await Tool.output(extractor.path, [config.keys, "--contents"] + files.map(\.path) + ["--control", control.path], environment: config.environment(), success: Self.someUnreadable)
         return Self.descriptions(fromContents: listing, count: files.count).enumerated().map { index, description in
             description.map {
                 var found = $0
@@ -144,7 +166,7 @@ public struct NXNativeBuilder: EngineBuilder {
         let log = job.workFolder.appending(path: "pack-shaders.log")
         let step: (ok: Bool, summary: String)
         do throws(Reason) {
-            let count = try await ShaderPacks(python: config.python, environment: config.environment).pack(folder, with: checkout, earlier: job.earlier, log: log)
+            let count = try await ShaderPacks(python: config.python, environment: config.environment(with: job.toolchain.developer)).pack(folder, with: checkout, earlier: job.earlier, log: log)
             step = (true, (try? String(contentsOf: log, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)) ?? "\(count) libraries")
         } catch {
             step = (false, "the library goes out as it is: \(error)")
@@ -161,7 +183,7 @@ public struct NXNativeBuilder: EngineBuilder {
         var made = false
         if let checkout = try? await checkout(job.manifest.engineCommit) {
             let log = job.workFolder.appending(path: "prewarm-host.log")
-            made = (try? await Tool.execute("/usr/bin/make", ["-s", "-C", checkout.appending(path: "dm/host").path, "GAME=\(game)", "gen/\(game)/dmhost"], environment: config.environment, log: log)) != nil
+            made = (try? await Tool.execute("/usr/bin/make", ["-s", "-C", checkout.appending(path: "dm/host").path, "GAME=\(game)", "gen/\(game)/dmhost"], environment: config.environment(with: job.toolchain.developer), log: log)) != nil
         }
         events(.stepEnded(StepOutcome(name: "prewarm host", ok: true, warning: !made, summary: made ? "the game's Mac host" : "no Mac host of this game: the device compiles the prewarm pipelines", elapsed: ContinuousClock.now - started)))
     }
@@ -178,7 +200,7 @@ public struct NXNativeBuilder: EngineBuilder {
         } catch {
             throw EngineFailure(step: "prepare", logTail: [], reason: Reason(error))
         }
-        return try await ScriptRun.run(python: config.python, arguments: [checkout.appending(path: "scripts/build_ipa_from_nsp.py").path] + arguments, in: checkout, environment: config.environment, progress: NXNativeProgress(), events: events)
+        return try await ScriptRun.run(python: config.python, arguments: [checkout.appending(path: "scripts/build_ipa_from_nsp.py").path] + arguments, in: checkout, environment: config.environment(with: job.toolchain.developer), progress: NXNativeProgress(), events: events)
     }
 
     func arguments(for job: EngineJob, gpu: String) throws(Reason) -> [String] {

@@ -16,7 +16,7 @@ extension BuildService {
             if let built = try usableArtifact(for: key) {
                 artifact = built
             } else {
-                let staged = try await timed("stage the sources and the build folder", job: job, summary: { "host: started from \($0.startedFrom)" }) { () async throws(Reason) in try prepare(job, manifest: manifest, buildKey: key) }
+                let staged = try await timed("stage the sources and the build folder", job: job, summary: { "host: started from \($0.startedFrom)" }) { () async throws(Reason) in try prepare(job, manifest: manifest, buildKey: key, toolchain: toolchain) }
                 let engineJob = staged.job
                 let output = try await build(engineJob, job: job) { events async throws(EngineFailure) in
                     try await engine.build(engineJob, events: events)
@@ -79,7 +79,7 @@ extension BuildService {
         var startedFrom: String
     }
 
-    private func prepare(_ job: BuildJobID, manifest: BuildManifest, buildKey: Digest) throws(Reason) -> StagedJob {
+    private func prepare(_ job: BuildJobID, manifest: BuildManifest, buildKey: Digest, toolchain: Toolchain) throws(Reason) -> StagedJob {
         let (packageFolder, codeMods) = try stagedInputs(for: manifest)
         let folder = layout.job(job)
         let work = folder.appending(path: "work")
@@ -98,7 +98,7 @@ extension BuildService {
             try update(job) { $0.clonedFrom = source?.name }
             startedFrom = source?.why ?? "an empty folder: no earlier build of this game on this host"
         }
-        return StagedJob(job: EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: packageFolder, codeMods: codeMods, earlier: try earlierBuilds(for: manifest)), startedFrom: startedFrom)
+        return StagedJob(job: EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: packageFolder, codeMods: codeMods, earlier: try earlierBuilds(for: manifest), toolchain: toolchain), startedFrom: startedFrom)
     }
 
     private func earlierBuilds(for manifest: BuildManifest) throws(Reason) -> [EarlierBuild] {
@@ -223,7 +223,7 @@ extension BuildService {
             pairs.append((part, try await ingest(part)))
         }
         let manifest = engineJob.manifest
-        let artifact = ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: output.gameBuild, buildKey: engineJob.buildKey, chunks: pairs.map(\.chunk), engineData: try builder(for: manifest.engine).engineData(for: pairs))
+        let artifact = ArtifactManifest(engine: manifest.engine, engineCommit: manifest.engineCommit, title: manifest.title, gameBuild: output.gameBuild, buildKey: engineJob.buildKey, chunks: pairs.map(\.chunk), engineData: try builder(for: manifest.engine).engineData(for: pairs), compiler: engineJob.toolchain.compiler)
         let snapshotName = try ContentStore.fileName(of: engineJob.buildKey)
         let snapshot = layout.snapshot(named: snapshotName)
         try FileCloner.remove(snapshot)

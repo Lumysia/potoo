@@ -100,7 +100,7 @@ extension HostCatalog {
     }
 
     /// The update a device that has `installed`, made from `made`, gets to play `choice`: a build
-    /// with what this host builds with now, or of other game files or code mods than `made`;
+    /// with the engine or a newer compiler this host builds with now, or of other game files or code mods than `made`;
     /// `codeMods` gives the mods of a choice that go into a build with an engine. Nil when
     /// `installed` already is that build. The size is known only when the code mods stay and
     /// the host has looked ahead at that build.
@@ -109,7 +109,7 @@ extension HostCatalog {
         let keepsCode = made.map { codeMods($0, installed.engine) == codeMods(choice, build?.engine ?? installed.engine) } ?? true
         let isRechosen = made.map { !choice.hasTheSameGameFiles(as: $0) } == true || !keepsCode
         guard let build else { return isRechosen ? GameUpdate() : nil }
-        guard isRechosen || build != installed.builtWith else { return nil }
+        guard isRechosen || build != installed.builtWith || engines.contains(where: { $0.hasNewerCompiler(than: installed) }) else { return nil }
         return GameUpdate(estimate: keepsCode ? next(of: choice, with: build, for: device).map { GameUpdate.Estimate(from: installed, to: $0, on: device) } : nil)
     }
 

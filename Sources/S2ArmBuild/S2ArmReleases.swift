@@ -119,11 +119,11 @@ struct S2ArmApp: Sendable {
     }
 
     /// What its launcher sets, with everything it keeps between runs inside `work`.
-    func environment(developer: String, work: URL) -> ToolEnvironment {
+    func environment(developer: String?, work: URL) -> ToolEnvironment {
         let python = runtime.appending(path: "python/bin/python3").path, host = host.appending(path: "Contents/MacOS/s2arm-host").path
         let cache = work.appending(path: "cache", directoryHint: .isDirectory), scratch = work.appending(path: "tmp", directoryHint: .isDirectory)
         var variables = [
-            "LC_ALL": "C", "TMPDIR": scratch.path, "DEVELOPER_DIR": developer, "S2A_DEVELOPER_DIR": developer,
+            "LC_ALL": "C", "TMPDIR": scratch.path,
             "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1", "S2A_PY": python, "S2A_PYTHON": python,
             "S2A_PREBUILT_TOOLS": engine.appending(path: "Binaries/Prepare").path, "S2A_REWRITER_BUNDLED": runtime.appending(path: "bin/s2a-rewrite").path,
             "S2A_NX_UNPACK": reader.path, "S2A_SHELL": resources.appending(path: "Shell").path,
@@ -133,6 +133,7 @@ struct S2ArmApp: Sendable {
             "S2A_RUN_ROOT": work.appending(path: "run").path, "S2A_JOB_TMP": scratch.path, "S2A_BEAT_S": "5",
             "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "GIT_CEILING_DIRECTORIES": resources.path,
         ]
+        for name in ["DEVELOPER_DIR", "S2A_DEVELOPER_DIR"] { variables[name] = developer }
         for (name, folder) in Self.caches { variables[name] = cache.appending(path: folder).path }
         return ToolEnvironment(path: "\(runtime.path)/python/bin:\(runtime.path)/bin:/usr/bin:/bin:/usr/sbin:/sbin", variables: variables)
     }

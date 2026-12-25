@@ -1,3 +1,4 @@
+import EngineTools
 import Foundation
 @testable import MacNativeBuild
 import PotooBuildHost
@@ -65,6 +66,18 @@ struct MacNativeBuilderTests {
         let damaged = await #expect(throws: EngineFailure.self) { try await engine.builder.build(engine.job()) { _ in } }
         #expect(damaged?.step == "code")
         #expect(damaged?.reason.details["error"] == "the game is damaged")
+    }
+
+    @Test func itTakesTheNewestXcodeWithTheSDKItWantsWhosePathHasNoSpace() async throws {
+        let xcodes = ["/Old/Xcode-25.4", "/Apps/Xcode-26.1", "/Big Disk/Xcode-27.3"].map { path in
+            Xcode(developer: path, compiler: Compiler(version: String(path.suffix(4)), build: "1", metal: "1"))
+        }
+        let engine = try await FakeEngine(xcodes: xcodes)
+        defer { engine.remove() }
+        #expect(try await engine.builder.compiler(at: engine.commit)?.version == "26.1")
+        let old = try await FakeEngine(xcodes: [xcodes[0]])
+        defer { old.remove() }
+        await #expect(throws: Reason.noCompiler.with(["version": "26"])) { try await old.builder.compiler(at: old.commit) }
     }
 
     @Test func aFolderItsLibrariesCannotBeMadeInIsRefused() {

@@ -57,6 +57,29 @@ struct NXNativeBuildTests {
         #expect(throws: Reason.self) { try MainModule.buildID(infoPlist: framework.appending(path: "Info.plist")) }
     }
 
+    @Test func itBuildsWithTheXcodeItsShadersWereTestedWith() async throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "compilers-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = root.appending(path: "engines/abcdef1")
+        for folder in ["scripts", "dm/gfx/tools"] { try FileManager.default.createDirectory(at: engine.appending(path: folder), withIntermediateDirectories: true) }
+        try Data("""
+        import os
+        XCODE_VERSION = '27.2'
+        def other_metal(): return [] if os.environ['DEVELOPER_DIR'] == '/27.2' else ['other']
+        def check_metal():
+            print('note: untested')
+            return 'too old' if os.environ['DEVELOPER_DIR'] == '/26.0' else ''
+        """.utf8).write(to: engine.appending(path: "dm/gfx/tools/own_compilers.py"))
+        let picked = { (versions: [String]) async throws -> String? in
+            let found = versions.map { Xcode(developer: "/\($0)", compiler: Compiler(version: $0, build: "1", metal: "1")) }
+            let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/nowhere", python: "/usr/bin/python3", keys: "/keys"), root: root, xcodes: Xcodes(find: { found }))
+            return try await builder.compiler(at: "abcdef1")?.version
+        }
+        #expect(try await picked(["26.0", "27.2", "27.3"]) == "27.2")
+        #expect(try await picked(["26.0", "27.3"]) == "27.3")
+        await #expect(throws: Reason.noCompiler.with(["version": "27.2"])) { try await picked(["26.0"]) }
+    }
+
     @Test func argumentsNameOnlyStagedInputsAndExplicitChoices() throws {
         let root = URL(filePath: "/host")
         let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/repo", python: "/py", keys: "/keys/prod.keys"), root: root)

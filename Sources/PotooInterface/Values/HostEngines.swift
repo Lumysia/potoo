@@ -84,11 +84,14 @@ public struct EngineOffer: Codable, Hashable, Sendable, Identifiable {
     public var versions: [EngineVersion]
     /// The commit of the version the host builds with when nobody asks for another.
     public var current: String
+    /// What the host compiles each version with, by its commit; nil from a host that doesn't say.
+    public var compilers: [String: Compiler]?
 
-    public init(traits: EngineTraits, versions: [EngineVersion], current: String) {
+    public init(traits: EngineTraits, versions: [EngineVersion], current: String, compilers: [String: Compiler]? = nil) {
         self.traits = traits
         self.versions = versions
         self.current = current
+        self.compilers = compilers
     }
 
     public var id: EngineID { traits.engine }
@@ -159,12 +162,15 @@ public struct HostEngine: Codable, Hashable, Sendable, Identifiable {
     public var current: String?
     /// Why the host can't build with the version its owner chose.
     public var problem: Reason?
+    /// What it compiles that version with.
+    public var compiler: Compiler?
 
-    public init(traits: EngineTraits, versions: [EngineVersion], current: String?, problem: Reason? = nil) {
+    public init(traits: EngineTraits, versions: [EngineVersion], current: String?, problem: Reason? = nil, compiler: Compiler? = nil) {
         self.traits = traits
         self.versions = versions
         self.current = current
         self.problem = problem
+        self.compiler = compiler
     }
 
     public var id: EngineID { traits.engine }

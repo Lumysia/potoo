@@ -1,11 +1,17 @@
 import Foundation
 import PotooInterface
 
-public struct Toolchain: Codable, Hashable, Sendable {
+public struct Toolchain: Hashable, Sendable {
+    /// What a build key is made from.
     public var components: [String: String]
+    public var compiler: Compiler?
+    /// The developer folder every tool of the build runs with.
+    public var developer: String?
 
-    public init(_ components: [String: String]) {
+    public init(_ components: [String: String], compiler: Compiler? = nil, developer: String? = nil) {
         self.components = components
+        self.compiler = compiler
+        self.developer = developer
     }
 }
 
@@ -30,8 +36,10 @@ public struct EngineJob: Sendable {
     public var codeMods: [URL]
     /// This game's first, each game's newest first.
     public var earlier: [EarlierBuild]
+    /// The one its key names, whatever is installed meanwhile.
+    public var toolchain: Toolchain
 
-    public init(manifest: BuildManifest, buildKey: Digest, workFolder: URL, outputFolder: URL, packageFolder: URL, codeMods: [URL], earlier: [EarlierBuild] = []) {
+    public init(manifest: BuildManifest, buildKey: Digest, workFolder: URL, outputFolder: URL, packageFolder: URL, codeMods: [URL], earlier: [EarlierBuild] = [], toolchain: Toolchain = Toolchain([:])) {
         self.manifest = manifest
         self.buildKey = buildKey
         self.workFolder = workFolder
@@ -39,6 +47,7 @@ public struct EngineJob: Sendable {
         self.packageFolder = packageFolder
         self.codeMods = codeMods
         self.earlier = earlier
+        self.toolchain = toolchain
     }
 }
 
@@ -166,6 +175,10 @@ public protocol EngineBuilder: Sendable {
     func prepare(_ commit: String) async throws(Reason)
 
     func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain
+
+    /// What the engine at `commit`, which is ready, compiles with here: the newest installed compiler
+    /// it was tested with, or else the newest it takes. Nil when it has no compiler to choose.
+    func compiler(at commit: String) async throws(Reason) -> Compiler?
 
     func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?]
 

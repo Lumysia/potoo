@@ -22,13 +22,15 @@ public struct S2ArmBuilder: EngineBuilder {
     let config: S2ArmConfig
     let releases: S2ArmReleases
     private let unsupported: UnsupportedGames
+    private let xcodes: Xcodes
 
     public init(config: S2ArmConfig, root: URL) {
         self.init(config: config, root: root, unpack: S2ArmReleases.unpackingImages)
     }
 
-    init(config: S2ArmConfig, root: URL, unpack: @escaping S2ArmReleases.Unpack) {
+    init(config: S2ArmConfig, root: URL, xcodes: Xcodes = Xcodes(), unpack: @escaping S2ArmReleases.Unpack) {
         self.config = config
+        self.xcodes = xcodes
         let folder = root.appending(path: "s2arm", directoryHint: .isDirectory)
         releases = S2ArmReleases(releases: config.releases, folder: folder.appending(path: "engines"), unpack: unpack)
         unsupported = UnsupportedGames(file: folder.appending(path: "unsupported.json"))
@@ -52,9 +54,18 @@ public struct S2ArmBuilder: EngineBuilder {
     }
 
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
-        var toolchain = try await XcodeFacts.toolchain(sdk: "macosx", environment: ToolEnvironment(path: S2ArmConfig.environment.path, variables: ["DEVELOPER_DIR": config.developer]))
+        var toolchain = try await XcodeFacts.toolchain(of: xcode(at: manifest.engineCommit), sdk: "macosx", path: S2ArmConfig.environment.path)
         toolchain.components["packing"] = MadeGame.packing
         return toolchain
+    }
+
+    public func compiler(at commit: String) async throws(Reason) -> Compiler? {
+        try await xcode(at: commit).compiler
+    }
+
+    /// Its own launcher takes the newest one installed, whichever that is.
+    private func xcode(at commit: String) async throws(Reason) -> Xcode {
+        try await xcodes.pick(for: commit) { _ in XcodeVerdict(fits: true) }
     }
 
     public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
