@@ -29,8 +29,8 @@ struct PairedGameRoomTests {
             await base.device.engine.setSharedPlay(SharedPlay(ids: playerIDs, version: playerVersion), of: mine.title)
             await friend.engine.setSharedPlay(SharedPlay(ids: friendIDs, version: friendVersion), of: theirs.title)
             let spec = RoomSpec(title: theirs.title, gameName: theirs.name.resolved(), compatibility: try await friend.sessions.compatibility(of: theirs.title), capacity: 4)
-            let room = try await friend.rooms.open(spec, as: try await friend.sessions.hostSeat(for: theirs.title))
-            _ = try await friend.sessions.start(LaunchRequest(title: theirs.title, room: .hosting(room.id)), decisions: FakeLaunchDecisions())
+            let room = try await friend.rooms.open(spec, as: try await friend.sessions.seat(for: theirs.title, in: .friends))
+            _ = try await friend.sessions.start(LaunchRequest(title: theirs.title, room: room.id), decisions: FakeLaunchDecisions())
             return Pair(player: base.device, friend: friend, room: room)
         }
     }
@@ -46,6 +46,8 @@ struct PairedGameRoomTests {
 
         let play = PlayModel(services: services)
         #expect(await play.join(entry.room.pass) == nil)
+        #expect(play.panel?.title == Self.mine.title && play.panel?.opening == .room(pair.room.id))
+        await play.start(in: pair.room.id)
         let session = try #require(await services.sessions.current())
         #expect(session.title == Self.mine.title && session.room == pair.room.id)
         #expect(await pair.friend.rooms.state(of: pair.room.id)?.seats.seats.count == 2)
@@ -76,7 +78,7 @@ struct PairedGameRoomTests {
         await pair.friend.rooms.close(pair.room.id)
         let theirs = try await pair.friend.sessions.compatibility(of: Self.theirs.title)
         let spec = RoomSpec(title: Self.theirs.title, gameName: Self.theirs.name.resolved(), compatibility: theirs, capacity: 4)
-        _ = try await pair.friend.rooms.openPublic(spec, as: try await pair.friend.sessions.hostSeat(for: Self.theirs.title), consented: true)
+        _ = try await pair.friend.rooms.openPublic(spec, as: try await pair.friend.sessions.seat(for: Self.theirs.title, in: .public), consented: true)
         let mine = try await pair.player.sessions.compatibility(of: Self.mine.title)
         #expect(await pair.player.rooms.publicRooms(title: Self.mine.title, compatibility: mine).map(\.details.title) == [Self.theirs.title])
     }

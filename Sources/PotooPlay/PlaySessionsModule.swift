@@ -82,7 +82,6 @@ public actor PlaySessionsModule: PlaySessions {
             connection = try await followed.runtime.start(plan)
         } catch {
             LaunchPreparation.log.problem("start session=\(plan.id.rawValue) reason=\(error.code)")
-            if let room = followed.room { await parts.rooms?.leave(room) }
             throw error
         }
         LaunchPreparation.log.note("start session=\(plan.id.rawValue) phase=engine-started")
@@ -94,7 +93,6 @@ public actor PlaySessionsModule: PlaySessions {
             } catch {
                 LaunchPreparation.log.problem("start session=\(plan.id.rawValue) phase=attach reason=\(error.code)")
                 startedSignals[plan.id] = nil
-                await rooms.leave(room)
                 await end(connection)
                 throw error
             }
@@ -105,10 +103,10 @@ public actor PlaySessionsModule: PlaySessions {
         return plan.id
     }
 
-    public func hostSeat(for title: TitleID) async throws(Reason) -> SeatRequest {
+    public func seat(for title: TitleID, in kind: RoomState.Kind) async throws(Reason) -> SeatRequest {
         guard let identity else { throw .noOnlineIdentity }
         guard let build = await parts.installer.state(of: title).current else { throw .notInstalled }
-        return try await parts.seat(under: identity, runtime: try parts.engines.runtime(for: build), compatibility: try await parts.compatibility(of: build))
+        return try await parts.seat(for: build, under: kind == .public ? .random() : identity)
     }
 
     public func compatibility(of title: TitleID) async throws(Reason) -> RoomCompatibility {
@@ -452,7 +450,7 @@ public actor PlaySessionsModule: PlaySessions {
 
     private func meet(_ room: RoomRef, in session: SessionID) async {
         guard let state = await parts.rooms?.state(of: room), case .friends = state.kind else { return }
-        var people = Set(state.seats.seats.filter { $0.device != device.id }.map(\.person))
+        var people = Set(state.seats.seats.filter { state.playing.contains($0.number) && $0.device != device.id }.map(\.person))
         if let identity { people.remove(identity) }
         companions[session, default: []].formUnion(people)
     }

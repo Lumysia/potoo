@@ -124,6 +124,6 @@ public final class RoomModel {
 
     public func silentPairs() -> [(from: Int, to: Int)] {
         guard let state, let diagnostics else { return [] }
-        return diagnostics.silentPairs(among: state.seats.seats.map(\.number))
+        return diagnostics.silentPairs(among: state.playingSeats.map(\.number))
     }
 }

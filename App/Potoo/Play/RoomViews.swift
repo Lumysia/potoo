@@ -154,7 +154,7 @@ struct RoomView: View {
             }
         } actions: {
             RoomActionBar(lobby: lobby, isHost: state.isHost) {
-                await play.startHosting(model.id)
+                await play.start(in: model.id)
             } end: {
                 askToEnd()
             }

@@ -76,7 +76,7 @@ struct NowPlayingTests {
         let other = room(seats: [seat(1, "me")], capacity: 4, mine: 1)
         #expect(NowPlaying.make(session: session(in: "elsewhere"), room: other)?.room == nil)
         let joined = room(seats: [seat(1, "me")], capacity: 4, isHost: false, mine: 1)
-        #expect(NowPlaying.make(session: nil, room: joined) == nil)
+        #expect(NowPlaying.make(session: nil, room: joined)?.room?.isHost == false)
     }
 
     @Test func homeLeadsWithWhatRunsAndItsButtonGoesBackToIt() throws {
@@ -121,7 +121,7 @@ struct NowPlayingTests {
         #expect(play.now?.isRunning == false)
         #expect(play.now?.room?.players == 1)
 
-        await play.startHosting(id)
+        await play.start(in: id)
         try await eventually { play.now?.isRunning == true }
         #expect(play.now?.room?.id == id)
         #expect(play.now?.room?.others.isEmpty == true)

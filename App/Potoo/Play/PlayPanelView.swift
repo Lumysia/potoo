@@ -49,6 +49,11 @@ struct PlayPanelView: View {
             play.cancelLaunch()
             return true
         }
+        .onChange(of: play.roomToShow) { _, room in
+            guard let room else { return }
+            path.show(room)
+            play.roomToShow = nil
+        }
         .question(Binding(get: { play.roomInTheWay }, set: { play.roomInTheWay = $0 }), style: .alert, roomInTheWay)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -137,7 +142,12 @@ enum PlayPanelPage: Hashable {
 
 extension [PlayPanelPage] {
     mutating func show(_ room: RoomRef) {
-        removeAll { $0 == .createRoom || $0 == .publicConsent(.create) || $0 == .room(room) }
+        removeAll { page in
+            switch page {
+            case .createRoom, .publicConsent, .room: true
+            case .together, .joinWithLink, .friendRooms, .publicRooms: false
+            }
+        }
         append(.room(room))
     }
 }

@@ -34,6 +34,7 @@ public actor FakeWorld {
         weak var admitter: (any RoomAdmitter)?
         var ticket: Data
         var seats: SeatTable?
+        var playing: Set<DeviceRef> = []
         var chat = RoomChatLog()
         var closed = false
         var flows: [[Int]: Int] = [:]
@@ -186,6 +187,16 @@ public actor FakeWorld {
         for seat in before where !seats.seats.contains(where: { $0.device == seat.device }) { say(.left, by: seat, in: seats.room) }
         for seat in seats.seats where !before.contains(where: { $0.device == seat.device }) { say(.joined, by: seat, in: seats.room) }
         hub.send(.room(seats.room))
+    }
+
+    func connect(_ device: DeviceRef, _ isConnected: Bool, in room: RoomRef) {
+        if isConnected { rooms[room]?.playing.insert(device) } else { rooms[room]?.playing.remove(device) }
+        hub.send(.room(room))
+    }
+
+    func playing(in room: RoomRef) -> Set<Int> {
+        guard let entry = rooms[room] else { return [] }
+        return Set((entry.seats?.seats ?? []).filter { entry.playing.contains($0.device) }.map(\.number))
     }
 
     func seats(of room: RoomRef) -> SeatTable? {

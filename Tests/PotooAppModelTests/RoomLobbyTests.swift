@@ -10,10 +10,10 @@ struct RoomLobbyTests {
     let host = Seat(number: 1, person: "host", device: "d1", userSlot: .primary, account: "00000000000000a1", name: "Wren")
     let guest = Seat(number: 2, person: "guest", device: "d2", userSlot: .primary, account: "00000000000000b2", name: "Juniper")
 
-    func room(_ seats: [Seat], isHost: Bool = true) -> RoomState {
+    func room(_ seats: [Seat], isHost: Bool = true, playing: Set<Int> = [1, 2]) -> RoomState {
         RoomState(
             id: "room-1", host: "host", title: "0100000000010000", gameName: "Lantern Valley", compatibility: RoomCompatibility(gameBuild: "b1"), capacity: isHost ? 4 : nil,
-            kind: .friends, seats: SeatTable(room: "room-1", version: 1, seats: seats), seat: isHost ? 1 : 2, hosting: isHost ? RoomState.Hosting(access: .allFriends) : nil
+            kind: .friends, seats: SeatTable(room: "room-1", version: 1, seats: seats), seat: isHost ? 1 : 2, playing: playing, hosting: isHost ? RoomState.Hosting(access: .allFriends) : nil
         )
     }
 
@@ -52,11 +52,18 @@ struct RoomLobbyTests {
         #expect(playing.status == .playing(players: 1))
     }
 
-    @Test func aGuestNeverStartsTheRoom() {
-        let lobby = RoomLobby(state: room([host, guest], isHost: false), diagnostics: checks(), session: session(in: "room-1"))
-        #expect(lobby.start == .hostStarts)
+    @Test func aGuestStartsItsOwnGameLikeTheHost() {
+        let lobby = RoomLobby(state: room([host, guest], isHost: false), diagnostics: checks(), session: nil)
+        #expect(lobby.start == .ready)
         #expect(lobby.capacity == nil)
         #expect(lobby.places.count == 2)
+        #expect(RoomLobby(state: room([host, guest], isHost: false), diagnostics: checks(), session: session(in: "room-1")).start == .running)
+    }
+
+    @Test func someoneWhoOnlySitsInTheRoomIsNotWaitedFor() {
+        let lobby = RoomLobby(state: room([host, guest], playing: [1]), diagnostics: checks(), session: session(in: "room-1"))
+        #expect(lobby.status == .playing(players: 1))
+        #expect(lobby.players == 2)
     }
 
     @Test func whileTheGameRunsTheLineNamesWhoIsNotHeardYetThenTheSession() {
@@ -93,7 +100,7 @@ struct RoomLobbyTests {
         #expect(model.invited == [friend])
         #expect(!model.canInvite(friend))
 
-        await play.startHosting(id)
+        await play.start(in: id)
         await model.reload()
         #expect(model.lobby?.start == .running)
     }

@@ -64,6 +64,9 @@ public struct JoinRequest: Hashable, Sendable {
 
 /// What a device asks for when it takes a seat.
 public struct SeatRequest: Hashable, Sendable {
+    /// The game this device plays there, which may be one that plays with the room's. It stays
+    /// on this device.
+    public var title: TitleID
     public var userSlot: UserSlot
     /// From the engine runtime (`EngineRuntime.onlineAccount`), so every seat lists the account
     /// the game really signs in with.
@@ -72,7 +75,8 @@ public struct SeatRequest: Hashable, Sendable {
     public var name: String
     public var compatibility: RoomCompatibility
 
-    public init(userSlot: UserSlot, account: String, name: String, compatibility: RoomCompatibility) {
+    public init(title: TitleID, userSlot: UserSlot, account: String, name: String, compatibility: RoomCompatibility) {
+        self.title = title
         self.userSlot = userSlot
         self.account = account
         self.name = name
@@ -106,6 +110,8 @@ public struct RoomState: Hashable, Sendable {
     public var id: RoomRef
     public var host: PersonRef
     public var title: TitleID
+    /// The game this device plays there: the room's, or one that plays with it.
+    public var ownTitle: TitleID
     public var gameName: String
     public var compatibility: RoomCompatibility
     public var services: Set<OnlineService>
@@ -115,16 +121,21 @@ public struct RoomState: Hashable, Sendable {
     public var seats: SeatTable
     /// This device's seat in `seats`, once it has one.
     public var seat: Int?
+    /// The seats whose game is connected to the room now; the others sit and wait.
+    public var playing: Set<Int>
     public var isClosed: Bool
     /// Nil for a guest.
     public var hosting: Hosting?
 
     public var isHost: Bool { hosting != nil }
+    /// Whether this device sits in the room, which is open.
+    public var isSeated: Bool { !isClosed && (isHost || seat != nil) }
 
-    public init(id: RoomRef, host: PersonRef, title: TitleID, gameName: String, compatibility: RoomCompatibility, services: Set<OnlineService> = [], capacity: Int? = nil, kind: Kind, seats: SeatTable, seat: Int? = nil, isClosed: Bool = false, hosting: Hosting? = nil) {
+    public init(id: RoomRef, host: PersonRef, title: TitleID, ownTitle: TitleID? = nil, gameName: String, compatibility: RoomCompatibility, services: Set<OnlineService> = [], capacity: Int? = nil, kind: Kind, seats: SeatTable, seat: Int? = nil, playing: Set<Int> = [], isClosed: Bool = false, hosting: Hosting? = nil) {
         self.id = id
         self.host = host
         self.title = title
+        self.ownTitle = ownTitle ?? title
         self.gameName = gameName
         self.compatibility = compatibility
         self.services = services
@@ -132,6 +143,7 @@ public struct RoomState: Hashable, Sendable {
         self.kind = kind
         self.seats = seats
         self.seat = seat
+        self.playing = playing
         self.isClosed = isClosed
         self.hosting = hosting
     }
@@ -234,13 +246,14 @@ public struct FriendRoom: Hashable, Sendable {
 /// host. The host writes the seat table; members only read it.
 public protocol Rooms: Sendable {
     /// Opens a friend room, all friends by default, with the host in its first seat from the
-    /// start (`PlaySessions.hostSeat(for:)`); the seat is theirs until the room closes, whether
-    /// or not their game runs. A device hosts one room at a time: while one is open this fails
-    /// with `.hostingRoom`, naming it.
+    /// start (`PlaySessions.seat(for:in:)`); the seat is theirs until the room closes, whether
+    /// or not their game runs. A device is in one room at a time: this fails with
+    /// `.hostingRoom`, naming it, while it hosts one, and with `.gameRunning` while its game
+    /// plays in another; a room it only sits in is left once this one is open.
     func open(_ spec: RoomSpec, as host: SeatRequest) async throws(Reason) -> RoomState
     /// Opens a public room under a temporary identity, relayed only. `consented` records that
-    /// the host accepted what playing with strangers reveals; without it this fails. Fails with
-    /// `.hostingRoom` like `open`.
+    /// the host accepted what playing with strangers reveals; without it this fails. One room at
+    /// a time, like `open`.
     func openPublic(_ spec: RoomSpec, as host: SeatRequest, consented: Bool) async throws(Reason) -> RoomState
     /// Switches a friend room between all friends and invite only.
     func setAccess(_ access: RoomAccess, of room: RoomRef) async throws(Reason)
@@ -264,12 +277,16 @@ public protocol Rooms: Sendable {
     func hide(_ listing: PublicRoomListing) async
     func approve(_ request: JoinRequest, in room: RoomRef) async throws(Reason)
     func deny(_ request: JoinRequest, in room: RoomRef) async throws(Reason)
-    /// Takes a seat, after the launch has settled install and saves. Friend rooms seat anyone
-    /// with a valid ticket and a matching build; public rooms wait for the host's approval. The
-    /// host already has its seat, which takes what this request says.
-    func enter(_ entry: RoomEntry, as request: SeatRequest) async throws(Reason) -> OnlineParameters
+    /// Takes a seat in someone's room and keeps it until this device leaves or drops out,
+    /// whether or not a game runs. Friend rooms seat anyone with a valid ticket and a matching
+    /// build; public rooms wait for the host's approval. One room at a time, like `open`; for a
+    /// room this device already sits in, this is only its state.
+    func enter(_ entry: RoomEntry, as request: SeatRequest) async throws(Reason) -> RoomState
+    /// What a game needs to play in the room from the seat this device has there, once the build
+    /// that starts still fits the room.
+    func online(in room: RoomRef, with compatibility: RoomCompatibility) async throws(Reason) -> OnlineParameters
     /// Connects a running session to the room and returns once packets and seat tables flow;
-    /// they keep flowing until the session ends, and then a member's seat is freed.
+    /// they keep flowing until the session ends, and the seat stays.
     func attach(_ session: any EngineSession, to room: RoomRef) async throws(Reason)
     func leave(_ room: RoomRef) async
     /// Removes a seat (kick); the person can come back only with a ticket they still hold,
@@ -301,6 +318,14 @@ extension Rooms {
     public func hosted() async -> RoomState? {
         for room in await joined() {
             if let state = await state(of: room), state.isHost, !state.isClosed { return state }
+        }
+        return nil
+    }
+
+    /// The open room this device sits in, hosted or joined, if any.
+    public func seated() async -> RoomState? {
+        for room in await joined() {
+            if let state = await state(of: room), state.isSeated { return state }
         }
         return nil
     }

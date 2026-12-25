@@ -79,6 +79,7 @@ public actor RoomsModule: Rooms {
 
     struct Guest {
         let room: any JoinedRoom
+        let listing: String?
         var seatAnswer: FirstAnswer<Int>?
     }
 
@@ -100,7 +101,7 @@ public actor RoomsModule: Rooms {
     var shownTicket: KeptStatus<RoomTicketStatus>?
     var ownTickets: [RoomRef: Data] = [:]
     var ownTicketWatcher: Task<Void, Never>?
-    private var opening = false
+    private var entering = false
     let hub = EventHub<RoomChange>()
 
     public init(server: any RoomServer, records: RecordsModule, sentInvites: URL? = nil, sayWait: Duration = .seconds(10), serverLog: @escaping @Sendable (String) -> Void = Log("room-server").note) {
@@ -151,44 +152,50 @@ public actor RoomsModule: Rooms {
         rooms[room]?.state
     }
 
-    private func beginOpening() throws(Reason) {
+    private func beginEntering() throws(Reason) {
         if let hosted = rooms.values.first(where: { $0.state.isHost && !$0.state.isClosed }) {
             throw Reason.hostingRoom.with(["room": hosted.state.id.rawValue])
         }
-        guard !opening else { throw .busy }
-        opening = true
+        guard rooms.values.allSatisfy(\.sessions.isEmpty) else { throw .gameRunning }
+        guard !entering else { throw .busy }
+        entering = true
+    }
+
+    private func leaveOthers(than id: RoomRef) async {
+        for other in rooms.keys where other != id { await leave(other) }
     }
 
     public func open(_ spec: RoomSpec, as host: SeatRequest) async throws(Reason) -> RoomState {
         let parts = try connected()
-        try beginOpening()
-        defer { opening = false }
+        try beginEntering()
+        defer { entering = false }
         let room: any BurrowCore.FriendRoom
         do {
             room = try await parts.live.openRoom(access: BurrowCore.RoomAccess(spec.access), guestLimit: spec.capacity - 1)
         } catch {
             throw Reason(error)
         }
-        return try await run(room, spec: spec, kind: .friends, host: Self.seat(for: host, person: PersonRef(parts.me.person), device: DeviceRef(parts.me.device)))
+        return try await run(room, spec: spec, kind: .friends, as: host, person: PersonRef(parts.me.person), device: DeviceRef(parts.me.device))
     }
 
     public func openPublic(_ spec: RoomSpec, as host: SeatRequest, consented: Bool) async throws(Reason) -> RoomState {
         guard consented else { throw .publicConsentRequired }
         let details = try PublicRoomDetails(title: spec.title, gameName: spec.gameName, compatibility: spec.compatibility, openSeats: spec.capacity - 1).encoded()
         let live = try connected().live
-        try beginOpening()
-        defer { opening = false }
+        try beginEntering()
+        defer { entering = false }
         let room: any PublicRoomHost
         do {
             room = try await live.openPublicRoom(topics: Self.topics(spec.title, spec.compatibility), details: details, guestLimit: spec.capacity - 1)
         } catch {
             throw Reason(error)
         }
-        return try await run(room, spec: spec, kind: .public, host: Self.seat(for: host, person: .random(), device: .random()))
+        return try await run(room, spec: spec, kind: .public, as: host, person: .random(), device: .random())
     }
 
-    private func run(_ room: any HostedRoom, spec: RoomSpec, kind: RoomState.Kind, host: Seat) async throws(Reason) -> RoomState {
+    private func run(_ room: any HostedRoom, spec: RoomSpec, kind: RoomState.Kind, as request: SeatRequest, person: PersonRef, device: DeviceRef) async throws(Reason) -> RoomState {
         let id = RoomRef(room.id)
+        let host = Seat(number: Self.hostSeat, person: person, device: device, userSlot: request.userSlot, account: request.account, name: request.name)
         let serving = !spec.services.isEmpty
         if serving {
             do throws(Reason) {
@@ -200,7 +207,7 @@ public actor RoomsModule: Rooms {
         }
         let link = BurrowLink(room: room, host: nil, hostSeat: Self.hostSeat)
         var state = RoomState(
-            id: id, host: host.person, title: spec.title, gameName: spec.gameName, compatibility: spec.compatibility, services: spec.services, capacity: spec.capacity, kind: kind,
+            id: id, host: host.person, title: spec.title, ownTitle: request.title, gameName: spec.gameName, compatibility: spec.compatibility, services: spec.services, capacity: spec.capacity, kind: kind,
             seats: SeatTable(room: id, version: 1, seats: [host]), seat: host.number, hosting: RoomState.Hosting(access: kind == .friends ? spec.access : nil)
         )
         if kind == .friends, let friendRoom = room as? any BurrowCore.FriendRoom {
@@ -221,6 +228,7 @@ public actor RoomsModule: Rooms {
         Self.log.note("open room=\(id.rawValue) kind=\(state.logName) services=\(spec.services.count) capacity=\(spec.capacity)")
         hub.send(.state(id))
         await showRoom()
+        await leaveOthers(than: id)
         return state
     }
 
@@ -255,37 +263,42 @@ public actor RoomsModule: Rooms {
         ]
     }
 
-    public func enter(_ entry: RoomEntry, as request: SeatRequest) async throws(Reason) -> OnlineParameters {
+    public func enter(_ entry: RoomEntry, as request: SeatRequest) async throws(Reason) -> RoomState {
+        let live = try connected().live
+        if let seated = seated(by: entry) { return seated }
+        let state: RoomState
         switch entry {
-        case .hosting(let id):
-            guard let room = rooms[id], room.state.isHost else { throw .notHost }
-            guard !room.state.isClosed else { throw .roomClosed }
-            guard let seat = room.state.seats.seat(Self.hostSeat) else { throw .roomClosed }
-            try await place(Self.seat(for: request, person: seat.person, device: seat.device), in: id)
-            return try parameters(in: id)
         case .pass(let pass):
-            let live = try connected().live
+            try beginEntering()
+            defer { entering = false }
             let ticket = RoomTicket(bytes: pass.ticket)
             let joined = try await Self.join(pass.room.rawValue, within: Self.joinWait) { () async throws(BurrowError) in try await live.join(ticket) }
-            return try await take(joined, title: pass.title, gameName: pass.gameName, compatibility: pass.compatibility, kind: .friends, as: request)
+            state = try await take(joined, title: pass.title, gameName: pass.gameName, compatibility: pass.compatibility, kind: .friends, as: request)
         case .publicRoom(let listing, let consented):
             guard consented else { throw .publicConsentRequired }
             guard let room = listings.values.joined().first(where: { $0.id.description == listing.id }) else { throw .roomClosed }
-            let live = try connected().live
+            try beginEntering()
+            defer { entering = false }
             let joined = try await Self.join(listing.id, within: Self.approvalWait) { () async throws(BurrowError) in try await live.join(room) }
-            return try await take(joined, title: listing.details.title, gameName: listing.details.gameName, compatibility: listing.details.compatibility, kind: .public, as: request)
+            state = try await take(joined, listing: listing.id, title: listing.details.title, gameName: listing.details.gameName, compatibility: listing.details.compatibility, kind: .public, as: request)
         }
+        await leaveOthers(than: state.id)
+        return state
     }
 
-    private static func seat(for host: SeatRequest, person: PersonRef, device: DeviceRef) -> Seat {
-        Seat(number: hostSeat, person: person, device: device, userSlot: host.userSlot, account: host.account, name: host.name)
+    private func seated(by entry: RoomEntry) -> RoomState? {
+        let found = switch entry {
+        case .pass(let pass): rooms[pass.room]
+        case .publicRoom(let listing, _): rooms.values.first { $0.guest?.listing == listing.id }
+        }
+        return found.flatMap { $0.state.isSeated ? $0.state : nil }
     }
 
-    private func take(_ joined: any JoinedRoom, title: TitleID, gameName: String, compatibility: RoomCompatibility, kind: RoomState.Kind, as request: SeatRequest) async throws(Reason) -> OnlineParameters {
+    private func take(_ joined: any JoinedRoom, listing: String? = nil, title: TitleID, gameName: String, compatibility: RoomCompatibility, kind: RoomState.Kind, as request: SeatRequest) async throws(Reason) -> RoomState {
         let id = RoomRef(joined.id)
         let link = BurrowLink(room: joined, host: joined.host, hostSeat: Self.hostSeat)
-        let state = RoomState(id: id, host: PersonRef(joined.host.person), title: title, gameName: gameName, compatibility: compatibility, kind: kind, seats: SeatTable(room: id, version: 0, seats: []))
-        var entry = Entry(state: state, role: .guest(Guest(room: joined)), link: link, network: RoomNetwork(link: link, server: nil))
+        let state = RoomState(id: id, host: PersonRef(joined.host.person), title: title, ownTitle: request.title, gameName: gameName, compatibility: compatibility, kind: kind, seats: SeatTable(room: id, version: 0, seats: []))
+        var entry = Entry(state: state, role: .guest(Guest(room: joined, listing: listing)), link: link, network: RoomNetwork(link: link, server: nil))
         entry.tasks = listen(to: joined, in: id) + [Task { [weak self] in
             let end = await joined.ended()
             await self?.ended(id, by: end)
@@ -311,7 +324,8 @@ public actor RoomsModule: Rooms {
             hub.send(.state(id))
             await offerRecords(as: request.account, in: id)
             if let services = rooms[id]?.state.services, !services.isEmpty { rooms[id]?.tasks.append(followScores(in: id, of: title)) }
-            return try parameters(in: id)
+            guard let state = rooms[id]?.state else { throw .roomClosed }
+            return state
         case .failure(let reason):
             Self.log.problem("seat room=\(id.rawValue) phase=failed reason=\(reason.code) ms=\((ContinuousClock.now - asked).milliseconds)")
             await drop(id)
@@ -324,8 +338,9 @@ public actor RoomsModule: Rooms {
         rooms[id]?.guest?.seatAnswer?.settle(result)
     }
 
-    private func parameters(in id: RoomRef) throws(Reason) -> OnlineParameters {
-        guard let entry = rooms[id], let seat = entry.state.seat else { throw .roomClosed }
+    public func online(in id: RoomRef, with compatibility: RoomCompatibility) throws(Reason) -> OnlineParameters {
+        guard let entry = rooms[id], !entry.state.isClosed, let seat = entry.state.seat else { throw .roomClosed }
+        if let mismatch = compatibility.mismatch(with: entry.state.compatibility) { throw mismatch }
         return OnlineParameters(seat: seat, seats: entry.state.seats, services: entry.state.services, lan: RoomAddresses.plan(seat: seat, server: !entry.state.services.isEmpty))
     }
 
@@ -336,6 +351,7 @@ public actor RoomsModule: Rooms {
         await entry.network.attach(port, plan: plan, responder: server.responder(for: plan))
         rooms[id]?.sessions[session.id] = session
         Self.log.note("attach room=\(id.rawValue) session=\(session.id.rawValue) seat=\(seat)")
+        await tellConnected(in: id)
         await showRoom()
         let events = session.events()
         rooms[id]?.tasks.append(Task { [weak self] in
@@ -357,8 +373,8 @@ public actor RoomsModule: Rooms {
         rooms[id]?.sessions[session] = nil
         rooms[id]?.playable.remove(session)
         await entry.network.detach()
+        await tellConnected(in: id)
         await showRoom()
-        if !entry.state.isHost { await leave(id) }
     }
 
     public func leave(_ id: RoomRef) async {

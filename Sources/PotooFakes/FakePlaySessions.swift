@@ -43,10 +43,7 @@ public actor FakePlaySessions: PlaySessions {
         guard let build = install.current else { throw .notInstalled }
         let runtime = try engines.runtime(for: build)
         let compatibility = try await self.compatibility(of: request.title)
-        if case .pass(let pass) = request.room {
-            if let rooms, case .unavailable(let reason) = await rooms.availability(of: pass) { throw reason }
-            if let mismatch = compatibility.mismatch(with: pass.compatibility) { throw mismatch }
-        }
+        if let room = request.room { _ = try await self.online(in: room, with: compatibility) }
         let elsewhere = await world.statuses(PlayingStatus.self).contains { $0.person == person && $0.device != device.id && $0.status.title == request.title }
         if elsewhere, !(await decisions.proceed(despite: .playingElsewhere)) { throw .cancelled }
 
@@ -56,22 +53,12 @@ public actor FakePlaySessions: PlaySessions {
         let laid = try await overlays.overlays(for: request.title, build: build.artifact.gameBuild)
 
         var online: OnlineParameters?
-        var room: RoomRef?
-        if let entry = request.room, let rooms {
-            let seat = SeatRequest(userSlot: slot, account: await runtime.onlineAccount(for: entry.playsUnder(person)), name: person.rawValue, compatibility: compatibility)
-            online = try await rooms.enter(entry, as: seat)
-            room = online?.seats.room
-        }
+        let room = request.room
+        if let room { online = try await self.online(in: room, with: compatibility) }
 
         let policy = await saves.policy(of: request.title)
         let plan = SessionPlan(build: build, userSlot: slot, settings: resolved, saves: savePlan, overlays: laid, online: online, onlineIdentity: person, offline: request.offline, userIDPolicy: policy.userIDs, consoleUser: policy.consoleUser)
-        let session: any EngineSession
-        do throws(Reason) {
-            session = try await runtime.start(plan)
-        } catch {
-            if let room { await rooms?.leave(room) }
-            throw error
-        }
+        let session = try await runtime.start(plan)
         let name = await library.item(request.title)?.entry.name.resolved() ?? request.title.rawValue
         active = ActiveSession(id: plan.id, title: request.title, started: Date(), room: room, capabilities: await runtime.capabilities(of: build, on: device))
         activeSession = session
@@ -83,7 +70,6 @@ public actor FakePlaySessions: PlaySessions {
             do throws(Reason) {
                 try await rooms.attach(session, to: room)
             } catch {
-                await rooms.leave(room)
                 try await session.send(.stop)
                 await waitUntilSettled(plan.id)
                 throw error
@@ -93,9 +79,14 @@ public actor FakePlaySessions: PlaySessions {
         return plan.id
     }
 
-    public func hostSeat(for title: TitleID) async throws(Reason) -> SeatRequest {
+    private func online(in room: RoomRef, with compatibility: RoomCompatibility) async throws(Reason) -> OnlineParameters {
+        guard let rooms else { throw .roomClosed }
+        return try await rooms.online(in: room, with: compatibility)
+    }
+
+    public func seat(for title: TitleID, in kind: RoomState.Kind) async throws(Reason) -> SeatRequest {
         guard let build = await installer.state(of: title).current else { throw .notInstalled }
-        return SeatRequest(userSlot: slot, account: await (try engines.runtime(for: build)).onlineAccount(for: person), name: person.rawValue, compatibility: try await compatibility(of: title))
+        return SeatRequest(title: title, userSlot: slot, account: await (try engines.runtime(for: build)).onlineAccount(for: kind == .public ? .random() : person), name: person.rawValue, compatibility: try await compatibility(of: title))
     }
 
     public func compatibility(of title: TitleID) async throws(Reason) -> RoomCompatibility {

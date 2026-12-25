@@ -336,25 +336,27 @@ sequenceDiagram
   H->>RH: Invite a friend
   RH->>BUR: Message: invite card (room, ticket, expiry, build)
   BUR-->>F: Invite in chat and notifications
-  F->>RG: Join (chat, notification and friends list use one action)
-  RG->>SES: Start a session with a room request
+  F->>SES: Join (chat, notification and friends list use one action)
   SES->>INS: Matching build installed?
   alt no
     INS-->>F: Prepare that build first (10.1)
   end
-  SES->>SAV: Pre-launch check
-  SES->>RG: Ready; enter the room now
+  SES->>RG: Enter the room
   RG->>BUR: Enter with the ticket
   BUR->>RH: Someone entered
   RH->>RH: Check friend, ticket, build; assign a seat
   RH-->>RG: Seat table v2 (to every member)
+  Note over F,RG: The friend sits in the room and can chat
+  F->>SES: Start the game in this room
+  SES->>SAV: Pre-launch check
+  SES->>RG: Room parameters for the seat, if the build still fits
   SES->>ENG: Start with room parameters
   RG->>ENG: LAN traffic from other seats, new seat tables
   ENG-->>RG: LAN traffic from this game
   RH->>BUR: Edit the invite when full or closed
 ```
 
-A friend joins from an invite card, from the host's row (the ticket in the host's status) or from a link; all three are one pass and one action. Ticket, build and seat are checked only after saves and downloads are settled, since a player may sit at the save choice for a long time; a failed or cancelled launch leaves the room and frees the seat. The invite card's "can still join" is kept current by the host editing the invite message, not by presence, which may be hidden from some friends. Online diagnostics confirm three stages separately: entered (Burrow connected), matched (the game found the same session on the room server), packets both ways (every seat received from every other), all recorded under the room id and seat-table version without contents, keys or raw identities.
+A friend joins from an invite card, from the host's row (the ticket in the host's status) or from a link; all three are one pass and one action. Joining takes a seat and nothing more; each player, host or guest, starts their own game from the room, and the build is checked again then. A failed or cancelled launch, a save question left unanswered and a game that ends all leave the player in their seat, which is freed when they leave, when the host removes them, or when their device has been gone longer than the grace time. A device is in one room at a time. The invite card's "can still join" is kept current by the host editing the invite message, not by presence, which may be hidden from some friends. Online diagnostics confirm three stages separately: entered (Burrow connected), matched (the game found the same session on the room server), packets both ways (every seat received from every other), all recorded under the room id and seat-table version without contents, keys or raw identities.
 
 | Failure | Recovery |
 |---|---|

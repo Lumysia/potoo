@@ -41,7 +41,7 @@ struct RoomActionBar: View {
             .defaultButton()
             .controllerFocus(isDefault: true, shape: .capsule)
             .disabled(lobby.start != .ready)
-        case .hostStarts, .running:
+        case .running:
             EmptyView()
         }
     }
@@ -53,7 +53,7 @@ struct RoomActionBar: View {
             case .notYet(.connecting): Text("You can start once you’re in the room.")
             case .notYet(.otherGame): Text("Quit the game that’s running to start this one.")
             case .ready where lobby.status == .waitingForPlayers: Text("Friends can still join after the game starts.")
-            case .ready, .hostStarts, .running: EmptyView()
+            case .ready, .running: EmptyView()
             }
         }
         .font(.footnote)
