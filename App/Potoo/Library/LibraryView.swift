@@ -123,7 +123,7 @@ struct LibraryView: View {
         switch command {
         case .move(let direction):
             let before = model.selection
-            model.moveSelection(direction, columns: isWide ? LibraryGrid.columnCount(fitting: gridWidth) : 1)
+            model.moveSelection(direction, columns: isWide ? LibraryGrid.columnCount(fitting: gridWidth) : LibraryGrid.rowColumnCount(fitting: gridWidth))
             return model.selection != before
         case .activate:
             if let game = model.selectedGame {
@@ -207,7 +207,7 @@ private struct CoverLayout<Item: Identifiable, Tile: View, Row: View>: View {
                 }
             }
         } else {
-            LazyVStack(spacing: 22) {
+            LazyVGrid(columns: LibraryGrid.rowColumns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
                 ForEach(items) { item in
                     row(item).id(item.id).transition(transition)
                 }

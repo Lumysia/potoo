@@ -13,6 +13,15 @@ enum LibraryGrid {
         max(1, Int((width + columnSpacing) / (smallestTile + columnSpacing)))
     }
 
+    private static let narrowestRow: CGFloat = 300
+    private static let rowColumnSpacing: CGFloat = 32
+    static let rowColumns = [GridItem(.adaptive(minimum: narrowestRow), spacing: rowColumnSpacing, alignment: .top)]
+    static let rowSpacing: CGFloat = 22
+
+    static func rowColumnCount(fitting width: CGFloat) -> Int {
+        max(1, Int((width + rowColumnSpacing) / (narrowestRow + rowColumnSpacing)))
+    }
+
     static var margin: CGFloat {
         #if os(macOS)
         28
