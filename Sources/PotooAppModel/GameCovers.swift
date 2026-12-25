@@ -40,8 +40,11 @@ public actor GameCovers {
     }
 
     public func cover(of game: HostGame, from host: PersonRef) async -> URL? {
-        guard let cover = game.cover(for: languages) else { return nil }
-        return image(cover, from: host)
+        game.cover(for: languages).flatMap { image($0, from: host) }
+    }
+
+    public func banner(of game: HostGame, from host: PersonRef) async -> URL? {
+        game.banner.flatMap { image($0, from: host) }
     }
 
     private func image(of item: LibraryItem, _ pick: (HostGame) -> CoverImage?) async -> URL? {

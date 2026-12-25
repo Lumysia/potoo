@@ -14,6 +14,8 @@ public final class GameDetailModel {
     public let title: TitleID
     public private(set) var game: Game?
     public private(set) var source: Source?
+    public private(set) var offer: GameOffer?
+    public private(set) var download: Int64?
     public private(set) var playTime = Duration.zero
     public private(set) var weeksPlayed: [PlayedPeriod] = []
     public private(set) var daysPlayed: [PlayedPeriod] = []
@@ -85,13 +87,17 @@ public final class GameDetailModel {
         for await details in changes { deviceDetails = details }
     }
 
+    public var isInLibrary: Bool { game != nil && offer == nil }
+
     public func reload() async {
-        guard let item = await services.library.item(title) else {
+        let item = await services.library.item(title)
+        let offer = item == nil ? await services.offers { $0 == self.title }.first : nil
+        guard item != nil || offer != nil else {
             game = nil
+            self.offer = nil
             isLoaded = true
             return
         }
-        async let install = services.installer.state(of: title)
         let records: [PlayRecord]
         switch await outcome({ () async throws(Reason) in try await self.services.sessions.records(of: self.title) }) {
         case .success(let read): records = read
@@ -100,16 +106,31 @@ public final class GameDetailModel {
             isLoaded = true
             return
         }
-        game = Game(
-            item: item, install: await install, records: records,
-            cover: await services.covers.cover(of: item), banner: await services.covers.banner(of: item)
-        )
+        if let item {
+            game = Game(
+                item: item, install: await services.installer.state(of: title), records: records,
+                cover: await services.covers.cover(of: item), banner: await services.covers.banner(of: item)
+            )
+            source = await source(of: item)
+            download = nil
+        } else if let offer {
+            game = Game(offer: offer, records: records, banner: await services.covers.banner(of: offer.game, from: offer.host.id))
+            let plan = offer.sources[0].plan
+            source = Source(version: plan.version, addOns: offer.game.dlc.filter { plan.addOns.contains($0.digest) }.map { $0.name.resolved() })
+            download = offer.game.download(of: plan.choice(), on: services.system.device.device)
+        }
+        self.offer = offer
         playTime = records.playTime
         weeksPlayed = Self.shown(records, by: .weekOfYear)
         daysPlayed = Self.shown(records, by: .day)
-        source = await source(of: item)
         await reloadFriendRooms()
         isLoaded = true
+    }
+
+    public func get(_ plan: InstallPlan) async -> Reason? {
+        let failure = await attempt { try await self.services.get(plan) }
+        await reload()
+        return failure
     }
 
     public func install() async {
@@ -130,12 +151,12 @@ public final class GameDetailModel {
     }
 
     private func reloadFriendRooms() async {
-        guard game?.install.launch.isAvailable == true, case .choose(let options) = await services.sessions.play(title) else {
+        if game?.install.launch.isAvailable == true, case .choose(let options) = await services.sessions.play(title) {
+            playsTogether = true
+            friendRooms = options.together.isAvailable ? await services.friendRoomEntries(for: title) : []
+        } else {
             playsTogether = false
-            friendRooms = []
-            return
+            friendRooms = game?.isInstalled == false ? await services.friendRoomEntries(for: title) : []
         }
-        playsTogether = true
-        friendRooms = options.together.isAvailable ? await services.friendRoomEntries(for: title) : []
     }
 }

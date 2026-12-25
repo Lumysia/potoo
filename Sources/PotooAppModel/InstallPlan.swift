@@ -51,6 +51,16 @@ public struct GameSource: Identifiable, Hashable, Sendable {
     }
 }
 
+public struct GameOffer: Identifiable, Hashable, Sendable {
+    public var id: TitleID { game.title }
+    public var sources: [GameSource]
+    public var cover: URL?
+
+    public var game: HostGame { sources[0].game }
+    public var host: BuildHost { sources[0].host }
+    public var otherHosts: [BuildHost] { sources.dropFirst().map(\.host) }
+}
+
 extension [GameSource] {
     var newestFirst: [GameSource] {
         sorted { a, b in

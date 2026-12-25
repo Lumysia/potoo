@@ -82,6 +82,51 @@ struct InstallScreensTests {
         #expect(model.friendRooms.isEmpty)
     }
 
+    @Test func aGameAHostOffersHasItsPageBeforeItIsInTheLibrary() async throws {
+        let services = try await TestWorld.services(.empty, deviceClass: .iPhone)
+        let model = GameDetailModel(title: lantern.title, services: services)
+        await model.reload()
+        let offer = try #require(model.offer)
+        #expect(offer.host.name == "Studio Mac")
+        #expect(model.game?.name == "Lantern Valley")
+        #expect(model.game?.isInstalled == false)
+        #expect(!model.isInLibrary)
+        #expect(model.source?.version == lantern.versions.last)
+        #expect(model.source?.addOns == lantern.dlc.map { $0.name.resolved() })
+
+        #expect(await model.get(offer.sources[0].plan) == nil)
+        #expect(model.offer == nil)
+        #expect(model.isInLibrary)
+        #expect(model.game?.install.preparation != nil || model.game?.isInstalled == true)
+        #expect(await services.library.item(lantern.title) != nil)
+    }
+
+    @Test func aGameNoHostOffersHasNoPage() async throws {
+        let model = GameDetailModel(title: "0100ffff00000000", services: try await TestWorld.services(.empty, deviceClass: .iPhone))
+        await model.reload()
+        #expect(model.isLoaded)
+        #expect(model.game == nil)
+        #expect(model.offer == nil)
+        #expect(!model.isInLibrary)
+    }
+
+    @Test func aGameNotInTheLibraryShowsItsPlaysAndItsFriendsRoomsAsNotYetJoinable() async throws {
+        let world = try await FakeScenario.preview()
+        let services = TestWorld.services(on: world.device)
+        #expect(await LibraryModel(services: services).remove(lantern.title) == nil)
+        let model = GameDetailModel(title: lantern.title, services: services)
+        let following = Task { await model.follow() }
+        defer { following.cancel() }
+        try await eventually { !model.friendRooms.isEmpty }
+        #expect(model.offer != nil)
+        #expect(model.game?.lastPlayed != nil)
+        #expect(!model.playsTogether)
+        let entry = try #require(model.friendRooms.first)
+        #expect(entry.room.host == FakeScenario.friend)
+        #expect(entry.unavailable?.code == Reason.notInstalled.code)
+        #expect(!entry.isJoinable)
+    }
+
     @Test func playTogetherOpensThePanelOnItsTogetherPage() async throws {
         let play = PlayModel(services: try await TestWorld.services(.standard, deviceClass: .iPhone))
         await play.playTogether(lantern.title)

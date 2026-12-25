@@ -3,27 +3,31 @@ import PotooInterface
 import SwiftUI
 
 struct OfferTile: View {
-    let offer: LibraryModel.Offer
+    let offer: GameOffer
     let isSelected: Bool
+    let showDetail: () -> Void
     let get: () -> Void
     @State private var isHovered = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            OfferCover(offer: offer)
-                .inputFocus(isSelected, .lift)
-                .overlay(alignment: .bottomTrailing) {
-                    TileAction(isShown: showsAction, action: get) { Text("Get") }
-                        .accessibilityLabel(Text("Get \(offer.game.name.resolved())"))
-                }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(offer.game.name.resolved()).font(.headline).lineLimit(2)
-                if let version = offer.game.versions.last {
-                    Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
-                }
-                OfferHosts(offer: offer)
+            Button(action: showDetail) {
+                OfferCover(offer: offer)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
+            .coverTransitionSource(offer.id)
+            .inputFocus(isSelected, .lift)
+            .overlay(alignment: .bottomTrailing) {
+                TileAction(isShown: showsAction, action: get) { Text("Get") }
+                    .accessibilityLabel(Text("Get \(offer.game.name.resolved())"))
+            }
+            Button(action: showDetail) {
+                OfferSummary(offer: offer, nameLines: 2)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Shows details"))
         }
         .onHover { isHovered = $0 }
     }
@@ -38,23 +42,27 @@ struct OfferTile: View {
 }
 
 struct OfferRow: View {
-    let offer: LibraryModel.Offer
+    let offer: GameOffer
     let isSelected: Bool
+    let showDetail: () -> Void
     let get: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            OfferCover(offer: offer)
-                .frame(width: 62)
-                .inputFocus(isSelected, .lift)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(offer.game.name.resolved()).font(.headline).lineLimit(3)
-                if let version = offer.game.versions.last {
-                    Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
-                }
-                OfferHosts(offer: offer)
+            Button(action: showDetail) {
+                OfferCover(offer: offer)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
+            .frame(width: 62)
+            .coverTransitionSource(offer.id)
+            .inputFocus(isSelected, .lift)
+            Button(action: showDetail) {
+                OfferSummary(offer: offer, nameLines: 3)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Shows details"))
             Button(action: get) {
                 Text("Get").fontWeight(.semibold).frame(minWidth: 48)
             }
@@ -65,8 +73,25 @@ struct OfferRow: View {
     }
 }
 
+private struct OfferSummary: View {
+    let offer: GameOffer
+    let nameLines: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(offer.game.name.resolved()).font(.headline).lineLimit(nameLines)
+            if let version = offer.game.versions.last {
+                Text(version.shown).font(.subheadline).foregroundStyle(.secondary)
+            }
+            OfferHosts(offer: offer)
+        }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 private struct OfferCover: View {
-    let offer: LibraryModel.Offer
+    let offer: GameOffer
     @State private var artwork = GameArtwork()
 
     var body: some View {
@@ -88,7 +113,7 @@ private struct OfferCover: View {
 }
 
 private struct OfferHosts: View {
-    let offer: LibraryModel.Offer
+    let offer: GameOffer
 
     var body: some View {
         if !offer.otherHosts.isEmpty {
@@ -100,15 +125,15 @@ private struct OfferHosts: View {
 }
 
 struct GetGameSheet: View {
-    let offer: LibraryModel.Offer
-    let model: LibraryModel
+    let offer: GameOffer
+    let get: (InstallPlan) async -> Reason?
     @Environment(\.dismiss) private var dismiss
     @State private var failure: Reason?
 
     var body: some View {
         NavigationStack {
             InstallPlanView(sources: offer.sources) { plan in
-                failure = await model.get(plan)
+                failure = await get(plan)
                 if failure == nil { dismiss() }
             }
             .toolbarTitleDisplayMode(.inline)

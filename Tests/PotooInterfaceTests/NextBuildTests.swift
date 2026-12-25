@@ -35,6 +35,23 @@ struct NextBuildTests {
         #expect(catalog.update(of: artifact(commit: "b", library: "library"), choice: choice, on: phone) == nil)
     }
 
+    @Test func aFirstDownloadCountsEveryPartTheDeviceTakes() {
+        let shaders = Chunk(role: .shaderLibrary, digest: "library-g17p", size: 2700, variant: "g17p")
+        let other = Chunk(role: .shaderLibrary, digest: "library-g16", size: 2500, variant: "g16")
+        let built = artifact(commit: "a", library: "library", dlc: [shaders, other])
+        let game = HostGame(title: built.title, name: "Made-up Game", base: "base", versions: [], next: [
+            NextBuild(after: built, platform: .macOS, sources: ["base", "update"]),
+            NextBuild(after: built, platform: .iOS, sources: ["base", "update"]),
+        ])
+        var choice = PlayChoice(title: built.title, host: "host", base: "base", update: "update", chosen: Date())
+        #expect(game.download(of: choice, on: phone) == Int64(120 + 2700 + 9000 + 2700))
+        choice.update = nil
+        #expect(game.download(of: choice, on: phone) == nil)
+        choice.update = "update"
+        choice.base = "other-base"
+        #expect(game.download(of: choice, on: phone) == nil)
+    }
+
     @Test func aCatalogFromAHostThatSaysNothingStillReads() throws {
         let game = HostGame(title: "0100aaaa00010000", name: "Made-up Game", base: "base", versions: [])
         let bytes = try Wire.encode(game)

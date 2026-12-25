@@ -14,24 +14,14 @@ public final class LibraryModel {
         case name
     }
 
-    public struct Offer: Identifiable, Hashable, Sendable {
-        public var id: TitleID { game.title }
-        public var sources: [GameSource]
-        public var cover: URL?
-
-        public var game: HostGame { sources[0].game }
-        public var host: BuildHost { sources[0].host }
-        public var otherHosts: [BuildHost] { sources.dropFirst().map(\.host) }
-    }
-
     public struct Shelf: Identifiable, Hashable, Sendable {
         public var id: PersonRef { host.id }
         public var host: BuildHost
-        public var offers: [Offer]
+        public var offers: [GameOffer]
     }
 
     public private(set) var games: [Game] = []
-    public private(set) var offers: [Offer] = []
+    public private(set) var offers: [GameOffer] = []
     public private(set) var isLoaded = false
     public private(set) var unreadable: Reason?
     public var isEmpty: Bool { games.isEmpty && offers.isEmpty }
@@ -62,7 +52,7 @@ public final class LibraryModel {
         selection = title
     }
 
-    public var selectedOffer: Offer? {
+    public var selectedOffer: GameOffer? {
         guard let selection else { return nil }
         return shelves.lazy.flatMap(\.offers).first { $0.id == selection }
     }
@@ -81,11 +71,7 @@ public final class LibraryModel {
     }
 
     public func get(_ plan: InstallPlan) async -> Reason? {
-        let failure = await attempt {
-            try await self.services.library.add(plan.game, from: plan.host)
-            try await self.services.library.choose(plan.choice())
-            try await self.services.installer.prepare(plan.game.title, on: nil)
-        }
+        let failure = await attempt { try await self.services.get(plan) }
         await reload()
         return failure
     }
@@ -172,17 +158,7 @@ public final class LibraryModel {
         }
         self.games = games
         let owned = Set(games.map(\.id))
-        var found: [TitleID: [GameSource]] = [:]
-        for host in await services.buildClient.hosts() {
-            for game in await services.buildClient.catalog(of: host.id)?.games ?? [] where !owned.contains(game.title) {
-                found[game.title, default: []].append(GameSource(host: host, game: game))
-            }
-        }
-        var offers: [Offer] = []
-        for sources in found.values.map(\.newestFirst) {
-            offers.append(Offer(sources: sources, cover: await services.covers.cover(of: sources[0].game, from: sources[0].host.id)))
-        }
-        self.offers = offers.sorted { $0.game.name.resolved().localizedStandardCompare($1.game.name.resolved()) == .orderedAscending }
+        offers = await services.offers { !owned.contains($0) }
         isLoaded = true
     }
 }

@@ -53,11 +53,7 @@ public final class AddGameModel {
     }
 
     public func add(_ plan: InstallPlan) async -> Bool {
-        failure = await attempt {
-            try await self.services.library.add(plan.game, from: plan.host)
-            try await self.services.library.choose(plan.choice())
-            try await self.services.installer.prepare(plan.game.title, on: nil)
-        }
+        failure = await attempt { try await self.services.get(plan) }
         return failure == nil
     }
 }

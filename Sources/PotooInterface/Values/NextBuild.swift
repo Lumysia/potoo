@@ -56,15 +56,38 @@ public struct GameUpdate: Hashable, Sendable {
     }
 }
 
+extension NextBuild {
+    /// The parts `device` downloads: those every device shares and those made for its GPU.
+    public func parts(for device: DeviceInfo) -> [Part] {
+        parts.filter { $0.chunk.variant == nil || $0.chunk.variant == device.gpuArchitecture }
+    }
+}
+
 extension GameUpdate.Estimate {
     /// What going from `installed` to `next` costs `device`.
     public init(from installed: ArtifactManifest, to next: NextBuild, on device: DeviceInfo) {
         let held = Set(installed.chunks.map(\.digest))
-        let parts = next.parts.filter { $0.chunk.variant == nil || $0.chunk.variant == device.gpuArchitecture }
+        let parts = next.parts(for: device)
         self.init(
             download: parts.filter { $0.isRemade || !held.contains($0.chunk.digest) }.reduce(0) { $0 + $1.chunk.size },
             remakesShaders: parts.contains { $0.isRemade && $0.chunk.role == .shaderLibrary }
         )
+    }
+}
+
+extension HostGame {
+    /// The build the host makes next of `choice` for `platform`; nil when it hasn't made one
+    /// of those game files for that platform yet.
+    public func next(of choice: PlayChoice, for platform: Platform) -> NextBuild? {
+        guard choice.title == title, choice.base == base else { return nil }
+        let sources = Set([choice.base] + choice.dlc + [choice.update].compactMap(\.self))
+        return next?.first { $0.platform == platform && $0.sources == sources }
+    }
+
+    /// Roughly how many bytes `device` downloads to install `choice` when it has none of the
+    /// game yet; nil when the host can't tell.
+    public func download(of choice: PlayChoice, on device: DeviceInfo) -> Int64? {
+        next(of: choice, for: device.deviceClass.platform).map { $0.parts(for: device).reduce(0) { $0 + $1.chunk.size } }
     }
 }
 
@@ -73,10 +96,7 @@ extension HostCatalog {
     /// when that build is already made with the engine the host offers.
     public func update(of installed: ArtifactManifest, choice: PlayChoice, on device: DeviceInfo) -> GameUpdate? {
         guard installed.engineCommit != engineCommit else { return nil }
-        let sources = Set([choice.base] + choice.dlc + [choice.update].compactMap(\.self))
-        let next = games.first { $0.title == installed.title && $0.base == choice.base }?.next?.first {
-            $0.platform == device.deviceClass.platform && $0.sources == sources
-        }
+        let next = games.first { $0.title == installed.title && $0.base == choice.base }?.next(of: choice, for: device.deviceClass.platform)
         return GameUpdate(estimate: next.map { GameUpdate.Estimate(from: installed, to: $0, on: device) })
     }
 }
