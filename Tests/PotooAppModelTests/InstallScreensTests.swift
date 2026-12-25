@@ -97,8 +97,8 @@ struct InstallScreensTests {
         #expect(await model.get(offer.sources[0].plan) == nil)
         #expect(model.offer == nil)
         #expect(model.isInLibrary)
-        #expect(model.game?.install.preparation != nil || model.game?.isInstalled == true)
         #expect(await services.library.item(lantern.title) != nil)
+        try await eventually { model.game?.install.preparation != nil || model.game?.isInstalled == true }
     }
 
     @Test func aGameNoHostOffersHasNoPage() async throws {
