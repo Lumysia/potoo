@@ -60,14 +60,14 @@ import Testing
         let other: TitleID = "0100AAAA00010000", commit = SaveCommit(part: .player(.primary), number: 1, digest: "sha256:other", at: Date())
         try await phone.deviceDatabase.write { db in
             for (id, title) in [("refused", game.title), ("sent", other)] {
-                try SavesTables.insert(SaveLineageEntry(id: id, title: title, part: .player(.primary), digest: commit.digest, parents: [], device: phone.fake.info.id, gameBuild: nil, at: commit.at, origin: .played), in: db)
+                try SaveRows(of: phone.player.person).insert(SaveLineageEntry(id: id, title: title, part: .player(.primary), digest: commit.digest, parents: [], device: phone.fake.info.id, gameBuild: nil, at: commit.at, origin: .played), in: db)
             }
         }
         await scenario.cloud.refuseHistory(of: game.title, true)
         await phone.saves.appendWaiting()
-        #expect(try await phone.deviceDatabase.read { db in try SavesTables.unappended(in: db) }.map(\.id) == ["refused"])
+        #expect(try await phone.deviceDatabase.read { db in try SaveRows(of: phone.player.person).unappended(in: db) }.map(\.id) == ["refused"])
         await scenario.cloud.refuseHistory(of: game.title, false)
         await phone.saves.appendWaiting()
-        #expect(try await phone.deviceDatabase.read { db in try SavesTables.unappended(in: db) }.isEmpty)
+        #expect(try await phone.deviceDatabase.read { db in try SaveRows(of: phone.player.person).unappended(in: db) }.isEmpty)
     }
 }

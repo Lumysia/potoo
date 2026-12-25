@@ -27,7 +27,7 @@ private struct Shelf {
     func remove() { try? FileManager.default.removeItem(at: root) }
 
     func cloud(_ people: [UserSlot: PersonRef]) throws -> SaveCloudPlace {
-        guard let owner = people.deviceOwner else { return SaveCloudPlace(folder: oldCloud, people: people, device: nil) }
+        guard let owner = people[.primary] else { return SaveCloudPlace(folder: oldCloud, people: people, device: nil) }
         let folder = oldCloud.appendingPathComponent("\(SaveStems.stem(of: owner))/\(title.rawValue)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return SaveCloudPlace(folder: oldCloud, people: people, device: SaveCloudPlace.Device(owner: owner, folder: folder))
@@ -306,6 +306,48 @@ private struct Shelf {
         try shelf.store.claimDevice(shelf.title, from: shelf.oldCloud, into: ana)
         #expect(try shelf.store.report(of: shelf.title, part: part, cloud: ana).cloud?.digest == newer.digest)
         #expect(try Data(contentsOf: file) == old)
+    }
+
+    @Test func eachPlayersDeviceSaveComesBackAndGoesOnlyToTheirCloud() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        let part = SavePart.device, title = shelf.title, store = shelf.store
+        let ana = try shelf.cloud([.primary: Shelf.ana]), bo = try shelf.cloud([.primary: Shelf.bo])
+        try shelf.place("ana's", in: "save_device", size: "7")
+        #expect(try store.holdsDevice(title, for: Shelf.ana, first: Shelf.ana))
+        try store.allowSend(of: title, part: part, over: nil, in: ana)
+        #expect(try store.send(of: title, part: part, cloud: ana))
+
+        #expect(try !store.holdsDevice(title, for: Shelf.bo, first: Shelf.ana))
+        try store.holdDevice(title, for: Shelf.bo, first: Shelf.ana)
+        #expect(try store.report(of: title, part: part, cloud: bo).local == nil)
+        #expect(try store.report(of: title, part: part, cloud: bo).cloud == nil)
+        try shelf.place("bo's", in: "save_device")
+        #expect(try store.send(of: title, part: part, cloud: bo))
+
+        try store.holdDevice(title, for: Shelf.ana, first: Shelf.ana)
+        #expect(shelf.text("save_device") == "ana's")
+        #expect(try String(contentsOf: shelf.titleFolder.appendingPathComponent("save_device.size"), encoding: .utf8) == "7")
+        let back = try store.report(of: title, part: part, cloud: ana)
+        #expect(back.local != nil && back.local?.digest == back.cloud?.digest)
+        try shelf.place("ana's next", in: "save_device")
+        #expect(try store.send(of: title, part: part, cloud: ana))
+        try store.holdDevice(title, for: Shelf.bo, first: Shelf.ana)
+        let other = try store.report(of: title, part: part, cloud: bo)
+        #expect(shelf.text("save_device") == "bo's")
+        #expect(other.local != nil && other.local?.digest == other.cloud?.digest)
+    }
+
+    @Test func theOldJointSaveIsNeverGivenToASecondHolder() throws {
+        let shelf = try Shelf()
+        defer { shelf.remove() }
+        try shelf.place("ana's", in: "save")
+        _ = try shelf.store.separate(shelf.title, kinds: [.device])
+        try shelf.store.holdDevice(shelf.title, for: Shelf.bo, first: Shelf.ana)
+        _ = try shelf.store.separate(shelf.title, kinds: [.device])
+        #expect(shelf.text("save_device") == nil)
+        try shelf.store.holdDevice(shelf.title, for: Shelf.ana, first: Shelf.ana)
+        #expect(shelf.text("save_device") == "ana's")
     }
 
     @Test func twoPlayersSendAndTakeBackTheirOwn() throws {

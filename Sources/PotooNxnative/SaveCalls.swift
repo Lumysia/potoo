@@ -10,6 +10,8 @@ protocol SaveCalls: Sendable {
     func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason)
     func erase(_ title: TitleID, part: SavePart) throws(Reason)
+    func holdsDevice(_ title: TitleID, for person: PersonRef?, first: PersonRef?) throws(Reason) -> Bool
+    func holdDevice(_ title: TitleID, for person: PersonRef?, first: PersonRef?) throws(Reason)
     func hash(of save: URL) throws(Reason) -> String?
     func separate(_ title: TitleID, kinds: Set<SaveKind>) throws(Reason) -> JointSave?
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave?
@@ -32,6 +34,8 @@ struct NoSaveCalls: SaveCalls {
     func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) { throw Reason.unsupported }
     func erase(_ title: TitleID, part: SavePart) throws(Reason) { throw Reason.unsupported }
+    func holdsDevice(_ title: TitleID, for person: PersonRef?, first: PersonRef?) throws(Reason) -> Bool { throw Reason.unsupported }
+    func holdDevice(_ title: TitleID, for person: PersonRef?, first: PersonRef?) throws(Reason) { throw Reason.unsupported }
     func hash(of save: URL) throws(Reason) -> String? { throw Reason.unsupported }
     func separate(_ title: TitleID, kinds: Set<SaveKind>) throws(Reason) -> JointSave? { throw Reason.unsupported }
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave? { throw Reason.unsupported }

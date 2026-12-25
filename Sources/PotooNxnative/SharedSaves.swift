@@ -13,6 +13,9 @@ package protocol SharedSaves: Sendable {
     /// Lets the next send replace the cloud copy `digest` names, the one a start was decided against.
     func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) async throws(Reason)
     func eraseSave(of title: TitleID, part: SavePart) async throws(Reason)
+    func holdDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason)
+    /// Whether `holdDeviceSave` has nothing to do.
+    func holdsDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason) -> Bool
     func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave]
     func separateSaves(of title: TitleID, kinds: Set<SaveKind>) async throws(Reason) -> JointSave?
     func separateCopy(_ folder: URL, kinds: Set<SaveKind>, into target: URL) async throws(Reason) -> JointSave?

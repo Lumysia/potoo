@@ -10,6 +10,9 @@ package final class ShelfOfSaves: SharedSaves {
         package var cloud: [SavePart: String] = [:]
         package var allowed: [SavePart: String?] = [:]
         package var commit = 0
+        package var holder: PersonRef?
+        /// What was in place each time another player's save took it.
+        package var parked: [[SavePart: String]] = []
     }
 
     package let shelf = Mutex(Shelf())
@@ -79,6 +82,13 @@ package final class ShelfOfSaves: SharedSaves {
     package func recordCommit(_ number: Int, of title: TitleID) async throws(Reason) { shelf.withLock { $0.commit = max($0.commit, number) } }
     package func eraseSave(of title: TitleID, part: SavePart) async throws(Reason) { shelf.withLock { $0.here[part] = nil } }
     package func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] { [] }
+    package func holdDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason) {
+        shelf.withLock { shelf in
+            shelf.holder = person
+            shelf.parked.append(shelf.here)
+        }
+    }
+    package func holdsDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason) -> Bool { shelf.withLock { ($0.holder ?? first) == person } }
     package func separateSaves(of title: TitleID, kinds: Set<SaveKind>) async throws(Reason) -> JointSave? { nil }
     package func separateCopy(_ folder: URL, kinds: Set<SaveKind>, into target: URL) async throws(Reason) -> JointSave? { nil }
     package func separateCloudSave(of title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave? { nil }

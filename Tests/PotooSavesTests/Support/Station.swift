@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import PotooBurrow
 import PotooFakes
 import PotooInterface
 import PotooPlay
@@ -24,6 +25,15 @@ actor RecordedDecisions: LaunchDecisions {
     }
 
     func proceed(despite warning: Reason) async -> Bool { true }
+}
+
+/// A history row as it was before the device's saves named a holder.
+func leaveBeforeHolders(_ entry: SaveLineageEntry, kept: Bool, in db: Database) throws {
+    try db.execute(
+        sql: "INSERT INTO saves_lineage (id, title, slot, entry, appended, kept) VALUES (?, ?, ?, ?, 0, ?)",
+        arguments: [entry.id, entry.title.rawValue, entry.part.rawValue, try Wire.encode(entry), kept]
+    )
+    try db.execute(sql: "INSERT OR REPLACE INTO saves_current (title, slot, entry) VALUES (?, ?, ?)", arguments: [entry.title.rawValue, entry.part.rawValue, entry.id])
 }
 
 struct Station {

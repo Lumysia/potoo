@@ -14,6 +14,9 @@ enum SavesTables {
     static let lineage = "saves_lineage"
     static let current = "saves_current"
     static let separated = "saves_separated"
+    static let first = "saves_first_holder"
+    static let played = "saves_played"
+    static let playedOffline = "saves_played_offline"
     static let policy = "saves_policy"
     static let outbox = RecordOutbox(module: "saves", kinds: [SavePolicy.self])
 
@@ -29,6 +32,19 @@ enum SavesTables {
                 table.column("player", .text).notNull()
                 table.column("place", .text).notNull()
                 table.primaryKey(["title", "player", "place"])
+            }
+        }
+        migrator.registerMigration("saves.device.v2") { db in
+            try nameHolders(in: db)
+            try db.create(table: first) { table in table.column("holder", .text).notNull() }
+            try db.create(table: played) { table in
+                table.primaryKey("title", .text)
+                table.column("holder", .text).notNull()
+            }
+            try db.create(table: playedOffline) { table in
+                table.column("title", .text).notNull()
+                table.column("slot", .integer).notNull()
+                table.primaryKey(["title", "slot"])
             }
         }
         return migrator
@@ -54,9 +70,27 @@ enum SavesTables {
         }
     }
 
-    private static func createHistory(in db: Database) throws {
+    private static func nameHolders(in db: Database) throws {
+        for table in [snapshot, lineage, current] { try db.rename(table: table, to: "\(table)_before_holders") }
+        try createHistory(in: db, naming: true)
+        for (table, columns) in [
+            (snapshot, "id, title, slot, kind, commitNumber, gameBuild, digest, taken, entry, folder"),
+            (lineage, "id, title, slot, entry, appended, kept"),
+            (current, "title, slot, entry"),
+        ] {
+            try db.execute(
+                sql: "INSERT INTO \(table) (holder, \(columns)) SELECT CASE slot WHEN ? THEN ? ELSE ? END, \(columns) FROM \(table)_before_holders",
+                arguments: [SavePart.device.rawValue, SaveRows.undecided, SaveRows.shared]
+            )
+            try db.drop(table: "\(table)_before_holders")
+        }
+    }
+
+    private static func createHistory(in db: Database, naming holder: Bool = false) throws {
+        let holders = holder ? ["holder"] : []
         try db.create(table: snapshot) { table in
             table.autoIncrementedPrimaryKey("id")
+            if holder { table.column("holder", .text).notNull() }
             table.column("title", .text).notNull()
             table.column("slot", .integer).notNull()
             table.column("kind", .text).notNull()
@@ -66,21 +100,24 @@ enum SavesTables {
             table.column("taken", .datetime).notNull()
             table.column("entry", .text)
             table.column("folder", .text).notNull()
-            table.uniqueKey(["title", "slot", "kind", "commitNumber", "digest"])
+            table.uniqueKey(holders + ["title", "slot", "kind", "commitNumber", "digest"])
         }
         try db.create(table: lineage) { table in
-            table.primaryKey("id", .text)
+            table.column("id", .text).notNull()
+            if holder { table.column("holder", .text).notNull() }
             table.column("title", .text).notNull()
             table.column("slot", .integer).notNull()
             table.column("entry", .blob).notNull()
             table.column("appended", .boolean).notNull()
             table.column("kept", .boolean).notNull().defaults(to: false)
+            table.primaryKey(["id"] + holders)
         }
         try db.create(table: current) { table in
+            if holder { table.column("holder", .text).notNull() }
             table.column("title", .text).notNull()
             table.column("slot", .integer).notNull()
             table.column("entry", .text).notNull()
-            table.primaryKey(["title", "slot"])
+            table.primaryKey(holders + ["title", "slot"])
         }
     }
 
@@ -92,61 +129,6 @@ enum SavesTables {
         try db.execute(sql: "INSERT OR REPLACE INTO \(policy) (title, payload) VALUES (?, ?)", arguments: [value.title.rawValue, try Wire.encode(value)])
     }
 
-    static func entries(of title: TitleID, part: SavePart, in db: Database) throws -> [SaveLineageEntry] {
-        try Data.fetchAll(db, sql: "SELECT entry FROM \(lineage) WHERE title = ? AND slot = ?", arguments: [title.rawValue, part.rawValue])
-            .map { try Wire.decode(SaveLineageEntry.self, from: $0) }
-    }
-
-    static func entries(of title: TitleID, in db: Database) throws -> [SaveLineageEntry] {
-        try Data.fetchAll(db, sql: "SELECT entry FROM \(lineage) WHERE title = ?", arguments: [title.rawValue]).map { try Wire.decode(SaveLineageEntry.self, from: $0) }
-    }
-
-    static func unappended(in db: Database) throws -> [SaveLineageEntry] {
-        try Data.fetchAll(db, sql: "SELECT entry FROM \(lineage) WHERE appended = 0").map { try Wire.decode(SaveLineageEntry.self, from: $0) }
-    }
-
-    static func appendAgain(_ title: TitleID, part: SavePart, in db: Database) throws {
-        try db.execute(sql: "UPDATE \(lineage) SET appended = 0 WHERE title = ? AND slot = ?", arguments: [title.rawValue, part.rawValue])
-    }
-
-    static func insert(_ entry: SaveLineageEntry, in db: Database) throws {
-        try record(entry, kept: false, in: db)
-        try setCurrent(entry, in: db)
-    }
-
-    static func record(_ entry: SaveLineageEntry, kept: Bool, in db: Database) throws {
-        try db.execute(
-            sql: "INSERT OR IGNORE INTO \(lineage) (id, title, slot, entry, appended, kept) VALUES (?, ?, ?, ?, 0, ?)",
-            arguments: [entry.id, entry.title.rawValue, entry.part.rawValue, try Wire.encode(entry), kept]
-        )
-    }
-
-    static func setCurrent(_ entry: SaveLineageEntry, in db: Database) throws {
-        try setCurrent(entry.id, of: entry.title, part: entry.part, in: db)
-    }
-
-    static func setCurrent(_ entry: String, of title: TitleID, part: SavePart, in db: Database) throws {
-        try db.execute(sql: "INSERT OR REPLACE INTO \(current) (title, slot, entry) VALUES (?, ?, ?)", arguments: [title.rawValue, part.rawValue, entry])
-    }
-
-    static func holds(_ entry: String, in db: Database) throws -> Bool {
-        try Bool.fetchOne(db, sql: "SELECT 1 FROM \(lineage) WHERE id = ?", arguments: [entry]) ?? false
-    }
-
-    static func clearCurrent(of title: TitleID, part: SavePart, in db: Database) throws {
-        try db.execute(sql: "DELETE FROM \(current) WHERE title = ? AND slot = ?", arguments: [title.rawValue, part.rawValue])
-    }
-
-    static func parts(in db: Database) throws -> [(TitleID, SavePart)] {
-        try Row.fetchAll(db, sql: "SELECT DISTINCT title, slot FROM \(lineage) ORDER BY title, slot").compactMap { row in
-            SavePart(rawValue: row["slot"]).map { (TitleID(row["title"] as String), $0) }
-        }
-    }
-
-    static func currentEntry(of title: TitleID, part: SavePart, in db: Database) throws -> String? {
-        try String.fetchOne(db, sql: "SELECT entry FROM \(current) WHERE title = ? AND slot = ?", arguments: [title.rawValue, part.rawValue])
-    }
-
     static func isSeparated(_ title: TitleID, _ player: PlayerID, _ place: JointPlace, in db: Database) throws -> Bool {
         try Bool.fetchOne(db, sql: "SELECT 1 FROM \(separated) WHERE title = ? AND player = ? AND place = ?", arguments: [title.rawValue, player.rawValue, place.rawValue]) ?? false
     }
@@ -155,9 +137,41 @@ enum SavesTables {
         try db.execute(sql: "INSERT OR IGNORE INTO \(separated) (title, player, place) VALUES (?, ?, ?)", arguments: [title.rawValue, player.rawValue, place.rawValue])
     }
 
+    /// Whether anyone's saves here were given their own places.
+    static func isSeparated(_ title: TitleID, in db: Database) throws -> Bool {
+        try Bool.fetchOne(db, sql: "SELECT 1 FROM \(separated) WHERE title = ? AND place = ?", arguments: [title.rawValue, JointPlace.here.rawValue]) ?? false
+    }
+
+    static func titles(in db: Database) throws -> Set<TitleID> {
+        Set(try String.fetchAll(db, sql: "SELECT DISTINCT title FROM \(lineage)").map { TitleID($0) })
+    }
+
+    static func kinds(of title: TitleID, in db: Database) throws -> Set<SaveKind> {
+        Set(try Int.fetchAll(db, sql: "SELECT DISTINCT slot FROM \(lineage) WHERE title = ?", arguments: [title.rawValue]).compactMap { SavePart(rawValue: $0)?.kind })
+    }
+
+    static func setPlayed(_ title: TitleID, by holder: String, in slot: UserSlot, in db: Database) throws {
+        try db.execute(sql: "INSERT OR REPLACE INTO \(played) (title, holder) VALUES (?, ?)", arguments: [title.rawValue, holder])
+        guard holder == SaveRows.shared else { return }
+        try db.execute(sql: "INSERT OR IGNORE INTO \(playedOffline) (title, slot) VALUES (?, ?)", arguments: [title.rawValue, slot.rawValue])
+    }
+
+    /// Whose the device save was in the session of a game started last.
+    static func lastPlayed(_ title: TitleID, in db: Database) throws -> String? {
+        try String.fetchOne(db, sql: "SELECT holder FROM \(played) WHERE title = ?", arguments: [title.rawValue])
+    }
+
+    static func isPlayedOffline(_ title: TitleID, in slot: UserSlot, in db: Database) throws -> Bool {
+        try Bool.fetchOne(db, sql: "SELECT 1 FROM \(playedOffline) WHERE title = ? AND slot = ?", arguments: [title.rawValue, slot.rawValue]) ?? false
+    }
+
+    static func forgetPlayedOffline(_ title: TitleID, in slot: UserSlot, in db: Database) throws {
+        try db.execute(sql: "DELETE FROM \(playedOffline) WHERE title = ? AND slot = ?", arguments: [title.rawValue, slot.rawValue])
+    }
+
     static func erase(_ slot: UserSlot, in db: Database) throws -> [String] {
         let folders = try String.fetchAll(db, sql: "SELECT folder FROM \(snapshot) WHERE slot = ?", arguments: [slot.rawValue])
-        for table in [snapshot, lineage, current] {
+        for table in [snapshot, lineage, current, playedOffline] {
             try db.execute(sql: "DELETE FROM \(table) WHERE slot = ?", arguments: [slot.rawValue])
         }
         return folders

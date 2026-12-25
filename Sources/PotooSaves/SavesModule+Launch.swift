@@ -26,7 +26,7 @@ extension SavesModule {
     }
 
     private func compare(_ title: TitleID, _ part: SavePart, expected: Digest?) async throws(Reason) -> Comparison {
-        let game = try await ready(title)
+        let game = try await ready(title, for: part)
         guard let cloud, try await owner(of: part) != nil else {
             if part == .device { try await takeEarlyImport(of: title, game, from: nil) }
             return Comparison(check: .ready(SaveDecision(choice: .offline)))
@@ -48,7 +48,10 @@ extension SavesModule {
             try await cloud.download(title, at: place)
             try await claimDeviceSave(title, game, cloud, into: place)
             try await separateCloud(title, game, cloud, into: place)
-            if part == .device { try await takeEarlyImport(of: title, game, from: place) }
+            if part == .device {
+                try await takeEarlyImport(of: title, game, from: place)
+                try await bringAlong(title, game, from: place)
+            }
         } catch {
             return Comparison(cloud: status, check: .ask(.cloudUnavailable(error)))
         }
@@ -60,6 +63,10 @@ extension SavesModule {
             history = try await lineage(of: title, part: part)
         } catch {
             return Comparison(cloud: status, folder: place.folder, report: report, check: .ask(.cloudUnavailable(error)))
+        }
+        if part == .device {
+            let digests = Set(history.entries.map(\.digest))
+            await Self.log.attempt("take-set-aside title=\(title.rawValue)") { try await writing(store) { [rows] db in try rows.takeSetAside(of: title, in: digests, in: db) } }
         }
         let check = SaveRule.check(local: report.local, cloud: report.cloud, lineage: history, expected: expected, alwaysAsk: alwaysAsk)
         return Comparison(cloud: status, folder: place.folder, report: report, check: check)
@@ -74,6 +81,8 @@ extension SavesModule {
 
     public func plan(_ title: TitleID, playing slot: UserSlot, decisions: [SavePart: SaveDecision]) async throws(Reason) -> SavePlan {
         let game = try await ready(title)
+        let keepsDevice = try await kinds(of: title, game).contains(.device)
+        if keepsDevice { try await hold(title, for: rows, game) }
         let offline = decisions[.player(slot)]?.choice == .offline || decisions.values.allSatisfy { $0.choice == .offline }
         var place: SaveCloudPlace?
         if !offline, let cloud { place = try await self.place(of: title, in: cloud) }
@@ -91,6 +100,10 @@ extension SavesModule {
             if let place, await !bringUp(title, .player(other), game.runtime, in: place) { synced?.people[other] = nil }
         }
         await noteWhatIsHere(title, except: Set(decisions.keys), game.runtime)
+        if keepsDevice {
+            let player = self.slot
+            try await writing(store) { [rows] db in try SavesTables.setPlayed(title, by: rows.holder, in: player, in: db) }
+        }
         guard let synced else { return .localOnly }
         return SavePlan(starts: decisions.mapValues { SaveStart(choice: $0.choice, against: $0.against) }, cloud: synced)
     }
@@ -138,13 +151,13 @@ extension SavesModule {
     /// replacement that ended before it was recorded.
     private func noteWhatIsHere(_ title: TitleID, except decided: Set<SavePart>, _ runtime: any EngineRuntime) async {
         await Self.log.attempt("note-saves title=\(title.rawValue)") {
-            let known = try await reading(store) { db in try SavesTables.parts(in: db).filter { $0.0 == title }.map(\.1) }
+            let known = try await reading(store) { [rows] db in try rows.parts(in: db).filter { $0.0 == title }.map(\.1) }
             for part in known where !decided.contains(part) {
                 guard let local = try await runtime.saveReport(of: title, part: part, cloud: nil).local?.digest else { continue }
-                let current = try await reading(store) { db in try SavesTables.currentEntry(of: title, part: part, in: db) }
+                let current = try await reading(store) { [rows] db in try rows.currentEntry(of: title, part: part, in: db) }
                 let history = try await knownLineage(of: title, part: part)
                 guard history.entries.first(where: { $0.id == current })?.digest != local, let here = history.version(of: local) else { continue }
-                try await writing(store) { db in try SavesTables.setCurrent(here, in: db) }
+                try await writing(store) { [rows] db in try rows.setCurrent(here, in: db) }
             }
         }
     }
@@ -158,9 +171,9 @@ extension SavesModule {
         }
         let entry = written
         let current = written ?? start
-        try await writing(store) { db in
-            if let entry { try SavesTables.insert(entry, in: db) }
-            if let current { try SavesTables.setCurrent(current, in: db) } else { try SavesTables.clearCurrent(of: title, part: part, in: db) }
+        try await writing(store) { [rows] db in
+            if let entry { try rows.insert(entry, in: db) }
+            if let current { try rows.setCurrent(current, in: db) } else { try rows.clearCurrent(of: title, part: part, in: db) }
         }
         await appendWaiting()
     }

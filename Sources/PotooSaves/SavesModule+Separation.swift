@@ -114,28 +114,25 @@ extension SavesModule {
     private func adopt(_ old: OldStore, held: JointSave?, separation: SaveSeparation, backups: [NewBackup], of title: TitleID) async throws(Reason) {
         let slots = Set(old.entries.compactMap { $0.entry.part.slot })
         let kept = Set(old.entries.filter(\.kept).map(\.entry.id))
-        let player = player
+        let player = player, rows = try await firstHolder()
         do {
             try await writing(store) { db in
                 for slot in slots.sorted() {
                     let entries = old.entries.map(\.entry).filter { $0.part == .player(slot) }
                     let separation = slot == .primary ? separation : SaveSeparation(kinds: separation.kinds == [.device] ? [.device] : [.player], held: [])
                     for entry in separation.entries(entries, of: slot) {
-                        try SavesTables.record(entry, kept: kept.contains(entry.id), in: db)
+                        try rows.record(entry, kept: kept.contains(entry.id), in: db)
                     }
                     for kind in separation.carried {
                         let split = slot == .primary ? held.flatMap { separation.splitID($0, kind) } : nil
                         let part = SavePart(kind, of: slot)
                         let candidates = [split, old.current[slot].map { separation.id($0, kind) }].compactMap { $0 }
-                        guard try SavesTables.currentEntry(of: title, part: part, in: db) == nil, let current = try candidates.first(where: { try SavesTables.holds($0, in: db) }) else { continue }
-                        try SavesTables.setCurrent(current, of: title, part: part, in: db)
+                        guard try rows.currentEntry(of: title, part: part, in: db) == nil, let current = try candidates.first(where: { try rows.isKept($0, of: part, in: db) != nil }) else { continue }
+                        try rows.setCurrent(current, of: title, part: part, in: db)
                     }
                 }
                 for backup in backups {
-                    try db.execute(
-                        sql: "INSERT OR IGNORE INTO \(SavesTables.snapshot) (title, slot, kind, commitNumber, gameBuild, digest, taken, entry, folder) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        arguments: [title.rawValue, backup.part.rawValue, backup.old.kind, backup.old.number, backup.old.gameBuild, backup.digest.rawValue, backup.old.taken, backup.entry, backup.folder]
-                    )
+                    try rows.addSnapshot(of: title, part: backup.part, kind: backup.old.kind, number: backup.old.number, gameBuild: backup.old.gameBuild, digest: backup.digest, taken: backup.old.taken, entry: backup.entry, folder: backup.folder, in: db)
                 }
                 try SavesTables.setSeparated(title, player, .here, in: db)
             }
@@ -148,11 +145,11 @@ extension SavesModule {
     /// `played` can hold play the cloud never heard of, and tells which of the two copies came from
     /// the other.
     private func adopt(_ history: [SaveLineageEntry], played: [SaveLineageEntry], separation: SaveSeparation, settled: Bool, of title: TitleID) async throws(Reason) {
-        let player = player, slot = slot
+        let player = player, slot = slot, rows = rows
         let known = Set(history.map(\.id))
         let history = history + played.filter { !known.contains($0.id) }
         try await writing(store) { db in
-            for entry in separation.entries(history, of: slot) { try SavesTables.record(entry, kept: true, in: db) }
+            for entry in separation.entries(history, of: slot) { try rows.record(entry, kept: true, in: db) }
             if settled { try SavesTables.setSeparated(title, player, .cloud, in: db) }
         }
     }

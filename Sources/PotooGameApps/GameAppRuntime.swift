@@ -134,6 +134,10 @@ public actor GameAppRuntime: EngineRuntime {
         return found
     }
 
+    func settleSessions(of title: TitleID) async {
+        for folder in folders() where !folder.isAlive && folder.readFacts()?.title == title { _ = await settle(folder) }
+    }
+
     /// A game that outlived the app saved with nobody watching.
     private func settle(_ folder: SessionFolder) async -> SessionEvidence? {
         guard let facts = folder.readFacts(), let session = session(of: folder, facts) else { return nil }

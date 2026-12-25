@@ -25,6 +25,8 @@ public actor FakeEngineRuntime: EngineRuntime {
     var committed: [String: [Int: Data]] = [:]
     var pending: Set<String> = []
     var provisional: [String: Fallback] = [:]
+    var holders: [TitleID: String] = [:]
+    var parked: [String: ParkedSave] = [:]
     var cloudExport: (@Sendable () async throws(Reason) -> Void)?
     private var blockers: [Digest: Reason] = [:]
     private var copied: Set<BuildRequestID> = []

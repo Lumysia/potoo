@@ -84,10 +84,34 @@ extension FakeEngineRuntime {
         pending.remove(key)
     }
 
+    struct ParkedSave {
+        var save: StoredSave?
+        var replaceable: Digest?
+        var isPending: Bool
+        var provisional: Fallback?
+    }
+
+    public func holdDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason) {
+        let holder = holders[title] ?? first?.rawValue ?? "", next = person?.rawValue ?? ""
+        guard holder != next else {
+            holders[title] = holder
+            return
+        }
+        try await whileNotRunning(title)
+        let key = Self.key(title, .device)
+        parked["\(key)/\(holder)"] = ParkedSave(save: saves[key], replaceable: replaceable[key], isPending: pending.contains(key), provisional: provisional[key])
+        let held = parked.removeValue(forKey: "\(key)/\(next)")
+        saves[key] = held?.save
+        replaceable[key] = held?.replaceable
+        provisional[key] = held?.provisional
+        if held?.isPending == true { pending.insert(key) } else { pending.remove(key) }
+        holders[title] = next
+    }
+
     public func separateSaves(of build: InstalledBuild) async throws(Reason) -> JointSave? {
         try await whileNotRunning(build.title)
         guard let held = joint[build.title] else { return nil }
-        for (kind, data) in held.parts where saves[Self.key(build.title, SavePart(kind, of: .primary))] == nil {
+        for (kind, data) in held.parts where saves[Self.key(build.title, SavePart(kind, of: .primary))] == nil && (kind == .player || holders[build.title] == nil) {
             setLocalSave(data, of: build.title, part: SavePart(kind, of: .primary))
             pending.insert(Self.key(build.title, SavePart(kind, of: .primary)))
         }

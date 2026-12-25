@@ -37,7 +37,9 @@ public actor SavesModule: Saves {
     let database: any DatabaseWriter
     let store: any DatabaseWriter
     let player: PlayerID
+    let person: PersonRef?
     let slot: UserSlot
+    let rows: SaveRows
     let device: DeviceRef
     let cloud: (any SaveCloud)?
     let people: @Sendable () async throws(Reason) -> [UserSlot: PersonRef]
@@ -59,7 +61,9 @@ public actor SavesModule: Saves {
         self.database = database
         self.store = store
         self.player = player.id
+        person = player.person
         slot = player.slot
+        rows = SaveRows(of: player.person)
         self.device = device
         self.cloud = cloud
         self.people = people
@@ -76,15 +80,40 @@ public actor SavesModule: Saves {
     }
 
     func ready(_ title: TitleID) async throws(Reason) -> GameEngine {
+        try await firstHolder()
         let game = try await engine(title)
         try await separate(title, game)
         return game
     }
 
+    /// Everything that reads or changes the device save in place comes through here first, since the
+    /// last one to play may have been another player.
+    func ready(_ title: TitleID, for part: SavePart) async throws(Reason) -> GameEngine {
+        let game = try await ready(title)
+        if part == .device { try await hold(title, for: rows, game) }
+        return game
+    }
+
+    /// Before a game's saves were separated its old place may still have to become the first
+    /// player's, so nobody is named yet.
+    func hold(_ title: TitleID, for holder: SaveRows, _ game: GameEngine) async throws(Reason) {
+        let first = try await firstHolder()
+        guard try await reading(store, { db in try SavesTables.isSeparated(title, in: db) }) else { return }
+        try await game.runtime.holdDeviceSave(of: title, for: holder.person, first: first.person)
+    }
+
+    /// Whose the device's saves are that were here before each player had their own.
+    @discardableResult
+    func firstHolder() async throws(Reason) -> SaveRows {
+        if let first = try await reading(store, { db in try SaveRows.first(in: db) }) { return first }
+        let first = SaveRows(of: try await people()[.primary])
+        return try await writing(store) { db in try SaveRows.setFirst(first, in: db) }
+    }
+
     func kinds(of title: TitleID, _ game: GameEngine) async throws(Reason) -> Set<SaveKind> {
         if let build = game.build { return await game.runtime.saveKinds(of: build) }
-        let known = try await reading(store) { db in try SavesTables.parts(in: db).filter { $0.0 == title }.map(\.1.kind) }
-        return known.isEmpty ? [.player] : Set(known)
+        let known = try await reading(store) { db in try SavesTables.kinds(of: title, in: db) }
+        return known.isEmpty ? [.player] : known
     }
 
     public func parts(of title: TitleID, for slot: UserSlot) async -> [SavePart] {
@@ -96,39 +125,40 @@ public actor SavesModule: Saves {
         let game = try await ready(title)
         let part = try await kinds(of: title, game) == [.device] ? .device : commit.part
         let id = SaveLineageEntry.commitID(session: session, part: commit.part, number: commit.number)
-        let peer = peer, device = device
+        let rows = try await reading(store) { [rows] db in try SavesTables.lastPlayed(title, in: db).map(SaveRows.init(holder:)) ?? rows }
+        let peer = part == .device && rows.holder != self.rows.holder ? nil : peer, device = device
         let done = try await writing(store) { db in
-            if let kept = try Bool.fetchOne(db, sql: "SELECT kept FROM \(SavesTables.lineage) WHERE id = ?", arguments: [id]) { return kept }
-            let parent = try SavesTables.currentEntry(of: title, part: part, in: db)
-            try SavesTables.insert(SaveLineageEntry(id: id, title: title, part: part, digest: commit.digest, parents: parent.map { [$0] } ?? [], device: device, peer: peer, gameBuild: gameBuild, at: commit.at, origin: .played), in: db)
+            if let kept = try rows.isKept(id, of: part, in: db) { return kept }
+            let parent = try rows.currentEntry(of: title, part: part, in: db)
+            try rows.insert(SaveLineageEntry(id: id, title: title, part: part, digest: commit.digest, parents: parent.map { [$0] } ?? [], device: device, peer: peer, gameBuild: gameBuild, at: commit.at, origin: .played), in: db)
             return false
         }
         await appendWaiting()
         guard !done else { return }
         do throws(Reason) {
-            try await keep(.commit, of: title, part: part, number: commit.number, digest: commit.digest, gameBuild: gameBuild, at: commit.at, entry: id) { target throws(Reason) in
+            try await keep(.commit, of: title, part: part, number: commit.number, digest: commit.digest, gameBuild: gameBuild, at: commit.at, entry: id, in: rows) { target throws(Reason) in
                 try await game.runtime.snapshotSave(of: title, part: commit.part, commit: commit.number, to: target)
             }
         } catch {
             guard error == .notFound else { throw error }
         }
-        try await writing(store) { db in
-            try db.execute(sql: "UPDATE \(SavesTables.lineage) SET kept = 1 WHERE id = ?", arguments: [id])
-        }
-        await trim(title, part)
+        try await writing(store) { db in try rows.setKept(id, of: part, in: db) }
+        await trim(title, part, in: rows)
         hub.send(.committed(title, commit))
     }
 
     public func sendWaiting() async {
-        await appendWaiting()
-        let parts = await Self.log.attempt("read-parts") { try await reading(store) { db in try SavesTables.parts(in: db) } } ?? []
-        for (title, part) in parts { await send(title, part) }
+        for (title, part) in await waitingParts() { await send(title, part) }
     }
 
     public func sendWaiting(of title: TitleID) async {
+        for (known, part) in await waitingParts() where known == title { await send(title, part) }
+    }
+
+    private func waitingParts() async -> [(TitleID, SavePart)] {
+        await Self.log.attempt("first-holder") { try await firstHolder() }
         await appendWaiting()
-        let parts = await Self.log.attempt("read-parts") { try await reading(store) { db in try SavesTables.parts(in: db) } } ?? []
-        for (known, part) in parts where known == title { await send(title, part) }
+        return await Self.log.attempt("read-parts") { try await reading(store) { [rows] db in try rows.parts(in: db) } } ?? []
     }
 
     /// The engine's send replaces only the cloud version it last saw, so another device's newer
@@ -137,7 +167,7 @@ public actor SavesModule: Saves {
         guard let cloud, case .available = await cloud.status() else { return }
         do throws(Reason) {
             guard try await owner(of: part) != nil else { return }
-            let game = try await ready(title)
+            let game = try await ready(title, for: part)
             let place = try await place(of: title, in: cloud)
             try await cloud.download(title, at: place)
             try await claimDeviceSave(title, game, cloud, into: place)
@@ -159,6 +189,7 @@ public actor SavesModule: Saves {
     /// Throws when the cloud is there and its part can't be read, since a history without the other
     /// devices would hide a fork.
     public func lineage(of title: TitleID, part: SavePart) async throws(Reason) -> SaveLineage {
+        try await firstHolder()
         var shared: [SaveLineageEntry] = []
         if let cloud, case .available = await cloud.status(), let owner = try await owner(of: part) {
             shared = try await cloud.lineage(of: title, owner: owner, as: part).entries
@@ -176,22 +207,25 @@ public actor SavesModule: Saves {
     }
 
     private func lineage(of title: TitleID, part: SavePart, sharing shared: [SaveLineageEntry]) async throws(Reason) -> SaveLineage {
-        let own = try await reading(store) { db in try SavesTables.entries(of: title, part: part, in: db) }
+        let own = try await reading(store) { [rows] db in try rows.entries(of: title, part: part, in: db) }
         var seen: Set<String> = []
         return SaveLineage((shared + own).filter { seen.insert($0.id).inserted })
     }
 
     func owner(of part: SavePart) async throws(Reason) -> SaveOwner? {
-        try await people().owner(of: part)
+        switch part {
+        case .player(let slot): try await people()[slot].map(SaveOwner.person)
+        case .device: person.map(SaveOwner.device)
+        }
     }
 
     func place(of title: TitleID, in cloud: any SaveCloud) async throws(Reason) -> SaveCloudPlace {
-        try await cloud.place(of: title, people: try await people())
+        try await cloud.place(of: title, people: try await people(), device: person)
     }
 
     func appendWaiting() async {
         guard let cloud, case .available = await cloud.status() else { return }
-        let waiting = await Self.log.attempt("read-unappended") { try await reading(store) { db in try SavesTables.unappended(in: db) } } ?? []
+        let waiting = await Self.log.attempt("read-unappended") { try await reading(store) { [rows] db in try rows.unappended(in: db) } } ?? []
         var stuck: Set<TitleID> = []
         for entry in waiting where !stuck.contains(entry.title) {
             do throws(Reason) {
@@ -203,9 +237,7 @@ public actor SavesModule: Saves {
                 continue
             }
             await Self.log.attempt("mark-appended") {
-                try await writing(store) { db in
-                    try db.execute(sql: "UPDATE \(SavesTables.lineage) SET appended = 1 WHERE id = ?", arguments: [entry.id])
-                }
+                try await writing(store) { [rows] db in try rows.setAppended(entry, in: db) }
             }
         }
     }

@@ -87,6 +87,12 @@ public protocol EngineRuntime: Sendable {
     /// stays. Throws `busy` while a session of the game runs.
     func eraseSave(of title: TitleID, part: SavePart) async throws(Reason)
 
+    /// Puts the device save kept for `person` in place, nil being the one players without an
+    /// identity share, and keeps the one that was there for whoever had it. A save from before
+    /// each had their own is `first`'s. Cut short at any moment, the next call goes on.
+    /// Throws `busy` when it has to change one while a session of the game runs.
+    func holdDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason)
+
     /// Gives the saves on this device each a place of their own when the first slot's still holds
     /// both, copying and never changing what is there. Doing it again changes nothing. Returns
     /// what the first slot's place holds, nil when it holds no save.

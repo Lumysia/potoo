@@ -32,6 +32,14 @@ extension GameAppRuntime {
         try await saves.eraseSave(of: title, part: part)
     }
 
+    /// What a game that outlived the app saved still belongs to the save in place.
+    public func holdDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason) {
+        guard try await !saves.holdsDeviceSave(of: title, for: person, first: first) else { return }
+        try refuseWhilePlayed(title)
+        await settleSessions(of: title)
+        try await saves.holdDeviceSave(of: title, for: person, first: first)
+    }
+
     public func adoptDeviceIdentity(_ identity: String) async throws(Reason) {
         try await saves.adoptDeviceIdentity(identity)
     }

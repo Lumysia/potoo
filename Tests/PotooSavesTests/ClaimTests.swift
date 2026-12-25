@@ -11,7 +11,7 @@ private let noor = Player(id: "noor", name: "Noor", avatar: PlayerAvatar(animal:
 private let hers = SaveOwner.device(of: "person-noor")
 
 /// The island one cloud kept for everyone, last played on `writer`.
-private struct OldIsland {
+struct OldIsland {
     let days: [String]
     let writer: DeviceRef
     let peer: String?
@@ -30,7 +30,7 @@ private struct OldIsland {
     }
 }
 
-private extension Station {
+extension Station {
     func island() async -> String? {
         await fake.engine.localSaveData(of: game.title, part: .device).map { String(decoding: $0, as: UTF8.self) }
     }
@@ -39,10 +39,10 @@ private extension Station {
         await cloud.stored(game.title, owner: owner).map { String(decoding: $0.data, as: UTF8.self) }
     }
 
-    @MainActor func knows(peers: Set<String>) async throws {
+    @MainActor func knows(peers: Set<String>, as own: String = "this-peer") async throws {
         let burrow = FakeBurrow(.fresh("Mira"))
         try await burrow.burrow.data.register(DataKinds.all)
-        await saves.connect(burrow.burrow.data, as: "this-peer") { peers.contains($0) }
+        await saves.connect(burrow.burrow.data, as: own) { peers.contains($0) }
     }
 
     static func another(_ player: Player, beside scenario: PotooFakes.FakeScenario) async throws -> Station {
