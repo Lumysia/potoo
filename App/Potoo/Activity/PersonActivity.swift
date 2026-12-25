@@ -129,6 +129,7 @@ private struct PersonActivityFeed: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityAction(named: Text("Show Comments")) { opened = moment.id }
                     .listRowInsets(EdgeInsets())
+                    .activityCard()
                 }
             }
             Section {
@@ -160,6 +161,7 @@ private struct PersonActivityFeed: View {
         }
         .formStyle(.grouped)
         .readingColumn(ActivityStyle.feedWidth)
+        .activityPage()
         .task { await activity.follow() }
         .navigationTitle(Text("Activity"))
         .toolbarTitleDisplayMode(.inline)
@@ -212,6 +214,7 @@ private struct PersonActivityHeader: View {
                             .controllerFocus(shape: .capsule) { app.open(.join(room.pass)) }
                     }
                 }
+                .activityCard()
             }
         }
     }

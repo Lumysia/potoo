@@ -17,9 +17,27 @@ enum ActivityStyle {
     static let page = Color(nsColor: .windowBackgroundColor)
     static let card = Color(nsColor: .controlBackgroundColor)
     #else
-    static let page = Color(uiColor: .systemGroupedBackground)
-    static let card = Color(uiColor: .secondarySystemGroupedBackground)
+    static let page = Color(uiColor: .systemBackground)
+    static let card = Color(uiColor: .secondarySystemBackground)
     #endif
+}
+
+extension View {
+    func activityPage() -> some View {
+        #if os(iOS)
+        scrollContentBackground(.hidden).background(ActivityStyle.page)
+        #else
+        self
+        #endif
+    }
+
+    func activityCard() -> some View {
+        #if os(iOS)
+        listRowBackground(ActivityStyle.card)
+        #else
+        self
+        #endif
+    }
 }
 
 struct ActivityChips<Content: View>: View {

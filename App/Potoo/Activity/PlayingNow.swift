@@ -173,6 +173,7 @@ struct ActivitySidebar: View {
             Section("Playing Now") {
                 PlayingNowRows(activity: activity)
                     .listRowInsets(EdgeInsets())
+                    .activityCard()
             }
         }
         let weekly = activity.playedThisWeek()
@@ -180,6 +181,7 @@ struct ActivitySidebar: View {
             Section("Friends Are Playing") {
                 FriendsPlayingRows(weekly: weekly, model: model)
                     .listRowInsets(EdgeInsets())
+                    .activityCard()
             }
         }
     }
@@ -275,20 +277,9 @@ struct PlayingNowPage: View {
 
     var body: some View {
         List {
-            if !activity.playingNow.isEmpty {
-                Section("Playing Now") {
-                    PlayingNowRows(activity: activity)
-                        .listRowInsets(EdgeInsets())
-                }
-            }
-            let weekly = activity.playedThisWeek()
-            if !weekly.isEmpty {
-                Section("Friends Are Playing") {
-                    FriendsPlayingRows(weekly: weekly, model: model)
-                        .listRowInsets(EdgeInsets())
-                }
-            }
+            ActivitySidebar(activity: activity, model: model)
         }
+        .activityPage()
         .overlay {
             if activity.playingNow.isEmpty, activity.playedThisWeek().isEmpty {
                 ContentUnavailableView("No Friends Playing", systemImage: "gamecontroller", description: Text("When friends play or open a room, they show here."))
