@@ -32,6 +32,7 @@ struct CableHelperTests {
     @Test
     func aHelperThatCrashesIsStartedAgainAndItsQuestionsAnswered() async throws {
         let record = FileManager.default.temporaryDirectory.appending(path: "cable-helper-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: record) }
         let script = #"echo held; read answer; echo "$answer" >> "$0"; kill -s KILL $$"#
         let supervisor = CableSupervisor(
             executable: URL(fileURLWithPath: "/bin/sh"),
@@ -49,17 +50,17 @@ struct CableHelperTests {
     @Test
     func cancellingTheHostEndsAHelperThatIsStillRunning() async throws {
         let started = FileManager.default.temporaryDirectory.appending(path: "cable-helper-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: started) }
         let supervisor = CableSupervisor(
             executable: URL(fileURLWithPath: "/bin/sh"),
-            arguments: ["-c", #"echo up > "$0"; exec sleep 30"#, started.path]
+            arguments: ["-c", #"echo $$ > "$0"; exec sleep 30"#, started.path]
         ) { _ in nil }
         let running = Task { await supervisor.run() }
-        try await eventually { FileManager.default.fileExists(atPath: started.path) }
-        let clock = ContinuousClock()
-        let stop = clock.now
+        try await eventually { !Self.lines(of: started).isEmpty }
+        let pid = try #require(Self.lines(of: started).first.flatMap { pid_t($0) })
         running.cancel()
         await running.value
-        #expect(clock.now - stop < .seconds(5))
+        #expect(kill(pid, 0) == -1 && errno == ESRCH)
     }
 
     private static func lines(of file: URL) -> [String] {
