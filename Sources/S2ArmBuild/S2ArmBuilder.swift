@@ -52,7 +52,9 @@ public struct S2ArmBuilder: EngineBuilder {
     }
 
     public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
-        try await XcodeFacts.toolchain(sdk: "macosx", environment: ToolEnvironment(path: S2ArmConfig.environment.path, variables: ["DEVELOPER_DIR": config.developer]))
+        var toolchain = try await XcodeFacts.toolchain(sdk: "macosx", environment: ToolEnvironment(path: S2ArmConfig.environment.path, variables: ["DEVELOPER_DIR": config.developer]))
+        toolchain.components["packing"] = MadeGame.packing
+        return toolchain
     }
 
     public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {

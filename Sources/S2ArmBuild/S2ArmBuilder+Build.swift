@@ -46,8 +46,11 @@ extension S2ArmBuilder {
 /// The game folder the engine made, which its host program is started with.
 struct MadeGame {
     static let shaders = "shaders"
+    /// Raised when the parts made of the same engine output change, so a finished build isn't handed out
+    /// in the old form.
+    static let packing = "2"
 
-    private static let buildOnly: Set<String> = ["seed.txt", "pkg", "build"]
+    private static let buildOnly: Set<String> = ["seed.txt", "pkg", "build", "extract"]
     private static let buildID = 0x40..<0x50
 
     private let root: URL
@@ -87,6 +90,7 @@ struct MadeGame {
             try manager.createDirectory(at: folder, withIntermediateDirectories: true)
             try manager.moveItem(at: root, to: game)
             try manager.moveItem(at: game.appending(path: Self.shaders), to: shaders)
+            try PipelineArchives.pack(in: shaders)
         } catch {
             throw Reason(error)
         }
