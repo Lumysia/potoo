@@ -19,6 +19,7 @@ public actor FakeInstaller: Installer {
     private var archives: [BuildRequestID: Chunk] = [:]
     private var prepared: [TitleID: PlayChoice] = [:]
     private var madeFrom: [BuildRequestID: PlayChoice] = [:]
+    private var contents: [BuildRequestID: BuildContents] = [:]
     private let hub = EventHub<TitleID>()
     private let moves = EventHub<InstallProgress>()
 
@@ -319,6 +320,7 @@ public actor FakeInstaller: Installer {
         let held = installs[title]?.current.map { Array($0.files.keys) } ?? []
         let request = BuildRequest(manifest: manifest, device: device, heldChunks: held)
         madeFrom[request.id] = choice
+        contents[request.id] = BuildContents(of: choice, in: catalog.games.first { $0.title == title })
         return (request, choice.host, attachments)
     }
 
@@ -348,7 +350,7 @@ public actor FakeInstaller: Installer {
         }
         set(title, .downloading(TransferProgress(reused: reused, downloaded: done, toDownload: total)))
         set(title, .placing)
-        let build = InstalledBuild(request: request, artifact: artifact, files: files, folder: folder.appendingPathComponent("builds/\(artifact.buildKey.rawValue)"))
+        let build = InstalledBuild(request: request, artifact: artifact, files: files, folder: folder.appendingPathComponent("builds/\(artifact.buildKey.rawValue)"), contents: contents[request])
         try await engines.runtime(for: build).place(build)
         try claim(title, owner)
         owners[title] = nil

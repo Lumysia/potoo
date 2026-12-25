@@ -90,6 +90,18 @@ struct GameInstallerTests {
         await rig.finish()
     }
 
+    @Test("an installed build keeps the version and add-ons its host named, across a restart")
+    func installedContents() async throws {
+        let rig = try await Rig.make()
+        let choice = Rig.choice(update: Rig.game.versions[1].update, dlc: [Rig.game.dlc[0].digest])
+        let built = try await rig.choose(choice)
+        let expected = BuildContents(update: choice.update, version: Rig.game.versions[1], addOns: [Rig.game.dlc[0]])
+        #expect(built.contents == expected)
+        let reopened = try await rig.reopened()
+        #expect(await reopened.state(of: rig.title).current?.contents == expected)
+        await rig.finish()
+    }
+
     @Test("a second update before the first one ever played keeps the last build that did")
     func fallbackIsTheLastProvenBuild() async throws {
         let rig = try await Rig.make()

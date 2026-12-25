@@ -130,6 +130,31 @@ public struct ArtifactManifest: Codable, Hashable, Sendable {
     }
 }
 
+/// The game files a build was made of, as its host named them when the device asked for it, so
+/// what is installed can be told without the host.
+public struct BuildContents: Codable, Hashable, Sendable {
+    /// The update it plays; nil for the game as it was first released.
+    public var update: Digest?
+    /// That version as the host listed it; nil when it listed none for those files.
+    public var version: HostGame.Version?
+    public var addOns: [HostGame.Content]
+
+    public init(update: Digest?, version: HostGame.Version?, addOns: [HostGame.Content]) {
+        self.update = update
+        self.version = version
+        self.addOns = addOns
+    }
+
+    /// What `game` names of the files `choice` plays.
+    public init(of choice: PlayChoice, in game: HostGame?) {
+        self.init(
+            update: choice.update,
+            version: game?.versions.first { $0.update == choice.update },
+            addOns: game?.dlc.filter { choice.dlc.contains($0.digest) } ?? []
+        )
+    }
+}
+
 /// A build placed on this device, ready for the engine runtime.
 /// Paths are valid for this run only: an iOS app's container moves with every app update, so
 /// the installer rebuilds them at each launch and never stores them.
@@ -144,13 +169,16 @@ public struct InstalledBuild: Hashable, Sendable {
     /// Chunks that joined the build after the host made it (its pipeline archive for this
     /// device's GPU), which the artifact doesn't list; their files are in `files` too.
     public var joined: [Chunk]
+    /// Nil for a build installed before its contents were kept.
+    public var contents: BuildContents?
 
-    public init(request: BuildRequestID, artifact: ArtifactManifest, files: [Digest: URL], folder: URL, joined: [Chunk] = []) {
+    public init(request: BuildRequestID, artifact: ArtifactManifest, files: [Digest: URL], folder: URL, joined: [Chunk] = [], contents: BuildContents? = nil) {
         self.request = request
         self.artifact = artifact
         self.files = files
         self.folder = folder
         self.joined = joined
+        self.contents = contents
     }
 
     public var title: TitleID { artifact.title }

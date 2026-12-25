@@ -13,7 +13,7 @@ extension GameInstaller {
         )
         let records = (try? await transact { db in try InstallTables.records(db) }) ?? []
         let held = Set(records.flatMap { $0.builds.flatMap { digests(of: $0) } }).filter { folder.has($0) }
-        return PreparationRecord(request: BuildRequest(manifest: manifest, device: device, heldChunks: held.sorted()), host: choice.host, choice: choice)
+        return PreparationRecord(request: BuildRequest(manifest: manifest, device: device, heldChunks: held.sorted()), host: choice.host, choice: choice, contents: BuildContents(of: choice, in: catalog.games.first { $0.title == title }))
     }
 
     func follow(_ preparation: PreparationRecord) {
@@ -122,7 +122,7 @@ extension GameInstaller {
             try await download(missing, of: needed, for: preparation)
             board.show(.placing, of: title, for: request)
             let placing = ContinuousClock.now
-            let build = InstallRecord.Build(request: request, host: preparation.host, artifact: artifact, choice: preparation.choice)
+            let build = InstallRecord.Build(request: request, host: preparation.host, artifact: artifact, choice: preparation.choice, contents: preparation.contents)
             try await chunks.place(build)
             log.note("\(line) phase=placed ms=\((ContinuousClock.now - placing).milliseconds)")
             try Task.checkCancellation(or: .cancelled)
