@@ -41,12 +41,15 @@ struct PortFacts {
     }
 
     private func ask<Answer: Decodable>(_ arguments: [String]) async throws(Reason) -> Answer {
-        let output = try await Tool.output(config.python, ["-B", "-c", Self.script] + arguments, in: checkout, environment: config.environment)
+        let output = try await Tool.output(config.python, ["-B", "-c", Self.start, Self.script] + arguments, in: checkout, environment: config.environment)
         guard let line = output.split(separator: "\n").last, let answer = try? JSONDecoder().decode(Answer.self, from: Data(line.utf8)) else {
             throw Reason.unexpected.with(["tool": "macnative-facts", "asked": arguments[0]])
         }
         return answer
     }
+
+    /// The script is an argument, so it can start itself again with the engine's own Python.
+    private static let start = "import sys; exec(sys.argv[1])"
 
     static let script = #"""
     import importlib.util, inspect, io, json, os, re, sys, tempfile
@@ -141,10 +144,11 @@ struct PortFacts {
     sys.path.append("shared/scripts")
     said = io.StringIO()
     with redirect_stdout(said):
-        if sys.argv[1] != "ports" and importlib.util.find_spec("cryptography") is None:
+        asked, given = sys.argv[2], sys.argv[3:]
+        if asked != "ports" and importlib.util.find_spec("cryptography") is None:
             python = str(open_packages.python())
-            os.execv(python, [python] + sys.orig_argv[1:])
-        result = {"ports": ports, "contents": contents, "module": module}[sys.argv[1]](*sys.argv[2:])
+            os.execv(python, [python, "-B", "-c", "import sys; exec(sys.argv[1])"] + sys.argv[1:])
+        result = {"ports": ports, "contents": contents, "module": module}[asked](*given)
     print(json.dumps(result))
     """#
 }
