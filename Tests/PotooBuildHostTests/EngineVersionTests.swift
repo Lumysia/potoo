@@ -112,4 +112,12 @@ struct EngineVersionTests {
         #expect(throws: Reason.alreadyRegistered.with(["version": "1.0+potoo.2", "commit": "c2"])) { try versions.add("c2") }
         #expect(versions.map(\.commit) == ["c1", "c2", "c3", "c4"])
     }
+
+    @Test(arguments: [(true, false, ["1.3.1", "1.3.2"]), (false, false, ["1.3.1+potoo.1", "1.3.2+potoo.1"]), (false, true, ["1.3.1", "1.3.2"])])
+    func anEngineRunAsUpstreamMadeItKeepsItsNames(isUnmodified: Bool, isUpstream: Bool, names: [String]) throws {
+        var setup = EngineSetup(builder: TestEngine(isUnmodified: isUnmodified), versions: [])
+        _ = try setup.add("c1", upstream: "1.3.1", isUpstream: isUpstream)
+        _ = try setup.add("c2", upstream: "1.3.2", isUpstream: isUpstream)
+        #expect(setup.versions.map(\.name) == names)
+    }
 }

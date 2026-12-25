@@ -33,17 +33,16 @@ struct Engines: AsyncParsableCommand {
         @Argument(help: "The engine, such as nxnative.") var engine: String
         @Argument(help: "The commit. Builds name it exactly as it is written here.") var commit: String
         @Option(help: "The upstream version the commit is made from (default: the newest version's).") var upstream: String?
-        @Flag(help: "The commit is upstream's own, without changes, so its name is the upstream version alone.") var unchanged = false
+        @Flag(help: "The commit is upstream's own, without changes, so its name is the upstream version alone. An engine Potoo never changes needs no saying.") var unchanged = false
 
         func run() async throws {
             let places = try options.places()
-            guard let setup = try places.setups().first(where: { $0.builder.traits.engine.rawValue == engine }) else {
+            guard var setup = try places.setups().first(where: { $0.builder.traits.engine.rawValue == engine }) else {
                 throw ValidationError("no engine called \(engine) is set up")
             }
-            var versions = setup.versions
-            let added = try versions.add(commit, upstream: upstream, isUpstream: unchanged)
+            let added = try setup.add(commit, upstream: upstream, isUpstream: unchanged)
             try await setup.builder.prepare(commit)
-            try EngineFolder(engine: EngineID(engine), in: places.home).versions.write(versions)
+            try EngineFolder(engine: EngineID(engine), in: places.home).versions.write(setup.versions)
             print("\(added.name)\t\(added.commit)")
         }
     }

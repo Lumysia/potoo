@@ -7,6 +7,7 @@ import Testing
 final class TestEngine: EngineBuilder {
     let traits: EngineTraits
     let packageExtensions: Set<String> = ["nsp", "xci"]
+    let isUnmodified: Bool
     private let state = Mutex(State())
 
     struct State {
@@ -34,7 +35,8 @@ final class TestEngine: EngineBuilder {
         var remade: Set<ChunkRole>? = [.code]
     }
 
-    init(_ engine: EngineID = "test-engine", buildsOn: [HostSystem] = [.current]) {
+    init(_ engine: EngineID = "test-engine", buildsOn: [HostSystem] = [.current], isUnmodified: Bool = false) {
+        self.isUnmodified = isUnmodified
         traits = EngineTraits(engine: engine, name: "Test Engine", targets: DeviceClass.allCases.map { EngineTarget(device: $0, minimumOS: OSVersion(26)) }, buildsOn: buildsOn)
     }
 
