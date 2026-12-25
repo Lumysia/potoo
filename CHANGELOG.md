@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A build's progress reaches your devices all the time it runs. It stopped for up to nine seconds at a time.
 - Potoo now shows notifications. A new message, an invitation to play, a friend request or its acceptance, a line in your room's chat, and a game that is ready, stopped or has an update each show one notification, also as a banner at the top while you play. Tap it to go there: in a game on iPhone and iPad it opens the in-game panel at that chat or room. You can reply, mark as read, join or accept right from the notification. Muted chats stay quiet, and reading a chat takes its notification away. Each kind can be turned off under Settings > Notifications.
 - On iPhone and iPad, the titles of Games, Library, Activity and Friends sit at the very top beside the buttons, and the line above the first post on Activity is gone.
 - On an iPhone held sideways, Activity sets a post's text, likes and comments beside its picture, Library lays its games in two columns, and a game's page puts the cover and Play on the left with its sections on the right.

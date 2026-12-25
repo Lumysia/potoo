@@ -73,6 +73,16 @@ struct BuildHostServerTests {
         }
     }
 
+    @Test func aStatusReachesDevicesHoweverLongTheStepHasRun() async throws {
+        let transport = BurrowHostTransport(burrow: fake.burrow, chunks: root)
+        for elapsed in [Duration.zero, .milliseconds(1500), .seconds(9), .seconds(10), .seconds(18), .seconds(19), .seconds(28), .seconds(1411), .seconds(86_400 * 30)] {
+            let progress = BuildProgress(job: "job", requests: [], step: BuildStep(name: "building", reused: false), stepIndex: 0, stepCount: 1, elapsed: elapsed, stepRemaining: elapsed)
+            try await transport.publish(HostStatus(freeBytes: .max, jobs: [progress]))
+            var entries = fake.burrow.data.entries(of: StatusKind(HostStatus.self)).makeAsyncIterator()
+            #expect(await entries.next()?.first?.value.jobs == [progress])
+        }
+    }
+
     @Test func aCatalogLongerThanAMessageGoesOutAsAFileAndOnlyOnce() async throws {
         let game = root.appending(path: "Some Game.nsp")
         try Data("game \(String(repeating: "a", count: HostCatalog.descriptor.maximumBytes))".utf8).write(to: game)
