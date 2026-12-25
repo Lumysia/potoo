@@ -19,7 +19,6 @@ extension View {
 /// The Mac's button toggle draws its on state as a white disc whatever the tint.
 struct GlassCircleToggleStyle: ToggleStyle {
     let side: CGFloat
-    let color: Color
 
     @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
@@ -29,7 +28,7 @@ struct GlassCircleToggleStyle: ToggleStyle {
         }
         .accessibilityAddTraits(.isToggle)
         if configuration.isOn {
-            button.glassCircle(side: side, look: .prominent).tint(color).accessibilityAddTraits(.isSelected)
+            button.glassCircle(side: side, look: .prominent).accessibilityAddTraits(.isSelected)
         } else {
             button.glassCircle(side: side, look: .bar)
         }
@@ -38,7 +37,7 @@ struct GlassCircleToggleStyle: ToggleStyle {
             .toggleStyle(.button)
             .modifier(GlassCircle(side: side, look: nil))
         if configuration.isOn {
-            toggle.foregroundStyle(Theme.onFill).tint(color)
+            toggle.foregroundStyle(Theme.onFill)
         } else {
             toggle.foregroundStyle(.primary)
         }
