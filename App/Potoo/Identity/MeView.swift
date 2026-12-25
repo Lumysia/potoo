@@ -51,6 +51,7 @@ struct MeView: View {
             }
         }
         .pageLinks()
+        .recoveryPhrase(app.recoveryPhrase)
         .presentsSheet(item: $editing) { player in
             if let players { PlayerEditor(players: players, editing: player) }
         }
@@ -80,6 +81,9 @@ struct MeView: View {
                     DevicesView(model: app.devices(on: burrow))
                 } label: {
                     LabeledContent("Devices and Hosts", value: burrow.identity.devices.all.count.formatted())
+                }
+                if app.recoveryPhrase.isOffered {
+                    RecoveryPhraseButton(model: app.recoveryPhrase)
                 }
                 if let player {
                     Button("Sign Out on This Device", role: .destructive) { signingOut = player }

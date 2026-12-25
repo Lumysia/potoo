@@ -8,6 +8,7 @@ public struct FakeDevice: Sendable {
     public let notifier: FakeNotifier
     public let deviceStatus: FakeDeviceStatus
     public let controllers: FakeControllers
+    public let owner: FakeOwnerCheck
     public let engine: FakeEngineRuntime
     public let engines: EngineRegistry
     public let workshopKinds: Registry<WorkshopKind>
@@ -22,7 +23,7 @@ public struct FakeDevice: Sendable {
     public let sessions: FakePlaySessions
 
     public var system: SystemServices {
-        SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers, pictures: FakePlayerPictures(), photos: FakePlayerPhotos())
+        SystemServices(storage: storage, notifier: notifier, device: deviceStatus, controllers: controllers, pictures: FakePlayerPictures(), photos: FakePlayerPhotos(), owner: owner)
     }
 
     public func sessions(as slot: UserSlot, world: FakeWorld) -> FakePlaySessions {
@@ -58,7 +59,7 @@ public struct FakeDevice: Sendable {
         await installer.follow()
         return FakeDevice(
             person: person, info: info, storage: storage, notifier: FakeNotifier(), deviceStatus: FakeDeviceStatus(device: info),
-            controllers: FakeControllers(), engine: engine, engines: engines, workshopKinds: workshopKinds,
+            controllers: FakeControllers(), owner: FakeOwnerCheck(), engine: engine, engines: engines, workshopKinds: workshopKinds,
             client: client, roomServer: roomServer, library: library, installer: installer, settings: settings, saves: saves,
             workshop: workshop, rooms: rooms, sessions: sessions
         )
