@@ -123,6 +123,8 @@ struct InstallScreensTests {
         #expect(model.offer == nil)
         #expect(model.isInLibrary)
         #expect(await services.library.item(lantern.title) != nil)
+        let following = Task { await model.follow() }
+        defer { following.cancel() }
         try await eventually { model.game?.install.preparation != nil || model.game?.isInstalled == true }
     }
 
