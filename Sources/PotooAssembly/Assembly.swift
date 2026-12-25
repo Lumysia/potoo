@@ -10,6 +10,9 @@ import PotooICloud
 import PotooInstall
 import PotooInterface
 import PotooLibrary
+#if os(macOS)
+import PotooMacNative
+#endif
 import PotooNxnative
 import PotooPlayers
 import PotooSigning
@@ -74,7 +77,7 @@ public enum Assembly {
             deviceClass: deviceClass,
             iCloudContainer: iCloudContainer,
             engine: engine,
-            engines: try EngineRegistry([EngineDescriptor(id: engine.engine, name: "nxnative", runtime: engine)]),
+            engines: try EngineRegistry(engines(beside: engine, places: places)),
             device: device,
             storage: storage,
             system: system,
@@ -90,6 +93,17 @@ public enum Assembly {
             cheats: ConsoleCheats(files: shared),
             amiibo: ConsoleAmiibo(files: shared, cache: caches(root: root).appendingPathComponent("amiibo", isDirectory: true))
         )
+    }
+
+    /// The first is the one a game with no build yet is asked about.
+    private static func engines(beside nxnative: NxnativeRuntime, places: NxnativePlaces) -> [EngineDescriptor] {
+        let first = EngineDescriptor(id: nxnative.engine, name: "nxnative", runtime: nxnative)
+        #if os(macOS)
+        let macNative = MacNativeRuntime(places: places, saves: nxnative)
+        return [first, EngineDescriptor(id: macNative.engine, name: "MacNativeGames", runtime: macNative)]
+        #else
+        return [first]
+        #endif
     }
 
     /// iPhone and iPad run only code signed with a certificate their profiles list; a Mac and the

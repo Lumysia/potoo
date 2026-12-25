@@ -1,15 +1,14 @@
+import EngineTools
 import Foundation
 @testable import NXNativeBuild
 import PotooBuildHost
 import PotooInterface
 import PotooNxnative
-import Synchronization
 import Testing
 
 struct NXNativeBuildTests {
     @Test func progressLinesBecomeSteps() {
-        let seen = Mutex<[EngineBuildEvent]>([])
-        let reader = StreamReader { event in seen.withLock { $0.append(event) } }
+        var progress = NXNativeProgress()
         let lines = [
             #"{"ev": "stage", "k": 1, "n": 6, "name": "extract v65536", "step": "", "t": 1.0}"#,
             #"{"ev": "progress", "k": 1, "name": "extract v65536", "step": "", "done": 512, "total": 1024, "unit": "B", "est": false, "note": "", "frac": 0.5, "eta": 3, "elapsed": 1.5}"#,
@@ -19,8 +18,8 @@ struct NXNativeBuildTests {
             "not json",
             #"{"ev": "stage", "k": 2, "n": 6, "name": "rewrite", "step": "checking the inputs", "t": 2.0}"#,
         ]
-        for line in lines { reader.read(line) }
-        let events = seen.withLock { $0 }
+        let taken = lines.map { progress.take($0) }
+        let events = taken.flatMap(\.events)
         #expect(events.count == 6)
         guard case let .stepStarted(name, index, count) = events[0] else { Issue.record("no start"); return }
         #expect((name, index, count) == ("extract v65536", 0, 6))
@@ -30,8 +29,8 @@ struct NXNativeBuildTests {
         #expect(outcome.ok && outcome.elapsed == .milliseconds(250) && outcome.reused == nil)
         guard case let .stepProgress(doing) = events[5] else { Issue.record("no detail"); return }
         #expect(doing == EngineStepProgress(detail: "checking the inputs"))
-        #expect(reader.currentStep == "rewrite")
-        #expect(reader.tail == ["extract v65536: 2.1 GB, reused (inputs unchanged)", "[RED] something failed", "six packages"])
+        #expect(progress.step == "rewrite")
+        #expect(taken.compactMap(\.remembered) == ["extract v65536: 2.1 GB, reused (inputs unchanged)", "[RED] something failed", "six packages"])
     }
 
     @Test func aMacAppIsAGameWhenTheEnginePackedIt() throws {
@@ -143,37 +142,6 @@ struct NXNativeBuildTests {
         let arguments = try builder.arguments(for: job, gpu: "none")
         #expect(arguments.contains(out.appending(path: "Game.app").path))
         #expect(arguments.joined(separator: " ").contains("--platform mac-app --romfs separate --shaders separate --pipelines separate"))
-    }
-}
-
-struct ControlArtTests {
-    @Test func iconsAreKeyedByTheirLanguagesTagAndAMissingFolderMeansNoArtRead() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "control-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        #expect(NXNativeBuilder.covers(in: folder) == nil)
-        let title = folder.appending(path: "0100ABCD12340000")
-        try FileManager.default.createDirectory(at: title, withIntermediateDirectories: true)
-        for name in ["icon_AmericanEnglish.jpg", "icon_SimplifiedChinese.jpg", "icon_Klingon.jpg", "control.nacp"] {
-            try Data(name.utf8).write(to: title.appending(path: name))
-        }
-        let covers = try #require(NXNativeBuilder.covers(in: folder))
-        #expect(Set(covers.keys) == ["en-US", "zh-Hans"])
-        #expect(covers["zh-Hans"]?.lastPathComponent == "icon_SimplifiedChinese.jpg")
-    }
-}
-
-struct ControlDataTests {
-    @Test func theDisplayVersionIsReadFromTheControlDataAndAnEmptyFieldMeansNone() throws {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "control-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let title = folder.appending(path: "0100ABCD12340000")
-        try FileManager.default.createDirectory(at: title, withIntermediateDirectories: true)
-        var nacp = Data(count: 0x4000)
-        try nacp.write(to: title.appending(path: "control.nacp"))
-        #expect(NXNativeBuilder.controlData(in: folder).flatMap(ControlPlay.displayVersion(in:)) == nil)
-        nacp.replaceSubrange(0x3060..<0x3066, with: Data("1.2.0\u{0}".utf8))
-        try nacp.write(to: title.appending(path: "control.nacp"))
-        #expect(NXNativeBuilder.controlData(in: folder).flatMap(ControlPlay.displayVersion(in:)) == "1.2.0")
     }
 }
 

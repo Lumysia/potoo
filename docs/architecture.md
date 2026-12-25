@@ -1,6 +1,6 @@
 # Architecture
 
-Potoo is one Swift app for iPhone, iPad and Mac: a game library, a launcher and friends in one place. Games run natively through nxnative, prepared ahead of time by a remote build service so a phone only downloads and plays. Online play uses our own room server, nxroomserver. Friends, messages and every transfer between devices go through Burrow, a peer-to-peer Swift package, with one exception: a host Mac writes the chunks an iPhone or iPad on its USB cable still needs straight into their downloads.
+Potoo is one Swift app for iPhone, iPad and Mac: a game library, a launcher and friends in one place. Games run natively through nxnative or, on a Mac, MacNativeGames, prepared ahead of time by a remote build service so a phone only downloads and plays. Online play uses our own room server, nxroomserver. Friends, messages and every transfer between devices go through Burrow, a peer-to-peer Swift package, with one exception: a host Mac writes the chunks an iPhone or iPad on its USB cable still needs straight into their downloads.
 
 This document is design only: what each part is responsible for, what it gives and needs, who owns which data, and how failures recover. Function-level detail lives in the code; once code and tests state a part of this document, that part is removed. Where a decision had a real alternative, a "Considered" line says what it was and why it lost.
 

@@ -6,6 +6,7 @@ protocol SaveCalls: Sendable {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason)
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool
+    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) throws(Reason)
     func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason)
     func erase(_ title: TitleID, part: SavePart) throws(Reason)
@@ -14,7 +15,6 @@ protocol SaveCalls: Sendable {
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave?
     func separateCloud(_ title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) throws(Reason) -> JointSave?
     func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason)
-    func allowDeviceSend(of title: TitleID, over digest: Digest?) throws(Reason)
 }
 
 #if canImport(Darwin)
@@ -28,6 +28,7 @@ struct NoSaveCalls: SaveCalls {
     func report(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) throws(Reason) -> SaveReport { throw Reason.unsupported }
     func exportCloud(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to target: URL) throws(Reason) { throw Reason.unsupported }
     func send(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) throws(Reason) -> Bool { throw Reason.unsupported }
+    func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) throws(Reason) { throw Reason.unsupported }
     func restore(of title: TitleID, part: SavePart, from source: URL) throws(Reason) -> SaveVersion { throw Reason.unsupported }
     func exportLocal(of title: TitleID, part: SavePart, to target: URL) throws(Reason) { throw Reason.unsupported }
     func erase(_ title: TitleID, part: SavePart) throws(Reason) { throw Reason.unsupported }
@@ -36,7 +37,6 @@ struct NoSaveCalls: SaveCalls {
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave? { throw Reason.unsupported }
     func separateCloud(_ title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) throws(Reason) -> JointSave? { throw Reason.unsupported }
     func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason) { throw Reason.unsupported }
-    func allowDeviceSend(of title: TitleID, over digest: Digest?) throws(Reason) { throw Reason.unsupported }
 }
 
 func platformSaveCalls(_ places: NxnativePlaces) -> any SaveCalls {
@@ -44,7 +44,7 @@ func platformSaveCalls(_ places: NxnativePlaces) -> any SaveCalls {
 }
 #endif
 
-func offThePool<T: Sendable>(_ work: @escaping @Sendable () throws(Reason) -> T) async throws(Reason) -> T {
+package func offThePool<T: Sendable>(_ work: @escaping @Sendable () throws(Reason) -> T) async throws(Reason) -> T {
     let result: Result<T, Reason> = await withCheckedContinuation { continuation in
         DispatchQueue.global(qos: .userInitiated).async {
             continuation.resume(returning: Result { () throws(Reason) -> T in try work() })

@@ -37,20 +37,36 @@ public struct NxnativeArtifact: Codable, Hashable, Sendable {
     }
 }
 
-enum Placement {
+package enum Placement {
     static let joinedPipelines = "pipelines"
 
     static func place(_ build: InstalledBuild, signer: DeviceSigner) throws(Reason) {
         let artifact = try NxnativeArtifact(engineData: build.artifact.engineData)
         let manager = FileManager.default
         let root = build.folder.standardizedFileURL
+        try lay(artifact.entries, of: build, in: root)
+        let listed = Set(artifact.entries.map(\.chunk))
+        for chunk in build.joined where chunk.role == .pipelines && !listed.contains(chunk.digest) {
+            guard let source = build.files[chunk.digest] else { continue }
+            try Ustar.extract(source, into: root.appendingPathComponent(joinedPipelines, isDirectory: true))
+        }
+        guard manager.fileExists(atPath: GameLayout(folder: root).launcher.path) || manager.fileExists(atPath: root.appendingPathComponent("DmGame.framework").path) else {
+            throw Reason.damagedFile.with(["missing": "code"])
+        }
+        try GameLayout(folder: root).prepareCode(with: signer)
+    }
+}
+
+extension Placement {
+    package static func lay(_ entries: [NxnativeArtifact.Entry], of build: InstalledBuild, in root: URL) throws(Reason) {
+        let manager = FileManager.default
         do {
             if manager.fileExists(atPath: root.path) { try manager.removeItem(at: root) }
             try manager.createDirectory(at: root, withIntermediateDirectories: true)
         } catch {
             throw Reason(error)
         }
-        for entry in artifact.entries {
+        for entry in entries {
             guard let source = build.files[entry.chunk] else { continue }
             let target = try RelativePath.resolve(entry.path, in: root)
             switch entry.form {
@@ -65,23 +81,16 @@ enum Placement {
                 try Ustar.extract(source, into: target)
             }
         }
-        let listed = Set(artifact.entries.map(\.chunk))
-        for chunk in build.joined where chunk.role == .pipelines && !listed.contains(chunk.digest) {
-            guard let source = build.files[chunk.digest] else { continue }
-            try Ustar.extract(source, into: root.appendingPathComponent(joinedPipelines, isDirectory: true))
-        }
-        guard manager.fileExists(atPath: GameLayout(folder: root).launcher.path) || manager.fileExists(atPath: root.appendingPathComponent("DmGame.framework").path) else {
-            throw Reason.damagedFile.with(["missing": "code"])
-        }
-        try GameLayout(folder: root).prepareCode(with: signer)
     }
-}
 
-extension Placement {
     static func sharesStore(_ build: InstalledBuild) -> Bool {
         guard let artifact = try? NxnativeArtifact(engineData: build.artifact.engineData) else { return false }
+        return sharesStore(artifact.entries, of: build)
+    }
+
+    package static func sharesStore(_ entries: [NxnativeArtifact.Entry], of build: InstalledBuild) -> Bool {
         let root = build.folder.standardizedFileURL
-        for entry in artifact.entries where entry.form == .file {
+        for entry in entries where entry.form == .file {
             guard let source = build.files[entry.chunk] else { continue }
             guard let target = try? RelativePath.resolve(entry.path, in: root), let stored = identity(of: source), identity(of: target) == stored else { return false }
         }

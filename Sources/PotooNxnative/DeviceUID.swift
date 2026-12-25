@@ -16,6 +16,13 @@ enum DeviceUID {
         return UserSlot.allCases.map { ids[$0] ?? "" }.joined(separator: ",")
     }
 
+    static func all(of plan: SessionPlan, device: String) -> [UserSlot: String] {
+        let chosen = users(of: plan, device: device)?.split(separator: ",", omittingEmptySubsequences: false).map(String.init) ?? []
+        return Dictionary(uniqueKeysWithValues: zip(UserSlot.allCases, chosen + Array(repeating: "", count: UserSlot.allCases.count - chosen.count)).map { slot, id in
+            (slot, id.isEmpty ? device + userHalf(of: slot) : id)
+        })
+    }
+
     private static func console(of plan: SessionPlan) -> String? {
         if let user = plan.consoleUser, valid(user) { return user.lowercased() }
         guard plan.userIDPolicy == .followsPerson, let person = plan.onlineIdentity else { return nil }

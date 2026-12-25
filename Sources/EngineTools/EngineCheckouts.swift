@@ -2,19 +2,22 @@ import Foundation
 import PotooBuildHost
 import PotooInterface
 
-actor EngineCheckouts {
+public actor EngineCheckouts {
     private let repository: String
     private let folder: URL
+    /// Something every version has, so a checkout cut short isn't taken for one.
+    private let holds: String
     private let environment: ToolEnvironment
     private var making: [String: Task<Result<URL, Reason>, Never>] = [:]
 
-    init(repository: String, folder: URL, environment: ToolEnvironment) {
+    public init(repository: String, folder: URL, holds: String, environment: ToolEnvironment) {
         self.repository = repository
         self.folder = folder
+        self.holds = holds
         self.environment = environment
     }
 
-    func checkout(_ commit: String) async throws(Reason) -> URL {
+    public func checkout(_ commit: String) async throws(Reason) -> URL {
         guard commit.count >= 7, commit.allSatisfy(\.isHexDigit) else { throw Reason.malformed.with(["commit": commit]) }
         let task = making[commit] ?? Task {
             do throws(Reason) {
@@ -29,9 +32,9 @@ actor EngineCheckouts {
         return try made.get()
     }
 
-    nonisolated func existing(_ commit: String) -> URL? {
+    public nonisolated func existing(_ commit: String) -> URL? {
         let checkout = folder.appending(path: commit)
-        return FileManager.default.fileExists(atPath: checkout.appending(path: "scripts").path) ? checkout : nil
+        return FileManager.default.fileExists(atPath: checkout.appending(path: holds).path) ? checkout : nil
     }
 
     private func make(_ commit: String) async throws(Reason) -> URL {

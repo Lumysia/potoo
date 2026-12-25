@@ -1,0 +1,116 @@
+import EngineTools
+import Foundation
+import PotooBuildHost
+import PotooInterface
+import PotooMacNative
+import PotooNxnative
+import Synchronization
+
+/// Drives a checkout of MacNativeGames as its own launcher does, without changing a line of it.
+public struct MacNativeBuilder: EngineBuilder {
+    public static let id: EngineID = .macNative
+    public let packageExtensions: Set<String> = ["nsp", "nsz", "xci", "xcz"]
+
+    public let traits = EngineTraits(
+        engine: id,
+        name: "MacNativeGames",
+        targets: [EngineTarget(device: .mac, minimumOS: OSVersion(26))],
+        buildsOn: [.macOS]
+    )
+
+    let config: MacNativeConfig
+    private let checkouts: EngineCheckouts
+    private let known: KnownPorts
+
+    public init(config: MacNativeConfig, root: URL) {
+        self.config = config
+        let folder = root.appending(path: "macnative", directoryHint: .isDirectory)
+        checkouts = EngineCheckouts(repository: config.repository, folder: folder.appending(path: "engines"), holds: "tools/builder_jobs", environment: ToolEnvironment(path: config.path))
+        known = KnownPorts(folder: folder.appending(path: "ports"))
+    }
+
+    public func isGame(_ application: URL) -> Bool {
+        let plist = (try? Data(contentsOf: application.appending(path: "Contents/Info.plist"))).flatMap { try? PropertyListSerialization.propertyList(from: $0, format: nil) as? [String: Any] }
+        return (plist?["CFBundleIdentifier"] as? String)?.hasPrefix("org.macnativegames.") ?? false
+    }
+
+    public func devices(for title: TitleID, version: Int64, at commit: String) -> [DeviceClass] {
+        known.ports(at: commit)?[title.rawValue]?.builds(version) == true ? [.mac] : []
+    }
+
+    public func isReady(_ commit: String) -> Bool {
+        checkouts.existing(commit) != nil && known.ports(at: commit) != nil
+    }
+
+    public func prepare(_ commit: String) async throws(Reason) {
+        guard !isReady(commit) else { return }
+        try known.keep(try await facts(at: commit).ports(), at: commit)
+    }
+
+    public func toolchain(for manifest: BuildManifest) async throws(Reason) -> Toolchain {
+        try await XcodeFacts.toolchain(sdk: "macosx", environment: config.environment)
+    }
+
+    public func describe(_ files: [URL], at commit: String, control: URL) async throws(Reason) -> [SourceDescription?] {
+        let contents = try await facts(at: commit).contents(of: files, control: control)
+        return contents.enumerated().map { index, content in
+            content.map {
+                var found = SourceDescription(title: TitleID($0.title), kind: $0.kind, version: $0.version ?? 0)
+                ControlFolder(control.appending(path: "\(index)", directoryHint: .isDirectory)).describe(&found)
+                return found
+            }
+        }
+    }
+
+    public func banner(of title: TitleID, to file: URL) async throws(Reason) -> Bool {
+        try await ShopArt.fetch(title, to: file)
+    }
+
+    public func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? {
+        artifact.engineCommit == commit ? [] : nil
+    }
+
+    public func makesPipelines(_ artifact: ArtifactManifest) -> Bool { false }
+
+    public func buildPipelines(_ job: EngineJob, architecture: String, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EnginePart {
+        throw EngineFailure(step: "pipelines", logTail: [], reason: .unsupported)
+    }
+
+    public func engineData(for parts: [(part: EnginePart, chunk: Chunk)]) throws(Reason) -> Data {
+        try NxnativeArtifact(entries: parts.map {
+            NxnativeArtifact.Entry(path: $0.part.path, chunk: $0.chunk.digest, form: $0.part.isArchive ? .archive : .file)
+        }).engineData()
+    }
+
+    func facts(at commit: String) async throws(Reason) -> PortFacts {
+        try config.prepareHome()
+        return PortFacts(config: config, checkout: try await checkouts.checkout(commit))
+    }
+}
+
+/// What each version of the engine builds, read once from its checkout.
+final class KnownPorts: Sendable {
+    private let folder: URL
+    private let read = Mutex<[String: [String: PortFacts.Port]]>([:])
+
+    init(folder: URL) {
+        self.folder = folder
+    }
+
+    func ports(at commit: String) -> [String: PortFacts.Port]? {
+        read.withLock { read in
+            if let known = read[commit] { return known }
+            read[commit] = try? file(commit).read()
+            return read[commit]
+        }
+    }
+
+    func keep(_ ports: [String: PortFacts.Port], at commit: String) throws(Reason) {
+        try file(commit).write(ports)
+        read.withLock { $0[commit] = ports }
+    }
+
+    private func file(_ commit: String) -> StoredFile<[String: PortFacts.Port]> {
+        StoredFile(folder.appending(path: "\(commit).json"))
+    }
+}

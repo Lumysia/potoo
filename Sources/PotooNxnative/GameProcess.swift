@@ -2,22 +2,32 @@
 import AppKit
 #endif
 
-enum GameProcess {
-    static func bringForward(_ pid: Int32?) async -> Bool {
+package enum GameProcess {
+    package static func bringForward(_ pid: Int32?) async -> Bool {
         #if canImport(AppKit)
         guard let pid else { return false }
-        return await MainActor.run {
-            let apps = NSWorkspace.shared.runningApplications
-            let game = apps.first { $0.processIdentifier == pid } ?? apps.first { descends($0.processIdentifier, from: pid) }
-            guard let game else { return false }
-            return game.activate(from: NSRunningApplication.current, options: [])
-        }
+        return await MainActor.run { game(startedBy: pid)?.activate(from: NSRunningApplication.current, options: []) ?? false }
+        #else
+        return false
+        #endif
+    }
+
+    /// Asks the game to quit as its own menu does, so it can finish saving first. False when no
+    /// game is there to ask.
+    package static func quit(_ pid: Int32) async -> Bool {
+        #if canImport(AppKit)
+        return await MainActor.run { game(startedBy: pid)?.terminate() ?? false }
         #else
         return false
         #endif
     }
 
     #if canImport(AppKit)
+    @MainActor private static func game(startedBy pid: Int32) -> NSRunningApplication? {
+        let apps = NSWorkspace.shared.runningApplications
+        return apps.first { $0.processIdentifier == pid } ?? apps.first { descends($0.processIdentifier, from: pid) }
+    }
+
     private nonisolated static func descends(_ pid: Int32, from ancestor: Int32) -> Bool {
         var current = pid
         for _ in 0..<8 {

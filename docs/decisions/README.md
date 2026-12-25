@@ -14,6 +14,7 @@ Implementation choices and their reasons, one file per system. The design is in 
 - [Screenshots](screenshots.md)
 - [Library and install](library-and-install.md)
 - [Engine runtime (nxnative)](nxnative.md)
+- [Second engine (MacNativeGames)](macnative.md)
 - [Console files, amiibo and cheats](console.md)
 - [Mods](mods.md)
 - [Build service](build-service.md)

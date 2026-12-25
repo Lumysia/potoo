@@ -60,7 +60,7 @@ public struct EngineStepProgress: Hashable, Sendable {
     }
 }
 
-public enum EngineBuildEvent: Sendable {
+public enum EngineBuildEvent: Hashable, Sendable {
     case stepStarted(name: String, index: Int, count: Int)
     case stepProgress(EngineStepProgress)
     case stepEnded(StepOutcome)

@@ -7,26 +7,26 @@ import Darwin
 import Glibc
 #endif
 
-struct SessionHistory: Sendable {
-    private(set) var started: Date?
-    private(set) var playable: Date?
-    private(set) var commits: [SaveCommit] = []
-    private(set) var snapshots: [SavePart: [Int: String]] = [:]
-    private(set) var end: SessionLine?
-    private(set) var latest: Date?
-    private(set) var unsnapshotted: [SessionLine] = []
-    let base: Int
+package struct SessionHistory: Sendable {
+    package private(set) var started: Date?
+    package private(set) var playable: Date?
+    package private(set) var commits: [SaveCommit] = []
+    package private(set) var snapshots: [SavePart: [Int: String]] = [:]
+    package private(set) var end: SessionLine?
+    package private(set) var latest: Date?
+    package private(set) var unsnapshotted: [SessionLine] = []
+    package let base: Int
 
-    init(_ lines: [SessionLine] = [], base: Int = 0) {
+    package init(_ lines: [SessionLine] = [], base: Int = 0) {
         self.base = base
         for line in lines { _ = take(line) }
     }
 
-    var lastCommitNumber: Int {
+    package var lastCommitNumber: Int {
         max(commits.map(\.number).max() ?? base, unsnapshotted.compactMap(\.commitNumber).map { base + $0 }.max() ?? base)
     }
 
-    mutating func recover(in snapshots: URL, hash: (URL) -> String?) -> [SaveCommit] {
+    package mutating func recover(in snapshots: URL, hash: (URL) -> String?) -> [SaveCommit] {
         var recovered: [SaveCommit] = []
         for line in unsnapshotted {
             guard let user = line.user, let part = SavePart(rawValue: user), let number = line.commitNumber else { continue }
@@ -42,7 +42,7 @@ struct SessionHistory: Sendable {
         return recovered
     }
 
-    mutating func take(_ line: SessionLine) -> EngineEvent? {
+    package mutating func take(_ line: SessionLine) -> EngineEvent? {
         latest = max(latest ?? line.time, line.time)
         switch line.event {
         case .start where started == nil:
@@ -68,17 +68,17 @@ struct SessionHistory: Sendable {
         }
     }
 
-    func outcome(exit: ExitRecord?) -> SessionOutcome? {
+    package func outcome(exit: ExitRecord?) -> SessionOutcome? {
         if let end { return Self.outcome(end, playable: playable != nil) }
         guard let exit else { return nil }
         return Self.outcome(exit, playable: playable != nil)
     }
 
-    func ended(exit: ExitRecord?) -> Date? {
+    package func ended(exit: ExitRecord?) -> Date? {
         end?.time ?? exit?.at
     }
 
-    func evidence(_ facts: SessionFacts, heartbeat: Date?, exit: ExitRecord?) -> SessionEvidence {
+    package func evidence(_ facts: SessionFacts, heartbeat: Date?, exit: ExitRecord?) -> SessionEvidence {
         let started = started ?? facts.created
         let last = [started, latest, heartbeat, exit?.at].compactMap { $0 }.max() ?? started
         return SessionEvidence(session: facts.session, title: facts.title, gameBuild: facts.gameBuild, buildRequest: facts.buildRequest, started: started, playable: playable, lastEvidence: last, ended: ended(exit: exit), outcome: outcome(exit: exit), commits: commits)

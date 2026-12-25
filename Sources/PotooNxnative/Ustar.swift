@@ -36,7 +36,7 @@ enum Ustar {
             try manager.createDirectory(at: target, withIntermediateDirectories: true)
         case UInt8(ascii: "2"):
             let destination = text(bytes[157..<257])
-            guard !destination.hasPrefix("/"), !destination.split(separator: "/").contains("..") else { throw Reason.malformed.with(["link": path]) }
+            guard InsideLink.isInside(destination, from: path) else { throw Reason.malformed.with(["link": path]) }
             try manager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
             try manager.createSymbolicLink(atPath: target.path, withDestinationPath: destination)
         case UInt8(ascii: "0"), 0:

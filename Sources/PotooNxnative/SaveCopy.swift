@@ -1,20 +1,20 @@
 import Foundation
 import PotooInterface
 
-enum SaveCopy {
-    static let name = "save"
-    static let deviceName = "save_device"
-    static let pieces = ["", ".size"]
+package enum SaveCopy {
+    package static let name = "save"
+    package static let deviceName = "save_device"
+    package static let pieces = ["", ".size"]
 
-    static func save(in folder: URL) -> URL {
+    package static func save(in folder: URL) -> URL {
         folder.appendingPathComponent(name, isDirectory: true)
     }
 
-    static func piece(_ suffix: String, of save: URL) -> URL {
+    package static func piece(_ suffix: String, of save: URL) -> URL {
         URL(fileURLWithPath: save.path + suffix, isDirectory: suffix.isEmpty)
     }
 
-    static func clone(_ copy: URL, name: String = name, into folder: URL) throws(Reason) {
+    package static func clone(_ copy: URL, name: String = name, into folder: URL) throws(Reason) {
         let manager = FileManager.default
         let source = copy.appendingPathComponent(name, isDirectory: true), target = save(in: folder)
         do {
@@ -27,7 +27,7 @@ enum SaveCopy {
         }
     }
 
-    static func holdsFiles(_ folder: URL) throws(Reason) -> Bool {
+    package static func holdsFiles(_ folder: URL) throws(Reason) -> Bool {
         do {
             return try FileManager.default.contentsOfDirectory(atPath: folder.path).contains { $0 != ".DS_Store" }
         } catch CocoaError.fileReadNoSuchFile {

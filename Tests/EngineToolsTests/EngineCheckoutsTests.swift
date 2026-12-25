@@ -1,5 +1,5 @@
+import EngineTools
 import Foundation
-@testable import NXNativeBuild
 import PotooBuildHost
 import PotooInterface
 import Testing
@@ -30,7 +30,7 @@ struct EngineCheckoutsTests {
         }
 
         var checkouts: EngineCheckouts {
-            EngineCheckouts(repository: clone.path, folder: root.appending(path: "engines"), environment: environment)
+            EngineCheckouts(repository: clone.path, folder: root.appending(path: "engines"), holds: "scripts", environment: environment)
         }
     }
 

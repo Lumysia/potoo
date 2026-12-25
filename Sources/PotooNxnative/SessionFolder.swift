@@ -1,46 +1,59 @@
 import Foundation
 import PotooInterface
 
-#if canImport(Darwin)
-import Darwin
-#elseif canImport(Glibc)
-import Glibc
-#endif
+package struct SessionFacts: Codable, Hashable, Sendable {
+    package var session: SessionID
+    package var title: TitleID
+    package var gameBuild: GameBuildID
+    package var buildRequest: BuildRequestID
+    package var commitBase: Int
+    package var created: Date
 
-struct SessionFacts: Codable, Hashable, Sendable {
-    var session: SessionID
-    var title: TitleID
-    var gameBuild: GameBuildID
-    var buildRequest: BuildRequestID
-    var commitBase: Int
-    var created: Date
+    package init(session: SessionID, title: TitleID, gameBuild: GameBuildID, buildRequest: BuildRequestID, commitBase: Int, created: Date) {
+        self.session = session
+        self.title = title
+        self.gameBuild = gameBuild
+        self.buildRequest = buildRequest
+        self.commitBase = commitBase
+        self.created = created
+    }
 }
 
-struct ExitRecord: Codable, Hashable, Sendable {
-    enum Kind: String, Codable, Sendable {
+package struct ExitRecord: Codable, Hashable, Sendable {
+    package enum Kind: String, Codable, Sendable {
         case exited
         case signalled
     }
 
-    var kind: Kind
-    var status: Int32
-    var at: Date
+    package var kind: Kind
+    package var status: Int32
+    package var at: Date
+
+    package init(kind: Kind, status: Int32, at: Date) {
+        self.kind = kind
+        self.status = status
+        self.at = at
+    }
 }
 
-struct SessionFolder: Sendable {
-    let url: URL
+package struct SessionFolder: Sendable {
+    package let url: URL
 
-    var facts: URL { url.appendingPathComponent("session.json") }
-    var events: URL { url.appendingPathComponent("events.ndjson") }
-    var heartbeat: URL { url.appendingPathComponent("heartbeat.json") }
-    var exit: URL { url.appendingPathComponent("exit.json") }
-    var alive: URL { url.appendingPathComponent("alive.lock") }
-    var snapshots: URL { url.appendingPathComponent("snapshots", isDirectory: true) }
-    var processID: URL { url.appendingPathComponent("process.json") }
-    var friends: URL { url.appendingPathComponent("friends.tsv") }
-    var picture: URL { url.appendingPathComponent("picture.jpg") }
+    package init(url: URL) {
+        self.url = url
+    }
 
-    static func create(_ facts: SessionFacts, in sessions: URL) throws(Reason) -> SessionFolder {
+    package var facts: URL { url.appendingPathComponent("session.json") }
+    package var events: URL { url.appendingPathComponent("events.ndjson") }
+    package var heartbeat: URL { url.appendingPathComponent("heartbeat.json") }
+    package var exit: URL { url.appendingPathComponent("exit.json") }
+    package var alive: URL { url.appendingPathComponent("alive.lock") }
+    package var snapshots: URL { url.appendingPathComponent("snapshots", isDirectory: true) }
+    package var processID: URL { url.appendingPathComponent("process.json") }
+    package var friends: URL { url.appendingPathComponent("friends.tsv") }
+    package var picture: URL { url.appendingPathComponent("picture.jpg") }
+
+    package static func create(_ facts: SessionFacts, in sessions: URL) throws(Reason) -> SessionFolder {
         let folder = SessionFolder(url: sessions.appendingPathComponent(facts.session.rawValue, isDirectory: true))
         let staging = SessionFolder(url: sessions.appendingPathComponent(".\(facts.session.rawValue)", isDirectory: true))
         do {
@@ -56,7 +69,7 @@ struct SessionFolder: Sendable {
         return folder
     }
 
-    func write(picture data: Data?) throws(Reason) {
+    package func write(picture data: Data?) throws(Reason) {
         guard let data else { return }
         do {
             try data.write(to: picture, options: .atomic)
@@ -65,64 +78,57 @@ struct SessionFolder: Sendable {
         }
     }
 
-    func readFacts() -> SessionFacts? {
+    package func readFacts() -> SessionFacts? {
         guard let data = try? Data(contentsOf: facts) else { return nil }
         return try? JSONDecoder().decode(SessionFacts.self, from: data)
     }
 
-    func readLines() -> [SessionLine] {
+    package func readLines() -> [SessionLine] {
         guard let data = try? Data(contentsOf: events) else { return [] }
         return SessionLine.complete(in: data).lines
     }
 
-    func readExit() -> ExitRecord? {
+    package func append(_ line: SessionLine) {
+        guard let data = try? JSONEncoder().encode(line), let file = try? FileHandle(forWritingTo: events) else { return }
+        defer { try? file.close() }
+        guard (try? file.seekToEnd()) != nil else { return }
+        try? file.write(contentsOf: data + Data("\n".utf8))
+    }
+
+    package func readExit() -> ExitRecord? {
         guard let data = try? Data(contentsOf: exit) else { return nil }
         return try? JSONDecoder().decode(ExitRecord.self, from: data)
     }
 
-    func write(_ record: ExitRecord) {
+    package func write(_ record: ExitRecord) {
         try? JSONEncoder().encode(record).write(to: exit, options: .atomic)
     }
 
-    func history() -> SessionHistory? {
+    package func history() -> SessionHistory? {
         readFacts().map { SessionHistory(readLines(), base: $0.commitBase) }
     }
 
-    func readProcessID() -> Int32? {
+    package func readProcessID() -> Int32? {
         guard let data = try? Data(contentsOf: processID) else { return nil }
         return try? JSONDecoder().decode(Int32.self, from: data)
     }
 
-    func write(processID pid: Int32) {
+    package func write(processID pid: Int32) {
         try? JSONEncoder().encode(pid).write(to: processID, options: .atomic)
     }
 
-    func readHeartbeat() -> Date? {
+    package func readHeartbeat() -> Date? {
         guard let data = try? Data(contentsOf: heartbeat) else { return nil }
         return try? JSONDecoder().decode(Date.self, from: data)
     }
 
-    func beat(_ at: Date) {
+    package func beat(_ at: Date) {
         try? JSONEncoder().encode(at).write(to: heartbeat, options: .atomic)
     }
 
-    func holdAlive() throws(Reason) -> FileHandle {
-        guard let handle = FileHandle(forUpdatingAtPath: alive.path) else { throw Reason.notFound.with(["file": "alive.lock"]) }
-        guard flock(handle.fileDescriptor, LOCK_EX | LOCK_NB) == 0 else {
-            try? handle.close()
-            throw Reason.busy
-        }
-        return handle
+    package func holdAlive() throws(Reason) -> FileHandle {
+        try AliveLock(file: alive).hold()
     }
 
-    var isAlive: Bool {
-        let descriptor = open(alive.path, O_RDONLY | O_CLOEXEC)
-        guard descriptor >= 0 else { return false }
-        defer { close(descriptor) }
-        if flock(descriptor, LOCK_EX | LOCK_NB) == 0 {
-            flock(descriptor, LOCK_UN)
-            return false
-        }
-        return errno == EWOULDBLOCK
-    }
+    package var isAlive: Bool { AliveLock(file: alive).isHeld }
 }

@@ -17,7 +17,7 @@ public struct ToolEnvironment: Hashable, Sendable {
     }
 
     public var all: [String: String] {
-        variables.merging(["PATH": path, "HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8"]) { $1 }
+        ["PATH": path, "HOME": NSHomeDirectory(), "LANG": "en_US.UTF-8"].merging(variables) { $1 }
     }
 }
 
