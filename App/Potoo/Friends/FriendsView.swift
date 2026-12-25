@@ -65,6 +65,7 @@ private struct FriendsView: View {
             List(selection: $app.friendsDestination) {
                 chats.listSectionSeparator(.hidden)
             }
+            .headerProminence(.increased)
             .environment(\.showsInputFocus, ControllerInput.shared.isControllerInUse)
             .controllerCommands(handle)
             .onChange(of: controllerRow) { _, row in
