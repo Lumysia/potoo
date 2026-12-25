@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A room's page has the room's chat: write to everyone in the room or tap I’m ready, One minute, Wait for me or Good game, and see who came and went. Play sits beside the game at the top, the title says whose room it is, Close Room or Leave Room is a red row above the chat, and Invite Friends, the room's link and who can join are under More.
 - On iPhone and iPad, what you play sits in a glass bar just above the tabs on every tab: the game, whose room it is, the newest line of the room's chat and who else is in it. A tap opens the room or goes back to the game. On Activity the same bar shows your friends' rooms with Join, or Host when nobody has one open, and opens Playing Now. The row of circles over the feed is gone there. Potoo now needs iOS and iPadOS 26.1.
 - Joining a room takes you into it instead of straight into the game: you see who is there and start your game when you like, as the host does. You stay when the game doesn't start, when you leave a save question open and when you stop playing, until you leave the room. The screen of an iPhone or iPad stays on while you are in a room. You are in one room at a time, and the host of a public room plays under a one-time identity too. Everyone in the room needs this Potoo to see who is playing.
 - A game's page names the version and add-ons you have installed, even for a player without a build host. It said Original Release for that player, and showed the version you had chosen rather than the one installed while an update waited.

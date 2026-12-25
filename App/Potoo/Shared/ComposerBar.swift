@@ -1,14 +1,14 @@
 import PotooAppModel
 import SwiftUI
 
-/// The bar every conversation-like screen writes in: a chat and a post's comments. The send button
+/// The bar every conversation-like screen writes in: a chat, a room's chat and a post's comments. The send button
 /// lies over the glass container, since the container draws its glass over anything inside it
 /// that isn't a glass view's own content. Only this bar reads the draft, so typing never redraws
 /// what is above it.
 struct ComposerBar<Attach: View>: View {
     let prompt: LocalizedStringKey
     @Binding var text: String
-    let picker: MediaPicker
+    let picker: MediaPicker?
     let banner: ComposerBanner?
     let isFocused: FocusState<Bool>.Binding
     let canSend: Bool
@@ -18,7 +18,8 @@ struct ComposerBar<Attach: View>: View {
     @ScaledMetric(relativeTo: .body) private var scaledHeight: CGFloat = 40
 
     private var height: CGFloat { min(scaledHeight, 56) }
-    private var hasMedia: Bool { !picker.selection.isEmpty || picker.isImporting }
+    private var isImporting: Bool { picker?.isImporting ?? false }
+    private var hasMedia: Bool { picker.map { !$0.selection.isEmpty || $0.isImporting } ?? false }
 
     var body: some View {
         GlassEffectContainer(spacing: 8) {
@@ -26,13 +27,13 @@ struct ComposerBar<Attach: View>: View {
                 if let banner {
                     banner.glassEffectID("banner", in: glass)
                 }
-                if hasMedia {
+                if let picker, hasMedia {
                     HStack {
                         PickedMediaStrip(picker: picker, size: 56)
                         if picker.isImporting { ProgressView().controlSize(.small) }
                     }
                 }
-                ForEach(picker.problems, id: \.self) { problem in
+                ForEach(picker?.problems ?? [], id: \.self) { problem in
                     Label {
                         Text(problem.message)
                             .foregroundStyle(.secondary)
@@ -43,15 +44,17 @@ struct ComposerBar<Attach: View>: View {
                     .font(.footnote)
                 }
                 HStack(alignment: .bottom, spacing: 8) {
-                    attach()
-                        .font(.title3.weight(.semibold))
-                        .glassCircle(side: height)
+                    if picker != nil {
+                        attach()
+                            .font(.title3.weight(.semibold))
+                            .glassCircle(side: height)
+                    }
                     field
                 }
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            SendButton(side: height - 8, isVisible: canSend && !picker.isImporting, action: submit)
+            SendButton(side: height - 8, isVisible: canSend && !isImporting, action: submit)
                 .padding(4)
         }
         .padding(.horizontal)
@@ -73,6 +76,12 @@ struct ComposerBar<Attach: View>: View {
             .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
             .glassEffectID("field", in: glass)
             .onSubmit(submit)
+    }
+}
+
+extension ComposerBar where Attach == EmptyView {
+    init(prompt: LocalizedStringKey, text: Binding<String>, banner: ComposerBanner?, isFocused: FocusState<Bool>.Binding, canSend: Bool, submit: @escaping () -> Void) {
+        self.init(prompt: prompt, text: text, picker: nil, banner: banner, isFocused: isFocused, canSend: canSend, submit: submit) { EmptyView() }
     }
 }
 

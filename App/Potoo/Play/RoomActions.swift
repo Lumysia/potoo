@@ -3,51 +3,30 @@ import PotooBurrow
 import PotooInterface
 import SwiftUI
 
-struct RoomActionBar: View {
+struct RoomStartButton: View {
     let lobby: RoomLobby
-    let isHost: Bool
     let start: () async -> Void
-    let end: () -> Void
 
     var body: some View {
-        #if os(macOS)
-        HStack(spacing: 12) {
-            endButton
-            Spacer(minLength: 12)
-            note
-                .multilineTextAlignment(.trailing)
-            startButton
-        }
-        #else
-        VStack(spacing: 10) {
-            startButton
-            note
-                .multilineTextAlignment(.center)
-            endButton
-        }
-        #endif
-    }
-
-    @ViewBuilder
-    private var startButton: some View {
         switch lobby.start {
         case .ready, .notYet:
             AsyncButton(action: start) {
-                Label("Start Game", systemImage: "play.fill")
-                    .frame(maxWidth: RoomLayout.primaryWidth)
+                Label("Play", systemImage: "play.fill")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
             .controlSize(.large)
-            .defaultButton()
             .controllerFocus(isDefault: true, shape: .capsule)
             .disabled(lobby.start != .ready)
         case .running:
             EmptyView()
         }
     }
+}
 
-    @ViewBuilder
-    private var note: some View {
+struct RoomStartNote: View {
+    let lobby: RoomLobby
+
+    var body: some View {
         Group {
             switch lobby.start {
             case .notYet(.connecting): Text("You can start once you’re in the room.")
@@ -57,51 +36,70 @@ struct RoomActionBar: View {
             }
         }
         .font(.footnote)
-        .foregroundStyle(.secondary)
-    }
-
-    private var endButton: some View {
-        Button(role: .destructive, action: end) {
-            Group {
-                if isHost {
-                    Label("Close Room", systemImage: "xmark.circle")
-                } else {
-                    Label("Leave Room", systemImage: "rectangle.portrait.and.arrow.right")
-                }
-            }
-            .frame(maxWidth: RoomLayout.primaryWidth)
-        }
-        .buttonStyle(.bordered)
-        .tint(Theme.destructive)
-        .controllerFocus(shape: .capsule, action: end)
     }
 }
 
-struct RoomInviteCard: View {
-    let link: URL
+struct RoomEndButton: View {
+    let isHost: Bool
+    let end: () -> Void
+
+    var body: some View {
+        Button(role: .destructive, action: end) {
+            if isHost {
+                Label("Close Room", systemImage: "xmark.circle")
+            } else {
+                Label("Leave Room", systemImage: "rectangle.portrait.and.arrow.right")
+            }
+        }
+        .tint(Theme.destructive)
+        .controllerFocus(action: end)
+    }
+}
+
+struct RoomMenu: View {
+    let model: RoomModel
     let invite: () -> Void
     let renew: () -> Void
 
     var body: some View {
-        Section("Invite") {
-            EqualWidthStack {
-                Button(action: invite) {
-                    Label("Invite Friends", systemImage: "person.badge.plus")
-                        .frame(maxWidth: .infinity)
+        Menu {
+            if let link = model.link {
+                Section {
+                    Button("Invite Friends", systemImage: "person.badge.plus", action: invite)
+                    ShareLink(item: link) {
+                        Label("Share Room Link", systemImage: "square.and.arrow.up")
+                    }
+                    Button("Get New Link", systemImage: "arrow.clockwise", action: renew)
                 }
-                .controllerFocus(shape: .capsule, action: invite)
-                ShareLink(item: link) {
-                    Label("Share Room Link", systemImage: "square.and.arrow.up")
-                        .frame(maxWidth: .infinity)
-                }
-                .copyable(link.absoluteString)
             }
-            .secondaryButton()
-            .controlSize(.large)
-            .labelStyle(.titleAndIcon)
-            Button("Get New Link", systemImage: "arrow.clockwise", action: renew)
-                .controllerFocus(shape: .rounded(6), action: renew)
+            if let access = model.access {
+                Picker("Who Can Join", selection: Binding(get: { access }, set: { new in Task { await model.setAccess(new) } })) {
+                    ForEach(RoomAccessPicker.options, id: \.self) { RoomAccessPicker.name(of: $0).tag($0) }
+                }
+                .pickerStyle(.inline)
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
         }
+        .controllerOpens(choices, isInBar: true, shape: .circle)
+    }
+
+    private var choices: ChoiceList {
+        var sections: [[Choice]] = []
+        if model.link != nil {
+            sections.append([
+                Choice(id: "invite", title: Text("Invite Friends"), systemImage: "person.badge.plus", perform: invite),
+                Choice(id: "renew", title: Text("Get New Link"), systemImage: "arrow.clockwise", perform: renew),
+            ])
+        }
+        if let access = model.access {
+            sections.append(RoomAccessPicker.options.map { option in
+                Choice(id: "access-\(option)", title: RoomAccessPicker.name(of: option), isChecked: option == access) {
+                    Task { await model.setAccess(option) }
+                }
+            })
+        }
+        return ChoiceList(id: "room-\(model.id)", title: Text("More"), sections: sections)
     }
 }
 
