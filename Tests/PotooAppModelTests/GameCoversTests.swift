@@ -2,6 +2,7 @@ import Foundation
 import PotooAppModel
 import PotooFakes
 import PotooInterface
+import PotooTestSupport
 import PotooTestWorld
 import Synchronization
 import Testing
@@ -66,5 +67,27 @@ struct GameCoversTests {
         #expect(try Data(contentsOf: cover) == FakeSamples.coverArt(of: offered))
         let elsewhere = try #require(await covers.cover(of: "0100a1b2c3d40000"))
         #expect(try Data(contentsOf: elsewhere) == art)
+    }
+
+    @Test func aPlayerWithNoHostSeesTheArtThisDeviceFetchedForAnother() async throws {
+        let online = try await TestWorld.services(.standard, deviceClass: .iPhone)
+        let offline = try await TestWorld.services(.empty, deviceClass: .iPhone)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("covers-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let game = FakeSamples.lanternValley
+        var host: PersonRef?
+        for candidate in await online.buildClient.hosts() where await online.buildClient.catalog(of: candidate.id)?.games.contains(where: { $0.title == game.title }) == true {
+            host = candidate.id
+        }
+        let item = LibraryItem(entry: LibraryEntry(title: game.title, name: game.name, host: try #require(host), added: Date(timeIntervalSince1970: 1_800_000_000)))
+        let fetching = GameCovers(client: online.buildClient, folder: folder, languages: ["en-US"])
+        try await eventually { await fetching.cover(of: item) != nil }
+        let cover = try #require(await fetching.cover(of: item))
+
+        let elsewhere = GameCovers(client: offline.buildClient, folder: folder, languages: ["en-US"])
+        #expect(await elsewhere.cover(of: item) == cover)
+        #expect(try Data(contentsOf: cover) == FakeSamples.coverArt(of: game))
+        try FileManager.default.removeItem(at: cover)
+        #expect(await GameCovers(client: offline.buildClient, folder: folder, languages: ["en-US"]).cover(of: item) == nil)
     }
 }

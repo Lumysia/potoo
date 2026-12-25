@@ -21,24 +21,16 @@ struct MeView: View {
 
     var body: some View {
         SettingsForm {
-            Group {
-                PlayerHeader(player: player) { editing = player }
-                if let burrow = identity.burrow, players != nil {
-                    Section {
-                        PersonActivityLink(person: burrow.identity.me, model: app.moments(on: burrow))
-                    }
-                }
-                onlineIdentity
-                if let players {
-                    PlayersSection(players: players, active: player, editing: $editing, isAdding: $isAdding)
+            PlayerHeader(player: player) { editing = player }
+            if let burrow = identity.burrow, players != nil {
+                Section {
+                    PersonActivityLink(person: burrow.identity.me, model: app.moments(on: burrow))
                 }
             }
-            .listRowBackground(Rectangle().fill(Theme.glassRow))
-        }
-        .scrollContentBackground(.hidden)
-        .background {
-            PlayerAtmosphere(avatar: player.avatar)
-                .ignoresSafeArea()
+            onlineIdentity
+            if let players {
+                PlayersSection(players: players, active: player, editing: $editing, isAdding: $isAdding)
+            }
         }
         .navigationTitle("Me")
         .toolbar {
@@ -129,18 +121,6 @@ private struct PlayerHeader: View {
             .frame(maxWidth: .infinity)
         }
         .listRowBackground(Color.clear)
-    }
-}
-
-private struct PlayerAtmosphere: View {
-    let avatar: PlayerAvatar
-
-    var body: some View {
-        Rectangle()
-            .fill(PlayerAvatarView.color(named: avatar.color).gradient)
-            .overlay { Rectangle().fill(Theme.pageAtmosphere) }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 
