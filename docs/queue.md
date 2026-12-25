@@ -2,6 +2,7 @@
 
 Known leftovers, each with what would close it.
 
+- Check on the iPhone Duo simulator, where iOS stands the tab bar at the side, how the bar above the tabs and the playing pill in the navigation bar (`roomPill`) behave held upright and sideways, and on an iPhone held sideways that Activity, Library and a game's page take their side-by-side layouts and the pill's Room Chat badge shows its count. Nothing here has been seen running.
 - Check rounded artwork during the return from game detail, including opaque banners and covers. Check the chat header destinations, profile arrival, tab restoration and the outline of Send during its spring.
 - Check Home selection on Mac by choosing a neighbouring banner and resizing the window. The inactive capture window ignored synthetic clicks. The selected title and action should follow the centred game.
 - The Mac pass stopped after the Library grid and the game's page and settings sheet. What is left, in the order planned, each a change of its own with Mac frames at 800, 1200 and 1680 points and one iPhone frame as a guard:

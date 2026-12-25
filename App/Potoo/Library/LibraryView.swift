@@ -207,7 +207,7 @@ private struct CoverLayout<Item: Identifiable, Tile: View, Row: View>: View {
                 }
             }
         } else {
-            LazyVGrid(columns: LibraryGrid.rowColumns, alignment: .leading, spacing: LibraryGrid.rowSpacing) {
+            LazyVGrid(columns: LibraryGrid.rowColumns, alignment: .leading, spacing: LibraryGrid.rowListSpacing) {
                 ForEach(items) { item in
                     row(item).id(item.id).transition(transition)
                 }
