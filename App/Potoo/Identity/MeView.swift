@@ -21,16 +21,24 @@ struct MeView: View {
 
     var body: some View {
         SettingsForm {
-            PlayerHeader(player: player) { editing = player }
-            if let burrow = identity.burrow, players != nil {
-                Section {
-                    PersonActivityLink(person: burrow.identity.me, model: app.moments(on: burrow))
+            Group {
+                PlayerHeader(player: player) { editing = player }
+                if let burrow = identity.burrow, players != nil {
+                    Section {
+                        PersonActivityLink(person: burrow.identity.me, model: app.moments(on: burrow))
+                    }
+                }
+                onlineIdentity
+                if let players {
+                    PlayersSection(players: players, active: player, editing: $editing, isAdding: $isAdding)
                 }
             }
-            onlineIdentity
-            if let players {
-                PlayersSection(players: players, active: player, editing: $editing, isAdding: $isAdding)
-            }
+            .listRowBackground(Rectangle().fill(Theme.glassRow))
+        }
+        .scrollContentBackground(.hidden)
+        .background {
+            PlayerAtmosphere(avatar: player.avatar)
+                .ignoresSafeArea()
         }
         .navigationTitle("Me")
         .toolbar {
@@ -104,28 +112,35 @@ private struct PlayerHeader: View {
     var body: some View {
         Section {
             VStack(spacing: 8) {
-                Button(action: edit) {
-                    PlayerAvatarView(avatar: player.avatar, size: 96)
-                        .overlay(alignment: .bottomTrailing) {
-                            Image(systemName: "pencil")
-                                .font(.subheadline.weight(.semibold))
-                                .padding(8)
-                                .glassEffect(.regular, in: .circle)
-                        }
-                }
-                .buttonStyle(.plain)
-                .controllerFocus(shape: .circle, action: edit)
-                .accessibilityLabel(Text("Edit Picture and Name"))
+                PlayerAvatarView(avatar: player.avatar, size: 96)
                 Text(verbatim: player.name)
                     .font(.title2.bold())
                     .multilineTextAlignment(.center)
                 Text(player.isOnline ? "Plays online" : "Plays on this device only")
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                Button("Edit", action: edit)
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.capsule)
+                    .controllerFocus(shape: .capsule, action: edit)
+                    .accessibilityLabel(Text("Edit Picture and Name"))
+                    .padding(.top, 4)
             }
             .frame(maxWidth: .infinity)
         }
         .listRowBackground(Color.clear)
+    }
+}
+
+private struct PlayerAtmosphere: View {
+    let avatar: PlayerAvatar
+
+    var body: some View {
+        Rectangle()
+            .fill(PlayerAvatarView.color(named: avatar.color).gradient)
+            .overlay { Rectangle().fill(.ultraThinMaterial) }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
