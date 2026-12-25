@@ -123,9 +123,9 @@ private struct HomeView: View {
                 } else {
                     app.open(.section(.library))
                 }
-            case .settings:
+            case .details:
                 guard let title = app.featured ?? leadTitles.first else { return false }
-                app.showGameSettings(title)
+                actions.showDetail(title)
             case .shelf(let title):
                 guard let game = model.continuePlaying.first(where: { $0.id == title }) else { return false }
                 actions.open(game)
@@ -142,8 +142,7 @@ private struct HomeView: View {
 
     private var focusedGame: Game? {
         switch placedFocus {
-        case .lead: (model.features.first { $0.id == app.featured } ?? model.features.first)?.game
-        case .settings: nil
+        case .lead, .details: (model.features.first { $0.id == app.featured } ?? model.features.first)?.game
         case .shelf(let title): model.continuePlaying.first { $0.id == title }
         }
     }

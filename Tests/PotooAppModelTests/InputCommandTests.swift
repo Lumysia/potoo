@@ -133,15 +133,15 @@ struct HomeFocusTests {
     }
 
     @Test func downGoesFromTheLeadToItsSettingsAndOnToTheShelf() {
-        #expect(HomeFocus.lead.moved(.down, chosen: lead[1], lead: lead, shelf: shelf) == (.settings, lead[1]))
-        #expect(HomeFocus.settings.moved(.down, chosen: lead[1], lead: lead, shelf: shelf).focus == .shelf(shelf[0]))
-        #expect(HomeFocus.settings.moved(.down, chosen: lead[1], lead: lead, shelf: []).focus == .settings)
+        #expect(HomeFocus.lead.moved(.down, chosen: lead[1], lead: lead, shelf: shelf) == (.details, lead[1]))
+        #expect(HomeFocus.details.moved(.down, chosen: lead[1], lead: lead, shelf: shelf).focus == .shelf(shelf[0]))
+        #expect(HomeFocus.details.moved(.down, chosen: lead[1], lead: lead, shelf: []).focus == .details)
     }
 
     @Test func upAndLeftGoBack() {
-        #expect(HomeFocus.settings.moved(.up, chosen: lead[0], lead: lead, shelf: shelf).focus == .lead)
-        #expect(HomeFocus.settings.moved(.left, chosen: lead[0], lead: lead, shelf: shelf).focus == .lead)
-        #expect(HomeFocus.shelf(shelf[1]).moved(.up, chosen: lead[0], lead: lead, shelf: shelf).focus == .settings)
+        #expect(HomeFocus.details.moved(.up, chosen: lead[0], lead: lead, shelf: shelf).focus == .lead)
+        #expect(HomeFocus.details.moved(.left, chosen: lead[0], lead: lead, shelf: shelf).focus == .lead)
+        #expect(HomeFocus.shelf(shelf[1]).moved(.up, chosen: lead[0], lead: lead, shelf: shelf).focus == .details)
         #expect(HomeFocus.lead.moved(.up, chosen: lead[0], lead: lead, shelf: shelf).focus == .lead)
     }
 
@@ -158,8 +158,8 @@ struct HomeFocusTests {
     @Test func focusFollowsHomeWhenItsRowsChange() {
         #expect(HomeFocus.shelf(TitleID("gone")).placed(lead: lead, shelf: shelf) == .shelf(shelf[0]))
         #expect(HomeFocus.shelf(TitleID("gone")).placed(lead: lead, shelf: []) == .lead)
-        #expect(HomeFocus.settings.placed(lead: [], shelf: shelf) == .shelf(shelf[0]))
-        #expect(HomeFocus.settings.placed(lead: lead, shelf: []) == .settings)
+        #expect(HomeFocus.details.placed(lead: [], shelf: shelf) == .shelf(shelf[0]))
+        #expect(HomeFocus.details.placed(lead: lead, shelf: []) == .details)
     }
 
     @Test func everyQuickPressMovesTheLeadOnAndTheLastOnesStopAtItsEnd() {

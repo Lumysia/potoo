@@ -71,4 +71,9 @@ public final class SavesModel {
         failure = await attempt { try await self.services.saves.restore(backup) }
         await reload()
     }
+
+    public func delete(_ backup: SaveSnapshot) async {
+        failure = await attempt { try await self.services.saves.deleteSnapshot(backup) }
+        await reload()
+    }
 }

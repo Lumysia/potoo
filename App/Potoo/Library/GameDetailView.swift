@@ -31,15 +31,6 @@ struct GameDetailView: View {
         .busyScope()
         .navigationTitle(showsTitle ? model.game?.name ?? "" : "")
         .toolbarTitleDisplayMode(.inline)
-        .toolbar {
-            if model.isInLibrary {
-                ToolbarItem {
-                    Button("Game Settings", systemImage: "gearshape", action: showSettings)
-                        .controllerFocus(isInBar: true, action: showSettings)
-                        .neutralTint()
-                }
-            }
-        }
         .task { await model.follow() }
         .failureAlert($model.failure)
         .presentsSheet(item: $getting) { offer in
@@ -80,6 +71,7 @@ struct GameDetailView: View {
             if model.isOnDevice { modsCard }
             if !model.scores.boards.isEmpty { ScoresCard(model: model.scores) }
             if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
+            if model.isInLibrary { settingsCard }
         }
         .scrollContentBackground(.hidden)
         .background {
@@ -295,6 +287,19 @@ struct GameDetailView: View {
 
     private static func header(of save: SavesModel.Save, isOnly: Bool) -> LocalizedStringKey {
         if isOnly { "Saves" } else if save.part.kind == .device { "Shared Save" } else { "Your Save" }
+    }
+
+    private var settingsCard: some View {
+        Section {
+            Button(action: showSettings) {
+                #if os(macOS)
+                Label("Game Settings…", systemImage: "gearshape")
+                #else
+                Label("Game Settings", systemImage: "gearshape")
+                #endif
+            }
+            .controllerFocus(action: showSettings)
+        }
     }
 
     private var savesRow: some View {

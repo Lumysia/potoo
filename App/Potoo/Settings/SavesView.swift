@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct SavesView: View {
     @State private var model: SavesModel
     @State private var restoring: SaveSnapshot?
+    @State private var deleting: SaveSnapshot?
     @State private var isChoosingImport = false
     @Environment(AppModel.self) private var app
 
@@ -16,7 +17,7 @@ struct SavesView: View {
     var body: some View {
         SettingsForm {
             ForEach(model.saves) { save in
-                SaveSections(save: save, isOnly: model.saves.count == 1, thisDevice: model.thisDevice) { restoring = $0 }
+                SaveSections(save: save, isOnly: model.saves.count == 1, thisDevice: model.thisDevice, restore: { restoring = $0 }, delete: { deleting = $0 })
             }
             Section {
                 Button("Import Save…", systemImage: "square.and.arrow.down") { isChoosingImport = true }
@@ -50,6 +51,11 @@ struct SavesView: View {
                 Choice(id: "restore", title: Text("Restore")) { Task { await model.restore(backup) } },
             ])
         }
+        .question($deleting) { backup in
+            ChoiceList(id: "delete-\(backup.location)", title: Text("Delete This Backup?"), message: Text("You can’t undo this."), choices: [
+                Choice(id: "delete", title: Text("Delete"), role: .destructive) { Task { await model.delete(backup) } },
+            ])
+        }
     }
 
     #if os(macOS)
@@ -65,6 +71,7 @@ private struct SaveSections: View {
     let isOnly: Bool
     let thisDevice: DeviceRef
     let restore: (SaveSnapshot) -> Void
+    let delete: (SaveSnapshot) -> Void
 
     var body: some View {
         if let standing = save.standing {
@@ -100,7 +107,7 @@ private struct SaveSections: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(save.backups, id: \.location) { backup in
-                BackupRow(backup: backup) { restore(backup) }
+                BackupRow(backup: backup, restore: { restore(backup) }, delete: { delete(backup) })
             }
         } header: {
             Text("Backups")
@@ -155,6 +162,7 @@ struct SaveCopyRow: View {
 private struct BackupRow: View {
     let backup: SaveSnapshot
     let restore: () -> Void
+    let delete: () -> Void
 
     var body: some View {
         LabeledContent {
@@ -169,6 +177,10 @@ private struct BackupRow: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .rowActions(title: Text(backup.taken, format: .dateTime.month().day().hour().minute()), [
+            Choice(id: "restore", title: Text("Restore"), systemImage: "clock.arrow.circlepath", perform: restore),
+            Choice(id: "delete", title: Text("Delete"), systemImage: "trash", role: .destructive, perform: delete),
+        ])
     }
 }
 

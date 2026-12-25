@@ -26,6 +26,20 @@ extension SavesModule {
         _ = try await put(snapshot, origin: .restored, gameBuild: snapshot.gameBuild, source: try await entry(of: snapshot), runtime: game.runtime, history: try await knownLineage(of: snapshot.title, part: snapshot.part))
     }
 
+    public func deleteSnapshot(_ snapshot: SaveSnapshot) async throws(Reason) {
+        let root = storage.folder(.snapshots)
+        let location = snapshot.location.standardizedFileURL.path
+        let folder = try await writing(store) { db -> String? in
+            let rows = try Row.fetchAll(db, sql: "SELECT id, folder FROM \(SavesTables.snapshot) WHERE title = ? AND slot = ?", arguments: [snapshot.title.rawValue, snapshot.part.rawValue])
+            guard let row = rows.first(where: { root.appendingPathComponent($0["folder"] as String, isDirectory: true).standardizedFileURL.path == location }) else { return nil }
+            try db.execute(sql: "DELETE FROM \(SavesTables.snapshot) WHERE id = ?", arguments: [row["id"] as Int64])
+            return row["folder"]
+        }
+        guard let folder else { throw Reason.notFound.with(["save": "snapshot"]) }
+        try? FileManager.default.removeItem(at: root.appendingPathComponent(folder, isDirectory: true))
+        hub.send(.changed(snapshot.title))
+    }
+
     public func findSaves(in source: URL, of title: TitleID?) async throws(Reason) -> [FoundSave] {
         let staging = storage.folder(.temporary).appendingPathComponent("found-saves", isDirectory: true)
         try? FileManager.default.removeItem(at: staging)

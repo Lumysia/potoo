@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Game Settings is the last row of a game's page instead of a gear in its corner, and no longer lists Saves and Mods, which the page has. On Home, the round button beside Play opens the game's page.
+- A save's backups can be deleted: touch and hold one (or right-click on a Mac) for Restore and Delete, or swipe it.
 - A Mac that builds games can use MacNativeGames beside nxnative. On a Mac, the games it has a port of offer it as an engine to choose, and a game goes on with the same save whichever engine you pick.
 - A save the whole device shares, like an Animal Crossing: New Horizons island, stays with its owner when several people use Potoo with one iCloud account. Someone else's device took the island as its own and could save over it. The island goes on where it was on its owner's devices, once each of them has this Potoo; on another person's, a copy that was only taken over and never played on moves to the game's backups, and the game starts anew.
 - The comment bar under a post is the same as a chat's: the + is as tall as the field and adds photos or videos right there, and Send is a small arrow at the end of the field that appears once there is something to send. It had a larger + and a grey Send circle that stayed even when empty, and + opened a separate sheet that left what you had typed behind.

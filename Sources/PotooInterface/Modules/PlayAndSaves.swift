@@ -299,6 +299,9 @@ public protocol Saves: Sendable {
     /// Puts a snapshot back while no session runs. The save it replaces is kept as a snapshot
     /// first, and nothing is replaced if that fails.
     func restore(_ snapshot: SaveSnapshot) async throws(Reason)
+    /// Removes a snapshot and its kept folder for good. The save, its history and the other
+    /// snapshots stay; a snapshot already gone throws `notFound`.
+    func deleteSnapshot(_ snapshot: SaveSnapshot) async throws(Reason)
     /// Keeps a save from outside this app's history (an older copy carried over from another
     /// launcher) as a snapshot the player can restore. `folder` has the layout
     /// `EngineRuntime.snapshotSave` writes and is copied whole, never read; `digest` is the one

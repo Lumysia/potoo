@@ -27,14 +27,8 @@ struct SettingsView: View {
                         SettingSections(sections: page.more, model: model)
                     }
                 }
-                if showsTools, model.mods != nil || model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
+                if showsTools, model.cheats != nil || model.amiibo != nil || model.valueSearch != nil {
                     Section {
-                        if let saves = model.saves {
-                            PageLink("Saves") { SavesView(model: saves) }
-                        }
-                        if let mods = model.mods {
-                            PageLink("Mods") { ModsView(model: mods) }
-                        }
                         if let cheats = model.cheats {
                             PageLink("Cheats") { CheatsView(model: cheats) }
                         }
