@@ -325,10 +325,11 @@ struct InviteCard: View {
     @State private var problem: Reason?
     @State private var now = Date()
 
-    private static let artworkSide: CGFloat = 44
-    private static let artworkCorner: CGFloat = 10
+    private static let widest: CGFloat = 360
+    private static let corner: CGFloat = 22
 
     private var play: PlayModel { app.play }
+    private var owned: Game? { app.library.games.first { $0.id == invite.pass.title } }
 
     private var standing: InviteStanding {
         InviteStanding(invite, hostIsOnline: isMine || hostIsOnline, tried: isMine ? nil : play.missedRooms[invite.pass.room], now: now)
@@ -339,36 +340,48 @@ struct InviteCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                TitleArtwork(title: invite.pass.title, cornerRadius: Self.artworkCorner)
-                    .frame(width: Self.artworkSide, height: Self.artworkSide)
-                    .saturation(isOver ? 0 : 1)
-                    .opacity(isOver ? 0.6 : 1)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: invite.pass.gameName)
-                        .font(.headline)
-                        .foregroundStyle(isOver ? .secondary : .primary)
-                    status
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+        let shape = RoundedRectangle(cornerRadius: Self.corner, style: .continuous)
+        GameHeroArt(game: owned, title: invite.pass.title)
+            .aspectRatio(16 / 9, contentMode: .fit)
+            .saturation(isOver ? 0 : 1)
+            .overlay(alignment: .bottom) {
+                caption
+                    .padding(.top, 10)
+                    .background(.regularMaterial)
+                    .environment(\.colorScheme, .dark)
+            }
+            .clipShape(shape)
+            .contentShape(shape)
+            .frame(maxWidth: Self.widest)
+            .task { await play.refreshHostedRoom() }
+            .task(id: invite.expires) {
+                let left = invite.expires.timeIntervalSinceNow
+                guard left > 0 else { return }
+                try? await Task.sleep(for: .seconds(left))
+                now = Date()
+            }
+            .failureAlert($problem)
+    }
+
+    private var caption: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: invite.pass.gameName)
+                    .font(.title3.bold())
+                    .lineLimit(2)
+                    .foregroundStyle(isOver ? .secondary : .primary)
+                status
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
             action
                 .buttonBorderShape(.capsule)
                 .controllerFocus(shape: .capsule)
         }
-        .padding(12)
-        .background(.fill.tertiary, in: .rect(cornerRadius: 18))
-        .task { await play.refreshHostedRoom() }
-        .task(id: invite.expires) {
-            let left = invite.expires.timeIntervalSinceNow
-            guard left > 0 else { return }
-            try? await Task.sleep(for: .seconds(left))
-            now = Date()
-        }
-        .failureAlert($problem)
+        .padding(.leading, 14)
+        .padding([.trailing, .bottom], 12)
     }
 
     @ViewBuilder

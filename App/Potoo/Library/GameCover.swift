@@ -153,3 +153,9 @@ extension TitleID {
         return PlayerAvatar.colors[Int(hash % UInt64(PlayerAvatar.colors.count))]
     }
 }
+
+extension View {
+    func coverShadow(isLifted: Bool = false) -> some View {
+        shadow(color: Theme.shadow.opacity(isLifted ? 0.22 : 0.1), radius: isLifted ? 12 : 5, y: isLifted ? 6 : 2)
+    }
+}

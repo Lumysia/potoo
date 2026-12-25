@@ -74,6 +74,7 @@ struct GameDetailView: View {
             if model.isInLibrary { settingsCard }
         }
         .scrollContentBackground(.hidden)
+        .environment(\.isOnGlass, true)
         .background {
             GameAtmosphere(game: game)
                 .ignoresSafeArea()

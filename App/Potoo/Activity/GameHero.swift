@@ -74,7 +74,7 @@ struct GameHero: View {
     }
 }
 
-private struct GameHeroArt: View {
+struct GameHeroArt: View {
     let game: Game?
     let title: TitleID
     @Environment(AppModel.self) private var app

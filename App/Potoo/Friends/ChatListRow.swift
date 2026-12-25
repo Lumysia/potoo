@@ -37,6 +37,7 @@ struct ChatListRow<Avatar: View, Subtitle: View, Accessory: View>: View {
         }
         .accessibilityElement(children: .combine)
         .badge(chat?.unread ?? 0)
+        .badgeProminence(chat?.isMuted == true ? .decreased : .increased)
     }
 }
 

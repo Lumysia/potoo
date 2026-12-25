@@ -66,10 +66,14 @@ struct FriendRowContent<Accessory: View>: View {
             .accessibilityLabel(Text("\(row.person.displayName), Profile"))
         } subtitle: {
             VStack(alignment: .leading, spacing: 2) {
-                if let game = row.playing?.gameName {
-                    Label("Playing \(game)", systemImage: "gamecontroller.fill")
-                        .foregroundStyle(Theme.playing)
-                        .lineLimit(1)
+                if let playing = row.playing {
+                    Label {
+                        Text("Playing \(playing.gameName)")
+                    } icon: {
+                        GameBadge(title: playing.title, size: 16)
+                    }
+                    .foregroundStyle(Theme.playing)
+                    .lineLimit(1)
                 }
                 if let chat = row.chat, chat.last != nil {
                     ChatPreview(chat: chat)
