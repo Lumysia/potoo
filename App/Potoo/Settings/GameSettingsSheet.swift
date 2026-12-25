@@ -7,7 +7,7 @@ extension AppModel {
         #if os(macOS)
         present(.gameSettings(GameSettingsRequest(title: title, pane: pane)))
         #else
-        push(pane == .storage ? .installOptions(title) : .gameSettings(title))
+        push(.gameSettings(title, pane: pane))
         #endif
     }
 }
@@ -36,7 +36,7 @@ struct GameSettingsSheet: View {
             .frame(width: 220)
             Divider()
             NavigationStack {
-                part
+                GameSettingsPart(pane: pane, title: title, settings: settings, app: app, showsTools: false)
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { dismiss() }
@@ -73,12 +73,20 @@ struct GameSettingsSheet: View {
         case .amiibo: Label("amiibo", systemImage: "dot.radiowaves.left.and.right")
         }
     }
+}
+#endif
 
-    @ViewBuilder
-    private var part: some View {
+struct GameSettingsPart: View {
+    let pane: GameSettingsRequest.Pane
+    let title: TitleID
+    let settings: SettingsModel
+    let app: AppModel
+    var showsTools = true
+
+    var body: some View {
         switch pane {
         case .settings:
-            SettingsView(model: settings, showsTools: false)
+            SettingsView(model: settings, showsTools: showsTools)
         case .storage:
             InstallOptionsView(model: app.installOptions(of: title))
         case .saves:
@@ -94,4 +102,3 @@ struct GameSettingsSheet: View {
         }
     }
 }
-#endif

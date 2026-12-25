@@ -13,12 +13,11 @@ nonisolated public enum LibraryDestination: Hashable, Sendable {
     case game(TitleID)
     case playRecord(TitleID)
     case scores(TitleID)
-    case installOptions(TitleID)
-    case gameSettings(TitleID)
+    case gameSettings(TitleID, pane: GameSettingsRequest.Pane = .settings)
 
     public var title: TitleID {
         switch self {
-        case .game(let title), .playRecord(let title), .scores(let title), .installOptions(let title), .gameSettings(let title): title
+        case .game(let title), .playRecord(let title), .scores(let title), .gameSettings(let title, _): title
         }
     }
 }
