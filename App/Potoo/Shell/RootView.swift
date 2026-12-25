@@ -36,6 +36,7 @@ struct RootView: View {
         .tabViewStyle(.tabBarOnly)
         #if os(iOS)
         .tabBarMinimizeBehavior(.onScrollDown)
+        .roomAccessory(section: model.section)
         #endif
         .focusedSceneValue(model)
         .controllerCommands(switchSection)

@@ -4,6 +4,8 @@ import PotooInterface
 public struct NowPlaying: Hashable, Sendable {
     public struct Room: Hashable, Sendable {
         public var id: RoomRef
+        public var host: PersonRef
+        public var gameName: String
         public var isHost: Bool
         public var capacity: Int?
         public var others: [Seat]
@@ -31,6 +33,6 @@ public struct NowPlaying: Hashable, Sendable {
 extension NowPlaying.Room {
     init(_ state: RoomState) {
         let seats = state.seats.seats.sorted { $0.number < $1.number }
-        self.init(id: state.id, isHost: state.isHost, capacity: state.capacity, others: seats.filter { $0.number != state.seat })
+        self.init(id: state.id, host: state.host, gameName: state.gameName, isHost: state.isHost, capacity: state.capacity, others: seats.filter { $0.number != state.seat })
     }
 }

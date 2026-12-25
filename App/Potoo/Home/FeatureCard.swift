@@ -290,7 +290,7 @@ private struct NowLine: View {
                 HStack(spacing: 6) {
                     LiveDot()
                     RoomCount(room: room)
-                    faces(room.others)
+                    SeatFaces(seats: room.others)
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.tertiary)
@@ -306,20 +306,6 @@ private struct NowLine: View {
                 PlayingFor(since: since)
             }
             .accessibilityElement(children: .combine)
-        }
-    }
-
-    @ViewBuilder
-    private func faces(_ others: [Seat]) -> some View {
-        if !others.isEmpty {
-            HStack(spacing: -6) {
-                ForEach(others.prefix(3), id: \.number) { seat in
-                    PersonIconView(person: seat.person, size: 20)
-                        .background(.background, in: .circle)
-                        .overlay(Circle().stroke(.background, lineWidth: 1.5))
-                }
-            }
-            .accessibilityHidden(true)
         }
     }
 }

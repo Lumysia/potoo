@@ -7,6 +7,7 @@ enum SheetOrigin: Hashable {
     case newGroup
     case newMoment
     case addGame
+    case playingNow
     case picture
 }
 
@@ -33,6 +34,19 @@ extension ToolbarContent {
 }
 
 extension View {
+    @ViewBuilder
+    func sheetOrigin(_ origin: SheetOrigin?, in namespace: Namespace.ID?) -> some View {
+        #if os(iOS)
+        if let origin, let namespace {
+            matchedTransitionSource(id: origin, in: namespace)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+
     func pictureOrigin(size: CGFloat) -> some View {
         modifier(PictureOrigin(size: size))
     }

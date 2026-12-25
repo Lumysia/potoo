@@ -63,6 +63,7 @@ private struct ActivityFeed: View {
         return ScrollViewReader { reader in
             HStack(alignment: .top, spacing: 0) {
                 List {
+                    #if os(macOS)
                     if !hasSidebar, showsPlayingNow {
                         PlayingNowStrip(activity: activity, model: model, roomGames: roomGames) { isShowingPlayingNow = true }
                             .inputFocus(focus == .playingNow, .lift)
@@ -70,6 +71,7 @@ private struct ActivityFeed: View {
                             .listRowInsets(EdgeInsets())
                             .listRowSeparator(.hidden)
                     }
+                    #endif
                     posts(shown)
                 }
                 .listStyle(.plain)
@@ -167,7 +169,11 @@ private struct ActivityFeed: View {
 
     private var showsPlayingNow: Bool {
         if hasSidebar { return !activity.playingNow.isEmpty || !activity.playedThisWeek().isEmpty }
+        #if os(macOS)
         return !isSearching && (!activity.playingNow.isEmpty || app.play.now != nil)
+        #else
+        return false
+        #endif
     }
 
     private var items: [FeedItem] {
