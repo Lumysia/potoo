@@ -60,21 +60,13 @@ extension AsyncButton where Content == Label<Text, Image> {
 struct ProgressLabel<Content: View>: View {
     let isRunning: Bool
     @ViewBuilder let content: () -> Content
-    @Environment(\.progressReplacesLabel) private var replacesLabel
 
     var body: some View {
-        if replacesLabel {
-            content()
-                .opacity(isRunning ? 0 : 1)
-                .overlay {
-                    if isRunning { spinner }
-                }
-        } else {
-            HStack(spacing: 8) {
-                content()
+        content()
+            .opacity(isRunning ? 0 : 1)
+            .overlay {
                 if isRunning { spinner }
             }
-        }
     }
 
     private var spinner: some View {
@@ -82,10 +74,6 @@ struct ProgressLabel<Content: View>: View {
             .controlSize(.small)
             .accessibilityLabel(Text("In Progress"))
     }
-}
-
-extension EnvironmentValues {
-    @Entry var progressReplacesLabel = false
 }
 
 @Observable

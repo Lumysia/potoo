@@ -56,7 +56,6 @@ private struct GlassCircle: ViewModifier {
             .labelStyle(CircleLabelStyle())
             .buttonBorderShape(.circle)
             .menuIndicator(.hidden)
-            .environment(\.progressReplacesLabel, true)
             .frame(width: side, height: side)
     }
 
