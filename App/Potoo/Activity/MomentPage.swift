@@ -46,10 +46,8 @@ struct MomentPage: View {
         .toolbarTitleDisplayMode(.inline)
         .safeAreaBar(edge: .bottom) {
             if let moment {
-                CommentBar(model: model, moment: moment, answering: $answering) {
-                    composing = answering.map { .reply(moment, $0) } ?? .comment(moment)
-                }
-                .inReadingColumn()
+                CommentBar(model: model, moment: moment, answering: $answering)
+                    .inReadingColumn()
             }
         }
         .presentsSheet(item: $composing) { mode in
@@ -65,79 +63,52 @@ struct MomentPage: View {
         }
     }
 }
+
 private struct CommentBar: View {
     let model: MomentsModel
     let moment: Moment
     @Binding var answering: MomentComment?
-    let addMedia: () -> Void
     @State private var draft = ""
+    @State private var picker = MediaPicker(limit: MediaLimits.commentItems)
+    @State private var isPickingMedia = false
     @FocusState private var isFocused: Bool
     @Environment(PlayersModel.self) private var players
 
-    private var text: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let answering {
-                HStack(spacing: 6) {
-                    Text("Replying to \(model.displayName(of: answering.author, ownName: players.active?.name))")
-                        .lineLimit(1)
-                    Button("Cancel", systemImage: "xmark.circle.fill", action: stopAnswering)
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.plain)
-                        .controllerFocus(shape: .circle, action: stopAnswering)
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 54)
-            }
-            HStack(alignment: .bottom, spacing: 8) {
-                Button("Add Photos or Videos", systemImage: "plus", action: addMedia)
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
-                    .controllerFocus(shape: .circle, action: addMedia)
-                TextField("Add a comment", text: $draft, axis: .vertical)
-                    .focused($isFocused)
-                    .lineLimit(1...4)
-                    .textFieldStyle(.plain)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 9)
-                    .frame(minHeight: 40)
-                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 20))
-                    .onSubmit(send)
-                    .controllerField($isFocused)
-                Button("Send", systemImage: "arrow.up", action: send)
-                    .labelStyle(.iconOnly)
-                    .fontWeight(.bold)
-                    .buttonStyle(.glassProminent)
-                    .buttonBorderShape(.circle)
-                    .disabled(text.isEmpty)
-                    .keyboardShortcut(.return, modifiers: .command)
-                    .controllerFocus(shape: .circle, action: send)
-            }
-            .controlSize(.large)
+        ComposerBar(prompt: "Add a comment", text: $draft, picker: picker, banner: banner, isFocused: $isFocused, canSend: model.canSend(text: draft, media: picker.selection), submit: send) {
+            Button("Add Photos or Videos", systemImage: "plus", action: pickMedia)
+                .disabled(!picker.canAdd)
+                .controllerFocus(shape: .circle, action: pickMedia)
+                .picksMedia(into: picker, isPresented: $isPickingMedia)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
         .onChange(of: answering) { _, comment in
             if comment != nil { isFocused = true }
         }
     }
 
-    private func stopAnswering() {
-        answering = nil
+    private var banner: ComposerBanner? {
+        answering.map { comment in
+            ComposerBanner(title: Text("Replying to \(model.displayName(of: comment.author, ownName: players.active?.name))"), detail: comment.text) { answering = nil }
+        }
+    }
+
+    private func pickMedia() {
+        isPickingMedia = true
     }
 
     private func send() {
-        let (sent, reply) = (text, answering)
-        guard !sent.isEmpty else { return }
+        let (text, media, reply) = (draft, picker.selection, answering)
+        guard model.canSend(text: text, media: media), !picker.isImporting else { return }
         draft = ""
         answering = nil
+        picker.finish()
         Task {
-            if !(await model.comment(sent, media: MediaSelection(limit: MediaLimits.momentItems), on: moment, replyingTo: reply)) {
-                draft = sent
-                answering = reply
+            if await model.comment(text, media: media, on: moment, replyingTo: reply) {
+                if !media.isEmpty { ServingWindow.open() }
+            } else {
+                draft = [text, draft].filter { !$0.isEmpty }.joined(separator: "\n")
+                if answering == nil { answering = reply }
+                picker.putBack(media)
             }
         }
     }
