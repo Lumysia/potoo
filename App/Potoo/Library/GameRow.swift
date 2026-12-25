@@ -23,6 +23,7 @@ struct GameRow: View {
                 .accessibilityHidden(true)
                 .frame(width: 62)
                 .coverTransitionSource(game.id)
+                .coverShadow()
                 .inputFocus(isSelected, .lift)
                 NavigationLink(value: LibraryDestination.game(game.id)) {
                     VStack(alignment: .leading, spacing: 3) {
