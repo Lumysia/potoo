@@ -108,9 +108,9 @@ public enum SaveCloudStatus: Hashable, Sendable {
 /// never looks inside, so no engine's file names or formats reach it.
 public protocol SaveCloud: Sendable {
     func status() async -> SaveCloudStatus
-    /// The folders the engine syncs a game's saves with: one for the players' own, and one of its
-    /// first player's for the device's.
-    func place(of title: TitleID, people: [UserSlot: PersonRef]) async throws(Reason) -> SaveCloudPlace
+    /// The folders the engine syncs a game's saves with: one for the players' own, and one of
+    /// `device`'s for the device's, which a player without an identity has none of.
+    func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace
     /// Makes sure the place's files are on this device (the cloud may keep only placeholders).
     func download(_ title: TitleID, at place: SaveCloudPlace) async throws(Reason)
     /// The history of `owner`'s save as merged from every device's lineage file in the folder; it

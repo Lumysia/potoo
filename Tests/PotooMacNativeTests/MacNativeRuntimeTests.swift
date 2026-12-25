@@ -120,6 +120,22 @@ import Testing
         #expect(await runtime.unsettledSessions().isEmpty)
     }
 
+    @Test func anotherPlayersSaveWaitsForWhatTheLastGameSaved() async throws {
+        let port = try FakePort()
+        defer { port.remove() }
+        let runtime = port.runtime(), plan = port.plan("frame save:day2 go:next exit:0")
+        _ = try await port.play(plan, on: runtime, during: { event, _ in
+            guard case .saveCommitted = event else { return }
+            try await runtime.holdDeviceSave(of: FakePort.title, for: "ana", first: "ana")
+            await #expect(throws: Reason.busy) { try await runtime.holdDeviceSave(of: FakePort.title, for: "bo", first: "ana") }
+            port.go("next")
+        })
+        try FileManager.default.removeItem(at: SessionFolder(url: port.root.appendingPathComponent("engine/sessions/\(plan.id.rawValue)")).closed)
+        try Data("day3".utf8).write(to: port.home.saves.appendingPathComponent(ShelfOfSaves.users[.primary]!).appendingPathComponent(ShelfOfSaves.file))
+        try await port.runtime().holdDeviceSave(of: FakePort.title, for: "bo", first: "ana")
+        #expect(port.saves.shelf.withLock { $0.parked.map { $0[mine] } } == ["day3"])
+    }
+
     @Test func aStoppedGameEndedAsAsked() async throws {
         let port = try FakePort()
         defer { port.remove() }

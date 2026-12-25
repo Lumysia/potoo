@@ -23,10 +23,10 @@ public actor FakeSaveCloud: SaveCloud {
         state = status
     }
 
-    public func place(of title: TitleID, people: [UserSlot: PersonRef]) async throws(Reason) -> SaveCloudPlace {
+    public func place(of title: TitleID, people: [UserSlot: PersonRef], device: PersonRef?) async throws(Reason) -> SaveCloudPlace {
         guard case .available = state else { throw .cloudUnavailable }
         let folder = URL(fileURLWithPath: "/fake-cloud/\(title)")
-        return SaveCloudPlace(folder: folder, people: people, device: people.deviceOwner.map { SaveCloudPlace.Device(owner: $0, folder: folder.appendingPathComponent("\($0)")) })
+        return SaveCloudPlace(folder: folder, people: people, device: device.map { SaveCloudPlace.Device(owner: $0, folder: folder.appendingPathComponent("\($0)")) })
     }
 
     public func unownedDeviceSave(of title: TitleID) async throws(Reason) -> UnownedCloudSave? {

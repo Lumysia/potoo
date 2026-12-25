@@ -56,6 +56,17 @@ extension NxnativeRuntime {
         try await workingOnSave(of: title) { () throws(Reason) in try saves.erase(title, part: part) }
     }
 
+    public func holdDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason) {
+        guard try await !holdsDeviceSave(of: title, for: person, first: first) else { return }
+        let saves = saves
+        try await workingOnSave(of: title) { () throws(Reason) in try saves.holdDevice(title, for: person, first: first) }
+    }
+
+    package func holdsDeviceSave(of title: TitleID, for person: PersonRef?, first: PersonRef?) async throws(Reason) -> Bool {
+        let saves = saves
+        return try await offThePool { () throws(Reason) in try saves.holdsDevice(title, for: person, first: first) }
+    }
+
     public func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] {
         let saves = saves
         return try await offThePool { () throws(Reason) in

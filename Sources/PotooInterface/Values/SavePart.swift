@@ -110,18 +110,6 @@ public struct SaveCloudPlace: Hashable, Sendable {
     }
 }
 
-extension [UserSlot: PersonRef] {
-    /// Whose the device's own save is: the first player's.
-    public var deviceOwner: PersonRef? { self[.primary] }
-
-    public func owner(of part: SavePart) -> SaveOwner? {
-        switch part {
-        case .player(let slot): self[slot].map(SaveOwner.person)
-        case .device: deviceOwner.map { .device(of: $0) }
-        }
-    }
-}
-
 /// A copy from before players had saves of their own, when one copy held the first player's save
 /// and the device's together: the digest it had whole, and the saves it holds now that each is
 /// one of its own.

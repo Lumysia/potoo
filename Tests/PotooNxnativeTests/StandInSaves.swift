@@ -14,6 +14,8 @@ extension StandInSaves {
     func erase(_ title: TitleID, part: SavePart) throws(Reason) {}
     func hash(of save: URL) throws(Reason) -> String? { nil }
     func separate(_ title: TitleID, kinds: Set<SaveKind>) throws(Reason) -> JointSave? { nil }
+    func holdsDevice(_ title: TitleID, for person: PersonRef?, first: PersonRef?) throws(Reason) -> Bool { person == first }
+    func holdDevice(_ title: TitleID, for person: PersonRef?, first: PersonRef?) throws(Reason) {}
     func separateCopy(_ copy: URL, kinds: Set<SaveKind>, into target: URL) throws(Reason) -> JointSave? { nil }
     func separateCloud(_ title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) throws(Reason) -> JointSave? { nil }
     func claimDevice(_ title: TitleID, from folder: URL, into cloud: SaveCloudPlace) throws(Reason) {}

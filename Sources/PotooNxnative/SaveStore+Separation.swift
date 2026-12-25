@@ -13,7 +13,8 @@ extension SaveStore {
         try locked(title, .player(.primary)) { joint throws(Reason) in
             guard let pieces = try settled(joint), let folder = pieces[""], let held = try version(of: folder) else { return nil }
             if kinds == [.device] {
-                try place(pieces, at: try self.folder(of: title, part: .device))
+                let device = try self.folder(of: title, part: .device)
+                if !DeviceSaveHolder(live: device).isNoted { try place(pieces, at: device) }
                 return JointSave(digest: held.digest, parts: [.device: held])
             }
             var parts: [SaveKind: SaveVersion] = [.player: held]

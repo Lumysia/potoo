@@ -29,7 +29,7 @@ import Testing
         }
 
         func current() async throws -> Digest? {
-            let entry = try await phone.deviceDatabase.read { db in try SavesTables.currentEntry(of: game.title, part: TakenCloudTests.part, in: db) }
+            let entry = try await phone.deviceDatabase.read { db in try SaveRows(of: phone.player.person).currentEntry(of: game.title, part: TakenCloudTests.part, in: db) }
             return try await phone.saves.lineage(of: game.title, part: TakenCloudTests.part).entries.first { $0.id == entry }?.digest
         }
 
@@ -87,7 +87,7 @@ import Testing
         await phone.fake.engine.onCloudExport { () throws(Reason) in throw .cloudUnavailable }
         await #expect(throws: Reason.cloudUnavailable) { try await phone.play() }
         await phone.fake.engine.onCloudExport(nil)
-        let entry = try await phone.deviceDatabase.read { db in try SavesTables.currentEntry(of: game.title, part: .player(.primary), in: db) }
+        let entry = try await phone.deviceDatabase.read { db in try SaveRows(of: phone.player.person).currentEntry(of: game.title, part: .player(.primary), in: db) }
         #expect(try await phone.lineage().entries.first { $0.id == entry }?.digest == digest("harvest A"))
         try await phone.play()
         #expect(await phone.fake.engine.localSaveData(of: game.title) == Data("harvest B".utf8))

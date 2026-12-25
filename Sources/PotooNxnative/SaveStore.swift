@@ -113,7 +113,7 @@ struct SaveStore: Sendable {
         let manager = FileManager.default
         guard manager.fileExists(atPath: places.title(title).path) else { return }
         try locked(title, part) { live throws(Reason) in
-            for suffix in ["", ".size", ".sync", ".pending", ".pull", "-backups"] {
+            for suffix in SaveCopy.allPieces {
                 let piece = SaveCopy.piece(suffix, of: live)
                 guard manager.fileExists(atPath: piece.path) else { continue }
                 do {
@@ -122,6 +122,17 @@ struct SaveStore: Sendable {
                     throw Reason(error)
                 }
             }
+        }
+    }
+
+    func holdsDevice(_ title: TitleID, for person: PersonRef?, first: PersonRef?) throws(Reason) -> Bool {
+        try DeviceSaveHolder(live: try folder(of: title, part: .device)).isHeld(by: DeviceSaveHolder.name(of: person), first: DeviceSaveHolder.name(of: first))
+    }
+
+    func holdDevice(_ title: TitleID, for person: PersonRef?, first: PersonRef?) throws(Reason) {
+        try locked(title, .device) { live throws(Reason) in
+            try settlePull(of: live, .device)
+            try DeviceSaveHolder(live: live).hold(for: DeviceSaveHolder.name(of: person), first: DeviceSaveHolder.name(of: first))
         }
     }
 

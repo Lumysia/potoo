@@ -5,6 +5,8 @@ package enum SaveCopy {
     package static let name = "save"
     package static let deviceName = "save_device"
     package static let pieces = ["", ".size"]
+    /// With what the engine keeps beside a save in place.
+    static let allPieces = pieces + [".sync", ".pending", ".pull", "-backups"]
 
     package static func save(in folder: URL) -> URL {
         folder.appendingPathComponent(name, isDirectory: true)

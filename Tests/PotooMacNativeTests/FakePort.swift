@@ -66,7 +66,7 @@ struct FakePort {
         }
         try? Data(steps.utf8).write(to: tools.appendingPathComponent("steps"))
         let people = [slot: PersonRef("ana")]
-        let place = SaveCloudPlace(folder: root, people: people, device: people.deviceOwner.map { SaveCloudPlace.Device(owner: $0, folder: root) })
+        let place = SaveCloudPlace(folder: root, people: people, device: people[slot].map { SaveCloudPlace.Device(owner: $0, folder: root) })
         return SessionPlan(build: build, userSlot: slot, users: [slot: SessionUser(name: "Ana")], saves: starts.map { SavePlan(starts: $0, cloud: place) } ?? .localOnly)
     }
 

@@ -28,9 +28,9 @@ public actor ICloudSaveCloud: SaveCloud {
         }
     }
 
-    public func place(of title: TitleID, people: [UserSlot: PersonRef]) async throws(Reason) -> SaveCloudPlace {
+    public func place(of title: TitleID, people: [UserSlot: PersonRef], device owner: PersonRef?) async throws(Reason) -> SaveCloudPlace {
         let folder = try await folder(of: title)
-        guard let owner = people.deviceOwner else { return SaveCloudPlace(folder: folder, people: people, device: nil) }
+        guard let owner else { return SaveCloudPlace(folder: folder, people: people, device: nil) }
         let device = folder.appendingPathComponent(LineageFile.space(of: owner), isDirectory: true).appendingPathComponent(title.rawValue, isDirectory: true)
         try create(device)
         return SaveCloudPlace(folder: folder, people: people, device: SaveCloudPlace.Device(owner: owner, folder: device))

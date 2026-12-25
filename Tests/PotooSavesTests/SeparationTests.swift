@@ -30,8 +30,7 @@ private struct Before {
         try await station.saveDatabase.write { db in
             for version in 0...index {
                 let entry = entry(version, on: device)
-                try SavesTables.record(entry, kept: true, in: db)
-                try SavesTables.setCurrent(entry, in: db)
+                try leaveBeforeHolders(entry, kept: true, in: db)
                 try db.execute(
                     sql: "INSERT INTO saves_snapshot (title, slot, kind, commitNumber, gameBuild, digest, taken, entry, folder) VALUES (?, 1, 'commit', ?, 'old-build', ?, ?, ?, ?)",
                     arguments: [game.title.rawValue, version + 1, entry.digest.rawValue, entry.at, entry.id, "before/\(version)"]
@@ -48,10 +47,6 @@ private func farm(_ player: String, _ device: String) -> FakeJointSave { FakeJoi
 private extension Station {
     func local(_ part: SavePart) async -> String? {
         await fake.engine.localSaveData(of: game.title, part: part).map { String(decoding: $0, as: UTF8.self) }
-    }
-
-    func inCloud(_ owner: SaveOwner) async -> String? {
-        await cloud.stored(game.title, owner: owner).map { String(decoding: $0.data, as: UTF8.self) }
     }
 
     func before() async throws -> [String] {
@@ -72,11 +67,11 @@ private let first = SavePart.player(.primary)
         let device = try DatabaseQueue()
         try SavesTables.playerMigrator().migrate(device)
         let old = SaveLineageEntry(id: "before-players", title: game.title, part: .player(.primary), digest: Digest.sha256(of: Data("old".utf8)), parents: [], device: "device", gameBuild: "old-build", at: Date(timeIntervalSince1970: 1_780_000_000), origin: .played)
-        try await device.write { db in try SavesTables.insert(old, in: db) }
+        try await device.write { db in try leaveBeforeHolders(old, kept: false, in: db) }
 
         let scenario = try await FakeScenario.standard()
         let station = try Station(scenario.device, cloud: scenario.cloud, deviceDatabase: device)
-        #expect(try await device.read { db in try SavesTables.entries(of: game.title, in: db) }.isEmpty)
+        #expect(try await device.read { db in try SavesTables.titles(in: db) }.isEmpty)
         #expect(try await device.read { db in try String.fetchAll(db, sql: "SELECT id FROM saves_lineage_before_players") } == [old.id])
         _ = try station.restarted()
     }
