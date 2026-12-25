@@ -52,7 +52,7 @@ enum GameEnvironment {
     private static let owned = ["TOTK_", "PSV_", "MNG_", "DM_"]
     private static let languages = ["ja", "en-US", "fr", "de", "it", "es", "ko", "nl", "pt", "ru", "en-GB", "fr-CA", "es-419", "zh-Hans", "zh-Hant", "pt-BR"]
 
-    static func make(_ home: GameHome, inheriting parent: [String: String]) -> [String: String] {
+    static func make(_ home: GameHome, screenshots: URL?, inheriting parent: [String: String]) -> [String: String] {
         let language = Bundle.preferredLocalizations(from: languages, forPreferences: Locale.preferredLanguages).first ?? "en-US"
         return parent.filter { name, _ in !owned.contains { name.hasPrefix($0) } }.merging([
             "HOME": home.url.path,
@@ -63,7 +63,7 @@ enum GameEnvironment {
             "TOTK_SHADER_CONTRIB": home.contribution.path,
             "TOTK_LANG": language,
             "PSV_LANG": language,
-        ]) { $1 }
+        ]) { $1 }.merging(screenshots.map { ["TOTK_SCREENSHOT_DIR": $0.path] } ?? [:]) { $1 }
     }
 }
 #endif

@@ -11,18 +11,20 @@ public actor MacNativeRuntime: EngineRuntime {
     public nonisolated let engine: EngineID = .macNative
     let root: URL
     let saves: any SharedSaves
+    private let screenshots: URL?
     private let pace: SessionPace
     private var running: [SessionID: MacNativeSession] = [:]
     private var starting: TitleID?
     private let settling = Turns<SessionID>()
 
     public init(places: NxnativePlaces, saves: NxnativeRuntime) {
-        self.init(root: places.root.appendingPathComponent("macnative", isDirectory: true), saves: saves, pace: SessionPace())
+        self.init(root: places.root.appendingPathComponent("macnative", isDirectory: true), saves: saves, screenshots: places.screenshots, pace: SessionPace())
     }
 
-    init(root: URL, saves: any SharedSaves, pace: SessionPace) {
+    init(root: URL, saves: any SharedSaves, screenshots: URL?, pace: SessionPace) {
         self.root = root
         self.saves = saves
+        self.screenshots = screenshots
         self.pace = pace
     }
 
@@ -85,7 +87,8 @@ public actor MacNativeRuntime: EngineRuntime {
             let named = Set(plan.users.keys).union([plan.userSlot]).sorted()
             try home.write(named.compactMap { slot in users[slot].map { ($0, plan.users[slot]?.name ?? "") } }, playing: playing)
             let session = MacNativeSession(facts, folder: folder, home: home, played: played, saves: saves, cloud: plan.saves.cloud, pace: pace)
-            let environment = GameEnvironment.make(home, inheriting: ProcessInfo.processInfo.environment)
+            if let screenshots { try? FileManager.default.createDirectory(at: screenshots, withIntermediateDirectories: true) }
+            let environment = GameEnvironment.make(home, screenshots: screenshots, inheriting: ProcessInfo.processInfo.environment)
             running[plan.id] = session
             let game = try PlayedGame.start(placed.launcher, environment: environment, alive: AliveLock(file: folder.alive)) { [weak self] exit in
                 Task { await self?.finish(plan.id, exit) }

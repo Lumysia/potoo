@@ -55,7 +55,7 @@ struct FakePort {
     }
 
     func runtime() -> MacNativeRuntime {
-        MacNativeRuntime(root: root.appendingPathComponent("engine", isDirectory: true), saves: saves, pace: Self.pace)
+        MacNativeRuntime(root: root.appendingPathComponent("engine", isDirectory: true), saves: saves, screenshots: root.appendingPathComponent("Pictures/Potoo", isDirectory: true), pace: Self.pace)
     }
 
     func plan(_ steps: String, starts: [SavePart: SaveStart]? = nil, slot: UserSlot = .primary) -> SessionPlan {

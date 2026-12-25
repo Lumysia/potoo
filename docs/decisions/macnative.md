@@ -11,6 +11,7 @@
 
 On the Mac that plays (`PotooMacNative`):
 
+- Screenshots go to `~/Pictures/Potoo`, as nxnative's do (screenshots.md). Left alone, a port saves them to the Desktop of its own home folder, which isn't there.
 - A game is a child process with a home folder of its own for each title (`Engine/macnative/titles/<title>/home`), so it shares neither saves nor settings with an app of the same port outside Potoo, and its uploads are off there too, the shaders it would ask to send included.
 - Every engine plays the same save. The store nxnative keeps is the one place saves live (`SharedSaves`): a session starts by putting the current save where the port looks for it, and what the port writes goes back to the store, with the next commit number and iCloud's copy, while it runs and once more when it ends. A person who changes a game's engine goes on where they were. Passed on a save for each engine, which would leave them choosing between two histories of one game.
 - The port tells nothing about a running game, so its save folder is looked at every second. A save counts once nothing in it has changed for three seconds. One from before the first frame isn't kept, and neither is one the game was still writing when it crashed: the save before it stays, and the folder as the crash left it is kept until the session after next.
