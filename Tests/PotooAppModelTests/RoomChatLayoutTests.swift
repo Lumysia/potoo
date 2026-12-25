@@ -1,8 +1,9 @@
 import Foundation
+import PotooAppModel
 import PotooInterface
 import Testing
-@testable import PotooAppModel
 
+@Suite(.timeLimit(.minutes(1)))
 struct RoomChatLayoutTests {
     let mira = RoomLine.Author(person: "mira", device: "mira-mac", name: "Mira")
     let miraPhone = RoomLine.Author(person: "mira", device: "mira-phone", name: "Mira")
