@@ -40,8 +40,18 @@ struct PortFacts {
         try await ask(["module", config.keys, file.path, title, isUpdate ? "update" : "base"])
     }
 
+    /// The engine's plan for a set of files. Without its own Python it can't open packages, and plans
+    /// them with their versions unknown instead of saying so.
+    func classify(_ arguments: [String]) async throws(Reason) -> String {
+        try await run(Self.jobs, ["classify"] + arguments)
+    }
+
+    private func run(_ script: String, _ arguments: [String]) async throws(Reason) -> String {
+        try await Tool.output(config.python, ["-B", "-c", Self.start, Self.ownPython + script] + arguments, in: checkout, environment: config.environment)
+    }
+
     private func ask<Answer: Decodable>(_ arguments: [String]) async throws(Reason) -> Answer {
-        let output = try await Tool.output(config.python, ["-B", "-c", Self.start, Self.script] + arguments, in: checkout, environment: config.environment)
+        let output = try await run(Self.script, arguments)
         guard let line = output.split(separator: "\n").last, let answer = try? JSONDecoder().decode(Answer.self, from: Data(line.utf8)) else {
             throw Reason.unexpected.with(["tool": "macnative-facts", "asked": arguments[0]])
         }
@@ -51,12 +61,33 @@ struct PortFacts {
     /// The script is an argument, so it can start itself again with the engine's own Python.
     private static let start = "import sys; exec(sys.argv[1])"
 
-    static let script = #"""
-    import importlib.util, inspect, io, json, os, re, sys, tempfile
+    private static let ownPython = #"""
+    import importlib.util, os, sys
+
+    sys.path.insert(0, ".")
+
+
+    def use_own_python():
+        if importlib.util.find_spec("cryptography") is None:
+            from tools import open_packages
+            python = str(open_packages.python())
+            os.execv(python, [python, "-B", "-c", "import sys; exec(sys.argv[1])"] + sys.argv[1:])
+
+
+    """#
+
+    private static let jobs = #"""
+    import runpy
+    use_own_python()
+    del sys.argv[1]
+    runpy.run_module("tools.builder_jobs", run_name="__main__", alter_sys=True)
+    """#
+
+    private static let script = #"""
+    import inspect, io, json, re, tempfile
     from contextlib import redirect_stdout
     from pathlib import Path
 
-    sys.path.insert(0, ".")
     from tools import open_packages
     from tools.builder_jobs import classify, identify, repo
 
@@ -145,9 +176,8 @@ struct PortFacts {
     said = io.StringIO()
     with redirect_stdout(said):
         asked, given = sys.argv[2], sys.argv[3:]
-        if asked != "ports" and importlib.util.find_spec("cryptography") is None:
-            python = str(open_packages.python())
-            os.execv(python, [python, "-B", "-c", "import sys; exec(sys.argv[1])"] + sys.argv[1:])
+        if asked != "ports":
+            use_own_python()
         result = {"ports": ports, "contents": contents, "module": module}[asked](*given)
     print(json.dumps(result))
     """#

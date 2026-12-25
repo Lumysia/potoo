@@ -29,7 +29,7 @@ extension MacNativeBuilder {
             checkout = facts.checkout
             guard let found = try await facts.ports()[job.manifest.title.rawValue] else { throw Reason.unsupported.with(["title": job.manifest.title.rawValue]) }
             port = found
-            (plan, request) = try await self.plan(job, in: checkout, output: made)
+            (plan, request) = try await self.plan(job, facts: facts, output: made)
         } catch {
             throw EngineFailure(step: "prepare", logTail: [], reason: error)
         }
@@ -37,7 +37,7 @@ extension MacNativeBuilder {
         do throws(Reason) {
             let files = [plan.update, plan.base].compactMap { $0 }
             guard let code = files.first else { throw Reason.notFound.with(["file": "base"]) }
-            let isUpdate = (plan.update_version ?? 0) > 0
+            let isUpdate = plan.update != nil || (plan.update_version ?? 0) > 0
             let build = try await facts.buildID(of: URL(filePath: code), title: job.manifest.title.rawValue, isUpdate: isUpdate)
             let control = job.outputFolder.appending(path: "control", directoryHint: .isDirectory)
             _ = try await facts.contents(of: [URL(filePath: code)], control: control)
@@ -48,7 +48,7 @@ extension MacNativeBuilder {
         }
     }
 
-    private func plan(_ job: EngineJob, in checkout: URL, output: URL) async throws(Reason) -> (Plan, URL) {
+    private func plan(_ job: EngineJob, facts: PortFacts, output: URL) async throws(Reason) -> (Plan, URL) {
         let packages: [URL]
         do {
             packages = try FileManager.default.contentsOfDirectory(at: job.packageFolder, includingPropertiesForKeys: nil).sorted { $0.path < $1.path }
@@ -58,7 +58,7 @@ extension MacNativeBuilder {
             throw Reason(error)
         }
         let given = [config.keys] + (config.firmware.map { [$0] } ?? []) + packages.map(\.path)
-        let said = try await Tool.output(config.python, ["-B", "-m", "tools.builder_jobs", "classify"] + given + ["--work", job.workFolder.path, "--open-fonts"], in: checkout, environment: config.environment)
+        let said = try await facts.classify(given + ["--work", job.workFolder.path, "--open-fonts"])
         guard let line = said.split(separator: "\n").last, let plan = try? JSONDecoder().decode(Classified.self, from: Data(line.utf8)).plan,
               let whole = (try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any])?["plan"] else {
             throw Reason.unexpected.with(["tool": "classify"])

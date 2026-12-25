@@ -60,7 +60,7 @@ struct FakeEngine {
             return ([Meta(*words)] if len(words) == 3 else None), None
         """,
         "tools/builder_jobs/__main__.py": """
-        import json, os, plistlib, sys
+        import importlib.util, json, os, plistlib, sys
         from pathlib import Path
         def say(**event): print(json.dumps({'t': 1.0, **event}), flush=True)
         verb, rest = sys.argv[1], sys.argv[2:]
@@ -70,9 +70,11 @@ struct FakeEngine {
             files = rest[:rest.index('--work')]
             found = {Path(f).read_text().split()[0]: f for f in files if Path(f).is_file() and len(Path(f).read_text().split()) == 3}
             blocks = [] if 'base' in found else ['the game itself is missing']
-            print(json.dumps({'items': [], 'plan': {'game': 'lantern', 'base': found.get('base'), 'update': found.get('update'), 'update_version': 65536 if 'update' in found else None, 'blocks': blocks, 'extra': 7}}))
+            reads = importlib.util.find_spec('cryptography') is not None
+            print(json.dumps({'items': [], 'plan': {'game': 'lantern', 'base': found.get('base'), 'update': found.get('update'), 'update_version': 65536 if 'update' in found and reads else None, 'blocks': blocks, 'extra': 7}}))
         else:
             request = json.loads(Path(rest[0]).read_text())
+            assert request['plan']['update'] is None or request['plan']['update_version'] == 65536
             assert request['plan']['extra'] == 7 and request['platform'] == 'macos'
             say(event='stage', index=1, total=2, name='code', text='')
             if Path(request['plan']['base']).read_text().endswith('!'):
@@ -96,6 +98,8 @@ struct FakeEngine {
         from pathlib import Path
         def main():
             out = Path(sys.argv[sys.argv.index('--output') + 1])
+            if Path(sys.argv[1]).read_text().startswith('update') != ('--update' in sys.argv):
+                raise ValueError('Expected base game metadata')
             out.mkdir(parents=True)
             (out / 'main').write_bytes(bytes(0x40) + bytes(range(16)) + bytes(16) + (b'u' if '--update' in sys.argv else b'b'))
         """,
