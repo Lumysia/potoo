@@ -50,7 +50,15 @@ private final class Presenter {
     weak var page: PageWatcher?
     #endif
 
-    func front(at level: ObjectIdentifier?) -> PresentationFront {
+    func shows<Item>(_ wanted: Item?, at level: ObjectIdentifier?) -> Item? {
+        wanted == nil ? nil : front(at: level).shows(wanted)
+    }
+
+    func shows(_ wanted: Bool, at level: ObjectIdentifier?) -> Bool {
+        wanted && front(at: level).shows(wanted)
+    }
+
+    private func front(at level: ObjectIdentifier?) -> PresentationFront {
         #if os(iOS)
         return PresentationPages.shared.front(of: self, at: level)
         #else
@@ -83,7 +91,7 @@ private struct SheetPresenting<Item: Identifiable, Page: View>: ViewModifier {
     @Environment(\.presentationLevel) private var level
 
     func body(content: Content) -> some View {
-        let showing = presenter.front(at: level).shows(item)
+        let showing = presenter.shows(item, at: level)
         content.sheet(item: Binding(get: { showing }, set: { if $0 == nil, presenter.takesSystemClose(at: level) { item = nil } }), onDismiss: presenter.systemDismissal(onDismiss)) { shown in
             page(shown)
                 .presentationPage(of: presenter, at: level, closesOnTouchesOutside: false, dismissed: onDismiss) {
@@ -101,7 +109,7 @@ private struct PopoverPresenting<Page: View>: ViewModifier {
     @Environment(\.presentationLevel) private var level
 
     func body(content: Content) -> some View {
-        let showing = presenter.front(at: level).shows(isPresented)
+        let showing = presenter.shows(isPresented, at: level)
         content.popover(isPresented: Binding(get: { showing }, set: { if !$0, presenter.takesSystemClose(at: level) { isPresented = false } }), arrowEdge: arrowEdge) {
             page()
                 .presentationPage(of: presenter, at: level, closesOnTouchesOutside: true, dismissed: nil) {
@@ -118,7 +126,7 @@ private struct QuestionPresenting<Item>: ViewModifier {
     @Environment(\.presentationLevel) private var level
 
     func body(content: Content) -> some View {
-        let asking = presenter.front(at: level).shows(item)
+        let asking = presenter.shows(item, at: level)
         content.question(Binding(get: { asking }, set: { item = $0 }), list)
     }
 }
