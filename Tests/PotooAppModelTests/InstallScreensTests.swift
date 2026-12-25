@@ -53,6 +53,30 @@ struct InstallScreensTests {
         #expect(plan.hostEngine == nil && plan.obstacle == .noEngineForDevice)
     }
 
+    @Test func eachEngineVersionIsListedOnceAndTheHostsOwnIsFollowed() throws {
+        var game = lantern
+        game.versions[1].engines = ["fake": [.mac], "other": [.mac]]
+        let fake = EngineOffer(traits: FakeSamples.engine, versions: [EngineVersion(name: "1", commit: "c1"), EngineVersion(name: "2", commit: "c2"), EngineVersion(name: "3", commit: "c3")], current: "c2")
+        var traits = FakeSamples.engine
+        traits.engine = "other"
+        traits.name = "Other"
+        let other = EngineOffer(traits: traits, versions: [EngineVersion(name: "9", commit: "o9")], current: "o9")
+        var plan = InstallPlan(game: game, host: FakeScenario.hostPerson, engines: EngineChoices(device: .mac, offers: [fake, other]))
+        let rows: [EngineOption<EnginePick?>] = [
+            EngineOption(name: "\(FakeSamples.engine.name) 3", choice: EnginePick(engine: "fake", commit: "c3")),
+            EngineOption(name: "\(FakeSamples.engine.name) 2", choice: nil, tag: .host),
+            EngineOption(name: "\(FakeSamples.engine.name) 1", choice: EnginePick(engine: "fake", commit: "c1")),
+            EngineOption(name: "Other 9", choice: EnginePick(engine: "other"), tag: .host),
+        ]
+        #expect(plan.engineOptions == rows)
+
+        let picks: [(stored: EnginePick, shown: EnginePick?)] = [(EnginePick(engine: "fake", commit: "c2"), nil), (EnginePick(engine: "other", commit: "o9"), EnginePick(engine: "other")), (EnginePick(engine: "fake", commit: "c1"), EnginePick(engine: "fake", commit: "c1"))]
+        for (stored, shown) in picks {
+            plan.engine = stored
+            #expect(InstallPlan(game: game, current: plan.choice(), engines: plan.engines)?.engine == shown)
+        }
+    }
+
     @Test func addingFromAHostPreparesTheGameAndMarksItInTheLibrary() async throws {
         let services = try await TestWorld.services(.empty, deviceClass: .iPhone)
         let model = AddGameModel(services: services)

@@ -47903,42 +47903,43 @@
         }
       }
     },
-    "Newest (%@)": {
+    "%@ (Newest)": {
+      "comment": "An engine version, marked as the newest there is",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neueste (%@)"
+            "value": "%@ (neueste)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La más reciente (%@)"
+            "value": "%@ (la más reciente)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La plus récente (%@)"
+            "value": "%@ (la plus récente)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "最新(%@)"
+            "value": "%@(最新)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "最新（%@）"
+            "value": "%@（最新）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "最新（%@）"
+            "value": "%@（最新）"
           }
         }
       }
@@ -48063,82 +48064,43 @@
         }
       }
     },
-    "Host’s Choice (%@)": {
+    "%@ (Host)": {
+      "comment": "An engine version, marked as the one the build host builds with",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wahl des Hosts (%@)"
+            "value": "%@ (Host)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La que use el host (%@)"
+            "value": "%@ (host)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choix de l’hôte (%@)"
+            "value": "%@ (hôte)"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ホストに合わせる(%@)"
+            "value": "%@(ホスト)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "跟随构建主机（%@）"
+            "value": "%@（构建主机）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "跟隨建置主機（%@）"
-          }
-        }
-      }
-    },
-    "%@, Host’s Version": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, Version des Hosts"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, versión del host"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@, version de l’hôte"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@、ホストのバージョン"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@，跟随构建主机的版本"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@，跟隨建置主機的版本"
+            "value": "%@（建置主機）"
           }
         }
       }
