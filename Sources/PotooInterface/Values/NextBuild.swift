@@ -31,7 +31,11 @@ public struct NextBuild: Codable, Hashable, Sendable {
 
     /// The next build after `artifact`, when the engine makes the parts in `remade` again.
     public init(after artifact: ArtifactManifest, platform: Platform, sources: Set<Digest>, remade: Set<ChunkRole> = []) {
-        self.init(engine: artifact.engine, platform: platform, sources: sources, parts: artifact.chunks.map { Part(chunk: $0, isRemade: remade.contains($0.role)) })
+        self.init(engine: artifact.engine, platform: platform, sources: sources, parts: Self.parts(after: artifact, remade: remade))
+    }
+
+    public static func parts(after artifact: ArtifactManifest, remade: Set<ChunkRole> = []) -> [Part] {
+        artifact.chunks.map { Part(chunk: $0, isRemade: remade.contains($0.role)) }
     }
 }
 

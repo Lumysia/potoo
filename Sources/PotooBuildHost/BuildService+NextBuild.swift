@@ -17,8 +17,8 @@ extension BuildService {
             let game = sources.filter { packages.contains($0.rawValue) }
             guard seen.insert("\(build.title) \(build.engine) \(platform.rawValue) \(game)").inserted else { continue }
             let artifact = try Wire.decode(ArtifactManifest.self, from: build.artifact)
-            guard let remade = try await builder(for: artifact.engine).remadeParts(of: artifact, at: commit) else { continue }
-            result[build.title, default: []].append(NextBuild(after: artifact, platform: platform, sources: Set(game), remade: remade))
+            guard let parts = try await builder(for: artifact.engine).nextParts(after: artifact, at: commit) else { continue }
+            result[build.title, default: []].append(NextBuild(engine: artifact.engine, platform: platform, sources: Set(game), parts: parts))
         }
         return result
     }

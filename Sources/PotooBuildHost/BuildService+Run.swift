@@ -98,7 +98,23 @@ extension BuildService {
             try update(job) { $0.clonedFrom = source?.name }
             startedFrom = source?.why ?? "an empty folder: no earlier build of this game on this host"
         }
-        return StagedJob(job: EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: packageFolder, codeMods: codeMods), startedFrom: startedFrom)
+        return StagedJob(job: EngineJob(manifest: manifest, buildKey: buildKey, workFolder: work, outputFolder: output, packageFolder: packageFolder, codeMods: codeMods, earlier: try earlierBuilds(for: manifest)), startedFrom: startedFrom)
+    }
+
+    private func earlierBuilds(for manifest: BuildManifest) throws(Reason) -> [EarlierBuild] {
+        let (builds, stored) = try database.reading { db in
+            (try BuildRow.filter(Column("engine") == manifest.engine.rawValue && Column("platform") == manifest.target.platform.rawValue).order(Column("finishedAt").desc).fetchAll(db),
+             try ChunkRow.fetchAll(db))
+        }
+        let names = Dictionary(stored.map { ($0.fileID, Digest($0.stored)) }, uniquingKeysWith: { first, _ in first })
+        return (builds.filter { $0.title == manifest.title.rawValue } + builds.filter { $0.title != manifest.title.rawValue }).compactMap { build in
+            guard let artifact = try? Wire.decode(ArtifactManifest.self, from: build.artifact) else { return nil }
+            let files = artifact.chunks.compactMap { chunk -> (Digest, URL)? in
+                guard let name = names[chunk.digest.rawValue], layout.chunks.contains(name), let url = try? layout.chunks.url(of: name) else { return nil }
+                return (chunk.digest, url)
+            }
+            return EarlierBuild(engineData: artifact.engineData, files: Dictionary(files, uniquingKeysWith: { first, _ in first }))
+        }
     }
 
     struct WorkStart {

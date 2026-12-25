@@ -67,8 +67,8 @@ public struct MacNativeBuilder: EngineBuilder {
         try await ShopArt.fetch(title, to: file)
     }
 
-    public func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? {
-        artifact.engineCommit == commit ? [] : nil
+    public func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]? {
+        artifact.engineCommit == commit ? NextBuild.parts(after: artifact) : nil
     }
 
     public func makesPipelines(_ artifact: ArtifactManifest) -> Bool { false }

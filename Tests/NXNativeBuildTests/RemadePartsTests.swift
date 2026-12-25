@@ -9,7 +9,7 @@ import Testing
 struct RemadePartsTests {
     private let root = FileManager.default.temporaryDirectory.appending(path: "remade-\(UUID().uuidString)")
 
-    private func engine(_ commit: String, chain: String, inputs: [String: String]) throws {
+    private func engine(_ commit: String, chain: String, inputs: [String: String], packs: Bool = false) throws {
         let checkout = root.appending(path: "engines/\(commit)")
         for folder in ["scripts", "dm/gfx/tools"] {
             try FileManager.default.createDirectory(at: checkout.appending(path: folder), withIntermediateDirectories: true)
@@ -17,11 +17,20 @@ struct RemadePartsTests {
         let cases = inputs.sorted { $0.key < $1.key }.map { "\($0.key)) echo \($0.value);;" }.joined(separator: " ")
         let tool = "[ \"$1\" = --inputs ] || { echo \(chain); exit; }\ncase \"$DM_GAME\" in \(cases) *) exit 1;; esac\n"
         try Data(tool.utf8).write(to: checkout.appending(path: "dm/gfx/tools/dmsh_chain.py"))
+        guard packs else { return }
+        try FileManager.default.createDirectory(at: checkout.appending(path: "dm/tools"), withIntermediateDirectories: true)
+        let packer = "shift; image=$1; out=$2; shift 2\nmkdir -p \"$out\"; echo \"packed $*\" > \"$out/$(basename \"$image\")\"\n[ $# = 0 ] || echo base > \"$out/$(basename \"$image\" .img).base\"\n"
+        try Data(packer.utf8).write(to: checkout.appending(path: "dm/tools/shader_pack.py"))
     }
 
-    private func artifact(_ title: TitleID, commit: String, library: String?) throws -> ArtifactManifest {
-        let entries = [NxnativeArtifact.Entry(path: "Game.app", chunk: "code", form: .archive)] + [library].compactMap(\.self).map { NxnativeArtifact.Entry(path: $0, chunk: "library", form: .file) }
-        return ArtifactManifest(engine: NXNativeBuilder.id, engineCommit: commit, title: title, gameBuild: "build", buildKey: "key", chunks: [], engineData: try NxnativeArtifact(entries: entries).engineData())
+    private func artifact(_ title: TitleID, commit: String, library: String..., size: Int64 = 1000) throws -> ArtifactManifest {
+        let entries = [NxnativeArtifact.Entry(path: "Game.app", chunk: "code", form: .archive)] + library.map { NxnativeArtifact.Entry(path: $0, chunk: Digest($0), form: .file) }
+        let chunks = [Chunk(role: .code, digest: "code", size: 100)] + library.map { Chunk(role: .shaderLibrary, digest: Digest($0), size: size) }
+        return ArtifactManifest(engine: NXNativeBuilder.id, engineCommit: commit, title: title, gameBuild: "build", buildKey: "key", chunks: chunks, engineData: try NxnativeArtifact(entries: entries).engineData())
+    }
+
+    private func remade(_ builder: NXNativeBuilder, _ artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? {
+        await builder.nextParts(after: artifact, at: commit).map { Set($0.filter(\.isRemade).map(\.chunk.role)) }
     }
 
     @Test func theLibraryIsMadeAgainWhenTheChainOrTheGamesOwnInputsChanged() async throws {
@@ -32,13 +41,48 @@ struct RemadePartsTests {
         try engine("aaaaaa3", chain: "222", inputs: [puzzle.rawValue: "p1", racer.rawValue: "r2"])
         let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/nowhere", python: "/bin/sh", keys: "/keys"), root: root)
         let made = try artifact(puzzle, commit: "aaaaaa1", library: "shaders/b-111.img")
-        #expect(await builder.remadeParts(of: made, at: "aaaaaa1") == [])
-        #expect(await builder.remadeParts(of: made, at: "aaaaaa2") == [.code])
-        #expect(await builder.remadeParts(of: made, at: "aaaaaa3") == [.code, .shaderLibrary])
-        #expect(await builder.remadeParts(of: try artifact(racer, commit: "aaaaaa1", library: "shaders/b-111.img"), at: "aaaaaa2") == [.code, .shaderLibrary])
-        #expect(await builder.remadeParts(of: try artifact(puzzle, commit: "aaaaaa1", library: nil), at: "aaaaaa3") == [.code])
-        #expect(await builder.remadeParts(of: try artifact(puzzle, commit: "aaaaaa1", library: "shaders/vk"), at: "aaaaaa3") == nil)
-        #expect(await builder.remadeParts(of: made, at: "bbbbbb1") == nil)
-        #expect(await builder.remadeParts(of: try artifact("0100000000030000", commit: "aaaaaa1", library: "shaders/b-111.img"), at: "aaaaaa2") == nil)
+        #expect(await remade(builder, made, at: "aaaaaa1") == [])
+        #expect(await remade(builder, made, at: "aaaaaa2") == [.code])
+        #expect(await remade(builder, made, at: "aaaaaa3") == [.code, .shaderLibrary])
+        #expect(try await remade(builder, artifact(racer, commit: "aaaaaa1", library: "shaders/b-111.img"), at: "aaaaaa2") == [.code, .shaderLibrary])
+        #expect(try await remade(builder, artifact(puzzle, commit: "aaaaaa1"), at: "aaaaaa3") == [.code])
+        #expect(try await remade(builder, artifact(puzzle, commit: "aaaaaa1", library: "shaders/vk"), at: "aaaaaa3") == nil)
+        #expect(await remade(builder, made, at: "bbbbbb1") == nil)
+        #expect(try await remade(builder, artifact("0100000000030000", commit: "aaaaaa1", library: "shaders/b-111.img"), at: "aaaaaa2") == nil)
+    }
+
+    @Test func aLibrarysNextPackIsForecastFromTheOneDevicesHave() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        let game: TitleID = "0100000000010000"
+        try engine("aaaaaa1", chain: "111", inputs: [game.rawValue: "p1"])
+        try engine("aaaaaa2", chain: "111", inputs: [game.rawValue: "p1"], packs: true)
+        try engine("aaaaaa3", chain: "222", inputs: [game.rawValue: "p1"], packs: true)
+        let builder = NXNativeBuilder(config: NXNativeConfig(repository: "/nowhere", python: "/bin/sh", keys: "/keys"), root: root)
+        let phone = DeviceInfo(id: "phone", deviceClass: .iPhone, os: OSVersion(26), gpuArchitecture: "g17p")
+        let estimate = { (made: ArtifactManifest, commit: String) async throws -> GameUpdate.Estimate in
+            let parts = try #require(await builder.nextParts(after: made, at: commit))
+            return GameUpdate.Estimate(from: made, to: NextBuild(engine: made.engine, platform: .iOS, sources: [], parts: parts), on: phone)
+        }
+        #expect(try await estimate(artifact(game, commit: "aaaaaa1", library: "shaders/b-111.img"), "aaaaaa2") == GameUpdate.Estimate(download: 100 + 240, remakesShaders: false))
+        #expect(try await estimate(artifact(game, commit: "aaaaaa1", library: "shaders/b-111.img"), "aaaaaa3") == GameUpdate.Estimate(download: 100 + 240, remakesShaders: true))
+        #expect(try await estimate(artifact(game, commit: "aaaaaa2", library: "shaders/b-111.img"), "aaaaaa3") == GameUpdate.Estimate(download: 100 + 70, remakesShaders: true))
+        #expect(try await estimate(artifact(game, commit: "aaaaaa2", library: "shaders/b-111.img", "shaders/b-111.base"), "aaaaaa3") == GameUpdate.Estimate(download: 100 + 1000, remakesShaders: true))
+    }
+
+    @Test func aLibraryIsPackedOnWhatEarlierBuildsShipped() async throws {
+        defer { try? FileManager.default.removeItem(at: root) }
+        try engine("aaaaaa2", chain: "222", inputs: [:], packs: true)
+        let folder = root.appending(path: "shaders")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for name in ["b-222.img", "notes.txt"] { try Data("raw".utf8).write(to: folder.appending(path: name)) }
+        let game: TitleID = "0100000000010000"
+        let onBase = EarlierBuild(engineData: try artifact(game, commit: "x", library: "shaders/b-111.img", "shaders/b-111.base").engineData, files: ["shaders/b-111.img": URL(filePath: "/s/pack"), "shaders/b-111.base": URL(filePath: "/s/base")])
+        let withoutItsBase = EarlierBuild(engineData: onBase.engineData, files: ["shaders/b-111.img": URL(filePath: "/s/pack")])
+        let whole = EarlierBuild(engineData: try artifact(game, commit: "x", library: "shaders/b-000.img").engineData, files: ["shaders/b-000.img": URL(filePath: "/s/whole")])
+        let packs = ShaderPacks(python: "/bin/sh", environment: ToolEnvironment(path: "/usr/bin:/bin"))
+        let count = try await packs.pack(folder, with: root.appending(path: "engines/aaaaaa2"), earlier: [onBase, withoutItsBase, whole], log: root.appending(path: "log"))
+        #expect(count == 1)
+        #expect(try String(contentsOf: folder.appending(path: "b-222.img"), encoding: .utf8) == "packed --base /s/pack /s/base --base /s/whole\n")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() == ["b-222.base", "b-222.img", "notes.txt"])
     }
 }

@@ -87,6 +87,7 @@ public struct NXNativeBuilder: EngineBuilder {
     public func build(_ job: EngineJob, events: @escaping @Sendable (EngineBuildEvent) -> Void) async throws(EngineFailure) -> EngineOutput {
         let target = PlatformBuild(job.manifest.target.platform)
         let run = try await runScript(for: job, gpu: "none", target: target, events: events)
+        await packShaders(for: job, in: job.outputFolder.appending(path: target.layout.shaders), events: events)
         let output = BuildOutput(folder: job.outputFolder, layout: target.layout, archives: job.outputFolder.deletingLastPathComponent().appending(path: "archives"))
         do {
             return EngineOutput(gameBuild: try MainModule.buildID(infoPlist: job.outputFolder.appending(path: target.layout.infoPlist)), parts: try output.parts())
@@ -95,14 +96,17 @@ public struct NXNativeBuilder: EngineBuilder {
         }
     }
 
-    public func remadeParts(of artifact: ArtifactManifest, at commit: String) async -> Set<ChunkRole>? {
-        if artifact.engineCommit == commit { return [] }
+    public func nextParts(after artifact: ArtifactManifest, at commit: String) async -> [NextBuild.Part]? {
+        if artifact.engineCommit == commit { return NextBuild.parts(after: artifact) }
         guard let libraries = try? NxnativeArtifact(engineData: artifact.engineData).entries.filter({ $0.path.hasPrefix("shaders/") }) else { return nil }
-        if libraries.isEmpty { return [.code] }
+        if libraries.isEmpty { return NextBuild.parts(after: artifact, remade: [.code]) }
         guard libraries.allSatisfy({ $0.path.hasPrefix(BuildOutput.nvnShaderLibraries) }),
               let made = await shaderChain.version(for: artifact.title, at: artifact.engineCommit),
               let offered = await shaderChain.version(for: artifact.title, at: commit) else { return nil }
-        return made == offered ? [.code] : [.code, .shaderLibrary]
+        let wasPacked = packs(artifact.engineCommit), isPacked = packs(commit), isRemade = made != offered
+        guard isPacked, isRemade || !wasPacked else { return NextBuild.parts(after: artifact, remade: isRemade ? [.code, .shaderLibrary] : [.code]) }
+        return NextBuild.parts(after: artifact, remade: [.code]).filter { $0.chunk.role != .shaderLibrary }
+            + ShaderPacks.nextLibrary(after: artifact, entries: libraries, wasPacked: wasPacked, isRemade: isRemade)
     }
 
     public func makesPipelines(_ artifact: ArtifactManifest) -> Bool {
@@ -127,6 +131,25 @@ public struct NXNativeBuilder: EngineBuilder {
         try NxnativeArtifact(entries: parts.map {
             NxnativeArtifact.Entry(path: $0.part.path, chunk: $0.chunk.digest, form: $0.part.isArchive ? .archive : .file, variant: $0.part.variant)
         }).engineData()
+    }
+
+    private func packs(_ commit: String) -> Bool {
+        checkouts.existing(commit).map(ShaderPacks.packs) ?? false
+    }
+
+    private func packShaders(for job: EngineJob, in folder: URL, events: @escaping @Sendable (EngineBuildEvent) -> Void) async {
+        guard FileManager.default.fileExists(atPath: folder.path), let checkout = checkouts.existing(job.manifest.engineCommit), ShaderPacks.packs(checkout) else { return }
+        let started = ContinuousClock.now
+        events(.stepStarted(name: "pack shaders", index: 0, count: 0))
+        let log = job.workFolder.appending(path: "pack-shaders.log")
+        let step: (ok: Bool, summary: String)
+        do throws(Reason) {
+            let count = try await ShaderPacks(python: config.python, environment: config.environment).pack(folder, with: checkout, earlier: job.earlier, log: log)
+            step = (true, (try? String(contentsOf: log, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)) ?? "\(count) libraries")
+        } catch {
+            step = (false, "the library goes out as it is: \(error)")
+        }
+        events(.stepEnded(StepOutcome(name: "pack shaders", ok: true, warning: !step.ok, summary: step.summary, elapsed: ContinuousClock.now - started)))
     }
 
     /// Only a game's Mac host can capture the pipelines of its prewarm lists; without one the
