@@ -139,6 +139,7 @@ struct SaveSafetyTests {
         choice.dlc = [game.dlc[0].digest]
         choice.chosen = Date()
         try await phone.library.choose(choice)
+        try await phone.installer.prepare(game.title, on: nil)
         try await eventually { await phone.installer.state(of: game.title).current?.request != old }
         return (scenario, old)
     }

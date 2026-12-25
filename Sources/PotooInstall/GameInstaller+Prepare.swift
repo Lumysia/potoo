@@ -122,7 +122,7 @@ extension GameInstaller {
             try await download(missing, of: needed, for: preparation)
             board.show(.placing, of: title, for: request)
             let placing = ContinuousClock.now
-            let build = InstallRecord.Build(request: request, host: preparation.host, artifact: artifact)
+            let build = InstallRecord.Build(request: request, host: preparation.host, artifact: artifact, choice: preparation.choice)
             try await chunks.place(build)
             log.note("\(line) phase=placed ms=\((ContinuousClock.now - placing).milliseconds)")
             try Task.checkCancellation(or: .cancelled)

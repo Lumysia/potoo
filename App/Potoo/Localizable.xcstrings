@@ -41,42 +41,42 @@
         }
       }
     },
-    "A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code goes to your build host when you prepare this version, so only use those from people you trust.": {
+    "A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code is sent to your build host when you update the game. Two mods that replace the same file can’t be on together.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Mod, der Spieldateien ersetzt, wirkt ab dem nächsten Start des Spiels. Ein Mod, der den Spielcode ändert, wird an deinen Build-Host gesendet, wenn du diese Version vorbereitest. Verwende solche Mods daher nur von Personen, denen du vertraust."
+            "value": "Ein Mod, der Spieldateien ersetzt, wirkt ab dem nächsten Start des Spiels. Ein Mod, der den Spielcode ändert, wird an deinen Build-Host gesendet, wenn du das Spiel aktualisierst. Zwei Mods, die dieselbe Datei ersetzen, können nicht gleichzeitig eingeschaltet sein."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un mod que sustituye archivos del juego se aplica la próxima vez que se inicie el juego. Uno que cambia el código del juego se envía a tu host de compilación cuando preparas esta versión, así que usa solo los de personas en las que confíes."
+            "value": "Un mod que sustituye archivos del juego se aplica la próxima vez que se inicie el juego. Uno que cambia el código del juego se envía a tu host de compilación cuando actualizas el juego. Dos mods que sustituyen el mismo archivo no pueden estar activados a la vez."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un mod qui remplace des fichiers du jeu s’applique au prochain démarrage du jeu. Un mod qui modifie le code du jeu est envoyé à votre hôte de compilation quand vous préparez cette version : n’utilisez que ceux de personnes de confiance."
+            "value": "Un mod qui remplace des fichiers du jeu s’applique au prochain démarrage du jeu. Un mod qui modifie le code du jeu est envoyé à votre hôte de compilation lorsque vous mettez à jour le jeu. Deux mods qui remplacent le même fichier ne peuvent pas être activés ensemble."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ゲームのファイルを置き換えるMODは、次回ゲームを起動すると反映されます。ゲームのコードを変えるMODは、このバージョンを準備するときにビルドホストに送られます。信頼できる人のMODだけを使ってください。"
+            "value": "ゲームのファイルを置き換えるMODは、次回ゲームを起動すると反映されます。ゲームのコードを変えるMODは、ゲームをアップデートするとビルドホストに送られます。同じファイルを置き換えるMODは同時に使えません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "替换游戏文件的模组在下次启动游戏时生效。修改游戏代码的模组会在你准备这个版本时发送到你的构建主机，所以只使用你信任的人提供的模组。"
+            "value": "替换游戏文件的模组在下次启动游戏时生效。修改游戏代码的模组会在你更新游戏时发送到你的构建主机。替换同一个文件的两个模组不能同时打开。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "取代遊戲檔案的模組會在下次啟動遊戲時生效。更改遊戲程式碼的模組會在你準備這個版本時傳送到你的建置主機，所以請只使用你信任的人提供的模組。"
+            "value": "取代遊戲檔案的模組會在下次啟動遊戲時生效。更改遊戲程式碼的模組會在你更新遊戲時傳送到你的建置主機。取代同一個檔案的兩個模組不能同時開啟。"
           }
         }
       }
@@ -4608,6 +4608,46 @@
         }
       }
     },
+    "This mod changes the game’s code, so its patch files go to your build host when you update the game. Only use mods from people you trust.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mod ändert den Spielcode. Seine Patch-Dateien werden daher an deinen Build-Host gesendet, wenn du das Spiel aktualisierst. Verwende nur Mods von Personen, denen du vertraust."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este mod cambia el código del juego, así que sus archivos de parche se envían a tu host de compilación cuando actualizas el juego. Usa solo mods de personas en las que confíes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce mod modifie le code du jeu : ses fichiers de patch sont envoyés à votre hôte de compilation lorsque vous mettez à jour le jeu. N’utilisez que des mods de personnes de confiance."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMODはゲームのコードを変えるため、ゲームをアップデートするとパッチファイルがビルドホストに送られます。信頼できる人のMODだけを使ってください。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个模组会修改游戏的代码，所以更新游戏时它的补丁文件会发送到你的构建主机。只使用你信任的人提供的模组。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個模組會更改遊戲的程式碼，所以更新遊戲時它的修補檔案會傳送到你的建置主機。請只使用你信任的人提供的模組。"
+          }
+        }
+      }
+    },
     "This save is damaged and can’t be used. Nothing was replaced.": {
       "localizations": {
         "de": {
@@ -7143,6 +7183,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "這個人的身分已變更。信任之前，請先和對方核對安全碼。"
+          }
+        }
+      }
+    },
+    "Turn On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einschalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オンにする"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟"
+          }
+        }
+      }
+    },
+    "Turn On This Mod?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Mod einschalten?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Activar este mod?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer ce mod ?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMODをオンにしますか?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要打开这个模组吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要開啟這個模組嗎？"
           }
         }
       }
@@ -22730,86 +22850,6 @@
         }
       }
     },
-    "Prepare the Game Again with This Mod?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spiel mit diesem Mod neu vorbereiten?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Volver a preparar el juego con este mod?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Préparer de nouveau le jeu avec ce mod ?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このMODを入れてゲームをもう一度準備しますか?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要用这个模组重新准备游戏吗？"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要加上這個模組重新準備遊戲嗎？"
-          }
-        }
-      }
-    },
-    "Prepare This Version": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Version vorbereiten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparar esta versión"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Préparer cette version"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このバージョンを準備"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "准备这个版本"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "準備這個版本"
-          }
-        }
-      }
-    },
     "Preparing on Build Host": {
       "localizations": {
         "de": {
@@ -24053,46 +24093,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "傳送邀請"
-          }
-        }
-      }
-    },
-    "Send to Build Host and Prepare": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An Build-Host senden und vorbereiten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviar al host de compilación y preparar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Envoyer à l’hôte de compilation et préparer"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ビルドホストに送信して準備"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发送给构建主机并重新准备"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "傳送到建置主機並準備"
           }
         }
       }
@@ -31031,46 +31031,6 @@
         }
       }
     },
-    "A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code is sent to your build host, which prepares the game again. Two mods that replace the same file can’t be on together.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Mod, der Spieldateien ersetzt, wirkt ab dem nächsten Start des Spiels. Ein Mod, der den Spielcode ändert, wird an deinen Build-Host gesendet, der das Spiel neu vorbereitet. Zwei Mods, die dieselbe Datei ersetzen, können nicht gleichzeitig eingeschaltet sein."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un mod que sustituye archivos del juego se aplica la próxima vez que se inicie el juego. Uno que cambia el código del juego se envía a tu host de compilación, que vuelve a preparar el juego. Dos mods que sustituyen el mismo archivo no pueden estar activados a la vez."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un mod qui remplace des fichiers du jeu s’applique au prochain démarrage du jeu. Un mod qui modifie le code du jeu est envoyé à votre hôte de compilation, qui prépare le jeu de nouveau. Deux mods qui remplacent le même fichier ne peuvent pas être activés ensemble."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ゲームのファイルを置き換えるMODは、次回ゲームを起動すると反映されます。ゲームのコードを変えるMODはビルドホストに送られ、ゲームがもう一度準備されます。同じファイルを置き換えるMODは同時に使えません。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "替换游戏文件的模组在下次启动游戏时生效。修改游戏代码的模组会发送到你的构建主机，由它重新准备游戏。替换同一个文件的两个模组不能同时打开。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取代遊戲檔案的模組會在下次啟動遊戲時生效。更改遊戲程式碼的模組會傳送到你的建置主機，由它重新準備遊戲。取代同一個檔案的兩個模組不能同時開啟。"
-          }
-        }
-      }
-    },
     "Mods can be turned on once this game is on this device.": {
       "localizations": {
         "de": {
@@ -31147,46 +31107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "為這款遊戲的其他版本製作"
-          }
-        }
-      }
-    },
-    "This mod changes the game’s code, so its patch files go to your build host and the game is prepared again. Only use mods from people you trust.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieser Mod ändert den Spielcode. Seine Patch-Dateien werden daher an deinen Build-Host gesendet, und das Spiel wird neu vorbereitet. Verwende nur Mods von Personen, denen du vertraust."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este mod cambia el código del juego, así que sus archivos de parche se envían a tu host de compilación y el juego se vuelve a preparar. Usa solo mods de personas en las que confíes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce mod modifie le code du jeu : ses fichiers de patch sont envoyés à votre hôte de compilation et le jeu est préparé de nouveau. N’utilisez que des mods de personnes de confiance."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このMODはゲームのコードを変えるため、パッチファイルがビルドホストに送られ、ゲームがもう一度準備されます。信頼できる人のMODだけを使ってください。"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个模组会修改游戏的代码，所以它的补丁文件会发送到你的构建主机，游戏要重新准备。只使用你信任的人提供的模组。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "這個模組會更改遊戲的程式碼，所以它的修補檔案會傳送到你的建置主機，並重新準備遊戲。請只使用你信任的人提供的模組。"
           }
         }
       }

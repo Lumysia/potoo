@@ -1,9 +1,11 @@
 import PotooAppModel
+import PotooInterface
 import SwiftUI
 
 struct InstallOptionsView: View {
     @State private var model: InstallOptionsModel
     @State private var confirming: GameConfirmation?
+    @State private var confirmingMod: WorkshopItem?
     @Environment(AppModel.self) private var app
 
     init(model: InstallOptionsModel) {
@@ -12,14 +14,17 @@ struct InstallOptionsView: View {
 
     var body: some View {
         SettingsForm {
-            if let plan = Binding($model.plan) {
-                InstallPlanFields(plan: plan)
+            if let plan = model.plan {
+                InstallPlanFields(plan: Binding(get: { model.plan ?? plan }, set: { new in Task { await model.choose(new) } }))
                 modsSection
-                if model.hasChanges {
-                    Section {
-                        AsyncButton("Prepare This Version") { await model.apply() }
-                            .controllerFocus()
-                            .disabled(plan.wrappedValue.obstacle != nil)
+            }
+            if let update = model.update {
+                Section {
+                    AsyncButton("Update") { await model.updateGame() }
+                        .controllerFocus()
+                } footer: {
+                    if let estimate = update.estimate {
+                        UpdateNote(estimate: estimate)
                     }
                 }
             }
@@ -97,26 +102,26 @@ struct InstallOptionsView: View {
             }
         }
         .navigationTitle("Version and Storage")
-        .task { await model.load() }
+        .task { await model.follow() }
         .task { await model.mods.follow() }
         .failureAlert($model.failure)
+        .failureAlert(Binding(get: { model.mods.failure }, set: { model.mods.failure = $0 }))
         .gameConfirmations($confirming)
+        .confirmsModRebuild($confirmingMod, model: model.mods)
     }
 
     @ViewBuilder
     private var modsSection: some View {
-        let mods = model.mods.items.filter(\.onDevice)
+        let mods = model.mods.applied(by: model.plan.flatMap { $0.engine?.engine ?? $0.hostEngine?.id })
         if !mods.isEmpty {
             Section {
                 ForEach(mods, id: \.entry.id) { item in
-                    ModToggle(model: model.mods, item: item, isOn: Binding(get: { model.isEnabled(item) }, set: { isOn in
-                        Task { await model.setEnabled(isOn, item) }
-                    }))
+                    ModToggle(model: model.mods, item: item) { confirmingMod = $0 }
                 }
             } header: {
                 Text("Mods")
             } footer: {
-                Text("A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code goes to your build host when you prepare this version, so only use those from people you trust.")
+                Text("A mod that replaces game files takes effect the next time the game starts. One that changes the game’s code is sent to your build host when you update the game. Two mods that replace the same file can’t be on together.")
             }
         }
     }

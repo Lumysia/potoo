@@ -68,7 +68,7 @@ struct GameDetailView: View {
             if !model.friendRooms.isEmpty { roomsCard }
             detailsCard(game)
             addOnsCard
-            if model.isOnDevice { modsCard }
+            if model.isOnDevice, model.mods.usesMods(model.game?.install.current?.engine) { modsCard }
             if !model.scores.boards.isEmpty { ScoresCard(model: model.scores) }
             if !model.daysPlayed.isEmpty { PlayRecordCard(model: model) }
             if model.isInLibrary { settingsCard }
@@ -315,7 +315,7 @@ struct GameDetailView: View {
 
     private var modsCard: some View {
         Section("Mods") {
-            let mods = model.mods.items.filter(\.onDevice)
+            let mods = model.mods.applied(by: model.game?.install.current?.engine)
             if mods.isEmpty {
                 Text("No Mods").foregroundStyle(.secondary)
             }

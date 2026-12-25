@@ -95,16 +95,30 @@ extension HostCatalog {
         return next(of: choice, with: build, for: device).map { $0.parts(for: device).reduce(0) { $0 + $1.chunk.size } }
     }
 
-    /// The update this host offers a device that has `installed` of the game `choice` plays; nil
-    /// when that build is already made with what the host would build it with now.
-    public func update(of installed: ArtifactManifest, choice: PlayChoice, on device: DeviceInfo, with runtimes: EngineRegistry) -> GameUpdate? {
-        guard let build = try? engine(for: choice, on: device, with: runtimes), build != installed.builtWith else { return nil }
-        return GameUpdate(estimate: next(of: choice, with: build, for: device).map { GameUpdate.Estimate(from: installed, to: $0, on: device) })
+    /// The update a device that has `installed`, made from `made`, gets to play `choice`: a build
+    /// with what this host builds with now, or of other game files or code mods than `made`;
+    /// `codeMods` gives the mods of a choice that go into a build with an engine. Nil when
+    /// `installed` already is that build. The size is known only when the code mods stay and
+    /// the host has looked ahead at that build.
+    public func update(of installed: ArtifactManifest, madeFrom made: PlayChoice?, choice: PlayChoice, on device: DeviceInfo, with runtimes: EngineRegistry, codeMods: (PlayChoice, EngineID) -> [ModSelection]) -> GameUpdate? {
+        let build = try? engine(for: choice, on: device, with: runtimes)
+        let keepsCode = made.map { codeMods($0, installed.engine) == codeMods(choice, build?.engine ?? installed.engine) } ?? true
+        let isRechosen = made.map { !choice.hasTheSameGameFiles(as: $0) } == true || !keepsCode
+        guard let build else { return isRechosen ? GameUpdate() : nil }
+        guard isRechosen || build != installed.builtWith else { return nil }
+        return GameUpdate(estimate: keepsCode ? next(of: choice, with: build, for: device).map { GameUpdate.Estimate(from: installed, to: $0, on: device) } : nil)
     }
 
     /// A host looks ahead only for the version of each engine it builds with by itself.
     private func next(of choice: PlayChoice, with build: BuildEngine, for device: DeviceInfo) -> NextBuild? {
         guard engines.first(where: { $0.id == build.engine })?.current == build.commit else { return nil }
         return games.first { $0.title == choice.title }?.next(of: choice, with: build.engine, for: device.deviceClass.platform)
+    }
+}
+
+extension PlayChoice {
+    /// Whether a build made from `other` comes from the same host and game files.
+    public func hasTheSameGameFiles(as other: PlayChoice) -> Bool {
+        title == other.title && host == other.host && base == other.base && update == other.update && dlc == other.dlc
     }
 }

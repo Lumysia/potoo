@@ -134,6 +134,7 @@ struct GameInstallerTests {
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
         await rig.client.setOffline(true)
         try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { await rig.state().preparation == .failed(.offline) }
         let state = await rig.state()
         #expect(state.current?.request == first.request && state.launch == .available)
@@ -189,6 +190,7 @@ struct GameInstallerTests {
         await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
         await rig.host.hold(true)
         try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update))
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { if case .building = await rig.state().preparation { true } else { false } }
         await rig.installer.cancel(rig.title)
         let state = await rig.state()
@@ -242,6 +244,7 @@ struct GameInstallerTests {
 
         rig.storage.setAvailableBytes(FreeSpace.reserve)
         try await rig.library.choose(Rig.choice(update: Rig.game.versions[1].update, dlc: [Rig.game.dlc[0].digest]))
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { if case .failed(let reason) = await rig.state().preparation { reason.code == Reason.notEnoughSpace.code } else { false } }
         guard case .failed(let reason) = await rig.state().preparation else { return }
         #expect(Int64(reason.details["available"] ?? "") == FreeSpace.reserve)

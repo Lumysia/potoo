@@ -89,7 +89,7 @@ import Testing
         await rig.finish()
     }
 
-    @Test("a player who picks a version gets it at once, and the host's newer ones no longer offer an update")
+    @Test("a player who picks a version and updates gets it, and the host's newer ones no longer offer an update")
     func pickingAnEngineVersion() async throws {
         let rig = try await Rig.make()
         let first = try await rig.install()
@@ -103,6 +103,7 @@ import Testing
         choice.engine = EnginePick(engine: "fake", commit: "engine-2")
         choice.chosen = Date(timeIntervalSince1970: 2_000)
         try await rig.library.choose(choice)
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { await rig.settled(after: first.request) }
         #expect(await rig.state().current?.artifact.engineCommit == "engine-2")
         #expect(await rig.state().update == nil)
@@ -148,7 +149,7 @@ import Testing
         await rig.finish()
     }
 
-    @Test("a choice made before its host's catalog arrived is prepared once the catalog does")
+    @Test("a choice made before its host's catalog arrived is offered as an update once the catalog does")
     func choiceWaitsForTheCatalog() async throws {
         let rig = try await Rig.make()
         let first = try await rig.install()
@@ -160,6 +161,9 @@ import Testing
 
         await rig.client.hideCatalogs(false)
         try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.state().update != nil }
+        #expect(await rig.state().current?.request == first.request)
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { await rig.settled(after: first.request) }
         #expect(await rig.state().current?.artifact.gameBuild == GameBuildID("build-\(Rig.game.versions[1].update!.rawValue)"))
         await rig.finish()
@@ -185,7 +189,7 @@ import Testing
         await rig.finish()
     }
 
-    @Test("moving the game to another host that offers it prepares it there and keeps the old build until the new one has started")
+    @Test("moving the game to another host that offers it is an update there that keeps the old build until the new one has started")
     func movingToAnotherHost() async throws {
         var catalog = FakeSamples.catalog()
         catalog.engines[0].versions = [EngineVersion(name: "b", commit: "engine-b")]
@@ -200,10 +204,39 @@ import Testing
         choice.host = "other-host"
         choice.chosen = Date(timeIntervalSince1970: 2_000)
         try await rig.library.choose(choice)
+        try await eventually { await rig.state().update != nil }
+        try await rig.installer.prepare(rig.title, on: nil)
         try await eventually { await rig.settled(after: first.request) }
         let state = await rig.state()
         #expect(state.current?.artifact.engineCommit == "engine-b")
         #expect(state.fallback?.request == first.request && state.awaitingFirstLaunch)
+        await rig.finish()
+    }
+
+    @Test("another version chosen for an installed game is an update until the player takes it, and choosing back clears it")
+    func choosingWaitsForUpdate() async throws {
+        let rig = try await Rig.make()
+        let first = try await rig.install()
+        await rig.installer.firstLaunchEnded(rig.title, request: first.request, playable: true)
+        let requests = await rig.world.messages(BuildRequest.self, for: rig.host.id).count
+        #expect(await rig.state().update == nil)
+
+        var choice = Rig.choice(update: Rig.game.versions[1].update)
+        choice.chosen = Date(timeIntervalSince1970: 2_000)
+        try await rig.decided { try await rig.library.choose(choice) }
+        #expect(await rig.state().update != nil)
+        #expect(await rig.state().preparation == nil)
+        #expect(await rig.world.messages(BuildRequest.self, for: rig.host.id).count == requests)
+
+        try await rig.decided { try await rig.library.choose(Rig.choice()) }
+        #expect(await rig.state().update == nil)
+
+        try await rig.library.choose(choice)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { await rig.settled(after: first.request) }
+        let state = await rig.state()
+        #expect(state.update == nil)
+        #expect(state.fallback?.request == first.request)
         await rig.finish()
     }
 }

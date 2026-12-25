@@ -13,6 +13,8 @@ struct NextBuildTests {
         return HostCatalog(games: [game], engines: [EngineOffer(traits: traits, versions: [EngineVersion(name: "1", commit: "a"), EngineVersion(name: "2", commit: "b")], current: "b")], published: Date())
     }
 
+    private let noCode: (PlayChoice, EngineID) -> [ModSelection] = { _, _ in [] }
+
     private func versions(_ updates: Digest?...) -> [HostGame.Version] {
         updates.map { HostGame.Version(update: $0, number: 0, engines: ["engine": [.iPhone]]) }
     }
@@ -41,12 +43,41 @@ struct NextBuildTests {
         ])
         let catalog = catalog(game)
         var choice = PlayChoice(title: installed.title, host: "host", base: "base", update: "update", chosen: Date())
-        #expect(catalog.update(of: installed, choice: choice, on: phone, with: engines)?.estimate == GameUpdate.Estimate(download: 120, remakesShaders: false))
+        #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode)?.estimate == GameUpdate.Estimate(download: 120, remakesShaders: false))
         choice.update = "newer"
-        #expect(catalog.update(of: installed, choice: choice, on: phone, with: engines) == GameUpdate())
-        #expect(catalog.update(of: artifact(commit: "b", library: "library"), choice: choice, on: phone, with: engines) == nil)
+        #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == GameUpdate())
+        #expect(catalog.update(of: artifact(commit: "b", library: "library"), madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == nil)
         choice.engine = EnginePick(engine: "engine", commit: "a")
-        #expect(catalog.update(of: installed, choice: choice, on: phone, with: engines) == nil)
+        #expect(catalog.update(of: installed, madeFrom: nil, choice: choice, on: phone, with: engines, codeMods: noCode) == nil)
+    }
+
+    @Test func aChoiceTheBuildWasNotMadeFromIsAnUpdateSizedWhenTheHostLookedAheadAtIt() {
+        let installed = artifact(commit: "b", library: "library")
+        let game = HostGame(title: installed.title, name: "Made-up Game", base: "base", versions: versions("update"), next: [
+            NextBuild(after: installed, platform: .iOS, sources: ["base", "update", "dlc"], remade: [.code]),
+        ])
+        let catalog = catalog(game)
+        let made = PlayChoice(title: installed.title, host: "host", base: "base", update: "update", chosen: Date())
+        let codeMods: (PlayChoice, EngineID) -> [ModSelection] = { choice, _ in choice.mods.filter { $0.kind == "code" } }
+        let update = { (choice: PlayChoice) in catalog.update(of: installed, madeFrom: made, choice: choice, on: phone, with: engines, codeMods: codeMods) }
+        var choice = made
+        choice.mods = [ModSelection(entry: "night", version: 1, kind: "files", files: ["sha256:01"])]
+        choice.chosen = Date(timeIntervalSinceNow: 60)
+        #expect(update(choice) == nil)
+        choice.dlc = ["dlc"]
+        #expect(update(choice)?.estimate == GameUpdate.Estimate(download: 120, remakesShaders: false))
+        choice.mods.append(ModSelection(entry: "boats", version: 1, kind: "code", files: ["sha256:02"]))
+        #expect(update(choice) == GameUpdate())
+        choice.dlc = []
+        #expect(update(choice) == GameUpdate())
+        choice.mods.removeLast()
+        #expect(update(choice) == nil)
+        choice.engine = EnginePick(engine: "engine", commit: "a")
+        #expect(update(choice) == GameUpdate())
+        choice.engine = EnginePick(engine: "other")
+        #expect(update(choice) == nil)
+        choice.update = "newer"
+        #expect(update(choice) == GameUpdate())
     }
 
     @Test func aFirstDownloadCountsEveryPartTheDeviceTakes() {

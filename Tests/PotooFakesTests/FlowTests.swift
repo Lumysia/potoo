@@ -37,6 +37,7 @@ struct FlowTests {
         choice.update = nil
         choice.chosen = Date()
         try await phone.library.choose(choice)
+        try await phone.installer.prepare(game.title, on: nil)
         try await eventually { if case .failed = await phone.installer.state(of: game.title).preparation { true } else { false } }
         let failed = await phone.installer.state(of: game.title)
         #expect(failed.preparation == .failed(Reason.buildFailed.with(["step": "shaders"])))
@@ -47,6 +48,7 @@ struct FlowTests {
         choice.dlc = [game.dlc[0].digest]
         choice.chosen = Date()
         try await phone.library.choose(choice)
+        try await phone.installer.prepare(game.title, on: nil)
         try await eventually { if case .failed(let reason) = await phone.installer.state(of: game.title).preparation { reason.code == Reason.notEnoughSpace.code } else { false } }
         #expect(await phone.installer.reclaimable().contains { $0.title == game.title && $0.kind == .installed })
         #expect(await phone.installer.state(of: game.title).current?.request == before)
@@ -90,6 +92,7 @@ struct FlowTests {
         choice.dlc = [game.dlc[0].digest]
         choice.chosen = Date()
         try await phone.library.choose(choice)
+        try await phone.installer.prepare(game.title, on: nil)
         try await eventually { phone.storage.heldSpaceChecks == 1 }
         await phone.installer.cancel(game.title)
         phone.storage.holdSpaceChecks(false)
@@ -226,6 +229,7 @@ struct FlowTests {
         choice.dlc = [game.dlc[0].digest]
         choice.chosen = Date()
         try await phone.library.choose(choice)
+        try await phone.installer.prepare(game.title, on: nil)
         try await eventually { await phone.installer.state(of: game.title).current?.request != old }
         #expect(await phone.installer.state(of: game.title).fallback?.request == old)
         let updated = await phone.installer.state(of: game.title).current?.request
@@ -476,6 +480,9 @@ struct FlowTests {
         choice.mods = try await phone.workshop.modSet([textures.id, patch.id], for: game.title, build: build)
         choice.chosen = Date()
         try await phone.library.choose(choice)
+        try await eventually { await phone.installer.state(of: game.title).update == GameUpdate() }
+        #expect(await scenario.host.buildsRun == 1, "a code mod waits for the player to update")
+        try await phone.installer.prepare(game.title, on: nil)
         try await eventually { await scenario.host.buildsRun == 2 }
         try await eventually { await phone.installer.state(of: game.title).awaitingFirstLaunch }
         let request = try #require(await scenario.world.messages(BuildRequest.self, for: FakeScenario.hostPerson).last)

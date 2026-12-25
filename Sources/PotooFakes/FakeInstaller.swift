@@ -18,6 +18,7 @@ public actor FakeInstaller: Installer {
     private var owners: [TitleID: UUID] = [:]
     private var archives: [BuildRequestID: Chunk] = [:]
     private var prepared: [TitleID: PlayChoice] = [:]
+    private var madeFrom: [BuildRequestID: PlayChoice] = [:]
     private let hub = EventHub<TitleID>()
     private let moves = EventHub<InstallProgress>()
 
@@ -38,7 +39,9 @@ public actor FakeInstaller: Installer {
         Task { [weak self] in
             for await change in changes {
                 guard let self else { return }
-                guard case .choice(let title) = change, await wants(title), await isNewChoice(title) else { continue }
+                guard case .choice(let title) = change else { continue }
+                await self.changed(title)
+                guard await wants(title), await isNewChoice(title), await rebuildsOnChoice(title) else { continue }
                 await startPipeline(title)
             }
         }
@@ -56,7 +59,7 @@ public actor FakeInstaller: Installer {
         if let current = state.current {
             state.blocked = await (try? engines.runtime(for: current))?.launchBlocker(of: current, on: device)
             if state.preparation?.isWorking != true, let choice = await library.choice(for: title), let catalog = await client.catalog(of: choice.host) {
-                state.update = catalog.update(of: current.artifact, choice: choice, on: device, with: engines)
+                state.update = catalog.update(of: current.artifact, madeFrom: madeFrom[current.request], choice: choice, on: device, with: engines, codeMods: codeMods(of:for:))
             }
         }
         return state
@@ -215,6 +218,21 @@ public actor FakeInstaller: Installer {
         await library.choice(for: title) != prepared[title]
     }
 
+    private func changed(_ title: TitleID) {
+        hub.send(title)
+    }
+
+    private func rebuildsOnChoice(_ title: TitleID) -> Bool {
+        installs[title]?.current == nil || installs[title]?.preparation?.isWorking == true
+    }
+
+    private func codeMods(of choice: PlayChoice, for engine: EngineID) -> [ModSelection] {
+        choice.mods.filter { mod in
+            guard let kind = kinds[mod.kind], let engine = engines[engine] else { return false }
+            return kind.effect[device.deviceClass.platform] == .build && engine.uses(kind)
+        }
+    }
+
     private func wants(_ title: TitleID) async -> Bool {
         await world.records(InstallIntent.self, of: person).contains { $0.device == device.id && $0.title == title && $0.wanted }
     }
@@ -277,10 +295,7 @@ public actor FakeInstaller: Installer {
         prepared[title] = choice
         guard let catalog = await client.catalog(of: choice.host) else { throw .unknownHost }
         let build = try catalog.engine(for: choice, on: device, with: engines)
-        let codeMods = choice.mods.filter { mod in
-            guard let kind = kinds[mod.kind], let engine = engines[build.engine] else { return false }
-            return kind.effect[device.deviceClass.platform] == .build && engine.uses(kind)
-        }
+        let codeMods = codeMods(of: choice, for: build.engine)
         var attachments: [URL] = []
         for mod in codeMods {
             guard let workshop else { throw .modNotDownloaded }
@@ -292,7 +307,9 @@ public actor FakeInstaller: Installer {
             base: choice.base, update: choice.update, dlc: choice.dlc, codeMods: codeMods.flatMap(\.files)
         )
         let held = installs[title]?.current.map { Array($0.files.keys) } ?? []
-        return (BuildRequest(manifest: manifest, device: device, heldChunks: held), choice.host, attachments)
+        let request = BuildRequest(manifest: manifest, device: device, heldChunks: held)
+        madeFrom[request.id] = choice
+        return (request, choice.host, attachments)
     }
 
     private func install(_ artifact: ArtifactManifest, request: BuildRequestID, host: PersonRef, owner: UUID) async throws(Reason) {

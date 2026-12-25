@@ -12,7 +12,7 @@ public struct InstallPlan: Hashable, Sendable {
     /// Nil builds with what the host builds with.
     public var engine: EnginePick?
     public let engines: EngineChoices
-    public var mods: [ModSelection]
+    private let mods: [ModSelection]
 
     public init(game: HostGame, host: PersonRef, engines: EngineChoices) {
         self.game = game
@@ -53,11 +53,6 @@ public struct InstallPlan: Hashable, Sendable {
 
     private func offers(_ pick: EnginePick) -> Bool {
         version.map { engines.offers(pick, for: $0) } == true
-    }
-
-    public mutating func setMod(_ entry: WorkshopEntryID, to selections: [ModSelection]) {
-        mods.removeAll { $0.entry == entry }
-        mods += selections
     }
 
     public func choice(at date: Date = Date()) -> PlayChoice {
