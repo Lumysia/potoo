@@ -210,6 +210,26 @@ public actor BurrowBuildClient: BuildServiceClient {
         }
     }
 
+    public func hold(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async {
+        do throws(Reason) {
+            let burrow = try await connected()
+            guard await !burrow.files.moved(try Self.file(of: chunk), to: try location(of: file)) else { return }
+            let started = ContinuousClock.now
+            let isWhole = try await verify(chunk, of: request, at: file)
+            transferLog.note("chunk=\(chunk.digest.rawValue) phase=indexed whole=\(isWhole) ms=\((ContinuousClock.now - started).milliseconds)")
+        } catch {
+            transferLog.problem("chunk=\(chunk.digest.rawValue) phase=index-failed reason=\(error.logged)")
+        }
+    }
+
+    public func letGo(_ chunks: Set<Digest>) async {
+        guard let burrow = connection?.burrow else { return }
+        for chunk in chunks {
+            guard let id = FileID(chunk.rawValue) else { continue }
+            await burrow.files.stopOffering(FileRef(id: id, size: 0))
+        }
+    }
+
     public func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {
         try await send(chunks, to: host)
     }

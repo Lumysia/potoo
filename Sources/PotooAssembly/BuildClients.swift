@@ -148,6 +148,14 @@ actor BuildClients: BuildServiceClient {
         try await side(of: chunk.digest, in: request).verify(chunk, of: request, at: file)
     }
 
+    func hold(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async {
+        await side(of: chunk.digest, in: request).hold(chunk, of: request, at: file)
+    }
+
+    func letGo(_ chunks: Set<Digest>) async {
+        for side in [playing] + staying { await side.client.letGo(chunks) }
+    }
+
     func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {
         try await client(reaching: host).reportHeld(chunks, to: host)
     }

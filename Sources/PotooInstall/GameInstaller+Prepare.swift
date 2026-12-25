@@ -118,7 +118,7 @@ extension GameInstaller {
         let needed = artifact.uniqueChunks(for: device)
         let missing = needed.filter { !folder.has($0.digest) }
         let line = "title=\(title.rawValue) request=\(request.rawValue)"
-        try await chunks.holding(Errand(.prepare, title: title, request: request), missing: missing, from: preparation.host, layout: layoutBytes(of: artifact)) { () async throws(Reason) in
+        try await fetching(Errand(.prepare, title: title, request: request), missing: missing, from: preparation.host, layout: layoutBytes(of: artifact)) { () async throws(Reason) in
             try await download(missing, of: needed, for: preparation)
             board.show(.placing, of: title, for: request)
             let placing = ContinuousClock.now

@@ -28,14 +28,15 @@ extension ChunkStore {
 
     /// If files joined the store since `read`, `protected` may miss them, so nothing is deleted.
     /// What only work in flight needed is owed another cleanup once it ends.
-    func collect(keeping protected: InstallFolder.Protected, asOf read: Int) -> Bool {
+    func collect(keeping protected: InstallFolder.Protected, asOf read: Int) async -> Bool {
         guard epoch == read else { return false }
         var protected = protected
         let working = Set(transfers.keys).union(reservations.values.flatMap(\.digests))
         owesCleanup = !working.isSubset(of: protected.digests) || !placing.isSubset(of: protected.requests)
         protected.digests.formUnion(working)
         protected.requests.formUnion(placing)
-        folder.collect(keeping: protected)
+        let removed = folder.collect(keeping: protected)
+        if !removed.isEmpty { await client.letGo(removed) }
         return true
     }
 }

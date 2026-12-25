@@ -134,6 +134,10 @@ public actor FolderBuildClient: BuildServiceClient {
         return try Digest.sha256(ofFile: file) == chunk.digest
     }
 
+    public func hold(_ chunk: Chunk, of request: BuildRequestID, at file: URL) async {}
+
+    public func letGo(_ chunks: Set<Digest>) async {}
+
     public func reportHeld(_ chunks: HeldChunks, to host: PersonRef) async throws(Reason) {}
 
     public nonisolated func changes() -> AsyncStream<BuildClientChange> {

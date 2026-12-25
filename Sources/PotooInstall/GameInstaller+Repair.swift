@@ -136,6 +136,18 @@ extension GameInstaller {
         board.changed(title)
     }
 
+    /// Names what the game already has to the client first, since the player whose request this is
+    /// may not have fetched it.
+    func fetching(_ errand: Errand, missing: [Chunk], from host: PersonRef, layout: Int64, _ work: () async throws(Reason) -> Void) async throws(Reason) {
+        if !missing.isEmpty {
+            let builds = try await transact { db in try InstallTables.record(errand.title, db)?.builds ?? [] }
+            for chunk in Set(builds.flatMap { $0.chunks(for: device) }) where folder.has(chunk.digest) {
+                await client.hold(chunk, of: errand.request, at: folder.chunk(chunk.digest))
+            }
+        }
+        try await chunks.holding(errand, missing: missing, from: host, layout: layout, work)
+    }
+
     /// The folder may hold a damaged copy, so the build is laid out afresh.
     func restoreBuild(_ build: InstallRecord.Build, checkingStore: Bool) async throws(Reason) {
         let needed = build.chunks(for: device)
@@ -146,7 +158,7 @@ extension GameInstaller {
             }
         }
         let missing = needed.filter { !folder.has($0.digest) }
-        try await chunks.holding(Errand(.restore, title: build.artifact.title, request: build.request), missing: missing, from: build.host, layout: layoutBytes(of: build.artifact)) { () async throws(Reason) in
+        try await fetching(Errand(.restore, title: build.artifact.title, request: build.request), missing: missing, from: build.host, layout: layoutBytes(of: build.artifact)) { () async throws(Reason) in
             for chunk in missing {
                 try await chunks.obtain(chunk, from: build.host, for: build.request)
             }

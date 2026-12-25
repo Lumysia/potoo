@@ -49,8 +49,7 @@ struct DeviceDownloadsTests {
             try await fake.burrow.data.register(DataKinds.all)
         }
         let games = try HomeMenu(try DatabaseQueue())
-        let game = HostGame(title: Self.title, name: "Puzzle Game", base: "base", versions: [HostGame.Version(update: nil, number: 0, engines: ["fake": [.iPhone, .iPad, .mac]])])
-        try await games.add(game, from: PersonRef(host))
+        try await games.add(Self.game, from: PersonRef(host))
         try await games.choose(PlayChoice(title: Self.title, host: PersonRef(host), base: "base", chosen: Date(timeIntervalSince1970: 1_000)))
         let folders = try FolderBuildClient(folder: storage.root.appending(path: "Builds"), state: storage.root.appending(path: "requests.json"))
         clients = BuildClients(folders: folders) {
@@ -65,7 +64,13 @@ struct DeviceDownloadsTests {
             storage: storage, workshopKinds: try Registry(WorkshopKind.standard)
         )
         downloads = DeviceDownloads(clients: clients, installer: installer)
-        try say(HostCatalog(games: [game], engines: [EngineOffer(traits: FakeSamples.engine, versions: [EngineVersion(name: "1.0", commit: "c1")], current: "c1")], published: Date()))
+        try offer(commit: "c1")
+    }
+
+    static let game = HostGame(title: title, name: "Puzzle Game", base: "base", versions: [HostGame.Version(update: nil, number: 0, engines: ["fake": [.iPhone, .iPad, .mac]])])
+
+    func offer(commit: String) throws {
+        try say(HostCatalog(games: [Self.game], engines: [EngineOffer(traits: FakeSamples.engine, versions: [EngineVersion(name: commit, commit: commit)], current: commit)], published: Date()))
     }
 
     func say<Kind: PotooInterface.DataKind>(_ message: Kind) throws {
@@ -89,12 +94,18 @@ struct DeviceDownloadsTests {
     }
 
     func hostAnswers(_ request: BuildRequestID, bytes: Int = 1_000) async throws {
+        try await hostAnswers(request, with: Data(repeating: 7, count: bytes))
+    }
+
+    @discardableResult
+    func hostAnswers(_ request: BuildRequestID, with contents: Data) async throws -> FileRef {
         let file = storage.root.appending(path: "built")
         try FileManager.default.createDirectory(at: storage.root, withIntermediateDirectories: true)
-        try Data(repeating: 7, count: bytes).write(to: file)
+        try contents.write(to: file)
         let stored = try await anasBurrow.burrow.files.add(.copy(file), readers: .ownDevices)
-        let artifact = ArtifactManifest(engine: "fake", engineCommit: "c1", title: Self.title, gameBuild: "b1", buildKey: "fake:k", chunks: [Chunk(role: .code, digest: Digest(stored.id.description), size: Int64(bytes))])
+        let artifact = ArtifactManifest(engine: "fake", engineCommit: "c1", title: Self.title, gameBuild: "b1", buildKey: "fake:k", chunks: [Chunk(role: .code, digest: Digest(stored.id.description), size: Int64(contents.count))])
         try say(BuildFinished(request: request, result: .built(artifact)))
+        return stored
     }
 
     func isInstalled() async -> Bool {
@@ -129,6 +140,44 @@ struct DeviceDownloadsTests {
         #expect(await clients.playersStaying.isEmpty)
         #expect(fetches.started == 1, "the download never stopped")
         await downloads.stop()
+    }
+
+    static func noise(_ count: Int) -> Data {
+        var state: UInt64 = 5
+        return Data((0..<count).map { _ in
+            state = state &* 6364136223846793005 &+ 1442695040888963407
+            return UInt8(truncatingIfNeeded: state >> 33)
+        })
+    }
+
+    @Test("an update takes what it shares with the installed build from there, also when the player's Burrow never heard of that build", arguments: [true, false])
+    func anUpdateDownloadsOnlyWhatChanged(isKnown: Bool) async throws {
+        let old = Self.noise(2_000_000)
+        var new = old
+        new.replaceSubrange(1_000_000..<1_000_010, with: Data(repeating: 0, count: 40))
+        let first = try await anaAsks()
+        let stored = try await hostAnswers(first, with: old)
+        try await eventually { await isInstalled() }
+        if !isKnown { await anasBurrow.burrow.files.stopOffering(stored) }
+
+        try offer(commit: "c2")
+        try await eventually { await clients.catalog(of: PersonRef(host))?.engines.first?.current == "c2" }
+        try await installer.prepare(Self.title, on: nil)
+        try await eventually { await installer.requestsUnderWay().contains { $0 != first } }
+        let second = try #require(await installer.requestsUnderWay().first { $0 != first })
+        let asked = KindName(BuildRequest.descriptor.name)
+        try await eventually { try await anasBurrow.burrow.conversations.messages(of: [asked], in: .pair(host)).count == 2 }
+        try await hostAnswers(second, with: new)
+        try await eventually { await reusedBytes() > Int64(new.count) * 7 / 10 }
+        try await eventually { await installer.state(of: Self.title).current?.request == second }
+        let build = try #require(await installer.state(of: Self.title).current)
+        #expect(try Data(contentsOf: try #require(build.files.values.first)) == new)
+        await downloads.stop()
+    }
+
+    func reusedBytes() async -> Int64 {
+        guard case .downloading(let progress) = await installer.state(of: Self.title).preparation else { return 0 }
+        return progress.reused
     }
 
     @Test func aBuildFinishesForAPlayerWhoLeft() async throws {

@@ -154,6 +154,7 @@ actor ChunkStore {
             }
             try self.folder.keep(digest)
             self.epoch += 1
+            await self.client.hold(chunk, of: request, at: self.folder.chunk(digest))
         }
         transfers[digest] = task
         requests[digest] = request
