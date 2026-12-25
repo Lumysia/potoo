@@ -19,11 +19,10 @@ private struct DownloadsButton: View {
     let section: AppSection
     @Environment(AppModel.self) private var app
     @Environment(\.hasRoomForPopovers) private var hasRoomForPopovers
-    @Environment(\.presentationOnScreen) private var onScreen
 
     private var isShown: Binding<Bool> {
         Binding {
-            hasRoomForPopovers && onScreen.wrappedValue != .sheet && app.presented == .downloads(section)
+            hasRoomForPopovers && app.presented == .downloads(section)
         } set: { shows in
             if !shows { app.dismiss(.downloads(section)) }
         }
