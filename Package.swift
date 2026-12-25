@@ -127,9 +127,9 @@ let package = Package(
         .target(name: "PotooCable", dependencies: ["PotooInterface", .product(name: "Subprocess", package: "swift-subprocess")], swiftSettings: concurrency),
         .testTarget(name: "PotooCableTests", dependencies: ["PotooTestSupport", "PotooCable", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
         .testTarget(name: "EngineToolsTests", dependencies: ["EngineTools", "PotooBuildHost", "PotooInterface"], swiftSettings: concurrency),
-        .testTarget(name: "MacNativeBuildTests", dependencies: ["EngineTools", "MacNativeBuild", "PotooBuildHost", "PotooInterface", "PotooMacNative", "PotooNxnative"], swiftSettings: concurrency),
+        .testTarget(name: "MacNativeBuildTests", dependencies: ["EngineTools", "MacNativeBuild", "PotooBuildHost", "PotooInterface", "PotooMacNative", "PotooNxnative", "PotooTestSupport"], swiftSettings: concurrency),
         .testTarget(name: "S2ArmBuildTests", dependencies: ["EngineTools", "PotooBuildHost", "PotooInterface", "PotooNxnative", "S2ArmBuild"], swiftSettings: concurrency),
-        .testTarget(name: "NXNativeBuildTests", dependencies: ["EngineTools", "NXNativeBuild", "PotooBuildHost", "PotooInterface", "PotooNxnative"], swiftSettings: concurrency),
+        .testTarget(name: "NXNativeBuildTests", dependencies: ["EngineTools", "NXNativeBuild", "PotooBuildHost", "PotooInterface", "PotooNxnative", "PotooTestSupport"], swiftSettings: concurrency),
         .testTarget(
             name: "PotooInstallTests",
             dependencies: ["PotooBurrow", "PotooTestSupport", "PotooInstall", "PotooLibrary", "PotooFakes", .product(name: "BurrowFake", package: "burrow"), .product(name: "BurrowCore", package: "burrow")],
