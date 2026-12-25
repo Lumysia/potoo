@@ -276,13 +276,16 @@ public actor FakeInstaller: Installer {
         guard let choice = await library.choice(for: title) else { throw .noPlayChoice }
         prepared[title] = choice
         guard let catalog = await client.catalog(of: choice.host) else { throw .unknownHost }
-        let codeMods = choice.mods.filter { kinds[$0.kind]?.effect[device.deviceClass.platform] == .build }
+        let build = try catalog.engine(for: choice, on: device, with: engines)
+        let codeMods = choice.mods.filter { mod in
+            guard let kind = kinds[mod.kind], let engine = engines[build.engine] else { return false }
+            return kind.effect[device.deviceClass.platform] == .build && engine.uses(kind)
+        }
         var attachments: [URL] = []
         for mod in codeMods {
             guard let workshop else { throw .modNotDownloaded }
             attachments += try await workshop.files(of: mod)
         }
-        let build = try catalog.engine(for: choice, on: device, with: engines)
         guard let target = try catalog.engines.first(where: { $0.id == build.engine })?.traits.target(for: device) else { throw .noEngineForDevice }
         let manifest = BuildManifest(
             title: title, engine: build.engine, engineCommit: build.commit, target: target,

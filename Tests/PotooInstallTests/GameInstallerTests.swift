@@ -31,6 +31,20 @@ struct GameInstallerTests {
         await rig.finish()
     }
 
+    @Test("a code mod the engine can't use stays out of the build and in the choice")
+    func aModTheEngineCannotUseIsLeftOut() async throws {
+        let rig = try await Rig.make(engineMods: [.resourceMods])
+        var choice = Rig.choice()
+        choice.mods = [ModSelection(entry: "patch", version: 1, kind: .codePatch, files: [Digest("sha256:patch")])]
+        try await rig.library.choose(choice)
+        let build = try await rig.install()
+        let asked = await rig.world.messages(BuildRequest.self, for: rig.host.id)
+        #expect(asked.last?.content.id == build.request)
+        #expect(asked.allSatisfy { $0.content.manifest.codeMods.isEmpty })
+        #expect(await rig.library.choice(for: rig.title)?.mods == choice.mods)
+        await rig.finish()
+    }
+
     @Test("an update keeps the old build until the new one reaches a first frame")
     func updateKeepsOldBuildUntilFirstFrame() async throws {
         let rig = try await Rig.make()

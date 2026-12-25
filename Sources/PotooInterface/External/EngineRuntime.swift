@@ -182,12 +182,17 @@ public struct EngineDescriptor: Registrable {
     public var id: EngineID
     public var name: String
     public var runtime: any EngineRuntime
+    /// The kinds of mods the engine can use, known before a game is built with it.
+    public var mods: Set<Capability>
 
-    public init(id: EngineID, name: String, runtime: any EngineRuntime) {
+    public init(id: EngineID, name: String, runtime: any EngineRuntime, mods: Set<Capability> = [.resourceMods, .codeMods, .codePlugins]) {
         self.id = id
         self.name = name
         self.runtime = runtime
+        self.mods = mods
     }
+
+    public func uses(_ kind: WorkshopKind) -> Bool { kind.needs.isSubset(of: mods) }
 
     public var key: EngineID { id }
 }
