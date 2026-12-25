@@ -107,9 +107,9 @@ struct RoomView: View {
         .navigationTitle(title)
         .roomSubtitle(model.access.map(RoomAccessPicker.name(of:)))
         .toolbar {
-            if let state = model.state, !state.isClosed {
+            if model.state?.isClosed == false, model.link != nil || model.access != nil {
                 ToolbarItem(placement: .primaryAction) {
-                    RoomMenu(model: model, isHost: state.isHost, invite: { isInviting = true }, renew: askForNewLink, end: askToEnd)
+                    RoomMenu(model: model, invite: { isInviting = true }, renew: askForNewLink)
                 }
             }
         }
@@ -171,6 +171,9 @@ struct RoomView: View {
                 RoomSeatsCard(model: model, state: state, lobby: lobby, inGame: inGame, profile: $profile, isInviting: $isInviting) { asking = $0 }
                 if lobby.status.isSettling, let diagnostics = model.diagnostics {
                     RoomConnectionCard(state: state, diagnostics: diagnostics, isFlowing: model.silentPairs().isEmpty)
+                }
+                Section {
+                    RoomEndButton(isHost: state.isHost, end: askToEnd)
                 }
                 if let chat {
                     Section {

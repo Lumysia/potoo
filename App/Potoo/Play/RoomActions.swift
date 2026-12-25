@@ -39,12 +39,27 @@ struct RoomStartNote: View {
     }
 }
 
+struct RoomEndButton: View {
+    let isHost: Bool
+    let end: () -> Void
+
+    var body: some View {
+        Button(role: .destructive, action: end) {
+            if isHost {
+                Label("Close Room", systemImage: "xmark.circle")
+            } else {
+                Label("Leave Room", systemImage: "rectangle.portrait.and.arrow.right")
+            }
+        }
+        .tint(Theme.destructive)
+        .controllerFocus(action: end)
+    }
+}
+
 struct RoomMenu: View {
     let model: RoomModel
-    let isHost: Bool
     let invite: () -> Void
     let renew: () -> Void
-    let end: () -> Void
 
     var body: some View {
         Menu {
@@ -63,22 +78,10 @@ struct RoomMenu: View {
                 }
                 .pickerStyle(.inline)
             }
-            Section {
-                Button(role: .destructive, action: end) { endLabel }
-            }
         } label: {
             Label("More", systemImage: "ellipsis")
         }
         .controllerOpens(choices, isInBar: true, shape: .circle)
-    }
-
-    @ViewBuilder
-    private var endLabel: some View {
-        if isHost {
-            Label("Close Room", systemImage: "xmark.circle")
-        } else {
-            Label("Leave Room", systemImage: "rectangle.portrait.and.arrow.right")
-        }
     }
 
     private var choices: ChoiceList {
@@ -96,9 +99,6 @@ struct RoomMenu: View {
                 }
             })
         }
-        sections.append([
-            Choice(id: "end", title: isHost ? Text("Close Room") : Text("Leave Room"), systemImage: isHost ? "xmark.circle" : "rectangle.portrait.and.arrow.right", role: .destructive, perform: end),
-        ])
         return ChoiceList(id: "room-\(model.id)", title: Text("More"), sections: sections)
     }
 }
