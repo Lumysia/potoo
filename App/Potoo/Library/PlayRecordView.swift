@@ -112,15 +112,10 @@ private struct DeviceShareLine: View {
     let share: PlayedDevices.Share
 
     var body: some View {
-        Label {
-            Text("\(share.device.label) · \(share.played.playedText)")
-        } icon: {
-            Image(systemName: "circle.fill").foregroundStyle(share.device.shownColor)
-        }
-        .labelStyle(.titleAndIcon)
-        .imageScale(.small)
-        .font(.footnote)
-        .foregroundStyle(.secondary)
+        Text("\(Text(Image(systemName: "circle.fill")).foregroundStyle(share.device.shownColor)) \(share.device.label) · \(share.played.playedText)")
+            .imageScale(.small)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
     }
 }
 

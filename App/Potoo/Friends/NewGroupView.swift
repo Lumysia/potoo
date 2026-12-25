@@ -72,9 +72,8 @@ struct PeoplePicker: View {
                             .foregroundStyle(.tint)
                     }
                 }
-                .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
             .accessibilityAddTraits(picked.contains(person.id) ? .isSelected : [])
             .controllerFocus { toggle(person) }
         }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A post on Activity or on a person's page opens wherever you tap it, its pictures and the space around the words included; only its buttons, the author's picture and the ⋯ menu do something else. Taps between the lines did nothing. In a game's Play Record, each device's dot sits beside its name and time again instead of on a line of its own.
 - An update, or a switch to another engine, downloads only the parts of its files that changed and takes the rest from the build you have, also for games installed before this version. Until now every changed file came whole, however little of it was new.
 - A new player sees the games on the device on Home, marked Not played yet, instead of an empty page with a lone Library button, and covers and banners show for players without a build host too. With no game on the device at all, Home says so in the middle of the page, with Library as its button. A tap on the game in the middle of Home plays it, or goes back to it, as its main button does. Me has no colour behind it any more.
 - Turning an iPhone or iPad between portrait and landscape keeps Home on the game it showed. Sometimes it ended up on another game's banner. Choosing another game on Home blends its art in under the same dark or light veil, instead of flashing bright and then turning dark.

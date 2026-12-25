@@ -65,9 +65,8 @@ private struct MoreSettingsRow: View {
                         .foregroundStyle(.secondary)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 }
-                .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
             .controllerFocus(action: toggle)
             .accessibilityValue(isExpanded ? Text("Expanded") : Text("Collapsed"))
         }

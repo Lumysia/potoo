@@ -42,9 +42,8 @@ struct ConversationScreen: View {
                 Button(action: openHeader) {
                     Color.clear
                         .frame(width: ChatHeader.nameReach, height: headerOverhang)
-                        .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.wholeArea)
                 .accessibilityHidden(true)
             }
         }

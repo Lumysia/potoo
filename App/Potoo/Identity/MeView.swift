@@ -150,9 +150,8 @@ private struct PlayersSection: View {
                         Text("Switch")
                             .foregroundStyle(.tint)
                     }
-                    .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.wholeArea)
                 .controllerFocus()
                 .rowActions(title: Text(verbatim: player.name), [
                     Choice(id: "edit", title: Text("Edit Player…"), systemImage: "pencil") { editing = player },

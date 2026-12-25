@@ -22,12 +22,12 @@ struct JoinableAction<Label: View>: View {
     var body: some View {
         if now.canJoin, let room = now.room {
             Button { app.open(.join(room.pass)) } label: { label }
-                .buttonStyle(.plain)
+                .buttonStyle(.wholeArea)
                 .accessibilityHint(Text("Joins \(now.person.displayName)’s room"))
                 .controllerFocus { app.open(.join(room.pass)) }
         } else {
             ProfileButton(person: PersonRef(now.person.id), ring: .rounded(12)) { label }
-                .buttonStyle(.plain)
+                .buttonStyle(.wholeArea)
         }
     }
 }
@@ -83,9 +83,8 @@ struct PlayingNowStrip: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
                 }
-                .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
             .padding(.horizontal, 16)
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 10) {
@@ -103,7 +102,7 @@ struct PlayingNowStrip: View {
                                 now.room == nil ? Text("Playing") : Text("In a Room")
                             }
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.wholeArea)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(now.room == nil ? Text("Playing") : Text("In a Room"))
                         .accessibilityHint(now.room == nil ? Text("Goes back to the game") : Text("Shows the room"))
@@ -262,9 +261,8 @@ struct FriendsPlayingRows: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 14)
                 .padding(.vertical, 8)
-                .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
             .controllerFocus { app.open(.game(game.title)) }
             .disabled(!app.library.games.contains { $0.id == game.title })
         }

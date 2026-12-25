@@ -24,9 +24,8 @@ struct OfferTile: View {
             }
             Button(action: showDetail) {
                 OfferSummary(offer: offer, nameLines: 2)
-                    .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
             .accessibilityHint(Text("Shows details"))
         }
         .onHover { isHovered = $0 }
@@ -59,9 +58,8 @@ struct OfferRow: View {
             .inputFocus(isSelected, .lift)
             Button(action: showDetail) {
                 OfferSummary(offer: offer, nameLines: 3)
-                    .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
             .accessibilityHint(Text("Shows details"))
             Button(action: get) {
                 Text("Get").fontWeight(.semibold).frame(minWidth: 48)

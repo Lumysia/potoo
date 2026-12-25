@@ -16,7 +16,7 @@ struct BlockedView: View {
                         .foregroundStyle(.primary)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
         }
         .navigationTitle("Blocked People")
         .overlay {

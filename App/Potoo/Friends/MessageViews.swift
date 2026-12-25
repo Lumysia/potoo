@@ -172,8 +172,8 @@ struct MessageRow: View {
         if senderPerson == nil {
             name
         } else {
-            ProfileButton(person: PersonRef(message.sender)) { name.contentShape(.rect) }
-                .buttonStyle(.plain)
+            ProfileButton(person: PersonRef(message.sender)) { name }
+                .buttonStyle(.wholeArea)
                 .accessibilityHint(Text("Profile"))
         }
     }
@@ -292,9 +292,8 @@ private struct StatusButton: View {
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 4)
                 .padding(.vertical, 2)
-                .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.wholeArea)
         .controllerFocus(shape: .capsule, action: show)
         .contextMenu {
             Button("Info", systemImage: "info.circle", action: show)

@@ -241,12 +241,8 @@ private struct ActivityFeed: View {
 
     private func row(opening id: Moment.ID, @ViewBuilder content: () -> some View) -> some View {
         row(.post(id)) {
-            Button { opened = id } label: {
-                content()
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .contain)
-            .accessibilityAction(named: Text("Show Comments")) { opened = id }
+            content()
+                .opensPost { opened = id }
         }
     }
 }

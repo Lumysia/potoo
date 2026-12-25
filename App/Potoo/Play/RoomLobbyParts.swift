@@ -192,7 +192,7 @@ struct RoomSeatsCard: View {
             } label: {
                 cell
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wholeArea)
             .controllerFocus { profile = seat.person }
         } else {
             cell

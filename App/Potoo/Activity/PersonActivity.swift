@@ -123,13 +123,9 @@ private struct PersonActivityFeed: View {
         List {
             PersonActivityHeader(person: person, name: name, now: now, model: model)
             ForEach(posts) { moment in
-                Button { opened = moment.id } label: {
-                    PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .contain)
-                .accessibilityAction(named: Text("Show Comments")) { opened = moment.id }
-                .feedSeparators()
+                PostCard(moment: moment, model: model, open: { opened = moment.id }, compose: { composing = $0 }, view: { viewing = $0 }, delete: { deleting = $0 })
+                    .opensPost { opened = moment.id }
+                    .feedSeparators()
                 .listRowInsets(EdgeInsets())
             }
             Group {

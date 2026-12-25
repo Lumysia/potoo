@@ -30,9 +30,8 @@ struct NowBar: View {
                     SeatFaces(seats: room.others, size: badge * 2 / 3)
                 }
             }
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.wholeArea)
         .accessibilityElement(children: .combine)
         .accessibilityHint(now.room == nil ? Text("Goes back to the game") : Text("Shows the room"))
     }
