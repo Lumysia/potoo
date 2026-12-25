@@ -36,7 +36,6 @@ private extension RoomLine {
     var saidText: String {
         switch body {
         case .text(let text): text
-        case .phrase(let phrase): phrase.said
         case .joined, .left: ""
         }
     }

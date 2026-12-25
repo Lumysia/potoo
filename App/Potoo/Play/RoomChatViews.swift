@@ -141,11 +141,8 @@ struct RoomChatComposer: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            RoomPhraseRow(chat: chat)
-            ComposerBar(prompt: "Message the Room", text: $chat.draft, banner: banner, isFocused: $isFocused, canSend: chat.canSend) {
-                Task { await chat.send() }
-            }
+        ComposerBar(prompt: "Message the Room", text: $chat.draft, banner: banner, isFocused: $isFocused, canSend: chat.canSend) {
+            Task { await chat.send() }
         }
     }
 
@@ -153,31 +150,5 @@ struct RoomChatComposer: View {
         chat.failure.map { failure in
             ComposerBanner(title: Text(failure.message), detail: nil) { chat.failure = nil }
         }
-    }
-}
-
-private struct RoomPhraseRow: View {
-    let chat: RoomChatModel
-
-    var body: some View {
-        ScrollView(.horizontal) {
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    ForEach(RoomPhrase.allCases, id: \.self) { phrase in
-                        Button { say(phrase) } label: { phrase.text }
-                            .buttonStyle(.glass)
-                            .controllerFocus(shape: .capsule) { say(phrase) }
-                    }
-                }
-                .padding(.horizontal)
-                .padding(.vertical, 4)
-            }
-        }
-        .scrollIndicators(.hidden)
-        .scrollClipDisabled()
-    }
-
-    private func say(_ phrase: RoomPhrase) {
-        Task { await chat.send(phrase) }
     }
 }

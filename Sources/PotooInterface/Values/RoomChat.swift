@@ -1,13 +1,5 @@
 import Foundation
 
-/// A line sent with one tap. It travels as its name, so everyone reads it in their own language.
-public enum RoomPhrase: String, Codable, CaseIterable, Hashable, Sendable {
-    case ready
-    case oneMinute = "one-minute"
-    case waitForMe = "wait-for-me"
-    case goodGame = "good-game"
-}
-
 /// One line of a room's chat as this device shows it.
 public struct RoomLine: Identifiable, Hashable, Sendable {
     /// Who said it, as they sat in the room then; it still reads after they left.
@@ -30,7 +22,6 @@ public struct RoomLine: Identifiable, Hashable, Sendable {
 
     public enum Body: Codable, Hashable, Sendable {
         case text(String)
-        case phrase(RoomPhrase)
         case joined
         case left
 
@@ -39,7 +30,7 @@ public struct RoomLine: Identifiable, Hashable, Sendable {
         /// Whether someone said it, rather than the room noting who came and went.
         public var isSaid: Bool {
             switch self {
-            case .text, .phrase: true
+            case .text: true
             case .joined, .left: false
             }
         }

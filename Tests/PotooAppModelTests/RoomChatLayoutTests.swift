@@ -21,9 +21,9 @@ struct RoomChatLayoutTests {
     @Test func linesOfOneSeatSayingThingsCloseTogetherMakeOneRun() {
         #expect(runs([
             line(mira, .text("lake path?"), after: 0),
-            line(mira, .phrase(.ready), after: 20),
+            line(mira, .text("ready"), after: 20),
             line(mira, .text("going"), after: 40),
-            line(ines, .phrase(.oneMinute), after: 50),
+            line(ines, .text("one minute"), after: 50),
         ]) == ["start-", "-", "-end", "start-end"])
     }
 

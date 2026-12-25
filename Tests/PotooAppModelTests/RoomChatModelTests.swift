@@ -27,9 +27,10 @@ struct RoomChatModelTests {
         #expect(chat.canSend)
         await chat.send()
         #expect(chat.draft.isEmpty)
-        await chat.send(.ready)
-        try await eventually { chat.lines.map(\.body) == [.text("aurora first"), .phrase(.ready)] }
-        #expect(chat.latest?.body == .phrase(.ready))
+        chat.draft = "ready"
+        await chat.send()
+        try await eventually { chat.lines.map(\.body) == [.text("aurora first"), .text("ready")] }
+        #expect(chat.latest?.body == .text("ready"))
         #expect(chat.unread == 0)
         #expect(play.chat === chat)
 

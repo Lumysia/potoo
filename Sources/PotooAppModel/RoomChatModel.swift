@@ -35,10 +35,6 @@ public final class RoomChatModel {
         draft = text
     }
 
-    public func send(_ phrase: RoomPhrase) async {
-        _ = await say(.phrase(phrase))
-    }
-
     public func sendAgain(_ line: RoomLine) async {
         failure = await attempt { try await self.services.rooms.sayAgain(line.id, in: self.room) }
     }
