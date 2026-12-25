@@ -188,18 +188,21 @@ public struct RoomStatus: DataKind {
     }
 }
 
-/// The ticket of the all-friends room a device hosts, for the person's own other devices only.
-/// Burrow puts a ticket into the presence that friends read and doesn't show a person's own
-/// devices' presence, so this is how the person's other devices join the room `RoomStatus` lists.
+/// The friend room a device hosts and its ticket, for the person's own other devices only: they
+/// list and join it whoever else may, so an invite-only room is here and not in `RoomStatus`.
+/// Burrow doesn't show a person's own devices' presence, where friends find the ticket.
 public struct RoomTicketStatus: DataKind {
     public static let descriptor = DataKindDescriptor(name: "potoo.room-ticket", version: 1, category: .status(.own, expiry: .seconds(60)))
 
     public var room: RoomRef
     public var ticket: Data
+    /// Nil from an app that only shared all-friends rooms, whose `RoomStatus` says the rest.
+    public var status: RoomStatus?
 
-    public init(room: RoomRef, ticket: Data) {
+    public init(room: RoomRef, ticket: Data, status: RoomStatus?) {
         self.room = room
         self.ticket = ticket
+        self.status = status
     }
 }
 

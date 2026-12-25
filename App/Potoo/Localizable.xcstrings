@@ -19669,42 +19669,42 @@
         }
       }
     },
-    "You already have a room open. Close it before you create another one.": {
+    "You already have a room open. Close it before you join or create another one.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du hast bereits einen offenen Raum. Schließe ihn, bevor du einen neuen erstellst."
+            "value": "Du hast bereits einen offenen Raum. Schließe ihn, bevor du einem anderen beitrittst oder einen neuen erstellst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya tienes una sala abierta. Ciérrala antes de crear otra."
+            "value": "Ya tienes una sala abierta. Ciérrala antes de unirte a otra o crearla."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vous avez déjà un salon ouvert. Fermez-le avant d’en créer un autre."
+            "value": "Vous avez déjà un salon ouvert. Fermez-le avant d’en rejoindre ou d’en créer un autre."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "すでにルームを開いています。別のルームを作成するには、先に閉じてください。"
+            "value": "すでにルームを開いています。別のルームに参加または作成するには、先に閉じてください。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "你已经开了一个房间，先关闭它，再创建新的房间。"
+            "value": "你已经开了一个房间，先关闭它，再加入或创建别的房间。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "你已經開了一個房間。請先關閉它，再建立新的房間。"
+            "value": "你已經開了一個房間。請先關閉它，再加入或建立其他房間。"
           }
         }
       }

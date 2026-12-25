@@ -99,7 +99,7 @@ public actor RoomsModule: Rooms {
     var ticketWatcher: Task<Void, Never>?
     var shownRoom: KeptStatus<RoomStatus>?
     var shownTicket: KeptStatus<RoomTicketStatus>?
-    var ownTickets: [RoomRef: Data] = [:]
+    var ownRooms: [RoomTicketStatus] = []
     var ownTicketWatcher: Task<Void, Never>?
     private var entering = false
     let hub = EventHub<RoomChange>()
@@ -125,7 +125,7 @@ public actor RoomsModule: Rooms {
         parts = nil
         for watcher in [statusWatcher, ticketWatcher, ownTicketWatcher] { watcher?.cancel() }
         (statusWatcher, ticketWatcher, ownTicketWatcher) = (nil, nil, nil)
-        ownTickets = [:]
+        ownRooms = []
         shownRoom = nil
         shownTicket = nil
         listingWatchers.values.forEach { $0.cancel() }

@@ -47,6 +47,20 @@ struct RoomTests {
         await scenario.device.rooms.close(room)
     }
 
+    @Test func anInviteOnlyRoomIsListedOnThePersonsOtherDeviceAndNotForAFriend() async throws {
+        let scenario = try await FakeScenario.standard()
+        let friend = try await installedFriend(scenario)
+        let tablet = try await FakeDevice.make(world: scenario.world, person: FakeScenario.player, deviceClass: .iPad, cloud: scenario.cloud, hosts: [])
+        let (room, _) = try await openRoom(scenario, access: .inviteOnly)
+        let listed = try #require(await tablet.rooms.friendRooms().first)
+        #expect(listed.pass.room == room.id && listed.host == FakeScenario.player)
+        #expect(await tablet.rooms.availability(of: listed.pass) == .available)
+        #expect(await friend.rooms.friendRooms().isEmpty)
+        #expect(await scenario.device.rooms.friendRooms().isEmpty)
+        await finish(scenario, room: room.id)
+        #expect(await tablet.rooms.friendRooms().isEmpty)
+    }
+
     @Test func aNewLinkVoidsTheOldOneButKeepsPeopleInside() async throws {
         let scenario = try await FakeScenario.standard()
         let friend = try await installedFriend(scenario)
