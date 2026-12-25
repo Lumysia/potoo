@@ -86,6 +86,7 @@ private struct ActivityFeed: View {
                     .frame(width: ActivityStyle.sidebarWidth)
                 }
             }
+            .activityPage()
             .inputCommands(handle)
             .onChange(of: focus) { _, focus in
                 if let focus { withAnimation { reader.scrollTo(focus, anchor: .center) } }
@@ -221,6 +222,7 @@ private struct ActivityFeed: View {
                 .inputFocus(focus == item, .lift)
                 .id(item)
                 .listRowInsets(EdgeInsets())
+                .activityCard()
         }
     }
 
