@@ -65,6 +65,7 @@ extension GameInstaller {
                 case .finished(.built(let artifact)):
                     log.note("\(line) phase=built chunks=\(artifact.uniqueChunks(for: device).count)")
                     try await commit(preparation) { $0.artifact = artifact }
+                    if preparation.inherited != nil { await collect() }
                     try await install(artifact, preparation)
                     return
                 }

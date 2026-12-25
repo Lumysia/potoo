@@ -5,7 +5,7 @@ import PotooInterface
 extension GameInstaller {
     public func reclaimable() async -> [Reclaimable] {
         let (records, preparations) = (try? await transact { db in (try InstallTables.records(db), try InstallTables.preparations(db)) }) ?? ([], [])
-        let preparing = Set(preparations.flatMap { $0.artifact?.uniqueChunks(for: device).map(\.digest) ?? [] })
+        let preparing = Set(preparations.flatMap { $0.digests(for: device) })
         let shared = await chunks.sharedWithThisMac(records.flatMap(\.builds))
         var items: [Reclaimable] = []
         for record in records {

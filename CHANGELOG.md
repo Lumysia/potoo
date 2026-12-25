@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A download goes on from where it was when the build host moves to a newer engine in the middle of it, and only what changed is fetched again. Potoo threw away what it had, so a large game could start over from nothing.
+- A download on iPhone and iPad keeps going in the background when the host has to build the game again partway. It stopped after half a minute, until Potoo was opened.
 - Activity on iPhone and iPad sits on the same white page as Home and Library in light mode, with its posts on grey cards. It was the other way round, white cards on a grey page.
 - A game's page shows its save first: whether it's up to date with iCloud and when this device and iCloud last saved, with a way to its backups. Under Details, each add-on has a row of its own and its name no longer repeats the game's, and each mod is listed with its switch. Scores shows as soon as the game has a board, even before anyone has a score.
 - A game a build host offers opens its page from Library before you get it, as an app does in the App Store: its cover, version, add-ons and download size, your play time from your other devices, your friends' rooms for it, and Get. Before, only its Get button did anything.
