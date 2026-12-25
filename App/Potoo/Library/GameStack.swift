@@ -23,10 +23,8 @@ struct GameStack<Root: View>: View {
                             PlayRecordPage(model: app.detail(of: title))
                         case .scores(let title):
                             ScoresPage(model: app.detail(of: title).scores)
-                        case .installOptions(let title):
-                            InstallOptionsView(model: app.installOptions(of: title))
-                        case .gameSettings(let title):
-                            SettingsView(model: app.settings(for: title))
+                        case .gameSettings(let title, let pane):
+                            GameSettingsPart(pane: pane, title: title, settings: app.settings(for: title), app: app)
                         }
                     }
                     .toolbarTitleDisplayMode(.inline)

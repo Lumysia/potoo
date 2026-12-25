@@ -52,6 +52,14 @@ struct AppRouteTests {
         #expect(model.paths[.library] == nil)
     }
 
+    @Test func aGamesSettingsPageOpensAtTheAskedPart() async throws {
+        let model = AppModel(services: try await TestWorld.services(.empty, deviceClass: .iPhone))
+        model.push(.game("0100f00d00010000"))
+        model.push(.gameSettings("0100f00d00010000", pane: .saves))
+        #expect(model.paths[.home]?.last == .gameSettings("0100f00d00010000", pane: .saves))
+        #expect(model.paths[.home]?.last != .gameSettings("0100f00d00010000"))
+    }
+
     @Test func theGameTheMenuActsOnIsTheOpenPageOrElseHomesLeadOrTheLibrarysSelection() async throws {
         let app = AppModel(services: try await TestWorld.services(.preview, deviceClass: .iPad))
         await app.library.reload()

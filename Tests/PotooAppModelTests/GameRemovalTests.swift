@@ -60,7 +60,7 @@ struct GameRemovalTests {
 
     @Test func removingAGameClosesThePagesAboutIt() async throws {
         let app = AppModel(services: try await TestWorld.services(.standard, deviceClass: .iPhone))
-        app.paths[.library] = [.game(lantern.title), .installOptions(lantern.title)]
+        app.paths[.library] = [.game(lantern.title), .gameSettings(lantern.title, pane: .storage)]
         app.paths[.home] = [.game(racers.title), .gameSettings(lantern.title)]
         app.present(.gameSettings(GameSettingsRequest(title: lantern.title, pane: .storage)))
 
