@@ -60,6 +60,7 @@ struct PreparationRecord: Codable, Hashable, Sendable {
     var submitted: Bool
     var artifact: ArtifactManifest?
     var failure: Reason?
+    var inherited: Set<Digest>?
 
     init(request: BuildRequest, host: PersonRef, choice: PlayChoice) {
         self.request = request
@@ -70,6 +71,10 @@ struct PreparationRecord: Codable, Hashable, Sendable {
 
     var title: TitleID { request.manifest.title }
     var isRunning: Bool { failure == nil }
+
+    func digests(for device: DeviceInfo) -> Set<Digest> {
+        artifact.map { Set($0.uniqueChunks(for: device).map(\.digest)) } ?? inherited ?? []
+    }
 }
 
 enum InstallTables {

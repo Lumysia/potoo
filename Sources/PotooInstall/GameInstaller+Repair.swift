@@ -18,7 +18,7 @@ extension GameInstaller {
                 protected.requests.insert(build.request)
             }
             for preparation in preparations {
-                protected.digests.formUnion(preparation.artifact.map { $0.uniqueChunks(for: device).map(\.digest) } ?? [])
+                protected.digests.formUnion(preparation.digests(for: device))
                 protected.requests.insert(preparation.request.id)
             }
             guard await chunks.collect(keeping: protected, asOf: epoch) else { continue }

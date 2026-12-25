@@ -35,6 +35,43 @@ import Testing
         await rig.finish()
     }
 
+    @Test("a first download the host's engine moves under goes on after a restart, and fetches only what the new build changed")
+    func engineMovesDuringTheFirstDownload() async throws {
+        let rig = try await Rig.make()
+        await rig.client.gate.trap(.fetch, after: 2)
+        try await rig.installer.prepare(rig.title, on: nil)
+        try await eventually { await rig.client.gate.isHolding(.fetch) }
+        let begun = await rig.client.fetched
+        let finished = rig.chunkFiles()
+        #expect(begun.count == 3 && finished.count == 2)
+        let folder = rig.storage.folder(.installs).appending(path: "partial").appending(path: InstallFolder.fileName(begun[2].rawValue))
+        try Data("half".utf8).write(to: folder.appending(path: "received"))
+
+        await rig.host.hold(true)
+        await rig.host.moveEngine(to: "engine-2", remaking: [.code])
+        try await rig.host.publish(to: [Rig.person])
+        try await eventually { await rig.world.messages(BuildRequest.self, for: rig.host.id).count == 2 }
+        await rig.client.gate.release(.fetch)
+
+        let reopened = try await rig.reopened(client: rig.client)
+        #expect(rig.chunkFiles() == finished)
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: "received").path))
+
+        try await rig.host.release()
+        try await eventually { await reopened.state(of: rig.title).current != nil }
+        let build = try #require(await reopened.state(of: rig.title).current)
+        #expect(build.artifact.engineCommit == "engine-2")
+        let needed = Set(build.artifact.chunks(for: rig.device).map(\.digest))
+        let kept = begun.prefix(2).filter(needed.contains)
+        #expect(!kept.isEmpty)
+        #expect(await rig.client.fetched.dropFirst(3).allSatisfy { !kept.contains($0) })
+        #expect(begun.contains { !needed.contains($0) })
+        for digest in begun where !needed.contains(digest) {
+            #expect(!rig.chunkFiles().contains(InstallFolder.fileName(digest.rawValue)))
+        }
+        await rig.finish()
+    }
+
     @Test("a play choice that only gains its version number asks the host for nothing")
     func versionNumberNeedsNoBuild() async throws {
         let rig = try await Rig.make()

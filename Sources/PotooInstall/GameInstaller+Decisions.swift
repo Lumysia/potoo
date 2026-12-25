@@ -56,7 +56,7 @@ extension GameInstaller {
         board.clear(title)
         let choice = await library.choice(for: title)
         do throws(Reason) {
-            let replaced = try await transact { db -> BuildRequestID? in
+            let replaced = try await transact { db -> PreparationRecord? in
                 let previous = try InstallTables.preparation(title, db)
                 try InstallTables.deletePreparation(title, db)
                 try InstallTables.setCacheClear(title, false, db)
@@ -65,20 +65,22 @@ extension GameInstaller {
                     record.rolledBack = nil
                     try InstallTables.save(record, db)
                 }
-                return previous.flatMap { $0.isRunning ? $0.request.id : nil }
+                return previous
             }
             do throws(Reason) {
                 guard let choice else { throw .noPlayChoice }
-                let preparation = try await makePreparation(title, choice)
+                var preparation = try await makePreparation(title, choice)
+                preparation.inherited = replaced?.digests(for: device)
+                let begun = preparation
                 try await write { db in
                     try InstallTables.setCursor(choice, for: title, db)
-                    try InstallTables.save(preparation, db)
+                    try InstallTables.save(begun, db)
                 }
-                follow(preparation)
+                follow(begun)
             } catch {
                 board.fail(title, error)
             }
-            return Effects(cancel: replaced)
+            return Effects(cancel: replaced.flatMap { $0.isRunning ? $0.request.id : nil })
         } catch {
             board.fail(title, error)
             return Effects()

@@ -19,6 +19,8 @@ public struct BackgroundContinuations: Sendable {
     }
 
     private struct Bar {
+        var phase: Int
+        var floor = 0.0
         var reached: Double
         var movedAt: ContinuousClock.Instant
         var counted: Double
@@ -72,19 +74,28 @@ public struct BackgroundContinuations: Sendable {
 
     /// How far along the system's bar for `task` is, given how far its current phase is. Work with
     /// nothing new to count is taken to need as long again as it has already gone without, and
-    /// the bar creeps toward the end of its phase at that rate.
+    /// the bar creeps toward the end of its phase at that rate. Work that goes back to an earlier
+    /// phase (a new build asked for in the middle of the download) shares what is left of the bar.
     public mutating func bar(of task: DownloadsModel.Task, phaseDone: Double, at now: ContinuousClock.Instant) -> Double {
-        let (start, end): (Double, Double) = switch task.preparation {
-        case .building: (0, 0.4)
-        case .downloadable, .downloading: (0.4, 0.95)
-        case .placing: (0.95, Self.fullWhileWorking)
-        case .failed: (Self.fullWhileWorking, Self.fullWhileWorking)
+        let (phase, start, whole): (Int, Double, Double) = switch task.preparation {
+        case .building: (0, 0, 0.4)
+        case .downloadable, .downloading: (1, 0.4, 0.95)
+        case .placing: (2, 0.95, Self.fullWhileWorking)
+        case .failed: (3, Self.fullWhileWorking, Self.fullWhileWorking)
         }
-        let counted = start + (end - start) * min(max(phaseDone, 0), 1)
+        let done = start + (whole - start) * min(max(phaseDone, 0), 1)
         guard var bar = bars[task.title] else {
-            bars[task.title] = Bar(reached: counted, movedAt: now, counted: counted, countedAt: now)
-            return counted
+            bars[task.title] = Bar(phase: phase, reached: done, movedAt: now, counted: done, countedAt: now)
+            return done
         }
+        if phase < bar.phase {
+            bar.floor = bar.reached
+            bar.counted = bar.reached
+            bar.countedAt = now
+        }
+        bar.phase = phase
+        let counted = Self.placed(done, above: bar.floor)
+        let end = Self.placed(whole, above: bar.floor)
         if counted > bar.counted {
             bar.counted = counted
             bar.countedAt = now
@@ -100,6 +111,10 @@ public struct BackgroundContinuations: Sendable {
         }
         bars[task.title] = bar
         return bar.reached
+    }
+
+    private static func placed(_ done: Double, above floor: Double) -> Double {
+        done + floor * (1 - done / fullWhileWorking)
     }
 
     /// How long ago the work last had something new to count, for the log.

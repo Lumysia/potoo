@@ -110,7 +110,7 @@ struct BackgroundContinuationsTests {
         #expect(continuations.bar(downloading, 0) == built)
         let halfway = continuations.bar(downloading, 0.5)
         #expect(halfway > built)
-        #expect(continuations.bar(building, 0.2) == halfway)
+        #expect(continuations.bar(building, 0.2) >= halfway)
         let downloaded = continuations.bar(downloading, 1)
         #expect(downloaded > halfway && downloaded < BackgroundContinuations.fullWhileWorking)
         #expect(continuations.bar(task(lantern, .placing), 0) >= downloaded)
@@ -133,6 +133,25 @@ struct BackgroundContinuationsTests {
         }
         #expect(continuations.bar(task(lantern), 0.5, after: 7201) > 0.4)
         #expect(continuations.reconcile([], isInFront: false) == [.finish(lantern, succeeded: true)])
+    }
+
+    @Test func aDownloadThatGoesBackToTheBuildKeepsTheBarMoving() {
+        let continuations = Continuations()
+        let building = task(lantern, .building(.queued(ahead: 0)))
+        let downloading = task(lantern)
+        let left = continuations.bar(downloading, 0.8)
+        var last = continuations.bar(building, 0, after: 1)
+        #expect(last == left)
+        for second in stride(from: 11, through: 611, by: 10) {
+            let bar = continuations.bar(building, 0, after: second)
+            #expect(bar > last)
+            last = bar
+        }
+        let built = continuations.bar(building, 1, after: 612)
+        #expect(built > last)
+        let halfway = continuations.bar(downloading, 0.5, after: 613)
+        #expect(halfway > built && halfway < continuations.bar(downloading, 0.9, after: 614))
+        #expect(continuations.bar(task(lantern, .placing), 1, after: 615) == BackgroundContinuations.fullWhileWorking)
     }
 
     @Test func workThatCountsSetsTheBarByItself() {
