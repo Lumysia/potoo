@@ -44,22 +44,24 @@ struct RoomHeader<Line: View, Accessory: View>: View {
     }
 
     private var row: some View {
-        HStack(spacing: 14) {
-            HStack(spacing: 14) {
-                TitleArtwork(title: title, cornerRadius: 14)
-                    .frame(width: 72, height: 72)
+        HStack(alignment: .top, spacing: 14) {
+            TitleArtwork(title: title, cornerRadius: 14)
+                .frame(width: 72, height: 72)
+            VStack(alignment: .leading, spacing: 4) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: gameName)
                         .font(.title2.bold())
-                        .lineLimit(2)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                     line
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
+                .accessibilityElement(children: .combine)
+                accessory
+                    .padding(.top, 6)
             }
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 0)
-            accessory
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -225,7 +227,11 @@ private struct SeatCell: View {
                 .lineLimit(1)
             Group {
                 if isHost {
-                    Label("Host", systemImage: "crown.fill")
+                    HStack(spacing: 3) {
+                        Image(systemName: "crown.fill")
+                        Text("Host")
+                    }
+                    .accessibilityElement(children: .combine)
                 } else if let own, !own.isThisDevice {
                     Text(verbatim: own.name)
                 } else if let link {

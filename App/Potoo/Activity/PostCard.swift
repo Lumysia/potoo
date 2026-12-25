@@ -46,7 +46,7 @@ struct PostCard: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
             summary
-            if let open {
+            if let open, !moment.comments.isEmpty {
                 comments(open: open)
                     .padding(.horizontal, 16)
                     .padding(.top, 10)
@@ -273,20 +273,6 @@ struct PostCard: View {
             ForEach(model.previewComments(of: moment)) { comment in
                 CommentLine(comment: comment, moment: moment, model: model, reply: { compose(.reply(moment, comment)) }, delete: { deletingComment = comment })
             }
-            Button {
-                compose(.comment(moment))
-            } label: {
-                HStack(spacing: 8) {
-                    MomentAvatar(person: model.burrow.identity.me, model: model, size: 24, opensProfile: false)
-                    Text("Add a comment…")
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
-                }
-                .font(.subheadline)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .controllerFocus { compose(.comment(moment)) }
         }
     }
 }

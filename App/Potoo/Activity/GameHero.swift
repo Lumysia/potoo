@@ -17,12 +17,7 @@ struct GameHero: View {
         let shape = RoundedRectangle(cornerRadius: ActivityStyle.mediaRadius, style: .continuous)
         GameHeroArt(game: owned, title: game.title)
             .aspectRatio(width > ActivityStyle.wideHero ? 2 : 16 / 9, contentMode: .fit)
-            .overlay(alignment: .bottom) {
-                caption
-                    .padding(.top, 10)
-                    .background(.regularMaterial)
-                    .environment(\.colorScheme, .dark)
-            }
+            .overlay(alignment: .bottom) { caption }
             .clipShape(shape)
             .contentShape(shape)
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
@@ -31,18 +26,22 @@ struct GameHero: View {
 
     private var caption: some View {
         HStack(alignment: .bottom, spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
-                FacePile(people: [author] + players, model: model)
-                    .padding(.bottom, 8)
-                Text(kicker)
-                    .font(.caption.weight(.semibold))
-                    .textCase(.uppercase)
-                    .foregroundStyle(.secondary)
-                Text(game.gameName)
-                    .font(.title2.bold())
-                    .lineLimit(2)
+            HStack(spacing: 8) {
+                GameBadge(title: game.title, size: 32)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(game.gameName)
+                        .font(.subheadline.weight(.semibold))
+                    Text(kicker)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
             }
-            Spacer(minLength: 0)
+            .padding(.leading, 4)
+            .padding(.trailing, 14)
+            .padding(.vertical, 4)
+            .glassEffect(.regular, in: .capsule)
+            Spacer(minLength: 8)
             if let owned {
                 Button {
                     play(owned)
@@ -57,8 +56,7 @@ struct GameHero: View {
                 .controllerFocus(shape: .capsule) { play(owned) }
             }
         }
-        .padding(.leading, 14)
-        .padding([.trailing, .bottom], 12)
+        .padding(10)
     }
 
     private func play(_ game: Game) {

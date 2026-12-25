@@ -21,7 +21,8 @@ nonisolated enum Theme {
     static let placeholder = Color.gray
     static let secondaryButtonFill = Color.gray
 
-    static let glassRow = GlassRowFill()
+    static let glassRow = GlassRowFill(isOverArt: false)
+    static let artRow = GlassRowFill(isOverArt: true)
 }
 
 extension EnvironmentValues {
@@ -29,11 +30,13 @@ extension EnvironmentValues {
 }
 
 nonisolated struct GlassRowFill: ShapeStyle {
+    let isOverArt: Bool
+
     func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         if environment.accessibilityReduceTransparency || environment.colorSchemeContrast == .increased {
             return AnyShapeStyle(Self.solid)
         }
-        return AnyShapeStyle(.fill.tertiary)
+        return isOverArt ? AnyShapeStyle(.regularMaterial) : AnyShapeStyle(.fill.tertiary)
     }
 
     #if os(macOS)

@@ -107,10 +107,20 @@ private struct ActivityFeed: View {
         .sectionSearch(text: $model.searchText)
         .toolbarWithMeButton {
             ToolbarItem {
-                Button(action: compose) {
+                Menu {
+                    Button("Photo", systemImage: "photo.fill") { composing = .post(.photo) }
+                    Button("Game", systemImage: "gamecontroller.fill") { composing = .post(.game) }
+                    Menu("Create Room", systemImage: "person.2.fill") {
+                        ChoiceMenu(sections: PlayTogetherGames.choices(roomGames, inviting: nil, app: app).sections)
+                    }
+                } label: {
                     Label("New Post", systemImage: BarItem.newPost.symbol)
+                } primaryAction: {
+                    compose()
                 }
+                .menuIndicator(.hidden)
                 .controllerFocus(isInBar: true, shape: .circle, action: compose)
+                .environment(\.controllerMenu, newPostChoices)
                 .neutralTint()
             }
             .sheetOrigin(.newMoment, in: origins)
@@ -131,20 +141,25 @@ private struct ActivityFeed: View {
         app.open(.newMoment)
     }
 
+    private var newPostChoices: ChoiceList {
+        ChoiceList(id: "new-post", title: Text("New Post"), choices: [
+            Choice(id: "photo", title: Text("Photo"), systemImage: "photo.fill") { composing = .post(.photo) },
+            Choice(id: "game", title: Text("Game"), systemImage: "gamecontroller.fill") { composing = .post(.game) },
+            Choice(id: "room", title: Text("Create Room"), systemImage: "person.2.fill") {
+                showChoices(PlayTogetherGames.choices(roomGames, inviting: nil, app: app))
+            },
+        ])
+    }
+
     @ViewBuilder
     private func posts(_ shown: [Moment]) -> some View {
-        if !isSearching {
-            row(.composer) {
-                ComposerCard(model: model, roomGames: roomGames) { composing = .post($0) }
-            }
-            if !feed.hasOlder, shown.isEmpty {
-                Text("What you and your friends post appears here.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .listRowSeparator(.hidden)
-            }
+        if !isSearching, !feed.hasOlder, shown.isEmpty {
+            Text("What you and your friends post appears here.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .listRowSeparator(.hidden)
         }
         ForEach(shown) { moment in
             row(opening: moment.id) {
@@ -178,7 +193,6 @@ private struct ActivityFeed: View {
 
     private var items: [FeedItem] {
         (showsPlayingNow ? [.playingNow] : [])
-            + (isSearching ? [] : [.composer])
             + model.shown.map { .post($0.id) }
             + (feed.hasOlder && model.loadingFailed ? [.retry] : [])
     }
@@ -194,7 +208,6 @@ private struct ActivityFeed: View {
         case .activate:
             switch focus {
             case .playingNow: isShowingPlayingNow = true
-            case .composer: composing = .post(.text)
             case .post(let id): opened = id
             case .retry: Task { await model.loadOlder() }
             case nil: return false
@@ -202,8 +215,6 @@ private struct ActivityFeed: View {
             return true
         case .menu:
             switch focus {
-            case .composer:
-                showChoices(ComposerCard.choices(roomGames: roomGames, app: app, compose: { composing = .post($0) }, showChoices: showChoices))
             case .post(let id):
                 guard let moment = model.shown.first(where: { $0.id == id }) else { return false }
                 showChoices(PostCard.actions(for: moment, model: model, compose: { composing = $0 }, delete: { deleting = $0 }))
@@ -220,6 +231,7 @@ private struct ActivityFeed: View {
         content()
             .inputFocus(focus == item, .lift)
             .id(item)
+            .feedSeparators()
             .listRowInsets(EdgeInsets())
     }
 
@@ -237,57 +249,6 @@ private struct ActivityFeed: View {
 
 private enum FeedItem: Hashable {
     case playingNow
-    case composer
     case post(Moment.ID)
     case retry
-}
-
-private struct ComposerCard: View {
-    let model: MomentsModel
-    let roomGames: [Game]
-    let compose: (MomentComposer.Start) -> Void
-
-    static func choices(roomGames: [Game], app: AppModel, compose: @escaping (MomentComposer.Start) -> Void, showChoices: @escaping (ChoiceList) -> Void) -> ChoiceList {
-        ChoiceList(id: "composer", title: Text("New Post"), choices: [
-            Choice(id: "photo", title: Text("Photo"), systemImage: "photo.fill") { compose(.photo) },
-            Choice(id: "game", title: Text("Game"), systemImage: "gamecontroller.fill") { compose(.game) },
-            Choice(id: "room", title: Text("Create Room"), systemImage: "person.2.fill") {
-                showChoices(PlayTogetherGames.choices(roomGames, inviting: nil, app: app))
-            },
-        ])
-    }
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Button {
-                compose(.text)
-            } label: {
-                HStack(spacing: 10) {
-                    MomentAvatar(person: model.burrow.identity.me, model: model, size: 36, opensProfile: false)
-                    Text("What are you playing?")
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            ActivityChips {
-                Button { compose(.photo) } label: {
-                    Label { Text("Photo") } icon: { Image(systemName: "photo.fill") }
-                        .frame(maxWidth: .infinity)
-                }
-                Button { compose(.game) } label: {
-                    Label { Text("Game") } icon: { Image(systemName: "gamecontroller.fill") }
-                        .frame(maxWidth: .infinity)
-                }
-                HostRoomMenu(games: roomGames) {
-                    Label { Text("Room") } icon: { Image(systemName: "person.2.fill") }
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .menuStyle(.button)
-        }
-        .padding(16)
-    }
 }

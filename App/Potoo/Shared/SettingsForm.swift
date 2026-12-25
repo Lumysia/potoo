@@ -39,6 +39,7 @@ private struct FollowsGlass: ViewModifier {
 
 extension EnvironmentValues {
     @Entry var isOnGlass = false
+    @Entry var isOverArt = false
 }
 
 extension View {
@@ -53,10 +54,11 @@ extension View {
 
 private struct CardRowBackground: ViewModifier {
     @Environment(\.isOnGlass) private var isOnGlass
+    @Environment(\.isOverArt) private var isOverArt
 
     func body(content: Content) -> some View {
         if isOnGlass {
-            content.listRowBackground(Rectangle().fill(Theme.glassRow))
+            content.listRowBackground(Rectangle().fill(isOverArt ? Theme.artRow : Theme.glassRow))
         } else {
             content
         }

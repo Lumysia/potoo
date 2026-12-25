@@ -12,6 +12,8 @@ struct RoomStartButton: View {
         case .ready, .notYet:
             AsyncButton(action: start) {
                 Label("Play", systemImage: "play.fill")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(Theme.onFill)
             }
             .buttonStyle(.glassProminent)
             .controlSize(.large)

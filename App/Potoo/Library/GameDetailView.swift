@@ -75,6 +75,7 @@ struct GameDetailView: View {
         }
         .scrollContentBackground(.hidden)
         .environment(\.isOnGlass, true)
+        .environment(\.isOverArt, true)
         .background {
             GameAtmosphere(game: game)
                 .ignoresSafeArea()
