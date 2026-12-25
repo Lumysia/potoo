@@ -28,7 +28,7 @@ public struct MacNativeBuilder: EngineBuilder {
         self.config = config
         self.xcodes = xcodes
         let folder = root.appending(path: "macnative", directoryHint: .isDirectory)
-        checkouts = EngineCheckouts(repository: config.repository, folder: folder.appending(path: "engines"), holds: "tools/builder_jobs", environment: ToolEnvironment(path: config.path))
+        checkouts = EngineCheckouts(repository: config.repository, folder: folder.appending(path: "engines"), holds: "tools/builder_jobs", environment: ToolEnvironment(path: config.path), source: config.source)
         known = KnownPorts(folder: folder.appending(path: "ports"))
     }
 

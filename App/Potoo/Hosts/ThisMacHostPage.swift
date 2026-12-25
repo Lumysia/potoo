@@ -20,6 +20,7 @@ struct ThisMacHostPage: View {
     @State private var choice = Picking.games
     @State private var halting: Halt?
     @Environment(\.openWindow) private var openWindow
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         SettingsForm {
@@ -118,6 +119,9 @@ struct ThisMacHostPage: View {
         Section {
             ForEach(model.engines) { engine in
                 HostEngineRow(engine: engine, hostIsOn: model.isOn) { await model.set(engine.id, to: $0) }
+            }
+            if model.engines.contains(where: { $0.engine.problem?.code == Reason.consoleKeysNeeded.code }), let console = app.systemFiles() {
+                PageLink("Console Files") { ConsoleFilesView(model: console) }
             }
         } header: {
             Text("Engines")

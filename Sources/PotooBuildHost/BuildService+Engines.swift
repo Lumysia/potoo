@@ -8,11 +8,14 @@ public struct EngineSetup: Sendable {
     public var builder: any EngineBuilder
     public var versions: [EngineVersion]
     public var setting: EngineSwitch
+    /// What the owner has to give before the engine can do anything.
+    public var missing: Reason?
 
-    public init(builder: any EngineBuilder, versions: [EngineVersion], setting: EngineSwitch = .newest) {
+    public init(builder: any EngineBuilder, versions: [EngineVersion], setting: EngineSwitch = .newest, missing: Reason? = nil) {
         self.builder = builder
         self.versions = versions
         self.setting = setting
+        self.missing = missing
     }
 
     /// Adds `commit` as the engine's newest version, named as upstream's when it is upstream's own.
@@ -58,6 +61,11 @@ struct HostedEngine {
             problem = .engineNotForHost
             return
         }
+        if let missing = setup.missing {
+            (ready, current) = ([], nil)
+            problem = setup.setting == .off ? nil : missing
+            return
+        }
         ready = Set(setup.versions.map(\.commit).filter(setup.builder.isReady))
         guard setup.setting != .off else {
             current = nil
@@ -86,16 +94,16 @@ extension BuildService {
     /// the version it was asked for. False when nothing changed.
     public func use(_ setups: [EngineSetup]) -> Bool {
         let before = hostEngines()
-        let wanted = engines.map(\.wanted)
+        let wanted = engines.map(\.wanted), settings = engines.map(\.setup.setting)
         engines = setups.map { setup in
             var engine = engines.first { $0.id == setup.builder.traits.engine } ?? HostedEngine(setup: setup)
-            let before = engine.wanted
+            let before = engine.wanted, missing = engine.setup.missing
             engine.setup = setup
-            if engine.wanted != before { engine.problem = nil }
+            if engine.wanted != before || missing != setup.missing { engine.problem = nil }
             engine.settle()
             return engine
         }
-        guard hostEngines() != before || engines.map(\.wanted) != wanted else { return false }
+        guard hostEngines() != before || engines.map(\.wanted) != wanted || engines.map(\.setup.setting) != settings else { return false }
         activityChanged.yield()
         return true
     }
@@ -105,7 +113,7 @@ extension BuildService {
     public func fetchEngines(changed: @Sendable () async -> Void = {}) async throws(Reason) {
         var failure: Reason?
         if await readCompilers() { await changed() }
-        for engine in engines where engine.setup.setting != .off && engine.setup.builder.traits.buildsOn.contains(.current) {
+        for engine in engines where engine.setup.setting != .off && engine.setup.missing == nil && engine.setup.builder.traits.buildsOn.contains(.current) {
             let missing = engine.setup.versions.map(\.commit).filter { !engine.ready.contains($0) }
             for commit in missing.filter({ $0 == engine.wanted }) + missing.reversed().filter({ $0 != engine.wanted }) {
                 do throws(Reason) {

@@ -1,3 +1,4 @@
+import EngineTools
 import Foundation
 import PotooBuildHost
 import PotooInterface
@@ -8,12 +9,15 @@ public struct NXNativeConfig: Codable, Sendable {
     /// It never leaves the host.
     public var keys: String
     public var path: String
+    /// Nil when the repository and the Python were put here by hand.
+    public var source: EngineSource?
 
-    public init(repository: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin") {
+    public init(repository: String, python: String, keys: String, path: String = "/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin", source: EngineSource? = nil) {
         self.repository = repository
         self.python = python
         self.keys = keys
         self.path = path
+        self.source = source
     }
 
     func environment(with developer: String? = nil) -> ToolEnvironment {

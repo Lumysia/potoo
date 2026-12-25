@@ -48,11 +48,7 @@ actor S2ArmReleases {
         try manager.createDirectory(at: place.deletingLastPathComponent(), withIntermediateDirectories: true, reason: "engine")
         try FileCloner.remove(unpacked.deletingLastPathComponent())
         try manager.createDirectory(at: unpacked.deletingLastPathComponent(), withIntermediateDirectories: true, reason: "engine")
-        _ = try await Tool.output("/usr/bin/curl", ["--fail", "--location", "--silent", "--show-error", "--retry", "3", "--retry-all-errors", "--speed-limit", "1000", "--speed-time", "60", "--output", image.path, release.url], environment: S2ArmConfig.environment)
-        guard try Digest.sha256(ofFile: image) == release.sha256 else {
-            try FileCloner.remove(image)
-            throw Reason.damagedFile.with(["file": "S2Arm", "commit": commit])
-        }
+        try await release.fetch(to: image, environment: S2ArmConfig.environment)
         try await unpack(image, unpacked)
         let made = S2ArmApp(url: unpacked)
         guard try made.commit() == commit else { throw Reason.malformed.with(["commit": commit]) }

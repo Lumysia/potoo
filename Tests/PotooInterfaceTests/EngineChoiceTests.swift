@@ -59,4 +59,20 @@ struct EngineChoiceTests {
         #expect(offers.name(of: BuildEngine(engine: "one", commit: "c1")) == "Engine 1.0")
         #expect(offers.name(of: BuildEngine(engine: "two", commit: "0123456789abcdef")) == "two 012345678")
     }
+
+    @Test func aNewHostStartsWithOneEngineAndKeepsThoseSetUpByHand() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: "home-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: home) }
+        var settings = LocalHostSettings()
+        #expect(settings.setting(for: LocalHostSettings.firstEngine, in: home) == .newest)
+        #expect(settings.setting(for: "two", in: home) == .off)
+
+        let folder = EngineFolder(engine: "two", in: home)
+        try FileManager.default.createDirectory(at: folder.url, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: folder.setup)
+        #expect(settings.setting(for: "two", in: home) == .newest)
+        settings.engines = ["two": .off, "three": .version(commit: "c1")]
+        #expect(settings.setting(for: "two", in: home) == .off)
+        #expect(settings.setting(for: "three", in: home) == .version(commit: "c1"))
+    }
 }

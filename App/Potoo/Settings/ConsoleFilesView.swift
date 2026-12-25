@@ -28,7 +28,7 @@ struct ConsoleFilesView: View {
                         .controllerFocus { remove(.keys) }
                 }
             } footer: {
-                Text("The keys file from your own console, usually named prod.keys. Potoo keeps it on this device and uses it only to read system software.")
+                Text("The keys file from your own console, usually named prod.keys. Potoo keeps it on this device and uses it only to read system software and to build games on this Mac.")
             }
             Section {
                 LabeledContent("System Data") {

@@ -37,7 +37,7 @@ struct EngineFollower {
         #if os(macOS)
         while !Task.isCancelled {
             let compilers = await Xcodes.folders()
-            let signals = FolderSignals(directories: [places.home, EngineFolder.root(in: places.home)] + EngineFolder.all(in: places.home).map(\.url) + compilers)
+            let signals = FolderSignals(directories: [places.home, EngineFolder.root(in: places.home)] + EngineFolder.all(in: places.home).map(\.url) + compilers + importedFiles)
             do throws(Reason) {
                 let setups = try engines.read(places.settings == nil ? nil : try LocalHostSettings.stored.read())
                 if await service.use(setups) {
@@ -56,6 +56,14 @@ struct EngineFollower {
         }
         #endif
     }
+
+    #if os(macOS)
+    /// Where the console keys are or will be. The folder isn't there before a first import.
+    private var importedFiles: [URL] {
+        guard let folder = places.keys?.deletingLastPathComponent() else { return [] }
+        return [FileManager.default.fileExists(atPath: folder.path) ? folder : folder.deletingLastPathComponent()]
+    }
+    #endif
 
     private func fetch() async -> Bool {
         var isDone = true

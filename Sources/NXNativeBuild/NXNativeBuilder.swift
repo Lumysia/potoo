@@ -23,7 +23,7 @@ public struct NXNativeBuilder: EngineBuilder {
     public init(config: NXNativeConfig, root: URL, xcodes: Xcodes = Xcodes()) {
         self.config = config
         self.xcodes = xcodes
-        checkouts = EngineCheckouts(repository: config.repository, folder: root.appending(path: "engines"), holds: "scripts", environment: config.environment())
+        checkouts = EngineCheckouts(repository: config.repository, folder: root.appending(path: "engines"), holds: "scripts", environment: config.environment(), source: config.source)
         shaderChain = ShaderChain(checkouts: checkouts, python: config.python, environment: config.environment())
     }
 

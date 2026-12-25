@@ -32,6 +32,33 @@ struct EngineVersionTests {
         #expect(await commits(fixture.host) == [["abc1234", "new0003"]])
     }
 
+    @Test func anEngineThatIsOffFetchesNothingUntilItIsTurnedOnAndHasWhatItNeeds() async throws {
+        let fixture = try HostFixture()
+        defer { fixture.cleanUp() }
+        let host = fixture.host
+        func setup(_ setting: EngineSwitch, missing: Reason? = nil) -> [EngineSetup] {
+            [EngineSetup(builder: fixture.engine, versions: [next], setting: setting, missing: missing)]
+        }
+        _ = await host.use(setup(.off, missing: .consoleKeysNeeded))
+        try await host.fetchEngines()
+        #expect(await host.hostEngines().map(\.problem) == [nil])
+
+        #expect(await host.use(setup(.newest, missing: .consoleKeysNeeded)))
+        try await host.fetchEngines()
+        #expect(await host.hostEngines().map(\.problem) == [.consoleKeysNeeded])
+        #expect(await host.offers().isEmpty)
+        #expect(fixture.engine.prepared == [])
+
+        #expect(await host.use(setup(.off)))
+        #expect(await host.use(setup(.newest)))
+        #expect(await host.hostEngines().map(\.problem) == [nil])
+        try await host.fetchEngines()
+        #expect(await host.offers().map(\.current) == ["new0003"])
+
+        #expect(await host.use(setup(.off)))
+        #expect(await host.offers().isEmpty)
+    }
+
     @Test func theOwnersVersionIsFetchedFirstAndKeptWhenANewerOneIsAdded() async throws {
         let fixture = try HostFixture()
         defer { fixture.cleanUp() }

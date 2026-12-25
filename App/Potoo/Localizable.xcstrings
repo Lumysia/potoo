@@ -15510,42 +15510,42 @@
         }
       }
     },
-    "The keys file from your own console, usually named prod.keys. Potoo keeps it on this device and uses it only to read system software.": {
+    "The keys file from your own console, usually named prod.keys. Potoo keeps it on this device and uses it only to read system software and to build games on this Mac.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Schlüsseldatei deiner eigenen Konsole, meist „prod.keys“ genannt. Potoo behält sie auf diesem Gerät und verwendet sie nur, um Systemsoftware zu lesen."
+            "value": "Die Schlüsseldatei deiner eigenen Konsole, meist „prod.keys“ genannt. Potoo behält sie auf diesem Gerät und verwendet sie nur, um Systemsoftware zu lesen und auf diesem Mac Spiele zu erstellen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El archivo de claves de tu propia consola, que suele llamarse prod.keys. Potoo lo guarda en este dispositivo y solo lo usa para leer el software del sistema."
+            "value": "El archivo de claves de tu propia consola, que suele llamarse prod.keys. Potoo lo guarda en este dispositivo y solo lo usa para leer el software del sistema y compilar juegos en este Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le fichier de clés de votre propre console, généralement nommé prod.keys. Potoo le garde sur cet appareil et ne s’en sert que pour lire le logiciel système."
+            "value": "Le fichier de clés de votre propre console, généralement nommé prod.keys. Potoo le garde sur cet appareil et ne s’en sert que pour lire le logiciel système et compiler des jeux sur ce Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "お持ちの本体のキーファイルです。通常はprod.keysという名前です。Potooはこのデバイスにだけ保存し、システムソフトウェアを読み取るためだけに使います。"
+            "value": "お持ちの本体のキーファイルです。通常はprod.keysという名前です。Potooはこのデバイスにだけ保存し、システムソフトウェアの読み取りと、このMacでのゲームのビルドにだけ使います。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "来自你自己主机的密钥文件，通常叫 prod.keys。Potoo 只把它留在这台设备上，仅用来读取系统软件。"
+            "value": "来自你自己主机的密钥文件，通常叫 prod.keys。Potoo 只把它留在这台设备上，仅用来读取系统软件，以及在这台 Mac 上构建游戏。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "來自你自己主機的金鑰檔案，檔名通常是 prod.keys。Potoo 只會將它保留在這部裝置上，並只用來讀取系統軟體。"
+            "value": "來自你自己主機的金鑰檔案，檔名通常是 prod.keys。Potoo 只會將它保留在這部裝置上，並只用來讀取系統軟體，以及在這部 Mac 上建置遊戲。"
           }
         }
       }
@@ -31889,42 +31889,42 @@
         }
       }
     },
-    "The game engine isn’t set up on this Mac yet, so it can’t build games.": {
+    "No engine is ready on this Mac yet, so it can’t build games.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Spiel-Engine ist auf diesem Mac noch nicht eingerichtet. Deshalb kann er keine Builds erstellen."
+            "value": "Auf diesem Mac ist noch keine Engine bereit. Deshalb kann er keine Spiele erstellen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El motor del juego aún no está configurado en este Mac, así que no puede compilar juegos."
+            "value": "Aún no hay ningún motor listo en este Mac, así que no puede compilar juegos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le moteur de jeu n’est pas encore configuré sur ce Mac, qui ne peut donc pas compiler de jeux."
+            "value": "Aucun moteur n’est encore prêt sur ce Mac, qui ne peut donc pas compiler de jeux."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このMacにはゲームエンジンがまだ設定されていないため、ゲームをビルドできません。"
+            "value": "このMacで使えるエンジンがまだないため、ゲームをビルドできません。"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台 Mac 还没有设置好游戏引擎，暂时不能构建游戏。"
+            "value": "这台 Mac 还没有准备好的引擎，暂时不能构建游戏。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "這部 Mac 尚未設定遊戲引擎，所以無法建置遊戲。"
+            "value": "這部 Mac 還沒有準備好的引擎，暫時無法建置遊戲。"
           }
         }
       }
@@ -48501,6 +48501,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "這部 Mac 無法取得遊戲引擎的 %@ 版本，會繼續重試。"
+          }
+        }
+      }
+    },
+    "This engine needs programs from Homebrew. In Terminal, run brew install %@; the engine goes on by itself.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Engine braucht Programme aus Homebrew. Führe im Terminal brew install %@ aus. Danach geht es von selbst weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este motor necesita programas de Homebrew. En Terminal, ejecuta brew install %@ y el motor continuará solo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce moteur a besoin de programmes de Homebrew. Dans Terminal, lancez brew install %@ ; la suite se fait toute seule."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このエンジンにはHomebrewのプログラムが必要です。ターミナルでbrew install %@を実行すると、自動的に続きが始まります。"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个引擎需要 Homebrew 里的程序。请在“终端”里运行 brew install %@，之后会自动继续。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "這個引擎需要 Homebrew 裡的程式。請在「終端機」中執行 brew install %@，之後會自動繼續。"
           }
         }
       }
