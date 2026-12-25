@@ -77,8 +77,6 @@ extension MacNativeBuilder {
 /// The app the engine made, as the parts a device keeps: its big files each one stored once, and
 /// everything else of it in one archive.
 struct MadeApp {
-    static let bigFile: Int64 = 64 << 20
-
     let folder: URL
     let made: URL
     let control: URL
@@ -86,36 +84,21 @@ struct MadeApp {
 
     func parts() throws(Reason) -> [EnginePart] {
         let manager = FileManager.default
-        let port = folder.appending(path: MacNativePort.folder, directoryHint: .isDirectory), data = folder.appending(path: "data", directoryHint: .isDirectory)
+        let port = folder.appending(path: MacNativePort.folder, directoryHint: .isDirectory)
         do {
             guard let app = try manager.contentsOfDirectory(at: made, includingPropertiesForKeys: nil).first(where: { $0.pathExtension == "app" }) else { throw Reason.notFound.with(["file": "app"]) }
             try manager.createDirectory(at: port, withIntermediateDirectories: true)
-            try manager.createDirectory(at: data, withIntermediateDirectories: true)
             try manager.moveItem(at: app, to: port.appending(path: MacNativePort.app))
             try manager.copyItem(at: control, to: port.appending(path: MacNativePort.control))
-            let files = try files(in: port), programs = files.map { port.appending(path: $0.path) }.filter { manager.isExecutableFile(atPath: $0.path) }
-            try MacNativePort(dataFolder: dataFolder, separatesDeviceSave: try separatesDeviceSave(programs)).write(to: port)
-            var parts: [EnginePart] = []
-            for (index, path) in files.filter({ $0.size >= Self.bigFile }).map(\.path).enumerated() {
-                let file = data.appending(path: "\(index)")
-                try manager.moveItem(at: port.appending(path: path), to: file)
-                parts.append(EnginePart(role: .gameData, file: file, path: "\(MacNativePort.folder)/\(path)"))
+            let programs = try manager.subpathsOfDirectory(atPath: port.path).map { port.appending(path: $0) }.filter {
+                try manager.isExecutableFile(atPath: $0.path) && manager.attributesOfItem(atPath: $0.path)[.type] as? FileAttributeType == .typeRegular
             }
-            let archive = folder.appending(path: "\(MacNativePort.folder).tar")
-            try FolderArchive.write(port, to: archive)
-            return [EnginePart(role: .code, file: archive, path: MacNativePort.folder, isArchive: true)] + parts
+            try MacNativePort(dataFolder: dataFolder, separatesDeviceSave: try separatesDeviceSave(programs)).write(to: port)
+            return try FolderParts.split(port, as: MacNativePort.folder, role: .code, bigFiles: .gameData, into: folder.appending(path: "parts", directoryHint: .isDirectory))
         } catch let reason as Reason {
             throw reason
         } catch {
             throw Reason(error)
-        }
-    }
-
-    private func files(in port: URL) throws -> [(path: String, size: Int64)] {
-        try FileManager.default.subpathsOfDirectory(atPath: port.path).sorted().compactMap { path in
-            let attributes = try FileManager.default.attributesOfItem(atPath: port.appending(path: path).path)
-            guard attributes[.type] as? FileAttributeType == .typeRegular else { return nil }
-            return (path, (attributes[.size] as? NSNumber)?.int64Value ?? 0)
         }
     }
 

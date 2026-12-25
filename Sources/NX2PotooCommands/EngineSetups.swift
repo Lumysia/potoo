@@ -4,6 +4,7 @@ import NXNativeBuild
 import PotooBuildHost
 import PotooHostBurrow
 import PotooInterface
+import S2ArmBuild
 import Synchronization
 
 /// The engines this program can build with. Adding one is one line here and its adapter.
@@ -11,6 +12,7 @@ enum EngineAdapters {
     static let all: [(engine: EngineID, make: @Sendable (_ setup: URL, _ output: URL) throws(Reason) -> any EngineBuilder)] = [
         (NXNativeBuilder.id, { setup, output throws(Reason) in NXNativeBuilder(config: try .read(setup), root: output) }),
         (MacNativeBuilder.id, { setup, output throws(Reason) in MacNativeBuilder(config: try .read(setup), root: output) }),
+        (S2ArmBuilder.id, { setup, output throws(Reason) in S2ArmBuilder(config: try .read(setup), root: output) }),
     ]
 }
 

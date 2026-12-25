@@ -11,7 +11,9 @@ import PotooInstall
 import PotooInterface
 import PotooLibrary
 #if os(macOS)
+import PotooGameApps
 import PotooMacNative
+import PotooS2Arm
 #endif
 import PotooNxnative
 import PotooPlayers
@@ -99,8 +101,8 @@ public enum Assembly {
     private static func engines(beside nxnative: NxnativeRuntime, places: NxnativePlaces) -> [EngineDescriptor] {
         let first = EngineDescriptor(id: nxnative.engine, name: "nxnative", runtime: nxnative)
         #if os(macOS)
-        let macNative = MacNativeRuntime(places: places, saves: nxnative)
-        return [first, EngineDescriptor(id: macNative.engine, name: "MacNativeGames", runtime: macNative, mods: [])]
+        let apps: [(engine: any GameAppEngine, name: String)] = [(MacNativeEngine(screenshots: places.screenshots), "MacNativeGames"), (S2ArmEngine(), "S2Arm")]
+        return [first] + apps.map { EngineDescriptor(id: $0.engine.id, name: $0.name, runtime: GameAppRuntime($0.engine, places: places, saves: nxnative), mods: []) }
         #else
         return [first]
         #endif

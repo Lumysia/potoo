@@ -1,55 +1,69 @@
 import Foundation
+import PotooGameApps
 import PotooInterface
+import PotooNxnative
 
 /// The home folder a game is started with, so its settings, saves and logs are apart from those of
 /// a copy the player runs without Potoo.
-struct GameHome: Sendable {
+struct MacNativeHome: GameAppHome {
     static let deviceSave = "device"
     static let sendsNothing = ["usage-stats-off", "build-errors-off", "crash-reports-off"]
     private static let longestName = 31
 
     let title: URL
-    let dataFolder: String
+    let name: String
+    let firstFrame = "first presented frame"
+    let quitsWhenAsked = true
+    let keepsSavesWhole = false
 
     var url: URL { title.appendingPathComponent("home", isDirectory: true) }
     var shared: URL { url.appendingPathComponent("Library/Application Support/MacNativeGames", isDirectory: true) }
-    var data: URL { shared.appendingPathComponent(dataFolder, isDirectory: true) }
+    var data: URL { shared.appendingPathComponent(name, isDirectory: true) }
     var profile: URL { data.appendingPathComponent("profile", isDirectory: true) }
     var saves: URL { profile.appendingPathComponent("save", isDirectory: true) }
     var shaderCache: URL { data.appendingPathComponent("shader-cache", isDirectory: true) }
-    var logs: URL { url.appendingPathComponent("Library/Logs/MacNativeGames", isDirectory: true) }
-    var exits: URL { logs.appendingPathComponent("exits.log") }
+    var logFolder: URL { url.appendingPathComponent("Library/Logs/MacNativeGames", isDirectory: true) }
+    var exits: URL { logFolder.appendingPathComponent("exits.log") }
     /// The shaders a port would offer to send to its makers.
     var contribution: URL { data.appendingPathComponent("shader-list-contribution.txt") }
-    /// The saves a start replaced, one generation of them.
     var previous: URL { title.appendingPathComponent("previous", isDirectory: true) }
 
     func prepare() throws(Reason) {
         do {
-            for folder in [saves, logs] {
+            for folder in [saves, logFolder] {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             }
             for name in Self.sendsNothing { try Data("off\n".utf8).write(to: shared.appendingPathComponent(name)) }
             try Data("off\n".utf8).write(to: data.appendingPathComponent(".\(contribution.lastPathComponent).upload"))
-            for log in gameLogs { try FileManager.default.removeItem(at: log) }
+            for log in logs { try FileManager.default.removeItem(at: log) }
         } catch {
             throw Reason(error)
         }
     }
 
-    var gameLogs: [URL] {
+    func live(_ save: PlayedSave) -> URL? {
+        saves.appendingPathComponent(save.folder, isDirectory: true)
+    }
+
+    func refusedSave() -> String? { nil }
+
+    func exit(of pid: Int32) -> ExitRecord? {
+        ExitLedger.exit(of: pid, in: exits)
+    }
+
+    var logs: [URL] {
         let manager = FileManager.default
-        let all = [logs, data, data.appendingPathComponent("logs", isDirectory: true)].flatMap { folder in
+        let all = [logFolder, data, data.appendingPathComponent("logs", isDirectory: true)].flatMap { folder in
             (try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         }
         return all.filter { $0.pathExtension == "log" && $0.lastPathComponent != exits.lastPathComponent }
     }
 
-    func write(_ users: [(id: String, name: String)], playing: String) throws(Reason) {
-        let rows = users.map { "\($0.id == playing ? "*" : "")\($0.id)\t\(Self.name($0.name))\n" }
+    func write(_ players: [GamePlayer]) throws(Reason) {
+        let rows = players.map { "\($0.isPlaying ? "*" : "")\($0.id)\t\(Self.name($0.name))\n" }
         do {
             try Data(rows.joined().utf8).write(to: profile.appendingPathComponent("users.txt"), options: .atomic)
-            try Self.account(playing).write(to: profile.appendingPathComponent("account.uid"), options: .atomic)
+            try GamePlayer.bytes(of: players.first(where: \.isPlaying)?.id ?? "").write(to: profile.appendingPathComponent("account.uid"), options: .atomic)
         } catch {
             throw Reason(error)
         }
@@ -62,10 +76,5 @@ struct GameHome: Sendable {
             kept.append(character)
         }
         return kept.isEmpty ? "Player" : kept
-    }
-
-    static func account(_ id: String) -> Data {
-        let halves = [id.suffix(16), id.prefix(16)].map { (UInt64($0, radix: 16) ?? 0).littleEndian }
-        return halves.withUnsafeBytes { Data($0) }
     }
 }

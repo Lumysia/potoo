@@ -1,0 +1,87 @@
+import Foundation
+import PotooInterface
+import PotooNxnative
+import Synchronization
+
+/// The shared store with a save's text as its digest.
+package final class ShelfOfSaves: SharedSaves {
+    package struct Shelf {
+        package var here: [SavePart: String] = [:]
+        package var cloud: [SavePart: String] = [:]
+        package var allowed: [SavePart: String?] = [:]
+        package var commit = 0
+    }
+
+    package let shelf = Mutex(Shelf())
+
+    package init() {}
+
+    package static let file = "progress.sav"
+    package static let users: [UserSlot: String] = Dictionary(uniqueKeysWithValues: UserSlot.allCases.map { ($0, "0a1b2c3d4e5f607178626c000000000\($0.rawValue)") })
+
+    package var here: [SavePart: String] { shelf.withLock { $0.here } }
+    package var cloud: [SavePart: String] { shelf.withLock { $0.cloud } }
+
+    package static func text(in save: URL) -> String? {
+        try? String(contentsOf: save.appendingPathComponent(file), encoding: .utf8)
+    }
+
+    private static func write(_ text: String, to folder: URL) throws(Reason) {
+        do {
+            let save = SaveCopy.save(in: folder)
+            try FileManager.default.createDirectory(at: save, withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: save.appendingPathComponent(file))
+        } catch {
+            throw Reason(error)
+        }
+    }
+
+    private static func version(_ text: String?) -> SaveVersion? {
+        text.map { SaveVersion(digest: Digest($0), modified: .distantPast) }
+    }
+
+    package func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport {
+        shelf.withLock { SaveReport(local: Self.version($0.here[part]), cloud: cloud == nil ? nil : Self.version($0.cloud[part])) }
+    }
+
+    package func exportCloudSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace, expecting digest: Digest, to folder: URL) async throws(Reason) {
+        guard let text = self.cloud[part], digest.rawValue == text else { throw Reason.cloudChanged }
+        try Self.write(text, to: folder)
+    }
+
+    package func exportLocalSave(of title: TitleID, part: SavePart, to folder: URL) async throws(Reason) {
+        guard let text = here[part] else { throw Reason.notFound }
+        try Self.write(text, to: folder)
+    }
+
+    package func restoreSave(of title: TitleID, part: SavePart, from folder: URL) async throws(Reason) -> SaveVersion {
+        guard let text = Self.text(in: SaveCopy.save(in: folder)) else { throw Reason.damagedFile }
+        shelf.withLock { $0.here[part] = text }
+        return SaveVersion(digest: Digest(text), modified: .distantPast)
+    }
+
+    package func sendSave(of title: TitleID, part: SavePart, cloud: SaveCloudPlace) async throws(Reason) -> Bool {
+        shelf.withLock { shelf in
+            guard let allowed = shelf.allowed[part], allowed == shelf.cloud[part] else { return false }
+            shelf.cloud[part] = shelf.here[part]
+            shelf.allowed[part] = shelf.here[part]
+            return true
+        }
+    }
+
+    package func allowSend(of title: TitleID, part: SavePart, over digest: Digest?, in cloud: SaveCloudPlace) async throws(Reason) {
+        shelf.withLock { $0.allowed[part] = .some(digest?.rawValue) }
+    }
+
+    package func digest(ofSave folder: URL) async throws(Reason) -> Digest? { Self.text(in: folder).map { Digest($0) } }
+    package func consoleUsers(of plan: SessionPlan) async -> [UserSlot: String] { Self.users }
+    package func lastCommit(of title: TitleID) async throws(Reason) -> Int { shelf.withLock { $0.commit } }
+    package func recordCommit(_ number: Int, of title: TitleID) async throws(Reason) { shelf.withLock { $0.commit = max($0.commit, number) } }
+    package func eraseSave(of title: TitleID, part: SavePart) async throws(Reason) { shelf.withLock { $0.here[part] = nil } }
+    package func findSaves(in source: URL, of title: TitleID?, staging: URL) async throws(Reason) -> [FoundSave] { [] }
+    package func separateSaves(of title: TitleID, kinds: Set<SaveKind>) async throws(Reason) -> JointSave? { nil }
+    package func separateCopy(_ folder: URL, kinds: Set<SaveKind>, into target: URL) async throws(Reason) -> JointSave? { nil }
+    package func separateCloudSave(of title: TitleID, kinds: Set<SaveKind>, from folder: URL, slot: UserSlot, into cloud: SaveCloudPlace) async throws(Reason) -> JointSave? { nil }
+    package func claimDeviceSave(of title: TitleID, from folder: URL, into cloud: SaveCloudPlace) async throws(Reason) {}
+    package func adoptDeviceIdentity(_ identity: String) async throws(Reason) {}
+}

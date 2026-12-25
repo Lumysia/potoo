@@ -1,4 +1,6 @@
 import Foundation
+@testable import PotooGameApps
+import PotooGameAppsSupport
 import PotooInterface
 import PotooNxnative
 import PotooTestSupport
@@ -35,7 +37,7 @@ import Testing
         #expect(environment.contains("TOTK_SCREENSHOT_DIR=\(screenshots.path)\n"))
         #expect(FileManager.default.fileExists(atPath: screenshots.path), "a port doesn't make the folder, and loses the picture")
         #expect(try String(contentsOf: port.home.data.appendingPathComponent(".shader-list-contribution.txt.upload"), encoding: .utf8) == "off\n")
-        for name in GameHome.sendsNothing { #expect(FileManager.default.fileExists(atPath: port.home.shared.appendingPathComponent(name).path)) }
+        for name in MacNativeHome.sendsNothing { #expect(FileManager.default.fileExists(atPath: port.home.shared.appendingPathComponent(name).path)) }
         #expect(try String(contentsOf: port.home.profile.appendingPathComponent("users.txt"), encoding: .utf8) == "*\(ShelfOfSaves.users[.primary]!)\tAna\n")
     }
 
@@ -81,7 +83,7 @@ import Testing
         let port = try FakePort()
         defer { port.remove() }
         let plan = port.plan("frame save:day2 go:next save:day3 exit:0")
-        var first: MacNativeRuntime? = port.runtime()
+        var first: GameAppRuntime? = port.runtime()
         _ = try await first?.start(plan)
         try await eventually { port.saves.here[mine] == "day2" }
         weak let gone = first
@@ -155,6 +157,6 @@ import Testing
     }
 
     @Test func theAccountFileHoldsTheLowHalfFirst() {
-        #expect(GameHome.account("0102030405060708090a0b0c0d0e0f10") == Data([0x10, 0x0f, 0x0e, 0x0d, 0x0c, 0x0b, 0x0a, 9, 8, 7, 6, 5, 4, 3, 2, 1]))
+        #expect(GamePlayer.bytes(of: "0102030405060708090a0b0c0d0e0f10") == Data([0x10, 0x0f, 0x0e, 0x0d, 0x0c, 0x0b, 0x0a, 9, 8, 7, 6, 5, 4, 3, 2, 1]))
     }
 }

@@ -4,15 +4,21 @@ import PotooNxnative
 
 /// One save a session plays: the game writes it in its own folder, and the shared store has the
 /// copy every engine starts from.
-struct PlayedSave: Codable, Hashable, Sendable {
-    var part: SavePart
-    var folder: String
+package struct PlayedSave: Codable, Hashable, Sendable {
+    package var part: SavePart
+    /// Where the game finds it when it starts, among its home's saves.
+    package var folder: String
     var start: Digest?
     var isSent: Bool
 }
 
 struct PlayRecord: Codable, Hashable, Sendable {
-    var dataFolder: String
+    private enum CodingKeys: String, CodingKey {
+        case home = "dataFolder"
+        case saves
+    }
+
+    var home: String
     var saves: [PlayedSave]
 }
 
@@ -20,7 +26,8 @@ struct SaveStamp: Hashable, Sendable {
     private var files: [String] = []
     private(set) var latest: Date?
 
-    init(_ folder: URL) {
+    init(_ folder: URL?) {
+        guard let folder else { return }
         let manager = FileManager.default
         for path in ((try? manager.subpathsOfDirectory(atPath: folder.path)) ?? []).sorted() where !path.hasSuffix(".DS_Store") {
             guard let attributes = try? manager.attributesOfItem(atPath: folder.appendingPathComponent(path).path),
@@ -38,11 +45,11 @@ struct SaveStamp: Hashable, Sendable {
 struct SavePlacing {
     let plan: SessionPlan
     let kinds: Set<SaveKind>
-    let port: MacNativePort
-    let home: GameHome
+    let game: any GameApp
     let folder: SessionFolder
     let saves: any SharedSaves
 
+    private var home: any GameAppHome { game.home }
     private var title: TitleID { plan.build.title }
     private var work: URL { folder.url.appendingPathComponent("placing", isDirectory: true) }
 
@@ -50,24 +57,18 @@ struct SavePlacing {
         defer { try? FileManager.default.removeItem(at: work) }
         var played: [PlayedSave] = []
         for part in parts {
-            let name = folderName(of: part, users: users)
+            let slot = if case .player(let slot) = part { slot } else { plan.userSlot }
+            let name = game.saveFolder(of: part, kinds: kinds, user: users[slot] ?? "")
             try await agree(part)
             played.append(PlayedSave(part: part, folder: name, start: try await put(part, into: name), isSent: isSent(part)))
         }
-        try setAside(besides: Set(played.map(\.folder)))
+        try setAside(besides: Set(played.compactMap { $0.folder.split(separator: "/").first.map(String.init) }))
         return played
     }
 
     private var parts: [SavePart] {
         let slots = kinds.contains(.player) ? Set(plan.users.keys).union([plan.userSlot]).sorted() : []
         return slots.map(SavePart.player) + (kinds.contains(.device) ? [.device] : [])
-    }
-
-    private func folderName(of part: SavePart, users: [UserSlot: String]) -> String {
-        switch part {
-        case .player(let slot): users[slot] ?? ""
-        case .device: port.separatesDeviceSave ? GameHome.deviceSave : users[plan.userSlot] ?? ""
-        }
     }
 
     private func isSent(_ part: SavePart) -> Bool {
@@ -110,6 +111,7 @@ struct SavePlacing {
             try setAside(live)
         }
         do {
+            try FileManager.default.createDirectory(at: live.deletingLastPathComponent(), withIntermediateDirectories: true)
             if FileManager.default.fileExists(atPath: live.path) { try FileManager.default.removeItem(at: live) }
             try FileManager.default.moveItem(at: SaveCopy.save(in: copy), to: live)
         } catch {

@@ -3,7 +3,7 @@ import Foundation
 import PotooInterface
 import PotooNxnative
 
-extension MacNativeRuntime {
+extension GameAppRuntime {
     public func saveReport(of title: TitleID, part: SavePart, cloud: SaveCloudPlace?) async throws(Reason) -> SaveReport {
         try await saves.saveReport(of: title, part: part, cloud: cloud)
     }

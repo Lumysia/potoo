@@ -9,7 +9,7 @@
 - The app travels as one archive (`game/`: the app, the control data and `port.json`, what the device has to know about it), and every file of it from 64 MB up as a part of its own, so a new version of the engine sends a game's data again only when that changed.
 - It runs on Macs with macOS 26 or later only. The engine has iPhone builds of two games, tried on one version each and signed in a way Potoo doesn't use.
 
-On the Mac that plays (`PotooMacNative`):
+On the Mac that plays (`PotooMacNative`; `PotooGameApps` has what holds for every engine whose games are apps of their own):
 
 - Screenshots go to `~/Pictures/Potoo`, as nxnative's do (screenshots.md). Left alone, a port saves them to the Desktop of its own home folder, which isn't there.
 - A game is a child process with a home folder of its own for each title (`Engine/macnative/titles/<title>/home`), so it shares neither saves nor settings with an app of the same port outside Potoo, and its uploads are off there too, the shaders it would ask to send included.

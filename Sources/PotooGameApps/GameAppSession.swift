@@ -3,18 +3,25 @@ import Foundation
 import PotooInterface
 import PotooNxnative
 
-struct SessionPace: Sendable {
+package struct SessionPace: Sendable {
     var look: Duration = .seconds(1)
     var quiet: TimeInterval = 3
     var beat: TimeInterval = 60
     /// Not every game's log names its first frame; one that has run this long shows something.
     var shown: TimeInterval = 180
+
+    package init() {}
+
+    package init(look: Duration, quiet: TimeInterval, beat: TimeInterval, shown: TimeInterval) {
+        self.look = look
+        self.quiet = quiet
+        self.beat = beat
+        self.shown = shown
+    }
 }
 
 /// The engine tells nothing about a running game, so its log and its save folder are watched.
-actor MacNativeSession: EngineSession {
-    private static let log = Log("macnative")
-
+actor GameAppSession: EngineSession {
     private struct Watched {
         var save: PlayedSave
         var digest: Digest?
@@ -27,25 +34,28 @@ actor MacNativeSession: EngineSession {
     private nonisolated let told = ReplayLog<EngineEvent>()
     private let folder: SessionFolder
     private let facts: SessionFacts
-    private let home: GameHome
+    private let log: Log
+    private let home: any GameAppHome
     private let saves: any SharedSaves
     private let cloud: SaveCloudPlace?
     private let pace: SessionPace
     private var history: SessionHistory
     private var watched: [Watched]
-    private var frame = FirstFrame()
+    private var frame: LogMark
     private var game: PlayedGame?
     private var watching: Task<Void, Never>?
     private var beaten: Date?
     private var isStopping = false
     private var isEnded = false
 
-    init(_ facts: SessionFacts, folder: SessionFolder, home: GameHome, played: [PlayedSave], saves: any SharedSaves, cloud: SaveCloudPlace?, pace: SessionPace) {
+    init(_ facts: SessionFacts, engine: EngineID, folder: SessionFolder, home: any GameAppHome, played: [PlayedSave], saves: any SharedSaves, cloud: SaveCloudPlace?, pace: SessionPace) {
         self.id = facts.session
         self.title = facts.title
         self.facts = facts
         self.folder = folder
         self.home = home
+        log = Log(engine.rawValue)
+        frame = LogMark(home.firstFrame)
         self.saves = saves
         self.cloud = cloud
         self.pace = pace
@@ -55,14 +65,13 @@ actor MacNativeSession: EngineSession {
         }
         self.history = history
         watched = played.map { save in
-            Watched(save: save, digest: history.commits.last { $0.part == save.part }?.digest ?? save.start)
+            Watched(save: save, digest: history.commits.last { $0.part == save.part }?.digest ?? save.start, kept: history.started == nil ? SaveStamp(home.live(save)) : nil)
         }
     }
 
     func play(_ game: PlayedGame) {
         self.game = game
         if history.started == nil {
-            for index in watched.indices { watched[index].kept = SaveStamp(live(watched[index].save)) }
             record(SessionLine(event: .start, time: Date(), pid: game.pid))
         }
         watching = Task { [weak self, look = pace.look] in
@@ -77,12 +86,18 @@ actor MacNativeSession: EngineSession {
             folder.beat(now)
             beaten = now
         }
-        if history.playable == nil, let started = history.started, frame.isShown(in: home.gameLogs) || now.timeIntervalSince(started) >= pace.shown {
+        if history.playable == nil, let refused = home.refusedSave() {
+            log.problem("save title=\(title.rawValue) reason=refused file=\(refused)")
+            record(SessionLine(event: .end, time: now, outcome: "save_refused"))
+            await game?.stop(asking: false)
+            return false
+        }
+        if history.playable == nil, let started = history.started, frame.isShown(in: home.logs) || now.timeIntervalSince(started) >= pace.shown {
             record(SessionLine(event: .frame, time: now))
         }
         guard history.playable != nil else { return true }
         for index in watched.indices {
-            let stamp = SaveStamp(live(watched[index].save))
+            let stamp = SaveStamp(home.live(watched[index].save))
             guard stamp != watched[index].kept else { continue }
             defer { watched[index].seen = stamp }
             guard stamp == watched[index].seen, now.timeIntervalSince(stamp.latest ?? now) >= pace.quiet else { continue }
@@ -98,15 +113,16 @@ actor MacNativeSession: EngineSession {
         isEnded = true
         watching?.cancel()
         await watching?.value
-        let exit = exit ?? game.flatMap { ExitLedger.exit(of: $0.pid, in: home.exits) } ?? folder.readProcessID().flatMap { ExitLedger.exit(of: $0, in: home.exits) }
-        if history.playable == nil, frame.isShown(in: home.gameLogs) { record(SessionLine(event: .frame, time: exit?.at ?? Date())) }
+        let exit = exit ?? (game?.pid ?? folder.readProcessID()).flatMap(home.exit)
+        if history.playable == nil, frame.isShown(in: home.logs) { record(SessionLine(event: .frame, time: exit?.at ?? Date())) }
         if isStopping { record(SessionLine(event: .end, time: exit?.at ?? Date(), outcome: "quit")) }
         let outcome = history.outcome(exit: exit) ?? .killed
         if history.playable != nil {
             for index in watched.indices {
-                let stamp = SaveStamp(live(watched[index].save))
+                let live = home.live(watched[index].save), stamp = SaveStamp(live)
+                if live == nil { log.problem("save title=\(title.rawValue) part=\(watched[index].save.part.rawValue) reason=no-folder") }
                 guard stamp != watched[index].kept else { continue }
-                if outcome != .exited, let exit, let latest = stamp.latest, exit.at.timeIntervalSince(latest) < pace.quiet { continue }
+                if outcome != .exited, !home.keepsSavesWhole, let exit, let latest = stamp.latest, exit.at.timeIntervalSince(latest) < pace.quiet { continue }
                 await keep(index, stamp)
             }
         }
@@ -121,7 +137,8 @@ actor MacNativeSession: EngineSession {
         let entry = watched[index], part = entry.save.part
         let number = history.lastCommitNumber - history.base + 1
         let name = "\(part.rawValue)-\(number)", copy = folder.snapshots.appendingPathComponent(name, isDirectory: true)
-        let folder = folder, live = live(entry.save), saves = saves
+        guard let live = home.live(entry.save) else { return }
+        let folder = folder, saves = saves
         do throws(Reason) {
             try await offThePool { () throws(Reason) in
                 try? FileManager.default.removeItem(at: copy)
@@ -136,26 +153,22 @@ actor MacNativeSession: EngineSession {
             if stored == entry.digest {
                 digest = try await saves.restoreSave(of: title, part: part, from: copy).digest
             } else if stored != digest {
-                Self.log.problem("save title=\(title.rawValue) part=\(part.rawValue) kept=snapshot reason=store-changed")
+                log.problem("save title=\(title.rawValue) part=\(part.rawValue) kept=snapshot reason=store-changed")
             }
             try await saves.recordCommit(history.base + number, of: title)
             record(SessionLine(event: .snapshot, time: stamp.latest ?? Date(), user: part.rawValue, commitNumber: number, hash: digest.rawValue, snapshot: name))
             watched[index].kept = stamp
             watched[index].digest = digest
         } catch {
-            Self.log.problem("save title=\(title.rawValue) part=\(part.rawValue) reason=\(error.logged)")
+            log.problem("save title=\(title.rawValue) part=\(part.rawValue) reason=\(error.logged)")
             return
         }
         guard entry.save.isSent, let cloud else { return }
         do throws(Reason) {
             _ = try await saves.sendSave(of: title, part: part, cloud: cloud)
         } catch {
-            Self.log.problem("send title=\(title.rawValue) part=\(part.rawValue) reason=\(error.logged)")
+            log.problem("send title=\(title.rawValue) part=\(part.rawValue) reason=\(error.logged)")
         }
-    }
-
-    private func live(_ save: PlayedSave) -> URL {
-        home.saves.appendingPathComponent(save.folder, isDirectory: true)
     }
 
     private func record(_ line: SessionLine) {
@@ -186,7 +199,7 @@ actor MacNativeSession: EngineSession {
         switch command {
         case .stop:
             isStopping = true
-            await game.stop()
+            await game.stop(asking: home.quitsWhenAsked)
         case .overlay:
             break
         case .bringForward:
